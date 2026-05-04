@@ -97,6 +97,9 @@ export const KpiCard = ({ icon, iconBg, iconColor, title, value, unit, delta, de
           <Icon name={icon} size={16} />
         </div>
         <CardTitle className='text-sm font-medium text-muted-foreground'>{title}</CardTitle>
+        <div className="ml-auto">
+          {status && <Badge tone={statusTone}>{status}</Badge>}
+        </div>
       </div>
     </CardHeader>
     <CardContent className='flex-grow'>
@@ -104,11 +107,11 @@ export const KpiCard = ({ icon, iconBg, iconColor, title, value, unit, delta, de
         {value}
         {unit && <span className='ml-1 text-sm font-semibold text-muted-foreground'>{unit}</span>}
       </div>
-      {delta && <Delta value={delta} dir={deltaDir} suffix={deltaSuffix} />}
+
     </CardContent>
-    <CardFooter className='justify-between'>
-      {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
-      {status && <Badge tone={statusTone}>{status}</Badge>}
+    <CardFooter className='justify-between flex items-center gap-2'>
+      {delta && <Delta value={delta} dir={deltaDir} suffix={deltaSuffix}/>}
+      {spark ? <Sparkline values={spark} color={sparkColor}/> : <div/>}
     </CardFooter>
   </Card>
 );
