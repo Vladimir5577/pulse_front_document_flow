@@ -7,7 +7,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="
       min-h-screen w-full bg-repeat
       bg-blend-soft-light
-      bg-[url('/dashboard-background.png'),linear-gradient(75deg,#a1c3d6,#596a81)]
+      bg-[url('/dashboard-background.png'),linear-gradient(75deg,#b1d3e6,#697a91)]
       dark:bg-[linear-gradient(135deg,#162731,#141e2d),url('/dashboard-background.png')]
     ">
       <AppSidebar>

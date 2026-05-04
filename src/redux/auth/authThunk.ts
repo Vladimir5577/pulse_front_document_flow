@@ -7,16 +7,17 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch('https://dummyjson.com/users/1', {
-      method: 'GET',
-      headers: {
-        'Authorization': 'Bearer ' + accessToken,
-      },
-      credentials: 'include',
-      customErrorHandler: () => {
-        alert('customErrorHandler');
-      }
-    });
+    const responseData = {};
+    // const responseData = await apiFetch('https://dummyjson.com/users/1', {
+    //   method: 'GET',
+    //   headers: {
+    //     'Authorization': 'Bearer ' + accessToken,
+    //   },
+    //   credentials: 'include',
+    //   customErrorHandler: () => {
+    //     alert('customErrorHandler');
+    //   }
+    // });
     dispatch(userFetched(responseData as User));
     return responseData;
   } catch (e: unknown) {
