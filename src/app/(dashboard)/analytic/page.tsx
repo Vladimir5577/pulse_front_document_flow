@@ -2,10 +2,10 @@
 
 import HeaderDashboard from '@/components/HeaderDashboard';
 import React from 'react';
-import { KpiCard } from '@/components/KpiCard';
+import { KpiCard } from '@/components/Analytics/KpiCard';
 import styles from './index.module.scss';
 
-export default function Kanban() {
+export default function AnalyticsPage() {
   return (
     <>
       <HeaderDashboard title="Аналитика"/>

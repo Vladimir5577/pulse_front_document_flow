@@ -2,44 +2,43 @@
 
 import HeaderDashboard from '@/components/HeaderDashboard';
 import React from 'react';
-import { KpiCard } from '@/components/KpiCard';
-import styles from './index.module.scss';
+import AnalyticsDebit from '@/components/Analytics/AnalyticsDebit';
+import AnalyticsCredit from '@/components/Analytics/AnalyticsCredit';
+import AnalyticsLeftowers from '@/components/Analytics/AnalyticsLeftowers';
+import { KpiCard } from '@/components/Analytics/KpiCard';
 
-export default function Kanban() {
+export default function AnalyticsPage2() {
+
   return (
     <>
       <HeaderDashboard title="Аналитика"/>
-      <div className="p-2 md:p-7">
-        <div className={styles['grid-kpi-4']}>
+      <div className="p-2 md:p-7 max-w-[1300px]">
+        <div className="grid grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
           <KpiCard
-            icon="trash" iconBg="var(--primary-soft)" iconColor="var(--primary)"
-            title="Вывезено ТКО" value="1 248" unit="т"
-            delta="+6,4%" deltaDir="up"
-            spark={[3, 4, 4, 5, 6, 7, 8]} sparkColor="var(--primary)"
+            icon="coin" iconBg="var(--primary-soft)" iconColor="var(--primary)"
+            title="На счетах" value="284,6" unit="млн ₽"
+            delta="+1,8%" deltaDir="up" deltaSuffix="рост"
+            spark={[2, 3, 4, 4, 3, 6, 7]} sparkColor="var(--primary)"
             status="Норма" statusTone="success"
-          />
-          <KpiCard
-            icon="truck" iconBg="var(--primary-soft)" iconColor="var(--primary)"
-            title="Рейсы за день" value="418"
-            delta="+12" deltaDir="up" deltaSuffix="к плану"
-            spark={[5, 6, 5, 7, 6, 7, 8]} sparkColor="var(--primary)"
-            status="Норма" statusTone="success"
-          />
-          <KpiCard
-            icon="chat" iconBg="var(--primary-soft)" iconColor="var(--primary)"
-            title="Обращения закрыты" value="142"
-            delta="46 просрочено" deltaDir="down" deltaSuffix=""
-            spark={[6, 5, 7, 4, 6, 5, 4]} sparkColor="var(--primary)"
-            status="Риск" statusTone="danger"
           />
           <KpiCard
             icon="coin" iconBg="var(--primary-soft)" iconColor="var(--primary)"
-            title="Остаток на счетах" value="284,6" unit="млн ₽"
-            delta="−1,8%" deltaDir="down" deltaSuffix="к мес."
-            spark={[8, 7, 7, 6, 6, 5, 5]} sparkColor="var(--primary)"
+            title="Дебиторка" value="142" unit="млн ₽"
+            delta="+3.2% рост" deltaDir="up" deltaSuffix=""
+            spark={[6, 5, 7, 4, 6, 5, 6]} sparkColor="var(--primary)"
             status="Норма" statusTone="success"
           />
+          <KpiCard
+            icon="coin" iconBg="var(--primary-soft)" iconColor="var(--primary)"
+            title="Кредиторка" value="284,6" unit="млн ₽"
+            delta="−1,8%" deltaDir="down" deltaSuffix="падение"
+            spark={[8, 7, 7, 6, 6, 5, 5]} sparkColor="var(--primary)"
+            status="Риск" statusTone="danger"
+          />
         </div>
+        <AnalyticsDebit />
+        <AnalyticsCredit />
+        <AnalyticsLeftowers />
       </div>
     </>
   );
