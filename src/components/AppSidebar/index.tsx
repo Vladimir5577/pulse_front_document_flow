@@ -11,6 +11,9 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
 } from '@/ui-kit/sidebar';
 import { Avatar, AvatarImage, AvatarBadge } from '@/ui-kit/avatar';
 import { useSelector } from 'react-redux';
@@ -18,7 +21,7 @@ import { RootState } from '@/redux/store';
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { KanbanIcon } from '@hugeicons/core-free-icons';
+import { Analytics02Icon, KanbanIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import styles from './index.module.scss';
 
@@ -68,32 +71,37 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               </SidebarMenuItem>
               <SidebarMenuItem className={
                 'truncate text-sm font-normal mb-[2px] ' +
-                (pathname === '/analytic' ? styles.activeItem : '')
+                (pathname === '/analytics' ? styles.activeItem : '')
               }>
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
-                  render={<Link prefetch={false} href="/analytic"/>}
+                  render={<Link prefetch={false} href="/analytics"/>}
                 >
                   <div className="pl-1">
-                    <HugeiconsIcon icon={KanbanIcon} strokeWidth={2}/>
+                    <HugeiconsIcon icon={Analytics02Icon} strokeWidth={2}/>
                   </div>
-                  <div className="pl-2">Аналитика</div>
+                  <div className="pl-2">Аналитика финансов</div>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem className={
-                'truncate text-sm font-normal mb-[2px] ' +
-                (pathname === '/analytic2' ? styles.activeItem : '')
-              }>
-                <SidebarMenuButton
-                  className="truncate text-sm font-normal"
-                  render={<Link prefetch={false} href="/analytic2"/>}
-                >
-                  <div className="pl-1">
-                    <HugeiconsIcon icon={KanbanIcon} strokeWidth={2}/>
-                  </div>
-                  <div className="pl-2">Аналитика Colorless</div>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/leftovers"/>}>
+                    Аналитика счетов
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/debit"/>}>
+                    Дебиторка
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/credit"/>}>
+                    Кредиторка
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
