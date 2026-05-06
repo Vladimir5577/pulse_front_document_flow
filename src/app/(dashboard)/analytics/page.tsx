@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import HeaderDashboard from "@/components/HeaderDashboard";
-import React from "react";
-import AnalyticsDebit from "@/components/Analytics/AnalyticsDebit";
-import AnalyticsCredit from "@/components/Analytics/AnalyticsCredit";
-import AnalyticsLeftowers from "@/components/Analytics/AnalyticsLeftowers";
-import { KpiCard } from "@/components/Analytics/KpiCard";
+import HeaderDashboard from '@/components/HeaderDashboard';
+import React from 'react';
+import AnalyticsDebit from '@/components/Analytics/AnalyticsDebit';
+import AnalyticsCredit from '@/components/Analytics/AnalyticsCredit';
+import AnalyticsLeftowers from '@/components/Analytics/AnalyticsLeftowers';
+import { KpiCard } from '@/components/Analytics/KpiCard';
 
-import { Dialog, DialogContent } from "@/ui-kit/dialog";
-import Link from "next/link";
+import { Dialog, DialogContent } from '@/ui-kit/dialog';
+import Link from 'next/link';
 
 export default function AnalyticsPage() {
   const [open1, setOpen1] = React.useState(false);
@@ -19,8 +19,8 @@ export default function AnalyticsPage() {
     <>
       <HeaderDashboard title="Аналитика" />
       <div className="p-2 md:p-7">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
-          <Link href={"/analytics/leftovers"}>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+          <Link href={'/analytics/leftovers'}>
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -37,7 +37,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={"/analytics/debit"}>
+          <Link href={'/analytics/debit'}>
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -54,7 +54,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={"/analytics/credit"}>
+          <Link href={'/analytics/credit'}>
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -69,6 +69,23 @@ export default function AnalyticsPage() {
               sparkColor="var(--primary)"
               status="Риск"
               statusTone="danger"
+            />
+          </Link>
+          <Link href={'/analytics/tax-load'}>
+            <KpiCard
+              icon="coin"
+              iconBg="var(--primary-soft)"
+              iconColor="var(--primary)"
+              title="Налоговая нагрузка"
+              value="18,9"
+              unit="%"
+              delta="+0,6%"
+              deltaDir="up"
+              deltaSuffix="рост"
+              spark={[15, 16, 16, 17, 18, 18, 19]}
+              sparkColor="var(--primary)"
+              status="Контроль"
+              statusTone="warning"
             />
           </Link>
         </div>
