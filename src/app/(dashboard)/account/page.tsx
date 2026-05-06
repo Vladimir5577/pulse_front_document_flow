@@ -21,11 +21,7 @@ export default function Account() {
     dispatch(logoutThunk());
   };
 
-  const { setTheme, theme } = useTheme();
-  const isDarkMode = theme === 'dark';
-  const toggleTheme = () => {
-    setTheme(isDarkMode ? 'light' : 'dark');
-  };
+  const { setTheme } = useTheme();
 
   const { isLargeText, toggleLargeText } = useAccessibility();
 
@@ -33,7 +29,7 @@ export default function Account() {
     <>
       <HeaderDashboard title="Настройки" />
       <div className="p-2 md:p-7">
-        <Card className="w-full md:w-xl border rounded-xl">
+        <Card className="w-full md:w-xl rounded-xl">
           <CardHeader className="text-xl">
             Профиль
           </CardHeader>
@@ -41,11 +37,9 @@ export default function Account() {
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2">
                 <HugeiconsIcon icon={SunIcon} />
-                <Switch
-                  checked={!isDarkMode}
-                  onCheckedChange={toggleTheme}
-                />
-                <span className="ml-2">{isDarkMode ? 'Темная' : 'Светлая'} тема</span>
+                <Button onClick={() => setTheme('dark')} >Темная тема</Button>
+                <Button onClick={() => setTheme('light')} >Светлая тема</Button>
+                <Button onClick={() => setTheme('extra-light')} >Супер светлая тема</Button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -61,7 +55,7 @@ export default function Account() {
                 Выйти
               </Button>
             </div>
-            <div className="h-[9000px] w-4"></div>
+            <div className="w-4"></div>
           </CardContent>
         </Card>
       </div>

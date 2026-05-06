@@ -22,12 +22,12 @@ export default function AnalyticsPage() {
   return (
     <>
       <HeaderDashboard title="Аналитика"/>
-      <div className="p-2 md:p-7 max-w-[1300px]">
+      <div className="p-2 md:p-7">
         <div className="grid grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
           <Link href={'/analytics/leftovers'}>
             <KpiCard
               icon="coin" iconBg="var(--primary-soft)" iconColor="var(--primary)"
-              title="На счетах" value="284,6" unit="млн ₽"
+              title="Остаток на счетах" value="284,6" unit="млн ₽"
               delta="+1,8%" deltaDir="up" deltaSuffix="рост"
               spark={[2, 3, 4, 4, 3, 6, 7]} sparkColor="var(--primary)"
               status="Норма" statusTone="success"
