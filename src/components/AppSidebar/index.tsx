@@ -23,7 +23,6 @@ import { usePathname } from 'next/navigation';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Analytics02Icon, KanbanIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
-import styles from './index.module.scss';
 
 export function AppSidebar({ children }: { children: React.ReactNode }) {
   const user = useSelector((state: RootState) => state.auth.user);
@@ -36,12 +35,10 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarGroup>
             <SidebarMenu>
-              <SidebarMenuItem className={
-                'truncate text-sm font-normal mb-[2px] ' +
-                (pathname === '/account' ? styles.activeItem : '')
-              }>
+              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   size="lg"
+                  isActive={pathname === '/account'}
                   render={<Link prefetch={false} href="/account"/>}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3 group-data-[collapsible=icon]:hidden">
@@ -55,12 +52,10 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
                   </div>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem className={
-                'truncate text-sm font-normal mb-[2px] ' +
-                (pathname === '/projects-kanban' ? styles.activeItem : '')
-              }>
+              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
+                  isActive={pathname === '/projects-kanban'}
                   render={<Link prefetch={false} href="/projects-kanban"/>}
                 >
                   <div className="pl-1">
@@ -69,12 +64,10 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
                   <div className="pl-2">Проекты</div>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem className={
-                'truncate text-sm font-normal mb-[2px] ' +
-                (pathname === '/analytics' ? styles.activeItem : '')
-              }>
+              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
+                  isActive={pathname === '/analytics'}
                   render={<Link prefetch={false} href="/analytics"/>}
                 >
                   <div className="pl-1">
@@ -85,19 +78,28 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               </SidebarMenuItem>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/leftovers"/>}>
+                  <SidebarMenuSubButton
+                    isActive={pathname === '/analytics/leftovers'}
+                    render={<Link prefetch={false} href="/analytics/leftovers"/>}
+                  >
                     Аналитика счетов
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
 
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/debit"/>}>
+                  <SidebarMenuSubButton
+                    isActive={pathname === '/analytics/debit'}
+                    render={<Link prefetch={false} href="/analytics/debit"/>}
+                  >
                     Дебиторка
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
 
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton render={<Link prefetch={false} href="/analytics/credit"/>}>
+                  <SidebarMenuSubButton
+                    isActive={pathname === '/analytics/credit'}
+                    render={<Link prefetch={false} href="/analytics/credit"/>}
+                  >
                     Кредиторка
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
