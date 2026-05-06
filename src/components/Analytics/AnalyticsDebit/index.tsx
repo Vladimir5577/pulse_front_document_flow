@@ -88,8 +88,8 @@ const debitRadialChartDataBranches = [
 
 export default function AnalyticsDebit() {
   return (
-    <div className="grid grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
-      <div className="col-span-2">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+      <div className="col-span-1 md:col-span-2">
         <StackedChart chartData={debitStakedChartData}
           title={'Дебиторская задолженность'}
         />

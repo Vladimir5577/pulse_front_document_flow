@@ -24,7 +24,7 @@ const leftoversUnitChartData = [
 
 export default function AnalyticsDebit() {
   return (
-    <div className="grid grid-cols-2 gap-[var(--grid-gap)]">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-[var(--grid-gap)]">
       <BarChartAnalytics
         chartData={leftoversAdvancesChartData} chartBarSubstrLength={8}
         title={'Остатки на расчетных счетах'}/>

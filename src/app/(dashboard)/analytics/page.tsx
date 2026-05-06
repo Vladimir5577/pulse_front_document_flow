@@ -23,7 +23,7 @@ export default function AnalyticsPage() {
     <>
       <HeaderDashboard title="Аналитика"/>
       <div className="p-2 md:p-7">
-        <div className="grid grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
           <Link href={'/analytics/leftovers'}>
             <KpiCard
               icon="coin" iconBg="var(--primary-soft)" iconColor="var(--primary)"

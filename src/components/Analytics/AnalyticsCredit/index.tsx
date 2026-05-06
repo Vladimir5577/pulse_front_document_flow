@@ -39,9 +39,9 @@ const creditRadialChartConfig = {
   }
 };
 
-export default function AnalyticsDebit() {
+export default function AnalyticsCredit() {
   return (
-    <div className="grid grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
       <div className="col-span-2">
         <StackedChart chartData={creditStakedChartData} title={'Кредиторская задолженность'}/>
       </div>
