@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useAppDispatch } from '@/redux/hooks';
 import { fetchMe, login } from '@/redux/auth/authThunk';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui-kit/card';
@@ -18,23 +18,26 @@ export default function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [, setToken] = useLocalStorage<string>('token');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [, setAccessToken] = useLocalStorage<string>('accessToken');
+  const [, setRefreshToken] = useLocalStorage<string>('refreshToken');
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { loading } = useAppSelector((state) => state.auth);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsSubmitting(true);
 
     try {
       const response = await dispatch(login(username, password));
-
-      setToken(response.token);
+      setAccessToken(response.token);
+      setRefreshToken(response.refresh_token);
       await dispatch(fetchMe(response.token));
-      router.push('/account');
     } catch {
       setError('Неверные логин или пароль');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -88,8 +91,8 @@ export default function LoginForm() {
               </Link>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={loading}>
-              {loading ? <Spinner className="size-5" /> : 'Войти'}
+            <Button type="submit" className="w-full font-bold" disabled={isSubmitting}>
+              {isSubmitting ? <Spinner className="size-5" /> : 'Войти'}
             </Button>
           </form>
         </CardContent>

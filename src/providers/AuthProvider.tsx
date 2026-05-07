@@ -10,6 +10,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
+import { setTokens } from '@/redux/auth/authSlice';
 
 interface Props {
     children: ReactNode;
@@ -23,8 +24,10 @@ export const AuthProvider = ({ children }: Props) => {
   const isSharedPath = () => {
     return pathname === '/about' || pathname === '/forgot-password';
   };
-  const [getToken] = useLocalStorage<string>('token');
-  const token = getToken();
+  const [getAccessToken] = useLocalStorage<string>('accessToken');
+  const [getRefreshToken] = useLocalStorage<string>('refreshToken');
+  const accessToken = getAccessToken();
+  const refreshToken = getRefreshToken();
   const [ready, setReady] = useState(isSharedPath());
 
   const isAuthRequired = () => {
@@ -32,15 +35,19 @@ export const AuthProvider = ({ children }: Props) => {
   };
 
   useEffect(() => {
-    if (token) {
+    if (accessToken && refreshToken) {
       (async () => {
-        await dispatch(fetchMe(token));
+        dispatch(setTokens({
+          accessToken,
+          refreshToken,
+        }));
+        await dispatch(fetchMe(accessToken));
         setReady(true);
       })();
     } else {
       setReady(true);
     }
-  }, [dispatch, token]);
+  }, [accessToken, dispatch, refreshToken]);
 
   return <>
     {

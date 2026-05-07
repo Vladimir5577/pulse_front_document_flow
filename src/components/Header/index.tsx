@@ -27,7 +27,7 @@ export default function Index() {
 
   return (
     <>
-      {!meUser && !isUserLoading ?
+      {!meUser ?
         <header className="border-b border-gray-300 dark:border-gray-700 p-4 fixed w-full z-10 top-0">
           <nav className="container gap-5 mx-auto flex justify-between items-center">
             <Link href="/">

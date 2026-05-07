@@ -3,6 +3,8 @@ import { User, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
   user: null,
+  accessToken: null,
+  refreshToken: null,
   loading: false,
   error: null,
 };
@@ -19,6 +21,10 @@ const authSlice = createSlice({
       state.loading = false;
       state.user = action.payload;
     },
+    setTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken: string }>) => {
+      state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+    },
     userFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
@@ -29,12 +35,14 @@ const authSlice = createSlice({
     },
     clearUser: (state) => {
       state.user = null;
+      state.accessToken = null;
+      state.refreshToken = null;
       state.loading = false;
     }
   },
 });
 
-export const { userFetch, userFetched, userFetchError, clearUser, clearUserFetch } = authSlice.actions;
+export const { userFetch, userFetched, setTokens, userFetchError, clearUser, clearUserFetch } = authSlice.actions;
 
 export const { actions: authActions, reducer: authReducer } = authSlice;
 export default authReducer;

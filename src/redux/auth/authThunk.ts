@@ -1,30 +1,39 @@
 import type { AppDispatch } from '../store';
-import { userFetch, userFetched, userFetchError, clearUserFetch, clearUser } from './authSlice';
+import { userFetch, userFetched, setTokens, userFetchError, clearUserFetch, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
 import { User } from '@/types/global';
 
-interface LoginResponse {
+interface LoginApiResponse {
   token: string;
+  refresh_token: string;
 }
 
-export const login = (username: string, password: string) => async (dispatch: AppDispatch) => {
+export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch<LoginResponse>('/spa/api/login_check', {
+    const responseData = await apiFetch<LoginApiResponse>('/spa/api/login_check', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
       body: JSON.stringify({
-        username,
+        login,
         password,
       }),
       isCustomErrorHandler: true
     });
 
-    return responseData;
+    dispatch(setTokens({
+      accessToken: responseData.token,
+      refreshToken: responseData.refresh_token,
+    }));
+
+    return {
+      token: responseData.token,
+      refresh_token: responseData.refresh_token,
+    };
   } catch (e: unknown) {
     if (e instanceof Error) {
       dispatch(userFetchError(e.message));
@@ -57,12 +66,18 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
   }
 };
 
-export const logout = () => async (dispatch: AppDispatch) => {
+export const logout = (refreshToken: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(clearUserFetch());
-    const data = await apiFetch<unknown>('/auth/logout', {
+    const data = await apiFetch<unknown>('/spa/api/logout', {
       method: 'POST',
       credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        refresh_token: refreshToken,
+      }),
     });
     dispatch(clearUser());
     return data;

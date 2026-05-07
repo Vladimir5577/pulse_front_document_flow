@@ -3,22 +3,38 @@
 import { Button } from '@/ui-kit/button';
 import { Card, CardContent, CardHeader } from '@/ui-kit/card';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import HeaderDashboard from '@/components/HeaderDashboard';
 import React from 'react';
 import { useTheme } from 'next-themes';
 import { Switch } from '@/ui-kit/switch';
-import { SunIcon, GlassesIcon } from '@hugeicons/core-free-icons'; // Добавляем иконку очков
+import { Spinner } from '@/ui-kit/spinner';
+import { SunIcon, GlassesIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useAccessibility } from '@/providers/AccessibilityProvider';
+import { clearUser } from '@/redux/auth/authSlice';
 
 export default function Account() {
   const dispatch = useAppDispatch();
-  const [,,removeToken] = useLocalStorage<string>('token');
-  const logout = () => {
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
+  const [,,removeToken] = useLocalStorage<string>('accessToken');
+  const [,,removeRefreshToken] = useLocalStorage<string>('refreshToken');
+  const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
+
+  const logout = async () => {
+    setIsLogoutLoading(true);
     removeToken();
-    dispatch(logoutThunk());
+    removeRefreshToken();
+    try {
+      if (refreshToken) {
+        await dispatch(logoutThunk(refreshToken));
+      } else {
+        await dispatch(clearUser());
+      }
+    } finally {
+      setIsLogoutLoading(false);
+    }
   };
 
   const { setTheme } = useTheme();
@@ -51,8 +67,8 @@ export default function Account() {
                 <span className="ml-2">Режим для слабовидящих</span>
               </div>
 
-              <Button onClick={logout} type="submit" className="w-[150px] mt-3 font-bold">
-                Выйти
+              <Button onClick={logout} type="submit" className="w-[150px] mt-3 font-bold" disabled={isLogoutLoading}>
+                {isLogoutLoading ? <Spinner className="size-5" /> : 'Выйти'}
               </Button>
             </div>
             <div className="w-4"></div>
