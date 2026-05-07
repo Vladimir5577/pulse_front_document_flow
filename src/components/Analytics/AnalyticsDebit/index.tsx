@@ -92,6 +92,8 @@ export default function AnalyticsDebit() {
       <div className="col-span-1 md:col-span-2">
         <StackedChart chartData={debitStakedChartData}
           title={'Дебиторская задолженность'}
+          cardDescription={'Дебиторская задолженность за последние 6 месяцев'}
+          cardFooterDescription={'Усредненный тренд задолженности +12.4%'}
         />
       </div>
       <RadialChart

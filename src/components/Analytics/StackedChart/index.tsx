@@ -38,15 +38,17 @@ const chartConfig = {
 interface Props {
   title: string;
   chartData: any;
+  cardDescription?: string;
+  cardFooterDescription?: string;
 }
 
-export function StackedChart({ title, chartData }: Props) {
+export function StackedChart({ title, chartData, cardDescription, cardFooterDescription }: Props) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>
-          Дебиторская задолженность за последние 6 месяцев
+          {cardDescription}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -86,7 +88,7 @@ export function StackedChart({ title, chartData }: Props) {
         <div className="flex w-full items-start gap-2 text-sm">
           <div className="grid gap-2">
             <div className="flex items-center gap-2 leading-none font-medium">
-              Усредненный тренд задолженности +12.4%
+              {cardFooterDescription}
             </div>
           </div>
         </div>

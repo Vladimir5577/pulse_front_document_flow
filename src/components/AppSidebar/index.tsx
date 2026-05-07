@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Sidebar,
@@ -14,15 +14,15 @@ import {
   SidebarMenuSub,
   SidebarMenuSubItem,
   SidebarMenuSubButton,
-} from '@/ui-kit/sidebar';
-import { Avatar, AvatarImage, AvatarBadge } from '@/ui-kit/avatar';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/redux/store';
-import React from 'react';
-import { usePathname } from 'next/navigation';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Analytics02Icon, KanbanIcon } from '@hugeicons/core-free-icons';
-import Link from 'next/link';
+} from "@/ui-kit/sidebar";
+import { Avatar, AvatarImage, AvatarBadge } from "@/ui-kit/avatar";
+import { useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
+import React from "react";
+import { usePathname } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Analytics02Icon, KanbanIcon } from "@hugeicons/core-free-icons";
+import Link from "next/link";
 
 export function AppSidebar({ children }: { children: React.ReactNode }) {
   const user = useSelector((state: RootState) => state.auth.user);
@@ -38,16 +38,16 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   size="lg"
-                  isActive={pathname === '/account'}
-                  render={<Link prefetch={false} href="/account"/>}
+                  isActive={pathname === "/account"}
+                  render={<Link prefetch={false} href="/account" />}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3 group-data-[collapsible=icon]:hidden">
                     <Avatar size="xs">
-                      <AvatarImage src="https://github.com/shadcn.png"/>
-                      <AvatarBadge className="bg-green-600 dark:bg-green-800"/>
+                      <AvatarImage src="https://github.com/shadcn.png" />
+                      <AvatarBadge className="bg-green-600 dark:bg-green-800" />
                     </Avatar>
                     <p className="truncate text-sm font-normal">
-                      {'Мой профиль'}
+                      {"Мой профиль"}
                     </p>
                   </div>
                 </SidebarMenuButton>
@@ -55,11 +55,11 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
-                  isActive={pathname === '/projects-kanban'}
-                  render={<Link prefetch={false} href="/projects-kanban"/>}
+                  isActive={pathname === "/projects-kanban"}
+                  render={<Link prefetch={false} href="/projects-kanban" />}
                 >
                   <div className="pl-1">
-                    <HugeiconsIcon icon={KanbanIcon} strokeWidth={2}/>
+                    <HugeiconsIcon icon={KanbanIcon} strokeWidth={2} />
                   </div>
                   <div className="pl-2">Проекты</div>
                 </SidebarMenuButton>
@@ -67,11 +67,11 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
-                  isActive={pathname === '/analytics'}
-                  render={<Link prefetch={false} href="/analytics"/>}
+                  isActive={pathname === "/analytics"}
+                  render={<Link prefetch={false} href="/analytics" />}
                 >
                   <div className="pl-1">
-                    <HugeiconsIcon icon={Analytics02Icon} strokeWidth={2}/>
+                    <HugeiconsIcon icon={Analytics02Icon} strokeWidth={2} />
                   </div>
                   <div className="pl-2">Аналитика финансов</div>
                 </SidebarMenuButton>
@@ -79,8 +79,10 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
-                    isActive={pathname === '/analytics/leftovers'}
-                    render={<Link prefetch={false} href="/analytics/leftovers"/>}
+                    isActive={pathname === "/analytics/leftovers"}
+                    render={
+                      <Link prefetch={false} href="/analytics/leftovers" />
+                    }
                   >
                     Аналитика счетов
                   </SidebarMenuSubButton>
@@ -88,8 +90,8 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
-                    isActive={pathname === '/analytics/debit'}
-                    render={<Link prefetch={false} href="/analytics/debit"/>}
+                    isActive={pathname === "/analytics/debit"}
+                    render={<Link prefetch={false} href="/analytics/debit" />}
                   >
                     Дебиторка
                   </SidebarMenuSubButton>
@@ -97,21 +99,27 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
-                    isActive={pathname === '/analytics/credit'}
-                    render={<Link prefetch={false} href="/analytics/credit"/>}
+                    isActive={pathname === "/analytics/credit"}
+                    render={<Link prefetch={false} href="/analytics/credit" />}
                   >
                     Кредиторка
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    isActive={pathname === "/analytics/taxload"}
+                    render={<Link prefetch={false} href="/analytics/taxload" />}
+                  >
+                    Налоговая нагрузка
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter/>
+        <SidebarFooter />
       </Sidebar>
-      <SidebarInset>
-        {children}
-      </SidebarInset>
+      <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>
   );
 }
