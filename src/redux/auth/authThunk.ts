@@ -3,22 +3,50 @@ import { userFetch, userFetched, userFetchError, clearUserFetch, clearUser } fro
 import { apiFetch } from '@/lib/api';
 import { User } from '@/types/global';
 
+interface LoginResponse {
+  token: string;
+}
+
+export const login = (username: string, password: string) => async (dispatch: AppDispatch) => {
+  try {
+    dispatch(userFetch());
+
+    const responseData = await apiFetch<LoginResponse>('/spa/api/login_check', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        username,
+        password,
+      }),
+      isCustomErrorHandler: true
+    });
+
+    return responseData;
+  } catch (e: unknown) {
+    if (e instanceof Error) {
+      dispatch(userFetchError(e.message));
+    } else {
+      dispatch(userFetchError('An unknown error occurred'));
+    }
+    throw e;
+  }
+};
+
 export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(userFetch());
 
-    const responseData = {};
-    // const responseData = await apiFetch('https://dummyjson.com/users/1', {
-    //   method: 'GET',
-    //   headers: {
-    //     'Authorization': 'Bearer ' + accessToken,
-    //   },
-    //   credentials: 'include',
-    //   customErrorHandler: () => {
-    //     alert('customErrorHandler');
-    //   }
-    // });
-    dispatch(userFetched(responseData as User));
+    const responseData = await apiFetch<User>('/spa/api/me', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      credentials: 'include',
+    });
+    dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
     if (e instanceof Error) {
@@ -32,7 +60,10 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
 export const logout = () => async (dispatch: AppDispatch) => {
   try {
     dispatch(clearUserFetch());
-    const data = await apiFetch('https://dummyjson.com/users/1');
+    const data = await apiFetch<unknown>('/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
     dispatch(clearUser());
     return data;
   } catch (e: unknown) {

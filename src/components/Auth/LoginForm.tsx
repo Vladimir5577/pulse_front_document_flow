@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { redirect  } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchMe } from '@/redux/auth/authThunk';
+import { fetchMe, login } from '@/redux/auth/authThunk';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui-kit/card';
 import { Link } from '@/ui-kit/link';
@@ -20,16 +20,20 @@ export default function LoginForm() {
   const [error, setError] = useState('');
   const [, setToken] = useLocalStorage<string>('token');
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const { loading } = useAppSelector((state) => state.auth);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === 'test' && password === 'test') {
-      setError('');
-      await dispatch(fetchMe('fake_token'));
-      setToken('fake_token');
-      redirect('/account');
-    } else {
+    setError('');
+
+    try {
+      const response = await dispatch(login(username, password));
+
+      setToken(response.token);
+      await dispatch(fetchMe(response.token));
+      router.push('/account');
+    } catch {
       setError('Неверные логин или пароль');
     }
   };
