@@ -50,7 +50,7 @@ function AppSidebarContent({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarGroup>
             <SidebarMenu>
-              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
+              <SidebarMenuItem className="truncate text-sm font-normal mb-0.5">
                 <SidebarMenuButton
                   size="lg"
                   isActive={pathname === '/account'}
@@ -68,7 +68,7 @@ function AppSidebarContent({ children }: { children: React.ReactNode }) {
                   </div>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
+              <SidebarMenuItem className="truncate text-sm font-normal mb-0.5">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
                   isActive={pathname === '/projects-kanban'}
@@ -81,7 +81,7 @@ function AppSidebarContent({ children }: { children: React.ReactNode }) {
                   <div className="pl-2">Проекты</div>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
+              <SidebarMenuItem className="truncate text-sm font-normal mb-0.5">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
                   isActive={pathname === '/analytics'}
@@ -136,7 +136,7 @@ function AppSidebarContent({ children }: { children: React.ReactNode }) {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
-              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
+              <SidebarMenuItem className="truncate text-sm font-normal mb-0.5">
                 <SidebarMenuButton
                   className="truncate text-sm font-normal"
                   isActive={pathname === '/analyticsemployees'}

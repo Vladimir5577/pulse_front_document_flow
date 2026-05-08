@@ -2,12 +2,8 @@
 
 import HeaderDashboard from '@/components/HeaderDashboard';
 import React from 'react';
-import AnalyticsDebit from '@/components/Analytics/AnalyticsDebit';
-import AnalyticsCredit from '@/components/Analytics/AnalyticsCredit';
-import AnalyticsLeftowers from '@/components/Analytics/AnalyticsLeftowers';
 import { KpiCard } from '@/components/Analytics/KpiCard';
 
-import { Dialog, DialogContent } from '@/ui-kit/dialog';
 import Link from 'next/link';
 
 export default function AnalyticsPage() {
