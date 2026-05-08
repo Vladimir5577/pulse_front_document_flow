@@ -136,6 +136,19 @@ function AppSidebarContent({ children }: { children: React.ReactNode }) {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
+              <SidebarMenuItem className="truncate text-sm font-normal mb-[2px]">
+                <SidebarMenuButton
+                  className="truncate text-sm font-normal"
+                  isActive={pathname === '/analyticsemployees'}
+                  render={<Link href="/analyticsemployees" />}
+                  onClick={handleNavigate}
+                >
+                  <div className="pl-1">
+                    <HugeiconsIcon icon={Analytics02Icon} strokeWidth={2} />
+                  </div>
+                  <div className="pl-2">Аналитика кадров</div>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
