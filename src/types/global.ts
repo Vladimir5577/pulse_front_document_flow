@@ -10,3 +10,8 @@ export interface AuthState {
   loading: boolean;
   error: string | null;
 }
+
+export interface LoginApiResponse {
+  token: string;
+  refresh_token: string;
+}
