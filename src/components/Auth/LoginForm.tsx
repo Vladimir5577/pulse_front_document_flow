@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/redux/hooks';
-import { fetchMe, login } from '@/redux/auth/authThunk';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { login } from '@/redux/auth/authThunk';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui-kit/card';
 import { Link } from '@/ui-kit/link';
 import { Input } from '@/ui-kit/input';
@@ -19,8 +18,6 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [, setAccessToken] = useLocalStorage<string>('accessToken');
-  const [, setRefreshToken] = useLocalStorage<string>('refreshToken');
   const dispatch = useAppDispatch();
   const router = useRouter();
 
@@ -30,10 +27,7 @@ export default function LoginForm() {
     setIsSubmitting(true);
 
     try {
-      const response = await dispatch(login(username, password));
-      setAccessToken(response.token);
-      setRefreshToken(response.refresh_token);
-      await dispatch(fetchMe(response.token));
+      await dispatch(login(username, password));
     } catch {
       setError('Неверные логин или пароль');
     } finally {

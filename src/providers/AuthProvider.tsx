@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import Auth from '@/components/Auth';
 import { Spinner } from '@/ui-kit/spinner';
@@ -11,6 +11,7 @@ import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
 import { setTokens } from '@/redux/auth/authSlice';
+import type { RootState } from '@/redux/store';
 
 interface Props {
     children: ReactNode;
@@ -26,28 +27,65 @@ export const AuthProvider = ({ children }: Props) => {
   };
   const [getAccessToken] = useLocalStorage<string>('accessToken');
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');
-  const accessToken = getAccessToken();
-  const refreshToken = getRefreshToken();
+  const accessToken = useSelector((state: RootState) => state.auth.accessToken);
+  const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
+  const [hydrated, setHydrated] = useState(false);
   const [ready, setReady] = useState(isSharedPath());
+  const lastFetchedTokenRef = useRef<string | null>(null);
+  const isFetchingMeRef = useRef(false);
 
   const isAuthRequired = () => {
     return !meUser && !isSharedPath();
   };
 
   useEffect(() => {
-    if (accessToken && refreshToken) {
-      (async () => {
-        dispatch(setTokens({
-          accessToken,
-          refreshToken,
-        }));
-        await dispatch(fetchMe(accessToken));
-        setReady(true);
-      })();
-    } else {
-      setReady(true);
+    if (hydrated) {
+      return;
     }
-  }, [accessToken, dispatch, refreshToken]);
+
+    const storedAccessToken = getAccessToken();
+    const storedRefreshToken = getRefreshToken();
+
+    if (storedAccessToken && storedRefreshToken) {
+      dispatch(setTokens({
+        accessToken: storedAccessToken,
+        refreshToken: storedRefreshToken,
+      }));
+    }
+
+    setHydrated(true);
+  }, [dispatch, getAccessToken, getRefreshToken, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    if (accessToken && refreshToken) {
+      if (isFetchingMeRef.current || lastFetchedTokenRef.current === accessToken) {
+        setReady(true);
+        return;
+      }
+
+      isFetchingMeRef.current = true;
+      lastFetchedTokenRef.current = accessToken;
+      setReady(false);
+
+      (async () => {
+        try {
+          await dispatch(fetchMe(accessToken));
+        } finally {
+          isFetchingMeRef.current = false;
+          setReady(true);
+        }
+      })();
+      return;
+    }
+
+    lastFetchedTokenRef.current = null;
+    isFetchingMeRef.current = false;
+    setReady(true);
+  }, [accessToken, dispatch, hydrated, refreshToken, pathname]);
 
   return <>
     {

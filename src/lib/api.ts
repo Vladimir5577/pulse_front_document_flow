@@ -70,11 +70,6 @@ async function tryRefreshToken(): Promise<boolean> {
       refreshToken: refreshData.refresh_token ?? refreshToken,
     }));
 
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('accessToken', JSON.stringify(refreshData.token));
-      localStorage.setItem('refreshToken', JSON.stringify(refreshData.refresh_token));
-    }
-
     return true;
   } catch {
     return false;
@@ -115,9 +110,11 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
           error.status === 500
             ? 'Внутренняя ошибка сервера. Попробуйте повторить позже.'
             : `Сервер вернул ошибку (${error.status}).`;
-        toast.error('Ошибка запроса', {
-          description,
-        });
+        if (error.status !== 401) {
+          toast.error('Ошибка запроса', {
+            description,
+          });
+        }
       } else if (error instanceof TypeError && error.message === 'Failed to fetch') {
         toast.error('Сетевая ошибка', {
           description: 'Не удалось подключиться к серверу. Проверьте ваше интернет-соединение.',
