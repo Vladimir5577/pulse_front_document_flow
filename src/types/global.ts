@@ -15,3 +15,20 @@ export interface LoginApiResponse {
   token: string;
   refresh_token: string;
 }
+
+export interface KanbanTaskItem {
+  id: string;
+  title: string;
+  columnId: number;
+}
+
+export interface KanbanColumnItem {
+  id: number;
+  color: string;
+  title: string;
+}
+
+export interface KanbanState {
+  columns: KanbanColumnItem[];
+  tasks: KanbanTaskItem[];
+}
