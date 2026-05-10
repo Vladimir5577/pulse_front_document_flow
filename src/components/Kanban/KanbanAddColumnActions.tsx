@@ -1,6 +1,6 @@
 import { addColumn } from '@/redux/kanban/kanbanSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { Button } from '@/ui-kit/button';
+import { Button } from '@heroui/react';
 
 const COLOR_CLASSES = ['bg-red-300', 'bg-blue-300'];
 
@@ -13,12 +13,17 @@ export default function KanbanAddColumnActions() {
   return (
     <Button
       type="button"
-      onClick={() => dispatch(addColumn({
-        id: nextColumnId,
-        color: nextColor,
-        title: 'Новая колонка'
-      }))}
-      className="w-full"
+      fullWidth
+      variant="primary"
+      onPress={() =>
+        dispatch(
+          addColumn({
+            id: nextColumnId,
+            color: nextColor,
+            title: 'Новая колонка',
+          })
+        )
+      }
     >
       Добавить колонку
     </Button>

@@ -1,19 +1,52 @@
 import React from 'react';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/ui-kit/card';
-import { Badge } from '@/ui-kit/badge';
+import { Badge, Card } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { BadgeRussianRubleIcon, Chart01Icon, SmileIcon, UserIcon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 
-type IconName = 'home' | 'truck' | 'chat' | 'coin' | 'grid' | 'bell' | 'search' | 'filter' | 'arrowUp' | 'arrowDown' | 'arrowRight' | 'chevronRight' | 'alert' | 'check' | 'clock' | 'refresh' | 'users' | 'map' | 'fuel' | 'trash' | 'moreH' | 'plus' | 'download' | 'building' | 'settings' | 'wallet' | 'chart' | 'sparkles' | 'inbox' | 'flag';
+type IconName =
+  | 'home'
+  | 'truck'
+  | 'chat'
+  | 'coin'
+  | 'grid'
+  | 'bell'
+  | 'search'
+  | 'filter'
+  | 'arrowUp'
+  | 'arrowDown'
+  | 'arrowRight'
+  | 'chevronRight'
+  | 'alert'
+  | 'check'
+  | 'clock'
+  | 'refresh'
+  | 'users'
+  | 'map'
+  | 'fuel'
+  | 'trash'
+  | 'moreH'
+  | 'plus'
+  | 'download'
+  | 'building'
+  | 'settings'
+  | 'wallet'
+  | 'chart'
+  | 'sparkles'
+  | 'inbox'
+  | 'flag';
 
-export const Icon = ({ name, size = 20, color = 'currentColor', strokeWidth = 1.8 }: { name: IconName, size?: number, color?: string, strokeWidth?: number }) => {
+export const Icon = ({
+  name,
+  size = 20,
+  color = 'currentColor',
+  strokeWidth = 1.8,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}) => {
   const iconByName: Partial<Record<IconName, typeof UserIcon>> = {
     coin: BadgeRussianRubleIcon,
     users: UserIcon,
@@ -26,10 +59,18 @@ export const Icon = ({ name, size = 20, color = 'currentColor', strokeWidth = 1.
   );
 };
 
-export const Sparkline = ({ values = [4, 6, 5, 7, 6, 8, 9], color = 'var(--primary)' }: { values?: number[], color?: string }) => {
+export const Sparkline = ({
+  values = [4, 6, 5, 7, 6, 8, 9],
+  color = 'var(--primary)',
+}: {
+  values?: number[];
+  color?: string;
+}) => {
   const max = Math.max(...values);
   const min = Math.min(...values);
-  const w = 80, h = 28, step = w / (values.length - 1);
+  const w = 80,
+    h = 28,
+    step = w / (values.length - 1);
   const pts = values.map((v, i) => {
     const x = i * step;
     const y = h - ((v - min) / (max - min || 1)) * h;
@@ -39,21 +80,36 @@ export const Sparkline = ({ values = [4, 6, 5, 7, 6, 8, 9], color = 'var(--prima
   const area = `${d} L${w},${h} L0,${h} Z`;
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
-      <path d={area} fill={color} opacity='0.12' />
-      <path d={d} stroke={color} strokeWidth='1.8' fill='none' strokeLinejoin='round' strokeLinecap='round' />
+      <path d={area} fill={color} opacity="0.12" />
+      <path
+        d={d}
+        stroke={color}
+        strokeWidth="1.8"
+        fill="none"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   );
 };
 
-const badgeToneClasses: Record<string, string> = {
-  primary: 'bg-primary/15 text-primary hover:bg-primary/15',
-  success: 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400',
-  neutral: 'bg-muted text-muted-foreground hover:bg-muted',
-  warning: 'bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-400',
-  danger: 'bg-destructive/15 text-destructive hover:bg-destructive/15',
+const toneToColor: Record<string, 'accent' | 'success' | 'default' | 'warning' | 'danger'> = {
+  primary: 'accent',
+  success: 'success',
+  neutral: 'default',
+  warning: 'warning',
+  danger: 'danger',
 };
 
-export const Delta = ({ value, dir = 'up', suffix = 'к вчера' }: { value: string | number, dir?: 'up' | 'down' | 'flat', suffix?: string }) => {
+export const Delta = ({
+  value,
+  dir = 'up',
+  suffix = 'к вчера',
+}: {
+  value: string | number;
+  dir?: 'up' | 'down' | 'flat';
+  suffix?: string;
+}) => {
   const sym = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '→';
   return (
     <span
@@ -64,17 +120,45 @@ export const Delta = ({ value, dir = 'up', suffix = 'к вчера' }: { value: 
       })}
     >
       {sym} {value}
-      {suffix && <span className='ml-1 font-medium text-muted-foreground'>{suffix}</span>}
+      {suffix && <span className="ml-1 font-medium text-muted-foreground">{suffix}</span>}
     </span>
   );
 };
 
-export const KpiCard = ({ icon, iconBg, iconColor, title, value, unit, delta, deltaDir = 'up', deltaSuffix, status, statusTone = 'success', spark, sparkColor = 'var(--primary)' }: { icon: IconName; iconBg: string; iconColor: string; title: string; value: string | number; unit?: string; delta?: string | number; deltaDir?: 'up' | 'down' | 'flat'; deltaSuffix?: string; status?: string; statusTone?: string; spark?: number[]; sparkColor?: string; }) => (
-  <Card className='flex flex-col gap-2'>
-    <CardHeader className='pb-0'>
-      <div className='flex items-center gap-2'>
+export const KpiCard = ({
+  icon,
+  iconBg,
+  iconColor,
+  title,
+  value,
+  unit,
+  delta,
+  deltaDir = 'up',
+  deltaSuffix,
+  status,
+  statusTone = 'success',
+  spark,
+  sparkColor = 'var(--primary)',
+}: {
+  icon: IconName;
+  iconBg: string;
+  iconColor: string;
+  title: string;
+  value: string | number;
+  unit?: string;
+  delta?: string | number;
+  deltaDir?: 'up' | 'down' | 'flat';
+  deltaSuffix?: string;
+  status?: string;
+  statusTone?: string;
+  spark?: number[];
+  sparkColor?: string;
+}) => (
+  <Card className="flex flex-col gap-2">
+    <Card.Header className="pb-0">
+      <div className="flex items-center gap-2">
         <div
-          className='flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--icon-bg)] text-[var(--icon-color)] dark:bg-[color-mix(in_oklab,var(--icon-color)_20%,transparent)]'
+          className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--icon-bg)] text-[var(--icon-color)] dark:bg-[color-mix(in_oklab,var(--icon-color)_20%,transparent)]"
           style={
             {
               '--icon-bg': iconBg,
@@ -84,31 +168,30 @@ export const KpiCard = ({ icon, iconBg, iconColor, title, value, unit, delta, de
         >
           <Icon name={icon} size={16} />
         </div>
-        <CardTitle className='text-sm font-medium text-muted-foreground'>{title}</CardTitle>
-        <div className='ml-auto'>
-          {status && (
+        <Card.Title className="text-sm font-medium text-muted-foreground">{title}</Card.Title>
+        <div className="ml-auto">
+          {status ? (
             <Badge
-              className={cn(
-                'h-auto rounded-[var(--radius)] border-transparent px-2 py-[3px] text-[11px] font-semibold leading-none tracking-[0.01em]',
-                badgeToneClasses[statusTone] ?? badgeToneClasses.neutral,
-              )}
+              size="sm"
+              variant="soft"
+              color={toneToColor[statusTone] ?? 'default'}
+              className="text-[11px] font-semibold leading-none tracking-[0.01em]"
             >
               {status}
             </Badge>
-          )}
+          ) : null}
         </div>
       </div>
-    </CardHeader>
-    <CardContent className='flex-grow'>
-      <div className='text-3xl font-bold'>
+    </Card.Header>
+    <Card.Content className="flex-grow">
+      <div className="text-3xl font-bold">
         {value}
-        {unit && <span className='ml-1 text-sm font-semibold text-muted-foreground'>{unit}</span>}
+        {unit && <span className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</span>}
       </div>
-
-    </CardContent>
-    <CardFooter className='justify-between flex items-center gap-2'>
-      {delta && <Delta value={delta} dir={deltaDir} suffix={deltaSuffix}/>}
-      {spark ? <Sparkline values={spark} color={sparkColor}/> : <div/>}
-    </CardFooter>
+    </Card.Content>
+    <Card.Footer className="flex items-center justify-between gap-2">
+      {delta ? <Delta value={delta} dir={deltaDir} suffix={deltaSuffix} /> : <span />}
+      {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
+    </Card.Footer>
   </Card>
 );

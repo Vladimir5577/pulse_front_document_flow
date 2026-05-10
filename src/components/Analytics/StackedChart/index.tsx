@@ -2,20 +2,8 @@
 
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/ui-kit/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@/ui-kit/chart';
+import { Card } from '@heroui/react';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/lib/chart';
 
 export const description = 'A stacked area chart';
 
@@ -45,13 +33,11 @@ interface Props {
 export function StackedChart({ title, chartData, cardDescription, cardFooterDescription }: Props) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>
-          {cardDescription}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <Card.Header>
+        <Card.Title>{title}</Card.Title>
+        <Card.Description>{cardDescription}</Card.Description>
+      </Card.Header>
+      <Card.Content>
         <ChartContainer config={chartConfig}>
           <AreaChart
             accessibilityLayer
@@ -69,10 +55,7 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
               tickMargin={8}
               tickFormatter={(value) => value.slice(0, 3)}
             />
-            <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent indicator="dot" />}
-            />
+            <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
             <Area
               dataKey="debit"
               type="natural"
@@ -83,16 +66,14 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
             />
           </AreaChart>
         </ChartContainer>
-      </CardContent>
-      <CardFooter>
+      </Card.Content>
+      <Card.Footer>
         <div className="flex w-full items-start gap-2 text-sm">
           <div className="grid gap-2">
-            <div className="flex items-center gap-2 leading-none font-medium">
-              {cardFooterDescription}
-            </div>
+            <div className="flex items-center gap-2 font-medium leading-none">{cardFooterDescription}</div>
           </div>
         </div>
-      </CardFooter>
+      </Card.Footer>
     </Card>
   );
 }

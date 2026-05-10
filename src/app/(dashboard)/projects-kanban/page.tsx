@@ -7,7 +7,7 @@ import React from 'react';
 export default function Kanban() {
   return (
     <>
-      <HeaderDashboard title="Проекты"/>
+      <HeaderDashboard title="Канбан"/>
       <KanbanDashboard />
     </>
   );

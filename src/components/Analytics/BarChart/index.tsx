@@ -2,21 +2,14 @@
 
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/ui-kit/card';
+import { Card } from '@heroui/react';
 import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   type ChartConfig,
-} from '@/ui-kit/chart';
+} from '@/lib/chart';
 
 const chartConfig = {
   desktop: {
@@ -39,7 +32,7 @@ interface Props {
   chartData: any;
 }
 
-function CustomTooltip({ active, payload, label }:any) {
+function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
 
   const total = payload.reduce((acc: number, curr: any) => acc + curr.value, 0);
@@ -50,10 +43,7 @@ function CustomTooltip({ active, payload, label }:any) {
       <div className="space-y-2">
         {payload.map((item: any) => (
           <div key={item.dataKey} className="flex items-center gap-2 text-sm">
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: item.color }}
-            />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
             <div className="flex flex-1 justify-between">
               <span>{chartConfig[item.dataKey as keyof typeof chartConfig]?.label}</span>
               <span className="font-medium">{item.value}</span>
@@ -74,11 +64,11 @@ function CustomTooltip({ active, payload, label }:any) {
 export function BarChartAnalytics({ title, chartData, chartBarSubstrLength }: Props) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>January - June 2024</CardDescription>
-      </CardHeader>
-      <CardContent>
+      <Card.Header>
+        <Card.Title>{title}</Card.Title>
+        <Card.Description>January - June 2024</Card.Description>
+      </Card.Header>
+      <Card.Content>
         <ChartContainer config={chartConfig}>
           <BarChart accessibilityLayer data={chartData}>
             <CartesianGrid vertical={false} />
@@ -89,37 +79,17 @@ export function BarChartAnalytics({ title, chartData, chartBarSubstrLength }: Pr
               axisLine={false}
               tickFormatter={(value) => value.slice(0, chartBarSubstrLength) + '.'}
             />
-            <ChartTooltip
-              cursor={false}
-              content={<CustomTooltip />}
-            />
+            <ChartTooltip cursor={false} content={<CustomTooltip />} />
             <ChartLegend content={<ChartLegendContent />} />
-            <Bar
-              dataKey="desktop"
-              stackId="a"
-              fill="var(--color-chart-1)"
-              radius={[0, 0, 4, 4]}
-            />
-            <Bar
-              dataKey="mobile"
-              stackId="a"
-              fill="var(--color-chart-2)"
-              radius={[0, 0, 0, 0]}
-            />
-            <Bar
-              dataKey="test"
-              stackId="a"
-              fill="var(--color-chart-3)"
-              radius={[4, 4, 0, 0]}
-            />
+            <Bar dataKey="desktop" stackId="a" fill="var(--color-chart-1)" radius={[0, 0, 4, 4]} />
+            <Bar dataKey="mobile" stackId="a" fill="var(--color-chart-2)" radius={[0, 0, 0, 0]} />
+            <Bar dataKey="test" stackId="a" fill="var(--color-chart-3)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ChartContainer>
-      </CardContent>
-      <CardFooter className="flex-col items-start gap-2 text-sm">
-        <div className="flex gap-2 leading-none font-medium">
-          Общий тренд остатков +5.2%
-        </div>
-      </CardFooter>
+      </Card.Content>
+      <Card.Footer className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">Общий тренд остатков +5.2%</div>
+      </Card.Footer>
     </Card>
   );
 }

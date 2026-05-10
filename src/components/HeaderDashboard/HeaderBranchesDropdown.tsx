@@ -1,16 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/ui-kit/dropdown-menu';
-import { buttonVariants } from '@/ui-kit/button';
+import { Button, Dropdown } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CellsIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
-import { cn } from '@/lib/utils';
 
 const branches = [
   'Донецкий филиал',
@@ -26,25 +19,35 @@ export function HeaderBranchesDropdown() {
   const [selectedBranch, setSelectedBranch] = useState('Все филиалы');
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          buttonVariants({ variant: 'outline', size: 'lg' }),
-          'h-10 px-4 text-sm gap-2 bg-white'
-        )}
-      >
-        <HugeiconsIcon icon={CellsIcon} size={15} strokeWidth={1} className="text-foreground" />
-        {selectedBranch}
-        <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1} className="text-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => setSelectedBranch('Все филиалы')}>Все филиалы</DropdownMenuItem>
-        {branches.map((branch) => (
-          <DropdownMenuItem key={branch} onClick={() => setSelectedBranch(branch)}>
-            {branch}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Dropdown>
+      <Dropdown.Trigger>
+        <Button variant="outline" size="lg" className="h-10 gap-2 bg-background px-4 text-sm">
+          <HugeiconsIcon icon={CellsIcon} size={15} strokeWidth={1} className="text-foreground" />
+          {selectedBranch}
+          <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1} className="text-foreground" />
+        </Button>
+      </Dropdown.Trigger>
+      <Dropdown.Popover placement="bottom end">
+        <Dropdown.Menu>
+          <Dropdown.Item
+            id="branch-all"
+            textValue="Все филиалы"
+            onAction={() => setSelectedBranch('Все филиалы')}
+          >
+            Все филиалы
+          </Dropdown.Item>
+          {branches.map((branch) => (
+            <Dropdown.Item
+              key={branch}
+              id={`branch-${branch}`}
+              textValue={branch}
+              onAction={() => setSelectedBranch(branch)}
+            >
+              {branch}
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }

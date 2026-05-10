@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import Auth from '@/components/Auth';
-import { Spinner } from '@/ui-kit/spinner';
+import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -14,11 +14,10 @@ import { setTokens } from '@/redux/auth/authSlice';
 import type { RootState } from '@/redux/store';
 
 interface Props {
-    children: ReactNode;
+  children: ReactNode;
 }
 
 export const AuthProvider = ({ children }: Props) => {
-
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const meUser = useSelector(selectUserSlice);
@@ -47,10 +46,12 @@ export const AuthProvider = ({ children }: Props) => {
     const storedRefreshToken = getRefreshToken();
 
     if (storedAccessToken && storedRefreshToken) {
-      dispatch(setTokens({
-        accessToken: storedAccessToken,
-        refreshToken: storedRefreshToken,
-      }));
+      dispatch(
+        setTokens({
+          accessToken: storedAccessToken,
+          refreshToken: storedRefreshToken,
+        })
+      );
     }
 
     setHydrated(true);
@@ -87,13 +88,19 @@ export const AuthProvider = ({ children }: Props) => {
     setReady(true);
   }, [accessToken, dispatch, hydrated, refreshToken, pathname]);
 
-  return <>
-    {
-      ready ?
-        (isAuthRequired() ? <Auth /> : children) :
-        <div className="flex flex-col items-center justify-center min-h-screen  p-4">
-          <Spinner className="size-9" />
+  return (
+    <>
+      {ready ? (
+        isAuthRequired() ? (
+          <Auth />
+        ) : (
+          children
+        )
+      ) : (
+        <div className="flex min-h-screen flex-col items-center justify-center p-4">
+          <Spinner size="lg" color="accent" />
         </div>
-    }
-  </>;
+      )}
+    </>
+  );
 };

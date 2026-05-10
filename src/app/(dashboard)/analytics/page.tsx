@@ -2,24 +2,16 @@
 
 import HeaderDashboard from '@/components/HeaderDashboard';
 import React from 'react';
-import AnalyticsDebit from '@/components/Analytics/AnalyticsDebit';
-import AnalyticsCredit from '@/components/Analytics/AnalyticsCredit';
-import AnalyticsLeftowers from '@/components/Analytics/AnalyticsLeftowers';
 import { KpiCard } from '@/components/Analytics/KpiCard';
 
-import { Dialog, DialogContent } from '@/ui-kit/dialog';
 import Link from 'next/link';
 
 export default function AnalyticsPage() {
-  const [open1, setOpen1] = React.useState(false);
-  const [open2, setOpen2] = React.useState(false);
-  const [open3, setOpen3] = React.useState(false);
-
   return (
     <>
       <HeaderDashboard title="Аналитика" />
       <div className="p-2 md:p-7">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+        <div className="mb-[var(--grid-gap)] grid grid-cols-1 gap-[var(--grid-gap)] md:grid-cols-4">
           <Link href={'/analytics/leftovers'}>
             <KpiCard
               icon="coin"
@@ -71,7 +63,7 @@ export default function AnalyticsPage() {
               statusTone="danger"
             />
           </Link>
-          <Link href={'/analytics/tax-load'}>
+          <Link href={'/analytics/taxload'}>
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"

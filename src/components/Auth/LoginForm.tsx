@@ -1,17 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAppDispatch } from '@/redux/hooks';
 import { login } from '@/redux/auth/authThunk';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui-kit/card';
-import { Link } from '@/ui-kit/link';
-import { Input } from '@/ui-kit/input';
-import { Button } from '@/ui-kit/button';
-import { Spinner } from '@/ui-kit/spinner';
-
-import { HugeiconsIcon } from '@hugeicons/react';
-import { AlertCircleIcon } from '@hugeicons/core-free-icons';
+import { Alert, Button, Form, Input, Label, Spinner, TextField } from '@heroui/react';
+import { Widget } from '@heroui-pro/react/widget';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -19,7 +13,6 @@ export default function LoginForm() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dispatch = useAppDispatch();
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,64 +30,74 @@ export default function LoginForm() {
 
   return (
     <div className="relative z-10 w-full max-w-md px-4">
-      <Card className="w-full backdrop-blur-md border rounded-xl shadow-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl font-bold mb-2">Корпоративный портал</CardTitle>
-          <CardDescription className="text-sm leading-relaxed">
-                        Информационные системы и цифровые сервисы<br />ГУП ДНР «Донснабкомплект»
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-red-100 border border-red-300 text-red-700 text-sm py-3 px-4 rounded-lg mb-5 flex items-center">
-                <HugeiconsIcon icon={AlertCircleIcon} className="pr-2" />
-                {error}
-              </div>
-            )}
+      <Widget className="w-full backdrop-blur-md">
+        <Widget.Header className="flex flex-col gap-1 text-center">
+          <Widget.Title className="text-xl font-bold">Корпоративный портал</Widget.Title>
+          <Widget.Description className="text-sm leading-relaxed text-muted-foreground">
+            Информационные системы и цифровые сервисы
+            <br />
+            ГУП ДНР «Донснабкомплект»
+          </Widget.Description>
+        </Widget.Header>
 
-            <div className="mb-3">
+        <Widget.Content>
+          <Form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {error ? (
+              <Alert status="danger">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description>{error}</Alert.Description>
+                </Alert.Content>
+              </Alert>
+            ) : null}
+
+            <TextField
+              name="username"
+              value={username}
+              onChange={setUsername}
+              isRequired
+              fullWidth
+            >
+              <Label>Имя пользователя</Label>
               <Input
                 type="text"
-                name="username"
                 id="username"
-                placeholder="Имя пользователя"
-                required
+                placeholder="Введите имя пользователя"
                 autoFocus
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="bg-gray-50 border-gray-300 focus:border-blue-500"
+                autoComplete="username"
               />
-            </div>
-            <div className="mb-3">
+            </TextField>
+
+            <TextField name="password" value={password} onChange={setPassword} isRequired fullWidth>
+              <Label>Пароль</Label>
               <Input
                 type="password"
-                name="password"
                 id="password"
-                placeholder="Пароль"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-gray-50 border-gray-300  focus:border-blue-500"
+                placeholder="Введите пароль"
+                autoComplete="current-password"
               />
-            </div>
+            </TextField>
 
-            <div className="text-center mb-6">
-              <Link href="/forgot-password" prefetch={false}>
+            <div className="text-center">
+              <Link
+                href="/forgot-password"
+                prefetch={false}
+                className="text-primary text-sm underline-offset-2 hover:underline"
+              >
                 Забыли пароль?
               </Link>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={isSubmitting}>
-              {isSubmitting ? <Spinner className="size-5" /> : 'Войти'}
+            <Button type="submit" variant="primary" fullWidth isDisabled={isSubmitting}>
+              {isSubmitting ? <Spinner color="current" size="sm" /> : 'Войти'}
             </Button>
-          </form>
-        </CardContent>
+          </Form>
+        </Widget.Content>
 
-        <CardFooter className="text-center text-xs text-gray-500">
-                    Авторизованный доступ к ресурсам предприятия
-        </CardFooter>
-      </Card>
+        <Widget.Footer className="justify-center text-center text-xs text-muted-foreground">
+          Авторизованный доступ к ресурсам предприятия
+        </Widget.Footer>
+      </Widget>
     </div>
   );
 }
