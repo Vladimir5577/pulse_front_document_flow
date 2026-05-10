@@ -435,7 +435,6 @@ export function NotionBoard() {
 export default function Page() {
   return (
     <>
-      <HeaderDashboard title="Канбан HeroUI" />
       <div className="min-h-0 flex-1 overflow-auto p-2 md:p-7">
         <NotionBoard />
       </div>

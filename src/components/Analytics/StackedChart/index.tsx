@@ -17,15 +17,20 @@ const chartData = [
 ];
 
 const chartConfig = {
-  mobile: {
+  debit: {
     label: 'Общая задолженность',
-    color: 'var(--chart-2)',
+    color: '#2563eb',
   },
 } satisfies ChartConfig;
 
+interface DebitMonthPoint {
+  month: string;
+  debit: number;
+}
+
 interface Props {
   title: string;
-  chartData: any;
+  chartData: DebitMonthPoint[];
   cardDescription?: string;
   cardFooterDescription?: string;
 }
@@ -47,7 +52,7 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
               right: 12,
             }}
           >
-            <CartesianGrid vertical={false} />
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.45} />
             <XAxis
               dataKey="month"
               tickLine={false}
@@ -59,9 +64,10 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
             <Area
               dataKey="debit"
               type="natural"
-              fill="var(--color-chart-5)"
-              fillOpacity={0.4}
-              stroke="var(--color-chart-5)"
+              fill="var(--color-debit)"
+              fillOpacity={0.2}
+              stroke="var(--color-debit)"
+              strokeOpacity={0.95}
               stackId="a"
             />
           </AreaChart>

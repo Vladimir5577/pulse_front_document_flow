@@ -8,7 +8,7 @@ export default function AnalyticsLeftowersPage() {
 
   return (
     <>
-      <HeaderDashboard title="Аналитика счетов"/>
+      <HeaderDashboard backLinkTitle="Аналитика" />
       <div className="p-2 md:p-7 max-w-[1300px]">
         <AnalyticsLeftowers />
       </div>

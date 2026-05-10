@@ -5,7 +5,7 @@ import AuthBackground from '@/components/Auth/AuthBackground';
 
 export default function Auth() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center overflow-hidden">
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden">
       <AuthBackground />
       <LoginForm />
     </div>

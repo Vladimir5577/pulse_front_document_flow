@@ -9,10 +9,10 @@ import Link from 'next/link';
 export default function AnalyticsPage() {
   return (
     <>
-      <HeaderDashboard title="Аналитика" />
+      <HeaderDashboard backLinkTitle="" />
       <div className="p-2 md:p-7">
-        <div className="mb-[var(--grid-gap)] grid grid-cols-1 gap-[var(--grid-gap)] md:grid-cols-4">
-          <Link href={'/analytics/leftovers'}>
+        <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
+          <Link href={'/analytics/leftovers'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'/analytics/debit'}>
+          <Link href={'/analytics/debit'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'/analytics/credit'}>
+          <Link href={'/analytics/credit'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"
@@ -63,7 +63,7 @@ export default function AnalyticsPage() {
               statusTone="danger"
             />
           </Link>
-          <Link href={'/analytics/taxload'}>
+          <Link href={'/analytics/taxload'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"

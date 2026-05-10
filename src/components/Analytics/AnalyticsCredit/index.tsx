@@ -23,25 +23,25 @@ const creditRadialChartData = [
 const creditRadialChartConfig = {
   chrome: {
     label: 'Задолженность по ГСМ',
-    color: 'var(--color-chart-1)',
+    color: '#2563eb',
   },
   safari: {
     label: 'Работы по полигонам',
-    color: 'var(--color-chart-2)',
+    color: '#16a34a',
   },
   firefox: {
     label: 'Услуги по обращению с ТКО',
-    color: 'var(--color-chart-3)',
+    color: '#f97316',
   },
   edge: {
     label: 'Прочие расходы',
-    color: 'var(--color-chart-4)',
+    color: '#a855f7',
   }
 };
 
 export default function AnalyticsCredit() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+    <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
       <div className="col-span-2">
         <StackedChart chartData={creditStakedChartData} title={'Кредиторская задолженность'}/>
       </div>

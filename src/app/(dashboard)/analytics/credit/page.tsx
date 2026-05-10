@@ -8,7 +8,7 @@ export default function AnalyticsCreditPage() {
 
   return (
     <>
-      <HeaderDashboard title="Аналитика кредиторки"/>
+      <HeaderDashboard backLinkTitle="Аналитика" />
       <div className="p-2 md:p-7 max-w-[1300px]">
         <AnalyticsCredit />
       </div>

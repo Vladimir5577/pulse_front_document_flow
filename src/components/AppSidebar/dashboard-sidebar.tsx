@@ -4,6 +4,11 @@ import type { NavItem } from '../nav-items';
 
 import { Avatar, Chip } from '@heroui/react';
 import { Sidebar } from '@heroui-pro/react';
+import { logout as logoutThunk } from '@/redux/auth/authThunk';
+import { clearUser } from '@/redux/auth/authSlice';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useState } from 'react';
 
 import { FOOTER_ITEMS, NAV_ITEMS } from '../nav-items';
 
@@ -118,22 +123,46 @@ function SidebarNavItem({
   item,
   pathname,
 }: SidebarNavItemProps) {
+  const dispatch = useAppDispatch();
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
+  const [, , removeToken] = useLocalStorage<string>('accessToken');
+  const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
+  const [isLogoutLoading, setIsLogoutLoading] = useState(false);
+
   const Icon = item.icon;
   const fullHref = basePath + item.href;
+  const isLogoutItem = item.href === '/logout';
   const isCurrent =
     item.href === '/'
       ? pathname === fullHref || pathname === basePath || pathname === `${basePath}/`
       : pathname === fullHref || pathname.startsWith(`${fullHref}/`);
 
+  const handleLogout = async () => {
+    setIsLogoutLoading(true);
+    removeToken();
+    removeRefreshToken();
+    try {
+      if (refreshToken) {
+        await dispatch(logoutThunk(refreshToken));
+      } else {
+        await dispatch(clearUser());
+      }
+    } finally {
+      setIsLogoutLoading(false);
+    }
+  };
+
   return (
     <Sidebar.MenuItem
-      href={disableNavigation ? undefined : fullHref}
+      href={disableNavigation || isLogoutItem ? undefined : fullHref}
       id={`${idPrefix}${item.href}`}
       isCurrent={isCurrent}
+      isDisabled={isLogoutLoading}
+      onAction={isLogoutItem ? () => void handleLogout() : undefined}
       textValue={item.label}
     >
-      <Sidebar.MenuIcon>
-        <Icon className="size-4" />
+      <Sidebar.MenuIcon aria-hidden={Icon ? undefined : true}>
+        {Icon ? <Icon className="size-4" /> : null}
       </Sidebar.MenuIcon>
       <Sidebar.MenuLabel>{item.label}</Sidebar.MenuLabel>
       {item.badge ? (

@@ -7,7 +7,7 @@ import AnalyticsTaxLoad from '@/components/Analytics/AnayiticsTaxLoad';
 export default function AnalyticsTaxLoadPage() {
   return (
     <>
-      <HeaderDashboard title="Налоговая нагрузка" />
+      <HeaderDashboard backLinkTitle="Аналитика" />
       <div className="p-2 md:p-7 max-w-[1300px]">
         <AnalyticsTaxLoad />
       </div>

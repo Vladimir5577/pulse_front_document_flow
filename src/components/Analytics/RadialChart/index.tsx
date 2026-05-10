@@ -27,10 +27,19 @@ export function RadialChart({ title, advancesTitle, chartData, chartConfig }: Pr
         <Card.Description>Май 2026</Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[500px]">
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full min-h-[260px] max-h-[360px]">
           <PieChart>
             <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
-            <Pie data={chartData} dataKey="visitors" nameKey="browser" />
+            <Pie
+              data={chartData}
+              dataKey="visitors"
+              nameKey="browser"
+              cx="50%"
+              cy="50%"
+              startAngle={90}
+              endAngle={-270}
+              innerRadius={0}
+            />
             <ChartLegend content={<ChartLegendContent nameKey="browser" />} className="flex-col gap-1" />
           </PieChart>
         </ChartContainer>

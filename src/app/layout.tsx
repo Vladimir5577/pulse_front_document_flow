@@ -28,9 +28,8 @@ export default function RootLayout({
     <html lang="ru"
       suppressHydrationWarning={true}
       className={cn(notoSans.variable, 'font-sans')}>
-      <body>
+      <body className="min-h-screen bg-background text-foreground">
         <ClientProviders>
-          <Header />
           <AuthProvider>{children}</AuthProvider>
           <Toaster
             position="top-right"

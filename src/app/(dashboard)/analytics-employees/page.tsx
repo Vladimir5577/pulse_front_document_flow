@@ -1,22 +1,17 @@
 'use client';
 
 import HeaderDashboard from '@/components/HeaderDashboard';
-import React from 'react';
 import { KpiCard } from '@/components/Analytics/KpiCard';
 
 import Link from 'next/link';
 
 export default function AnalyticsPage() {
-  const [open1, setOpen1] = React.useState(false);
-  const [open2, setOpen2] = React.useState(false);
-  const [open3, setOpen3] = React.useState(false);
-
   return (
     <>
-      <HeaderDashboard title="Аналитика кадров" />
+      <HeaderDashboard backLinkTitle="" />
       <div className="p-2 md:p-7">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
-          <Link href={'#'}>
+        <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
+          <Link href="#" className="block">
             <KpiCard
               icon="users"
               iconBg="var(--primary-soft)"
@@ -33,7 +28,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'#'}>
+          <Link href="#" className="block">
             <KpiCard
               icon="users"
               iconBg="var(--primary-soft)"
@@ -50,7 +45,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'#'}>
+          <Link href="#" className="block">
             <KpiCard
               icon="users"
               iconBg="var(--primary-soft)"
@@ -67,7 +62,7 @@ export default function AnalyticsPage() {
               statusTone="warning"
             />
           </Link>
-          <Link href={'#'}>
+          <Link href="#" className="block">
             <KpiCard
               icon="users"
               iconBg="var(--primary-soft)"

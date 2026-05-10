@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Dropdown } from '@heroui/react';
+import { Dropdown } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CellsIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 
@@ -20,12 +21,16 @@ export function HeaderBranchesDropdown() {
 
   return (
     <Dropdown>
-      <Dropdown.Trigger>
-        <Button variant="outline" size="lg" className="h-10 gap-2 bg-background px-4 text-sm">
-          <HugeiconsIcon icon={CellsIcon} size={15} strokeWidth={1} className="text-foreground" />
-          {selectedBranch}
-          <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1} className="text-foreground" />
-        </Button>
+      <Dropdown.Trigger
+        className={buttonVariants({
+          variant: 'outline',
+          size: 'lg',
+          className: 'inline-flex h-10 items-center gap-2 whitespace-nowrap bg-background px-4 text-sm',
+        })}
+      >
+        <HugeiconsIcon icon={CellsIcon} size={15} strokeWidth={1} className="text-foreground" />
+        {selectedBranch}
+        <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1} className="text-foreground" />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu>

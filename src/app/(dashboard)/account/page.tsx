@@ -40,7 +40,6 @@ export default function Account() {
 
   return (
     <>
-      <HeaderDashboard title="Настройки" />
       <div className="p-2 md:p-7">
         <Card className="w-full rounded-xl md:w-xl">
           <Card.Header>
@@ -55,9 +54,6 @@ export default function Account() {
                 </Button>
                 <Button variant="secondary" onPress={() => setTheme('light')}>
                   Светлая тема
-                </Button>
-                <Button variant="secondary" onPress={() => setTheme('extra-light')}>
-                  Супер светлая тема
                 </Button>
               </div>
 

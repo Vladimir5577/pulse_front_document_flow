@@ -27,54 +27,54 @@ const debitRadialChartConfig = {
   },
   chrome: {
     label: 'Бюджетные организации',
-    color: 'var(--color-chart-1)',
+    color: '#2563eb',
   },
   safari: {
     label: 'Население',
-    color: 'var(--color-chart-2)',
+    color: '#16a34a',
   },
   firefox: {
     label: 'Физические лица',
-    color: 'var(--color-chart-3)',
+    color: '#f97316',
   },
   edge: {
     label: 'Юридические лица',
-    color: 'var(--color-chart-4)',
+    color: '#a855f7',
   },
   other: {
     label: 'Прочие покупатели',
-    color: 'var(--color-chart-5)',
+    color: '#06b6d4',
   },
 };
 
 const debitRadialChartConfigBranches = {
   chrome: {
     label: 'Донецкий',
-    color: 'var(--color-chart-1)',
+    color: '#2563eb',
   },
   safari: {
     label: 'Мариупольский',
-    color: 'var(--color-chart-2)',
+    color: '#16a34a',
   },
   firefox: {
     label: 'Макеевский',
-    color: 'var(--color-chart-3)',
+    color: '#f97316',
   },
   edge: {
     label: 'Шахтерский',
-    color: 'var(--color-chart-4)',
+    color: '#a855f7',
   },
   other: {
     label: 'Горловский',
-    color: 'var(--color-chart-5)',
+    color: '#06b6d4',
   },
   other1: {
     label: 'Енакиевкий',
-    color: 'var(--color-chart-5)',
+    color: '#e11d48',
   },
   other2: {
     label: 'Амвросиевский',
-    color: 'var(--color-chart-5)',
+    color: '#f59e0b',
   },
 };
 
@@ -88,7 +88,7 @@ const debitRadialChartDataBranches = [
 
 export default function AnalyticsDebit() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--grid-gap)] mb-[var(--grid-gap)]">
+    <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
       <div className="col-span-1 md:col-span-2">
         <StackedChart chartData={debitStakedChartData}
           title={'Дебиторская задолженность'}
