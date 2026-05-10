@@ -12,7 +12,7 @@ export interface DashboardNavbarProps {
   title?: string;
 }
 
-export function DashboardNavbar({ title = 'Good morning, Kate' }: DashboardNavbarProps) {
+export function DashboardNavbar({ title = 'Доброе утро, Екатерина' }: DashboardNavbarProps) {
   return (
     <Navbar maxWidth="full">
       <Navbar.Header>
