@@ -1,15 +1,18 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
 
 import { Card } from '@heroui/react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/lib/chart';
 import { StackedChartData } from '@/types/charts';
+import { formatValueMillions } from '@/lib/utils';
 
 interface Props {
   title: string;
   chartData: StackedChartData[];
   dataKey?: string;
+  selectedIndex?: number;
+  onChartClick?: (clickIndex: number) => void;
   cardDescription?: string;
   cardFooterDescription?: string;
 }
@@ -28,6 +31,8 @@ export function StackedChart({
   title,
   chartData,
   dataKey = 'debit',
+  selectedIndex,
+  onChartClick,
   cardDescription,
   cardFooterDescription,
 }: Props) {
@@ -37,9 +42,6 @@ export function StackedChart({
       color: '#2563eb',
     },
   } satisfies ChartConfig;
-  const formatValue = (value: number) => {
-    return `${(value / 1000000).toFixed(1)} млн.`;
-  };
 
   return (
     <Card>
@@ -54,12 +56,26 @@ export function StackedChart({
         >
           <AreaChart
             data={chartData}
+            onClick={(state: any) => {
+              const clickIndex = Number(state?.activeTooltipIndex);
+              if (Number.isInteger(clickIndex) && clickIndex >= 0) {
+                onChartClick?.(clickIndex);
+              }
+            }}
             margin={{
               left: 12,
               right: 12,
             }}
           >
             <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.45} />
+            {Number.isInteger(selectedIndex) && selectedIndex! >= 0 && chartData[selectedIndex!] ? (
+              <ReferenceLine
+                x={chartData[selectedIndex!].label}
+                stroke="var(--color-accent)"
+                strokeOpacity={0.6}
+                strokeDasharray="4 4"
+              />
+            ) : null}
             <XAxis
               dataKey="label"
               tickLine={false}
@@ -95,7 +111,7 @@ export function StackedChart({
 
                 return (
                   <text x={Number(x)} y={Number(y)} fill="currentColor" textAnchor="end" dominantBaseline="central">
-                    {formatValue(Number(payload.value ?? 0))}
+                    {formatValueMillions(Number(payload.value ?? 0))}
                   </text>
                 );
               }}
@@ -111,7 +127,7 @@ export function StackedChart({
                       <div className="flex w-full items-center justify-between gap-1">
                         <span className="text-muted-foreground">{`${item.payload.label}:`}</span>
                         <span className="font-bold">
-                          {formatValue(item.payload.value)}
+                          {formatValueMillions(item.payload.value)}
                         </span>
                       </div>
                     );
@@ -124,6 +140,21 @@ export function StackedChart({
               type="natural"
               fillOpacity={0.2}
               strokeOpacity={0.95}
+              dot={(props) => {
+                const isSelected = props.index === selectedIndex;
+                if (!isSelected) {
+                  return null;
+                }
+                return (
+                  <circle
+                    cx={props.cx}
+                    cy={props.cy}
+                    r={7}
+                    fill="var(--color-accent)"
+                    strokeWidth={0}
+                  />
+                );
+              }}
             />
           </AreaChart>
         </ChartContainer>

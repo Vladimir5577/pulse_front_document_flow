@@ -82,17 +82,24 @@ export interface AnalyticsDashboardData {
 export interface AnalyticsState {
   dashboardData: AnalyticsDashboardData | null;
   visualData: {
-    analyticsMain: {
-      receivable: {
-        current: string;
-        changePercent: string;
-        changeDirection: 'up' | 'down' | 'flat';
-        trend: number[];
-        trendWithValues: {
+    actualDate: string;
+    receivable: {
+      current: string;
+      changePercent: string;
+      changeDirection: 'up' | 'down' | 'flat';
+      trend: number[];
+      trendWithValues: {
+        label: string;
+        value: number;
+      }[];
+      breakdown: {
+        periodIndex: number;
+        data: {
           label: string;
+          fill: string;
           value: number;
-        }[];
-      };
+        }[]
+      }
     };
   } | null;
   loading: boolean;
