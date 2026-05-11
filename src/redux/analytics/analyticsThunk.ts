@@ -1,0 +1,46 @@
+import { apiFetch } from '@/lib/api';
+import { AnalyticsDashboardData } from '@/types/features/analytics';
+import type { AppDispatch, RootState } from '../store';
+import { dashboardDataFetch, dashboardDataFetched, dashboardDataFetchError } from './analyticsSlice';
+
+interface DashboardDataParams {
+  orgId?: number;
+  scale?: string;
+}
+
+const DEFAULT_ORG_ID = 0;
+const DEFAULT_SCALE = 'week';
+
+export const fetchDashboardData = (params: DashboardDataParams = {}) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(dashboardDataFetch());
+
+      const orgId = params.orgId ?? DEFAULT_ORG_ID;
+      const scale = params.scale ?? DEFAULT_SCALE;
+      const accessToken = getState().auth.accessToken;
+      const query = new URLSearchParams({
+        org_id: String(orgId),
+        scale,
+      });
+
+      const responseData = await apiFetch<AnalyticsDashboardData>(
+        `/spa/api/analytics/dashboard/data?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(dashboardDataFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(dashboardDataFetchError(e.message));
+      } else {
+        dispatch(dashboardDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };

@@ -7,7 +7,6 @@ import HeaderDashboard from '@/components/HeaderDashboard';
 export default function Dashboard() {
   return (
     <>
-      <HeaderDashboard backLinkTitle="Добро пожаловать" />
       <div className="p-2 md:p-7">
         <Card className="max-w-full w-xl">
           <Card.Content>

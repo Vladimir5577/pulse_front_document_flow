@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft01Icon, Menu01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Button, Header as HeroHeader } from '@heroui/react';
 import { HeaderBranchesDropdown } from './HeaderBranchesDropdown';
 import { useSidebar } from '@heroui-pro/react/sidebar';
 
@@ -33,17 +32,6 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
 
   return (
     <div className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-4 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
-      <Button
-        type="button"
-        variant="ghost"
-        isIconOnly
-        size="sm"
-        className="md:hidden min-w-[2.2rem] border border-sidebar-border text-sidebar-foreground"
-        onPress={toggleSidebar}
-        aria-label="Открыть боковое меню"
-      >
-        <HugeiconsIcon icon={Menu01Icon} size={18} strokeWidth={2} />
-      </Button>
       {showBackLink && hasTitle ? (
         <Link
           href={backHref}

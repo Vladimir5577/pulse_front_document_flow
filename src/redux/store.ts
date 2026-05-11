@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authSlice from '@/redux/auth/authSlice';
 import kanbanSlice from '@/redux/kanban/kanbanSlice';
+import analyticsSlice from '@/redux/analytics/analyticsSlice';
 import logger from '@/redux/middleware/logger';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
@@ -8,6 +9,7 @@ export const store = configureStore({
   reducer: {
     auth: authSlice,
     kanban: kanbanSlice,
+    analytics: analyticsSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware)

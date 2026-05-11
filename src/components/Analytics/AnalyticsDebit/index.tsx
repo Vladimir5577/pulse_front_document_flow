@@ -3,15 +3,7 @@
 import React from 'react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import { RadialChart } from '@/components/Analytics/RadialChart';
-
-const debitStakedChartData = [
-  { month: 'Январь', debit: 80 },
-  { month: 'Февраль', debit: 200 },
-  { month: 'Март', debit: 120 },
-  { month: 'Апрель', debit: 190 },
-  { month: 'Май', debit: 130 },
-  { month: 'Июнь', debit: 140 },
-];
+import { useAppSelector } from '@/redux/hooks';
 
 const debitRadialChartData = [
   { browser: 'chrome', visitors: 275 + (Math.random() * 200), fill: 'var(--color-chrome)' },
@@ -87,12 +79,16 @@ const debitRadialChartDataBranches = [
 ];
 
 export default function AnalyticsDebit() {
+  const receivable = useAppSelector((state) => state.analytics.visualData?.analyticsMain.receivable);
+
+  const twv = receivable?.trendWithValues || [];
   return (
-    <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
+    <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
       <div className="col-span-1 md:col-span-2">
-        <StackedChart chartData={debitStakedChartData}
+        <StackedChart chartData={twv}
+          dataKey="value"
           title={'Дебиторская задолженность'}
-          cardDescription={'Дебиторская задолженность за последние 6 месяцев'}
+          cardDescription={'Дебиторская задолженность за последние ' + twv.length + ' недель'}
           cardFooterDescription={'Усредненный тренд задолженности +12.4%'}
         />
       </div>
@@ -100,10 +96,10 @@ export default function AnalyticsDebit() {
         chartData={debitRadialChartData}
         chartConfig={debitRadialChartConfig}
         title={'Дебиторская задолженность за период'} />
-      <RadialChart
-        chartData={debitRadialChartDataBranches}
-        chartConfig={debitRadialChartConfigBranches}
-        title={'Дебиторская задолженность по филиалам'} />
+      {/*<RadialChart*/}
+      {/*  chartData={debitRadialChartDataBranches}*/}
+      {/*  chartConfig={debitRadialChartConfigBranches}*/}
+      {/*  title={'Дебиторская задолженность по филиалам'} />*/}
     </div>
   );
 }

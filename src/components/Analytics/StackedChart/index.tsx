@@ -1,41 +1,46 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { Card } from '@heroui/react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/lib/chart';
-
-export const description = 'A stacked area chart';
-
-const chartData = [
-  { month: 'Январь', debit: 80 },
-  { month: 'Февраль', debit: 200 },
-  { month: 'Март', debit: 120 },
-  { month: 'Апрель', debit: 190 },
-  { month: 'Май', debit: 130 },
-  { month: 'Июнь', debit: 140 },
-];
-
-const chartConfig = {
-  debit: {
-    label: 'Общая задолженность',
-    color: '#2563eb',
-  },
-} satisfies ChartConfig;
-
-interface DebitMonthPoint {
-  month: string;
-  debit: number;
-}
+import { StackedChartData } from '@/types/charts';
 
 interface Props {
   title: string;
-  chartData: DebitMonthPoint[];
+  chartData: StackedChartData[];
+  dataKey?: string;
   cardDescription?: string;
   cardFooterDescription?: string;
 }
 
-export function StackedChart({ title, chartData, cardDescription, cardFooterDescription }: Props) {
+interface YAxisTickProps {
+  x?: string | number;
+  y?: string | number;
+  payload?: {
+    value?: string | number;
+  };
+  index?: number;
+  visibleTicksCount?: number;
+}
+
+export function StackedChart({
+  title,
+  chartData,
+  dataKey = 'debit',
+  cardDescription,
+  cardFooterDescription,
+}: Props) {
+  const chartConfig = {
+    [dataKey]: {
+      label: '',
+      color: '#2563eb',
+    },
+  } satisfies ChartConfig;
+  const formatValue = (value: number) => {
+    return `${(value / 1000000).toFixed(1)} млн.`;
+  };
+
   return (
     <Card>
       <Card.Header>
@@ -43,9 +48,11 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
         <Card.Description>{cardDescription}</Card.Description>
       </Card.Header>
       <Card.Content>
-        <ChartContainer config={chartConfig}>
+        <ChartContainer
+          config={chartConfig}
+          className="[&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none"
+        >
           <AreaChart
-            accessibilityLayer
             data={chartData}
             margin={{
               left: 12,
@@ -54,21 +61,69 @@ export function StackedChart({ title, chartData, cardDescription, cardFooterDesc
           >
             <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.45} />
             <XAxis
-              dataKey="month"
+              dataKey="label"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => value.slice(0, 3)}
+              tickFormatter={(value) => value.slice(0, 12)}
             />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+            <YAxis
+              dataKey={dataKey}
+              type="number"
+              allowDataOverflow
+              domain={[
+                (dataMin: number) => {
+                  // TODO: make step every 50 millions
+                  const padding = Math.abs(dataMin) * 0.05;
+                  return dataMin - (padding || 1);
+                },
+                (dataMax: number) => {
+                  const padding = Math.abs(dataMax) * 0.05;
+                  return dataMax + (padding || 1);
+                }
+              ]}
+              tickLine={false}
+              axisLine={false}
+              tickMargin={2}
+              width={64}
+              tick={(props: YAxisTickProps) => {
+                const { x, y, payload, index, visibleTicksCount } = props;
+
+                if (index === 0 || index === (visibleTicksCount ?? 0) - 1 || !payload) {
+                  return null;
+                }
+
+                return (
+                  <text x={Number(x)} y={Number(y)} fill="currentColor" textAnchor="end" dominantBaseline="central">
+                    {formatValue(Number(payload.value ?? 0))}
+                  </text>
+                );
+              }}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={(
+                <ChartTooltipContent
+                  indicator="dot"
+                  hideLabel
+                  formatter={(_value, _name, item) => {
+                    return (
+                      <div className="flex w-full items-center justify-between gap-1">
+                        <span className="text-muted-foreground">{`${item.payload.label}:`}</span>
+                        <span className="font-bold">
+                          {formatValue(item.payload.value)}
+                        </span>
+                      </div>
+                    );
+                  }}
+                />
+              )}
+            />
             <Area
-              dataKey="debit"
+              dataKey="value"
               type="natural"
-              fill="var(--color-debit)"
               fillOpacity={0.2}
-              stroke="var(--color-debit)"
               strokeOpacity={0.95}
-              stackId="a"
             />
           </AreaChart>
         </ChartContainer>

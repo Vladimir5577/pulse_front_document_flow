@@ -138,7 +138,7 @@ export const KpiCard = ({
   status,
   statusTone = 'success',
   spark,
-  sparkColor = 'var(--primary)',
+  sparkColor = 'var(--color-accent)',
 }: {
   icon: IconName;
   iconBg: string;
@@ -168,14 +168,14 @@ export const KpiCard = ({
         >
           <Icon name={icon} size={16} />
         </div>
-        <Card.Title className="text-sm font-medium text-muted-foreground">{title}</Card.Title>
+        <div className="text-sm font-medium text-muted-foreground">{title}</div>
         <div className="ml-auto">
           {status ? (
             <Badge
               size="sm"
               variant="soft"
               color={toneToColor[statusTone] ?? 'default'}
-              className="text-[11px] font-semibold leading-none tracking-[0.01em]"
+              className="block static transform-none font-bold pl-1 pr-1"
             >
               {status}
             </Badge>
