@@ -8,7 +8,9 @@ import { useAppSelector } from '@/redux/hooks';
 import Link from 'next/link';
 
 export default function AnalyticsPage() {
-  const receivable = useAppSelector((state) => state.analytics.visualData?.analyticsMain.receivable);
+  const visualData = useAppSelector((state) => state.analytics.visualData);
+  const receivable = visualData?.receivable;
+  const actualDate = visualData?.actualDate;
 
   return (
     <>
@@ -84,6 +86,10 @@ export default function AnalyticsPage() {
           {/*  />*/}
           {/*</Link>*/}
         </div>
+
+        {actualDate ? (
+          <div className="text-xs text-muted">Актуальность данных: {actualDate}</div>
+        ) : null}
       </div>
     </>
   );
