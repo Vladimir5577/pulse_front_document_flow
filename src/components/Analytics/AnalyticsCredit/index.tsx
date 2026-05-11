@@ -43,7 +43,7 @@ export default function AnalyticsCredit() {
   return (
     <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
       <div className="col-span-2">
-        <StackedChart chartData={creditStakedChartData} title={'Кредиторская задолженность'}/>
+        {/*<StackedChart chartData={creditStakedChartData} title={'Кредиторская задолженность'}/>*/}
       </div>
       <RadialChart
         chartData={creditRadialChartData}

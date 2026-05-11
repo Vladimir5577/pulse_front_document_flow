@@ -130,12 +130,12 @@ export default function AnalyticsTaxLoad() {
   return (
     <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
       <div className="col-span-1 md:col-span-2">
-        <StackedChart
-          chartData={taxloadStakedChartData}
-          title={'Налоговая нагрузка'}
-          cardDescription={'Налоговая нагрузка за посление 6 месяцев'}
-          cardFooterDescription={'Средний показатель налоговой нагрузки +12.4%'}
-        />
+        {/*<StackedChart*/}
+        {/*  chartData={taxloadStakedChartData}*/}
+        {/*  title={'Налоговая нагрузка'}*/}
+        {/*  cardDescription={'Налоговая нагрузка за посление 6 месяцев'}*/}
+        {/*  cardFooterDescription={'Средний показатель налоговой нагрузки +12.4%'}*/}
+        {/*/>*/}
       </div>
       <RadialChart
         chartData={taxloadRadialChartData}

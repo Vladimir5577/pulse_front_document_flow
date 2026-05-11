@@ -5,7 +5,6 @@ import React from 'react';
 import { Noto_Sans } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { AuthProvider } from '@/providers/AuthProvider';
-import Header from '@/components/Header';
 import { ClientProviders } from '@/providers/ClientProviders';
 import { Toaster } from 'sonner';
 
