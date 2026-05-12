@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Card } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import { RadialChart } from '@/components/Analytics/RadialChart';
 
@@ -45,11 +46,19 @@ export default function AnalyticsCredit() {
       <div className="col-span-2">
         {/*<StackedChart chartData={creditStakedChartData} />*/}
       </div>
-      <RadialChart
-        chartData={creditRadialChartData}
-        chartConfig={creditRadialChartConfig}
-        title={'Кредиторская задолженность'}
-        advancesTitle={'Авансы внесенные покупателями'}/>
+      <Card className="flex flex-col">
+        <Card.Header className="items-center pb-0">
+          <Card.Title>Кредиторская задолженность</Card.Title>
+        </Card.Header>
+        <Card.Content className="flex-1 pb-0">
+          <RadialChart chartData={creditRadialChartData} chartConfig={creditRadialChartConfig} />
+        </Card.Content>
+        <Card.Footer className="flex-col gap-2 text-sm">
+          <div className="flex items-center gap-2 font-medium leading-none">
+            Авансы внесенные покупателями: 56 млн.
+          </div>
+        </Card.Footer>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Card } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import { RadialChart } from '@/components/Analytics/RadialChart';
 
@@ -137,16 +138,22 @@ export default function AnalyticsTaxLoad() {
         {/*  cardFooterDescription={'Средний показатель налоговой нагрузки +12.4%'}*/}
         {/*/>*/}
       </div>
-      <RadialChart
-        chartData={taxloadRadialChartData}
-        chartConfig={taxloadRadialChartConfig}
-        title={'Налоговая нагрузка за период'}
-      />
-      <RadialChart
-        chartData={taxloadRadialChartDataBranches}
-        chartConfig={taxloadRadialChartConfigBranches}
-        title={'Налоговая нагрузка по филиалам'}
-      />
+      <Card className="flex flex-col">
+        <Card.Header className="items-center pb-0">
+          <Card.Title>Налоговая нагрузка за период</Card.Title>
+        </Card.Header>
+        <Card.Content className="flex-1 pb-0">
+          <RadialChart chartData={taxloadRadialChartData} chartConfig={taxloadRadialChartConfig} />
+        </Card.Content>
+      </Card>
+      <Card className="flex flex-col">
+        <Card.Header className="items-center pb-0">
+          <Card.Title>Налоговая нагрузка по филиалам</Card.Title>
+        </Card.Header>
+        <Card.Content className="flex-1 pb-0">
+          <RadialChart chartData={taxloadRadialChartDataBranches} chartConfig={taxloadRadialChartConfigBranches} />
+        </Card.Content>
+      </Card>
     </div>
   );
 }
