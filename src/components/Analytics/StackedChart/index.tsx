@@ -40,44 +40,52 @@ export function StackedChart({
   };
 
   return (
-    <div className="flex aspect-video justify-center text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none">
-      <ResponsiveContainer>
-        <AreaChart
-          data={chartData}
-          onClick={handleAreaChartClick}
-          margin={{ left: 12, right: 12 }}
+    <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none">
+      <div className="relative mx-auto aspect-video w-full min-h-[220px] min-w-0 shrink-0">
+        <ResponsiveContainer
+          width="100%"
+          minWidth={0}
+          minHeight={220}
+          aspect={16 / 9}
+          initialDimension={{ width: 640, height: 360 }}
         >
-          <CartesianGrid
-            vertical={true}
-            stroke="var(--border)"
-            strokeOpacity={0.3}
-          />
-          {Number.isInteger(selectedPeriodIndex) && selectedPeriodIndex! >= 0 && chartData[selectedPeriodIndex!] ? (
-            <ReferenceLine
-              x={chartData[selectedPeriodIndex!].label}
-              stroke="var(--color-accent)"
-              strokeOpacity={1}
-              strokeDasharray="4 4"
+          <AreaChart
+            data={chartData}
+            onClick={handleAreaChartClick}
+            margin={{ left: 12, right: 12 }}
+          >
+            <CartesianGrid
+              vertical={true}
+              stroke="var(--border)"
+              strokeOpacity={0.3}
             />
-          ) : null}
-          <StackedChartXAxis chartData={chartData} onChartClick={onChartClick} />
-          <StackedChartYAxis
-            dataKey={dataKey}
-            chartData={chartData}
-            stackDataKeys={stackDataKeys}
-          />
-          <Tooltip
-            cursor={false}
-            isAnimationActive={false}
-            content={<StackedChartTooltip stackSeries={stackSeries} />}
-          />
-          {stackSeries?.length ? (
-            <StackedChartStackedAreas stackSeries={stackSeries} selectedPeriodIndex={selectedPeriodIndex} />
-          ) : (
-            <StackedChartArea selectedPeriodIndex={selectedPeriodIndex} />
-          )}
-        </AreaChart>
-      </ResponsiveContainer>
+            {Number.isInteger(selectedPeriodIndex) && selectedPeriodIndex! >= 0 && chartData[selectedPeriodIndex!] ? (
+              <ReferenceLine
+                x={chartData[selectedPeriodIndex!].label}
+                stroke="var(--color-accent)"
+                strokeOpacity={1}
+                strokeDasharray="4 4"
+              />
+            ) : null}
+            <StackedChartXAxis chartData={chartData} onChartClick={onChartClick} />
+            <StackedChartYAxis
+              dataKey={dataKey}
+              chartData={chartData}
+              stackDataKeys={stackDataKeys}
+            />
+            <Tooltip
+              cursor={false}
+              isAnimationActive={false}
+              content={<StackedChartTooltip stackSeries={stackSeries} />}
+            />
+            {stackSeries?.length ? (
+              <StackedChartStackedAreas stackSeries={stackSeries} selectedPeriodIndex={selectedPeriodIndex} />
+            ) : (
+              <StackedChartArea selectedPeriodIndex={selectedPeriodIndex} />
+            )}
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

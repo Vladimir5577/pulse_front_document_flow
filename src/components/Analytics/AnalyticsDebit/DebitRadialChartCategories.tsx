@@ -17,13 +17,6 @@ export function DebitRadialChartCategories() {
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
   const periodLabelWithValue = periodLabel ? `${periodLabel} - ${formatValueMillions(periodValue)}` : '';
-  const breakdownLabels = (breakdown || []).reduce((acc: Record<string, { label: string; color: string }>, cur) => {
-    acc[cur.label] = {
-      label: cur.label,
-      color: cur.fill
-    };
-    return acc;
-  }, {});
 
   return (
     <Card className="flex flex-col">
@@ -32,7 +25,7 @@ export function DebitRadialChartCategories() {
         <Card.Description className="mt-2">{periodLabelWithValue}</Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
-        <RadialChart chartData={breakdown} chartConfig={breakdownLabels} />
+        <RadialChart chartData={breakdown} />
       </Card.Content>
     </Card>
   );

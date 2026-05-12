@@ -11,7 +11,7 @@ export function DebitStakedChartBranches() {
         <Card.Title>Структура дебиторской задолженности по филиалам</Card.Title>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
-        <RadialChart chartData={[]} chartConfig={{}} />
+        <RadialChart chartData={[]} />
       </Card.Content>
     </Card>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Card } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import { RadialChart } from '@/components/Analytics/RadialChart';
@@ -128,32 +128,12 @@ const taxloadRadialChartDataBranches = [
 ];
 
 export default function AnalyticsTaxLoad() {
+  // Налоговая нагрузка
+  // Налоговая нагрузка за посление ...
+  // Налоговая нагрузка за период
+  // Налоговая нагрузка по филиалам
   return (
     <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-4 md:gap-5">
-      <div className="col-span-1 md:col-span-2">
-        {/*<StackedChart*/}
-        {/*  chartData={taxloadStakedChartData}*/}
-        {/*  title={'Налоговая нагрузка'}*/}
-        {/*  cardDescription={'Налоговая нагрузка за посление 6 месяцев'}*/}
-        {/*  cardFooterDescription={'Средний показатель налоговой нагрузки +12.4%'}*/}
-        {/*/>*/}
-      </div>
-      <Card className="flex flex-col">
-        <Card.Header className="items-center pb-0">
-          <Card.Title>Налоговая нагрузка за период</Card.Title>
-        </Card.Header>
-        <Card.Content className="flex-1 pb-0">
-          <RadialChart chartData={taxloadRadialChartData} chartConfig={taxloadRadialChartConfig} />
-        </Card.Content>
-      </Card>
-      <Card className="flex flex-col">
-        <Card.Header className="items-center pb-0">
-          <Card.Title>Налоговая нагрузка по филиалам</Card.Title>
-        </Card.Header>
-        <Card.Content className="flex-1 pb-0">
-          <RadialChart chartData={taxloadRadialChartDataBranches} chartConfig={taxloadRadialChartConfigBranches} />
-        </Card.Content>
-      </Card>
     </div>
   );
 }
