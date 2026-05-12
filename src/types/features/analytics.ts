@@ -1,3 +1,5 @@
+import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
+
 export interface AnalyticsBranchValue {
   name: string;
   value: number;
@@ -92,6 +94,10 @@ export interface AnalyticsState {
         label: string;
         value: number;
       }[];
+      /** Серии стека графика дебиторки (ключи из receivablesBreakdownSeries + цвета/подписи) */
+      stackSeries: StackedChartStackSeries[];
+      /** Точки графика: label, value (итого) + значения по категориям */
+      stackedChartData: StackedChartDatum[];
       breakdown: {
         selectedPeriodIndex: number;
         data: {

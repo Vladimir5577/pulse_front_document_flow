@@ -1,10 +1,10 @@
 'use client';
 
 import { XAxis } from 'recharts';
-import { StackedChartData } from '@/types/charts';
+import type { StackedChartDatum } from '@/types/charts';
 
 interface Props {
-  chartData: StackedChartData[];
+  chartData: StackedChartDatum[];
   onChartClick?: (clickIndex: number) => void;
 }
 

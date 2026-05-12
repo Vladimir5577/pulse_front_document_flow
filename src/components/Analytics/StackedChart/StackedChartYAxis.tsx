@@ -3,11 +3,13 @@
 import { useMemo } from 'react';
 import { YAxis } from 'recharts';
 import { formatValueMillions } from '@/lib/utils';
-import { StackedChartData } from '@/types/charts';
+import type { StackedChartDatum } from '@/types/charts';
 
 interface Props {
   dataKey: string;
-  chartData: StackedChartData[];
+  chartData: StackedChartDatum[];
+  /** When set, Y scale uses sum of these keys per row (stacked totals) */
+  stackDataKeys?: string[];
 }
 
 interface YAxisTickProps {
@@ -34,10 +36,18 @@ const getNiceStep = (rawStep: number) => {
   return 10 * magnitude;
 };
 
-export function StackedChartYAxis({ dataKey, chartData }: Props) {
+export function StackedChartYAxis({ dataKey, chartData, stackDataKeys }: Props) {
   const { minDomain, maxDomain, ticks } = useMemo(() => {
     const values = chartData
       .map((item) => {
+        if (stackDataKeys?.length) {
+          const sum = stackDataKeys.reduce((acc, key) => {
+            const v = Number((item as Record<string, unknown>)[key]);
+            return acc + (Number.isFinite(v) ? v : 0);
+          }, 0);
+          return sum;
+        }
+
         const valueByKey = (item as unknown as Record<string, unknown>)[dataKey];
         return Number(valueByKey);
       })
@@ -54,7 +64,8 @@ export function StackedChartYAxis({ dataKey, chartData }: Props) {
     const roughStep = range > 0 ? range / 5 : maxAbs / 8;
     const step = getNiceStep(roughStep);
 
-    const minDomainValue = Math.floor(rawMin / step - 1) * step;
+    const stacked = Boolean(stackDataKeys?.length);
+    const minDomainValue = stacked ? 0 : Math.floor(rawMin / step - 1) * step;
     const maxDomainValue = Math.ceil(rawMax / step + 1) * step;
     const normalizedMax = maxDomainValue === minDomainValue ? maxDomainValue + step : maxDomainValue;
 
@@ -67,11 +78,11 @@ export function StackedChartYAxis({ dataKey, chartData }: Props) {
     }
 
     return { minDomain: minDomainValue, maxDomain: normalizedMax, ticks: ticksValues };
-  }, [chartData, dataKey]);
+  }, [chartData, dataKey, stackDataKeys]);
 
   return (
     <YAxis
-      dataKey={dataKey}
+      {...(stackDataKeys?.length ? {} : { dataKey })}
       type="number"
       allowDataOverflow
       domain={[minDomain, maxDomain]}

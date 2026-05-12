@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
 import { AnalyticsDashboardData, AnalyticsState } from '@/types/features/analytics';
 import { i18n } from '@/lib/localization';
 import { formatValueMillions } from '@/lib/utils';
@@ -10,7 +11,40 @@ const initialState: AnalyticsState = {
   error: null,
 };
 
-const radialChartColors = ['#16a34a', '#2563eb', '#f97316', '#a855f7', '#06b6d4'];
+export const analyticsRadialChartColors = ['var(--accent)', 'var(--success)', 'var(--warning)', '#a855f7', '#06b6d4'] as const;
+
+const radialChartColors = [...analyticsRadialChartColors];
+
+type ReceivablesBreakdownSeries = AnalyticsDashboardData['finance']['receivablesBreakdownSeries'];
+
+const buildReceivablesStackSeries = (dataSeries: ReceivablesBreakdownSeries | undefined): StackedChartStackSeries[] => {
+  if (!dataSeries) {
+    return [];
+  }
+  return (Object.keys(dataSeries) as (keyof ReceivablesBreakdownSeries)[]).map((key, i) => ({
+    dataKey: key as string,
+    color: radialChartColors[i % radialChartColors.length],
+    name: i18n(key),
+  }));
+};
+
+const buildReceivablesStackedChartData = (
+  trendWithValues: { label: string; value: number }[],
+  dataSeries: ReceivablesBreakdownSeries | undefined,
+  stackSeries: StackedChartStackSeries[],
+): StackedChartDatum[] => {
+  if (!dataSeries || stackSeries.length === 0) {
+    return trendWithValues.map((p) => ({ label: p.label, value: p.value }));
+  }
+  return trendWithValues.map((point, i) => {
+    const row: StackedChartDatum = { label: point.label, value: point.value };
+    stackSeries.forEach((s) => {
+      const key = s.dataKey as keyof ReceivablesBreakdownSeries;
+      row[s.dataKey] = dataSeries[key][i] ?? 0;
+    });
+    return row;
+  });
+};
 
 const buildReceivablesBreakdownByIndex = (
   dataSeries: AnalyticsDashboardData['finance']['receivablesBreakdownSeries'],
@@ -46,6 +80,14 @@ const analyticsSlice = createSlice({
       const receivableChange = receivableCurrent - receivableTrend[receivableTrend.length - 2];
       const labels = state.dashboardData.labels;
       const currentIndex = Math.max(labels.length - 1, 0);
+      const trendWithValues = receivableTrend.map((it: number, i: number) => ({
+        value: it,
+        label: labels[i]
+      }));
+      const receivablesSeries = state.dashboardData.finance.receivablesBreakdownSeries;
+      const stackSeries = buildReceivablesStackSeries(receivablesSeries);
+      const stackedChartData = buildReceivablesStackedChartData(trendWithValues, receivablesSeries, stackSeries);
+      console.log(stackedChartData)
       state.visualData = {
         actualDate: labels[currentIndex],
         receivable: {
@@ -53,12 +95,11 @@ const analyticsSlice = createSlice({
           changeDirection: receivableChange > 0 ? 'up' : 'down',
           current: formatValueMillions(receivableCurrent),
           trend: receivableTrend,
-          trendWithValues: receivableTrend.map((it: number, i: number) => ({
-            value: it,
-            label: labels[i]
-          })),
+          trendWithValues,
+          stackSeries,
+          stackedChartData,
           breakdown: buildReceivablesBreakdownByIndex(
-            state.dashboardData.finance.receivablesBreakdownSeries,
+            receivablesSeries,
             currentIndex,
           ),
         }
