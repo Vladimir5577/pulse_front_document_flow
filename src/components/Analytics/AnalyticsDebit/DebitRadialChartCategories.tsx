@@ -9,10 +9,11 @@ import { formatValueMillions } from '@/lib/utils';
 export function DebitRadialChartCategories() {
   const receivable = useAppSelector((state) => state.analytics.visualData?.receivable);
 
-  const twv = receivable?.trendWithValues || [];
-  const spi = receivable?.breakdown?.selectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const twv = receivable?.areaChartPeriodTotals || [];
+  const spi =
+    receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
-  const breakdown = receivable?.breakdown?.data || [];
+  const breakdown = receivable?.radialChartCategorySlices || [];
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
   const periodLabelWithValue = periodLabel ? `${periodLabel} - ${formatValueMillions(periodValue)}` : '';

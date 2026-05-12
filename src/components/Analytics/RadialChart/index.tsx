@@ -29,6 +29,7 @@ export function RadialChart({ chartData, chartConfig, className }: Props) {
         <PieChart>
           <ChartTooltip
             cursor={false}
+            isAnimationActive={false}
             content={(
               <ChartTooltipContent
                 indicator="dot"

@@ -86,26 +86,28 @@ export interface AnalyticsState {
   visualData: {
     actualDate: string;
     receivable: {
-      current: string;
-      changePercent: string;
-      changeDirection: 'up' | 'down' | 'flat';
-      trend: number[];
-      trendWithValues: {
+      /** Поля для KPI-карточки «Дебиторка» на главной `/analytics` */
+      kpiCurrent: string;
+      kpiChangePercent: string;
+      kpiChangeDirection: 'up' | 'down' | 'flat';
+      kpiTrend: number[];
+      /** Итого по периодам (ось X area-графика): подпись + сумма */
+      areaChartPeriodTotals: {
         label: string;
         value: number;
       }[];
-      /** Серии стека графика дебиторки (ключи из receivablesBreakdownSeries + цвета/подписи) */
-      stackSeries: StackedChartStackSeries[];
-      /** Точки графика: label, value (итого) + значения по категориям */
-      stackedChartData: StackedChartDatum[];
-      breakdown: {
-        selectedPeriodIndex: number;
-        data: {
-          label: string;
-          fill: string;
-          value: number;
-        }[]
-      }
+      /** Серии стека по категориям для area-графика */
+      areaChartCategoryStackSeries: StackedChartStackSeries[];
+      /** Точки stacked area: итого + значения по категориям на период */
+      areaChartStackedPoints: StackedChartDatum[];
+      /** Индекс выбранного периода на area-графике (вертикальная линия, клик) */
+      areaChartSelectedPeriodIndex: number;
+      /** Срезы для radial по категориям в выбранном периоде */
+      radialChartCategorySlices: {
+        label: string;
+        fill: string;
+        value: number;
+      }[];
     };
   } | null;
   loading: boolean;

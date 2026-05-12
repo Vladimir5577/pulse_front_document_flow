@@ -87,21 +87,22 @@ const analyticsSlice = createSlice({
       const receivablesSeries = state.dashboardData.finance.receivablesBreakdownSeries;
       const stackSeries = buildReceivablesStackSeries(receivablesSeries);
       const stackedChartData = buildReceivablesStackedChartData(trendWithValues, receivablesSeries, stackSeries);
-      console.log(stackedChartData)
+      const receivablesBreakdown = buildReceivablesBreakdownByIndex(
+        receivablesSeries,
+        currentIndex,
+      );
       state.visualData = {
         actualDate: labels[currentIndex],
         receivable: {
-          changePercent: (receivableChange < 0 ? '-' : '+') + (receivableChange / receivableCurrent * 100).toFixed(2) + '%',
-          changeDirection: receivableChange > 0 ? 'up' : 'down',
-          current: formatValueMillions(receivableCurrent),
-          trend: receivableTrend,
-          trendWithValues,
-          stackSeries,
-          stackedChartData,
-          breakdown: buildReceivablesBreakdownByIndex(
-            receivablesSeries,
-            currentIndex,
-          ),
+          kpiChangePercent: (receivableChange < 0 ? '-' : '+') + (receivableChange / receivableCurrent * 100).toFixed(2) + '%',
+          kpiChangeDirection: receivableChange > 0 ? 'up' : receivableChange < 0 ? 'down' : 'flat',
+          kpiCurrent: formatValueMillions(receivableCurrent),
+          kpiTrend: receivableTrend,
+          areaChartPeriodTotals: trendWithValues,
+          areaChartCategoryStackSeries: stackSeries,
+          areaChartStackedPoints: stackedChartData,
+          areaChartSelectedPeriodIndex: receivablesBreakdown.selectedPeriodIndex,
+          radialChartCategorySlices: receivablesBreakdown.data,
         }
       };
     },
@@ -114,10 +115,9 @@ const analyticsSlice = createSlice({
       if (!dataSeries || !state.visualData) {
         return;
       }
-      state.visualData.receivable.breakdown = buildReceivablesBreakdownByIndex(
-        dataSeries,
-        action.payload,
-      );
+      const next = buildReceivablesBreakdownByIndex(dataSeries, action.payload);
+      state.visualData.receivable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
+      state.visualData.receivable.radialChartCategorySlices = next.data;
     },
   },
 });

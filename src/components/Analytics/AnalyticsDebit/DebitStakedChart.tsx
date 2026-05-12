@@ -10,10 +10,14 @@ export function DebitStakedChart() {
   const dispatch = useAppDispatch();
   const receivable = useAppSelector((state) => state.analytics.visualData?.receivable);
 
-  const twv = receivable?.trendWithValues || [];
-  const stackedChartData = receivable?.stackedChartData ?? twv.map((p) => ({ label: p.label, value: p.value }));
-  const stackSeries = receivable?.stackSeries?.length ? receivable.stackSeries : undefined;
-  const spi = receivable?.breakdown?.selectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const twv = receivable?.areaChartPeriodTotals || [];
+  const stackedChartData =
+    receivable?.areaChartStackedPoints ?? twv.map((p) => ({ label: p.label, value: p.value }));
+  const stackSeries = receivable?.areaChartCategoryStackSeries?.length
+    ? receivable.areaChartCategoryStackSeries
+    : undefined;
+  const spi =
+    receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
   const [showStacked, setShowStacked] = useState(true);
   const useStacked = Boolean(showStacked && stackSeries?.length);

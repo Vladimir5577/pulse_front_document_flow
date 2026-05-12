@@ -40,12 +40,12 @@ export default function AnalyticsPage() {
               iconBg="var(--color-accent-soft)"
               iconColor="var(--color-accent)"
               title="Дебиторка"
-              value={receivable?.current ?? ''}
+              value={receivable?.kpiCurrent ?? ''}
               unit="млн ₽"
-              delta={receivable?.changePercent}
-              deltaDir={receivable?.changeDirection}
+              delta={receivable?.kpiChangePercent}
+              deltaDir={receivable?.kpiChangeDirection}
               deltaSuffix=""
-              spark={receivable?.trend ?? []}
+              spark={receivable?.kpiTrend ?? []}
               sparkColor="var(--color-accent)"
               status="Норма"
               statusTone="success"
