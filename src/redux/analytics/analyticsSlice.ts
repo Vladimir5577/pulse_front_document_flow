@@ -40,12 +40,11 @@ const analyticsSlice = createSlice({
     dashboardDataFetched: (state, action: PayloadAction<AnalyticsDashboardData>) => {
       state.loading = false;
       state.dashboardData = action.payload;
-      const dashboardData = action.payload;
 
-      const receivableTrend = dashboardData.finance.trends.receivableTotal;
+      const receivableTrend = state.dashboardData.finance.trends.receivableTotal;
       const receivableCurrent = receivableTrend[receivableTrend.length - 1];
       const receivableChange = receivableCurrent - receivableTrend[receivableTrend.length - 2];
-      const labels = dashboardData.labels;
+      const labels = state.dashboardData.labels;
       const currentIndex = Math.max(labels.length - 1, 0);
       state.visualData = {
         actualDate: labels[currentIndex],
@@ -59,7 +58,7 @@ const analyticsSlice = createSlice({
             label: labels[i]
           })),
           breakdown: buildReceivablesBreakdownByIndex(
-            dashboardData.finance.receivablesBreakdownSeries,
+            state.dashboardData.finance.receivablesBreakdownSeries,
             currentIndex,
           ),
         }
