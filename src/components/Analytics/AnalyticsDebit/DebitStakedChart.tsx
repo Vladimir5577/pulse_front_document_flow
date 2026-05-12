@@ -51,7 +51,6 @@ export function DebitStakedChart() {
           </div>
           <StackedChart
             chartData={chartDataForView}
-            dataKey="value"
             stackSeries={stackSeriesForView}
             selectedPeriodIndex={spi}
             onChartClick={(clickIndex) => {

@@ -12,7 +12,6 @@ import { StackedChartYAxis } from './StackedChartYAxis';
 
 interface Props {
   chartData: StackedChartDatum[];
-  dataKey?: string;
   /** When set, chart renders stacked areas by category (colors from series) */
   stackSeries?: StackedChartStackSeries[];
   selectedPeriodIndex?: number;
@@ -21,14 +20,9 @@ interface Props {
 
 type AreaChartClickHandler = NonNullable<ComponentProps<typeof AreaChart>['onClick']>;
 
-export function StackedChart({
-  chartData,
-  dataKey = 'value',
-  stackSeries,
-  selectedPeriodIndex,
-  onChartClick,
-}: Props) {
-  const stackDataKeys = stackSeries?.map((s) => s.dataKey);
+export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onChartClick }: Props) {
+  const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
+  const yDomainMinFromZero = Boolean(stackSeries?.length);
   const handleAreaChartClick: AreaChartClickHandler = (state) => {
     if (!state?.isTooltipActive) {
       return false;
@@ -69,9 +63,9 @@ export function StackedChart({
             ) : null}
             <StackedChartXAxis chartData={chartData} onChartClick={onChartClick} />
             <StackedChartYAxis
-              dataKey={dataKey}
               chartData={chartData}
-              stackDataKeys={stackDataKeys}
+              stackDataKeys={stackDataKeysForY}
+              yDomainMinFromZero={yDomainMinFromZero}
             />
             <Tooltip
               cursor={false}
