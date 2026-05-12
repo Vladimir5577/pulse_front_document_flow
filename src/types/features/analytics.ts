@@ -93,7 +93,7 @@ export interface AnalyticsState {
         value: number;
       }[];
       breakdown: {
-        periodIndex: number;
+        selectedPeriodIndex: number;
         data: {
           label: string;
           fill: string;

@@ -17,7 +17,7 @@ const buildReceivablesBreakdownByIndex = (
   index: number,
 ) => {
   return {
-    periodIndex: index,
+    selectedPeriodIndex: index,
     data: Object.keys(dataSeries).map((key, i) => {
       const typedKey = key as keyof typeof dataSeries;
       return {

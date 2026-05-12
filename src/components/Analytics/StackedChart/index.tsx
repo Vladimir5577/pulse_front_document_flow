@@ -14,7 +14,7 @@ interface Props {
   title: string;
   chartData: StackedChartData[];
   dataKey?: string;
-  selectedIndex?: number;
+  selectedPeriodIndex?: number;
   onChartClick?: (clickIndex: number) => void;
   cardDescription?: string;
   cardFooterDescription?: string;
@@ -26,7 +26,7 @@ export function StackedChart({
   title,
   chartData,
   dataKey = 'value',
-  selectedIndex,
+  selectedPeriodIndex,
   onChartClick,
   cardDescription,
   cardFooterDescription,
@@ -60,9 +60,9 @@ export function StackedChart({
                 stroke="var(--border)"
                 strokeOpacity={0.3}
               />
-              {Number.isInteger(selectedIndex) && selectedIndex! >= 0 && chartData[selectedIndex!] ? (
+              {Number.isInteger(selectedPeriodIndex) && selectedPeriodIndex! >= 0 && chartData[selectedPeriodIndex!] ? (
                 <ReferenceLine
-                  x={chartData[selectedIndex!].label}
+                  x={chartData[selectedPeriodIndex!].label}
                   stroke="var(--color-accent)"
                   strokeOpacity={1}
                   strokeDasharray="4 4"
@@ -75,18 +75,19 @@ export function StackedChart({
                 isAnimationActive={false}
                 content={<StackedChartTooltip />}
               />
-              <StackedChartArea selectedIndex={selectedIndex} />
+              <StackedChartArea selectedPeriodIndex={selectedPeriodIndex} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </Card.Content>
-      <Card.Footer>
-        <div className="flex w-full items-start gap-2 text-sm">
-          <div className="grid gap-2">
-            <div className="flex items-center gap-2 font-medium leading-none">{cardFooterDescription}</div>
+      {cardFooterDescription ??
+        <Card.Footer>
+          <div className="flex w-full items-start gap-2 text-sm">
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2 font-medium leading-none">{cardFooterDescription}</div>
+            </div>
           </div>
-        </div>
-      </Card.Footer>
+        </Card.Footer>}
     </Card>
   );
 }

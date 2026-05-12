@@ -3,10 +3,10 @@
 import { Area } from 'recharts';
 
 interface Props {
-  selectedIndex?: number;
+  selectedPeriodIndex?: number;
 }
 
-export function StackedChartArea({ selectedIndex }: Props) {
+export function StackedChartArea({ selectedPeriodIndex }: Props) {
   return (
     <Area
       dataKey="value"
@@ -18,7 +18,7 @@ export function StackedChartArea({ selectedIndex }: Props) {
       strokeOpacity={1}
       activeDot={{ r: 3, fill: 'var(--accent)', strokeWidth: 0 }}
       dot={(props) => {
-        const isSelected = props.index === selectedIndex;
+        const isSelected = props.index === selectedPeriodIndex;
         if (!isSelected) {
           return null;
         }

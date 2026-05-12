@@ -13,11 +13,11 @@ export default function AnalyticsDebit() {
 
   // Staked chart
   const twv = receivable?.trendWithValues || [];
-  const periodIndex = receivable?.breakdown?.periodIndex ?? Math.max(twv.length - 1, 0);
+  const spi = receivable?.breakdown?.selectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
   const breakdown = receivable?.breakdown?.data || [];
-  const periodLabel = twv[periodIndex]?.label ?? '';
-  const periodValue = Number(twv[periodIndex]?.value ?? 0);
+  const periodLabel = twv[spi]?.label ?? '';
+  const periodValue = Number(twv[spi]?.value ?? 0);
   const periodLabelWithValue = periodLabel ? `${periodLabel} - ${formatValueMillions(periodValue)}` : '';
   const breakdownLabels = (breakdown || []).reduce((acc:any, cur) => {
     acc[cur.label] = {
@@ -32,9 +32,9 @@ export default function AnalyticsDebit() {
         <StackedChart chartData={twv}
           title={'Дебиторская задолженность'}
           cardDescription={'Дебиторская задолженность за последние ' + twv.length + ' недель'}
-          cardFooterDescription={'Усредненный тренд задолженности +12.4%'}
+          cardFooterDescription={''}
           dataKey="value"
-          selectedIndex={periodIndex}
+          selectedPeriodIndex={spi}
           onChartClick={(clickIndex) => {
             dispatch(debitSetVisualBreakdown(clickIndex));
           }}
