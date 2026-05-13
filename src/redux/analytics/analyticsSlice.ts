@@ -1,8 +1,22 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { i18nGetValueByKey } from '@/lib/localization';
 import { AnalyticsDashboardData, AnalyticsState } from '@/types/features/analytics';
 
 import { buildFinanceBreakdownByIndex, buildFinanceTrendVisualBlock } from './analyticsUtils';
+
+function mapBranchesBreakdownSeries(
+  branchesBreakdownSeries: AnalyticsDashboardData['finance']['branchesBreakdownSeries'],
+): Record<string, number[]> {
+  return branchesBreakdownSeries.reduce<Record<string, number[]>>((acc, branch) => {
+    const localizedKey = i18nGetValueByKey(branch.name);
+    if (!localizedKey) {
+      return acc;
+    }
+    acc[localizedKey] = branch.values;
+    return acc;
+  }, {});
+}
 
 const initialState: AnalyticsState = {
   dashboardData: null,
@@ -27,6 +41,9 @@ const analyticsSlice = createSlice({
       const currentIndex = Math.max(labels.length - 1, 0);
       const finance = state.dashboardData.finance;
 
+      // TODO: temp solution, wait same format from backend
+      const balancesBreakdownSeries = mapBranchesBreakdownSeries(finance.branchesBreakdownSeries);
+
       state.visualData = {
         actualDate: labels[currentIndex],
         receivable: buildFinanceTrendVisualBlock({
@@ -40,6 +57,12 @@ const analyticsSlice = createSlice({
           labels,
           currentIndex,
           breakdownSeries: finance.payablesBreakdownSeries,
+        }),
+        balances: buildFinanceTrendVisualBlock({
+          trend: finance.trends.balanceTotal,
+          labels,
+          currentIndex,
+          breakdownSeries: balancesBreakdownSeries,
         }),
       };
     },
@@ -65,6 +88,16 @@ const analyticsSlice = createSlice({
       state.visualData.payable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.payable.radialChartCategorySlices = next.data;
     },
+    balancesSetVisualBreakdown: (state, action: PayloadAction<number>) => {
+      const branchesBreakdownSeries = state.dashboardData?.finance.branchesBreakdownSeries;
+      if (!branchesBreakdownSeries || !state.visualData) {
+        return;
+      }
+      const dataSeries = mapBranchesBreakdownSeries(branchesBreakdownSeries);
+      const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
+      state.visualData.balances.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
+      state.visualData.balances.radialChartCategorySlices = next.data;
+    },
   },
 });
 
@@ -74,6 +107,7 @@ export const {
   dashboardDataFetchError,
   debitSetVisualBreakdown,
   creditSetVisualBreakdown,
+  balancesSetVisualBreakdown,
 } = analyticsSlice.actions;
 
 export const { actions: analyticsActions, reducer: analyticsReducer } = analyticsSlice;

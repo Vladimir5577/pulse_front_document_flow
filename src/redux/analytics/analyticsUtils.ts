@@ -59,7 +59,7 @@ export function buildFinanceBreakdownByIndex(dataSeries: FinanceBreakdownSeries,
 }
 
 export function formatFinanceKpiChangePercent(change: number, current: number): string {
-  return (change < 0 ? '-' : '+') + ((change / current) * 100).toFixed(2) + '%';
+  return (change < 0 ? '' : '+') + ((change / current) * 100).toFixed(2) + '%';
 }
 
 export type FinanceKpiChangeDirection = 'up' | 'down' | 'flat';

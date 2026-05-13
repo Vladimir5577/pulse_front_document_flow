@@ -9,6 +9,7 @@ import Link from 'next/link';
 
 export default function AnalyticsPage() {
   const visualData = useAppSelector((state) => state.analytics.visualData);
+  const balances = visualData?.balances;
   const receivable = visualData?.receivable;
   const payable = visualData?.payable;
   const actualDate = visualData?.actualDate;
@@ -21,16 +22,16 @@ export default function AnalyticsPage() {
           <Link href={'/analytics/leftovers'} className="block">
             <KpiCard
               icon="coin"
-              iconBg="var(--primary-soft)"
-              iconColor="var(--primary)"
+              iconBg="var(--color-accent-soft)"
+              iconColor="var(--color-accent)"
               title="Остаток на счетах"
-              value="284,6"
-              unit="млн ₽"
-              delta="+1,8%"
-              deltaDir="up"
-              deltaSuffix="рост"
-              spark={[2, 3, 4, 4, 3, 6, 7]}
-              sparkColor="var(--primary)"
+              value={balances?.kpiCurrent ?? ''}
+              unit="₽"
+              delta={balances?.kpiChangePercent}
+              deltaDir={balances?.kpiChangeDirection}
+              deltaSuffix=""
+              spark={balances?.kpiTrend ?? []}
+              sparkColor="var(--color-accent)"
               status="Норма"
               statusTone="success"
             />
@@ -69,7 +70,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'/analytics/taxload'} className="block">
+          <Link href={'/analytics/taxload'} className="block opacity-15">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"

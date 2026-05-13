@@ -13,6 +13,13 @@ const dictionary = {
     landfillsMaintenance: 'Работы по полигонам',
     fuel: 'Задолженность по ГСМ',
     otherGoodsServices: 'Прочие расходы',
+    donetskBranch: 'Донецкий филиал',
+    mariupolBranch: 'Мариупольский филиал',
+    makeevkaBranch: 'Макеевский филиал',
+    shakhterskBranch: 'Шахтерский филиал',
+    gorlovkaBranch: 'Горловский филиал',
+    yenakiieveBranch: 'Енакиевский филиал',
+    amvrosiivkaBranch: 'Амвросиевский филиал',
   },
   en: {
     legalEntitiesTko: 'Budget organizations',
@@ -24,10 +31,28 @@ const dictionary = {
     landfillsMaintenance: 'Landfill maintenance',
     fuel: 'Fuel',
     otherGoodsServices: 'Other goods and services',
+    donetskBranch: 'Donetsk branch',
+    mariupolBranch: 'Mariupol branch',
+    makeevkaBranch: 'Makeevka branch',
+    shakhterskBranch: 'Shakhtersk branch',
+    gorlovkaBranch: 'Horlivka branch',
+    yenakiieveBranch: 'Yenakiieve branch',
+    amvrosiivkaBranch: 'Amvrosiivka branch',
   },
 } as const;
 
 export type FinanceBreakdownLabelKey = keyof typeof dictionary[Locale];
+
+export const i18nGetValueByKey = (
+  value: string,
+): FinanceBreakdownLabelKey | undefined => {
+  const entries = Object.entries(dictionary[DEFAULT_LOCALE]) as Array<
+    [FinanceBreakdownLabelKey, string]
+  >;
+
+  return entries.find(([, localizedValue]) => localizedValue === value)?.[0];
+};
+
 
 export const i18n = (key: FinanceBreakdownLabelKey): string => {
   return dictionary[DEFAULT_LOCALE][key];

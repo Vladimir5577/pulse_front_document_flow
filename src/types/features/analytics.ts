@@ -107,6 +107,7 @@ export interface AnalyticsState {
     actualDate: string;
     receivable: FinanceTrendVisualBlock;
     payable: FinanceTrendVisualBlock;
+    balances: FinanceTrendVisualBlock;
   } | null;
   loading: boolean;
   error: string | null;

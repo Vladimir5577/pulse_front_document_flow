@@ -3,11 +3,8 @@ import type { ComponentType } from 'react';
 import {
   ArrowRightFromSquare,
   ChartColumn,
-  CircleQuestion,
   Gear,
-  House,
   ListCheck,
-  Receipt,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -19,12 +16,13 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/projects-kanban-heroui', icon: ListCheck, label: 'Проекты' },
-  { href: '/analytics', icon: ChartColumn, label: 'Аналитика' },
+  { href: '/analytics', icon: ChartColumn, label: 'Аналитика финансов' },
   { href: '/analytics/leftovers', label: 'Аналитика счетов' },
   { href: '/analytics/credit', label: 'Кредиторка' },
   { href: '/analytics/debit', label: 'Дебиторка' },
   { href: '/analytics/taxload', label: 'Налоговая нагрузка' },
   { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
+  { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
   { href: '/account', icon: Gear, label: 'Настройки' },
 ] as const;
 

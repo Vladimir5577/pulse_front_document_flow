@@ -104,7 +104,7 @@ const toneToColor: Record<string, 'accent' | 'success' | 'default' | 'warning' |
 export const Delta = ({
   value,
   dir = 'up',
-  suffix = 'к вчера',
+  suffix = 'к периоду',
 }: {
   value: string | number;
   dir?: 'up' | 'down' | 'flat';
@@ -186,7 +186,7 @@ export const KpiCard = ({
     <Card.Content className="flex-grow">
       <div className="text-3xl font-bold">
         {value}
-        {unit && <span className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</span>}
+        {unit && <span className="ml-1 text-md font-semibold text-muted-foreground">{unit}</span>}
       </div>
     </Card.Content>
     <Card.Footer className="flex items-center justify-between gap-2">
