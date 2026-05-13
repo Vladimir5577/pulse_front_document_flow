@@ -44,6 +44,7 @@ export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onCh
           initialDimension={{ width: 640, height: 360 }}
         >
           <AreaChart
+            key={stackSeries?.length ? stackSeries.map((s) => s.dataKey).join('|') : 'value-line'}
             data={chartData}
             onClick={handleAreaChartClick}
             margin={{ left: 12, right: 12 }}

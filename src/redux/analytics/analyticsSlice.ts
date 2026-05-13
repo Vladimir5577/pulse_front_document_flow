@@ -78,6 +78,13 @@ const analyticsSlice = createSlice({
       const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
       state.visualData.receivable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.receivable.radialChartCategorySlices = next.data;
+      state.visualData.receivable.currentSlice = -1;
+    },
+    debitSetCurrentSlice: (state, action: PayloadAction<number>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.receivable.currentSlice = action.payload;
     },
     creditSetVisualBreakdown: (state, action: PayloadAction<number>) => {
       const dataSeries = state.dashboardData?.finance.payablesBreakdownSeries;
@@ -87,6 +94,7 @@ const analyticsSlice = createSlice({
       const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
       state.visualData.payable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.payable.radialChartCategorySlices = next.data;
+      state.visualData.payable.currentSlice = -1;
     },
     balancesSetVisualBreakdown: (state, action: PayloadAction<number>) => {
       const branchesBreakdownSeries = state.dashboardData?.finance.branchesBreakdownSeries;
@@ -97,6 +105,7 @@ const analyticsSlice = createSlice({
       const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
       state.visualData.balances.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.balances.radialChartCategorySlices = next.data;
+      state.visualData.balances.currentSlice = -1;
     },
   },
 });
@@ -106,6 +115,7 @@ export const {
   dashboardDataFetched,
   dashboardDataFetchError,
   debitSetVisualBreakdown,
+  debitSetCurrentSlice,
   creditSetVisualBreakdown,
   balancesSetVisualBreakdown,
 } = analyticsSlice.actions;

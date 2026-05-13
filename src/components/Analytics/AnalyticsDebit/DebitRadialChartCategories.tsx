@@ -3,12 +3,15 @@
 import React from 'react';
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/Analytics/RadialChart';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { debitSetCurrentSlice } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
 
 export function DebitRadialChartCategories() {
+  const dispatch = useAppDispatch();
   const receivable = useAppSelector((state) => state.analytics.visualData?.receivable);
 
+  const currentSlice = receivable?.currentSlice ?? -1;
   const twv = receivable?.areaChartPeriodTotals || [];
   const spi =
     receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
@@ -25,7 +28,12 @@ export function DebitRadialChartCategories() {
         <Card.Description className="mt-2">{periodLabelWithValue}</Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
-        <RadialChart chartData={breakdown} />
+        <RadialChart
+          chartData={breakdown}
+          onChartClick={(clickIndex) => {
+            dispatch(debitSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
+          }}
+        />
       </Card.Content>
     </Card>
   );

@@ -114,8 +114,8 @@ export const Delta = ({
   return (
     <span
       className={cn('inline-flex items-center gap-1 text-xs font-semibold', {
-        'text-emerald-700 dark:text-emerald-400': dir === 'up',
-        'text-destructive': dir === 'down',
+        'text-success': dir === 'up',
+        'text-danger': dir === 'down',
         'text-muted-foreground': dir === 'flat',
       })}
     >

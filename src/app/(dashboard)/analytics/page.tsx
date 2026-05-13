@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
               statusTone="success"
             />
           </Link>
-          <Link href={'/analytics/taxload'} className="block opacity-15">
+          <Link href={'/analytics/taxload'} className="block opacity-25">
             <KpiCard
               icon="coin"
               iconBg="var(--primary-soft)"

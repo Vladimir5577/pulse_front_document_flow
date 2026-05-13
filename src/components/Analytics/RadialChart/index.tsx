@@ -1,5 +1,6 @@
 'use client';
 
+import type { ComponentProps } from 'react';
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { cn } from '@/lib/utils';
@@ -10,10 +11,19 @@ import { RadialChartTooltip } from './RadialChartTooltip';
 interface Props {
   chartData: any[];
   className?: string;
+  onChartClick?: (clickIndex: number) => void;
 }
 
-export function RadialChart({ chartData, className }: Props) {
+type PieClickHandler = NonNullable<ComponentProps<typeof Pie>['onClick']>;
+
+export function RadialChart({ chartData, className, onChartClick }: Props) {
   const data = chartData || [];
+
+  const handlePieClick: PieClickHandler = (_data, index) => {
+    if (Number.isInteger(index) && index >= 0) {
+      onChartClick?.(index);
+    }
+  };
 
   return (
     <div
@@ -27,6 +37,7 @@ export function RadialChart({ chartData, className }: Props) {
           'relative mx-auto w-full min-h-[260px] min-w-0 max-h-[360px] max-w-[360px] shrink-0',
           '[&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden',
           '[&_.recharts-sector[stroke="#fff"]]:stroke-transparent [&_.recharts-surface]:outline-hidden',
+          onChartClick && '[&_.recharts-sector]:cursor-pointer',
         )}
       >
         <ResponsiveContainer
@@ -42,11 +53,17 @@ export function RadialChart({ chartData, className }: Props) {
               isAnimationActive={false}
               content={<RadialChartTooltip />}
             />
-            <Pie data={data} dataKey="value" nameKey="label" isAnimationActive={false} />
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="label"
+              isAnimationActive={false}
+              onClick={onChartClick ? handlePieClick : undefined}
+            />
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <RadialChartLegend data={data} />
+      <RadialChartLegend data={data} onChartClick={onChartClick} />
     </div>
   );
 }
