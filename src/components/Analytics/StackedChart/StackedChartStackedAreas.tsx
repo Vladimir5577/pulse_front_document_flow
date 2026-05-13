@@ -10,7 +10,6 @@ interface Props {
 }
 
 export function StackedChartStackedAreas({ stackSeries, selectedPeriodIndex }: Props) {
-  const lastIndex = Math.max(stackSeries.length - 1, 0);
 
   return (
     <>

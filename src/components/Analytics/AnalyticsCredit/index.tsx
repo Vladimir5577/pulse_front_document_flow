@@ -1,47 +1,14 @@
 'use client';
 
 import React from 'react';
-
-const creditStakedChartData = [
-  { month: 'Январь', debit: 230 },
-  { month: 'Февраль', debit: 200 },
-  { month: 'Март', debit: 120 },
-  { month: 'Апрель', debit: 190 },
-  { month: 'Май', debit: 130 },
-  { month: 'Июнь', debit: 140 },
-];
-
-const creditRadialChartData = [
-  { browser: 'chrome', visitors: 275 + (Math.random() * 200), fill: 'var(--color-chrome)' },
-  { browser: 'safari', visitors: 200 + (Math.random() * 200), fill: 'var(--color-safari)' },
-  { browser: 'firefox', visitors: 187 + (Math.random() * 200), fill: 'var(--color-firefox)' },
-  { browser: 'edge', visitors: 173 + (Math.random() * 200), fill: 'var(--color-edge)' }
-];
-
-const creditRadialChartConfig = {
-  chrome: {
-    label: 'Задолженность по ГСМ',
-    color: '#2563eb',
-  },
-  safari: {
-    label: 'Работы по полигонам',
-    color: '#16a34a',
-  },
-  firefox: {
-    label: 'Услуги по обращению с ТКО',
-    color: '#f97316',
-  },
-  edge: {
-    label: 'Прочие расходы',
-    color: '#a855f7',
-  }
-};
+import { CreditRadialChartCategories } from './CreditRadialChartCategories';
+import { CreditStakedChart } from './CreditStakedChart';
 
 export default function AnalyticsCredit() {
-
   return (
     <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
-
+      <CreditStakedChart />
+      <CreditRadialChartCategories />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import Link from 'next/link';
 export default function AnalyticsPage() {
   const visualData = useAppSelector((state) => state.analytics.visualData);
   const receivable = visualData?.receivable;
+  const payable = visualData?.payable;
   const actualDate = visualData?.actualDate;
 
   return (
@@ -41,7 +42,7 @@ export default function AnalyticsPage() {
               iconColor="var(--color-accent)"
               title="Дебиторка"
               value={receivable?.kpiCurrent ?? ''}
-              unit="млн ₽"
+              unit="₽"
               delta={receivable?.kpiChangePercent}
               deltaDir={receivable?.kpiChangeDirection}
               deltaSuffix=""
@@ -54,18 +55,18 @@ export default function AnalyticsPage() {
           <Link href={'/analytics/credit'} className="block">
             <KpiCard
               icon="coin"
-              iconBg="var(--primary-soft)"
-              iconColor="var(--primary)"
+              iconBg="var(--color-accent-soft)"
+              iconColor="var(--color-accent)"
               title="Кредиторка"
-              value="284,6"
-              unit="млн ₽"
-              delta="−1,8%"
-              deltaDir="down"
-              deltaSuffix="падение"
-              spark={[8, 7, 7, 6, 6, 5, 5]}
-              sparkColor="var(--primary)"
-              status="Риск"
-              statusTone="danger"
+              value={payable?.kpiCurrent ?? ''}
+              unit="₽"
+              delta={payable?.kpiChangePercent}
+              deltaDir={payable?.kpiChangeDirection}
+              deltaSuffix=""
+              spark={payable?.kpiTrend}
+              sparkColor="var(--color-accent)"
+              status="Норма"
+              statusTone="success"
             />
           </Link>
           <Link href={'/analytics/taxload'} className="block">

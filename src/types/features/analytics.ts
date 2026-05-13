@@ -81,34 +81,32 @@ export interface AnalyticsDashboardData {
   };
 }
 
+/** Блок визуализации тренда (дебиторка / кредиторка): KPI, area, radial. */
+export type FinanceTrendVisualBlock = {
+  kpiCurrent: string;
+  kpiChangePercent: string;
+  kpiChangeDirection: 'up' | 'down' | 'flat';
+  kpiTrend: number[];
+  areaChartPeriodTotals: {
+    label: string;
+    value: number;
+  }[];
+  areaChartCategoryStackSeries: StackedChartStackSeries[];
+  areaChartStackedPoints: StackedChartDatum[];
+  areaChartSelectedPeriodIndex: number;
+  radialChartCategorySlices: {
+    label: string;
+    fill: string;
+    value: number;
+  }[];
+};
+
 export interface AnalyticsState {
   dashboardData: AnalyticsDashboardData | null;
   visualData: {
     actualDate: string;
-    receivable: {
-      /** Поля для KPI-карточки «Дебиторка» на главной `/analytics` */
-      kpiCurrent: string;
-      kpiChangePercent: string;
-      kpiChangeDirection: 'up' | 'down' | 'flat';
-      kpiTrend: number[];
-      /** Итого по периодам (ось X area-графика): подпись + сумма */
-      areaChartPeriodTotals: {
-        label: string;
-        value: number;
-      }[];
-      /** Серии стека по категориям для area-графика */
-      areaChartCategoryStackSeries: StackedChartStackSeries[];
-      /** Точки stacked area: итого + значения по категориям на период */
-      areaChartStackedPoints: StackedChartDatum[];
-      /** Индекс выбранного периода на area-графике (вертикальная линия, клик) */
-      areaChartSelectedPeriodIndex: number;
-      /** Срезы для radial по категориям в выбранном периоде */
-      radialChartCategorySlices: {
-        label: string;
-        fill: string;
-        value: number;
-      }[];
-    };
+    receivable: FinanceTrendVisualBlock;
+    payable: FinanceTrendVisualBlock;
   } | null;
   loading: boolean;
   error: string | null;

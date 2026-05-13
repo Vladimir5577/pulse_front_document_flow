@@ -1,15 +1,8 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { AnalyticsDashboardData, AnalyticsState } from '@/types/features/analytics';
-import { formatValueMillions } from '@/lib/utils';
 
-import {
-  buildReceivablesBreakdownByIndex,
-  buildReceivablesStackedChartData,
-  buildReceivablesStackSeries,
-  formatReceivableKpiChangePercent,
-  getReceivableKpiChangeDirection,
-} from './analyticsUtils';
+import { buildFinanceBreakdownByIndex, buildFinanceTrendVisualBlock } from './analyticsUtils';
 
 const initialState: AnalyticsState = {
   dashboardData: null,
@@ -30,33 +23,24 @@ const analyticsSlice = createSlice({
       state.loading = false;
       state.dashboardData = action.payload;
 
-      const receivableTrend = state.dashboardData.finance.trends.receivableTotal;
-      const receivableCurrent = receivableTrend[receivableTrend.length - 1];
-      const receivableChange = receivableCurrent - receivableTrend[receivableTrend.length - 2];
       const labels = state.dashboardData.labels;
       const currentIndex = Math.max(labels.length - 1, 0);
-      const trendWithValues = receivableTrend.map((it: number, i: number) => ({
-        value: it,
-        label: labels[i],
-      }));
-      const receivablesSeries = state.dashboardData.finance.receivablesBreakdownSeries;
-      const stackSeries = buildReceivablesStackSeries(receivablesSeries);
-      const stackedChartData = buildReceivablesStackedChartData(trendWithValues, receivablesSeries, stackSeries);
-      const receivablesBreakdown = buildReceivablesBreakdownByIndex(receivablesSeries, currentIndex);
-      const radialSlices = receivablesBreakdown.data;
+      const finance = state.dashboardData.finance;
+
       state.visualData = {
         actualDate: labels[currentIndex],
-        receivable: {
-          kpiChangePercent: formatReceivableKpiChangePercent(receivableChange, receivableCurrent),
-          kpiChangeDirection: getReceivableKpiChangeDirection(receivableChange),
-          kpiCurrent: formatValueMillions(receivableCurrent),
-          kpiTrend: receivableTrend,
-          areaChartPeriodTotals: trendWithValues,
-          areaChartCategoryStackSeries: stackSeries,
-          areaChartStackedPoints: stackedChartData,
-          areaChartSelectedPeriodIndex: receivablesBreakdown.selectedPeriodIndex,
-          radialChartCategorySlices: radialSlices,
-        },
+        receivable: buildFinanceTrendVisualBlock({
+          trend: finance.trends.receivableTotal,
+          labels,
+          currentIndex,
+          breakdownSeries: finance.receivablesBreakdownSeries,
+        }),
+        payable: buildFinanceTrendVisualBlock({
+          trend: finance.trends.payableTotal,
+          labels,
+          currentIndex,
+          breakdownSeries: finance.payablesBreakdownSeries,
+        }),
       };
     },
     dashboardDataFetchError: (state, action: PayloadAction<string>) => {
@@ -68,9 +52,18 @@ const analyticsSlice = createSlice({
       if (!dataSeries || !state.visualData) {
         return;
       }
-      const next = buildReceivablesBreakdownByIndex(dataSeries, action.payload);
+      const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
       state.visualData.receivable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.receivable.radialChartCategorySlices = next.data;
+    },
+    creditSetVisualBreakdown: (state, action: PayloadAction<number>) => {
+      const dataSeries = state.dashboardData?.finance.payablesBreakdownSeries;
+      if (!dataSeries || !state.visualData) {
+        return;
+      }
+      const next = buildFinanceBreakdownByIndex(dataSeries, action.payload);
+      state.visualData.payable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
+      state.visualData.payable.radialChartCategorySlices = next.data;
     },
   },
 });
@@ -78,8 +71,9 @@ const analyticsSlice = createSlice({
 export const {
   dashboardDataFetch,
   dashboardDataFetched,
-  dashboardDataFetchError, 
-  debitSetVisualBreakdown
+  dashboardDataFetchError,
+  debitSetVisualBreakdown,
+  creditSetVisualBreakdown,
 } = analyticsSlice.actions;
 
 export const { actions: analyticsActions, reducer: analyticsReducer } = analyticsSlice;
