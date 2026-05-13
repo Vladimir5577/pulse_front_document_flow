@@ -1,14 +1,16 @@
 'use client';
 
-import React from 'react';
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/Analytics/RadialChart';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { creditSetCurrentSlice, creditSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
 
 export function CreditRadialChartCategories() {
+  const dispatch = useAppDispatch();
   const payable = useAppSelector((state) => state.analytics.visualData?.payable);
 
+  const currentSlice = payable?.currentSlice ?? -1;
   const twv = payable?.areaChartPeriodTotals || [];
   const spi = payable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
@@ -24,7 +26,13 @@ export function CreditRadialChartCategories() {
         <Card.Description className="mt-2">{periodLabelWithValue}</Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
-        <RadialChart chartData={breakdown} />
+        <RadialChart
+          chartData={breakdown}
+          onChartClick={(clickIndex) => {
+            dispatch(creditSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
+            dispatch(creditSetShowStacked(true));
+          }}
+        />
       </Card.Content>
     </Card>
   );
