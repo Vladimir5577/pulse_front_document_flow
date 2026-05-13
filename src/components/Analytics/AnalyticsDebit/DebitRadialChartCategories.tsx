@@ -4,7 +4,7 @@ import React from 'react';
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/Analytics/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { debitSetCurrentSlice } from '@/redux/analytics/analyticsSlice';
+import { debitSetCurrentSlice, debitSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
 
 export function DebitRadialChartCategories() {
@@ -32,6 +32,7 @@ export function DebitRadialChartCategories() {
           chartData={breakdown}
           onChartClick={(clickIndex) => {
             dispatch(debitSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
+            dispatch(debitSetShowStacked(true));
           }}
         />
       </Card.Content>

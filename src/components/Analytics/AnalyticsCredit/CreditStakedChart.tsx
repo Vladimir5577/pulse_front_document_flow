@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
 import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { creditSetVisualBreakdown } from '@/redux/analytics/analyticsSlice';
+import { creditSetCurrentSlice, creditSetShowStacked, creditSetVisualBreakdown } from '@/redux/analytics/analyticsSlice';
 
 export function CreditStakedChart() {
   const dispatch = useAppDispatch();
@@ -18,8 +17,8 @@ export function CreditStakedChart() {
     : undefined;
   const spi =
     payable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const showStacked = payable?.showStacked ?? true;
 
-  const [showStacked, setShowStacked] = useState(true);
   const useStacked = Boolean(showStacked && stackSeries?.length);
   const chartDataForView = useStacked ? stackedChartData : twv.map((p) => ({ label: p.label, value: p.value }));
   const stackSeriesForView = useStacked ? stackSeries : undefined;
@@ -40,7 +39,10 @@ export function CreditStakedChart() {
             <Switch
               isSelected={showStacked}
               size="lg"
-              onChange={() => setShowStacked((s) => !s)}
+              onChange={() => {
+                dispatch(creditSetShowStacked(!showStacked));
+                dispatch(creditSetCurrentSlice(-1));
+              }}
               isDisabled={!stackSeries?.length}
             >
               <Switch.Control>
