@@ -30,6 +30,7 @@ export function DebitRadialChartCategories() {
       <Card.Content className="flex-1 pb-0">
         <RadialChart
           chartData={breakdown}
+          legendSelectedIndex={currentSlice}
           onChartClick={(clickIndex) => {
             dispatch(debitSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
             dispatch(debitSetShowStacked(true));

@@ -28,6 +28,7 @@ export function CreditRadialChartCategories() {
       <Card.Content className="flex-1 pb-0">
         <RadialChart
           chartData={breakdown}
+          legendSelectedIndex={currentSlice}
           onChartClick={(clickIndex) => {
             dispatch(creditSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
             dispatch(creditSetShowStacked(true));

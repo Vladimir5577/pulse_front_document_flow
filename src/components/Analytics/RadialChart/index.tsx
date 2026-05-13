@@ -12,11 +12,13 @@ interface Props {
   chartData: any[];
   className?: string;
   onChartClick?: (clickIndex: number) => void;
+  /** Подчёркивание строки легенди с этим индексом (например `currentSlice`). */
+  legendSelectedIndex?: number;
 }
 
 type PieClickHandler = NonNullable<ComponentProps<typeof Pie>['onClick']>;
 
-export function RadialChart({ chartData, className, onChartClick }: Props) {
+export function RadialChart({ chartData, className, onChartClick, legendSelectedIndex }: Props) {
   const data = chartData || [];
 
   const handlePieClick: PieClickHandler = (_data, index) => {
@@ -63,7 +65,11 @@ export function RadialChart({ chartData, className, onChartClick }: Props) {
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <RadialChartLegend data={data} onChartClick={onChartClick} />
+      <RadialChartLegend
+        data={data}
+        onChartClick={onChartClick}
+        selectedLegendIndex={legendSelectedIndex}
+      />
     </div>
   );
 }

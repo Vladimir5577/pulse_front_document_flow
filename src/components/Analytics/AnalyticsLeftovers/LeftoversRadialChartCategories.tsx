@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/Analytics/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -29,6 +28,7 @@ export function LeftoversRadialChartCategories() {
       <Card.Content className="flex-1 pb-0">
         <RadialChart
           chartData={breakdown}
+          legendSelectedIndex={currentSlice}
           onChartClick={(clickIndex) => {
             dispatch(balancesSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
             dispatch(balancesSetShowStacked(true));

@@ -11,9 +11,11 @@ export interface RadialChartLegendDatum {
 interface RadialChartLegendProps {
   data: RadialChartLegendDatum[];
   onChartClick?: (clickIndex: number) => void;
+  /** Строка легенды с этим индексом подчёркивается (>= 0). */
+  selectedLegendIndex?: number;
 }
 
-export function RadialChartLegend({ data, onChartClick }: RadialChartLegendProps) {
+export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: RadialChartLegendProps) {
   const handleLegendClick = (index: number) => {
     if (Number.isInteger(index) && index >= 0) {
       onChartClick?.(index);
@@ -28,9 +30,18 @@ export function RadialChartLegend({ data, onChartClick }: RadialChartLegendProps
           'flex w-full items-center justify-between gap-2',
           onChartClick && 'cursor-pointer rounded-sm text-left',
         );
+        const isLegendSelected =
+          selectedLegendIndex !== undefined &&
+          selectedLegendIndex >= 0 &&
+          index === selectedLegendIndex;
         const inner = (
           <>
-            <span className="flex items-center gap-1 text-muted-foreground">
+            <span
+              className={cn(
+                'flex items-center gap-1 text-muted-foreground',
+                isLegendSelected && 'underline decoration-foreground underline-offset-4',
+              )}
+            >
               <span
                 className="inline-block size-2 shrink-0 rounded-sm"
                 style={{ backgroundColor: item.fill ?? 'var(--muted-foreground)' }}
