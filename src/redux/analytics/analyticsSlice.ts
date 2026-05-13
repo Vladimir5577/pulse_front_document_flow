@@ -86,6 +86,12 @@ const analyticsSlice = createSlice({
       }
       state.visualData.receivable.currentSlice = action.payload;
     },
+    debitSetShowStacked: (state, action: PayloadAction<boolean>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.receivable.showStacked = action.payload;
+    },
     creditSetVisualBreakdown: (state, action: PayloadAction<number>) => {
       const dataSeries = state.dashboardData?.finance.payablesBreakdownSeries;
       if (!dataSeries || !state.visualData) {
@@ -95,6 +101,18 @@ const analyticsSlice = createSlice({
       state.visualData.payable.areaChartSelectedPeriodIndex = next.selectedPeriodIndex;
       state.visualData.payable.radialChartCategorySlices = next.data;
       state.visualData.payable.currentSlice = -1;
+    },
+    creditSetShowStacked: (state, action: PayloadAction<boolean>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.payable.showStacked = action.payload;
+    },
+    creditSetCurrentSlice: (state, action: PayloadAction<number>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.payable.currentSlice = action.payload;
     },
     balancesSetVisualBreakdown: (state, action: PayloadAction<number>) => {
       const branchesBreakdownSeries = state.dashboardData?.finance.branchesBreakdownSeries;
@@ -107,6 +125,18 @@ const analyticsSlice = createSlice({
       state.visualData.balances.radialChartCategorySlices = next.data;
       state.visualData.balances.currentSlice = -1;
     },
+    balancesSetCurrentSlice: (state, action: PayloadAction<number>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.balances.currentSlice = action.payload;
+    },
+    balancesSetShowStacked: (state, action: PayloadAction<boolean>) => {
+      if (!state.visualData) {
+        return;
+      }
+      state.visualData.balances.showStacked = action.payload;
+    },
   },
 });
 
@@ -116,8 +146,13 @@ export const {
   dashboardDataFetchError,
   debitSetVisualBreakdown,
   debitSetCurrentSlice,
+  debitSetShowStacked,
   creditSetVisualBreakdown,
+  creditSetShowStacked,
+  creditSetCurrentSlice,
   balancesSetVisualBreakdown,
+  balancesSetCurrentSlice,
+  balancesSetShowStacked,
 } = analyticsSlice.actions;
 
 export const { actions: analyticsActions, reducer: analyticsReducer } = analyticsSlice;

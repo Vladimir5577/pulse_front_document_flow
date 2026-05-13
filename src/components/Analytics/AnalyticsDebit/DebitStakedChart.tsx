@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Button, Card, Switch } from '@heroui/react';
+import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { debitSetCurrentSlice, debitSetVisualBreakdown } from '@/redux/analytics/analyticsSlice';
-import {IconButton} from "@/components/AppSidebar/icon-button";
-import {Xmark} from "@gravity-ui/icons";
+import {
+  debitSetCurrentSlice,
+  debitSetShowStacked,
+  debitSetVisualBreakdown,
+} from '@/redux/analytics/analyticsSlice';
+import { IconButton } from '@/components/AppSidebar/icon-button';
+import { Xmark } from '@gravity-ui/icons';
 
 export function DebitStakedChart() {
   const dispatch = useAppDispatch();
@@ -22,8 +25,8 @@ export function DebitStakedChart() {
   const spi =
     receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
   const currentSlice = receivable?.currentSlice ?? -1;
+  const showStacked = receivable?.showStacked ?? true;
 
-  const [showStacked, setShowStacked] = useState(true);
   const useStacked = Boolean(showStacked && stackSeries?.length);
   const baseChartData = useStacked ? stackedChartData : twv.map((p) => ({ label: p.label, value: p.value }));
   const baseStackSeries = useStacked ? stackSeries : undefined;
@@ -77,7 +80,7 @@ export function DebitStakedChart() {
               isSelected={showStacked}
               size="lg"
               onChange={() => {
-                setShowStacked((s) => !s);
+                dispatch(debitSetShowStacked(!showStacked));
                 dispatch(debitSetCurrentSlice(-1));
               }}
               isDisabled={!stackSeries?.length}

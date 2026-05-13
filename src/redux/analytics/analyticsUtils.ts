@@ -95,6 +95,7 @@ export function buildFinanceTrendVisualBlock(options: {
     areaChartCategoryStackSeries: stackSeries,
     areaChartStackedPoints: stackedChartData,
     areaChartSelectedPeriodIndex: breakdown.selectedPeriodIndex,
+    showStacked: true,
     currentSlice: -1,
     radialChartCategorySlices: breakdown.data,
   };

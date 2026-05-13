@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export const formatValueMillions = (value: number) => {
   if (value < 1000000) {
-    return '< 0.1 млн';
+    return `${(value / 1000).toFixed(1)} тыс.`;
   } else {
     return `${(value / 1000000).toFixed(1)} млн.`;
   }

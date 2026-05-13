@@ -94,6 +94,8 @@ export type FinanceTrendVisualBlock = {
   areaChartCategoryStackSeries: StackedChartStackSeries[];
   areaChartStackedPoints: StackedChartDatum[];
   areaChartSelectedPeriodIndex: number;
+  /** Показывать area chart с разбивкой по категориям (stacked). */
+  showStacked: boolean;
   /** Выбранный индекс сегмента radial chart (-1 — не выбран). */
   currentSlice: number;
   radialChartCategorySlices: {
