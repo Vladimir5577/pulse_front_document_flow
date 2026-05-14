@@ -3,7 +3,7 @@
 import { Xmark } from '@gravity-ui/icons';
 import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/Analytics/StackedChart';
-import { IconButton } from '@/components/AppSidebar/icon-button';
+import { IconButton } from '@/components/AppSidebar/IconButton';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {

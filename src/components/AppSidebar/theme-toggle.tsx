@@ -23,7 +23,7 @@ export function ThemeToggle() {
             isDark ? 'translate-x-7' : 'translate-x-0'
           }`}
         />
-        <span className="relative z-10 flex w-full items-center justify-between px-0.5">
+        <span className="relative z-10 flex w-full items-center justify-between px-1">
           <Sun className="text-warning size-3.5" />
           <Moon className="text-primary size-3.5" />
         </span>

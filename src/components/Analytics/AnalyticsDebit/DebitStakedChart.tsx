@@ -9,7 +9,7 @@ import {
   debitSetShowStacked,
   debitSetVisualBreakdown,
 } from '@/redux/analytics/analyticsSlice';
-import { IconButton } from '@/components/AppSidebar/icon-button';
+import { IconButton } from '@/components/AppSidebar/IconButton';
 import { Xmark } from '@gravity-ui/icons';
 
 export function DebitStakedChart() {

@@ -6,10 +6,10 @@ import { AppLayout } from '@heroui-pro/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-import { FOOTER_ITEMS, NAV_ITEMS } from '../nav-items';
+import { FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
 
-import { DashboardNavbar } from './dashboard-navbar';
-import { DashboardSidebar } from './dashboard-sidebar';
+import { DashboardNavbar } from './DashboardNavbar';
+import { DashboardSidebar } from './DashboardSidebar';
 
 const HOME_GREETING = 'Доброе утро, Екатерина';
 

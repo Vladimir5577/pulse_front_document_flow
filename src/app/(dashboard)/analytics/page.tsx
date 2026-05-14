@@ -73,8 +73,8 @@ export default function AnalyticsPage() {
           <Link href={'/analytics/taxload'} className="block opacity-25">
             <KpiCard
               icon="coin"
-              iconBg="var(--primary-soft)"
-              iconColor="var(--primary)"
+              iconBg="var(--color-accent-soft)"
+              iconColor="var(--color-accent)"
               title="Налоговая нагрузка"
               value="18,9"
               unit="%"

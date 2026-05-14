@@ -1,7 +1,5 @@
 'use client';
 
-import type { NavItem } from '../nav-items';
-
 import { Avatar, Chip } from '@heroui/react';
 import { Sidebar } from '@heroui-pro/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
@@ -10,7 +8,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useState } from 'react';
 
-import { FOOTER_ITEMS, NAV_ITEMS } from '../nav-items';
+import { NavItem, FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
 
 interface DashboardSidebarProps {
   pathname: string;
