@@ -19,13 +19,16 @@ export function DebitRadialChartCategories() {
   const breakdown = receivable?.radialChartCategorySlices || [];
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
-  const periodLabelWithValue = periodLabel ? `${periodLabel} - ${formatValueMillions(periodValue)}` : '';
 
   return (
     <Card className="flex flex-col">
       <Card.Header className="items-center pb-0">
-        <Card.Title className="font-bold">Структура дебиторской задолженности по категориям</Card.Title>
-        <Card.Description className="mt-2">{periodLabelWithValue}</Card.Description>
+        <Card.Title className="font-bold">Структура дебиторской задолженности на&nbsp;{periodLabel}</Card.Title>
+        <Card.Description className="mt-2">
+          <span className="font-bold text-foreground">
+            ${formatValueMillions(periodValue)}
+          </span>
+        </Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
         <RadialChart

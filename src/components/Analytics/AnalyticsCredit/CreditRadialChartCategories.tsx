@@ -5,6 +5,7 @@ import { RadialChart } from '@/components/Analytics/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { creditSetCurrentSlice, creditSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
+import React from "react";
 
 export function CreditRadialChartCategories() {
   const dispatch = useAppDispatch();
@@ -22,8 +23,12 @@ export function CreditRadialChartCategories() {
   return (
     <Card className="flex flex-col">
       <Card.Header className="items-center pb-0">
-        <Card.Title className="font-bold">Структура кредиторской задолженности по категориям</Card.Title>
-        <Card.Description className="mt-2">{periodLabelWithValue}</Card.Description>
+        <Card.Title className="font-bold">Структура кредиторской задолженности на&nbsp;{periodLabel}</Card.Title>
+        <Card.Description className="mt-2">
+          <span className="font-bold text-foreground">
+            ${formatValueMillions(periodValue)}
+          </span>
+        </Card.Description>
       </Card.Header>
       <Card.Content className="flex-1 pb-0">
         <RadialChart
