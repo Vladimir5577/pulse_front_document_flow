@@ -5,7 +5,7 @@ import { RadialChart } from '@/components/Analytics/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { creditSetCurrentSlice, creditSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
-import React from "react";
+import React from 'react';
 
 export function CreditRadialChartCategories() {
   const dispatch = useAppDispatch();

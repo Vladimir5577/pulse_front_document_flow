@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 
 import { RadialChartLegend } from './RadialChartLegend';
 import { RadialChartTooltip } from './RadialChartTooltip';
+import { StackedChartDatum } from '@/types/charts';
 
 interface Props {
-  chartData: any[];
+  chartData: StackedChartDatum[];
   className?: string;
   onChartClick?: (clickIndex: number) => void;
   /** Подчёркивание строки легенди с этим индексом (например `currentSlice`). */
