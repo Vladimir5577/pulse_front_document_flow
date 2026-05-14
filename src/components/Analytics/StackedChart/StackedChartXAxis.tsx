@@ -35,23 +35,38 @@ export function StackedChartXAxis({ chartData, onChartClick }: Props) {
       dataKey="label"
       tickLine={false}
       axisLine={false}
-      tickMargin={8}
+      tickMargin={1}
       tick={(props: XAxisTickProps) => {
         const { x, y, payload } = props;
         const label = payload?.value ?? '';
+        const slice = label.slice(0, 12);
+        const tx = Number(x);
+        const ty = Number(y);
+        const w = Math.max(slice.length * 6.5 + 12, 28);
+        const h = 15;
 
         return (
-          <text
-            x={Number(x)}
-            y={Number(y)}
-            dy={12}
-            textAnchor="middle"
-            fill="currentColor"
-            className="cursor-pointer"
-            onClick={(event) => handleXAxisTickClick(event, label)}
-          >
-            {label.slice(0, 12)}
-          </text>
+          <g>
+            <rect
+              fill="var(--accent)"
+              height={h}
+              rx={8}
+              ry={8}
+              width={w}
+              x={tx - w / 2 - 3}
+              y={ty + 12 - h / 2}
+            />
+            <text
+              x={tx - 3}
+              y={ty}
+              dy={16}
+              textAnchor="middle"
+              className="cursor-pointer !fill-[var(--accent-foreground)]"
+              onClick={(event) => handleXAxisTickClick(event, label)}
+            >
+              {label.slice(0, 12)}
+            </text>
+          </g>
         );
       }}
     />

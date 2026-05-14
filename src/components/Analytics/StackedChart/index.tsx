@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { useIsMobile } from '@heroui/use-is-mobile';
 import { AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
 
 import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
@@ -21,6 +22,7 @@ interface Props {
 type AreaChartClickHandler = NonNullable<ComponentProps<typeof AreaChart>['onClick']>;
 
 export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onChartClick }: Props) {
+  const isMobile = useIsMobile();
   const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
   const yDomainMinFromZero = Boolean(stackSeries?.length);
   const handleAreaChartClick: AreaChartClickHandler = (state) => {
@@ -68,11 +70,13 @@ export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onCh
               stackDataKeys={stackDataKeysForY}
               yDomainMinFromZero={yDomainMinFromZero}
             />
-            <Tooltip
-              cursor={false}
-              isAnimationActive={false}
-              content={<StackedChartTooltip stackSeries={stackSeries} />}
-            />
+            {!isMobile ? (
+              <Tooltip
+                cursor={false}
+                isAnimationActive={false}
+                content={<StackedChartTooltip stackSeries={stackSeries} />}
+              />
+            ) : null}
             {stackSeries?.length ? (
               <StackedChartStackedAreas stackSeries={stackSeries} selectedPeriodIndex={selectedPeriodIndex} />
             ) : (
