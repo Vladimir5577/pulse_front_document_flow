@@ -38,7 +38,7 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
           <>
             <span
               className={cn(
-                'flex items-center gap-1 text-muted-foreground',
+                'flex items-center gap-1 text-muted-foreground text-sm',
                 isLegendSelected && 'underline decoration-foreground underline-offset-4',
               )}
             >
@@ -48,7 +48,7 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
               />
               {label}
             </span>
-            <span className="font-bold">{formatValueMillions(Number(item.value ?? 0))}</span>
+            <span className="text-sm font-bold">{formatValueMillions(Number(item.value ?? 0))}</span>
           </>
         );
 
@@ -59,7 +59,7 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
               type="button"
               className={cn(
                 rowClass,
-                'border-0 bg-transparent p-0 font-inherit [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none',
+                'border-0 bg-transparent p-1 font-inherit [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none',
               )}
               onClick={() => handleLegendClick(index)}
             >
