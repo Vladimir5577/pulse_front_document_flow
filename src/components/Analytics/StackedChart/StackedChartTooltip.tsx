@@ -26,7 +26,7 @@ export function StackedChartTooltip({ active, payload, stackSeries }: StackedCha
     return (
       <div className="grid min-w-36 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
         <div className="font-medium text-foreground">{itemPayload.label ?? ''}</div>
-        {stackSeries.slice().reverse().map((series) => {
+        {stackSeries.map((series) => {
           const raw = itemPayload[series.dataKey];
           const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
           return (

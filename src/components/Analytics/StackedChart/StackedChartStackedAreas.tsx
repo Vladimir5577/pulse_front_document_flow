@@ -13,7 +13,7 @@ export function StackedChartStackedAreas({ stackSeries, selectedPeriodIndex }: P
 
   return (
     <>
-      {stackSeries.map((series, idx) => {
+      {stackSeries.slice().reverse().map((series, idx) => {
         return (
           <Area
             key={series.dataKey + idx.toString()}

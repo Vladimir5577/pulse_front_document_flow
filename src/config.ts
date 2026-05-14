@@ -6,5 +6,6 @@ export const analyticsChartColors = [
   '#a855f7',
   '#06b6d4',
   '#ef8d8d',
+  '#67ea13',
   '#bababa',
 ] as const;
