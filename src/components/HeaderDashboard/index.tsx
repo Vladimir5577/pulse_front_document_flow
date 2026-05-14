@@ -52,7 +52,7 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
         <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
       ) : null}
       {showBranchesDropdown ? (
-        <div className="ml-auto">
+        <div className="ml-auto pointer-events-none opacity-45">
           <HeaderBranchesDropdown />
         </div>
       ) : null}

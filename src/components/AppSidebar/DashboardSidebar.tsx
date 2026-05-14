@@ -150,12 +150,16 @@ function SidebarNavItem({
     }
   };
 
+  const isItemDisabled = Boolean(item.disabled);
+
   return (
     <Sidebar.MenuItem
-      href={disableNavigation || isLogoutItem ? undefined : fullHref}
+      href={
+        disableNavigation || isLogoutItem || isItemDisabled ? undefined : fullHref
+      }
       id={`${idPrefix}${item.href}`}
       isCurrent={isCurrent}
-      isDisabled={isLogoutLoading}
+      isDisabled={isLogoutLoading || isItemDisabled}
       onAction={isLogoutItem ? () => void handleLogout() : undefined}
       textValue={item.label}
     >

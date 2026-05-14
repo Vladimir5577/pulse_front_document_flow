@@ -12,6 +12,7 @@ export type NavItem = {
   readonly label: string;
   readonly icon?: ComponentType<{className?: string}>;
   readonly badge?: string;
+  readonly disabled?: boolean;
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -20,7 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/analytics/leftovers', label: 'Аналитика счетов' },
   { href: '/analytics/credit', label: 'Кредиторка' },
   { href: '/analytics/debit', label: 'Дебиторка' },
-  { href: '/analytics/taxload', label: 'Налоговая нагрузка' },
+  { href: '/analytics/taxload', label: 'Налоговая нагрузка', disabled: true },
   { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
   { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
   { href: '/account', icon: Gear, label: 'Настройки' },

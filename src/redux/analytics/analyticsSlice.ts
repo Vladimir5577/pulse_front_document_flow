@@ -37,7 +37,9 @@ const analyticsSlice = createSlice({
       state.loading = false;
       state.dashboardData = action.payload;
 
-      const labels = state.dashboardData.labels;
+      // TODO: temp solution, will use format {from, to}
+      const labels = state.dashboardData.labels.map(it => it.split('–')[1]);
+
       const currentIndex = Math.max(labels.length - 1, 0);
       const finance = state.dashboardData.finance;
 

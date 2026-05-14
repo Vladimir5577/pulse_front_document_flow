@@ -80,8 +80,8 @@ export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero
       ticks={ticks}
       tickLine={false}
       axisLine={false}
-      tickMargin={2}
-      width={64}
+      tickMargin={1}
+      width={50}
       tick={(props: YAxisTickProps) => {
         const { x, y, payload, index, visibleTicksCount } = props;
 
@@ -91,7 +91,7 @@ export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero
 
         return (
           <text x={Number(x)} y={Number(y)} fill="currentColor" textAnchor="end" dominantBaseline="central">
-            {formatValueMillions(Number(payload.value ?? 0))}
+            {formatValueMillions(Number(payload.value ?? 0), 0)}
           </text>
         );
       }}
