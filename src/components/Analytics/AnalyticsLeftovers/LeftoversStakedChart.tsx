@@ -50,7 +50,7 @@ export function LeftoversStakedChart() {
 
   return (
     <div className="col-span-1 flex flex-col gap-2 md:col-span-2">
-      <Card>
+      <Card className="min-h-full">
         <Card.Header>
           <Card.Title className="text-xl leading-7 font-semibold tracking-tight md:text-2xl">
             Остатки на счетах

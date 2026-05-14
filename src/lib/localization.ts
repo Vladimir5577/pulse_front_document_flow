@@ -4,17 +4,20 @@ export const DEFAULT_LOCALE: Locale = 'ru';
 
 const dictionary = {
   ru: {
+    // debit
     legalEntitiesTko: 'Бюджетные организации',
     populationTkoExport: 'Население',
     unknown1: 'Физические лица',
     unknown2: 'Юридические лица',
     unknown3: 'Прочие покупатели',
+    otherPayments: 'Прочие покупатели',
+    //credit
     contractorsTkoExport: 'Услуги по обращению с ТКО',
     landfillsMaintenance: 'Работы по полигонам',
     fuel: 'Задолженность по ГСМ',
     otherGoodsServices: 'Прочие расходы',
-    otherCash: 'Прочие средства',
-    otherPayments: 'Прочая задолженность',
+    otherCash: 'Прочие счета',
+    // leftovers
     donetskBranch: 'Донецкий филиал',
     mariupolBranch: 'Мариупольский филиал',
     makeevkaBranch: 'Макеевский филиал',
