@@ -37,12 +37,11 @@ export function RadialChart({ chartData, className, onChartClick, legendSelected
         className,
       )}
     >
-      {!isMobile ? (
-        <RadialChartLegend
-          data={data}
-          onChartClick={onChartClick}
-          selectedLegendIndex={legendSelectedIndex}
-        />) : null}
+      <RadialChartLegend
+        data={data}
+        onChartClick={onChartClick}
+        selectedLegendIndex={legendSelectedIndex}
+      />
       <div
         className={cn(
           'relative mx-auto w-full min-h-[260px] min-w-0 max-h-[360px] max-w-[360px] shrink-0',
@@ -59,11 +58,12 @@ export function RadialChart({ chartData, className, onChartClick, legendSelected
           initialDimension={{ width: 320, height: 280 }}
         >
           <PieChart>
-            <Tooltip
-              cursor={false}
-              isAnimationActive={false}
-              content={<RadialChartTooltip />}
-            />
+            {isMobile ?
+              <Tooltip
+                cursor={false}
+                isAnimationActive={false}
+                content={<RadialChartTooltip />}
+              /> : null}
             <Pie
               data={data}
               dataKey="value"
