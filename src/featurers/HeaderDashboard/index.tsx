@@ -31,7 +31,7 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
   }, [pathname]);
 
   return (
-    <div className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:p-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
+    <div className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:px-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
       {showBackLink && hasTitle ? (
         <Link
           href={backHref}

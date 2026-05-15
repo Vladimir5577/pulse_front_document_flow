@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Card } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { BadgeRussianRubleIcon, Chart01Icon, SmileIcon, UserIcon } from '@hugeicons/core-free-icons';
+import { BadgeRussianRubleIcon, Chart01Icon, SmileIcon, UserIcon, BellDotIcon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 
 type IconName =
@@ -50,6 +50,7 @@ export const Icon = ({
   const iconByName: Partial<Record<IconName, typeof UserIcon>> = {
     coin: BadgeRussianRubleIcon,
     users: UserIcon,
+    bell: BellDotIcon,
     map: Chart01Icon,
   };
   return (
@@ -119,7 +120,7 @@ export const Delta = ({
         'text-muted-foreground': dir === 'flat',
       })}
     >
-      {sym} {value}
+      {sym}&nbsp;{value}
       {suffix && <span className="ml-1 font-medium text-muted-foreground">{suffix}</span>}
     </span>
   );

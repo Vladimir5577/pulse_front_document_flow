@@ -50,7 +50,7 @@ function netChangeDelta(net: number, headCount:number): { text: string; dir: 'up
   }
   const dir = net > 0 ? 'up' : 'down';
   const percent = (net / headCount * 100).toFixed(2);
-  const text = net > 0 ? `+${percent}` : String(percent);
+  const text = net > 0 ? `+${percent}%` : String(percent);
   return { text, dir };
 }
 
@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
             unit="человек"
             delta={headcountNetDelta?.text}
             deltaDir={headcountNetDelta?.dir}
-            deltaSuffix="%"
+            deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.headcount)}
             sparkColor={sparkColor}
           />

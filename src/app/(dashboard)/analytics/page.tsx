@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
               unit="₽"
               delta={balances?.kpiChangePercent}
               deltaDir={balances?.kpiChangeDirection}
-              deltaSuffix=""
+              deltaSuffix="к прошлой неделе"
               spark={balances?.kpiTrend ?? []}
               sparkColor="var(--color-accent)"
               status="Контроль"
@@ -47,7 +47,7 @@ export default function AnalyticsPage() {
               unit="₽"
               delta={receivable?.kpiChangePercent}
               deltaDir={receivable?.kpiChangeDirection}
-              deltaSuffix=""
+              deltaSuffix="к прошлой неделе"
               spark={receivable?.kpiTrend ?? []}
               sparkColor="var(--color-accent)"
               status="Норма"
@@ -65,7 +65,7 @@ export default function AnalyticsPage() {
               unit="₽"
               delta={payable?.kpiChangePercent}
               deltaDir={payable?.kpiChangeDirection}
-              deltaSuffix=""
+              deltaSuffix="к прошлой неделе"
               spark={payable?.kpiTrend}
               sparkColor="var(--color-accent)"
               status="Норма"
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
               unit="%"
               delta="+0,6%"
               deltaDir="up"
-              deltaSuffix="рост"
+              deltaSuffix="к прошлой неделе"
               spark={[15, 16, 16, 17, 18, 18, 19]}
               sparkColor="var(--primary)"
               status="Контроль"
