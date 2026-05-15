@@ -70,24 +70,6 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
 
       receivablesSeries.otherPayments = mockReceivableOtherValues;
       receivablesBreakdown.otherPayments = mockReceivableOtherCurrentValue;
-
-      // convertation of payablesBreakdownSeries, add difference
-      // (() => {
-      //   const receivablesSeries = responseData.finance.payablesBreakdownSeries as Record<string, number[]>;
-      //   const receivablesBreakdown = responseData.finance.payablesBreakdown as Record<string, number>;
-      //   const mockReceivableOtherValues = responseData.finance.trends.payableTotal.map((total, i) => {
-      //     const seriesSum = Object.values(receivablesSeries).reduce(
-      //       (sum, values) => sum + (values[i] ?? 0),
-      //       0,
-      //     );
-      //     return Math.max(0, total - seriesSum);
-      //   });
-      //   const mockReceivableOtherCurrentValue =
-      //     mockReceivableOtherValues[mockReceivableOtherValues.length - 1] ?? 0;
-      //
-      //   receivablesSeries.otherCommon = mockReceivableOtherValues;
-      //   receivablesBreakdown.otherCommon = mockReceivableOtherCurrentValue;
-      // })();
       // TODO: temp convertations END
 
       dispatch(dashboardDataFetched(responseData));

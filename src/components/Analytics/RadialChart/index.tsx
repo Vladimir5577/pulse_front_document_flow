@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { useIsMobile } from '@heroui/use-is-mobile';
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { cn } from '@/lib/utils';
@@ -20,6 +21,7 @@ interface Props {
 type PieClickHandler = NonNullable<ComponentProps<typeof Pie>['onClick']>;
 
 export function RadialChart({ chartData, className, onChartClick, legendSelectedIndex }: Props) {
+  const isMobile = useIsMobile();
   const data = chartData || [];
 
   const handlePieClick: PieClickHandler = (_data, index) => {
@@ -35,11 +37,12 @@ export function RadialChart({ chartData, className, onChartClick, legendSelected
         className,
       )}
     >
-      <RadialChartLegend
-        data={data}
-        onChartClick={onChartClick}
-        selectedLegendIndex={legendSelectedIndex}
-      />
+      {!isMobile ? (
+        <RadialChartLegend
+          data={data}
+          onChartClick={onChartClick}
+          selectedLegendIndex={legendSelectedIndex}
+        />) : null}
       <div
         className={cn(
           'relative mx-auto w-full min-h-[260px] min-w-0 max-h-[360px] max-w-[360px] shrink-0',

@@ -7,13 +7,13 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 export default function AnalyticsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
-  const { dashboardData, loading } = useAppSelector((state) => state.analytics);
+  const { dashboardData, loading, error } = useAppSelector((state) => state.analytics);
 
   useEffect(() => {
-    if (!dashboardData && !loading) {
+    if (!dashboardData && !loading && !error) {
       void dispatch(fetchDashboardData());
     }
-  }, [dashboardData, dispatch, loading]);
+  }, [dashboardData, dispatch, error, loading]);
 
   return children;
 }
