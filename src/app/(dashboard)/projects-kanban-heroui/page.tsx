@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 import { Calendar, Ellipsis, Plus, ThunderboltFill } from '@gravity-ui/icons';
 import { Avatar, Button, Chip, Tooltip } from '@heroui/react';
 import type { UseKanbanReturn } from '@heroui-pro/react';

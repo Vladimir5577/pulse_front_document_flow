@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import AnalyticsAppeals from '@/components/AnalyticsAppeals';
+import AnalyticsAppeals from '@/featurers/AnalyticsAppeals';
 
 export default function AnalyticsPage() {
   return (

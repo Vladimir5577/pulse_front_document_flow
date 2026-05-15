@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
-import LoginForm from '@/components/Auth/LoginForm';
-import AuthBackground from '@/components/Auth/AuthBackground';
+import LoginForm from '@/featurers/Auth/LoginForm';
+import AuthBackground from '@/featurers/Auth/AuthBackground';
 
 export default function Auth() {
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import { AppLayout, Navbar, Sidebar } from '@heroui-pro/react';
-import { ThemeToggle } from './theme-toggle';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface DashboardNavbarProps {
   title?: string;

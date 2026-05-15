@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 import React from 'react';
-import AnalyticsTaxLoad from '@/components/Analytics/AnayiticsTaxLoad';
+import AnalyticsTaxLoad from '@/featurers/Analytics/AnayiticsTaxLoad';
 
 export default function AnalyticsTaxLoadPage() {
   return (

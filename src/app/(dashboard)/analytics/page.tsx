@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 import React from 'react';
-import { KpiCard } from '@/components/Analytics/KpiCard';
+import { KpiCard } from '@/components/KpiCard';
 import { useAppSelector } from '@/redux/hooks';
 
 import Link from 'next/link';
@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
               iconBg="var(--color-accent-soft)"
               iconColor="var(--color-accent)"
               title="Налоговая нагрузка"
-              value="18,9"
+              value="1,9"
               unit="%"
               delta="+0,6%"
               deltaDir="up"

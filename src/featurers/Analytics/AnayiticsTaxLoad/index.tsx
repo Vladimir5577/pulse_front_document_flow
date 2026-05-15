@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 import React, { useMemo } from 'react';
 import { Card } from '@heroui/react';
-import { StackedChart } from '@/components/Analytics/StackedChart';
-import { RadialChart } from '@/components/Analytics/RadialChart';
+import { StackedChart } from '@/components/StackedChart';
+import { RadialChart } from '@/components/RadialChart';
 
 const taxloadStakedChartData = [
   { month: 'Январь', debit: 80 },

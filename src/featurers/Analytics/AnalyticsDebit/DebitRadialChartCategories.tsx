@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { Card } from '@heroui/react';
-import { RadialChart } from '@/components/Analytics/RadialChart';
+import { RadialChart } from '@/components/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { debitSetCurrentSlice, debitSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';

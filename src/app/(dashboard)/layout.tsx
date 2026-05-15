@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 
-import { AppShell } from '@/components/AppSidebar/AppShell';
+import { AppShell } from '@/featurers/AppSidebar/AppShell';
 
 export default function AppGroupLayout({ children }: {children: ReactNode}) {
   return <AppShell>{children}</AppShell>;

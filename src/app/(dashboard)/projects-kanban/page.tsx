@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
-import KanbanDashboard from '@/components/Kanban';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
+import KanbanDashboard from '@/featurers/Kanban';
 import React from 'react';
 
 export default function Kanban() {

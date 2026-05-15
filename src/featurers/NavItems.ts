@@ -16,7 +16,8 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/projects-kanban-heroui', icon: ListCheck, label: 'Проекты' },
+  // { href: '/projects-kanban', icon: ListCheck, label: 'Проекты' },
+  // { href: '/projects-kanban-heroui', icon: ListCheck, label: 'Проекты HeroUI' },
   { href: '/analytics', icon: ChartColumn, label: 'Аналитика финансов' },
   { href: '/analytics/leftovers', label: 'Аналитика счетов' },
   { href: '/analytics/credit', label: 'Кредиторка' },

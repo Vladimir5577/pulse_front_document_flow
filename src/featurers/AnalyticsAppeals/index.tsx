@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 
 export default function AnalyticsPage() {
   return (

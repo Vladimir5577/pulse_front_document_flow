@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 import React from 'react';
-import AnalyticsCredit from '@/components/Analytics/AnalyticsCredit';
+import AnalyticsCredit from '@/featurers/Analytics/AnalyticsCredit';
 import { useAppSelector } from '@/redux/hooks';
 import { Alert } from '@heroui/react';
 

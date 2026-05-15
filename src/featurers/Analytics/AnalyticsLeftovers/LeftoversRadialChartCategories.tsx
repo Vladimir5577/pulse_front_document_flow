@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import { Card } from '@heroui/react';
-import { RadialChart } from '@/components/Analytics/RadialChart';
+import { RadialChart } from '@/components/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { balancesSetCurrentSlice, balancesSetShowStacked } from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
@@ -17,7 +17,6 @@ export function LeftoversRadialChartCategories() {
   const breakdown = balances?.radialChartCategorySlices || [];
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
-  const periodLabelWithValue = periodLabel ? `${periodLabel} - ${formatValueMillions(periodValue)}` : '';
 
   return (
     <Card className="flex flex-col">

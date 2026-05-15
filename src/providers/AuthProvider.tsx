@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import Auth from '@/components/Auth';
+import Auth from '@/featurers/Auth';
 import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import { useLocalStorage } from '@/hooks/useLocalStorage';

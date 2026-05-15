@@ -1,10 +1,10 @@
-'use client';
+﻿'use client';
 
 import { Button, Card, Spinner, Switch } from '@heroui/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 import React from 'react';
 import { useTheme } from 'next-themes';
 import { SunIcon, GlassesIcon } from '@hugeicons/core-free-icons';

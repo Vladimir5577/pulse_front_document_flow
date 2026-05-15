@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { Card } from '@heroui/react';
 import React from 'react';
-import HeaderDashboard from '@/components/HeaderDashboard';
+import HeaderDashboard from '@/featurers/HeaderDashboard';
 
 export default function Dashboard() {
   return (
