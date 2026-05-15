@@ -17,7 +17,7 @@ export default function AnalyticsPage() {
   return (
     <>
       <HeaderDashboard backLinkTitle="" />
-      <div className="p-2 md:p-7">
+      <div className="p-2 md:p-6">
         <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           <Link href={'/analytics/leftovers'} className="block">
             <KpiCard
@@ -34,6 +34,7 @@ export default function AnalyticsPage() {
               sparkColor="var(--color-accent)"
               status="Контроль"
               statusTone="warning"
+              isHoverEffect={true}
             />
           </Link>
           <Link href={'/analytics/debit'} className="block">
@@ -51,6 +52,7 @@ export default function AnalyticsPage() {
               sparkColor="var(--color-accent)"
               status="Норма"
               statusTone="success"
+              isHoverEffect={true}
             />
           </Link>
           <Link href={'/analytics/credit'} className="block">
@@ -68,6 +70,7 @@ export default function AnalyticsPage() {
               sparkColor="var(--color-accent)"
               status="Норма"
               statusTone="success"
+              isHoverEffect={true}
             />
           </Link>
           <Link href={'/analytics/taxload'} className="block pointer-events-none opacity-45">

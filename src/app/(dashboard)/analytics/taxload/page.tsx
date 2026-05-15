@@ -8,7 +8,7 @@ export default function AnalyticsTaxLoadPage() {
   return (
     <>
       <HeaderDashboard backLinkTitle="Аналитика" />
-      <div className="p-2 md:p-7 max-w-[1300px]">
+      <div className="p-2 md:p-6 max-w-[1500px]">
         <AnalyticsTaxLoad />
       </div>
     </>

@@ -10,7 +10,7 @@ export interface DashboardNavbarProps {
 export function DashboardNavbar({ title = 'Доброе утро, Екатерина' }: DashboardNavbarProps) {
   return (
     <Navbar maxWidth="full">
-      <Navbar.Header>
+      <Navbar.Header className="pr-2 md:pr-6">
         <AppLayout.MenuToggle />
         <Sidebar.Trigger />
         <h1 className="text-foreground truncate text-xl font-semibold">{title}</h1>

@@ -12,7 +12,7 @@ export default function AnalyticsCreditPage() {
   return (
     <>
       <HeaderDashboard backLinkTitle="Аналитика" />
-      <div className="max-w-[1500px] p-2 md:p-7">
+      <div className="p-2 md:p-6 max-w-[1500px]">
         <Alert className="mb-4">
           <Alert.Indicator />
           <Alert.Title>

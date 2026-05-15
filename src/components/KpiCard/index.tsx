@@ -139,6 +139,7 @@ export const KpiCard = ({
   statusTone = 'success',
   spark,
   sparkColor = 'var(--color-accent)',
+  isHoverEffect = false,
 }: {
   icon: IconName;
   iconBg: string;
@@ -153,8 +154,21 @@ export const KpiCard = ({
   statusTone?: string;
   spark?: number[];
   sparkColor?: string;
+  isHoverEffect?: boolean;
 }) => (
-  <Card className="flex flex-col gap-2">
+  <Card
+    className={cn(
+      'flex flex-col gap-2',
+      isHoverEffect && [
+        '[transform:translate3d(0,0,0)] will-change-transform',
+        'shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+        'transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+        'hover:[transform:translate3d(0,-2px,0)] hover:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
+        'motion-reduce:hover:[transform:translate3d(0,0,0)]',
+        'motion-reduce:hover:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+      ],
+    )}
+  >
     <Card.Header className="pb-0">
       <div className="flex items-center gap-2">
         <div
