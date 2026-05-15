@@ -1,15 +1,13 @@
 ﻿'use client';
 
-import { Button, Card, Spinner, Switch } from '@heroui/react';
+import { Button, Card, Spinner } from '@heroui/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import HeaderDashboard from '@/featurers/HeaderDashboard';
+import { ThemeToggle } from '@/featurers/AppSidebar/ThemeToggle';
+import { cn } from '@/lib/utils';
 import React from 'react';
 import { useTheme } from 'next-themes';
-import { SunIcon, GlassesIcon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { useAccessibility } from '@/providers/AccessibilityProvider';
 import { clearUser } from '@/redux/auth/authSlice';
 
 export default function Account() {
@@ -18,6 +16,8 @@ export default function Account() {
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   const logout = async () => {
     setIsLogoutLoading(true);
@@ -34,10 +34,6 @@ export default function Account() {
     }
   };
 
-  const { setTheme } = useTheme();
-
-  const { isLargeText, toggleLargeText } = useAccessibility();
-
   return (
     <>
       <div className="p-2 md:p-7">
@@ -47,25 +43,31 @@ export default function Account() {
           </Card.Header>
           <Card.Content>
             <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <HugeiconsIcon icon={SunIcon} />
-                <Button variant="secondary" onPress={() => setTheme('dark')}>
-                  Темная тема
-                </Button>
-                <Button variant="secondary" onPress={() => setTheme('light')}>
-                  Светлая тема
-                </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                {!isDark ?
+                  <span
+                    className={cn('text-sm font-medium')}
+                  >
+                    Светлая тема
+                  </span> : null}
+                {isDark ?
+                  <span
+                    className={cn('text-sm font-medium')}
+                  >
+                    Темная тема
+                  </span> : null}
+                <ThemeToggle />
               </div>
 
-              <div className="flex items-center gap-2">
-                <HugeiconsIcon icon={GlassesIcon} />
-                <Switch isSelected={isLargeText} onChange={() => toggleLargeText()} aria-label="Режим для слабовидящих">
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                </Switch>
-                <span className="ml-2">Режим для слабовидящих</span>
-              </div>
+              {/*<div className="flex items-center gap-2">*/}
+              {/*  <HugeiconsIcon icon={GlassesIcon} />*/}
+              {/*  <Switch isSelected={isLargeText} onChange={() => toggleLargeText()} aria-label="Режим для слабовидящих">*/}
+              {/*    <Switch.Control>*/}
+              {/*      <Switch.Thumb />*/}
+              {/*    </Switch.Control>*/}
+              {/*  </Switch>*/}
+              {/*  <span className="ml-2">Режим для слабовидящих</span>*/}
+              {/*</div>*/}
 
               <Button
                 type="button"
