@@ -32,8 +32,8 @@ export default function AnalyticsPage() {
               deltaSuffix=""
               spark={balances?.kpiTrend ?? []}
               sparkColor="var(--color-accent)"
-              status="Норма"
-              statusTone="success"
+              status="Контроль"
+              statusTone="warning"
             />
           </Link>
           <Link href={'/analytics/debit'} className="block">

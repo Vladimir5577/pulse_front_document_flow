@@ -8,7 +8,17 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useState } from 'react';
 
+import type { User } from '@/types/global';
+
 import { NavItem, FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
+
+function formatUserRole(user: User | null): string {
+  let localizedRole = 'Пользователь';
+  if (user?.roles?.[0] === 'ROLE_ADMIN') {
+    localizedRole = 'Администратор';
+  }
+  return localizedRole;
+}
 
 interface DashboardSidebarProps {
   pathname: string;
@@ -55,6 +65,9 @@ function SidebarContents({
   idPrefix = '',
   pathname,
 }: SidebarContentsProps) {
+  const user = useAppSelector((state) => state.auth.user);
+  const roleLabel = formatUserRole(user);
+
   return (
     <>
       <Sidebar.Header>
@@ -68,7 +81,9 @@ function SidebarContents({
           </Avatar>
           <div className="flex min-w-0 flex-col" data-sidebar="label">
             <span className="text-foreground text-sm font-medium leading-tight">Екатерина Олеговна</span>
-            <span className="text-muted text-xs font-medium leading-tight">Admin</span>
+            {roleLabel ? (
+              <span className="text-muted text-xs font-medium leading-tight">{roleLabel}</span>
+            ) : null}
           </div>
         </div>
       </Sidebar.Header>

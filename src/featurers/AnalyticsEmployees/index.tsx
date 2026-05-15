@@ -64,12 +64,20 @@ function sparkSafe(values: number[] | undefined): number[] | undefined {
   return values;
 }
 
+function sparkSafeInverted(values: number[] | undefined): number[] | undefined {
+  const safeValues = sparkSafe(values);
+  if (safeValues) {
+    return safeValues.map(it => -it);
+  }
+}
+
 const kpiIcon = {
   icon: 'users' as const,
   iconBg: 'var(--color-accent-soft)',
   iconColor: 'var(--color-accent)',
 };
 const sparkColor = 'var(--color-accent)';
+const sparkColorInverted = 'var(--color-danger)';
 
 export default function AnalyticsPage() {
   const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
@@ -88,14 +96,6 @@ export default function AnalyticsPage() {
     <>
       <HeaderDashboard backLinkTitle="" />
       <div className="p-2 md:p-7">
-        {error ? (
-          <div className="text-danger mb-4 text-sm" role="alert">
-            {error}
-          </div>
-        ) : null}
-        {loading && !dashboardData ? (
-          <div className="text-muted mb-4 text-sm">Загрузка…</div>
-        ) : null}
         <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           <KpiCard
             {...kpiIcon}
@@ -107,8 +107,6 @@ export default function AnalyticsPage() {
             deltaSuffix="%"
             spark={sparkSafe(series?.headcount)}
             sparkColor={sparkColor}
-            status="Норма"
-            statusTone="success"
           />
           <KpiCard
             {...kpiIcon}
@@ -120,8 +118,6 @@ export default function AnalyticsPage() {
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.hired)}
             sparkColor={sparkColor}
-            status="Норма"
-            statusTone="success"
           />
           <KpiCard
             {...kpiIcon}
@@ -131,10 +127,8 @@ export default function AnalyticsPage() {
             delta={firedDelta?.pct}
             deltaDir={firedDelta?.dir}
             deltaSuffix="к периоду"
-            spark={sparkSafe(series?.fired)}
-            sparkColor={sparkColor}
-            status="Норма"
-            statusTone="success"
+            spark={sparkSafeInverted(series?.fired)}
+            sparkColor={sparkColorInverted}
           />
           <KpiCard
             {...kpiIcon}
@@ -146,8 +140,6 @@ export default function AnalyticsPage() {
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.fillRatePct)}
             sparkColor={sparkColor}
-            status="Норма"
-            statusTone="success"
           />
         </div>
         <div className="text-muted mt-4 text-xs">

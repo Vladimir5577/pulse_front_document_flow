@@ -1,6 +1,7 @@
 export interface User {
   id: number;
-  username: number;
+  login: string;
+  roles?: string[];
 }
 
 export interface AuthState {
