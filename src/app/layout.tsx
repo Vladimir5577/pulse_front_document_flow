@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: 'Корпоративный портал',
   description: 'Информационные системы и цифровые сервисы ГУП ДНР «Донснабкомплект»',
   icons: {
-    icon: '/next.svg',
+    icon: '/logo.svg',
   },
 };
 
