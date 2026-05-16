@@ -17,7 +17,7 @@ class ApiError extends Error {
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
-const LOGIN_CHECK_PATH = '/spa/api/login_check';
+const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
 
 function buildUrl(endpoint: string): string {
@@ -35,7 +35,7 @@ function buildUrl(endpoint: string): string {
 }
 
 function isAuthEndpoint(endpoint: string): boolean {
-  return endpoint !== LOGIN_CHECK_PATH &&
+  return endpoint !== LOGIN_PATH &&
     endpoint !== TOKEN_REFRESH_PATH;
 }
 

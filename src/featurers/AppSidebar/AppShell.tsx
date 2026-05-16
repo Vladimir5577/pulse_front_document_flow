@@ -11,7 +11,7 @@ import { FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
 import { DashboardNavbar } from './DashboardNavbar';
 import { DashboardSidebar } from './DashboardSidebar';
 
-const HOME_GREETING = 'Доброе утро, Екатерина';
+const HOME_GREETING = 'Добрый день, Екатерина';
 
 // Combined lookup so every registered route maps to its label in O(1).
 // Hoisted per `server-hoist-static-io` — computed once at module load.

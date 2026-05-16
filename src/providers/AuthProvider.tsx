@@ -63,7 +63,10 @@ export const AuthProvider = ({ children }: Props) => {
     }
 
     if (accessToken && refreshToken) {
-      if (isFetchingMeRef.current || lastFetchedTokenRef.current === accessToken) {
+      if (isFetchingMeRef.current) {
+        return;
+      }
+      if (lastFetchedTokenRef.current === accessToken) {
         setReady(true);
         return;
       }

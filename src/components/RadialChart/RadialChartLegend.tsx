@@ -37,17 +37,16 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
         const inner = (
           <>
             <span
-              style={{ textDecorationColor: 'var(--color-accent)' }}
               className={cn(
-                'flex items-center gap-1 text-sm',
-                isLegendSelected && 'underline decoration-foreground underline-offset-4',
+                'flex items-center gap-1 text-sm text-accent underline-offset-3 decoration-[1.3px] hover:underline',
+                isLegendSelected && 'underline decoration-[1.3px] underline-offset-3',
               )}
             >
               <span
                 className="inline-block size-2 shrink-0 rounded-sm"
                 style={{ backgroundColor: item.fill ?? 'var(--muted-foreground)' }}
               />
-              <span style={{ color: 'var(--color-accent)' }}>
+              <span className="pl-1">
                 {label}
               </span>
             </span>

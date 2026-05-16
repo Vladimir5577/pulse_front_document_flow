@@ -1,8 +1,8 @@
 ﻿'use client';
 
 import { Card } from '@heroui/react';
+import Link from 'next/link';
 import React from 'react';
-import HeaderDashboard from '@/featurers/HeaderDashboard';
 
 export default function Dashboard() {
   return (
@@ -16,6 +16,17 @@ export default function Dashboard() {
                 Корпоративный портал!
               </h1>
               <p className="text-md mb-8 text-center">Вы успешно авторизованы.</p>
+              <div className="flex flex-col items-center justify-center gap-2 p-4">
+                <Link href="/analytics" className="text-accent underline-offset-2 hover:underline">
+                  Аналитика финансов
+                </Link>
+                <Link href="/analytics-employees" className="text-accent underline-offset-2 hover:underline">
+                  Аналитика кадров
+                </Link>
+                <Link href="/analytics-appeals" className="text-accent underline-offset-2 hover:underline">
+                  Аналитика обращений
+                </Link>
+              </div>
             </div>
           </Card.Content>
         </Card>
