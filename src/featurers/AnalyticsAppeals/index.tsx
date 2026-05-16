@@ -43,10 +43,8 @@ function lastWeekEndDateLabel(weeks: { endDate: string }[] | undefined): string 
 const kpiIcon = {
   icon: 'bell' as const,
   iconBg: 'var(--color-accent-soft)',
-  iconColor: 'var(--color-accent)',
+  iconColor: 'accent' as const,
 };
-const sparkColor = 'var(--color-accent)';
-
 export default function AnalyticsPage() {
   const { dashboardData, loading } = useAppSelector((state) => state.analyticsAppeals);
 
@@ -75,7 +73,8 @@ export default function AnalyticsPage() {
             deltaDir={callsDelta?.dir}
             deltaSuffix="к прошлой неделе"
             spark={sparkSafe(callsSeries)}
-            sparkColor={sparkColor}
+            sparkColor="accent"
+            deltaColor={callsDelta?.dir === 'up' ? 'danger' : 'success'}
           />
           <KpiCard
             {...kpiIcon}
@@ -86,7 +85,8 @@ export default function AnalyticsPage() {
             deltaDir={appealsDelta?.dir}
             deltaSuffix="к прошлой неделе"
             spark={sparkSafe(appealsSeries)}
-            sparkColor={sparkColor}
+            sparkColor="accent"
+            deltaColor={appealsDelta?.dir === 'up' ? 'danger' : 'success'}
           />
         </div>
         <div className="text-muted mt-4 text-xs">

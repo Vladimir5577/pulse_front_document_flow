@@ -60,13 +60,32 @@ export const Icon = ({
   );
 };
 
+export type KpiColor = 'success' | 'danger' | 'muted' | 'accent' | 'foreground';
+
+const kpiColorClasses: Record<KpiColor, string> = {
+  success: 'text-success',
+  danger: 'text-danger',
+  muted: 'text-muted-foreground',
+  accent: 'text-accent',
+  foreground: 'text-foreground',
+};
+
+const kpiColorValues: Record<KpiColor, string> = {
+  success: 'var(--success)',
+  danger: 'var(--color-danger)',
+  muted: 'var(--muted-foreground)',
+  accent: 'var(--color-accent)',
+  foreground: 'var(--foreground)',
+};
+
 export const Sparkline = ({
   values = [4, 6, 5, 7, 6, 8, 9],
-  color = 'var(--primary)',
+  color = 'accent',
 }: {
   values?: number[];
-  color?: string;
+  color?: KpiColor;
 }) => {
+  const strokeColor = kpiColorValues[color];
   const max = Math.max(...values);
   const min = Math.min(...values);
   const w = 80,
@@ -81,10 +100,10 @@ export const Sparkline = ({
   const area = `${d} L${w},${h} L0,${h} Z`;
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
-      <path d={area} fill={color} opacity="0.12" />
+      <path d={area} fill={strokeColor} opacity="0.12" />
       <path
         d={d}
-        stroke={color}
+        stroke={strokeColor}
         strokeWidth="1.8"
         fill="none"
         strokeLinejoin="round"
@@ -106,19 +125,26 @@ export const Delta = ({
   value,
   dir = 'up',
   suffix = 'к периоду',
+  color,
 }: {
   value: string | number;
   dir?: 'up' | 'down' | 'flat';
   suffix?: string;
+  color?: KpiColor;
 }) => {
   const sym = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '→';
   return (
     <span
-      className={cn('inline-flex items-center gap-1 text-xs font-semibold', {
-        'text-success': dir === 'up',
-        'text-danger': dir === 'down',
-        'text-muted-foreground': dir === 'flat',
-      })}
+      className={cn(
+        'inline-flex items-center gap-1 text-xs font-semibold',
+        color
+          ? kpiColorClasses[color]
+          : {
+            'text-success': dir === 'up',
+            'text-danger': dir === 'down',
+            'text-muted-foreground': dir === 'flat',
+          },
+      )}
     >
       {sym}&nbsp;{value}
       {suffix && <span className="ml-1 font-medium text-muted-foreground">{suffix}</span>}
@@ -135,78 +161,88 @@ export const KpiCard = ({
   unit,
   delta,
   deltaDir = 'up',
+  deltaColor,
   deltaSuffix,
   status,
   statusTone = 'success',
   spark,
-  sparkColor = 'var(--color-accent)',
+  sparkColor = 'muted',
   isHoverEffect = false,
 }: {
   icon: IconName;
   iconBg: string;
-  iconColor: string;
+  iconColor: KpiColor;
   title: string;
   value: string | number;
   unit?: string;
   delta?: string | number;
   deltaDir?: 'up' | 'down' | 'flat';
+  deltaColor?: KpiColor;
   deltaSuffix?: string;
   status?: string;
   statusTone?: string;
   spark?: number[];
-  sparkColor?: string;
+  sparkColor?: KpiColor;
   isHoverEffect?: boolean;
-}) => (
-  <Card
-    className={cn(
-      'flex flex-col gap-2',
-      isHoverEffect && [
-        '[transform:translate3d(0,0,0)] will-change-transform',
-        'shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
-        'transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
-        'hover:[transform:translate3d(0,-2px,0)] hover:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
-        'motion-reduce:hover:[transform:translate3d(0,0,0)]',
-        'motion-reduce:hover:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
-      ],
-    )}
-  >
-    <Card.Header className="pb-0">
-      <div className="flex items-center gap-2">
-        <div
-          className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--icon-bg)] text-[var(--icon-color)] dark:bg-[color-mix(in_oklab,var(--icon-color)_20%,transparent)]"
-          style={
-            {
-              '--icon-bg': iconBg,
-              '--icon-color': iconColor,
-            } as React.CSSProperties
-          }
-        >
-          <Icon name={icon} size={16} />
+}) => {
+  const resolvedIconColor = kpiColorValues[iconColor];
+
+  return (
+    <Card
+      className={cn(
+        'flex flex-col gap-2',
+        isHoverEffect && [
+          '[transform:translate3d(0,0,0)] will-change-transform',
+          'shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+          'transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+          'hover:[transform:translate3d(0,-2px,0)] hover:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
+          'motion-reduce:hover:[transform:translate3d(0,0,0)]',
+          'motion-reduce:hover:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+        ],
+      )}
+    >
+      <Card.Header className="pb-0">
+        <div className="flex items-center gap-2">
+          <div
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--icon-bg)] text-[var(--icon-color)] dark:bg-[color-mix(in_oklab,var(--icon-color)_20%,transparent)]"
+            style={
+              {
+                '--icon-bg': iconBg,
+                '--icon-color': resolvedIconColor,
+              } as React.CSSProperties
+            }
+          >
+            <Icon name={icon} size={16} />
+          </div>
+          <div className="text-sm font-medium text-muted-foreground">{title}</div>
+          <div className="ml-auto">
+            {status ? (
+              <Badge
+                size="sm"
+                variant="soft"
+                color={toneToColor[statusTone] ?? 'default'}
+                className="block static transform-none font-bold pl-1 pr-1"
+              >
+                {status}
+              </Badge>
+            ) : null}
+          </div>
         </div>
-        <div className="text-sm font-medium text-muted-foreground">{title}</div>
-        <div className="ml-auto">
-          {status ? (
-            <Badge
-              size="sm"
-              variant="soft"
-              color={toneToColor[statusTone] ?? 'default'}
-              className="block static transform-none font-bold pl-1 pr-1"
-            >
-              {status}
-            </Badge>
-          ) : null}
+      </Card.Header>
+      <Card.Content className="flex-grow">
+        <div className="text-3xl font-bold">
+          {value}
+          {unit && <span className="ml-1 text-md font-semibold text-muted-foreground">{unit}</span>}
         </div>
-      </div>
-    </Card.Header>
-    <Card.Content className="flex-grow">
-      <div className="text-3xl font-bold">
-        {value}
-        {unit && <span className="ml-1 text-md font-semibold text-muted-foreground">{unit}</span>}
-      </div>
-    </Card.Content>
-    <Card.Footer className="flex items-center justify-between gap-2">
-      {delta ? <Delta value={delta} dir={deltaDir} suffix={deltaSuffix} /> : <span />}
-      {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
-    </Card.Footer>
-  </Card>
-);
+      </Card.Content>
+      <Card.Footer className="flex items-center justify-between gap-2">
+        {delta ? (
+          <Delta value={delta} dir={deltaDir} suffix={deltaSuffix} color={deltaColor} />
+        ) : (
+          <span />
+        )}
+        {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
+      </Card.Footer>
+    </Card>
+  );
+};

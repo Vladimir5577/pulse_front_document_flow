@@ -74,11 +74,8 @@ function sparkSafeInverted(values: number[] | undefined): number[] | undefined {
 const kpiIcon = {
   icon: 'users' as const,
   iconBg: 'var(--color-accent-soft)',
-  iconColor: 'var(--color-accent)',
+  iconColor: 'accent' as const,
 };
-const sparkColor = 'var(--color-accent)';
-const sparkColorInverted = 'var(--color-danger)';
-
 export default function AnalyticsPage() {
   const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
 
@@ -106,7 +103,7 @@ export default function AnalyticsPage() {
             deltaDir={headcountNetDelta?.dir}
             deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.headcount)}
-            sparkColor={sparkColor}
+            sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
@@ -117,7 +114,7 @@ export default function AnalyticsPage() {
             deltaDir={hiredDelta?.dir}
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.hired)}
-            sparkColor={sparkColor}
+            sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
@@ -128,7 +125,7 @@ export default function AnalyticsPage() {
             deltaDir={firedDelta?.dir}
             deltaSuffix="к периоду"
             spark={sparkSafeInverted(series?.fired)}
-            sparkColor={sparkColorInverted}
+            sparkColor="danger"
           />
           <KpiCard
             {...kpiIcon}
@@ -139,7 +136,7 @@ export default function AnalyticsPage() {
             deltaDir={fillRateDelta?.dir}
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.fillRatePct)}
-            sparkColor={sparkColor}
+            sparkColor="accent"
           />
         </div>
         <div className="text-muted mt-4 text-xs">

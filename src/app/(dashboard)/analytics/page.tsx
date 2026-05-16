@@ -23,7 +23,7 @@ export default function AnalyticsPage() {
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
-              iconColor="var(--color-accent)"
+              iconColor="accent"
               title="Остаток на счетах"
               value={balances?.kpiCurrent ?? ''}
               unit="₽"
@@ -31,7 +31,7 @@ export default function AnalyticsPage() {
               deltaDir={balances?.kpiChangeDirection}
               deltaSuffix="к прошлой неделе"
               spark={balances?.kpiTrend ?? []}
-              sparkColor="var(--color-accent)"
+              sparkColor="accent"
               status="Контроль"
               statusTone="warning"
               isHoverEffect={true}
@@ -41,7 +41,7 @@ export default function AnalyticsPage() {
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
-              iconColor="var(--color-accent)"
+              iconColor="accent"
               title="Дебиторка"
               value={receivable?.kpiCurrent ?? ''}
               unit="₽"
@@ -49,7 +49,7 @@ export default function AnalyticsPage() {
               deltaDir={receivable?.kpiChangeDirection}
               deltaSuffix="к прошлой неделе"
               spark={receivable?.kpiTrend ?? []}
-              sparkColor="var(--color-accent)"
+              sparkColor="accent"
               status="Норма"
               statusTone="success"
               isHoverEffect={true}
@@ -59,7 +59,7 @@ export default function AnalyticsPage() {
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
-              iconColor="var(--color-accent)"
+              iconColor="accent"
               title="Кредиторка"
               value={payable?.kpiCurrent ?? ''}
               unit="₽"
@@ -67,7 +67,7 @@ export default function AnalyticsPage() {
               deltaDir={payable?.kpiChangeDirection}
               deltaSuffix="к прошлой неделе"
               spark={payable?.kpiTrend}
-              sparkColor="var(--color-accent)"
+              sparkColor="accent"
               status="Норма"
               statusTone="success"
               isHoverEffect={true}
@@ -76,18 +76,18 @@ export default function AnalyticsPage() {
           <Link href={'/analytics/taxload'} className="block pointer-events-none opacity-45">
             <KpiCard
               icon="coin"
-              iconBg="var(--color-accent-soft)"
-              iconColor="var(--color-accent)"
+              iconBg="var(--color-default)"
+              iconColor="muted"
               title="Налоговая нагрузка"
               value="1,9"
               unit="%"
-              delta="+0,6%"
+              delta="+0,6 п.п."
               deltaDir="up"
               deltaSuffix="к прошлой неделе"
               spark={[15, 16, 16, 17, 18, 18, 19]}
-              sparkColor="var(--primary)"
-              status="Контроль"
-              statusTone="warning"
+              status="Норма"
+              statusTone="muted"
+              deltaColor="muted"
             />
           </Link>
         </div>
