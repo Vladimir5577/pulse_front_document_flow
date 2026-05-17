@@ -1,8 +1,14 @@
 export interface User {
   id: number;
   login: string;
-  roles?: string[];
+  roles: string[];
+  lastname: string;
+  firstname: string;
+  patronymic: string;
+  respectname: string;
 }
+
+export type UserApi = Omit<User, 'respectname'>;
 
 export interface AuthState {
   user: User | null;

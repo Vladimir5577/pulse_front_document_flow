@@ -74,13 +74,13 @@ function SidebarContents({
         <div className="flex items-center gap-3 px-1 py-1">
           <Avatar className="size-9">
             <Avatar.Image
-              alt="Екатерина Олеговна"
+              alt={user?.respectname}
               src="https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/avatars/blue-light.jpg"
             />
             <Avatar.Fallback>KM</Avatar.Fallback>
           </Avatar>
           <div className="flex min-w-0 flex-col" data-sidebar="label">
-            <span className="text-foreground text-sm font-medium leading-tight">Екатерина Олеговна</span>
+            <span className="text-foreground text-sm font-medium leading-tight">{user?.respectname}</span>
             {roleLabel ? (
               <span className="text-muted text-xs font-medium leading-tight">{roleLabel}</span>
             ) : null}

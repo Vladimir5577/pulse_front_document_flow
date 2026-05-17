@@ -1,7 +1,7 @@
 import type { AppDispatch } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUserFetch, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
-import { User, LoginApiResponse } from '@/types/global';
+import { UserApi, LoginApiResponse } from '@/types/global';
 
 export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
   try {
@@ -43,7 +43,7 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch<User>('/spa/api/me', {
+    const responseData = await apiFetch<UserApi>('/spa/api/me', {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${accessToken}`,

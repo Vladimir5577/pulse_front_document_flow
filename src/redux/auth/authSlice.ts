@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { User, AuthState } from '@/types/global';
+import { UserApi, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
   user: null,
@@ -17,9 +17,15 @@ const authSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    userFetched: (state, action: PayloadAction<User>) => {
+    userFetched: (state, action: PayloadAction<UserApi>) => {
       state.loading = false;
-      state.user = action.payload;
+      const user = action.payload;
+      state.user = {
+        ...user,
+        respectname: (
+          (user?.firstname || '') + (user?.patronymic ? (' ' + user?.patronymic) : '')
+        ) || 'Пользователь',
+      };
     },
     setTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken: string }>) => {
       state.accessToken = action.payload.accessToken;
