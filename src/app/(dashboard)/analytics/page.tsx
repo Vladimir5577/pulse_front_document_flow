@@ -65,6 +65,7 @@ export default function AnalyticsPage() {
               unit="₽"
               delta={payable?.kpiChangePercent}
               deltaDir={payable?.kpiChangeDirection}
+              deltaColor={payable?.kpiChangeDirection === 'up' ? 'danger' : 'success'}
               deltaSuffix="к прошлой неделе"
               spark={payable?.kpiTrend}
               sparkColor="accent"
