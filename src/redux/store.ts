@@ -4,6 +4,7 @@ import kanbanSlice from '@/redux/kanban/kanbanSlice';
 import analyticsSlice from '@/redux/analytics/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
+import organizationsSlice from '@/redux/organizations/organizationsSlice';
 import logger from '@/redux/middleware/logger';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
@@ -14,6 +15,7 @@ export const store = configureStore({
     analytics: analyticsSlice,
     analyticsEmployees: analyticsEmployeesSlice,
     analyticsAppeals: analyticsAppealsSlice,
+    organizations: organizationsSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware)

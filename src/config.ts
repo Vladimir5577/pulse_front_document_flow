@@ -1,3 +1,6 @@
+export const DEFAULT_PAGE = 1;
+export const DEFAULT_PAGE_SIZE = 10;
+
 /** Палитра для аналитических графиков (radial, stacked area и т.п.). */
 export const analyticsChartColors = [
   'var(--accent)',

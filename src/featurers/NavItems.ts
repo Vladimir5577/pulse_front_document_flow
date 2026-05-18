@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import {
   ArrowRightFromSquare,
+  Briefcase,
   ChartColumn,
   Gear,
   ListCheck,
@@ -18,6 +19,7 @@ export type NavItem = {
 export const NAV_ITEMS: readonly NavItem[] = [
   // { href: '/projects-kanban', icon: ListCheck, label: 'Проекты' },
   // { href: '/projects-kanban-heroui', icon: ListCheck, label: 'Проекты HeroUI' },
+  { href: '/organizations', icon: Briefcase, label: 'Организации' },
   { href: '/analytics', icon: ChartColumn, label: 'Аналитика финансов' },
   { href: '/analytics/leftovers', label: 'Остатки на счетах' },
   { href: '/analytics/credit', label: 'Кредиторка' },
