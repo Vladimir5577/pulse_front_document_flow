@@ -111,7 +111,7 @@ export default function AnalyticsPage() {
             unit="человек"
             delta={hiredDelta?.pct}
             deltaDir={hiredDelta?.dir}
-            deltaSuffix="к периоду"
+            deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.hired)}
             deltaColor="muted"
             sparkColor="accent"
@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
             unit="человек"
             delta={firedDelta?.pct}
             deltaDir={firedDelta?.dir}
-            deltaSuffix="к периоду"
+            deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.fired)}
             deltaColor="muted"
             sparkColor="accent"
@@ -136,7 +136,7 @@ export default function AnalyticsPage() {
             delta={fillRateDelta?.text}
             deltaDir={fillRateDelta?.dir}
             deltaColor="muted"
-            deltaSuffix="к периоду"
+            deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.fillRatePct)}
             sparkColor="accent"
           />
