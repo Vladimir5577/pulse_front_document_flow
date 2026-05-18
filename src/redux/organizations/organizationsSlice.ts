@@ -2,8 +2,11 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import type {
+  OrganizationDetail,
   OrganizationsListResponse,
   OrganizationsState,
+  OrganizationUser,
+  OrganizationViewResponse,
 } from '@/types/features/organizations';
 
 const initialState: OrganizationsState = {
@@ -14,12 +17,21 @@ const initialState: OrganizationsState = {
   pageSize: DEFAULT_PAGE_SIZE,
   loading: false,
   error: null,
+  view: {
+    data: null,
+    users: [],
+    loading: false,
+    error: null,
+  },
 };
 
 const organizationsSlice = createSlice({
   name: 'organizations',
   initialState,
   reducers: {
+    // -----------------------------------------------------------------------
+    // List
+    // -----------------------------------------------------------------------
     organizationsListFetch: (state) => {
       state.loading = true;
       state.error = null;
@@ -58,7 +70,38 @@ const organizationsSlice = createSlice({
         state.pageSize = action.payload.pageSize;
       }
     },
-    resetOrganizationsList: () => initialState,
+    resetOrganizationsList: (state) => {
+      state.items = initialState.items;
+      state.pagination = initialState.pagination;
+      state.search = initialState.search;
+      state.page = initialState.page;
+      state.pageSize = initialState.pageSize;
+      state.loading = initialState.loading;
+      state.error = initialState.error;
+    },
+
+    // -----------------------------------------------------------------------
+    // View  (`GET /spa/api/organizations/{id}`)
+    // -----------------------------------------------------------------------
+    organizationViewFetch: (state) => {
+      state.view.loading = true;
+      state.view.error = null;
+    },
+    organizationViewFetched: (
+      state,
+      action: PayloadAction<OrganizationViewResponse>,
+    ) => {
+      state.view.loading = false;
+      state.view.data = action.payload.organization;
+      state.view.users = action.payload.users;
+    },
+    organizationViewFetchError: (state, action: PayloadAction<string>) => {
+      state.view.loading = false;
+      state.view.error = action.payload;
+    },
+    resetOrganizationView: (state) => {
+      state.view = initialState.view;
+    },
   },
 });
 
@@ -68,6 +111,10 @@ export const {
   organizationsListFetchError,
   setOrganizationsQuery,
   resetOrganizationsList,
+  organizationViewFetch,
+  organizationViewFetched,
+  organizationViewFetchError,
+  resetOrganizationView,
 } = organizationsSlice.actions;
 
 export const { actions: organizationsActions, reducer: organizationsReducer } = organizationsSlice;

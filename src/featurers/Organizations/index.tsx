@@ -42,8 +42,6 @@ export default function Organizations() {
     (state) => state.organizations,
   );
 
-  const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
-
   useEffect(() => {
     void dispatch(fetchOrganizationsList());
   }, [dispatch]);
@@ -86,7 +84,7 @@ export default function Organizations() {
               <Briefcase className="size-6" />
             </EmptyState.Media>
             <EmptyState.Title>
-              {hasSearch ? 'Ничего не найдено' : 'Организаций пока нет'}
+              {hasSearch ? 'Организаций не найдено' : 'Организаций пока нет'}
             </EmptyState.Title>
             <EmptyState.Description>
               {hasSearch
@@ -94,13 +92,6 @@ export default function Organizations() {
                 : 'Список организаций появится здесь после добавления записей.'}
             </EmptyState.Description>
           </EmptyState.Header>
-          {isAdmin && !hasSearch ? (
-            <EmptyState.Content>
-              <Button variant="primary" isDisabled>
-                Создать организацию
-              </Button>
-            </EmptyState.Content>
-          ) : null}
         </EmptyState>
       );
     }
@@ -129,7 +120,7 @@ export default function Organizations() {
                 >
                   <Table.Cell className="align-top">
                     <span
-                      className="text-foreground line-clamp-2 text-sm font-medium"
+                      className="text-accent line-clamp-2 text-sm font-medium"
                       title={organization.name}
                     >
                       {organization.name}
@@ -175,16 +166,6 @@ export default function Organizations() {
 
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto lg:shrink-0">
             <OrganizationsSearch className="w-full sm:min-w-[280px] sm:max-w-md" />
-            {isAdmin ? (
-              <Button
-                variant="primary"
-                isDisabled
-                className="shrink-0"
-              >
-                <Plus className="size-4" />
-                Создать
-              </Button>
-            ) : null}
           </div>
         </Widget.Header>
 

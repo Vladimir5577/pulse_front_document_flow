@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft01Icon, Menu01Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { HeaderBranchesDropdown } from './HeaderBranchesDropdown';
 import { useSidebar } from '@heroui-pro/react/sidebar';
+import { BackLink } from '@/components/BackLink';
 
 interface HeaderDashboardProps {
   backLinkTitle: string;
@@ -33,21 +31,7 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
   return (
     <div className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:px-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
       {showBackLink && hasTitle ? (
-        <Link
-          href={backHref}
-          prefetch={false}
-          className="text-[var(--color-accent)] visited:text-[var(--color-accent)] flex min-w-0 max-w-fit items-center gap-2 rounded-md text-sm font-bold underline-offset-4 outline-none transition-opacity hover:underline hover:decoration-[color:var(--color-accent)] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
-          aria-label="Назад"
-        >
-          <HugeiconsIcon
-            icon={ArrowLeft01Icon}
-            size={18}
-            strokeWidth={2}
-            className="text-[var(--color-accent)] shrink-0"
-            aria-hidden
-          />
-          <span className="truncate">{backLinkTitle.trim()}</span>
-        </Link>
+        <BackLink href={backHref} title={backLinkTitle}/>
       ) : hasTitle ? (
         <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
       ) : null}
