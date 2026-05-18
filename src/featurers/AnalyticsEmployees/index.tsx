@@ -36,22 +36,19 @@ function periodOverPeriodDeltaPercentagePoints(
   return { text: `${sign}${diff.toFixed(1)} п.п.`, dir };
 }
 
+function lastSeriesValue(values: number[] | undefined): number | undefined {
+  if (!values?.length) {
+    return undefined;
+  }
+  return values[values.length - 1];
+}
+
 function lastActualLabel(labels: string[] | undefined): string | null {
   if (!labels?.length) {
     return null;
   }
   const raw = labels[labels.length - 1]!;
   return raw.includes('–') ? (raw.split('–')[1]?.trim() ?? raw) : raw;
-}
-
-function netChangeDelta(net: number, headCount:number): { text: string; dir: 'up' | 'down' | 'flat' } | null {
-  if (net === 0) {
-    return null;
-  }
-  const dir = net > 0 ? 'up' : 'down';
-  const percent = (net / headCount * 100).toFixed(2);
-  const text = net > 0 ? `+${percent}%` : String(percent);
-  return { text, dir };
 }
 
 function sparkSafe(values: number[] | undefined): number[] | undefined {
@@ -79,14 +76,16 @@ const kpiIcon = {
 export default function AnalyticsPage() {
   const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
 
-  const kpis = dashboardData?.hr.kpis;
   const series = dashboardData?.hr.series;
 
+  const headcountValue = lastSeriesValue(series?.headcount);
+  const headcountDelta = series?.headcount ? periodOverPeriodDeltaPct(series.headcount) : null;
+  const hiredValue = lastSeriesValue(series?.hired);
   const hiredDelta = series?.hired ? periodOverPeriodDeltaPct(series.hired) : null;
+  const firedValue = lastSeriesValue(series?.fired);
   const firedDelta = series?.fired ? periodOverPeriodDeltaPct(series.fired) : null;
+  const fillRateValue = lastSeriesValue(series?.fillRatePct);
   const fillRateDelta = series?.fillRatePct ? periodOverPeriodDeltaPercentagePoints(series.fillRatePct) : null;
-  const headcountNetDelta = kpis != null ? netChangeDelta(kpis.netChange, kpis.headcount) : null;
-
   const actualDateLabel = lastActualLabel(dashboardData?.labels);
 
   return (
@@ -97,10 +96,10 @@ export default function AnalyticsPage() {
           <KpiCard
             {...kpiIcon}
             title="Всего Сотрудников"
-            value={kpis?.headcount ?? ''}
+            value={headcountValue ?? ''}
             unit="человек"
-            delta={headcountNetDelta?.text}
-            deltaDir={headcountNetDelta?.dir}
+            delta={headcountDelta?.pct}
+            deltaDir={headcountDelta?.dir}
             deltaSuffix="к прошлой неделе"
             spark={sparkSafe(series?.headcount)}
             sparkColor="accent"
@@ -108,32 +107,35 @@ export default function AnalyticsPage() {
           <KpiCard
             {...kpiIcon}
             title="Принято Сотрудников"
-            value={kpis?.hired ?? ''}
+            value={hiredValue ?? ''}
             unit="человек"
             delta={hiredDelta?.pct}
             deltaDir={hiredDelta?.dir}
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.hired)}
+            deltaColor="muted"
             sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
             title="Уволено Сотрудников"
-            value={kpis?.fired ?? ''}
+            value={firedValue ?? ''}
             unit="человек"
             delta={firedDelta?.pct}
             deltaDir={firedDelta?.dir}
             deltaSuffix="к периоду"
-            spark={sparkSafeInverted(series?.fired)}
-            sparkColor="danger"
+            spark={sparkSafe(series?.fired)}
+            deltaColor="muted"
+            sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
             title="Кадровая нагрузка"
-            value={kpis != null ? kpis.fillRatePct.toFixed(1) : ''}
+            value={fillRateValue != null ? fillRateValue.toFixed(1) : ''}
             unit="%"
             delta={fillRateDelta?.text}
             deltaDir={fillRateDelta?.dir}
+            deltaColor="muted"
             deltaSuffix="к периоду"
             spark={sparkSafe(series?.fillRatePct)}
             sparkColor="accent"
