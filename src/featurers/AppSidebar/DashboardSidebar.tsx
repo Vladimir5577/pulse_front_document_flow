@@ -10,7 +10,7 @@ import { useState } from 'react';
 
 import type { User } from '@/types/global';
 
-import { NavItem, FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
+import { NavGroup, NavItem, FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
@@ -88,20 +88,16 @@ function SidebarContents({
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
-        <Sidebar.Group>
-          <Sidebar.Menu aria-label="Dashboard navigation">
-            {NAV_ITEMS.map((item) => (
-              <SidebarNavItem
-                key={item.href}
-                basePath={basePath}
-                disableNavigation={disableNavigation}
-                idPrefix={idPrefix}
-                item={item}
-                pathname={pathname}
-              />
-            ))}
-          </Sidebar.Menu>
-        </Sidebar.Group>
+        {NAV_GROUPS.map((group) => (
+          <SidebarNavGroup
+            key={group.label ?? 'main'}
+            basePath={basePath}
+            disableNavigation={disableNavigation}
+            group={group}
+            idPrefix={idPrefix}
+            pathname={pathname}
+          />
+        ))}
       </Sidebar.Content>
       <Sidebar.Footer>
         <Sidebar.Menu aria-label="Account">
@@ -118,6 +114,42 @@ function SidebarContents({
         </Sidebar.Menu>
       </Sidebar.Footer>
     </>
+  );
+}
+
+interface SidebarNavGroupProps {
+  basePath: string;
+  disableNavigation: boolean;
+  group: NavGroup;
+  idPrefix: string;
+  pathname: string;
+}
+
+function SidebarNavGroup({
+  basePath,
+  disableNavigation,
+  group,
+  idPrefix,
+  pathname,
+}: SidebarNavGroupProps) {
+  const menuLabel = group.label ?? 'Основное меню';
+
+  return (
+    <Sidebar.Group>
+      {group.label ? <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel> : null}
+      <Sidebar.Menu aria-label={menuLabel}>
+        {group.items.map((item) => (
+          <SidebarNavItem
+            key={item.href}
+            basePath={basePath}
+            disableNavigation={disableNavigation}
+            idPrefix={idPrefix}
+            item={item}
+            pathname={pathname}
+          />
+        ))}
+      </Sidebar.Menu>
+    </Sidebar.Group>
   );
 }
 
