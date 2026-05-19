@@ -22,6 +22,7 @@ const authSlice = createSlice({
       const user = action.payload;
       state.user = {
         ...user,
+        projects: user.projects ?? [],
         respectname: (
           (user?.firstname || '') + (user?.patronymic ? (' ' + user?.patronymic) : '')
         ) || 'Пользователь',

@@ -6,11 +6,23 @@ import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { clearUser } from '@/redux/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { ListCheck } from '@gravity-ui/icons';
 
-import type { User } from '@/types/global';
+import type { KanbanProjectNavItem, User } from '@/types/global';
 
 import { NavGroup, NavItem, FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
+
+function buildProjectsNavGroup(projects: KanbanProjectNavItem[]): NavGroup {
+  return {
+    label: 'Проекты',
+    items: projects.map((project) => ({
+      href: '/projects/' + project.id,
+      label: project.name,
+      icon: ListCheck,
+    })),
+  };
+}
 
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
@@ -67,6 +79,7 @@ function SidebarContents({
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
   const roleLabel = formatUserRole(user);
+  const projectsGroup = user?.projects?.length ? buildProjectsNavGroup(user.projects) : null;
 
   return (
     <>
@@ -88,6 +101,16 @@ function SidebarContents({
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
+        {projectsGroup ? (
+          <SidebarNavGroup
+            key="projects"
+            basePath={basePath}
+            disableNavigation={disableNavigation}
+            group={projectsGroup}
+            idPrefix={idPrefix}
+            pathname={pathname}
+          />
+        ) : null}
         {NAV_GROUPS.map((group) => (
           <SidebarNavGroup
             key={group.label ?? 'main'}

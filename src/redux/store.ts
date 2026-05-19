@@ -6,6 +6,7 @@ import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmploye
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
 import usersSlice from '@/redux/users/usersSlice';
+import projectsSlice from '@/redux/projects/projectsSlice';
 import logger from '@/redux/middleware/logger';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
@@ -18,6 +19,7 @@ export const store = configureStore({
     analyticsAppeals: analyticsAppealsSlice,
     organizations: organizationsSlice,
     users: usersSlice,
+    projects: projectsSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware)

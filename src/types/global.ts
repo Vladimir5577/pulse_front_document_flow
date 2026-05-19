@@ -1,3 +1,14 @@
+/** Kanban-проект в ответе GET /spa/api/me (пункт меню SPA). */
+export interface KanbanProjectNavItem {
+  id: number;
+  name: string;
+  description: string | null;
+  isOwner: boolean;
+  isProjectAdmin: boolean;
+  entryBoardId: number | null;
+  entryHref: string;
+}
+
 export interface User {
   id: number;
   login: string;
@@ -6,6 +17,7 @@ export interface User {
   firstname: string;
   patronymic: string;
   respectname: string;
+  projects: KanbanProjectNavItem[];
 }
 
 export type UserApi = Omit<User, 'respectname'>;

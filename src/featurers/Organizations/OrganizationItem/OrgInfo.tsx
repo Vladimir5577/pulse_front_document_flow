@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { fmt, formatDateTime } from './utils';
 
 import type { OrganizationDetail } from '@/types/features/organizations';
-import Link from "next/link";
+import Link from 'next/link';
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
