@@ -1,28 +1,15 @@
 'use client';
 
-import { Avatar, Chip } from '@heroui/react';
+import { Avatar } from '@heroui/react';
 import { Sidebar } from '@heroui-pro/react';
-import { logout as logoutThunk } from '@/redux/auth/authThunk';
-import { clearUser } from '@/redux/auth/authSlice';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { useMemo, useState } from 'react';
-import { ListCheck } from '@gravity-ui/icons';
+import { useAppSelector } from '@/redux/hooks';
 
-import type { KanbanProjectNavItem, User } from '@/types/global';
+import type { User } from '@/types/global';
 
-import { NavGroup, NavItem, FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
-
-function buildProjectsNavGroup(projects: KanbanProjectNavItem[]): NavGroup {
-  return {
-    label: 'Проекты',
-    items: projects.map((project) => ({
-      href: '/projects/' + project.id,
-      label: project.name,
-      icon: ListCheck,
-    })),
-  };
-}
+import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
+import { DashboardSidebarGroup } from './DashboardSidebarGroup';
+import { DashboardSidebarGroupProjects } from './DashboardSidebarGroupProjects';
+import { DashboardSidebarItem } from './DashboardSidebarItem';
 
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
@@ -79,7 +66,6 @@ function SidebarContents({
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
   const roleLabel = formatUserRole(user);
-  const projectsGroup = user?.projects?.length ? buildProjectsNavGroup(user.projects) : null;
 
   return (
     <>
@@ -101,18 +87,14 @@ function SidebarContents({
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
-        {projectsGroup ? (
-          <SidebarNavGroup
-            key="projects"
-            basePath={basePath}
-            disableNavigation={disableNavigation}
-            group={projectsGroup}
-            idPrefix={idPrefix}
-            pathname={pathname}
-          />
-        ) : null}
+        <DashboardSidebarGroupProjects
+          basePath={basePath}
+          disableNavigation={disableNavigation}
+          idPrefix={idPrefix}
+          pathname={pathname}
+        />
         {NAV_GROUPS.map((group) => (
-          <SidebarNavGroup
+          <DashboardSidebarGroup
             key={group.label ?? 'main'}
             basePath={basePath}
             disableNavigation={disableNavigation}
@@ -125,7 +107,7 @@ function SidebarContents({
       <Sidebar.Footer>
         <Sidebar.Menu aria-label="Account">
           {FOOTER_ITEMS.map((item) => (
-            <SidebarNavItem
+            <DashboardSidebarItem
               key={item.href}
               basePath={basePath}
               disableNavigation={disableNavigation}
@@ -137,113 +119,5 @@ function SidebarContents({
         </Sidebar.Menu>
       </Sidebar.Footer>
     </>
-  );
-}
-
-interface SidebarNavGroupProps {
-  basePath: string;
-  disableNavigation: boolean;
-  group: NavGroup;
-  idPrefix: string;
-  pathname: string;
-}
-
-function SidebarNavGroup({
-  basePath,
-  disableNavigation,
-  group,
-  idPrefix,
-  pathname,
-}: SidebarNavGroupProps) {
-  const menuLabel = group.label ?? 'Основное меню';
-
-  return (
-    <Sidebar.Group>
-      {group.label ? <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel> : null}
-      <Sidebar.Menu aria-label={menuLabel}>
-        {group.items.map((item) => (
-          <SidebarNavItem
-            key={item.href}
-            basePath={basePath}
-            disableNavigation={disableNavigation}
-            idPrefix={idPrefix}
-            item={item}
-            pathname={pathname}
-          />
-        ))}
-      </Sidebar.Menu>
-    </Sidebar.Group>
-  );
-}
-
-interface SidebarNavItemProps {
-  basePath: string;
-  disableNavigation: boolean;
-  idPrefix: string;
-  item: NavItem;
-  pathname: string;
-}
-
-function SidebarNavItem({
-  basePath,
-  disableNavigation,
-  idPrefix,
-  item,
-  pathname,
-}: SidebarNavItemProps) {
-  const dispatch = useAppDispatch();
-  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
-  const [, , removeToken] = useLocalStorage<string>('accessToken');
-  const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
-  const [isLogoutLoading, setIsLogoutLoading] = useState(false);
-
-  const Icon = item.icon;
-  const fullHref = basePath + item.href;
-  const isLogoutItem = item.href === '/logout';
-  const isCurrent =
-    item.href === '/'
-      ? pathname === fullHref || pathname === basePath || pathname === `${basePath}/`
-      : pathname === fullHref || pathname.startsWith(`${fullHref}/`);
-
-  const handleLogout = async () => {
-    setIsLogoutLoading(true);
-    removeToken();
-    removeRefreshToken();
-    try {
-      if (refreshToken) {
-        await dispatch(logoutThunk(refreshToken));
-      } else {
-        await dispatch(clearUser());
-      }
-    } finally {
-      setIsLogoutLoading(false);
-    }
-  };
-
-  const isItemDisabled = Boolean(item.disabled);
-
-  return (
-    <Sidebar.MenuItem
-      href={
-        disableNavigation || isLogoutItem || isItemDisabled ? undefined : fullHref
-      }
-      id={`${idPrefix}${item.href}`}
-      isCurrent={isCurrent}
-      isDisabled={isLogoutLoading || isItemDisabled}
-      onAction={isLogoutItem ? () => void handleLogout() : undefined}
-      textValue={item.label}
-    >
-      <Sidebar.MenuIcon aria-hidden={Icon ? undefined : true}>
-        {Icon ? <Icon className="size-4" /> : null}
-      </Sidebar.MenuIcon>
-      <Sidebar.MenuLabel>{item.label}</Sidebar.MenuLabel>
-      {item.badge ? (
-        <Sidebar.MenuChip>
-          <Chip color="success" size="sm" variant="soft">
-            {item.badge}
-          </Chip>
-        </Sidebar.MenuChip>
-      ) : null}
-    </Sidebar.MenuItem>
   );
 }
