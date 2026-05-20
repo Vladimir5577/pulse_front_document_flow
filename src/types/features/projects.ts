@@ -27,6 +27,18 @@ export interface ProjectMember {
   isOwner: boolean;
 }
 
+/** Ответ `POST /spa/api/projects`. */
+export interface CreatedProject {
+  id: number;
+  name: string;
+  description: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  isOwner: boolean;
+  isProjectAdmin: boolean;
+  entryBoardId: number | null;
+}
+
 /** Ответ `GET /spa/api/projects/{id}`. */
 export interface ProjectDetail {
   id: number;

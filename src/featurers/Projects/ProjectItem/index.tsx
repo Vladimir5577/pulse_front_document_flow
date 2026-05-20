@@ -1,9 +1,10 @@
 'use client';
 
-import { Spinner } from '@heroui/react';
-import { useEffect } from 'react';
+import { Spinner, Button } from '@heroui/react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { resetProjectView } from '@/redux/projects/projectsSlice';
-import { fetchProjectById } from '@/redux/projects/projectsThunk';
+import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { BoardsTabs } from './BoardsTabs';
 
@@ -12,7 +13,9 @@ interface ProjectItemProps {
 }
 
 export default function ProjectItem({ id }: ProjectItemProps) {
+  const router = useRouter();
   const dispatch = useAppDispatch();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
@@ -40,8 +43,38 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     return <div className="p-2 md:p-6">{error ?? 'Проект не найден'}</div>;
   }
 
+  const handleDeleteProject = async () => {
+    if (!project.isOwner || isDeleting) {
+      return;
+    }
+
+    if (!window.confirm(`Удалить проект «${project.name}»?`)) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteProject(project.id));
+      dispatch(resetProjectView());
+      router.push('/');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-3 p-2 md:p-4">
+
+      {project.isOwner ? (
+        <Button
+          variant="danger"
+          isDisabled={isDeleting}
+          onPress={() => void handleDeleteProject()}
+        >
+          {isDeleting ? 'Удаление…' : 'Удалить проект'}
+        </Button>
+      ) : null}
+
       <BoardsTabs />
 
       {currentBoard ? (

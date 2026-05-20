@@ -2,7 +2,10 @@
 
 import { Sidebar } from '@heroui-pro/react';
 import { ListCheck, CirclePlus } from '@gravity-ui/icons';
-import { useAppSelector } from '@/redux/hooks';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { createProject } from '@/redux/projects/projectsThunk';
 import type { KanbanProjectNavItem } from '@/types/global';
 import type { NavGroup } from '../NavItems';
 import { DashboardSidebarItem } from './DashboardSidebarItem';
@@ -31,17 +34,42 @@ export function DashboardSidebarGroupProjects({
   idPrefix,
   pathname,
 }: DashboardSidebarGroupProjectsProps) {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
-  const projects = user?.projects;
+  const [isCreating, setIsCreating] = useState(false);
 
-  if (!projects?.length) {
+  if (!user) {
     return null;
   }
 
+  const projects = user.projects ?? [];
   const group = buildProjectsNavGroup(projects);
 
   const handleAddProject = async () => {
-    alert(123);
+    if (isCreating) {
+      return;
+    }
+
+    const name = window.prompt('Название проекта');
+    if (name == null) {
+      return;
+    }
+
+    const trimmed = name.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const project = await dispatch(createProject(trimmed));
+      if (project) {
+        router.push(`/projects/${project.id}`);
+      }
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   return (
@@ -58,11 +86,11 @@ export function DashboardSidebarGroupProjects({
             pathname={pathname}
           />
         ))}
-        <Sidebar.MenuItem onAction={() => void handleAddProject()}>
+        <Sidebar.MenuItem isDisabled={isCreating} onAction={() => void handleAddProject()}>
           <Sidebar.MenuIcon>
             <CirclePlus className="size-4" />
           </Sidebar.MenuIcon>
-          <Sidebar.MenuLabel>Новый проект</Sidebar.MenuLabel>
+          <Sidebar.MenuLabel>{isCreating ? 'Создание…' : 'Новый проект'}</Sidebar.MenuLabel>
         </Sidebar.MenuItem>
       </Sidebar.Menu>
     </Sidebar.Group>

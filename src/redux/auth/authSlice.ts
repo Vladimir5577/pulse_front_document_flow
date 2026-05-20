@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { UserApi, AuthState } from '@/types/global';
+import { KanbanProjectNavItem, UserApi, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
   user: null,
@@ -45,11 +45,30 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.refreshToken = null;
       state.loading = false;
-    }
+    },
+    userProjectAdded: (state, action: PayloadAction<KanbanProjectNavItem>) => {
+      if (state.user) {
+        state.user.projects = [...state.user.projects, action.payload];
+      }
+    },
+    userProjectRemoved: (state, action: PayloadAction<number>) => {
+      if (state.user) {
+        state.user.projects = state.user.projects.filter((p) => p.id !== action.payload);
+      }
+    },
   },
 });
 
-export const { userFetch, userFetched, setTokens, userFetchError, clearUser, clearUserFetch } = authSlice.actions;
+export const {
+  userFetch,
+  userFetched,
+  setTokens,
+  userFetchError,
+  clearUser,
+  clearUserFetch,
+  userProjectAdded,
+  userProjectRemoved,
+} = authSlice.actions;
 
 export const { actions: authActions, reducer: authReducer } = authSlice;
 export default authReducer;

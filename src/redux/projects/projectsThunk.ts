@@ -1,5 +1,7 @@
 import { apiFetch } from '@/lib/api';
-import type { ProjectBoard, ProjectDetail } from '@/types/features/projects';
+import { userProjectAdded, userProjectRemoved } from '@/redux/auth/authSlice';
+import type { CreatedProject, ProjectBoard, ProjectDetail } from '@/types/features/projects';
+import type { KanbanProjectNavItem } from '@/types/global';
 import type { AppDispatch, RootState } from '../store';
 import {
   projectBoardAdded,
@@ -9,6 +11,53 @@ import {
   projectViewFetched,
   projectViewFetchError,
 } from './projectsSlice';
+
+export const createProject = (name: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<CreatedProject | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const project = await apiFetch<CreatedProject>('/spa/api/projects', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name }),
+    });
+
+    const navItem: KanbanProjectNavItem = {
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      isOwner: project.isOwner,
+      isProjectAdmin: project.isProjectAdmin,
+      entryBoardId: project.entryBoardId,
+      entryHref: `/projects/${project.id}`,
+    };
+    dispatch(userProjectAdded(navItem));
+
+    return project;
+  };
+
+interface DeleteProjectResponse {
+  success: boolean;
+}
+
+export const deleteProject = (projectId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<boolean> => {
+    const accessToken = getState().auth.accessToken;
+
+    await apiFetch<DeleteProjectResponse>(`/spa/api/projects/${projectId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    dispatch(userProjectRemoved(projectId));
+
+    return true;
+  };
 
 export const fetchProjectById = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
