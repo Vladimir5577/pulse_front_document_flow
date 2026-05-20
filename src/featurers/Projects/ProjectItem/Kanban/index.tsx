@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import type { BoardColumn } from '@/types/features/projects';
 import { NotionColumn, type KanbanItem } from './NotionColumn';
 
-function NotionBoard({ columns }: { columns: BoardColumn[] }) {
+function KanbanBoard({ columns }: { columns: BoardColumn[] }) {
   const sorted = [...columns].sort((a, b) => a.position - b.position);
 
   const items: KanbanItem[] = sorted.flatMap((col) =>
@@ -21,11 +21,11 @@ function NotionBoard({ columns }: { columns: BoardColumn[] }) {
   });
 
   return (
-    <div className="w-max min-w-full pr-3">
+    <div className="h-full w-max min-w-full pr-3">
       <Kanban
         hideScrollBar
         isEnabled={false}
-        className="items-start !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(280px,280px)]"
+        className="h-full items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(280px,280px)] [grid-auto-rows:1fr]"
       >
         {sorted.map((col) => (
           <NotionColumn key={col.id} column={col} kanban={kanban} />
@@ -55,8 +55,8 @@ export function KanbanHeroUI() {
   if (!boardData) return null;
 
   return (
-    <div className="min-h-0 flex-1 overflow-x-auto overflow-y-visible p-2 md:p-7">
-      <NotionBoard columns={boardData.columns} />
+    <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <KanbanBoard key={boardData.id} columns={boardData.columns} />
     </div>
   );
 }

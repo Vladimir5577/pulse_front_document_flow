@@ -81,7 +81,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   };
 
   return (
-    <div className="flex flex-col gap-3 p-2 md:p-4">
+    <div className="flex h-[calc(100dvh-4rem)] flex-col gap-3 p-2 md:p-4">
 
       {project.isOwner ? (
         <Button
