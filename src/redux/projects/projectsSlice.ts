@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { ProjectBoard, ProjectDetail, ProjectsState } from '@/types/features/projects';
+import type { ProjectBoard, ProjectBoardDetail, ProjectDetail, ProjectsState } from '@/types/features/projects';
 
 const initialState: ProjectsState = {
   view: {
@@ -8,6 +8,11 @@ const initialState: ProjectsState = {
     loading: false,
     error: null,
     currentBoardId: null,
+  },
+  boardView: {
+    data: null,
+    loading: false,
+    error: null,
   },
 };
 
@@ -18,6 +23,7 @@ const projectsSlice = createSlice({
     projectViewFetch: (state) => {
       state.view.loading = true;
       state.view.error = null;
+      state.view.currentBoardId = null;
     },
     projectViewFetched: (state, action: PayloadAction<ProjectDetail>) => {
       state.view.loading = false;
@@ -67,6 +73,21 @@ const projectsSlice = createSlice({
     resetProjectView: (state) => {
       state.view = initialState.view;
     },
+    boardViewFetch: (state) => {
+      state.boardView.loading = true;
+      state.boardView.error = null;
+    },
+    boardViewFetched: (state, action: PayloadAction<ProjectBoardDetail>) => {
+      state.boardView.loading = false;
+      state.boardView.data = action.payload;
+    },
+    boardViewFetchError: (state, action: PayloadAction<{ message: string }>) => {
+      state.boardView.loading = false;
+      state.boardView.error = action.payload.message;
+    },
+    resetBoardView: (state) => {
+      state.boardView = initialState.boardView;
+    },
   },
 });
 
@@ -79,6 +100,10 @@ export const {
   projectBoardRemoved,
   setCurrentBoardId,
   resetProjectView,
+  boardViewFetch,
+  boardViewFetched,
+  boardViewFetchError,
+  resetBoardView,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;

@@ -3,10 +3,11 @@
 import { Spinner, Button } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { resetProjectView } from '@/redux/projects/projectsSlice';
-import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
+import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
+import { deleteProject, fetchProjectBoard, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { BoardsTabs } from './BoardsTabs';
+import { KanbanHeroUI } from './Kanban';
 
 interface ProjectItemProps {
   id: number;
@@ -25,11 +26,28 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     project?.boards.find((b) => b.id === currentBoardId) ?? null;
 
   useEffect(() => {
+    dispatch(setCurrentBoardId(null));
+    dispatch(resetBoardView());
     void dispatch(fetchProjectById(id));
     return () => {
       dispatch(resetProjectView());
     };
   }, [dispatch, id]);
+
+  useEffect(() => {
+    if (!project || project.id !== id) {
+      return;
+    }
+    if (currentBoardId == null) {
+      dispatch(resetBoardView());
+      return;
+    }
+    const boardBelongsToProject = project.boards.some((b) => b.id === currentBoardId);
+    if (!boardBelongsToProject) {
+      return;
+    }
+    void dispatch(fetchProjectBoard(id, currentBoardId));
+  }, [dispatch, id, currentBoardId, project]);
 
   if (loading) {
     return (
@@ -77,11 +95,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
       <BoardsTabs />
 
-      {currentBoard ? (
-        <div className="border-default-200 bg-default-50 text-muted flex min-h-[calc(100vh-220px)] items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm">
-          {currentBoard.title} — Kanban подключим на следующем шаге
-        </div>
-      ) : null}
+      {currentBoard ? <KanbanHeroUI /> : null}
     </div>
   );
 }

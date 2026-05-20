@@ -1,9 +1,12 @@
 import { apiFetch } from '@/lib/api';
 import { userProjectAdded, userProjectRemoved } from '@/redux/auth/authSlice';
-import type { CreatedProject, ProjectBoard, ProjectDetail } from '@/types/features/projects';
+import type { CreatedProject, ProjectBoard, ProjectBoardDetail, ProjectDetail } from '@/types/features/projects';
 import type { KanbanProjectNavItem } from '@/types/global';
 import type { AppDispatch, RootState } from '../store';
 import {
+  boardViewFetch,
+  boardViewFetched,
+  boardViewFetchError,
   projectBoardAdded,
   projectBoardRemoved,
   projectBoardRenamed,
@@ -143,4 +146,29 @@ export const deleteProjectBoard = (projectId: number, boardId: number) =>
 
     dispatch(projectBoardRemoved(boardId));
     return data;
+  };
+
+export const fetchProjectBoard = (projectId: number, boardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(boardViewFetch());
+
+      const accessToken = getState().auth.accessToken;
+
+      const data = await apiFetch<ProjectBoardDetail>(
+        `/spa/api/projects/${projectId}/boards/${boardId}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(boardViewFetched(data));
+      return data;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'An unknown error occurred';
+      dispatch(boardViewFetchError({ message }));
+      throw e;
+    }
   };

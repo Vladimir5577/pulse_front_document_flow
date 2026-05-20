@@ -14,6 +14,48 @@ export interface ProjectBoard {
   updatedAt: string | null;
 }
 
+export interface BoardCardLabel {
+  id: number;
+  name: string;
+  color: string;
+}
+
+export interface BoardCardAssignee {
+  id: number;
+  name: string;
+}
+
+export interface BoardCard {
+  id: number;
+  title: string;
+  description: string | null;
+  position: number;
+  priority: string | null;
+  dueDate: string | null;
+  labels: BoardCardLabel[];
+  assignees: BoardCardAssignee[];
+  checklistTotal: number;
+  checklistDone: number;
+  commentsCount: number;
+  updatedAt: string | null;
+}
+
+export interface BoardColumn {
+  id: number;
+  title: string;
+  headerColor: string;
+  position: number;
+  cards: BoardCard[];
+}
+
+/** Ответ `GET /spa/api/projects/{id}/boards/{boardId}`. */
+export interface ProjectBoardDetail {
+  id: number;
+  title: string;
+  updatedAt: string | null;
+  columns: BoardColumn[];
+}
+
 /** Участник проекта. */
 export interface ProjectMember {
   userId: number | null;
@@ -61,5 +103,10 @@ export interface ProjectsState {
     error: string | null;
     /** Выбранная (текущая) доска в проекте. */
     currentBoardId: number | null;
+  };
+  boardView: {
+    data: ProjectBoardDetail | null;
+    loading: boolean;
+    error: string | null;
   };
 }

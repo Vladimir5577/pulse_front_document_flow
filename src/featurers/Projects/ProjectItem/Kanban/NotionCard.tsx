@@ -1,0 +1,56 @@
+import { Calendar } from '@gravity-ui/icons';
+import { Avatar, Chip } from '@heroui/react';
+import type { BoardCard } from '@/types/features/projects';
+
+export function NotionCard({ task }: { task: BoardCard }) {
+  const priorityColor =
+    task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
+  const squareColor =
+    task.priority === 'high'
+      ? 'bg-danger'
+      : task.priority === 'medium'
+        ? 'bg-warning'
+        : 'bg-default';
+
+  return (
+    <>
+      <div className="flex items-start gap-2">
+        {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-sm ${squareColor}`} />}
+        <span className="text-foreground font-semibold leading-snug">{task.title}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {task.priority && (
+          <Chip color={priorityColor as 'danger' | 'warning' | 'default'} size="sm" variant="soft">
+            {task.priority}
+          </Chip>
+        )}
+        {task.labels.map((label) => (
+          <Chip key={label.id} size="sm" variant="secondary">
+            {label.name}
+          </Chip>
+        ))}
+        {task.assignees.map((a) => (
+          <Avatar key={a.id} className="ring-background size-5 ring-2" size="sm">
+            <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
+          </Avatar>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        {task.checklistTotal > 0 && (
+          <span className="text-muted text-xs">
+            {task.checklistDone}/{task.checklistTotal} подзадач
+          </span>
+        )}
+        {task.dueDate && (
+          <span className="text-muted flex shrink-0 items-center gap-1 text-xs">
+            <Calendar className="size-3" />
+            {new Date(task.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+          </span>
+        )}
+      </div>
+      {task.labels.length === 0 && task.assignees.length === 0 && task.description && (
+        <p className="text-muted line-clamp-2 text-xs">{task.description}</p>
+      )}
+    </>
+  );
+}
