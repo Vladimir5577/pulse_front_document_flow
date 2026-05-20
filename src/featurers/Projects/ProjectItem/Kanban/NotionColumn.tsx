@@ -64,18 +64,18 @@ export function NotionColumn({
           style={{ backgroundColor: bgAlpha15 }}
         >
           <Kanban.ColumnIndicator style={{ backgroundColor: c }} />
-          <Kanban.ColumnTitle>{column.title}</Kanban.ColumnTitle>
+          <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
         </span>
         <Kanban.ColumnCount style={{ color: c }}>{items.length}</Kanban.ColumnCount>
         <Kanban.ColumnActions>
           <Tooltip delay={300}>
-            <Button isIconOnly aria-label="Add task" size="sm" variant="ghost" style={{ color: c }}>
+            <Button isIconOnly aria-label="Add task" size="sm" variant="primary" className="w-[25px] h-[25px]">
               <Plus />
             </Button>
             <Tooltip.Content>Add task</Tooltip.Content>
           </Tooltip>
           <Tooltip delay={300}>
-            <Button isIconOnly aria-label="More options" size="sm" variant="ghost" style={{ color: c }}>
+            <Button isIconOnly aria-label="More options" size="sm" variant="primary" className="w-[25px] h-[25px] ml-1">
               <Ellipsis />
             </Button>
             <Tooltip.Content>More options</Tooltip.Content>

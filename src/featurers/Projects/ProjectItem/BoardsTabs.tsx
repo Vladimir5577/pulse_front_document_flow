@@ -114,7 +114,7 @@ export function BoardsTabs() {
                 {creatingBoard ? (
                   <Spinner size="sm" color="current" />
                 ) : (
-                  <Plus className="size-3" />
+                  <Plus className="size-4" />
                 )}
               </Button>
             </Tabs.Tab>
