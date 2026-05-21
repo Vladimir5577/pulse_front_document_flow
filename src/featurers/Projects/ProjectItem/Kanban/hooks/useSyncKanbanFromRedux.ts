@@ -1,0 +1,83 @@
+import { useLayoutEffect, useRef } from 'react';
+import type { ListData } from 'react-aria-components/useListData';
+import type { KanbanItem } from '@/types/features/projects';
+
+const getItemKey = (item: KanbanItem) => String(item.id);
+
+
+function itemNeedsUpdate(current: KanbanItem, next: KanbanItem): boolean {
+  return (
+    current.status !== next.status ||
+    current.position !== next.position ||
+    current.title !== next.title ||
+    current.updatedAt !== next.updatedAt
+  );
+}
+
+function orderKeys(items: KanbanItem[]): string {
+  return items.map(getItemKey).join(',');
+}
+
+/** Приводит list useKanban к массиву items из Redux. */
+function applyItemsToList(
+  list: ListData<KanbanItem>,
+  nextItems: KanbanItem[],
+): void {
+  const nextByKey = new Map(nextItems.map((item) => [getItemKey(item), item]));
+
+  for (const item of [...list.items]) {
+    const key = getItemKey(item);
+    if (!nextByKey.has(key)) {
+      list.remove(key);
+    }
+  }
+
+  for (const item of nextItems) {
+    const key = getItemKey(item);
+    const existing = list.getItem(key);
+    if (!existing) {
+      list.append(item);
+    } else if (itemNeedsUpdate(existing, item)) {
+      list.update(key, item);
+    }
+  }
+
+  if (orderKeys(list.items) === orderKeys(nextItems)) {
+    return;
+  }
+
+  for (let index = nextItems.length - 1; index >= 0; index -= 1) {
+    const key = getItemKey(nextItems[index]);
+    const currentIndex = list.items.findIndex((i) => getItemKey(i) === key);
+    if (currentIndex !== index) {
+      list.move(key, index);
+    }
+  }
+}
+
+/**
+ * Синхронизирует kanban.list с items из Redux.
+ * Запускается только при изменении сигнатуры; list и items держим в ref,
+ * чтобы новые ссылки между рендерами не вызывали лишних запусков.
+ */
+export function useSyncKanbanFromRedux(
+  list: ListData<KanbanItem>,
+  items: KanbanItem[],
+  signature: string,
+): void {
+  const listRef = useRef(list);
+  listRef.current = list;
+
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const lastSignatureRef = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (lastSignatureRef.current === signature) {
+      return;
+    }
+    lastSignatureRef.current = signature;
+    applyItemsToList(listRef.current, itemsRef.current);
+  }, [signature]);
+}

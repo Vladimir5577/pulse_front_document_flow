@@ -2,12 +2,13 @@
 
 import { Ellipsis, Plus } from '@gravity-ui/icons';
 import { Button, Tooltip } from '@heroui/react';
-import type { UseKanbanReturn } from '@heroui-pro/react';
-import { Kanban, useKanbanCardPlaceholder, useKanbanColumn } from '@heroui-pro/react';
-import type { BoardCard, BoardColumn } from '@/types/features/projects';
-import { NotionCard } from './NotionCard';
+import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
+import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
+import { useProjectKanbanColumn } from './hooks/useProjectKanbanColumn';
+import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import { KanbanCard } from './KanbanCard';
 
-export type KanbanItem = BoardCard & { status: string };
+export type { KanbanItem };
 
 const colorMap: Record<string, { meta: string; css: string }> = {
   'bg-primary': { meta: 'text-accent', css: 'var(--color-accent)' },
@@ -35,7 +36,7 @@ function EmptyColumnState({ isDropTarget }: { isDropTarget: boolean }) {
   return <span className="text-muted w-full py-6 text-center text-sm">Нет задач</span>;
 }
 
-export function NotionColumn({
+export function KanbanColumn({
   column,
   kanban,
 }: {
@@ -45,13 +46,13 @@ export function NotionColumn({
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
-  const { dragAndDropHooks, items } = useKanbanColumn(kanban, String(column.id), {
+  const { dragAndDropHooks, items } = useProjectKanbanColumn(kanban, String(column.id), {
     renderDropIndicator,
   });
 
   const { css: c } = resolveColor(column.headerColor);
-  const bgAlpha8 = `color-mix(in oklch, ${c} 8%, transparent)`;
-  const bgAlpha15 = `color-mix(in oklch, ${c} 15%, transparent)`;
+  const bgAlpha8 = `color-mix(in oklch, ${c} 18%, transparent)`;
+  const bgAlpha15 = `color-mix(in oklch, ${c} 35%, transparent)`;
 
   return (
     <Kanban.Column className="h-full min-h-0 gap-0 pt-2">
@@ -90,21 +91,17 @@ export function NotionColumn({
           <Kanban.CardList
             aria-label={column.title}
             className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
-            dragAndDropHooks={dragAndDropHooks}
+            dragAndDropHooks={
+              dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
+            }
             items={items}
             renderEmptyState={({ isDropTarget }) => (
               <EmptyColumnState isDropTarget={isDropTarget} />
             )}
           >
             {(task) => (
-              <Kanban.Card textValue={task.title}>
-                <Kanban.DragHandle
-                  aria-label={`Переместить: ${task.title}`}
-                  className="!sr-only !size-0 !overflow-hidden !p-0 !opacity-0"
-                >
-                  <span className="sr-only">.</span>
-                </Kanban.DragHandle>
-                <NotionCard task={task} />
+              <Kanban.Card id={String(task.id)} textValue={task.title}>
+                <KanbanCard task={task} />
               </Kanban.Card>
             )}
           </Kanban.CardList>

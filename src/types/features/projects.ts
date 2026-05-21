@@ -40,20 +40,43 @@ export interface BoardCard {
   updatedAt: string | null;
 }
 
+/** Карточка в плоском списке доски — формат, готовый для `useKanban` из @heroui-pro/react. */
+export interface KanbanItem extends BoardCard {
+  /** Идентификатор колонки строкой (id колонки). */
+  status: string;
+}
+
+/** Колонка доски без вложенных карточек. */
 export interface BoardColumn {
   id: number;
   title: string;
   headerColor: string;
   position: number;
+}
+
+/** Сырая колонка с вложенными карточками — формат API. */
+export interface RawBoardColumn extends BoardColumn {
   cards: BoardCard[];
 }
 
-/** Ответ `GET /spa/api/projects/{id}/boards/{boardId}`. */
+/** Сырой ответ `GET /spa/api/projects/{id}/boards/{boardId}`. */
+export interface RawProjectBoardDetail {
+  id: number;
+  title: string;
+  updatedAt: string | null;
+  columns: RawBoardColumn[];
+}
+
+/**
+ * Нормализованное состояние доски в Redux.
+ * `items` — плоский список карточек со `status`, готов для `useKanban`.
+ */
 export interface ProjectBoardDetail {
   id: number;
   title: string;
   updatedAt: string | null;
   columns: BoardColumn[];
+  items: KanbanItem[];
 }
 
 /** Участник проекта. */

@@ -1,8 +1,9 @@
 import { Calendar } from '@gravity-ui/icons';
 import { Avatar, Chip } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
+import { Kanban } from '@heroui-pro/react';
 
-export function NotionCard({ task }: { task: BoardCard }) {
+export function KanbanCard({ task }: { task: BoardCard }) {
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
   const squareColor =
@@ -14,9 +15,10 @@ export function NotionCard({ task }: { task: BoardCard }) {
 
   return (
     <>
+      <Kanban.DragHandle aria-label="Переместить задачу" />
       <div className="flex items-start gap-2">
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-sm ${squareColor}`} />}
-        <span className="text-foreground font-semibold leading-snug">{task.title}</span>
+        <span className="text-foreground font-semibold leading-snug">{task.title} ({task.position})</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {task.priority && (

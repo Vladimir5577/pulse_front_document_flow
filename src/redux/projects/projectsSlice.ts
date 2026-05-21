@@ -1,6 +1,12 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { ProjectBoard, ProjectBoardDetail, ProjectDetail, ProjectsState } from '@/types/features/projects';
+import type {
+  KanbanItem,
+  ProjectBoard,
+  ProjectBoardDetail,
+  ProjectDetail,
+  ProjectsState,
+} from '@/types/features/projects';
 
 const initialState: ProjectsState = {
   view: {
@@ -88,6 +94,23 @@ const projectsSlice = createSlice({
     resetBoardView: (state) => {
       state.boardView = initialState.boardView;
     },
+    /** Полная замена массива items — порядок диктует UI. */
+    boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.items = action.payload;
+    },
+    /** Точечное обновление полей карточки без изменения её позиции в массиве. */
+    boardCardPatched: (state, action: PayloadAction<{ card: Partial<KanbanItem> & { id: number } }>) => {
+      const { card } = action.payload;
+      const board = state.boardView.data;
+      if (!board) return;
+
+      const index = board.items.findIndex((it) => it.id === card.id);
+      if (index === -1) return;
+
+      board.items[index] = { ...board.items[index], ...card };
+    },
   },
 });
 
@@ -104,6 +127,8 @@ export const {
   boardViewFetched,
   boardViewFetchError,
   resetBoardView,
+  boardItemsReplaced,
+  boardCardPatched,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;

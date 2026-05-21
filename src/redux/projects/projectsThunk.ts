@@ -1,12 +1,20 @@
 import { apiFetch } from '@/lib/api';
 import { userProjectAdded, userProjectRemoved } from '@/redux/auth/authSlice';
-import type { CreatedProject, ProjectBoard, ProjectBoardDetail, ProjectDetail } from '@/types/features/projects';
+import type {
+  CreatedProject,
+  KanbanItem,
+  ProjectBoard,
+  ProjectBoardDetail,
+  ProjectDetail,
+  RawProjectBoardDetail,
+} from '@/types/features/projects';
 import type { KanbanProjectNavItem } from '@/types/global';
 import type { AppDispatch, RootState } from '../store';
 import {
   boardViewFetch,
   boardViewFetched,
   boardViewFetchError,
+  boardCardPatched,
   projectBoardAdded,
   projectBoardRemoved,
   projectBoardRenamed,
@@ -14,6 +22,26 @@ import {
   projectViewFetched,
   projectViewFetchError,
 } from './projectsSlice';
+
+/** Преобразует ответ API во внутренний нормализованный формат с плоским items. */
+function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {
+  const sortedColumns = [...raw.columns].sort((a, b) => a.position - b.position);
+
+  const columns = sortedColumns.map(({ cards: _cards, ...meta }) => meta);
+  const items: KanbanItem[] = sortedColumns.flatMap((col) =>
+    [...col.cards]
+      .sort((a, b) => a.position - b.position)
+      .map((card) => ({ ...card, status: String(col.id) })),
+  );
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    updatedAt: raw.updatedAt,
+    columns,
+    items,
+  };
+}
 
 export const createProject = (name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<CreatedProject | null> => {
@@ -155,7 +183,7 @@ export const fetchProjectBoard = (projectId: number, boardId: number) =>
 
       const accessToken = getState().auth.accessToken;
 
-      const data = await apiFetch<ProjectBoardDetail>(
+      const raw = await apiFetch<RawProjectBoardDetail>(
         `/spa/api/projects/${projectId}/boards/${boardId}`,
         {
           method: 'GET',
@@ -164,6 +192,7 @@ export const fetchProjectBoard = (projectId: number, boardId: number) =>
         },
       );
 
+      const data = normalizeBoardDetail(raw);
       dispatch(boardViewFetched(data));
       return data;
     } catch (e: unknown) {
@@ -171,4 +200,64 @@ export const fetchProjectBoard = (projectId: number, boardId: number) =>
       dispatch(boardViewFetchError({ message }));
       throw e;
     }
+  };
+
+export interface PatchBoardCardPayload {
+  position: number;
+  columnId: number;
+  prevUpdatedAt?: string | null;
+}
+
+/**
+ * Отправляет на сервер move карточки. Порядок и position в Redux уже выставлены
+ * клиентом (optimistic) — здесь только синхронизируем updatedAt и подтверждённый position.
+ */
+export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const body: Record<string, unknown> = {
+      position: payload.position,
+      column_id: payload.columnId,
+    };
+    if (payload.prevUpdatedAt) {
+      body.prev_updated_at = payload.prevUpdatedAt;
+    }
+
+    const moveResult = await apiFetch<{
+      id: number;
+      columnId: number;
+      position: number;
+      updatedAt: string | null;
+    }>(`/spa/api/cards/${cardId}/move`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    const board = getState().projects.boardView.data;
+    const existing = board?.items.find((it) => it.id === cardId);
+    if (!existing) {
+      return null;
+    }
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          position: moveResult.position,
+          updatedAt: moveResult.updatedAt,
+        },
+      }),
+    );
+
+    return {
+      ...existing,
+      position: moveResult.position,
+      updatedAt: moveResult.updatedAt,
+    };
   };

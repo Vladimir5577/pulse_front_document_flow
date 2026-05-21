@@ -1,6 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authSlice from '@/redux/auth/authSlice';
-import kanbanSlice from '@/redux/kanban/kanbanSlice';
 import analyticsSlice from '@/redux/analytics/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
@@ -13,7 +12,6 @@ import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageLis
 export const store = configureStore({
   reducer: {
     auth: authSlice,
-    kanban: kanbanSlice,
     analytics: analyticsSlice,
     analyticsEmployees: analyticsEmployeesSlice,
     analyticsAppeals: analyticsAppealsSlice,
