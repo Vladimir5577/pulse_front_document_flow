@@ -1,7 +1,7 @@
 'use client';
 
 import { Spinner, Button } from '@heroui/react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { deleteProject, fetchProjectBoard, fetchProjectById } from '@/redux/projects/projectsThunk';
@@ -9,12 +9,16 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 
+const BOARD_SEARCH_PARAM = 'board';
+
 interface ProjectItemProps {
   id: number;
 }
 
 export default function ProjectItem({ id }: ProjectItemProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -26,12 +30,15 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     project?.boards.find((b) => b.id === currentBoardId) ?? null;
 
   useEffect(() => {
-    dispatch(setCurrentBoardId(null));
+    const boardParam = searchParams.get(BOARD_SEARCH_PARAM);
+    const parsed = boardParam != null ? Number(boardParam) : NaN;
+    dispatch(setCurrentBoardId(Number.isFinite(parsed) ? parsed : null));
     dispatch(resetBoardView());
     void dispatch(fetchProjectById(id));
     return () => {
       dispatch(resetProjectView());
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, id]);
 
   useEffect(() => {
@@ -48,6 +55,32 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     }
     void dispatch(fetchProjectBoard(id, currentBoardId));
   }, [dispatch, id, currentBoardId, project]);
+
+  useEffect(() => {
+    if (!project || project.id !== id) {
+      return;
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    const currentParam = params.get(BOARD_SEARCH_PARAM);
+    const firstBoardId = project.boards[0]?.id ?? null;
+    const isFirstBoard = currentBoardId != null && currentBoardId === firstBoardId;
+    const shouldHaveParam = currentBoardId != null && !isFirstBoard;
+
+    if (!shouldHaveParam) {
+      if (currentParam != null) {
+        params.delete(BOARD_SEARCH_PARAM);
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      }
+      return;
+    }
+
+    const nextParam = String(currentBoardId);
+    if (currentParam !== nextParam) {
+      params.set(BOARD_SEARCH_PARAM, nextParam);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    }
+  }, [currentBoardId, id, pathname, project, router, searchParams]);
 
   if (loading) {
     return (
