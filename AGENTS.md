@@ -1,4 +1,4 @@
-# AGENTS.md — frontend_analytics_platform
+﻿# AGENTS.md — frontend_analytics_platform
 
 Корпоративный портал (аналитика, организации, пользователи, проекты/Kanban).  
 UI на русском языке.
@@ -54,7 +54,7 @@ npm run lintfix  # ESLint --fix
 ```
 src/
   app/              # Next.js App Router, (dashboard) layout
-  featurers/        # фичи UI (намеренное имя папки)
+  features/         # фичи UI
   components/       # переиспользуемые UI (charts, pagination)
   redux/            # store, slices, thunks, middleware
   types/features/   # доменные TypeScript-типы

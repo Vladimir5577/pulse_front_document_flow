@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import Roles from '@/featurers/Roles';
+import Roles from '@/features/Roles';
 
 export default function RolesPage() {
   return <Roles />;

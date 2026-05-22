@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import HeaderDashboard from '@/featurers/HeaderDashboard';
+import HeaderDashboard from '@/features/HeaderDashboard';
 import React from 'react';
 import { KpiCard } from '@/components/KpiCard';
 import { useAppSelector } from '@/redux/hooks';

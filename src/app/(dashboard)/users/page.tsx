@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import Users from '@/featurers/Users';
+import Users from '@/features/Users';
 
 export default function UsersPage() {
   return <Users />;

@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import AnalyticsEmployees from '@/featurers/AnalyticsEmployees';
+import AnalyticsEmployees from '@/features/AnalyticsEmployees';
 
 export default function AnalyticsPage() {
   return (

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Briefcase, Plus } from '@gravity-ui/icons';
 import { Button, Spinner, Table } from '@heroui/react';
@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { OrganizationsSearch } from '@/featurers/Organizations/OrganizationsSearch';
+import { OrganizationsSearch } from '@/features/Organizations/OrganizationsSearch';
 import { fetchOrganizationsList } from '@/redux/organizations/organizationsThunk';
 import { setOrganizationsQuery } from '@/redux/organizations/organizationsSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

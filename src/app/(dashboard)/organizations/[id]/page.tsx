@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 
-import OrganizationsItem from '@/featurers/Organizations/OrganizationItem';
+import OrganizationsItem from '@/features/Organizations/OrganizationItem';
 
 export default function OrganizationItemPage({
   params,

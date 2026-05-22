@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 
-import ProjectItem from '@/featurers/Projects/ProjectItem';
+import ProjectItem from '@/features/Projects/ProjectItem';
 
 export default function ProjectPage({
   params,

@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import Auth from '@/featurers/Auth';
+import Auth from '@/features/Auth';
 import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import { useLocalStorage } from '@/hooks/useLocalStorage';

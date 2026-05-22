@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import Organizations from '@/featurers/Organizations';
+import Organizations from '@/features/Organizations';
 
 export default function OrganizationsPage() {
   return <Organizations />;

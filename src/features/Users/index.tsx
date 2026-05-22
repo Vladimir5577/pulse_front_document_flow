@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Person } from '@gravity-ui/icons';
 import { Chip, Spinner, Table } from '@heroui/react';
@@ -6,8 +6,8 @@ import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { UsersOrganizationSelect } from '@/featurers/Users/UsersOrganizationSelect';
-import { UsersSearch } from '@/featurers/Users/UsersSearch';
+import { UsersOrganizationSelect } from '@/features/Users/UsersOrganizationSelect';
+import { UsersSearch } from '@/features/Users/UsersSearch';
 import { fetchUsersList, fetchUsersRolesList } from '@/redux/users/usersThunk';
 import { setUsersQuery } from '@/redux/users/usersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

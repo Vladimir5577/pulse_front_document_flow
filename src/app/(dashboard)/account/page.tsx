@@ -4,7 +4,7 @@ import { Button, Card, Spinner } from '@heroui/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { ThemeToggle } from '@/featurers/AppSidebar/ThemeToggle';
+import { ThemeToggle } from '@/features/AppSidebar/ThemeToggle';
 import { cn } from '@/lib/utils';
 import React from 'react';
 import { useTheme } from 'next-themes';

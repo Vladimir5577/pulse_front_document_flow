@@ -1,30 +1,31 @@
 ﻿'use client';
 
-import { Xmark } from '@gravity-ui/icons';
 import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/StackedChart';
-import { IconButton } from '@/featurers/AppSidebar/IconButton';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
-  balancesSetCurrentSlice,
-  balancesSetShowStacked,
-  balancesSetVisualBreakdown,
+  debitSetCurrentSlice,
+  debitSetShowStacked,
+  debitSetVisualBreakdown,
 } from '@/redux/analytics/analyticsSlice';
+import { IconButton } from '@/features/AppSidebar/IconButton';
+import { Xmark } from '@gravity-ui/icons';
 
-export function LeftoversStakedChart() {
+export function DebitStakedChart() {
   const dispatch = useAppDispatch();
-  const balances = useAppSelector((state) => state.analytics.visualData?.balances);
+  const receivable = useAppSelector((state) => state.analytics.visualData?.receivable);
 
-  const twv = balances?.areaChartPeriodTotals || [];
+  const twv = receivable?.areaChartPeriodTotals || [];
   const stackedChartData =
-    balances?.areaChartStackedPoints ?? twv.map((p) => ({ label: p.label, value: p.value }));
-  const stackSeries = balances?.areaChartCategoryStackSeries?.length
-    ? balances.areaChartCategoryStackSeries
+    receivable?.areaChartStackedPoints ?? twv.map((p) => ({ label: p.label, value: p.value }));
+  const stackSeries = receivable?.areaChartCategoryStackSeries?.length
+    ? receivable.areaChartCategoryStackSeries
     : undefined;
-  const spi = balances?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
-  const currentSlice = balances?.currentSlice ?? -1;
-  const showStacked = balances?.showStacked ?? true;
+  const spi =
+    receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const currentSlice = receivable?.currentSlice ?? -1;
+  const showStacked = receivable?.showStacked ?? true;
 
   const useStacked = Boolean(showStacked && stackSeries?.length);
   const baseChartData = useStacked ? stackedChartData : twv.map((p) => ({ label: p.label, value: p.value }));
@@ -49,30 +50,29 @@ export function LeftoversStakedChart() {
   const stackSeriesForView = sliceFocused ? [baseStackSeries![currentSlice]] : baseStackSeries;
 
   return (
-    <div className="col-span-1 flex flex-col gap-2 md:col-span-2">
+    <div className="col-span-1 md:col-span-2 flex flex-col gap-2">
       <Card className="min-h-full">
         <Card.Header>
           <Card.Title className="text-xl leading-7 font-semibold tracking-tight md:text-2xl">
-            Остатки на счетах
-            {sliceFocused ? (
-              <div>
-                {baseStackSeries![currentSlice].name}
-                <IconButton
-                  label="Сбросить выбор филиала"
-                  tooltip="Сбросить выбор филиала"
-                  size="sm"
-                  variant="tertiary"
-                  className="ml-2 text-danger bg-danger/10 active:bg-danger/15"
-                  onPress={() => {
-                    dispatch(balancesSetCurrentSlice(-1));
-                  }}
-                >
-                  <Xmark className="size-4" />
-                </IconButton>
-              </div>
-            ) : null}
+            Дебиторская задолженность
+            {sliceFocused ? <div>
+              {baseStackSeries![currentSlice].name}
+              <IconButton
+                label="Сбросить выбор категории"
+                tooltip="Сбросить выбор категории"
+                size="sm"
+                variant="tertiary"
+                className="ml-2 text-danger bg-danger/10 active:bg-danger/15"
+                onPress={() => {
+                  dispatch(debitSetCurrentSlice(-1));
+                }}
+              >
+                <Xmark className="size-4" />
+              </IconButton></div> : null}
           </Card.Title>
-          <Card.Description className="mt-2 mb-2">Остатки на счетах за последние {twv.length} недель</Card.Description>
+          <Card.Description className="mt-2 mb-2">
+            Дебиторская задолженность за последние {twv.length} недель
+          </Card.Description>
         </Card.Header>
         <Card.Content className="flex flex-col gap-3">
           <div className="flex w-full flex-wrap items-center gap-2 text-muted-foreground">
@@ -80,15 +80,15 @@ export function LeftoversStakedChart() {
               isSelected={showStacked}
               size="lg"
               onChange={() => {
-                dispatch(balancesSetShowStacked(!showStacked));
-                dispatch(balancesSetCurrentSlice(-1));
+                dispatch(debitSetShowStacked(!showStacked));
+                dispatch(debitSetCurrentSlice(-1));
               }}
               isDisabled={!stackSeries?.length}
             >
               <Switch.Control>
                 <Switch.Thumb />
               </Switch.Control>
-              <span className="font-bold text-sm">Разбить по филиалам</span>
+              <span className="font-bold text-sm">Разбить по категориям</span>
             </Switch>
           </div>
           <StackedChart
@@ -97,7 +97,7 @@ export function LeftoversStakedChart() {
             selectedPeriodIndex={spi}
             onChartClick={(clickIndex) => {
               if (!sliceFocused) {
-                dispatch(balancesSetVisualBreakdown(clickIndex));
+                dispatch(debitSetVisualBreakdown(clickIndex));
               }
             }}
           />
