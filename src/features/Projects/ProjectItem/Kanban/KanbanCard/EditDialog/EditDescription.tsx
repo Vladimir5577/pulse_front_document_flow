@@ -2,6 +2,7 @@
 
 import { Label, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { Attachments } from '@/components/Attachments';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 export interface EditDescriptionHandle {
@@ -70,8 +71,10 @@ export function EditDescription({ ref, card, cardId, onHasChangesChange }: EditD
     setDescription(value);
   };
 
+  const [descriptionAttachments, setDescriptionAttachments] = useState(card?.attachments ?? []);
+
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <TextField className="w-full" name="task-description">
         <Label className="sr-only">Описание задачи</Label>
         <TextArea
@@ -83,6 +86,29 @@ export function EditDescription({ ref, card, cardId, onHasChangesChange }: EditD
           onChange={(e) => handleChange(e.target.value)}
         />
       </TextField>
-    </>
+
+      {/* TODO: remove dependency from cardId */}
+      {cardId != null && (
+        <div>
+          <span className="text-muted mb-2 block text-xs font-medium tracking-wide uppercase">
+            Вложения
+          </span>
+          <Attachments
+            aria-label="Вложения к описанию"
+            attachments={descriptionAttachments}
+            onAttachmentDelete={(atm) => {
+              setDescriptionAttachments(
+                descriptionAttachments.filter(it => it.id !== atm.id)
+              );
+            }}
+            onAttachmentAdd={() => {
+
+            }}
+            cardId={cardId}
+            context="description"
+          />
+        </div>
+      )}
+    </div>
   );
 }

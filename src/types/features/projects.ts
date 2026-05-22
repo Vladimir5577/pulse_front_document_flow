@@ -46,6 +46,19 @@ export interface BoardCardCreatedBy {
   lastname: string | null;
 }
 
+/** Вложение карточки (`GET /spa/api/cards/{id}` → `attachments`). */
+export interface BoardCardAttachment {
+  id: number;
+  filename: string;
+  contentType: string | null;
+  sizeBytes: number;
+  context: string;
+  createdAt: string | null;
+  previewUrl: string | null;
+  authorId: number | null;
+  authorName: string | null;
+}
+
 /** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
@@ -66,6 +79,7 @@ export interface BoardCardDetail {
   createdAt: string | null;
   updatedAt: string | null;
   createdBy?: BoardCardCreatedBy | null;
+  attachments?: BoardCardAttachment[];
 }
 
 /** Карточка в плоском списке доски — формат, готовый для `useKanban` из @heroui-pro/react. */

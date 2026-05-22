@@ -1,0 +1,70 @@
+'use client';
+
+import { useRef, useState, type DragEvent } from 'react';
+
+type AttachmentAddZoneProps = {
+  disabled?: boolean;
+  onAttachmentAdd: (files: File[]) => void | Promise<void>;
+};
+
+export function AttachmentAddZone({ disabled, onAttachmentAdd }: AttachmentAddZoneProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleFiles = (fileList: FileList | null) => {
+    if (!fileList?.length || disabled) return;
+    void onAttachmentAdd(Array.from(fileList));
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!disabled) setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    handleFiles(event.dataTransfer.files);
+  };
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        multiple
+        className="sr-only"
+        disabled={disabled}
+        type="file"
+        onChange={(event) => handleFiles(event.target.files)}
+      />
+      <div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-label="Загрузить вложения"
+        className={`border-separator text-muted hover:border-accent hover:text-foreground flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center text-sm transition-colors ${
+          isDragging ? 'border-accent bg-default/30' : ''
+        } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+        onClick={() => !disabled && inputRef.current?.click()}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        onKeyDown={(event) => {
+          if (disabled) return;
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+      >
+        Перетащите файлы сюда или нажмите для выбора
+      </div>
+    </>
+  );
+}
