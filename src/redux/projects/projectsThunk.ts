@@ -15,6 +15,7 @@ import {
   boardViewFetched,
   boardViewFetchError,
   boardCardPatched,
+  boardItemAdded,
   projectBoardAdded,
   projectBoardRemoved,
   projectBoardRenamed,
@@ -260,4 +261,49 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       position: moveResult.position,
       updatedAt: moveResult.updatedAt,
     };
+  };
+
+interface CreateBoardCardResponse {
+  id: number;
+  title: string;
+  position: number;
+  columnId: number;
+}
+
+/** Создаёт карточку в колонке через `POST /spa/api/cards` и добавляет её в Redux. */
+export const createBoardCard = (columnId: number, title: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+    const trimmed = title.trim();
+    if (!trimmed) return null;
+
+    const accessToken = getState().auth.accessToken;
+
+    const created = await apiFetch<CreateBoardCardResponse>('/spa/api/cards', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ column_id: columnId, title: trimmed }),
+    });
+
+    const item: KanbanItem = {
+      id: created.id,
+      title: created.title,
+      description: null,
+      position: created.position,
+      priority: null,
+      dueDate: null,
+      labels: [],
+      assignees: [],
+      checklistTotal: 0,
+      checklistDone: 0,
+      commentsCount: 0,
+      updatedAt: null,
+      status: String(created.columnId),
+    };
+
+    dispatch(boardItemAdded(item));
+    return item;
   };

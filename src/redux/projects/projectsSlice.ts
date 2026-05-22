@@ -111,6 +111,12 @@ const projectsSlice = createSlice({
 
       board.items[index] = { ...board.items[index], ...card };
     },
+    /** Добавляет карточку в конец массива items. */
+    boardItemAdded: (state, action: PayloadAction<KanbanItem>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.items.push(action.payload);
+    },
   },
 });
 
@@ -129,6 +135,7 @@ export const {
   resetBoardView,
   boardItemsReplaced,
   boardCardPatched,
+  boardItemAdded,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;

@@ -4,9 +4,11 @@ import { Ellipsis, Plus } from '@gravity-ui/icons';
 import { Button, Tooltip } from '@heroui/react';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
+import { useState } from 'react';
 import { useProjectKanbanColumn } from './hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from './KanbanCard';
+import { AddCardForm } from './AddCardForm';
 
 export type { KanbanItem };
 
@@ -43,6 +45,7 @@ export function KanbanColumn({
   column: BoardColumn;
   kanban: UseKanbanReturn<KanbanItem>;
 }) {
+  const [isAdding, setIsAdding] = useState(false);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
@@ -70,7 +73,14 @@ export function KanbanColumn({
         <Kanban.ColumnCount style={{ color: c }}>{items.length}</Kanban.ColumnCount>
         <Kanban.ColumnActions>
           <Tooltip delay={300}>
-            <Button isIconOnly aria-label="Add task" size="sm" variant="primary" className="w-[25px] h-[25px]">
+            <Button
+              isIconOnly
+              aria-label="Add task"
+              size="sm"
+              variant="primary"
+              className="w-[25px] h-[25px]"
+              onPress={() => setIsAdding((v) => !v)}
+            >
               <Plus />
             </Button>
             <Tooltip.Content>Add task</Tooltip.Content>
@@ -88,6 +98,11 @@ export function KanbanColumn({
         style={{ backgroundColor: bgAlpha8 }}
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
+          {isAdding && (
+            <div className="px-2">
+              <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
+            </div>
+          )}
           <Kanban.CardList
             aria-label={column.title}
             className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
@@ -99,6 +114,7 @@ export function KanbanColumn({
               <EmptyColumnState isDropTarget={isDropTarget} />
             )}
           >
+
             {(task) => (
               <Kanban.Card id={String(task.id)} textValue={task.title}>
                 <KanbanCard task={task} />

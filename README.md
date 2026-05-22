@@ -5,7 +5,3 @@
 ```bash
 npm run dev
 ```
-
-UI Компоненты:
-
-https://ui.shadcn.com/docs/components
