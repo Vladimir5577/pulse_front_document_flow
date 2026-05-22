@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  BoardCardDetail,
   KanbanItem,
   ProjectBoard,
   ProjectBoardDetail,
@@ -16,6 +17,12 @@ const initialState: ProjectsState = {
     currentBoardId: null,
   },
   boardView: {
+    data: null,
+    loading: false,
+    error: null,
+  },
+  cardView: {
+    cardId: null,
     data: null,
     loading: false,
     error: null,
@@ -78,6 +85,7 @@ const projectsSlice = createSlice({
     },
     resetProjectView: (state) => {
       state.view = initialState.view;
+      state.cardView = initialState.cardView;
     },
     boardViewFetch: (state) => {
       state.boardView.loading = true;
@@ -93,6 +101,24 @@ const projectsSlice = createSlice({
     },
     resetBoardView: (state) => {
       state.boardView = initialState.boardView;
+      state.cardView = initialState.cardView;
+    },
+    openCardView: (state, action: PayloadAction<number>) => {
+      state.cardView.cardId = action.payload;
+      state.cardView.loading = true;
+      state.cardView.error = null;
+    },
+    cardViewFetched: (state, action: PayloadAction<BoardCardDetail>) => {
+      state.cardView.loading = false;
+      state.cardView.data = action.payload;
+      state.cardView.cardId = action.payload.id;
+    },
+    cardViewFetchError: (state, action: PayloadAction<{ message: string }>) => {
+      state.cardView.loading = false;
+      state.cardView.error = action.payload.message;
+    },
+    resetCardView: (state) => {
+      state.cardView = initialState.cardView;
     },
     /** Полная замена массива items — порядок диктует UI. */
     boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
@@ -110,6 +136,10 @@ const projectsSlice = createSlice({
       if (index === -1) return;
 
       board.items[index] = { ...board.items[index], ...card };
+
+      if (state.cardView.data?.id === card.id) {
+        state.cardView.data = { ...state.cardView.data, ...card };
+      }
     },
     /** Добавляет карточку в конец массива items. */
     boardItemAdded: (state, action: PayloadAction<KanbanItem>) => {
@@ -122,6 +152,10 @@ const projectsSlice = createSlice({
       const board = state.boardView.data;
       if (!board) return;
       board.items = board.items.filter((it) => it.id !== action.payload);
+
+      if (state.cardView.cardId === action.payload) {
+        state.cardView = initialState.cardView;
+      }
     },
   },
 });
@@ -139,6 +173,10 @@ export const {
   boardViewFetched,
   boardViewFetchError,
   resetBoardView,
+  openCardView,
+  cardViewFetched,
+  cardViewFetchError,
+  resetCardView,
   boardItemsReplaced,
   boardCardPatched,
   boardItemAdded,

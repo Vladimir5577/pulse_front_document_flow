@@ -11,7 +11,10 @@ const getItemKey = (item: KanbanItem) => String(item.id);
 /** Сигнатура списка items из Redux — стабильна по значениям, триггерит sync при смене полей карточки. */
 export function buildItemsSignature(items: KanbanItem[]): string {
   return items
-    .map((i) => `${i.id}:${i.status}:${i.position}:${i.title}:${i.updatedAt ?? ''}`)
+    .map(
+      (i) =>
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}`,
+    )
     .join('|');
 }
 

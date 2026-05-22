@@ -50,7 +50,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   };
 
   return (
-    <span className="shrink-0" onPointerDown={(e) => e.stopPropagation()}>
+    <span className="shrink-0" data-kanban-card-menu onPointerDown={(e) => e.stopPropagation()}>
       <Dropdown>
         <Button
           isIconOnly
@@ -79,7 +79,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
           >
             <Dropdown.Item id="edit" textValue="Редактировать задачу">
               <Pencil className="size-4" />
-              <Label>Редактировать задачу</Label>
+              <Label>Редактировать название</Label>
             </Dropdown.Item>
             <Dropdown.Item id="delete" textValue="Удалить задачу">
               <TrashBin className="size-4" />

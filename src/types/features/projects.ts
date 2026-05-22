@@ -40,6 +40,34 @@ export interface BoardCard {
   updatedAt: string | null;
 }
 
+export interface BoardCardCreatedBy {
+  id: number;
+  firstname: string | null;
+  lastname: string | null;
+}
+
+/** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
+export interface BoardCardDetail {
+  id: number;
+  title: string;
+  description: string | null;
+  position: number;
+  priority: string | null;
+  priorityLabel?: string | null;
+  priorityColor?: string | null;
+  dueDate: string | null;
+  labels: BoardCardLabel[];
+  assignees: BoardCardAssignee[];
+  columnId: number;
+  columnTitle: string;
+  boardId: number;
+  isArchived: boolean;
+  borderColor: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  createdBy?: BoardCardCreatedBy | null;
+}
+
 /** Карточка в плоском списке доски — формат, готовый для `useKanban` из @heroui-pro/react. */
 export interface KanbanItem extends BoardCard {
   /** Идентификатор колонки строкой (id колонки). */
@@ -129,6 +157,13 @@ export interface ProjectsState {
   };
   boardView: {
     data: ProjectBoardDetail | null;
+    loading: boolean;
+    error: string | null;
+  };
+  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/cards/{id}`. */
+  cardView: {
+    cardId: number | null;
+    data: BoardCardDetail | null;
     loading: boolean;
     error: string | null;
   };

@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api';
 import { userProjectAdded, userProjectRemoved } from '@/redux/auth/authSlice';
 import type {
   CreatedProject,
+  BoardCardDetail,
   KanbanItem,
   ProjectBoard,
   ProjectBoardDetail,
@@ -14,6 +15,10 @@ import {
   boardViewFetch,
   boardViewFetched,
   boardViewFetchError,
+  openCardView,
+  cardViewFetched,
+  cardViewFetchError,
+  resetCardView,
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,
@@ -344,6 +349,93 @@ export const updateBoardCardTitle = (cardId: number, title: string) =>
     );
 
     return updated;
+  };
+
+/** Открывает сайдбар карточки и загружает детали `GET /spa/api/cards/{id}`. */
+export const openBoardCard = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
+    dispatch(openCardView(cardId));
+
+    try {
+      const accessToken = getState().auth.accessToken;
+
+      const data = await apiFetch<BoardCardDetail>(`/spa/api/cards/${cardId}`, {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      dispatch(cardViewFetched(data));
+      return data;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'An unknown error occurred';
+      dispatch(cardViewFetchError({ message }));
+      throw e;
+    }
+  };
+
+export const closeBoardCardView = () => (dispatch: AppDispatch) => {
+  dispatch(resetCardView());
+};
+
+export interface UpdateBoardCardPayload {
+  title?: string;
+  description?: string | null;
+  priority?: string | null;
+  dueDate?: string | null;
+  borderColor?: string | null;
+}
+
+interface UpdateBoardCardFullResponse {
+  id: number;
+  title?: string;
+  description?: string | null;
+  priority?: string | null;
+  priorityLabel?: string | null;
+  priorityColor?: string | null;
+  dueDate?: string | null;
+  borderColor?: string | null;
+  updatedAt: string | null;
+}
+
+/** Обновляет несколько полей карточки одним `PATCH /spa/api/cards/{id}`. */
+export const updateBoardCard = (cardId: number, patch: UpdateBoardCardPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const body: Record<string, unknown> = {};
+    if (patch.title !== undefined) body.title = patch.title;
+    if (patch.description !== undefined) body.description = patch.description;
+    if (patch.priority !== undefined) body.priority = patch.priority;
+    if (patch.dueDate !== undefined) body.dueDate = patch.dueDate;
+    if (patch.borderColor !== undefined) body.borderColor = patch.borderColor;
+
+    if (Object.keys(body).length === 0) return;
+
+    const accessToken = getState().auth.accessToken;
+
+    const updated = await apiFetch<UpdateBoardCardFullResponse>(`/spa/api/cards/${cardId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          ...(updated.title !== undefined && { title: updated.title }),
+          ...(updated.description !== undefined && { description: updated.description }),
+          ...(updated.priority !== undefined && { priority: updated.priority }),
+          ...(updated.priorityLabel !== undefined && { priorityLabel: updated.priorityLabel }),
+          ...(updated.priorityColor !== undefined && { priorityColor: updated.priorityColor }),
+          ...(updated.dueDate !== undefined && { dueDate: updated.dueDate }),
+          ...(updated.borderColor !== undefined && { borderColor: updated.borderColor }),
+          updatedAt: updated.updatedAt,
+        },
+      }),
+    );
   };
 
 /** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */

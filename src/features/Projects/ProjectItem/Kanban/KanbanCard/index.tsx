@@ -1,10 +1,28 @@
+'use client';
+
 import { Calendar } from '@gravity-ui/icons';
 import { Avatar, Chip } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
+import { useEffect } from 'react';
+import { useAppDispatch } from '@/redux/hooks';
+import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunk';
 import { KanbanCardMenu } from './KanbanCardMenu';
 
 export function KanbanCard({ task }: { task: BoardCard }) {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    const cardId = task.id;
+    return () => {
+      dispatch((dispatch, getState) => {
+        if (getState().projects.cardView.cardId === cardId) {
+          dispatch(closeBoardCardView());
+        }
+      });
+    };
+  }, [dispatch, task.id]);
+
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
   const squareColor =
@@ -14,8 +32,16 @@ export function KanbanCard({ task }: { task: BoardCard }) {
         ? 'bg-warning'
         : 'bg-default';
 
+  const handleOpen = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-kanban-card-menu]') || target.closest('[data-slot=kanban-drag-handle]')) {
+      return;
+    }
+    void dispatch(openBoardCard(task.id));
+  };
+
   return (
-    <>
+    <div className="flex cursor-pointer flex-col gap-2 p-3" onClick={handleOpen}>
       <Kanban.DragHandle aria-label="Переместить задачу" />
       <div className="flex min-w-0 items-start gap-2 overflow-hidden">
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-sm ${squareColor}`} />}
@@ -57,6 +83,6 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       {task.labels.length === 0 && task.assignees.length === 0 && task.description && (
         <p className="text-muted line-clamp-2 text-xs">{task.description}</p>
       )}
-    </>
+    </div>
   );
 }

@@ -8,22 +8,10 @@ import { useState } from 'react';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
+import { columnColorMix, resolveColor } from '../utils/columnColor';
 import { AddCardForm } from './AddCardForm';
 
 export type { KanbanItem };
-
-const colorMap: Record<string, string> = {
-  'bg-primary': 'var(--color-accent)',
-  'bg-warning': 'var(--color-warning)',
-  'bg-success': 'var(--color-success)',
-  'bg-danger': 'var(--color-danger)',
-  'bg-info': 'var(--chart-4)',
-  'bg-dark': 'var(--surface-foreground)',
-};
-
-function resolveColor(headerColor: string) {
-  return colorMap[headerColor] ?? 'var(--color-default)';
-}
 
 function EmptyColumnState({ isDropTarget }: { isDropTarget: boolean }) {
   if (isDropTarget) {
@@ -54,8 +42,8 @@ export function KanbanColumn({
   });
 
   const color = resolveColor(column.headerColor);
-  const bgAlpha8 = `color-mix(in oklch, ${color} 18%, transparent)`;
-  const bgAlpha15 = `color-mix(in oklch, ${color} 35%, transparent)`;
+  const bgAlpha8 = columnColorMix(color, 18);
+  const bgAlpha15 = columnColorMix(color, 35);
 
   return (
     <Kanban.Column className="h-full min-h-0 gap-0 pt-2">
@@ -116,7 +104,7 @@ export function KanbanColumn({
           >
 
             {(task) => (
-              <Kanban.Card id={String(task.id)} textValue={task.title}>
+              <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0" id={String(task.id)} textValue={task.title}>
                 <KanbanCard task={task} />
               </Kanban.Card>
             )}
