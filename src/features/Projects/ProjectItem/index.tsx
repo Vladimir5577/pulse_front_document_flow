@@ -119,6 +119,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
       {project.isOwner ? (
         <Button
           variant="danger"
+          className="hidden"
           isDisabled={isDeleting}
           onPress={() => void handleDeleteProject()}
         >

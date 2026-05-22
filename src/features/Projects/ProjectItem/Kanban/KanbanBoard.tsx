@@ -8,9 +8,11 @@ import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
 
 const getItemKey = (item: KanbanItem) => String(item.id);
 
-/** Сигнатура списка items из Redux — стабильна по значениям. */
+/** Сигнатура списка items из Redux — стабильна по значениям, триггерит sync при смене полей карточки. */
 export function buildItemsSignature(items: KanbanItem[]): string {
-  return items.map((i) => `${i.id}:${i.status}:${i.position}`).join('|');
+  return items
+    .map((i) => `${i.id}:${i.status}:${i.position}:${i.title}:${i.updatedAt ?? ''}`)
+    .join('|');
 }
 
 function sortByPosition<T extends { position: number }>(items: T[]): T[] {

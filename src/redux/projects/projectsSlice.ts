@@ -117,6 +117,12 @@ const projectsSlice = createSlice({
       if (!board) return;
       board.items.push(action.payload);
     },
+    /** Удаляет карточку из плоского списка items. */
+    boardItemRemoved: (state, action: PayloadAction<number>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.items = board.items.filter((it) => it.id !== action.payload);
+    },
   },
 });
 
@@ -136,6 +142,7 @@ export const {
   boardItemsReplaced,
   boardCardPatched,
   boardItemAdded,
+  boardItemRemoved,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;

@@ -100,6 +100,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
       throw new ApiError(response.status);
     }
 
+    if (response.status === 204 || response.status === 205) {
+      return undefined as T;
+    }
+
     const data = (await response.json()) as T;
     return data;
 

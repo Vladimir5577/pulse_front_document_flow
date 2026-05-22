@@ -2,6 +2,7 @@ import { Calendar } from '@gravity-ui/icons';
 import { Avatar, Chip } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
+import { KanbanCardMenu } from './KanbanCardMenu';
 
 export function KanbanCard({ task }: { task: BoardCard }) {
   const priorityColor =
@@ -16,9 +17,12 @@ export function KanbanCard({ task }: { task: BoardCard }) {
   return (
     <>
       <Kanban.DragHandle aria-label="Переместить задачу" />
-      <div className="flex items-start gap-2">
+      <div className="flex min-w-0 items-start gap-2 overflow-hidden">
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-sm ${squareColor}`} />}
-        <span className="text-foreground font-semibold leading-snug">{task.title} ({task.position})</span>
+        <span className="text-foreground line-clamp-3 min-w-0 flex-1 overflow-hidden font-semibold leading-snug">
+          {task.title} <span className="hidden">({task.position})</span>
+        </span>
+        <KanbanCardMenu task={task} />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {task.priority && (

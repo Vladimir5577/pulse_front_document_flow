@@ -16,6 +16,7 @@ import {
   boardViewFetchError,
   boardCardPatched,
   boardItemAdded,
+  boardItemRemoved,
   projectBoardAdded,
   projectBoardRemoved,
   projectBoardRenamed,
@@ -306,4 +307,55 @@ export const createBoardCard = (columnId: number, title: string) =>
 
     dispatch(boardItemAdded(item));
     return item;
+  };
+
+interface UpdateBoardCardResponse {
+  id: number;
+  title: string;
+  updatedAt: string | null;
+}
+
+/** Обновляет заголовок карточки через `PATCH /spa/api/cards/{id}`. */
+export const updateBoardCardTitle = (cardId: number, title: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<UpdateBoardCardResponse | null> => {
+    const trimmed = title.trim();
+    if (!trimmed) return null;
+
+    const accessToken = getState().auth.accessToken;
+
+    const updated = await apiFetch<UpdateBoardCardResponse>(`/spa/api/cards/${cardId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title: trimmed }),
+    });
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          title: updated.title,
+          updatedAt: updated.updatedAt,
+        },
+      }),
+    );
+
+    return updated;
+  };
+
+/** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */
+export const deleteBoardCard = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+
+    await apiFetch(`/spa/api/cards/${cardId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    dispatch(boardItemRemoved(cardId));
   };

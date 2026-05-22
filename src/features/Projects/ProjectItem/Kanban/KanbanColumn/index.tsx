@@ -5,24 +5,24 @@ import { Button, Tooltip } from '@heroui/react';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useState } from 'react';
-import { useProjectKanbanColumn } from './hooks/useProjectKanbanColumn';
+import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
-import { KanbanCard } from './KanbanCard';
+import { KanbanCard } from '../KanbanCard';
 import { AddCardForm } from './AddCardForm';
 
 export type { KanbanItem };
 
-const colorMap: Record<string, { meta: string; css: string }> = {
-  'bg-primary': { meta: 'text-accent', css: 'var(--color-accent)' },
-  'bg-warning': { meta: 'text-warning', css: 'var(--color-warning)' },
-  'bg-success': { meta: 'text-success', css: 'var(--color-success)' },
-  'bg-danger': { meta: 'text-danger',  css: 'var(--color-danger)'  },
-  'bg-info': { meta: 'text-accent',  css: 'var(--color-accent)'  },
-  'bg-dark': { meta: 'text-muted',   css: 'var(--color-default)' },
+const colorMap: Record<string, string> = {
+  'bg-primary': 'var(--color-accent)',
+  'bg-warning': 'var(--color-warning)',
+  'bg-success': 'var(--color-success)',
+  'bg-danger': 'var(--color-danger)',
+  'bg-info': 'var(--chart-4)',
+  'bg-dark': 'var(--surface-foreground)',
 };
 
 function resolveColor(headerColor: string) {
-  return colorMap[headerColor] ?? { meta: 'text-muted', css: 'var(--color-default)' };
+  return colorMap[headerColor] ?? 'var(--color-default)';
 }
 
 function EmptyColumnState({ isDropTarget }: { isDropTarget: boolean }) {
@@ -53,9 +53,9 @@ export function KanbanColumn({
     renderDropIndicator,
   });
 
-  const { css: c } = resolveColor(column.headerColor);
-  const bgAlpha8 = `color-mix(in oklch, ${c} 18%, transparent)`;
-  const bgAlpha15 = `color-mix(in oklch, ${c} 35%, transparent)`;
+  const color = resolveColor(column.headerColor);
+  const bgAlpha8 = `color-mix(in oklch, ${color} 18%, transparent)`;
+  const bgAlpha15 = `color-mix(in oklch, ${color} 35%, transparent)`;
 
   return (
     <Kanban.Column className="h-full min-h-0 gap-0 pt-2">
@@ -67,10 +67,10 @@ export function KanbanColumn({
           className="flex items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1"
           style={{ backgroundColor: bgAlpha15 }}
         >
-          <Kanban.ColumnIndicator style={{ backgroundColor: c }} />
+          <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
           <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
         </span>
-        <Kanban.ColumnCount style={{ color: c }}>{items.length}</Kanban.ColumnCount>
+        <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
         <Kanban.ColumnActions>
           <Tooltip delay={300}>
             <Button
