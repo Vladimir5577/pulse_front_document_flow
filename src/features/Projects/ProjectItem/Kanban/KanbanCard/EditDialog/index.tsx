@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView } from '@/redux/projects/projectsThunk';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
+import { EditAttachments } from './EditAttachments';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
 import { EditTitle } from './EditTitle';
@@ -96,15 +97,18 @@ export function EditDialog() {
                           <Tabs.Indicator />
                         </Tabs.Tab>
                         <Tabs.Tab id="info">
-                          Инфо
+                          Параметры
                           <Tabs.Indicator />
                         </Tabs.Tab>
                       </Tabs.List>
                     </Tabs.ListContainer>
-                    <Tabs.Panel id="description">
-                      <EditDescription card={card} cardId={cardId} />
+                    <Tabs.Panel id="description" className="p-0">
+                      <div className="flex flex-col gap-4">
+                        <EditDescription card={card} cardId={cardId} />
+                        <EditAttachments card={card} cardId={cardId} />
+                      </div>
                     </Tabs.Panel>
-                    <Tabs.Panel id="info">
+                    <Tabs.Panel id="info" className="p-0">
                       <EditInfo card={card} cardId={cardId} />
                     </Tabs.Panel>
                   </Tabs>

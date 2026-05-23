@@ -1,8 +1,10 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { Avatar, Chip, Input, Label, ListBox, Select, TextField } from '@heroui/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Avatar, Chip, Input, Label, ListBox, Select, Spinner, TextField } from '@heroui/react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useAppDispatch } from '@/redux/hooks';
+import { updateBoardCard } from '@/redux/projects/projectsThunk';
 import { formatDateTime } from '@/lib/utils';
 import type { BoardCardDetail } from '@/types/features/projects';
 
@@ -10,6 +12,8 @@ interface EditInfoProps {
   card: BoardCardDetail | null;
   cardId: number | null;
 }
+
+type SavingField = 'borderColor' | 'priority' | 'dueDate';
 
 const PRIORITY_OPTIONS = [
   { id: '', label: 'Не задан' },
@@ -25,7 +29,7 @@ const BORDER_COLORS = [
   { id: 'warning', label: 'Жёлтый' },
   { id: 'danger', label: 'Красный' },
   { id: 'info', label: 'Голубой' },
-  { id: 'dark', label: 'Тёмный' },
+  { id: 'dark', label: 'Контрастный' },
 ] as const;
 
 const BORDER_COLOR_SWATCH: Record<string, string> = {
@@ -53,6 +57,19 @@ function toDatetimeLocalValue(iso: string | null | undefined): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function fromDatetimeLocalValue(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
+}
+
+function dueDatesEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
 function formatAuthor(card: BoardCardDetail | null): string {
   const author = card?.createdBy;
   if (!author) return '—';
@@ -68,15 +85,21 @@ function InfoFieldLabel({ children }: { children: ReactNode }) {
   );
 }
 
+function InfoFieldRow({ isSaving, children }: { isSaving: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">{children}</div>
+      {isSaving && <Spinner aria-label="Сохранение" color="accent" size="sm" />}
+    </div>
+  );
+}
+
 export function EditInfo({ card, cardId }: EditInfoProps) {
+  const dispatch = useAppDispatch();
   const [priority, setPriority] = useState('');
   const [dueDateInput, setDueDateInput] = useState('');
   const [borderColor, setBorderColor] = useState('');
-  const dirtyRef = useRef(false);
-
-  useEffect(() => {
-    dirtyRef.current = false;
-  }, [cardId]);
+  const [savingField, setSavingField] = useState<SavingField | null>(null);
 
   useEffect(() => {
     if (!card) {
@@ -85,97 +108,154 @@ export function EditInfo({ card, cardId }: EditInfoProps) {
       setBorderColor('');
       return;
     }
-    if (!dirtyRef.current) {
-      setPriority(normalizePriority(card.priority));
-      setDueDateInput(toDatetimeLocalValue(card.dueDate));
-      setBorderColor(normalizeBorderColor(card.borderColor));
+
+    setPriority(normalizePriority(card.priority));
+    setDueDateInput(toDatetimeLocalValue(card.dueDate));
+    setBorderColor(normalizeBorderColor(card.borderColor));
+  }, [card, cardId]);
+
+  const revertFromCard = useCallback(() => {
+    if (!card) {
+      setPriority('');
+      setDueDateInput('');
+      setBorderColor('');
+      return;
     }
+
+    setPriority(normalizePriority(card.priority));
+    setDueDateInput(toDatetimeLocalValue(card.dueDate));
+    setBorderColor(normalizeBorderColor(card.borderColor));
   }, [card]);
 
-  const markDirty = () => {
-    dirtyRef.current = true;
+  const saveField = useCallback(
+    async (field: SavingField, patch: Parameters<typeof updateBoardCard>[1]) => {
+      if (cardId == null) return;
+
+      setSavingField(field);
+      try {
+        await dispatch(updateBoardCard(cardId, patch));
+      } catch {
+        revertFromCard();
+      } finally {
+        setSavingField(null);
+      }
+    },
+    [cardId, dispatch, revertFromCard],
+  );
+
+  const handleBorderColorChange = (nextBorderColor: string) => {
+    if (cardId == null || savingField != null) return;
+    if (normalizeBorderColor(card?.borderColor) === nextBorderColor) return;
+
+    setBorderColor(nextBorderColor);
+    void saveField('borderColor', { borderColor: nextBorderColor || null });
   };
+
+  const handlePriorityChange = (key: Key | null) => {
+    if (cardId == null || savingField != null) return;
+
+    const nextPriority = key == null ? '' : String(key);
+    if (normalizePriority(card?.priority) === nextPriority) return;
+
+    setPriority(nextPriority);
+    void saveField('priority', { priority: nextPriority || null });
+  };
+
+  const handleDueDateChange = (value: string) => {
+    if (cardId == null || savingField != null) return;
+
+    const nextDueDate = fromDatetimeLocalValue(value);
+    if (dueDatesEqual(card?.dueDate, nextDueDate)) return;
+
+    setDueDateInput(value);
+    void saveField('dueDate', { dueDate: nextDueDate });
+  };
+
+  const isSavingBorderColor = savingField === 'borderColor';
+  const isSavingPriority = savingField === 'priority';
+  const isSavingDueDate = savingField === 'dueDate';
 
   return (
     <div className="flex flex-col gap-4">
       <div>
         <InfoFieldLabel>Цвет карточки</InfoFieldLabel>
-        <div className="flex flex-wrap items-center gap-2">
-          {BORDER_COLORS.map((option) => {
-            const isSelected = borderColor === option.id;
-            const swatchColor = option.id ? BORDER_COLOR_SWATCH[option.id] : undefined;
-            return (
-              <button
-                key={option.id || 'none'}
-                type="button"
-                aria-label={option.label}
-                aria-pressed={isSelected}
-                className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${
-                  isSelected ? 'border-accent' : 'border-separator hover:border-default'
-                } cursor-pointer`}
-                onClick={() => {
-                  markDirty();
-                  setBorderColor(option.id);
-                }}
-              >
-                {option.id ? (
-                  <span
-                    className="size-5 rounded-full"
-                    style={{ backgroundColor: swatchColor }}
-                  />
-                ) : (
-                  <span className="text-muted text-xs">✕</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <InfoFieldRow isSaving={isSavingBorderColor}>
+          <div className="flex flex-wrap items-center gap-2">
+            {BORDER_COLORS.map((option) => {
+              const isSelected = borderColor === option.id;
+              const swatchColor = option.id ? BORDER_COLOR_SWATCH[option.id] : undefined;
+              return (
+                <button
+                  key={option.id || 'none'}
+                  type="button"
+                  aria-label={option.label}
+                  aria-pressed={isSelected}
+                  disabled={savingField != null}
+                  title={option.label}
+                  className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${
+                    isSelected ? 'border-accent' : 'border-separator hover:border-default'
+                  } ${savingField != null ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                  onClick={() => handleBorderColorChange(option.id)}
+                >
+                  {option.id ? (
+                    <span
+                      className="size-5 rounded-full"
+                      style={{ backgroundColor: swatchColor }}
+                    />
+                  ) : (
+                    <span className="text-muted text-xs">✕</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </InfoFieldRow>
       </div>
 
       <div>
         <InfoFieldLabel>Приоритет</InfoFieldLabel>
-        <Select
-          aria-label="Приоритет"
-          className="w-full"
-          placeholder="Не задан"
-          value={priority}
-          variant="secondary"
-          onChange={(key: Key | null) => {
-            markDirty();
-            setPriority(key == null ? '' : String(key));
-          }}
-        >
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {PRIORITY_OPTIONS.map((option) => (
-                <ListBox.Item key={option.id || 'none'} id={option.id} textValue={option.label}>
-                  {option.label}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <InfoFieldRow isSaving={isSavingPriority}>
+          <Select
+            aria-label="Приоритет"
+            className="w-full"
+            isDisabled={savingField != null}
+            placeholder="Не задан"
+            value={priority}
+            variant="secondary"
+            onChange={handlePriorityChange}
+          >
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {PRIORITY_OPTIONS.map((option) => (
+                  <ListBox.Item key={option.id || 'none'} id={option.id} textValue={option.label}>
+                    {option.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </InfoFieldRow>
       </div>
 
       <div>
         <InfoFieldLabel>Срок</InfoFieldLabel>
-        <TextField className="w-full" name="task-due-date">
-          <Label className="sr-only">Срок выполнения</Label>
-          <Input
-            type="datetime-local"
-            value={dueDateInput}
-            variant="secondary"
-            onChange={(e) => {
-              markDirty();
-              setDueDateInput(e.target.value);
-            }}
-          />
-        </TextField>
+        <InfoFieldRow isSaving={isSavingDueDate}>
+          <TextField className="w-full" name="task-due-date">
+            <Label className="sr-only">Срок выполнения</Label>
+            <Input
+              disabled={savingField != null}
+              type="datetime-local"
+              value={dueDateInput}
+              variant="secondary"
+              onChange={(e) => handleDueDateChange(e.target.value)}
+            />
+          </TextField>
+        </InfoFieldRow>
       </div>
 
       <div>

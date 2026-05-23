@@ -1,7 +1,10 @@
 'use client';
 
-import { Input } from '@heroui/react';
-import { useEffect, useRef, useState } from 'react';
+import { Check, Pencil, Xmark } from '@gravity-ui/icons';
+import { Button, Input, Spinner } from '@heroui/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppDispatch } from '@/redux/hooks';
+import { updateBoardCardTitle } from '@/redux/projects/projectsThunk';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditTitleProps {
@@ -9,15 +12,22 @@ interface EditTitleProps {
   cardId: number | null;
 }
 
+function preventInputBlur(e: React.MouseEvent) {
+  e.preventDefault();
+}
+
 export function EditTitle({ card, cardId }: EditTitleProps) {
+  const dispatch = useAppDispatch();
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const dirtyRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     dirtyRef.current = false;
     setIsEditing(false);
+    setIsSaving(false);
   }, [cardId]);
 
   useEffect(() => {
@@ -33,7 +43,6 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   useEffect(() => {
     if (isEditing) {
       inputRef.current?.focus();
-      inputRef.current?.select();
     }
   }, [isEditing]);
 
@@ -42,40 +51,83 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     setTitle(value);
   };
 
-  const cancelEdit = () => {
+  const cancelEdit = useCallback(() => {
     if (card) setTitle(card.title);
     dirtyRef.current = false;
     setIsEditing(false);
-  };
+  }, [card]);
+
+  const trimmedTitle = title.trim();
+  const isUnchanged = card != null && trimmedTitle === card.title;
+  const canSave = cardId != null && trimmedTitle.length > 0 && !isUnchanged && !isSaving;
+
+  const handleSave = useCallback(async () => {
+    if (!canSave || cardId == null) return;
+
+    setIsSaving(true);
+    try {
+      await dispatch(updateBoardCardTitle(cardId, trimmedTitle));
+      dirtyRef.current = false;
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [canSave, cardId, dispatch, trimmedTitle]);
 
   if (isEditing) {
     return (
-      <Input
-        ref={inputRef}
-        fullWidth
-        aria-label="Название задачи"
-        className="text-lg font-semibold"
-        value={title}
-        variant="secondary"
-        onBlur={() => setIsEditing(false)}
-        onChange={(e) => handleChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            setIsEditing(false);
-          }
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            cancelEdit();
-          }
-        }}
-      />
+      <div className="flex flex-col gap-2">
+        <Input
+          ref={inputRef}
+          fullWidth
+          aria-label="Название задачи"
+          className="text-lg font-semibold"
+          disabled={isSaving}
+          value={title}
+          variant="secondary"
+          onChange={(e) => handleChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void handleSave();
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cancelEdit();
+            }
+          }}
+        />
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            isIconOnly
+            aria-label="Отменить"
+            isDisabled={isSaving}
+            size="sm"
+            variant="tertiary"
+            onMouseDown={preventInputBlur}
+            onPress={cancelEdit}
+          >
+            <Xmark className="size-4" />
+          </Button>
+          <Button
+            isIconOnly
+            aria-label="Сохранить"
+            isDisabled={!canSave}
+            size="sm"
+            variant="primary"
+            onMouseDown={preventInputBlur}
+            onPress={() => void handleSave()}
+          >
+            {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+          </Button>
+        </div>
+      </div>
     );
   }
 
   return (
     <h2
-      className="hover:bg-default/20 cursor-text rounded px-1 text-start text-lg font-semibold transition-colors"
+      className="group hover:bg-default/20 flex w-full cursor-text items-start gap-1.5 rounded px-1 text-start text-lg font-semibold transition-colors"
       id="card-dialog-title"
       role="button"
       tabIndex={0}
@@ -87,7 +139,11 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
         }
       }}
     >
-      {title || card?.title || ''}
+      <span className="min-w-0 flex-1">{title || card?.title || ''}</span>
+      <Pencil
+        aria-hidden
+        className="text-muted mt-1 size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+      />
     </h2>
   );
 }

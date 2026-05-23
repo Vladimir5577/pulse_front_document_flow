@@ -1,8 +1,11 @@
 'use client';
 
-import { Label, TextArea, TextField } from '@heroui/react';
-import { useEffect, useRef, useState } from 'react';
-import { Attachments } from '@/components/Attachments';
+import { Check, Pencil, Xmark } from '@gravity-ui/icons';
+import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { ButtonLink } from '@/components/ButtonLink';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAppDispatch } from '@/redux/hooks';
+import { updateBoardCard } from '@/redux/projects/projectsThunk';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditDescriptionProps {
@@ -10,12 +13,26 @@ interface EditDescriptionProps {
   cardId: number | null;
 }
 
+function preventInputBlur(e: React.MouseEvent) {
+  e.preventDefault();
+}
+
 export function EditDescription({ card, cardId }: EditDescriptionProps) {
+  const dispatch = useAppDispatch();
   const [description, setDescription] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isTruncated, setIsTruncated] = useState(false);
   const dirtyRef = useRef(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     dirtyRef.current = false;
+    setIsEditing(false);
+    setIsSaving(false);
+    setIsExpanded(false);
   }, [cardId]);
 
   useEffect(() => {
@@ -28,49 +45,177 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     }
   }, [card]);
 
+  useEffect(() => {
+    if (isEditing) {
+      textareaRef.current?.focus();
+    }
+  }, [isEditing]);
+
   const handleChange = (value: string) => {
     dirtyRef.current = true;
     setDescription(value);
   };
 
-  const [descriptionAttachments, setDescriptionAttachments] = useState(card?.attachments ?? []);
+  const cancelEdit = useCallback(() => {
+    if (card) setDescription(card.description ?? '');
+    dirtyRef.current = false;
+    setIsEditing(false);
+  }, [card]);
+
+  const isUnchanged = card != null && description === (card.description ?? '');
+  const canSave = cardId != null && !isUnchanged && !isSaving;
+
+  const handleSave = useCallback(async () => {
+    if (!canSave || cardId == null) return;
+
+    setIsSaving(true);
+    try {
+      await dispatch(
+        updateBoardCard(cardId, {
+          description: description.length > 0 ? description : null,
+        }),
+      );
+      dirtyRef.current = false;
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [canSave, cardId, description, dispatch]);
+
+  const displayText = description || card?.description || '';
+
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [displayText]);
+
+  useLayoutEffect(() => {
+    if (isEditing) return;
+
+    if (isExpanded || !displayText) {
+      setIsTruncated(false);
+      return;
+    }
+
+    const el = textRef.current;
+    if (!el) return;
+
+    const checkTruncation = () => {
+      setIsTruncated(el.scrollHeight > el.clientHeight + 1);
+    };
+
+    checkTruncation();
+    const raf = requestAnimationFrame(checkTruncation);
+    const observer = new ResizeObserver(checkTruncation);
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [displayText, isExpanded, isEditing]);
+
+  if (isEditing) {
+    return (
+      <div className="flex flex-col gap-2">
+        <TextField className="w-full" name="task-description">
+          <Label className="sr-only">Описание задачи</Label>
+          <TextArea
+            ref={textareaRef}
+            className="min-h-[200px] w-full"
+            disabled={isSaving}
+            placeholder="Введите описание задачи…"
+            rows={12}
+            value={description}
+            variant="secondary"
+            onChange={(e) => handleChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelEdit();
+              }
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                void handleSave();
+              }
+            }}
+          />
+        </TextField>
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            isIconOnly
+            aria-label="Отменить"
+            isDisabled={isSaving}
+            size="sm"
+            variant="tertiary"
+            onMouseDown={preventInputBlur}
+            onPress={cancelEdit}
+          >
+            <Xmark className="size-4" />
+          </Button>
+          <Button
+            isIconOnly
+            aria-label="Сохранить"
+            isDisabled={!canSave}
+            size="sm"
+            variant="primary"
+            onMouseDown={preventInputBlur}
+            onPress={() => void handleSave()}
+          >
+            {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <TextField className="w-full" name="task-description">
-        <Label className="sr-only">Описание задачи</Label>
-        <TextArea
-          className="min-h-[200px] w-full"
-          placeholder="Введите описание задачи…"
-          rows={12}
-          value={description}
-          variant="secondary"
-          onChange={(e) => handleChange(e.target.value)}
-        />
-      </TextField>
-
-      {/* TODO: remove dependency from cardId */}
-      {cardId != null && (
-        <div>
-          <span className="text-muted mb-2 block text-xs font-medium tracking-wide uppercase">
-            Вложения
-          </span>
-          <Attachments
-            aria-label="Вложения к описанию"
-            attachments={descriptionAttachments}
-            onAttachmentDelete={(atm) => {
-              setDescriptionAttachments(
-                descriptionAttachments.filter(it => it.id !== atm.id)
-              );
-            }}
-            onAttachmentAdd={() => {
-
-            }}
-            cardId={cardId}
-            context="description"
-          />
-        </div>
-      )}
+    <div
+      className="group hover:bg-default/20 w-full min-h-[120px] cursor-text rounded px-1 py-1 text-start text-sm transition-colors"
+      role="button"
+      tabIndex={0}
+      onClick={() => setIsEditing(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setIsEditing(true);
+        }
+      }}
+    >
+      <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 gap-y-1">
+        {displayText ? (
+          <>
+            <span
+              ref={textRef}
+              className={`min-w-0 break-words whitespace-pre-wrap ${!isExpanded ? 'line-clamp-[10]' : ''}`}
+            >
+              {displayText}
+            </span>
+            <Pencil
+              aria-hidden
+              className="text-muted mt-0.5 size-4 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+            />
+            {(isExpanded || isTruncated) && (
+              <div
+                className="col-span-2 flex justify-end"
+                role="presentation"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                <ButtonLink onPress={() => setIsExpanded((expanded) => !expanded)}>
+                  {isExpanded ? 'Свернуть' : 'Показать больше'}
+                </ButtonLink>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <span className="text-muted min-w-0">Нет описания</span>
+            <Pencil
+              aria-hidden
+              className="text-muted mt-0.5 size-4 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }
