@@ -66,10 +66,10 @@ export function useSyncKanbanFromRedux(
   signature: string,
 ): void {
   const listRef = useRef(list);
-  listRef.current = list;
+  listRef.current = list; // eslint-disable-line
 
   const itemsRef = useRef(items);
-  itemsRef.current = items;
+  itemsRef.current = items; // eslint-disable-line
 
   const lastSignatureRef = useRef<string | null>(null);
 

@@ -33,7 +33,7 @@ UI на русском языке.
 
 ### Backend API
 
-- Symfony backend: `symfony_documents_flow` (отдельный репозиторий).
+- Symfony backend: [`symfony_documents_flow`](../symfony_documents_flow) (отдельный репозиторий, PHP — переделывается).
 - REST под префиксом **`/spa/api/*`**.
 - В dev Next.js **проксирует** запросы на `http://localhost:8080` (`next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
@@ -76,4 +76,4 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 | Репо | Роль |
 |------|------|
 | `frontend_analytics_platform` (этот) | Next.js SPA |
-| `symfony_documents_flow` | Backend API, Kanban entities, `/spa/api/cards` и др. |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Backend API (PHP), Kanban entities, `/spa/api/cards` и др. |

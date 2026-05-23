@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { deleteProject, fetchProjectBoard, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 
@@ -114,22 +115,25 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col gap-3 p-2 md:p-4">
+    <>
+      <ProjectsNavbar projectId={project.id} projectName={project.name} />
+      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-3 p-2 md:p-4">
 
-      {project.isOwner ? (
-        <Button
-          variant="danger"
-          className="hidden"
-          isDisabled={isDeleting}
-          onPress={() => void handleDeleteProject()}
-        >
-          {isDeleting ? 'Удаление…' : 'Удалить проект'}
-        </Button>
-      ) : null}
+        {project.isOwner ? (
+          <Button
+            variant="danger"
+            className="hidden"
+            isDisabled={isDeleting}
+            onPress={() => void handleDeleteProject()}
+          >
+            {isDeleting ? 'Удаление…' : 'Удалить проект'}
+          </Button>
+        ) : null}
 
-      <BoardsTabs />
+        <BoardsTabs />
 
-      {currentBoard ? <KanbanHeroUI /> : null}
-    </div>
+        {currentBoard ? <KanbanHeroUI /> : null}
+      </div>
+    </>
   );
 }

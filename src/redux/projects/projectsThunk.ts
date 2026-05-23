@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import { userProjectAdded, userProjectRemoved } from '@/redux/auth/authSlice';
+import { userProjectAdded, userProjectRemoved, userProjectUpdated } from '@/redux/auth/authSlice';
 import type {
   CreatedProject,
   BoardCardDetail,
@@ -8,6 +8,7 @@ import type {
   ProjectBoardDetail,
   ProjectDetail,
   RawProjectBoardDetail,
+  UpdatedProject,
 } from '@/types/features/projects';
 import type { KanbanProjectNavItem } from '@/types/global';
 import type { AppDispatch, RootState } from '../store';
@@ -28,6 +29,7 @@ import {
   projectViewFetch,
   projectViewFetched,
   projectViewFetchError,
+  projectViewPatched,
 } from './projectsSlice';
 
 /** Преобразует ответ API во внутренний нормализованный формат с плоским items. */
@@ -95,6 +97,51 @@ export const deleteProject = (projectId: number) =>
     dispatch(userProjectRemoved(projectId));
 
     return true;
+  };
+
+export interface UpdateProjectPayload {
+  name?: string;
+  description?: string | null;
+}
+
+export const updateProject = (projectId: number, payload: UpdateProjectPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<UpdatedProject | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const body: Record<string, unknown> = {};
+    if (payload.name !== undefined) {
+      body.name = payload.name;
+    }
+    if (payload.description !== undefined) {
+      body.description = payload.description;
+    }
+
+    const updated = await apiFetch<UpdatedProject>(`/spa/api/projects/${projectId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    dispatch(
+      projectViewPatched({
+        name: updated.name,
+        description: updated.description,
+        updatedAt: updated.updatedAt,
+      }),
+    );
+    dispatch(
+      userProjectUpdated({
+        id: updated.id,
+        name: updated.name,
+        description: updated.description,
+      }),
+    );
+
+    return updated;
   };
 
 export const fetchProjectById = (id: number) =>

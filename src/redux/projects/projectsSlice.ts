@@ -46,6 +46,16 @@ const projectsSlice = createSlice({
       state.view.loading = false;
       state.view.error = action.payload.message;
     },
+    projectViewPatched: (
+      state,
+      action: PayloadAction<{ name: string; description: string | null; updatedAt: string | null }>,
+    ) => {
+      if (state.view.data) {
+        state.view.data.name = action.payload.name;
+        state.view.data.description = action.payload.description;
+        state.view.data.updatedAt = action.payload.updatedAt;
+      }
+    },
     projectBoardAdded: (state, action: PayloadAction<ProjectBoard>) => {
       if (state.view.data) {
         state.view.data.boards.push(action.payload);
@@ -164,6 +174,7 @@ export const {
   projectViewFetch,
   projectViewFetched,
   projectViewFetchError,
+  projectViewPatched,
   projectBoardAdded,
   projectBoardRenamed,
   projectBoardRemoved,

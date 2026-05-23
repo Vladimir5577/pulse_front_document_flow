@@ -146,6 +146,14 @@ export interface CreatedProject {
   entryBoardId: number | null;
 }
 
+/** Ответ `PATCH /spa/api/projects/{id}`. */
+export interface UpdatedProject {
+  id: number;
+  name: string;
+  description: string | null;
+  updatedAt: string | null;
+}
+
 /** Ответ `GET /spa/api/projects/{id}`. */
 export interface ProjectDetail {
   id: number;

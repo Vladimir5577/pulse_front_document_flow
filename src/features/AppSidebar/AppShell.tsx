@@ -42,13 +42,13 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
 
     if (relative === '/' || relative === '') return HOME_GREETING;
 
-    return ROUTE_LABELS.get(relative) ?? HOME_GREETING;
+    return ROUTE_LABELS.get(relative) ?? '';
   }, [pathname, basePath]);
 
   return (
     <AppLayout
       className="max-w-[2300px]"
-      navbar={<DashboardNavbar title={title} />}
+      navbar={title ? <DashboardNavbar title={title} /> : <></>}
       navigate={navigate}
       sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
       sidebarCollapsible="offcanvas"

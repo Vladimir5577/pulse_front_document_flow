@@ -56,6 +56,19 @@ const authSlice = createSlice({
         state.user.projects = state.user.projects.filter((p) => p.id !== action.payload);
       }
     },
+    userProjectUpdated: (
+      state,
+      action: PayloadAction<{ id: number; name: string; description: string | null }>,
+    ) => {
+      if (!state.user) {
+        return;
+      }
+      state.user.projects = state.user.projects.map((project) =>
+        project.id === action.payload.id
+          ? { ...project, name: action.payload.name, description: action.payload.description }
+          : project,
+      );
+    },
   },
 });
 
@@ -68,6 +81,7 @@ export const {
   clearUserFetch,
   userProjectAdded,
   userProjectRemoved,
+  userProjectUpdated,
 } = authSlice.actions;
 
 export const { actions: authActions, reducer: authReducer } = authSlice;
