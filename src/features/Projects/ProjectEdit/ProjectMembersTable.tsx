@@ -2,7 +2,7 @@
 
 import { Chip, ListBox, Select, Table } from '@heroui/react';
 import { PersonXmark } from '@gravity-ui/icons';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 
 import { IconButton } from '@/features/AppSidebar/IconButton';
 import { KANBAN_MEMBER_ROLES, PROJECT_MUTATION_UNAVAILABLE } from '@/features/Projects/ProjectEdit/constants';

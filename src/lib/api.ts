@@ -1,4 +1,4 @@
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 import { setTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';

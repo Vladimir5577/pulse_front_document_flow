@@ -3,7 +3,7 @@
 import { Button, Input, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 
 import { BackLink } from '@/components/BackLink';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -87,17 +87,12 @@ export default function ProjectEditDetails({ id }: ProjectEditDetailsProps) {
         name: trimmedName,
         description: nextDescription,
       }),
-    )
-      .then(() => {
-        toast.success('Проект обновлён');
-        router.push(`/projects/${id}/edit`);
-      })
-      .catch(() => {
-        // toast показывает apiFetch
-      })
-      .finally(() => {
-        setIsSaving(false);
-      });
+    ).then(() => {
+      toast.success('Проект обновлён');
+      router.push(`/projects/${id}/edit`);
+    }).finally(() => {
+      setIsSaving(false);
+    });
   };
 
   return (

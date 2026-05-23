@@ -3,7 +3,7 @@
 import { Button, Label, ListBox, Select, Spinner, Table } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type Key } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/Toast';
 
 import { BackLink } from '@/components/BackLink';
 import { KANBAN_MEMBER_ROLES, PROJECT_MUTATION_UNAVAILABLE } from '@/features/Projects/ProjectEdit/constants';

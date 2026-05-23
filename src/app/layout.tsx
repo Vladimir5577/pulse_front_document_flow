@@ -6,7 +6,7 @@ import { Noto_Sans } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ClientProviders } from '@/providers/ClientProviders';
-import { Toaster } from 'sonner';
+import { Toaster } from '@/components/Toast';
 
 const notoSans = Noto_Sans({ subsets: ['latin'],variable: '--font-sans' });
 
@@ -30,16 +30,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-background text-foreground">
         <ClientProviders>
           <AuthProvider>{children}</AuthProvider>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: Infinity,
-              closeButton: true,
-              classNames: {
-                closeButton: '!absolute !top-3 !right-0 !left-auto',
-              },
-            }}
-          />
+          <Toaster />
         </ClientProviders>
       </body>
     </html>
