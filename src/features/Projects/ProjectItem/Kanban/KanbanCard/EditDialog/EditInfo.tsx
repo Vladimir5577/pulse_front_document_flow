@@ -2,36 +2,13 @@
 
 import type { Key } from '@heroui/react';
 import { Avatar, Chip, Input, Label, ListBox, Select, TextField } from '@heroui/react';
-import {
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDateTime } from '@/lib/utils';
 import type { BoardCardDetail } from '@/types/features/projects';
 
-export interface EditInfoPatch {
-  priority?: string | null;
-  dueDate?: string | null;
-  borderColor?: string | null;
-}
-
-export interface EditInfoHandle {
-  hasChanges: () => boolean;
-  getPatch: () => EditInfoPatch;
-  markClean: () => void;
-}
-
 interface EditInfoProps {
-  ref?: Ref<EditInfoHandle>;
   card: BoardCardDetail | null;
   cardId: number | null;
-  disabled?: boolean;
-  onHasChangesChange?: () => void;
 }
 
 const PRIORITY_OPTIONS = [
@@ -76,19 +53,6 @@ function toDatetimeLocalValue(iso: string | null | undefined): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function fromDatetimeLocalValue(value: string): string | null {
-  if (!value.trim()) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
-}
-
-function dueDatesEqual(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
-  return new Date(a).getTime() === new Date(b).getTime();
-}
-
 function formatAuthor(card: BoardCardDetail | null): string {
   const author = card?.createdBy;
   if (!author) return '—';
@@ -104,12 +68,11 @@ function InfoFieldLabel({ children }: { children: ReactNode }) {
   );
 }
 
-export function EditInfo({ ref, card, cardId, disabled, onHasChangesChange }: EditInfoProps) {
+export function EditInfo({ card, cardId }: EditInfoProps) {
   const [priority, setPriority] = useState('');
   const [dueDateInput, setDueDateInput] = useState('');
   const [borderColor, setBorderColor] = useState('');
   const dirtyRef = useRef(false);
-  const prevHasChangesRef = useRef(false);
 
   useEffect(() => {
     dirtyRef.current = false;
@@ -129,48 +92,6 @@ export function EditInfo({ ref, card, cardId, disabled, onHasChangesChange }: Ed
     }
   }, [card]);
 
-  const getPatch = useCallback((): EditInfoPatch => {
-    const patch: EditInfoPatch = {};
-    if (!card) return patch;
-
-    const nextPriority = priority || null;
-    if (normalizePriority(card.priority) !== priority) {
-      patch.priority = nextPriority;
-    }
-
-    const nextDueDate = fromDatetimeLocalValue(dueDateInput);
-    if (!dueDatesEqual(card.dueDate, nextDueDate)) {
-      patch.dueDate = nextDueDate;
-    }
-
-    const nextBorderColor = borderColor || null;
-    if (normalizeBorderColor(card.borderColor) !== borderColor) {
-      patch.borderColor = nextBorderColor;
-    }
-
-    return patch;
-  }, [borderColor, card, dueDateInput, priority]);
-
-  const getHasChanges = useCallback(() => Object.keys(getPatch()).length > 0, [getPatch]);
-
-  const markClean = useCallback(() => {
-    dirtyRef.current = false;
-  }, []);
-
-  useImperativeHandle(ref, () => ({ hasChanges: getHasChanges, getPatch, markClean }), [
-    getHasChanges,
-    getPatch,
-    markClean,
-  ]);
-
-  useEffect(() => {
-    const hasChanges = getHasChanges();
-    if (hasChanges !== prevHasChangesRef.current) {
-      prevHasChangesRef.current = hasChanges;
-      onHasChangesChange?.();
-    }
-  }, [getHasChanges, onHasChangesChange]);
-
   const markDirty = () => {
     dirtyRef.current = true;
   };
@@ -189,12 +110,10 @@ export function EditInfo({ ref, card, cardId, disabled, onHasChangesChange }: Ed
                 type="button"
                 aria-label={option.label}
                 aria-pressed={isSelected}
-                disabled={disabled}
                 className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${
                   isSelected ? 'border-accent' : 'border-separator hover:border-default'
-                } ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                } cursor-pointer`}
                 onClick={() => {
-                  if (disabled) return;
                   markDirty();
                   setBorderColor(option.id);
                 }}
@@ -218,7 +137,6 @@ export function EditInfo({ ref, card, cardId, disabled, onHasChangesChange }: Ed
         <Select
           aria-label="Приоритет"
           className="w-full"
-          isDisabled={disabled}
           placeholder="Не задан"
           value={priority}
           variant="secondary"
@@ -249,7 +167,6 @@ export function EditInfo({ ref, card, cardId, disabled, onHasChangesChange }: Ed
         <TextField className="w-full" name="task-due-date">
           <Label className="sr-only">Срок выполнения</Label>
           <Input
-            disabled={disabled}
             type="datetime-local"
             value={dueDateInput}
             variant="secondary"

@@ -1,28 +1,18 @@
 'use client';
 
 import { Label, TextArea, TextField } from '@heroui/react';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Attachments } from '@/components/Attachments';
 import type { BoardCardDetail } from '@/types/features/projects';
 
-export interface EditDescriptionHandle {
-  hasChanges: () => boolean;
-  getValue: () => string | null;
-  markClean: () => void;
-}
-
 interface EditDescriptionProps {
-  ref?: Ref<EditDescriptionHandle>;
   card: BoardCardDetail | null;
   cardId: number | null;
-  /** Вызывается при смене dirty-состояния — родитель перерисовывается и опрашивает hasChanges(). */
-  onHasChangesChange?: () => void;
 }
 
-export function EditDescription({ ref, card, cardId, onHasChangesChange }: EditDescriptionProps) {
+export function EditDescription({ card, cardId }: EditDescriptionProps) {
   const [description, setDescription] = useState('');
   const dirtyRef = useRef(false);
-  const prevHasChangesRef = useRef(false);
 
   useEffect(() => {
     dirtyRef.current = false;
@@ -37,34 +27,6 @@ export function EditDescription({ ref, card, cardId, onHasChangesChange }: EditD
       setDescription(card.description ?? '');
     }
   }, [card]);
-
-  const getHasChanges = useCallback(() => {
-    if (!card) return false;
-    return description.trim() !== (card.description?.trim() ?? '');
-  }, [card, description]);
-
-  const getValue = useCallback(() => {
-    const trimmed = description.trim();
-    return trimmed.length > 0 ? trimmed : null;
-  }, [description]);
-
-  const markClean = useCallback(() => {
-    dirtyRef.current = false;
-  }, []);
-
-  useImperativeHandle(ref, () => ({ hasChanges: getHasChanges, getValue, markClean }), [
-    getHasChanges,
-    getValue,
-    markClean,
-  ]);
-
-  useEffect(() => {
-    const hasChanges = getHasChanges();
-    if (hasChanges !== prevHasChangesRef.current) {
-      prevHasChangesRef.current = hasChanges;
-      onHasChangesChange?.();
-    }
-  }, [getHasChanges, onHasChangesChange]);
 
   const handleChange = (value: string) => {
     dirtyRef.current = true;

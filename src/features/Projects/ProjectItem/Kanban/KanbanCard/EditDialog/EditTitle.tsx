@@ -1,29 +1,18 @@
 'use client';
 
 import { Input } from '@heroui/react';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BoardCardDetail } from '@/types/features/projects';
 
-export interface EditTitleHandle {
-  hasChanges: () => boolean;
-  getValue: () => string;
-  markClean: () => void;
-}
-
 interface EditTitleProps {
-  ref?: Ref<EditTitleHandle>;
   card: BoardCardDetail | null;
   cardId: number | null;
-  disabled?: boolean;
-  /** Вызывается при смене dirty-состояния — родитель перерисовывается и опрашивает hasChanges(). */
-  onHasChangesChange?: () => void;
 }
 
-export function EditTitle({ ref, card, cardId, disabled, onHasChangesChange }: EditTitleProps) {
+export function EditTitle({ card, cardId }: EditTitleProps) {
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const dirtyRef = useRef(false);
-  const prevHasChangesRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,33 +37,6 @@ export function EditTitle({ ref, card, cardId, disabled, onHasChangesChange }: E
     }
   }, [isEditing]);
 
-  const getHasChanges = useCallback(() => {
-    if (!card) return false;
-    const trimmed = title.trim();
-    return trimmed.length > 0 && trimmed !== card.title;
-  }, [card, title]);
-
-  const getValue = useCallback(() => title.trim(), [title]);
-
-  const markClean = useCallback(() => {
-    dirtyRef.current = false;
-    setIsEditing(false);
-  }, []);
-
-  useImperativeHandle(ref, () => ({ hasChanges: getHasChanges, getValue, markClean }), [
-    getHasChanges,
-    getValue,
-    markClean,
-  ]);
-
-  useEffect(() => {
-    const hasChanges = getHasChanges();
-    if (hasChanges !== prevHasChangesRef.current) {
-      prevHasChangesRef.current = hasChanges;
-      onHasChangesChange?.();
-    }
-  }, [getHasChanges, onHasChangesChange]);
-
   const handleChange = (value: string) => {
     dirtyRef.current = true;
     setTitle(value);
@@ -93,7 +55,6 @@ export function EditTitle({ ref, card, cardId, disabled, onHasChangesChange }: E
         fullWidth
         aria-label="Название задачи"
         className="text-lg font-semibold"
-        disabled={disabled}
         value={title}
         variant="secondary"
         onBlur={() => setIsEditing(false)}

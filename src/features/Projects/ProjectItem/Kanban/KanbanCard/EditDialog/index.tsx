@@ -2,18 +2,14 @@
 
 import { Xmark } from '@gravity-ui/icons';
 import { Button, Spinner, Tabs } from '@heroui/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  closeBoardCardView,
-  updateBoardCard,
-  type UpdateBoardCardPayload,
-} from '@/redux/projects/projectsThunk';
+import { closeBoardCardView } from '@/redux/projects/projectsThunk';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
-import { EditDescription, type EditDescriptionHandle } from './EditDescription';
-import { EditInfo, type EditInfoHandle } from './EditInfo';
-import { EditTitle, type EditTitleHandle } from './EditTitle';
+import { EditDescription } from './EditDescription';
+import { EditInfo } from './EditInfo';
+import { EditTitle } from './EditTitle';
 
 export function EditDialog() {
   const dispatch = useAppDispatch();
@@ -29,53 +25,13 @@ export function EditDialog() {
     );
   });
 
-  const [isSaving, setIsSaving] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [formRevision, setFormRevision] = useState(0);
-
-  const titleRef = useRef<EditTitleHandle>(null);
-  const descriptionRef = useRef<EditDescriptionHandle>(null);
-  const infoRef = useRef<EditInfoHandle>(null);
-
-  const bumpFormRevision = useCallback(() => {
-    setFormRevision((r) => r + 1);
-  }, []);
 
   const isOpen = cardId != null;
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
-
-  const isDirty = formRevision >= 0 &&
-    ((titleRef.current?.hasChanges() ?? false) || // eslint-disable-line react-hooks/refs
-      (descriptionRef.current?.hasChanges() ?? false) || // eslint-disable-line react-hooks/refs
-      (infoRef.current?.hasChanges() ?? false)); // eslint-disable-line react-hooks/refs
-
-  const handleSave = useCallback(async () => {
-    if (cardId == null || !card || isSaving) return;
-
-    const title = titleRef.current;
-    const description = descriptionRef.current;
-    const info = infoRef.current;
-    if (!title?.hasChanges() && !description?.hasChanges() && !info?.hasChanges()) return;
-
-    setIsSaving(true);
-    try {
-      const patch: UpdateBoardCardPayload = {};
-      if (title?.hasChanges()) patch.title = title.getValue();
-      if (description?.hasChanges()) patch.description = description.getValue();
-      Object.assign(patch, info?.getPatch() ?? {});
-
-      await dispatch(updateBoardCard(cardId, patch));
-      title?.markClean();
-      description?.markClean();
-      info?.markClean();
-      setFormRevision((r) => r + 1);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [card, cardId, dispatch, isSaving]);
 
   const handleClose = () => {
     dispatch(closeBoardCardView());
@@ -113,13 +69,7 @@ export function EditDialog() {
           ) : (
             <>
               <div className="flex flex-col gap-1">
-                <EditTitle
-                  ref={titleRef}
-                  card={card}
-                  cardId={cardId}
-                  disabled={isSaving}
-                  onHasChangesChange={bumpFormRevision}
-                />
+                <EditTitle card={card} cardId={cardId} />
                 {card?.columnTitle && columnHeaderColor && (
                   <span
                     className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
@@ -152,32 +102,12 @@ export function EditDialog() {
                       </Tabs.List>
                     </Tabs.ListContainer>
                     <Tabs.Panel id="description">
-                      <EditDescription
-                        ref={descriptionRef}
-                        card={card}
-                        cardId={cardId}
-                        onHasChangesChange={bumpFormRevision}
-                      />
+                      <EditDescription card={card} cardId={cardId} />
                     </Tabs.Panel>
                     <Tabs.Panel id="info">
-                      <EditInfo
-                        ref={infoRef}
-                        card={card}
-                        cardId={cardId}
-                        disabled={isSaving}
-                        onHasChangesChange={bumpFormRevision}
-                      />
+                      <EditInfo card={card} cardId={cardId} />
                     </Tabs.Panel>
                   </Tabs>
-
-                  <Button
-                    className="w-full"
-                    isDisabled={!isDirty || isSaving}
-                    variant="primary"
-                    onPress={() => void handleSave()}
-                  >
-                    {isSaving ? <Spinner color="current" size="sm"/> : 'Сохранить'}
-                  </Button>
                 </>
               )}
             </>
