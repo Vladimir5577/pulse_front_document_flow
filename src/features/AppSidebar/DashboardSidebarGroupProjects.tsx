@@ -51,7 +51,7 @@ export function DashboardSidebarGroupProjects({
       return;
     }
 
-    const name = window.prompt('Название проекта');
+    const name = window.prompt('Введите название проекта');
     if (name == null) {
       return;
     }

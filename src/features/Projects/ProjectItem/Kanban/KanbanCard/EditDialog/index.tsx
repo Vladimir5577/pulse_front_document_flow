@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView } from '@/redux/projects/projectsThunk';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { EditAttachments } from './EditAttachments';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
@@ -74,15 +75,14 @@ export function EditDialog() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex flex-col gap-4 px-4 py-4">
                 <div className="flex items-center gap-2">
-                  <Button
-                    isIconOnly
-                    aria-label="Закрыть"
+                  <ButtonIcon
+                    label="Закрыть редактор задачи"
                     size="sm"
                     variant="primary"
                     onPress={handleClose}
                   >
                     <Xmark className="size-4" />
-                  </Button>
+                  </ButtonIcon>
                 </div>
 
                 {loading ? (

@@ -59,7 +59,6 @@ export function LeftoversStakedChart() {
                 {baseStackSeries![currentSlice].name}
                 <ButtonIcon
                   label="Сбросить выбор филиала"
-                  tooltip="Сбросить выбор филиала"
                   size="sm"
                   variant="tertiary"
                   className="ml-2 text-danger bg-danger/10 active:bg-danger/15"
