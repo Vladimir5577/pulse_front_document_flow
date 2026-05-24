@@ -3,7 +3,7 @@
 import { Xmark } from '@gravity-ui/icons';
 import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/StackedChart';
-import { IconButton } from '@/features/AppSidebar/IconButton';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -58,7 +58,7 @@ export function CreditStakedChart() {
             {sliceFocused ? (
               <div>
                 {baseStackSeries![currentSlice].name}
-                <IconButton
+                <ButtonIcon
                   label="Сбросить выбор категории"
                   tooltip="Сбросить выбор категории"
                   size="sm"
@@ -69,7 +69,7 @@ export function CreditStakedChart() {
                   }}
                 >
                   <Xmark className="size-4" />
-                </IconButton>
+                </ButtonIcon>
               </div>
             ) : null}
           </Card.Title>

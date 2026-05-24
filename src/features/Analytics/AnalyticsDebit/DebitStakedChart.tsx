@@ -9,7 +9,7 @@ import {
   debitSetShowStacked,
   debitSetVisualBreakdown,
 } from '@/redux/analytics/analyticsSlice';
-import { IconButton } from '@/features/AppSidebar/IconButton';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { Xmark } from '@gravity-ui/icons';
 
 export function DebitStakedChart() {
@@ -57,7 +57,7 @@ export function DebitStakedChart() {
             Дебиторская задолженность
             {sliceFocused ? <div>
               {baseStackSeries![currentSlice].name}
-              <IconButton
+              <ButtonIcon
                 label="Сбросить выбор категории"
                 tooltip="Сбросить выбор категории"
                 size="sm"
@@ -68,7 +68,7 @@ export function DebitStakedChart() {
                 }}
               >
                 <Xmark className="size-4" />
-              </IconButton></div> : null}
+              </ButtonIcon></div> : null}
           </Card.Title>
           <Card.Description className="mt-2 mb-2">
             Дебиторская задолженность за последние {twv.length} недель

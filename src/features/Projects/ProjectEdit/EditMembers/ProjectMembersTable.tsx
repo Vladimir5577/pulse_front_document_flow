@@ -6,7 +6,7 @@ import { PersonXmark } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { toast } from '@/components/Toast';
 
-import { IconButton } from '@/features/AppSidebar/IconButton';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { useAppDispatch } from '@/redux/hooks';
@@ -182,7 +182,7 @@ export function ProjectMembersTable({
                   {isProjectAdmin ? (
                     <Table.Cell className="text-end">
                       {canRemoveMember(member, currentUserId) ? (
-                        <IconButton
+                        <ButtonIcon
                           label="Исключить из проекта"
                           size="sm"
                           variant="danger"
@@ -194,7 +194,7 @@ export function ProjectMembersTable({
                           ) : (
                             <PersonXmark className="size-4" />
                           )}
-                        </IconButton>
+                        </ButtonIcon>
                       ) : null}
                     </Table.Cell>
                   ) : null}

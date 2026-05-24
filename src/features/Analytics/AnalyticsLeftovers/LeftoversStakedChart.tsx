@@ -3,7 +3,7 @@
 import { Xmark } from '@gravity-ui/icons';
 import { Card, Switch } from '@heroui/react';
 import { StackedChart } from '@/components/StackedChart';
-import { IconButton } from '@/features/AppSidebar/IconButton';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -57,7 +57,7 @@ export function LeftoversStakedChart() {
             {sliceFocused ? (
               <div>
                 {baseStackSeries![currentSlice].name}
-                <IconButton
+                <ButtonIcon
                   label="Сбросить выбор филиала"
                   tooltip="Сбросить выбор филиала"
                   size="sm"
@@ -68,7 +68,7 @@ export function LeftoversStakedChart() {
                   }}
                 >
                   <Xmark className="size-4" />
-                </IconButton>
+                </ButtonIcon>
               </div>
             ) : null}
           </Card.Title>

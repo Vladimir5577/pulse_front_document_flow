@@ -45,9 +45,9 @@ export function ProjectsNavbar({ projectId, projectName }: ProjectsNavbarProps) 
       <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        {/*<IconButton label="Notifications" size="sm" variant="tertiary">*/}
+        {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
         {/*  <Bell className="size-4" />*/}
-        {/*</IconButton>*/}
+        {/*</ButtonIcon>*/}
       </div>
     </div>
   );

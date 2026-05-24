@@ -6,7 +6,7 @@ import { Button, Tooltip } from '@heroui/react';
 
 type ButtonProps = ComponentPropsWithRef<typeof Button>;
 
-export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'isIconOnly'> {
+export interface ButtonIconProps extends Omit<ButtonProps, 'children' | 'isIconOnly'> {
   /** Accessible label AND default tooltip text. */
   label: string;
   /** Override the tooltip content if it should differ from the aria-label. */
@@ -21,7 +21,7 @@ export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'isIconO
  * AND be wrapped in a Tooltip. Use this everywhere an icon-only button is
  * needed so we don't rely on per-call-site discipline.
  */
-export function IconButton({ children, label, tooltip, isDisabled, ...buttonProps }: IconButtonProps) {
+export function ButtonIcon({ children, label, tooltip, isDisabled, ...buttonProps }: ButtonIconProps) {
   const button = (
     <Button isIconOnly aria-label={label} isDisabled={isDisabled} {...buttonProps}>
       {children}

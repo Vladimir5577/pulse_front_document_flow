@@ -17,9 +17,9 @@ export function DashboardNavbar({ title = 'Добрый день' }: DashboardNa
         <Navbar.Spacer />
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {/*<IconButton label="Notifications" size="sm" variant="tertiary">*/}
+          {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
           {/*  <Bell className="size-4" />*/}
-          {/*</IconButton>*/}
+          {/*</ButtonIcon>*/}
         </div>
       </Navbar.Header>
     </Navbar>
