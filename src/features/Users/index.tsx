@@ -9,8 +9,14 @@ import { Pagination } from '@/components/Pagination';
 import { UsersOrganizationSelect } from '@/features/Users/UsersOrganizationSelect';
 import { UsersSearch } from '@/features/Users/UsersSearch';
 import { fetchUsersList, fetchUsersRolesList } from '@/redux/users/usersThunk';
-import { setUsersQuery } from '@/redux/users/usersSlice';
+import { resetUsersList, setUsersQuery } from '@/redux/users/usersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type { UserListItem } from '@/types/features/users';
+
+interface UsersProps {
+  onUserClick?: (user: UserListItem) => void;
+  isReset?: boolean;
+}
 
 const TABLE_COLUMNS = [
   { id: 'id', name: 'ID', className: 'w-[72px]' },
@@ -36,16 +42,26 @@ function isEmptyCellValue(value: string | null | undefined): boolean {
   return !normalized || normalized === '-';
 }
 
-export default function Users() {
+export default function Users({ onUserClick, isReset }: UsersProps = {}) {
   const dispatch = useAppDispatch();
   const { items, pagination, search, organizationId, page, loading, error } = useAppSelector(
     (state) => state.users,
   );
 
   useEffect(() => {
+    if (isReset) {
+      dispatch(resetUsersList());
+    }
+
     void dispatch(fetchUsersList());
     void dispatch(fetchUsersRolesList());
-  }, [dispatch]);
+
+    return () => {
+      if (isReset) {
+        dispatch(resetUsersList());
+      }
+    };
+  }, [dispatch, isReset]);
 
   const totalPages = pagination?.total_pages ?? 1;
   const currentPage = pagination?.current_page ?? page;
@@ -111,7 +127,8 @@ export default function Users() {
                 <Table.Row
                   key={user.id}
                   id={String(user.id)}
-                  className={index === items.length - 1 ? '[&_td]:border-b-0' : ''}
+                  className={`${onUserClick ? 'cursor-pointer' : ''}${index === items.length - 1 ? ' [&_td]:border-b-0' : ''}`}
+                  onAction={onUserClick ? () => onUserClick(user) : undefined}
                 >
                   <Table.Cell>
                     <span className="text-muted text-sm">{user.id}</span>

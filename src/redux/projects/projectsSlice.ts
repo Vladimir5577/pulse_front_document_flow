@@ -6,6 +6,7 @@ import type {
   ProjectBoard,
   ProjectBoardDetail,
   ProjectDetail,
+  ProjectMember,
   ProjectsState,
 } from '@/types/features/projects';
 
@@ -54,6 +55,31 @@ const projectsSlice = createSlice({
         state.view.data.name = action.payload.name;
         state.view.data.description = action.payload.description;
         state.view.data.updatedAt = action.payload.updatedAt;
+      }
+    },
+    projectMembersReplaced: (state, action: PayloadAction<ProjectMember[]>) => {
+      if (state.view.data) {
+        state.view.data.members = action.payload;
+      }
+    },
+    projectMemberRemoved: (state, action: PayloadAction<number>) => {
+      if (state.view.data) {
+        state.view.data.members = state.view.data.members.filter(
+          (member) => member.userId !== action.payload,
+        );
+      }
+    },
+    projectMemberUpdated: (state, action: PayloadAction<ProjectMember>) => {
+      if (!state.view.data) {
+        return;
+      }
+
+      const index = state.view.data.members.findIndex(
+        (member) => member.userId === action.payload.userId,
+      );
+
+      if (index !== -1) {
+        state.view.data.members[index] = action.payload;
       }
     },
     projectBoardAdded: (state, action: PayloadAction<ProjectBoard>) => {
@@ -175,6 +201,9 @@ export const {
   projectViewFetched,
   projectViewFetchError,
   projectViewPatched,
+  projectMembersReplaced,
+  projectMemberRemoved,
+  projectMemberUpdated,
   projectBoardAdded,
   projectBoardRenamed,
   projectBoardRemoved,

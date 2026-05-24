@@ -1,13 +1,13 @@
 'use client';
 
 import { Spinner } from '@heroui/react';
-import { Pencil, Persons } from '@gravity-ui/icons';
+import { Pencil } from '@gravity-ui/icons';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
 
 import { BackLink } from '@/components/BackLink';
+import { EditMembers } from '@/features/Projects/ProjectEdit/EditMembers';
 import { ProjectBoardsList } from '@/features/Projects/ProjectEdit/ProjectBoardsList';
-import { ProjectMembersTable } from '@/features/Projects/ProjectEdit/ProjectMembersTable';
 import { formatProjectOwnerName } from '@/features/Projects/ProjectEdit/utils';
 import { formatDateTime } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -84,7 +84,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
             <Widget.Footer className="justify-end">
               <Link
                 href={`/projects/${id}/edit/details`}
-                className="button button--secondary button--md inline-flex items-center gap-2"
+                className="button button--primary button--md inline-flex items-center gap-2 min-w-[210px]"
               >
                 <Pencil className="size-4" />
                 Редактировать проект
@@ -93,29 +93,11 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
           ) : null}
         </Widget>
 
-        <Widget className="w-full">
-          <Widget.Header>
-            <Widget.Title>Участники проекта</Widget.Title>
-          </Widget.Header>
-          <Widget.Content>
-            <ProjectMembersTable
-              project={project}
-              currentUserId={currentUser?.id ?? null}
-              isProjectAdmin={isProjectAdmin}
-            />
-          </Widget.Content>
-          {isProjectAdmin ? (
-            <Widget.Footer className="justify-end">
-              <Link
-                href={`/projects/${id}/edit/members`}
-                className="button button--secondary button--md inline-flex items-center gap-2"
-              >
-                <Persons className="size-4" />
-                Редактирование участников
-              </Link>
-            </Widget.Footer>
-          ) : null}
-        </Widget>
+        <EditMembers
+          project={project}
+          currentUserId={currentUser?.id ?? null}
+          isProjectAdmin={isProjectAdmin}
+        />
 
         <Widget className="w-full">
           <Widget.Header>

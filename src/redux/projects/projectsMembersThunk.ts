@@ -1,0 +1,127 @@
+import { apiFetch } from '@/lib/api';
+import type { ProjectMember } from '@/types/features/projects';
+import type { AppDispatch, RootState } from '../store';
+import {
+  projectMemberRemoved,
+  projectMembersReplaced,
+  projectMemberUpdated,
+} from './projectsSlice';
+
+/** Элемент тела `PUT /spa/api/projects/{id}/members`. */
+interface ProjectMemberInput {
+  userId: number;
+  role: string;
+}
+
+/** Ответ `PUT /spa/api/projects/{id}/members`. */
+interface ReplaceProjectMembersResponse {
+  members: ProjectMember[];
+}
+
+/** Ответ `DELETE /spa/api/projects/{id}/members/{userId}`. */
+interface RemoveProjectMemberResponse {
+  success: boolean;
+}
+
+/** Ответ `PATCH /spa/api/projects/{id}/members/{userId}`. */
+interface UpdateProjectMemberRoleResponse {
+  member: ProjectMember;
+}
+
+function toMemberInput(member: ProjectMember): ProjectMemberInput | null {
+  if (member.userId == null) {
+    return null;
+  }
+
+  return {
+    userId: member.userId,
+    role: member.isOwner ? 'KANBAN_ADMIN' : (member.role ?? 'KANBAN_EDITOR'),
+  };
+}
+
+export const replaceProjectMembers = (projectId: number, members: ProjectMemberInput[]) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ReplaceProjectMembersResponse> => {
+    const accessToken = getState().auth.accessToken;
+
+    const response = await apiFetch<ReplaceProjectMembersResponse>(
+      `/spa/api/projects/${projectId}/members`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ members }),
+      },
+    );
+
+    dispatch(projectMembersReplaced(response.members));
+
+    return response;
+  };
+
+export const addProjectMember = (
+  projectId: number,
+  userId: number,
+  role: string = 'KANBAN_EDITOR',
+) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ReplaceProjectMembersResponse> => {
+    const project = getState().projects.view.data;
+
+    if (!project || project.id !== projectId) {
+      throw new Error('Проект не загружен');
+    }
+
+    const currentMembers = project.members
+      .map(toMemberInput)
+      .filter((member): member is ProjectMemberInput => member != null);
+
+    if (currentMembers.some((member) => member.userId === userId)) {
+      throw new Error('Пользователь уже является участником проекта');
+    }
+
+    return dispatch(
+      replaceProjectMembers(projectId, [...currentMembers, { userId, role }]),
+    );
+  };
+
+export const updateProjectMemberRole = (projectId: number, userId: number, role: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<UpdateProjectMemberRoleResponse> => {
+    const accessToken = getState().auth.accessToken;
+
+    const response = await apiFetch<UpdateProjectMemberRoleResponse>(
+      `/spa/api/projects/${projectId}/members/${userId}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ role }),
+      },
+    );
+
+    dispatch(projectMemberUpdated(response.member));
+
+    return response;
+  };
+
+export const removeProjectMember = (projectId: number, userId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<RemoveProjectMemberResponse> => {
+    const accessToken = getState().auth.accessToken;
+
+    const response = await apiFetch<RemoveProjectMemberResponse>(
+      `/spa/api/projects/${projectId}/members/${userId}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    dispatch(projectMemberRemoved(userId));
+
+    return response;
+  };
