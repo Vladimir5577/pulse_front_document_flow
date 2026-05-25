@@ -8,12 +8,16 @@ import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
 
 const getItemKey = (item: KanbanItem) => String(item.id);
 
+function assigneesKey(items: KanbanItem['assignees']): string {
+  return items.map((a) => a.id).join('.');
+}
+
 /** Сигнатура списка items из Redux — стабильна по значениям, триггерит sync при смене полей карточки. */
 export function buildItemsSignature(items: KanbanItem[]): string {
   return items
     .map(
       (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}`,
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}`,
     )
     .join('|');
 }

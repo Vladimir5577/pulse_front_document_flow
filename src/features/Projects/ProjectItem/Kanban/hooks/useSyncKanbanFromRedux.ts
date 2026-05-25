@@ -5,12 +5,17 @@ import type { KanbanItem } from '@/types/features/projects';
 const getItemKey = (item: KanbanItem) => String(item.id);
 
 
+function assigneesKey(assignees: KanbanItem['assignees']): string {
+  return assignees.map((a) => `${a.id}:${a.name}`).join(',');
+}
+
 function itemNeedsUpdate(current: KanbanItem, next: KanbanItem): boolean {
   return (
     current.status !== next.status ||
     current.position !== next.position ||
     current.title !== next.title ||
-    current.updatedAt !== next.updatedAt
+    current.updatedAt !== next.updatedAt ||
+    assigneesKey(current.assignees) !== assigneesKey(next.assignees)
   );
 }
 

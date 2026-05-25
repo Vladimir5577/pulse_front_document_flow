@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
-import type { BoardCardDetail, KanbanItem } from '@/types/features/projects';
+import type { BoardCardAssignee, BoardCardDetail, KanbanItem } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
+import { addProjectMember } from './projectsThunkMembers';
 import {
   openCardView,
   cardViewFetched,
@@ -238,6 +239,49 @@ export const updateBoardCard = (cardId: number, patch: UpdateBoardCardPayload) =
         },
       }),
     );
+  };
+
+interface SetBoardCardAssigneesResponse {
+  assignees: BoardCardAssignee[];
+}
+
+/**
+ * Назначает или снимает исполнителя карточки.
+ * `userId === null` — снять исполнителя (`PUT .../assignees` с пустым `user_ids`).
+ * Иначе при необходимости добавляет пользователя в проект (`PUT .../projects/{id}/members`)
+ * и назначает исполнителем (`PUT .../assignees`, не более одного).
+ */
+export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardAssignee[]> => {
+    if (userId != null) {
+      const project = getState().projects.view.data;
+
+      if (!project) {
+        throw new Error('Проект не загружен');
+      }
+
+      const isMember = project.members.some((member) => member.userId === userId);
+      if (!isMember) {
+        await dispatch(addProjectMember(project.id, userId, 'KANBAN_EDITOR'));
+      }
+    }
+
+    const accessToken = getState().auth.accessToken;
+    const userIds = userId == null ? [] : [userId];
+
+    const data = await apiFetch<SetBoardCardAssigneesResponse>(`/spa/api/cards/${cardId}/assignees`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ user_ids: userIds }),
+    });
+
+    dispatch(boardCardPatched({ card: { id: cardId, assignees: data.assignees } }));
+
+    return data.assignees;
   };
 
 /** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */
