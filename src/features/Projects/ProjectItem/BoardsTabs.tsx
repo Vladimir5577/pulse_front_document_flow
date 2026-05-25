@@ -4,7 +4,7 @@ import { Button, Spinner, Tabs } from '@heroui/react';
 import { Plus } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import { setCurrentBoardId } from '@/redux/projects/projectsSlice';
-import { createProjectBoard } from '@/redux/projects/projectsThunk';
+import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 

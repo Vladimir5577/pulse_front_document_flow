@@ -1,0 +1,126 @@
+import { apiFetch } from '@/lib/api';
+import type {
+  KanbanItem,
+  ProjectBoard,
+  ProjectBoardDetail,
+  RawProjectBoardDetail,
+} from '@/types/features/projects';
+import type { AppDispatch, RootState } from '../store';
+import {
+  boardViewFetch,
+  boardViewFetched,
+  boardViewFetchError,
+  projectBoardAdded,
+  projectBoardRemoved,
+  projectBoardRenamed,
+} from './projectsSlice';
+
+/** Преобразует ответ API во внутренний нормализованный формат с плоским items. */
+function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {
+  const sortedColumns = [...raw.columns].sort((a, b) => a.position - b.position);
+
+  const columns = sortedColumns.map(({ cards: _cards, ...meta }) => meta);
+  const items: KanbanItem[] = sortedColumns.flatMap((col) =>
+    [...col.cards]
+      .sort((a, b) => a.position - b.position)
+      .map((card) => ({ ...card, status: String(col.id) })),
+  );
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    updatedAt: raw.updatedAt,
+    columns,
+    items,
+  };
+}
+
+export const createProjectBoard = (projectId: number, title: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const board = await apiFetch<ProjectBoard>(`/spa/api/projects/${projectId}/boards`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title }),
+    });
+
+    dispatch(projectBoardAdded(board));
+    return board;
+  };
+
+export const renameProjectBoard = (projectId: number, boardId: number, title: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const board = await apiFetch<ProjectBoard>(
+      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title }),
+      },
+    );
+
+    dispatch(projectBoardRenamed(board));
+    return board;
+  };
+
+interface DeleteProjectBoardResponse {
+  success: boolean;
+  nextBoardId: number | null;
+}
+
+export const deleteProjectBoard = (projectId: number, boardId: number) =>
+  async (
+    dispatch: AppDispatch,
+    getState: () => RootState,
+  ): Promise<DeleteProjectBoardResponse | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const data = await apiFetch<DeleteProjectBoardResponse>(
+      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    dispatch(projectBoardRemoved(boardId));
+    return data;
+  };
+
+export const fetchProjectBoard = (projectId: number, boardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(boardViewFetch());
+
+      const accessToken = getState().auth.accessToken;
+
+      const raw = await apiFetch<RawProjectBoardDetail>(
+        `/spa/api/projects/${projectId}/boards/${boardId}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      const data = normalizeBoardDetail(raw);
+      dispatch(boardViewFetched(data));
+      return data;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'An unknown error occurred';
+      dispatch(boardViewFetchError({ message }));
+      throw e;
+    }
+  };

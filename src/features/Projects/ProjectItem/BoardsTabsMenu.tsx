@@ -3,7 +3,7 @@
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
-import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunk';
+import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { useAppDispatch } from '@/redux/hooks';
 import type { ProjectBoard } from '@/types/features/projects';
 

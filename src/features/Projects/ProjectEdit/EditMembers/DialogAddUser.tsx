@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/components/Toast';
 import Users from '@/features/Users';
 import { useAppDispatch } from '@/redux/hooks';
-import { addProjectMember } from '@/redux/projects/projectsMembersThunk';
+import { addProjectMember } from '@/redux/projects/projectsThunkMembers';
 import type { UserListItem } from '@/types/features/users';
 
 interface DialogAddUserProps {

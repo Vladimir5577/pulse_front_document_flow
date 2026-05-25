@@ -61,7 +61,7 @@ export function EditDialog() {
       />
       <Resizable.Panel
         id="kanban-card-edit"
-        className={`border-separator bg-background flex min-h-0 flex-col overflow-hidden border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
+        className={`border-separator bg-background flex min-h-0 flex-col overflow-hidden! border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
         defaultSize="420px"
         maxSize="50vw"
         minSize="320px"

@@ -46,7 +46,7 @@ export function KanbanBoard({
       <Kanban
         hideScrollBar
         isEnabled={false}
-        className="h-full items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(280px,280px)] [grid-auto-rows:1fr]"
+        className="h-full items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
       >
         {sortedColumns.map((col) => (
           <KanbanColumn key={col.id} column={col} kanban={kanban} />

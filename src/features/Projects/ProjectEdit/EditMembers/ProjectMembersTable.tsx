@@ -13,7 +13,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import {
   removeProjectMember,
   updateProjectMemberRole,
-} from '@/redux/projects/projectsMembersThunk';
+} from '@/redux/projects/projectsThunkMembers';
 import type { ProjectDetail, ProjectMember } from '@/types/features/projects';
 
 interface ProjectMembersTableProps {
