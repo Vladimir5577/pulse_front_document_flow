@@ -55,12 +55,21 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       return null;
     }
 
+    const columnId = moveResult.columnId;
+    const columnTitle =
+      board?.columns.find((col) => col.id === columnId)?.title ??
+      getState().projects.cardView.data?.columnTitle ??
+      '';
+
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
           position: moveResult.position,
           updatedAt: moveResult.updatedAt,
+          columnId,
+          columnTitle,
+          status: String(columnId),
         },
       }),
     );
@@ -69,6 +78,7 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       ...existing,
       position: moveResult.position,
       updatedAt: moveResult.updatedAt,
+      status: String(columnId),
     };
   };
 

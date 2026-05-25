@@ -12,17 +12,6 @@ import { KanbanCardMenu } from './KanbanCardMenu';
 export function KanbanCard({ task }: { task: BoardCard }) {
   const dispatch = useAppDispatch();
 
-  useEffect(() => {
-    const cardId = task.id;
-    return () => {
-      dispatch((dispatch, getState) => {
-        if (getState().projects.cardView.cardId === cardId) {
-          dispatch(closeBoardCardView());
-        }
-      });
-    };
-  }, [dispatch, task.id]);
-
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
   const squareColor =

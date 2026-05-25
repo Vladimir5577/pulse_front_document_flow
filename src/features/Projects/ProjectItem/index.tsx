@@ -2,7 +2,7 @@
 
 import { Spinner, Button } from '@heroui/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';

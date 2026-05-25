@@ -163,7 +163,12 @@ const projectsSlice = createSlice({
       board.items = action.payload;
     },
     /** Точечное обновление полей карточки без изменения её позиции в массиве. */
-    boardCardPatched: (state, action: PayloadAction<{ card: Partial<KanbanItem> & { id: number } }>) => {
+    boardCardPatched: (
+      state,
+      action: PayloadAction<{
+        card: Partial<KanbanItem> & Partial<Pick<BoardCardDetail, 'columnId' | 'columnTitle'>> & { id: number };
+      }>,
+    ) => {
       const { card } = action.payload;
       const board = state.boardView.data;
       if (!board) return;
