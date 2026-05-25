@@ -4,7 +4,7 @@ import type { Key } from '@heroui/react';
 import { Avatar, Chip, Input, Label, ListBox, Select, Spinner, TextField } from '@heroui/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunk';
+import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
 import { formatDateTime } from '@/lib/utils';
 import type { BoardCardDetail } from '@/types/features/projects';
 

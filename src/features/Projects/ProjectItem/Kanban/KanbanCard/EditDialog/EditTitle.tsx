@@ -4,7 +4,7 @@ import { Check, Pencil, Xmark } from '@gravity-ui/icons';
 import { Button, Input, Spinner } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { updateBoardCardTitle } from '@/redux/projects/projectsThunk';
+import { updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditTitleProps {

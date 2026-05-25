@@ -4,7 +4,7 @@ import { Xmark } from '@gravity-ui/icons';
 import { Button, Input } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { createBoardCard } from '@/redux/projects/projectsThunk';
+import { createBoardCard } from '@/redux/projects/projectsThunkCards';
 
 interface Props {
   columnId: number;

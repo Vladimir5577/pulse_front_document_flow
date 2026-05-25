@@ -6,7 +6,7 @@ import { Resizable } from '@heroui-pro/react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { closeBoardCardView } from '@/redux/projects/projectsThunk';
+import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { EditAttachments } from './EditAttachments';

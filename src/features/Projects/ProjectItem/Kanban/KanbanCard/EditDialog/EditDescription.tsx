@@ -5,7 +5,7 @@ import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunk';
+import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditDescriptionProps {

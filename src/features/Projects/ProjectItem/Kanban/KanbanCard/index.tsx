@@ -6,7 +6,7 @@ import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
 import { useEffect } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunk';
+import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { KanbanCardMenu } from './KanbanCardMenu';
 
 export function KanbanCard({ task }: { task: BoardCard }) {

@@ -4,7 +4,7 @@ import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { deleteBoardCard, updateBoardCardTitle } from '@/redux/projects/projectsThunk';
+import { deleteBoardCard, updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
 import type { BoardCard } from '@/types/features/projects';
 
 interface KanbanCardMenuProps {

@@ -10,7 +10,7 @@ import type {
 } from '@heroui-pro/react';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardItemsReplaced } from '@/redux/projects/projectsSlice';
-import { patchBoardCard } from '@/redux/projects/projectsThunk';
+import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { KanbanItem } from '@/types/features/projects';
 
 function toItemKey(key: Key): string {
