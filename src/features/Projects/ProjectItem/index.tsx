@@ -2,7 +2,7 @@
 
 import { Spinner, Button } from '@heroui/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
@@ -56,7 +56,8 @@ export default function ProjectItem({ id }: ProjectItemProps) {
       return;
     }
     void dispatch(fetchProjectBoard(id, currentBoardId));
-  }, [dispatch, id, currentBoardId, project]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cannot depend from project.members
+  }, [dispatch, id, currentBoardId]);
 
   useEffect(() => {
     if (!project || project.id !== id) {

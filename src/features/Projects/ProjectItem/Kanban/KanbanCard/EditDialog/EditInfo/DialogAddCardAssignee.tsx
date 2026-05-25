@@ -35,12 +35,8 @@ export function DialogAddCardAssignee({ cardId, isOpen, onOpenChange }: DialogAd
 
       try {
         await dispatch(setBoardCardAssignee(cardId, user.id));
-        toast.success('Исполнитель назначен');
         onOpenChange(false);
       } catch (e: unknown) {
-        if (e instanceof Error && e.message.includes('Request failed')) {
-          return;
-        }
         toast.info((e as Error)?.message || 'Не удалось назначить исполнителя');
       } finally {
         setIsAdding(false);
