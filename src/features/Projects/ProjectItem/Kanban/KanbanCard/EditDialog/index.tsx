@@ -133,7 +133,7 @@ export function EditDialog() {
                             </div>
                           </Tabs.Panel>
                           <Tabs.Panel id="info" className="p-0">
-                            <EditInfo card={card} cardId={cardId} />
+                            <EditInfo />
                           </Tabs.Panel>
                         </Tabs>
                       </>
