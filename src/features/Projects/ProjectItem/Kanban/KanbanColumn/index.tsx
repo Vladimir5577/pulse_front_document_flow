@@ -6,10 +6,13 @@ import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useState } from 'react';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
+import { useKanbanColumnSortable } from '../hooks/useKanbanColumnSortable';
+import { useIsColumnDragging } from '../context/ColumnDragContext';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
 import { columnColorMix, resolveColor } from '../utils/columnColor';
 import { AddCardForm } from './AddCardForm';
+import { ColumnDragHandle } from './ColumnDragHandle';
 
 export type { KanbanItem };
 
@@ -29,13 +32,23 @@ function EmptyColumnState({ isDropTarget }: { isDropTarget: boolean }) {
 export function KanbanColumn({
   column,
   kanban,
+  columnIndex,
 }: {
   column: BoardColumn;
   kanban: UseKanbanReturn<KanbanItem>;
+  columnIndex: number;
 }) {
+  const isColumnDragging = useIsColumnDragging();
+  const { ref, handleRef, isDragging } = useKanbanColumnSortable(
+    column.id,
+    columnIndex,
+    column.title,
+  );
   const [isAdding, setIsAdding] = useState(false);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
-    renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
+    renderIndicator: (target) => (
+      <Kanban.DropIndicator className="border-accent" target={target} />
+    ),
   });
   const { dragAndDropHooks, items } = useProjectKanbanColumn(kanban, String(column.id), {
     renderDropIndicator,
@@ -46,71 +59,90 @@ export function KanbanColumn({
   const bgAlpha15 = columnColorMix(color, 35);
 
   return (
-    <Kanban.Column className="h-full min-h-0 gap-0 pt-2">
-      <Kanban.ColumnHeader
-        className="shrink-0 rounded-t-[calc(var(--radius-2xl)_+_var(--radius-sm))] px-3 py-2.5"
-        style={{ backgroundColor: bgAlpha8 }}
-      >
-        <span
-          className="flex items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1"
-          style={{ backgroundColor: bgAlpha15 }}
+    <div
+      ref={ref}
+      className={`h-full min-h-0 min-w-0 ${isDragging ? 'opacity-50' : ''}`}
+    >
+      <Kanban.Column className="h-full min-h-0 gap-0 pt-2">
+        <Kanban.ColumnHeader
+          className="shrink-0 rounded-t-[calc(var(--radius-2xl)_+_var(--radius-sm))] px-3 py-2.5"
+          style={{ backgroundColor: bgAlpha8 }}
         >
-          <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
-          <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
-        </span>
-        <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
-        <Kanban.ColumnActions>
-          <Tooltip delay={300}>
-            <Button
-              isIconOnly
-              aria-label="Add task"
-              size="sm"
-              variant="primary"
-              className="w-[25px] h-[25px]"
-              onPress={() => setIsAdding((v) => !v)}
-            >
-              <Plus />
-            </Button>
-            <Tooltip.Content>Add task</Tooltip.Content>
-          </Tooltip>
-          <Tooltip delay={300}>
-            <Button isIconOnly aria-label="More options" size="sm" variant="primary" className="w-[25px] h-[25px] ml-1">
-              <Ellipsis />
-            </Button>
-            <Tooltip.Content>More options</Tooltip.Content>
-          </Tooltip>
-        </Kanban.ColumnActions>
-      </Kanban.ColumnHeader>
-      <Kanban.ColumnBody
-        className="!min-h-0 rounded-t-none"
-        style={{ backgroundColor: bgAlpha8 }}
-      >
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {isAdding && (
-            <div className="px-2">
-              <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
-            </div>
-          )}
-          <Kanban.CardList
-            aria-label={column.title}
-            className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
-            dragAndDropHooks={
-              dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
-            }
-            items={items}
-            renderEmptyState={({ isDropTarget }) => (
-              <EmptyColumnState isDropTarget={isDropTarget} />
-            )}
+          <ColumnDragHandle ref={handleRef} className="mr-1" />
+          <span
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1"
+            style={{ backgroundColor: bgAlpha15 }}
           >
-
-            {(task) => (
-              <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0" id={String(task.id)} textValue={task.title}>
-                <KanbanCard task={task} />
-              </Kanban.Card>
+            <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
+            <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">
+              {column.title}
+            </Kanban.ColumnTitle>
+          </span>
+          <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
+          <Kanban.ColumnActions>
+            <Tooltip delay={300}>
+              <Button
+                isIconOnly
+                aria-label="Добавить задачу"
+                size="sm"
+                variant="primary"
+                className="h-[25px] w-[25px]"
+                onPress={() => setIsAdding((v) => !v)}
+              >
+                <Plus />
+              </Button>
+              <Tooltip.Content>Добавить задачу</Tooltip.Content>
+            </Tooltip>
+            <Tooltip delay={300}>
+              <Button
+                isIconOnly
+                aria-label="Дополнительно"
+                size="sm"
+                variant="primary"
+                className="ml-1 h-[25px] w-[25px]"
+              >
+                <Ellipsis />
+              </Button>
+              <Tooltip.Content>Дополнительно</Tooltip.Content>
+            </Tooltip>
+          </Kanban.ColumnActions>
+        </Kanban.ColumnHeader>
+        <Kanban.ColumnBody
+          className="!min-h-0 rounded-t-none"
+          style={{ backgroundColor: bgAlpha8 }}
+        >
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto ${isColumnDragging ? 'pointer-events-none' : ''}`}
+          >
+            {isAdding && (
+              <div className="px-2">
+                <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
+              </div>
             )}
-          </Kanban.CardList>
-        </div>
-      </Kanban.ColumnBody>
-    </Kanban.Column>
+            <Kanban.CardList
+              aria-label={column.title}
+              className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
+              dragAndDropHooks={
+                dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
+              }
+              items={items}
+              renderEmptyState={({ isDropTarget }) => (
+                <EmptyColumnState isDropTarget={isDropTarget} />
+              )}
+            >
+              {(task) => (
+                <Kanban.Card
+                  className="[&_[data-slot=kanban-card-content]]:!p-0"
+                  id={String(task.id)}
+                  textValue={task.title}
+                >
+                  <KanbanCard task={task} />
+                </Kanban.Card>
+              )}
+            </Kanban.CardList>
+          </div>
+        </Kanban.ColumnBody>
+      </Kanban.Column>
+    </div>
   );
 }

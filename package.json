@@ -15,6 +15,7 @@
     "react-stately": "3.46.0"
   },
   "dependencies": {
+    "@dnd-kit/react": "^0.4.0",
     "@gravity-ui/icons": "^2.15.0",
     "@heroui-pro/react": "file:heroui_pro/node_modules/@heroui-pro/react",
     "@heroui/react": "^3.0.4",

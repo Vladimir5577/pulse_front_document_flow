@@ -12,40 +12,13 @@ import { useAppDispatch } from '@/redux/hooks';
 import { boardItemsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { KanbanItem } from '@/types/features/projects';
+import { computePosition } from '../utils/fractionalPosition';
+import { reorderByKey } from '../utils/reorderByKey';
+
+const getKanbanItemKey = (item: KanbanItem) => String(item.id);
 
 function toItemKey(key: Key): string {
   return String(key);
-}
-
-function computePosition(prev: number | undefined, next: number | undefined): number {
-  if (prev !== undefined && next !== undefined) {
-    return (prev + next) / 2;
-  }
-  if (prev !== undefined) {
-    return prev + 1;
-  }
-  if (next !== undefined) {
-    return next / 2;
-  }
-  return 1;
-}
-
-/** Возвращает новый массив items: перемещает `movedKey` перед/после `targetKey`. */
-function reorderItems(
-  items: KanbanItem[],
-  movedKey: string,
-  targetKey: string,
-  before: boolean,
-  patch: Partial<KanbanItem>,
-): KanbanItem[] {
-  const moved = items.find((it) => String(it.id) === movedKey);
-  if (!moved) return items;
-  const patched = { ...moved, ...patch };
-  const without = items.filter((it) => String(it.id) !== movedKey);
-  const targetIdx = without.findIndex((it) => String(it.id) === targetKey);
-  if (targetIdx === -1) return items;
-  const insertAt = before ? targetIdx : targetIdx + 1;
-  return [...without.slice(0, insertAt), patched, ...without.slice(insertAt)];
 }
 
 export function useProjectKanbanColumn(
@@ -66,9 +39,14 @@ export function useProjectKanbanColumn(
   const commitDropAtTarget = (movedKey: string, targetKey: string, before: boolean) => {
     if (!list.getItem(movedKey)) return;
 
-    const reordered = reorderItems(list.items, movedKey, targetKey, before, {
-      status: column,
-    });
+    const reordered = reorderByKey(
+      list.items,
+      getKanbanItemKey,
+      movedKey,
+      targetKey,
+      before,
+      { status: column },
+    );
     const columnItems = reordered.filter((it) => it.status === column);
     const movedIdx = columnItems.findIndex((it) => String(it.id) === movedKey);
     const newPosition = computePosition(
