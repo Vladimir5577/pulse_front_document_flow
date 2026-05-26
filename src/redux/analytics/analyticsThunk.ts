@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api';
 import { AnalyticsDashboardData } from '@/types/features/analytics';
 import type { AppDispatch, RootState } from '../store';
 import { dashboardDataFetch, dashboardDataFetched, dashboardDataFetchError } from './analyticsSlice';
-import { i18n, i18nGetValueByKey } from '@/lib/localization';
+import { i18n, i18nGetValueByKey } from '@/localization';
 
 interface DashboardDataParams {
   orgId?: number;

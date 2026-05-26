@@ -1,8 +1,4 @@
-export type Locale = 'ru' | 'en';
-
-export const DEFAULT_LOCALE: Locale = 'ru';
-
-const dictionary = {
+export const financeDictionary = {
   ru: {
     // debit
     legalEntitiesTko: 'Бюджетные организации',
@@ -47,20 +43,3 @@ const dictionary = {
     amvrosiivkaBranch: 'Amvrosiivka branch',
   },
 } as const;
-
-export type FinanceBreakdownLabelKey = keyof typeof dictionary[Locale];
-
-export const i18nGetValueByKey = (
-  value: string,
-): FinanceBreakdownLabelKey | undefined => {
-  const entries = Object.entries(dictionary[DEFAULT_LOCALE]) as Array<
-    [FinanceBreakdownLabelKey, string]
-  >;
-
-  return entries.find(([, localizedValue]) => localizedValue === value)?.[0];
-};
-
-
-export const i18n = (key: FinanceBreakdownLabelKey): string => {
-  return dictionary[DEFAULT_LOCALE][key];
-};

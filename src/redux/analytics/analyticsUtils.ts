@@ -1,6 +1,6 @@
 import { analyticsChartColors } from '@/config';
 import { formatValueMillions } from '@/lib/utils';
-import { i18n, type FinanceBreakdownLabelKey } from '@/lib/localization';
+import { i18n, type FinanceBreakdownLabelKey } from '@/localization';
 import type { AnalyticsDashboardData, FinanceTrendVisualBlock } from '@/types/features/analytics';
 import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
 

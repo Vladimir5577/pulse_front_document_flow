@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
+import { i18n } from '@/localization';
 
 const BOARD_SEARCH_PARAM = 'board';
 
@@ -94,7 +95,9 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   }
 
   if (error || !project) {
-    return <div className="p-2 md:p-6">{error ?? 'Проект не найден'}</div>;
+    return <div className="p-2 md:p-6">
+      { error && i18n(error) }
+    </div>;
   }
 
   const handleDeleteProject = async () => {

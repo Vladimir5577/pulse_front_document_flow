@@ -1,4 +1,5 @@
 import { toast } from '@/components/Toast';
+import { i18n } from '@/localization';
 import { setTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
@@ -9,10 +10,12 @@ interface ApiFetchOptions extends RequestInit {
 
 class ApiError extends Error {
   status: number;
+  message: string;
 
-  constructor(status: number) {
+  constructor(status: number, message: string) {
     super(`Request failed with status ${status}`);
     this.status = status;
+    this.message = message;
   }
 }
 
@@ -97,7 +100,8 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     }
 
     if (!response.ok) {
-      throw new ApiError(response.status);
+      const errorData = await response.json();
+      throw new ApiError(response.status, errorData?.error || '');
     }
 
     if (response.status === 204 || response.status === 205) {
@@ -113,7 +117,7 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
         const description =
           error.status === 500
             ? 'Внутренняя ошибка сервера. Попробуйте повторить позже.'
-            : `Сервер вернул ошибку (${error.status}).`;
+            : `${i18n(error.message)} (${error.status}).`;
         if (error.status !== 401) {
           toast.error('Ошибка запроса', {
             description,

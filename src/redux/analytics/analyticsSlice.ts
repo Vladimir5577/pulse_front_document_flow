@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { i18nGetValueByKey } from '@/lib/localization';
+import { i18nGetValueByKey } from '@/localization';
 import { AnalyticsDashboardData, AnalyticsState } from '@/types/features/analytics';
 
 import { buildFinanceBreakdownByIndex, buildFinanceTrendVisualBlock } from './analyticsUtils';
