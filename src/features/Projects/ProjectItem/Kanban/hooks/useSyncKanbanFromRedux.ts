@@ -9,13 +9,18 @@ function assigneesKey(assignees: KanbanItem['assignees']): string {
   return assignees.map((a) => `${a.id}:${a.name}`).join(',');
 }
 
+function labelsKey(labels: KanbanItem['labels']): string {
+  return labels.map((l) => `${l.id}:${l.color}:${l.name}`).join(',');
+}
+
 function itemNeedsUpdate(current: KanbanItem, next: KanbanItem): boolean {
   return (
     current.status !== next.status ||
     current.position !== next.position ||
     current.title !== next.title ||
     current.updatedAt !== next.updatedAt ||
-    assigneesKey(current.assignees) !== assigneesKey(next.assignees)
+    assigneesKey(current.assignees) !== assigneesKey(next.assignees) ||
+    labelsKey(current.labels) !== labelsKey(next.labels)
   );
 }
 

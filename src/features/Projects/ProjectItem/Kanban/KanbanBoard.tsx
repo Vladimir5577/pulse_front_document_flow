@@ -12,12 +12,16 @@ function assigneesKey(items: KanbanItem['assignees']): string {
   return items.map((a) => a.id).join('.');
 }
 
+function labelsKey(items: KanbanItem['labels']): string {
+  return items.map((l) => `${l.id}:${l.color}:${l.name}`).join('.');
+}
+
 /** Сигнатура списка items из Redux — стабильна по значениям, триггерит sync при смене полей карточки. */
 export function buildItemsSignature(items: KanbanItem[]): string {
   return items
     .map(
       (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}`,
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
     )
     .join('|');
 }

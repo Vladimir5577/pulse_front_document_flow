@@ -4,9 +4,9 @@ import { Calendar } from '@gravity-ui/icons';
 import { Avatar, Chip } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
-import { useEffect } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { resolveColor } from '../utils/columnColor';
 import { KanbanCardMenu } from './KanbanCardMenu';
 
 export function KanbanCard({ task }: { task: BoardCard }) {
@@ -33,7 +33,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
     <div className="flex cursor-pointer flex-col gap-2 p-3" onClick={handleOpen}>
       <Kanban.DragHandle aria-label="Переместить задачу" />
       <div className="flex min-w-0 items-start gap-2 overflow-hidden">
-        {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-sm ${squareColor}`} />}
+        {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-lg ${squareColor}`} />}
         <span className="text-foreground line-clamp-3 min-w-0 flex-1 overflow-hidden font-semibold leading-snug">
           {task.title} <span className="hidden">({task.position})</span>
         </span>
@@ -46,7 +46,13 @@ export function KanbanCard({ task }: { task: BoardCard }) {
           </Chip>
         )}
         {task.labels.map((label) => (
-          <Chip key={label.id} size="sm" variant="secondary">
+          <Chip
+            key={label.id}
+            className="text-background border-0 font-medium"
+            size="sm"
+            variant="secondary"
+            style={{ backgroundColor: resolveColor(label.color) }}
+          >
             {label.name}
           </Chip>
         ))}
