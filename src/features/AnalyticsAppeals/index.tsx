@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
           />
         </div>
         <TableAnalytics
-          title={'Полные данные'}
+          title="Полные данные аналитики обращений"
           dashboardData={dashboardData}
         />
         <div className="text-muted mt-4 text-xs">

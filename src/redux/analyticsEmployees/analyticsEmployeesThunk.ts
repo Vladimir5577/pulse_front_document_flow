@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import type { AnalyticsHrDashboardData } from '@/types/features/analyticsEmployees';
+import type { AnalyticsHrReportsApiResponse } from '@/types/features/analyticsEmployees';
 import type { AppDispatch, RootState } from '../store';
 import {
   employeesDashboardDataFetch,
@@ -9,11 +9,9 @@ import {
 
 interface EmployeesDashboardParams {
   orgId?: number;
-  scale?: string;
 }
 
 const DEFAULT_ORG_ID = 0;
-const DEFAULT_SCALE = 'week';
 
 export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
@@ -21,15 +19,13 @@ export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {
       dispatch(employeesDashboardDataFetch());
 
       const orgId = params.orgId ?? DEFAULT_ORG_ID;
-      const scale = params.scale ?? DEFAULT_SCALE;
       const accessToken = getState().auth.accessToken;
       const query = new URLSearchParams({
         org_id: String(orgId),
-        scale,
       });
 
-      const responseData = await apiFetch<AnalyticsHrDashboardData>(
-        `/spa/api/analytics/hr/dashboard/data?${query.toString()}`,
+      const responseData = await apiFetch<AnalyticsHrReportsApiResponse>(
+        `/spa/api/analytics/hr/reports?${query.toString()}`,
         {
           method: 'GET',
           credentials: 'include',

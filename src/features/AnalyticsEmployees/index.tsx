@@ -2,8 +2,13 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import { KpiCard } from '@/components/KpiCard';
-
+import { TableAnalytics } from '@/components/TableAnalytics';
 import { useAppSelector } from '@/redux/hooks';
+import {
+  HrRootMetricKey,
+  type AnalyticsHrMetricNode,
+} from '@/types/features/analyticsEmployees';
+import type { FinanceReportsApiResponse } from '@/types/features/analytics';
 
 function periodOverPeriodDeltaPct(series: number[]): { pct: string; dir: 'up' | 'down' | 'flat' } | null {
   if (series.length < 2) {
@@ -36,23 +41,8 @@ function periodOverPeriodDeltaPercentagePoints(
   return { text: `${sign}${diff.toFixed(1)} п.п.`, dir };
 }
 
-function lastSeriesValue(values: number[] | undefined): number | undefined {
-  if (!values?.length) {
-    return undefined;
-  }
-  return values[values.length - 1];
-}
-
-function lastActualLabel(labels: string[] | undefined): string | null {
-  if (!labels?.length) {
-    return null;
-  }
-  const raw = labels[labels.length - 1]!;
-  return raw.includes('–') ? (raw.split('–')[1]?.trim() ?? raw) : raw;
-}
-
 function sparkSafe(values: number[] | undefined): number[] | undefined {
-  if (!values || !values.length) {
+  if (!values?.length) {
     return;
   }
   if (values.length < 2) {
@@ -61,11 +51,27 @@ function sparkSafe(values: number[] | undefined): number[] | undefined {
   return values;
 }
 
-function sparkSafeInverted(values: number[] | undefined): number[] | undefined {
-  const safeValues = sparkSafe(values);
-  if (safeValues) {
-    return safeValues.map(it => -it);
+function rootMetricValue(
+  reports: AnalyticsHrMetricNode[],
+  metricKey: string,
+): number | null {
+  return reports.find((node) => node.metric_key === metricKey)?.valueNumber ?? null;
+}
+
+function extractRootMetricTrend(
+  weeks: { reports: AnalyticsHrMetricNode[] }[],
+  metricKey: string,
+): number[] {
+  return weeks.map((week) => rootMetricValue(week.reports, metricKey) ?? 0);
+}
+
+function lastWeekEndDateLabel(weeks: { endDate: string }[] | undefined): string | null {
+  const last = weeks?.[weeks.length - 1];
+  if (!last) {
+    return null;
   }
+  const [year, month, day] = last.endDate.split('-');
+  return `${day}.${month}.${year}`;
 }
 
 const kpiIcon = {
@@ -73,20 +79,39 @@ const kpiIcon = {
   iconBg: 'var(--color-accent-soft)',
   iconColor: 'accent' as const,
 };
+
 export default function AnalyticsPage() {
-  const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
+  const { dashboardData, loading } = useAppSelector((state) => state.analyticsEmployees);
 
-  const series = dashboardData?.hr.series;
+  const weeks = dashboardData?.weeks ?? [];
+  const lastWeek = weeks[weeks.length - 1];
 
-  const headcountValue = lastSeriesValue(series?.headcount);
-  const headcountDelta = series?.headcount ? periodOverPeriodDeltaPct(series.headcount) : null;
-  const hiredValue = lastSeriesValue(series?.hired);
-  const hiredDelta = series?.hired ? periodOverPeriodDeltaPct(series.hired) : null;
-  const firedValue = lastSeriesValue(series?.fired);
-  const firedDelta = series?.fired ? periodOverPeriodDeltaPct(series.fired) : null;
-  const fillRateValue = lastSeriesValue(series?.fillRatePct);
-  const fillRateDelta = series?.fillRatePct ? periodOverPeriodDeltaPercentagePoints(series.fillRatePct) : null;
-  const actualDateLabel = lastActualLabel(dashboardData?.labels);
+  const headcountSeries = extractRootMetricTrend(weeks, HrRootMetricKey.StaffActualTotal);
+  const hiredSeries = extractRootMetricTrend(weeks, HrRootMetricKey.HiredTotal);
+  const firedSeries = extractRootMetricTrend(weeks, HrRootMetricKey.FiredTotal);
+  const staffingLevelSeries = extractRootMetricTrend(weeks, HrRootMetricKey.StaffingLevelTotal);
+
+  const lastWeekHeadcount = lastWeek
+    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.StaffActualTotal)
+    : null;
+  const lastWeekHired = lastWeek
+    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.HiredTotal)
+    : null;
+  const lastWeekFired = lastWeek
+    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.FiredTotal)
+    : null;
+  const lastWeekStaffingLevel = lastWeek
+    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.StaffingLevelTotal)
+    : null;
+
+  const headcountDelta = headcountSeries.length ? periodOverPeriodDeltaPct(headcountSeries) : null;
+  const hiredDelta = hiredSeries.length ? periodOverPeriodDeltaPct(hiredSeries) : null;
+  const firedDelta = firedSeries.length ? periodOverPeriodDeltaPct(firedSeries) : null;
+  const staffingLevelDelta = staffingLevelSeries.length
+    ? periodOverPeriodDeltaPercentagePoints(staffingLevelSeries)
+    : null;
+
+  const actualDateLabel = lastWeekEndDateLabel(weeks);
 
   return (
     <>
@@ -96,51 +121,55 @@ export default function AnalyticsPage() {
           <KpiCard
             {...kpiIcon}
             title="Всего Сотрудников"
-            value={headcountValue ?? ''}
+            value={lastWeekHeadcount ?? ''}
             unit="человек"
             delta={headcountDelta?.pct}
             deltaDir={headcountDelta?.dir}
             deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(series?.headcount)}
+            spark={sparkSafe(headcountSeries)}
             sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
             title="Принято Сотрудников"
-            value={hiredValue ?? ''}
+            value={lastWeekHired ?? ''}
             unit="человек"
             delta={hiredDelta?.pct}
             deltaDir={hiredDelta?.dir}
             deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(series?.hired)}
+            spark={sparkSafe(hiredSeries)}
             deltaColor="muted"
             sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
             title="Уволено Сотрудников"
-            value={firedValue ?? ''}
+            value={lastWeekFired ?? ''}
             unit="человек"
             delta={firedDelta?.pct}
             deltaDir={firedDelta?.dir}
             deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(series?.fired)}
+            spark={sparkSafe(firedSeries)}
             deltaColor="muted"
             sparkColor="accent"
           />
           <KpiCard
             {...kpiIcon}
             title="Кадровая нагрузка"
-            value={fillRateValue != null ? fillRateValue.toFixed(1) : ''}
+            value={lastWeekStaffingLevel != null ? lastWeekStaffingLevel.toFixed(1) : ''}
             unit="%"
-            delta={fillRateDelta?.text}
-            deltaDir={fillRateDelta?.dir}
+            delta={staffingLevelDelta?.text}
+            deltaDir={staffingLevelDelta?.dir}
             deltaColor="muted"
             deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(series?.fillRatePct)}
+            spark={sparkSafe(staffingLevelSeries)}
             sparkColor="accent"
           />
         </div>
+        <TableAnalytics
+          title="Полные данные аналитики кадров"
+          dashboardData={dashboardData as FinanceReportsApiResponse | null}
+        />
         <div className="text-muted mt-4 text-xs">
           Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
         </div>

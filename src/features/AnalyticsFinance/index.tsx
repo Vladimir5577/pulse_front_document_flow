@@ -11,7 +11,6 @@ export default function AnalyticsFinance() {
   const actualDate = visualData?.actualDate;
 
   const dashboardData = useAppSelector((state) => state.analytics.dashboardData);
-  const periodsCount = dashboardData?.weeks.length ?? 0;
 
   return (
     <>
@@ -74,7 +73,7 @@ export default function AnalyticsFinance() {
       </div>
 
       <TableAnalytics
-        title={`Полные данные финансовой аналитики за последние ${periodsCount} недель`}
+        title="Полные данные финансовой аналитики"
         dashboardData={dashboardData}
       />
 
