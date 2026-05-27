@@ -19,7 +19,7 @@ export default function AnalyticsPage() {
       <HeaderDashboard backLinkTitle="" />
       <div className="p-2 md:p-6">
         <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-          <Link href={'/analytics/leftovers'} className="block">
+          <Link href={'/analytics-finance/leftovers'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
@@ -37,7 +37,7 @@ export default function AnalyticsPage() {
               isHoverEffect={true}
             />
           </Link>
-          <Link href={'/analytics/debit'} className="block">
+          <Link href={'/analytics-finance/debit'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
@@ -55,7 +55,7 @@ export default function AnalyticsPage() {
               isHoverEffect={true}
             />
           </Link>
-          <Link href={'/analytics/credit'} className="block">
+          <Link href={'/analytics-finance/credit'} className="block">
             <KpiCard
               icon="coin"
               iconBg="var(--color-accent-soft)"
@@ -74,7 +74,7 @@ export default function AnalyticsPage() {
               isHoverEffect={true}
             />
           </Link>
-          <Link href={'/analytics/taxload'} className="block pointer-events-none opacity-45">
+          <Link href={'/analytics-finance/taxload'} className="block pointer-events-none opacity-45">
             <KpiCard
               icon="coin"
               iconBg="var(--color-default)"

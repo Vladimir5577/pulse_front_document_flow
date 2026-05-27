@@ -2,7 +2,7 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import React from 'react';
-import AnalyticsDebit from '@/features/Analytics/AnalyticsDebit';
+import AnalyticsDebit from '@/features/AnalyticsFinance/AnalyticsDebit';
 import { useAppSelector } from '@/redux/hooks';
 import { Alert } from '@heroui/react';
 

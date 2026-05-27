@@ -2,7 +2,7 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import React from 'react';
-import AnalyticsTaxLoad from '@/features/Analytics/AnayiticsTaxLoad';
+import AnalyticsTaxLoad from '@/features/AnalyticsFinance/AnayiticsTaxLoad';
 
 export default function AnalyticsTaxLoadPage() {
   return (
