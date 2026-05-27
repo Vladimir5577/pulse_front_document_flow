@@ -136,60 +136,57 @@ export function TableAnalytics({ title, dashboardData }: FullFinanceTableProps) 
   ];
 
   return (
-    <Card>
-      <Card.Header>
-        <Card.Title className="text-lg font-semibold">
-          {title}
-        </Card.Title>
-      </Card.Header>
-      <Card.Content>
-        <Table variant="primary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label={title} className="min-w-[640px]">
-              <Table.Header columns={columns}>
-                {(column) => (
-                  <Table.Column
-                    isRowHeader={column.id === 'category'}
-                    className={column.className}
+    
+    <>
+      <div className="text-lg font-semibold mb-2">
+        {title}
+      </div>
+      <Table variant="primary" className="!bg-accent-soft">
+        <Table.ScrollContainer>
+          <Table.Content aria-label={title} className="min-w-[640px]">
+            <Table.Header columns={columns} className="!bg-transparent">
+              {(column) => (
+                <Table.Column
+                  isRowHeader={column.id === 'category'}
+                  className={`!font-bold !text-foreground after:!bg-accent/30 ${column.className}`}
+                >
+                  <button
+                    type="button"
+                    className="inline-flex w-full items-center gap-1.5 text-left font-bold hover:text-accent"
+                    onClick={() => handleSort(column.id)}
                   >
-                    <button
-                      type="button"
-                      className="inline-flex w-full items-center gap-1.5 text-left font-semibold hover:text-accent"
-                      onClick={() => handleSort(column.id)}
+                    <span>{column.name}</span>
+                    <SortIcon columnId={column.id} sort={sort} />
+                  </button>
+                </Table.Column>
+              )}
+            </Table.Header>
+            <Table.Body>
+              {sortedRows.map((row, rowIndex) => (
+                <Table.Row
+                  key={row.id}
+                  id={row.id}
+                  className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
+                >
+                  <Table.Cell>
+                    <span
+                      className="inline-block"
+                      style={{ marginLeft: `${row.level * 16}px` }}
                     >
-                      <span>{column.name}</span>
-                      <SortIcon columnId={column.id} sort={sort} />
-                    </button>
-                  </Table.Column>
-                )}
-              </Table.Header>
-              <Table.Body>
-                {sortedRows.map((row, rowIndex) => (
-                  <Table.Row
-                    key={row.id}
-                    id={row.id}
-                    className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
-                  >
-                    <Table.Cell>
-                      <span
-                        className="inline-block"
-                        style={{ marginLeft: `${row.level * 16}px` }}
-                      >
-                        {row.category}
-                      </span>
+                      {row.category}
+                    </span>
+                  </Table.Cell>
+                  {row.values.map((value, valueIndex) => (
+                    <Table.Cell key={`${row.id}-${valueIndex}`}>
+                      {formatValueMillions(value)}
                     </Table.Cell>
-                    {row.values.map((value, valueIndex) => (
-                      <Table.Cell key={`${row.id}-${valueIndex}`}>
-                        {formatValueMillions(value)}
-                      </Table.Cell>
-                    ))}
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
-      </Card.Content>
-    </Card>
+                  ))}
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+    </>
   );
 }
