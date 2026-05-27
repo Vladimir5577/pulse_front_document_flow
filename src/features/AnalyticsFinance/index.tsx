@@ -79,7 +79,7 @@ export default function AnalyticsFinance() {
       />
 
       {actualDate ? (
-        <div className="text-xs text-muted">Актуальность данных: {actualDate}</div>
+        <div className="text-xs mt-4 text-muted">Актуальность данных: {actualDate}</div>
       ) : null}
     </>
   );

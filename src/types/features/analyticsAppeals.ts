@@ -1,42 +1,37 @@
-/** Ответ `GET /spa/api/analytics/citizen-appeals/dashboard/data`. */
-export interface AnalyticsCitizenAppealsCity {
-  key: string;
-  name: string;
+/** Ответ `GET /spa/api/analytics/citizen-appeals/reports`. */
+export interface AnalyticsCitizenAppealsReportsApiResponse {
+  weeks: AnalyticsCitizenAppealsReportWeek[];
 }
 
-export interface AnalyticsCitizenAppealsCityMetrics {
-  calls: number;
-  appeals: number;
-}
-
-export interface AnalyticsCitizenAppealsWeek {
-  year: number;
-  week: number;
+export interface AnalyticsCitizenAppealsReportWeek {
   startDate: string;
   endDate: string;
-  label: string;
-  cities: Record<string, AnalyticsCitizenAppealsCityMetrics>;
+  reports: AnalyticsCitizenAppealsMetricNode[];
 }
 
-/** Сырой ответ API. */
-export interface AnalyticsCitizenAppealsDashboardApiData {
-  cities: AnalyticsCitizenAppealsCity[];
-  weeks: AnalyticsCitizenAppealsWeek[];
+export interface AnalyticsCitizenAppealsMetricNode {
+  metric_key: string;
+  name: string;
+  unit: string | null;
+  valueNumber: number | null;
+  valueJSON: unknown | null;
+  children: AnalyticsCitizenAppealsMetricNode[];
 }
 
-export type AnalyticsCitizenAppealsWeekBase = AnalyticsCitizenAppealsWeek;
+/** Корневые метрики доски «Обращение граждан». */
+export const CitizenAppealsRootMetricKey = {
+  AppealsTotal: 'citizen_appeal_public_request_total',
+  CallsTotal: 'citizen_appeal_calls_total',
+} as const;
 
-/** Неделя с суммарными показателями по всем городам (нормализация на клиенте). */
-export interface AnalyticsCitizenAppealsWeekEnriched extends AnalyticsCitizenAppealsWeek {
-  totalCalls: number;
-  totalAppeals: number;
-}
+export type CitizenAppealsRootMetricKeyValue =
+  (typeof CitizenAppealsRootMetricKey)[keyof typeof CitizenAppealsRootMetricKey];
 
-/** Данные дашборда в store после нормализации. */
-export interface AnalyticsCitizenAppealsDashboardData {
-  cities: AnalyticsCitizenAppealsCity[];
-  weeks: AnalyticsCitizenAppealsWeekEnriched[];
-}
+/** Данные дашборда в store (совпадают с ответом API). */
+export type AnalyticsCitizenAppealsDashboardData = AnalyticsCitizenAppealsReportsApiResponse;
+
+/** @deprecated Используйте `AnalyticsCitizenAppealsReportsApiResponse`. */
+export type AnalyticsCitizenAppealsDashboardApiData = AnalyticsCitizenAppealsReportsApiResponse;
 
 export interface AnalyticsAppealsState {
   dashboardData: AnalyticsCitizenAppealsDashboardData | null;
