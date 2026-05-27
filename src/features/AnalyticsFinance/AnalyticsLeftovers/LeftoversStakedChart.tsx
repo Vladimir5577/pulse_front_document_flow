@@ -7,27 +7,27 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
-  balancesSetCurrentSlice,
-  balancesSetShowStacked,
-  balancesSetVisualBreakdown,
+  visualDataCurrentViewSetCurrentSlice,
+  visualDataCurrentViewSetSelectedPeriodIndex,
+  visualDataCurrentViewSetShowStacked,
 } from '@/redux/analytics/analyticsSlice';
 
 export function LeftoversStakedChart() {
   const dispatch = useAppDispatch();
-  const balances = useAppSelector((state) => state.analytics.visualData?.balances);
+  const view = useAppSelector((state) => state.analytics.visualDataCurrentView);
 
-  const twv = balances?.areaChartPeriodTotals || [];
+  const twv = view?.areaChartPeriodTotals || [];
   const stackedChartData =
-    balances?.areaChartStackedPoints ?? twv.map((p) => ({ label: p.label, value: p.value }));
-  const stackSeries = balances?.areaChartCategoryStackSeries?.length
-    ? balances.areaChartCategoryStackSeries
+    view?.areaChartStackedPoints ?? twv.map((point) => ({ label: point.label, value: point.value }));
+  const stackSeries = view?.areaChartCategoryStackSeries?.length
+    ? view.areaChartCategoryStackSeries
     : undefined;
-  const spi = balances?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
-  const currentSlice = balances?.currentSlice ?? -1;
-  const showStacked = balances?.showStacked ?? true;
+  const spi = view?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const currentSlice = view?.currentSlice ?? -1;
+  const showStacked = view?.showStacked ?? true;
 
   const useStacked = Boolean(showStacked && stackSeries?.length);
-  const baseChartData = useStacked ? stackedChartData : twv.map((p) => ({ label: p.label, value: p.value }));
+  const baseChartData = useStacked ? stackedChartData : twv.map((point) => ({ label: point.label, value: point.value }));
   const baseStackSeries = useStacked ? stackSeries : undefined;
 
   const sliceFocused =
@@ -63,7 +63,7 @@ export function LeftoversStakedChart() {
                   variant="tertiary"
                   className="ml-2 text-danger bg-danger/10 active:bg-danger/15"
                   onPress={() => {
-                    dispatch(balancesSetCurrentSlice(-1));
+                    dispatch(visualDataCurrentViewSetCurrentSlice(-1));
                   }}
                 >
                   <Xmark className="size-4" />
@@ -79,8 +79,8 @@ export function LeftoversStakedChart() {
               isSelected={showStacked}
               size="lg"
               onChange={() => {
-                dispatch(balancesSetShowStacked(!showStacked));
-                dispatch(balancesSetCurrentSlice(-1));
+                dispatch(visualDataCurrentViewSetShowStacked(!showStacked));
+                dispatch(visualDataCurrentViewSetCurrentSlice(-1));
               }}
               isDisabled={!stackSeries?.length}
             >
@@ -96,7 +96,7 @@ export function LeftoversStakedChart() {
             selectedPeriodIndex={spi}
             onChartClick={(clickIndex) => {
               if (!sliceFocused) {
-                dispatch(balancesSetVisualBreakdown(clickIndex));
+                dispatch(visualDataCurrentViewSetSelectedPeriodIndex(clickIndex));
               }
             }}
           />

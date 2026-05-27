@@ -1,29 +1,30 @@
-﻿'use client';
+'use client';
 
-import React from 'react';
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { debitSetCurrentSlice, debitSetShowStacked } from '@/redux/analytics/analyticsSlice';
+import {
+  visualDataCurrentViewSetCurrentSlice,
+  visualDataCurrentViewSetShowStacked,
+} from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
 
 export function DebitRadialChartCategories() {
   const dispatch = useAppDispatch();
-  const receivable = useAppSelector((state) => state.analytics.visualData?.receivable);
+  const view = useAppSelector((state) => state.analytics.visualDataCurrentView);
 
-  const currentSlice = receivable?.currentSlice ?? -1;
-  const twv = receivable?.areaChartPeriodTotals || [];
-  const spi =
-    receivable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const currentSlice = view?.currentSlice ?? -1;
+  const twv = view?.areaChartPeriodTotals || [];
+  const spi = view?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
-  const breakdown = receivable?.radialChartCategorySlices || [];
+  const breakdown = view?.radialChartCategorySlices || [];
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
 
   return (
     <Card className="flex flex-col">
       <Card.Header className="items-center pb-0">
-        <Card.Title className="font-bold">Структура дебиторской задолженности на&nbsp;{periodLabel}</Card.Title>
+        <Card.Title className="font-bold">Структура дебиторской задолженности на {periodLabel}</Card.Title>
         <Card.Description className="mt-2">
           <span className="font-bold text-foreground">
             ${formatValueMillions(periodValue)}
@@ -35,8 +36,8 @@ export function DebitRadialChartCategories() {
           chartData={breakdown}
           legendSelectedIndex={currentSlice}
           onChartClick={(clickIndex) => {
-            dispatch(debitSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
-            dispatch(debitSetShowStacked(true));
+            dispatch(visualDataCurrentViewSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
+            dispatch(visualDataCurrentViewSetShowStacked(true));
           }}
         />
       </Card.Content>

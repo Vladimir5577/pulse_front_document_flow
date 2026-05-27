@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import React from 'react';
@@ -7,7 +7,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { Alert } from '@heroui/react';
 
 export default function AnalyticsCreditPage() {
-  const actualDate = useAppSelector((state) => state.analytics.visualData?.actualDate);
+  const actualDate = useAppSelector((state) => state.analytics.visualDataKpi?.actualDate);
 
   return (
     <>
@@ -21,7 +21,7 @@ export default function AnalyticsCreditPage() {
         </Alert>
         <AnalyticsCredit />
         {actualDate ? (
-          <div className="text-muted mt-4 text-xs">Актуальность данных: {actualDate}</div>
+          <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
         ) : null}
       </div>
     </>

@@ -7,28 +7,27 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import type { StackedChartDatum } from '@/types/charts';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
-  creditSetCurrentSlice,
-  creditSetShowStacked,
-  creditSetVisualBreakdown,
+  visualDataCurrentViewSetCurrentSlice,
+  visualDataCurrentViewSetSelectedPeriodIndex,
+  visualDataCurrentViewSetShowStacked,
 } from '@/redux/analytics/analyticsSlice';
 
 export function CreditStakedChart() {
   const dispatch = useAppDispatch();
-  const payable = useAppSelector((state) => state.analytics.visualData?.payable);
+  const view = useAppSelector((state) => state.analytics.visualDataCurrentView);
 
-  const twv = payable?.areaChartPeriodTotals || [];
+  const twv = view?.areaChartPeriodTotals || [];
   const stackedChartData =
-    payable?.areaChartStackedPoints ?? twv.map((p) => ({ label: p.label, value: p.value }));
-  const stackSeries = payable?.areaChartCategoryStackSeries?.length
-    ? payable.areaChartCategoryStackSeries
+    view?.areaChartStackedPoints ?? twv.map((point) => ({ label: point.label, value: point.value }));
+  const stackSeries = view?.areaChartCategoryStackSeries?.length
+    ? view.areaChartCategoryStackSeries
     : undefined;
-  const spi =
-    payable?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
-  const currentSlice = payable?.currentSlice ?? -1;
-  const showStacked = payable?.showStacked ?? true;
+  const spi = view?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const currentSlice = view?.currentSlice ?? -1;
+  const showStacked = view?.showStacked ?? true;
 
   const useStacked = Boolean(showStacked && stackSeries?.length);
-  const baseChartData = useStacked ? stackedChartData : twv.map((p) => ({ label: p.label, value: p.value }));
+  const baseChartData = useStacked ? stackedChartData : twv.map((point) => ({ label: point.label, value: point.value }));
   const baseStackSeries = useStacked ? stackSeries : undefined;
 
   const sliceFocused =
@@ -64,7 +63,7 @@ export function CreditStakedChart() {
                   variant="tertiary"
                   className="ml-2 text-danger bg-danger/10 active:bg-danger/15"
                   onPress={() => {
-                    dispatch(creditSetCurrentSlice(-1));
+                    dispatch(visualDataCurrentViewSetCurrentSlice(-1));
                   }}
                 >
                   <Xmark className="size-4" />
@@ -82,8 +81,8 @@ export function CreditStakedChart() {
               isSelected={showStacked}
               size="lg"
               onChange={() => {
-                dispatch(creditSetShowStacked(!showStacked));
-                dispatch(creditSetCurrentSlice(-1));
+                dispatch(visualDataCurrentViewSetShowStacked(!showStacked));
+                dispatch(visualDataCurrentViewSetCurrentSlice(-1));
               }}
               isDisabled={!stackSeries?.length}
             >
@@ -99,7 +98,7 @@ export function CreditStakedChart() {
             selectedPeriodIndex={spi}
             onChartClick={(clickIndex) => {
               if (!sliceFocused) {
-                dispatch(creditSetVisualBreakdown(clickIndex));
+                dispatch(visualDataCurrentViewSetSelectedPeriodIndex(clickIndex));
               }
             }}
           />

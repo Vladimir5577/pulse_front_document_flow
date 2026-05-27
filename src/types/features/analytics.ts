@@ -1,92 +1,45 @@
 import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
 
-export interface AnalyticsBranchValue {
+/** Ответ `GET /spa/api/analytics/finance/reports`. */
+export interface FinanceReportsApiResponse {
+  weeks: FinanceReportWeek[];
+}
+
+export interface FinanceReportWeek {
+  startDate: string;
+  endDate: string;
+  reports: FinanceMetricNode[];
+}
+
+export interface FinanceMetricNode {
+  metric_key: string;
   name: string;
-  value: number;
+  unit: string | null;
+  valueNumber: number | null;
+  valueJSON: unknown | null;
+  children: FinanceMetricNode[];
 }
 
-export interface AnalyticsBranchSeriesValue {
-  name: string;
-  values: number[];
-}
+/** Корневые метрики финансовой доски. */
+export const FinanceRootMetricKey = {
+  Debit: 'finance_debit',
+  Credit: 'finance_credit',
+  Cash: 'finance_cash',
+} as const;
 
-export interface AnalyticsDashboardData {
-  scale: string;
-  labels: string[];
-  finance: {
-    cashInflow: number[];
-    cashOutflow: number[];
-    trends: {
-      receivableTotal: number[];
-      payableTotal: number[];
-      balanceTotal: number[];
-    };
-    kpis: {
-      receivableTotal: number;
-      payableTotal: number;
-      balanceTotal: number;
-      debtorCreditorRatio: number;
-      balanceCoveragePct: number;
-      netPosition: number;
-    };
-    receivablesBreakdown: {
-      populationTkoExport: number;
-      legalEntitiesTko: number;
-    };
-    receivablesBreakdownSeries: {
-      populationTkoExport: number[];
-      legalEntitiesTko: number[];
-    };
-    payablesBreakdown: {
-      contractorsTkoExport: number;
-      landfillsMaintenance: number;
-      fuel: number;
-      otherGoodsServices: number;
-    };
-    payablesBreakdownSeries: {
-      contractorsTkoExport: number[];
-      landfillsMaintenance: number[];
-      fuel: number[];
-      otherGoodsServices: number[];
-    };
-    balancesBreakdown: {
-      mainAccount: number;
-      yasinovatayaUnit: number;
-      cardAccount: number;
-      headOpenedForBranches: number;
-      landfills: number;
-      roadService: number;
-      branchOpenedAccountsTotal: number;
-    };
-    branchesBreakdown: AnalyticsBranchValue[];
-    branchesBreakdownSeries: AnalyticsBranchSeriesValue[];
-  };
-  tko: {
-    tkoExport: number[];
-    fuelConsumption: number[];
-  };
-  hr: {
-    hired: number[];
-    terminated: number[];
-    staffPlanned: number;
-    staffActual: number;
-    vacancies: number;
-  };
-  compare: {
-    scale: string;
-    selectedYear: number;
-    selectedPeriod: number;
-    availablePeriods: unknown[];
-    rows: unknown[];
-  };
-}
+export type FinanceRootMetricKeyValue =
+  (typeof FinanceRootMetricKey)[keyof typeof FinanceRootMetricKey];
 
-/** Блок визуализации тренда (дебиторка / кредиторка): KPI, area, radial. */
-export type FinanceTrendVisualBlock = {
+/** Данные для `KpiCard` на главной финансовой аналитики. */
+export type FinanceKpiCardData = {
   kpiCurrent: string;
   kpiChangePercent: string;
   kpiChangeDirection: 'up' | 'down' | 'flat';
   kpiTrend: number[];
+};
+
+/** Блок визуализации тренда (area, radial) — без KPI. */
+export type FinanceTrendVisualBlock = {
   areaChartPeriodTotals: {
     label: string;
     value: number;
@@ -106,13 +59,17 @@ export type FinanceTrendVisualBlock = {
 };
 
 export interface AnalyticsState {
-  dashboardData: AnalyticsDashboardData | null;
-  visualData: {
+  dashboardData: FinanceReportsApiResponse | null;
+  visualDataKpi: {
     actualDate: string;
-    receivable: FinanceTrendVisualBlock;
-    payable: FinanceTrendVisualBlock;
-    balances: FinanceTrendVisualBlock;
+    kpi: {
+      debit: FinanceKpiCardData;
+      credit: FinanceKpiCardData;
+      cash: FinanceKpiCardData;
+    };
   } | null;
+  visualDataCurrentView: FinanceTrendVisualBlock | null;
+  visualDataCurrentViewMetricKey: FinanceRootMetricKeyValue | null;
   loading: boolean;
   error: string | null;
 }
