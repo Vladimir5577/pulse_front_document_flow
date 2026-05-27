@@ -5,6 +5,8 @@ import {
   Briefcase,
   ChartColumn,
   Gear,
+  LayoutColumns,
+  ArrowRightArrowLeft,
   Person,
   Shield,
 } from '@gravity-ui/icons';
@@ -50,10 +52,28 @@ export const NAV_OTHER_ITEMS: readonly NavItem[] = [
   { href: '/account', icon: Gear, label: 'Настройки' },
 ] as const;
 
+/** Управление досками и колонками (отдельные режимы Kanban). */
+export const NAV_MANAGEMENT_GROUP: NavGroup = {
+  label: 'Управление',
+  items: [
+    {
+      href: '/kanban-columns',
+      icon: LayoutColumns,
+      label: 'Порядок колонок Kanban',
+    },
+    {
+      href: '/kanban-dnd-kit',
+      icon: ArrowRightArrowLeft,
+      label: 'Kanban (dnd-kit)',
+    },
+  ],
+} as const;
+
 /** Секции бокового меню (кроме footer). */
 export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
+  NAV_MANAGEMENT_GROUP,
   { items: NAV_OTHER_ITEMS },
 ] as const;
 
@@ -61,6 +81,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
+  ...NAV_MANAGEMENT_GROUP.items,
   ...NAV_OTHER_ITEMS,
 ] as const;
 
