@@ -76,7 +76,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
               );
             }}
           />
-          <BarChart.Bar barSize={36} dataKey="ratioPercent" minPointSize={10} radius={[18, 18, 0, 0]}>
+          <BarChart.Bar barSize={28} dataKey="ratioPercent" minPointSize={10} radius={[3, 3, 0, 0]}>
             {data.map((item) => (
               <Cell
                 key={item.branch}
