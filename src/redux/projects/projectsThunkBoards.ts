@@ -11,6 +11,7 @@ import {
   boardViewFetched,
   boardViewFetchError,
   projectBoardAdded,
+  projectBoardPatched,
   projectBoardRemoved,
   projectBoardRenamed,
 } from './projectsSlice';
@@ -71,6 +72,39 @@ export const renameProjectBoard = (projectId: number, boardId: number, title: st
     );
 
     dispatch(projectBoardRenamed(board));
+    return board;
+  };
+
+export const patchProjectBoardPosition = (
+  projectId: number,
+  boardId: number,
+  position: number,
+) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const board = await apiFetch<ProjectBoard>(
+      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ position }),
+      },
+    );
+
+    dispatch(
+      projectBoardPatched({
+        board: {
+          id: board.id,
+          position: board.position,
+          updatedAt: board.updatedAt,
+        },
+      }),
+    );
     return board;
   };
 
