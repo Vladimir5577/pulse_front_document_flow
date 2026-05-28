@@ -4,6 +4,7 @@ import HeaderDashboard from '@/features/HeaderDashboard';
 import { KpiCard } from '@/components/KpiCard';
 import { EmployeesFullTable } from './EmployeesFullTable';
 import { useAppSelector } from '@/redux/hooks';
+import Link from 'next/link';
 import {
   HrRootMetricKey,
   type AnalyticsHrMetricNode,
@@ -166,7 +167,17 @@ export default function AnalyticsPage() {
             sparkColor="accent"
           />
         </div>
-        <EmployeesFullTable />
+        <div className="flex flex-col gap-2">
+          <div>
+            <Link
+              className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
+              href="/analytics-employees/employees-turnover"
+            >
+              Текучесть кадров
+            </Link>
+          </div>
+          <EmployeesFullTable />
+        </div>
         <div className="text-muted mt-4 text-xs">
           Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
         </div>

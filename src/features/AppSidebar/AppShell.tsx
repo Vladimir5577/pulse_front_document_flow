@@ -42,7 +42,9 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
 
     if (relative === '/' || relative === '') return HOME_GREETING;
 
-    return ROUTE_LABELS.get(relative) ?? '';
+    const mainRoutePath = '/' + relative.split('/')[1];
+
+    return ROUTE_LABELS.get(mainRoutePath) ?? '';
   }, [pathname, basePath]);
 
   return (
