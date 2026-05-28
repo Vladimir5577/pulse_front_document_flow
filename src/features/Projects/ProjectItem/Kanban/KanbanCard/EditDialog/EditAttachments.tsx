@@ -13,7 +13,6 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
   const [attachments, setAttachments] = useState(card?.attachments ?? []);
 
   useEffect(() => {
-    console.log(card?.attachments);
     setAttachments(card?.attachments ?? []);
   }, [card, cardId]);
 

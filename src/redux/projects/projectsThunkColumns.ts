@@ -4,7 +4,8 @@ import type { AppDispatch, RootState } from '../store';
 import { boardColumnPatched } from './projectsSlice';
 
 export interface PatchBoardColumnPayload {
-  position: number;
+  position?: number;
+  headerColor?: string;
   projectId: number;
   boardId: number;
 }
@@ -22,6 +23,11 @@ interface UpdateBoardColumnResponse {
  */
 export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardColumn | null> => {
+    const body: Record<string, unknown> = {};
+    if (payload.position !== undefined) body.position = payload.position;
+    if (payload.headerColor !== undefined) body.headerColor = payload.headerColor;
+    if (Object.keys(body).length === 0) return null;
+
     const accessToken = getState().auth.accessToken;
 
     const updated = await apiFetch<UpdateBoardColumnResponse>(
@@ -33,9 +39,7 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          position: payload.position,
-        }),
+        body: JSON.stringify(body),
       },
     );
 

@@ -26,7 +26,7 @@ export function buildItemsSignature(items: KanbanItem[]): string {
   return items
     .map(
       (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
     )
     .join('|');
 }

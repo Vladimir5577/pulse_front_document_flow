@@ -9,6 +9,20 @@ import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThun
 import { resolveColor } from '../utils/columnColor';
 import { KanbanCardMenu } from './KanbanCardMenu';
 
+const CARD_BORDER_COLOR_MAP: Record<string, string> = {
+  primary: 'var(--color-accent)',
+  success: 'var(--color-success)',
+  warning: 'var(--color-warning)',
+  danger: 'var(--color-danger)',
+  info: 'var(--chart-4)',
+  dark: 'var(--surface-foreground)',
+};
+
+function resolveCardBorderColor(borderColor: string | null): string | undefined {
+  if (!borderColor) return undefined;
+  return CARD_BORDER_COLOR_MAP[borderColor];
+}
+
 export function KanbanCard({ task }: { task: BoardCard }) {
   const dispatch = useAppDispatch();
 
@@ -29,8 +43,14 @@ export function KanbanCard({ task }: { task: BoardCard }) {
     void dispatch(openBoardCard(task.id));
   };
 
+  const borderColor = resolveCardBorderColor(task.borderColor);
+
   return (
-    <div className="flex cursor-pointer flex-col gap-2 p-3" onClick={handleOpen}>
+    <div
+      className="flex cursor-pointer flex-col gap-2 rounded-l-sm border-l-2 border-l-transparent p-3"
+      style={borderColor ? { borderLeftColor: borderColor } : undefined}
+      onClick={handleOpen}
+    >
       <Kanban.DragHandle aria-label="Переместить задачу" />
       <div className="flex min-w-0 items-start gap-2 overflow-hidden">
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-lg ${squareColor}`} />}

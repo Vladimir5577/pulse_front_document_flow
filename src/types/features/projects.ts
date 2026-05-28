@@ -38,6 +38,7 @@ export interface BoardCard {
   checklistTotal: number;
   checklistDone: number;
   commentsCount: number;
+  borderColor: string | null;
   updatedAt: string | null;
 }
 

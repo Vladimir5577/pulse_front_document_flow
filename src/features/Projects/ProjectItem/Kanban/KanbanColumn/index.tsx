@@ -1,14 +1,16 @@
 'use client';
 
 import { Ellipsis, Plus } from '@gravity-ui/icons';
-import { Button, Tooltip } from '@heroui/react';
+import { Button, Dropdown, Label, Spinner, Tooltip } from '@heroui/react';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useState } from 'react';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
-import { columnColorMix, resolveColor } from '../utils/columnColor';
+import { KANBAN_COLOR_OPTIONS, columnColorMix, resolveColor } from '../utils/columnColor';
 import { AddCardForm } from './AddCardForm';
 import { ColumnMoveButtons } from './ColumnMoveButtons';
 
@@ -42,7 +44,11 @@ export function KanbanColumn({
   onMoveLeft: () => void;
   onMoveRight: () => void;
 }) {
+  const dispatch = useAppDispatch();
+  const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
+  const boardId = useAppSelector((state) => state.projects.boardView.data?.id ?? null);
   const [isAdding, setIsAdding] = useState(false);
+  const [isUpdatingColor, setIsUpdatingColor] = useState(false);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
@@ -53,6 +59,22 @@ export function KanbanColumn({
   const color = resolveColor(column.headerColor);
   const bgAlpha8 = columnColorMix(color, 18);
   const bgAlpha15 = columnColorMix(color, 35);
+
+  const handleColorChange = (nextColor: string) => {
+    if (projectId == null || boardId == null || isUpdatingColor) return;
+    if (column.headerColor === nextColor) return;
+
+    setIsUpdatingColor(true);
+    void dispatch(
+      patchBoardColumn(column.id, {
+        projectId,
+        boardId,
+        headerColor: nextColor,
+      }),
+    ).finally(() => {
+      setIsUpdatingColor(false);
+    });
+  };
 
   return (
     <div className="group relative h-full min-h-0 min-w-0 pt-5">
@@ -89,12 +111,45 @@ export function KanbanColumn({
               </Button>
               <Tooltip.Content>Add task</Tooltip.Content>
             </Tooltip>
-            <Tooltip delay={300}>
-              <Button isIconOnly aria-label="More options" size="sm" variant="primary" className="w-[25px] h-[25px] ml-1">
-                <Ellipsis />
-              </Button>
-              <Tooltip.Content>More options</Tooltip.Content>
-            </Tooltip>
+            <Dropdown>
+              <Tooltip delay={300}>
+                <Button
+                  isIconOnly
+                  aria-label="More options"
+                  size="sm"
+                  variant="primary"
+                  className="w-[25px] h-[25px] ml-1"
+                  isDisabled={isUpdatingColor}
+                >
+                  {isUpdatingColor ? <Spinner size="sm" color="current" /> : <Ellipsis />}
+                </Button>
+                <Tooltip.Content>More options</Tooltip.Content>
+              </Tooltip>
+              <Dropdown.Popover>
+                <Dropdown.Menu aria-label="Column options">
+                  <Dropdown.Section title="Цвет колонки">
+                    {KANBAN_COLOR_OPTIONS.map((option) => {
+                      const optionColor = resolveColor(option.id);
+                      const isActive = option.id === column.headerColor;
+                      return (
+                        <Dropdown.Item
+                          key={option.id}
+                          id={`color-${option.id}`}
+                          textValue={option.label}
+                          onPress={() => handleColorChange(option.id)}
+                        >
+                          <span
+                            className={`mr-2 inline-block size-2.5 rounded-full ${isActive ? 'ring-accent ring-2 ring-offset-1' : ''}`}
+                            style={{ backgroundColor: optionColor }}
+                          />
+                          <Label>{option.label}</Label>
+                        </Dropdown.Item>
+                      );
+                    })}
+                  </Dropdown.Section>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody
@@ -111,7 +166,7 @@ export function KanbanColumn({
               aria-label={column.title}
               className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
               dragAndDropHooks={
-              dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
+                dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
               }
               items={items}
               renderEmptyState={({ isDropTarget }) => (
