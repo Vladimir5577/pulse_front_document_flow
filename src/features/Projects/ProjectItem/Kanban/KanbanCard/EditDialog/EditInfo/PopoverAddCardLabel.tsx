@@ -3,7 +3,7 @@
 import { Check } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Input, ListBox, Popover, Select, Spinner } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createBoardLabel,
@@ -27,8 +27,12 @@ export function PopoverAddCardLabel({
   isDisabled = false,
 }: PopoverAddCardLabelProps) {
   const dispatch = useAppDispatch();
-  const cardLabelIds = useAppSelector(
-    (state) => new Set((state.projects.cardView.data?.labels ?? []).map((label) => label.id)),
+  const cardLabels = useAppSelector(
+    (state) => state.projects.cardView.data?.labels ?? [],
+  );
+  const cardLabelIds = useMemo(
+    () => new Set(cardLabels.map((label) => label.id)),
+    [cardLabels],
   );
 
   const [isOpen, setIsOpen] = useState(false);
