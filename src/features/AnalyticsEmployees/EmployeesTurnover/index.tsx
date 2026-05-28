@@ -3,6 +3,7 @@
 import { Table } from '@heroui/react';
 import { useAppSelector } from '@/redux/hooks';
 import type { AnalyticsHrMetricNode } from '@/types/features/analyticsEmployees';
+import { formatDateHumanized } from '@/lib/utils';
 import { TableCommon } from '@/components/TableCommon';
 import HeaderDashboard from '@/features/HeaderDashboard';
 import { TurnoverChart } from './TurnoverChart';
@@ -31,11 +32,6 @@ function findMetricByKey(nodes: AnalyticsHrMetricNode[], metricKey: string): Ana
   return null;
 }
 
-function formatWeekLabel(endDate: string): string {
-  const [year, month, day] = endDate.split('-');
-  return `${day}.${month}.${year}`;
-}
-
 function average(values: Array<number | null>): number | null {
   const numbers = values.filter((value): value is number => value !== null);
   if (!numbers.length) {
@@ -54,14 +50,14 @@ export default function AnalyticsEmployeesTurnover() {
   const weeks = dashboardData?.weeks ?? [];
   const weekColumns = weeks.map((week) => ({
     id: week.endDate,
-    label: formatWeekLabel(week.endDate),
+    label: formatDateHumanized(week.endDate),
     reports: week.reports,
   }));
   const periodStart = weeks.length ? [...weeks].map((week) => week.startDate).sort()[0] : null;
   const periodEnd = weeks.length ? [...weeks].map((week) => week.endDate).sort().at(-1) ?? null : null;
   const periodLabel =
     periodStart && periodEnd
-      ? `с ${formatWeekLabel(periodStart)} до ${formatWeekLabel(periodEnd)}`
+      ? `с ${formatDateHumanized(periodStart)} до ${formatDateHumanized(periodEnd)}`
       : null;
 
   const branchRows = BRANCH_METRICS.map(({ staffActualKey, firedKey }) => {
@@ -94,7 +90,7 @@ export default function AnalyticsEmployeesTurnover() {
         </h1>
         <TurnoverChart rows={branchRows} />
 
-        <h5 className="text-foreground py-2 text-xs text--align-end">
+        <h5 className="text-muted py-2 text-xs text--align-end">
           Данные для расчета графика hr_staff_actual_*, hr_fired_*
         </h5>
         <TableCommon ariaLabel="Таблица филиалов по численности">

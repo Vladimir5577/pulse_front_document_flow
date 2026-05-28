@@ -139,7 +139,7 @@ export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
     <>
       <Table variant="primary" className="!bg-accent-soft">
         <Table.ScrollContainer>
-          <Table.Content className="min-w-[640px]">
+          <Table.Content aria-label="Полные данные" className="min-w-[640px]">
             <Table.Header columns={columns} className="!bg-transparent">
               {(column) => (
                 <Table.Column

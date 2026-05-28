@@ -86,15 +86,18 @@ export const Sparkline = ({
   color?: KpiColor;
 }) => {
   const strokeColor = kpiColorValues[color];
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const w = 80,
-    h = 28,
-    step = w / (values.length - 1);
-  const pts = values.map((v, i) => {
+  const w = 80;
+  const h = 28;
+  const normalizedValues =
+    values.length >= 2 ? values : values.length === 1 ? [values[0]!, values[0]!] : [0, 0];
+  const max = Math.max(...normalizedValues);
+  const min = Math.min(...normalizedValues);
+  const range = max - min || 1;
+  const step = w / (normalizedValues.length - 1);
+  const pts = normalizedValues.map((v, i) => {
     const x = i * step;
-    const y = h - ((v - min) / (max - min || 1)) * h;
-    return [x, y];
+    const y = h - ((v - min) / range) * h;
+    return [x, y] as const;
   });
   const d = pts.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(' ');
   const area = `${d} L${w},${h} L0,${h} Z`;
@@ -241,7 +244,7 @@ export const KpiCard = ({
         ) : (
           <span />
         )}
-        {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
+        {spark?.length ? <Sparkline values={spark} color={sparkColor} /> : <div />}
       </Card.Footer>
     </Card>
   );

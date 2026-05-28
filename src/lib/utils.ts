@@ -10,6 +10,17 @@ export function formatFileSize(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+export const formatValueMillions = (value: number, decimalPointsCount:number = 1) => {
+  if (value < 1000) {
+    return `${(value).toFixed(decimalPointsCount)}`;
+  } else if (value < 1000000) {
+    return `${(value / 1000).toFixed(decimalPointsCount)} тыс.`;
+  } else {
+    return `${(value / 1000000).toFixed(decimalPointsCount)} млн.`;
+  }
+};
+
+// DATES
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
@@ -52,22 +63,23 @@ export function formatDateTimeHumanized(iso: string | null | undefined): string 
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
   return date
-    .toLocaleDateString('ru-RU', {
+    .toLocaleString('ru-RU', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     })
+    .replace(/(\d{4})\s*г\.\s*,/, '$1,')
     .replace(/\s*г\.?\s*$/, '');
 }
 
-export const formatValueMillions = (value: number, decimalPointsCount:number = 1) => {
-  if (value < 1000) {
-    return `${(value).toFixed(decimalPointsCount)}`;
-  } else if (value < 1000000) {
-    return `${(value / 1000).toFixed(decimalPointsCount)} тыс.`;
-  } else {
-    return `${(value / 1000000).toFixed(decimalPointsCount)} млн.`;
-  }
-};
+export function formatDayMonthHumanized(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+  });
+}
