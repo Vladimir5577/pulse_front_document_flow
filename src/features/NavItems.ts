@@ -39,6 +39,7 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     { href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов' },
     { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
     { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
+    { href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты' },
   ],
 } as const;
 

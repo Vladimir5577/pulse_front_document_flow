@@ -9,7 +9,6 @@ import {
   HrRootMetricKey,
   type AnalyticsHrMetricNode,
 } from '@/types/features/analyticsEmployees';
-import type { FinanceReportsApiResponse } from '@/types/features/analytics';
 
 function periodOverPeriodDeltaPct(series: number[]): { pct: string; dir: 'up' | 'down' | 'flat' } | null {
   if (series.length < 2) {
