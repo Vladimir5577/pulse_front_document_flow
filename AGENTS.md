@@ -14,7 +14,7 @@ UI на русском языке.
 | UI (базовый) | **@heroui/react** + **@heroui/styles** | v3, Tailwind CSS v4 |
 | UI (Pro) | **@heroui-pro/react** | локальный пакет: `heroui_pro/node_modules/@heroui-pro/react` |
 | Стили | **Tailwind CSS** v4 | `@tailwindcss/postcss`, `globals.css` |
-| Иконки | **@gravity-ui/icons** (основные), lucide-react, @hugeicons/react | |
+| Иконки | **@gravity-ui/icons** | |
 | Графики | **recharts** | аналитические дашборды |
 | Анимации | **motion** | |
 | Уведомления | **sonner** | toast в `layout.tsx` |

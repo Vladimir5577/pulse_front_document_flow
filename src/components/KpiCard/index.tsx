@@ -1,7 +1,6 @@
 import React from 'react';
 import { Badge, Card } from '@heroui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { BadgeRussianRubleIcon, Chart01Icon, SmileIcon, UserIcon, BellDotIcon } from '@hugeicons/core-free-icons';
+import { CircleRuble, ChartMixed, Person, Bell } from '@gravity-ui/icons';
 import { cn } from '@/lib/utils';
 
 type IconName =
@@ -40,22 +39,21 @@ export const Icon = ({
   name,
   size = 20,
   color = 'currentColor',
-  strokeWidth = 1.8,
 }: {
   name: IconName;
   size?: number;
   color?: string;
-  strokeWidth?: number;
 }) => {
-  const iconByName: Partial<Record<IconName, typeof UserIcon>> = {
-    coin: BadgeRussianRubleIcon,
-    users: UserIcon,
-    bell: BellDotIcon,
-    map: Chart01Icon,
+  const iconByName: Partial<Record<IconName, React.FC<any>>> = {
+    coin: CircleRuble,
+    users: Person,
+    bell: Bell,
+    map: ChartMixed,
   };
+  const IconComponent = iconByName[name] ?? CircleRuble;
   return (
     <span style={{ color }}>
-      <HugeiconsIcon icon={iconByName[name] ?? SmileIcon} size={size} strokeWidth={strokeWidth} />
+      <IconComponent width={size} height={size} />
     </span>
   );
 };
