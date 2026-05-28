@@ -47,7 +47,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
     <Card className="mb-4 max-w-[700px]">
       <Card.Content className="h-80 p-3 [&_.recharts-layer]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-wrapper_*:focus]:outline-none">
         <BarChart data={data} height={300} margin={{ top: 8, right: 12, left: 18, bottom: 8 }}>
-          <BarChart.Grid strokeDasharray="3 3" vertical={false} />
+          <BarChart.Grid vertical={false} />
           <BarChart.XAxis dataKey="branch" interval={0} angle={-20} textAnchor="end" height={56} />
           <BarChart.YAxis
             width={56}

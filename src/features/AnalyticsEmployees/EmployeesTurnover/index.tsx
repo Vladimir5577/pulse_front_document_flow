@@ -90,7 +90,7 @@ export default function AnalyticsEmployeesTurnover() {
       <HeaderDashboard backLinkTitle="Аналитика кадров" />
       <div className="p-2 md:p-6">
         <h1 className="mb-4 text-xl font-semibold">
-          Аналитика текучести сотрудников за период {periodLabel ? ` ${periodLabel}` : ''}
+          Рейтинг филиалов по текучести кадров за период {periodLabel ? ` ${periodLabel}` : ''}
         </h1>
         <TurnoverChart rows={branchRows} />
 
