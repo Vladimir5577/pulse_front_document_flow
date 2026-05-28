@@ -2,7 +2,7 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import { KpiCard } from '@/components/KpiCard';
-import { TableAnalytics } from '@/components/TableAnalytics';
+import { EmployeesFullTable } from './EmployeesFullTable';
 import { useAppSelector } from '@/redux/hooks';
 import {
   HrRootMetricKey,
@@ -166,10 +166,7 @@ export default function AnalyticsPage() {
             sparkColor="accent"
           />
         </div>
-        <TableAnalytics
-          title="Полные данные аналитики кадров"
-          dashboardData={dashboardData as FinanceReportsApiResponse | null}
-        />
+        <EmployeesFullTable />
         <div className="text-muted mt-4 text-xs">
           Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
         </div>

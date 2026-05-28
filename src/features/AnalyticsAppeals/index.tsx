@@ -2,7 +2,7 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import { KpiCard } from '@/components/KpiCard';
-import { TableAnalytics } from '@/components/TableAnalytics';
+import { AppealsFullTable } from './AppealsFullTable';
 import { useAppSelector } from '@/redux/hooks';
 import {
   CitizenAppealsRootMetricKey,
@@ -116,10 +116,7 @@ export default function AnalyticsPage() {
             deltaColor={appealsDelta?.dir === 'up' ? 'danger' : 'success'}
           />
         </div>
-        <TableAnalytics
-          title="Полные данные аналитики обращений"
-          dashboardData={dashboardData}
-        />
+        <AppealsFullTable />
         <div className="text-muted mt-4 text-xs">
           Актуальность данных: {actualDateLabel}
         </div>

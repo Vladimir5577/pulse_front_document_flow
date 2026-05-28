@@ -23,7 +23,6 @@ type SortState = {
 } | null;
 
 type FullFinanceTableProps = {
-  title: string;
   dashboardData: FinanceReportsApiResponse | null;
 };
 
@@ -65,7 +64,7 @@ function buildRowsFromAllMetrics(
   }
 }
 
-export function TableAnalytics({ title, dashboardData }: FullFinanceTableProps) {
+export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
   const [sort, setSort] = useState<SortState>(null);
 
   const { periods, rows } = useMemo(() => {
@@ -138,12 +137,9 @@ export function TableAnalytics({ title, dashboardData }: FullFinanceTableProps) 
   return (
     
     <>
-      <div className="text-lg font-semibold mb-2">
-        {title}
-      </div>
       <Table variant="primary" className="!bg-accent-soft">
         <Table.ScrollContainer>
-          <Table.Content aria-label={title} className="min-w-[640px]">
+          <Table.Content className="min-w-[640px]">
             <Table.Header columns={columns} className="!bg-transparent">
               {(column) => (
                 <Table.Column
