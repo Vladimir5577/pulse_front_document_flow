@@ -4,6 +4,8 @@ import HeaderDashboard from '@/features/HeaderDashboard';
 import { Table } from '@heroui/react';
 import { useAppSelector } from '@/redux/hooks';
 import type { AnalyticsHrMetricNode } from '@/types/features/analyticsEmployees';
+import { TurnoverChart } from './TurnoverChart';
+import { TableCommon } from '@/components/TableCommon';
 
 const BRANCH_METRICS = [
   { staffActualKey: 'hr_staff_actual_head_office', firedKey: 'hr_fired_head_office' },
@@ -55,17 +57,31 @@ export default function AnalyticsEmployeesTurnoverPage() {
     label: formatWeekLabel(week.endDate),
     reports: week.reports,
   }));
+  const periodStart = weeks.length ? [...weeks].map((week) => week.startDate).sort()[0] : null;
+  const periodEnd = weeks.length ? [...weeks].map((week) => week.endDate).sort().at(-1) ?? null : null;
+  const periodLabel =
+    periodStart && periodEnd
+      ? `с ${formatWeekLabel(periodStart)} до ${formatWeekLabel(periodEnd)}`
+      : null;
 
   const branchRows = BRANCH_METRICS.map(({ staffActualKey, firedKey }) => {
     const firstMetric = weekColumns
       .map((week) => findMetricByKey(week.reports, staffActualKey))
       .find((metric) => metric !== null);
 
+    const staffValues = weekColumns.map((week) => findMetricByKey(week.reports, staffActualKey)?.valueNumber ?? null);
+    const firedValues = weekColumns.map((week) => findMetricByKey(week.reports, firedKey)?.valueNumber ?? null);
+    const avgStaff = average(staffValues);
+    const totalFired = sum(firedValues);
+
     return {
       metricKey: staffActualKey,
-      name: firstMetric?.name ?? staffActualKey,
-      staffValues: weekColumns.map((week) => findMetricByKey(week.reports, staffActualKey)?.valueNumber ?? null),
-      firedValues: weekColumns.map((week) => findMetricByKey(week.reports, firedKey)?.valueNumber ?? null),
+      name: (firstMetric?.name.split('—')[1] || '').trim() ?? staffActualKey,
+      staffValues,
+      firedValues,
+      avgStaff,
+      totalFired,
+      ratio: avgStaff == null || avgStaff === 0 ? null : totalFired / avgStaff,
     };
   });
 
@@ -73,54 +89,51 @@ export default function AnalyticsEmployeesTurnoverPage() {
     <>
       <HeaderDashboard backLinkTitle="Аналитика кадров" />
       <div className="p-2 md:p-6">
-        <h1 className="mb-4 text-xl font-semibold">Аналитика текучести сотрудников</h1>
-        <Table variant="primary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Таблица филиалов по численности" className="min-w-[640px]">
-              <Table.Header>
-                <Table.Column isRowHeader>Филиал</Table.Column>
-                {weekColumns.map((week) => (
-                  <Table.Column key={`${week.id}-staff`}>{week.label} (Штат)</Table.Column>
+        <h1 className="mb-4 text-xl font-semibold">
+          Аналитика текучести сотрудников за период {periodLabel ? ` ${periodLabel}` : ''}
+        </h1>
+        <TurnoverChart rows={branchRows} />
+
+        <h5 className="text-foreground text-xs py-2 text--align-end">
+          Данные для расчета графика hr_staff_actual_*, hr_fired_*
+        </h5>
+        <TableCommon ariaLabel="Таблица филиалов по численности">
+          <Table.Header>
+            <Table.Column isRowHeader>Филиал</Table.Column>
+            {weekColumns.map((week) => (
+              <Table.Column key={`${week.id}-staff`}>{week.label} (Штат)</Table.Column>
+            ))}
+            {weekColumns.map((week) => (
+              <Table.Column key={`${week.id}-fired`}>{week.label} (Уволено)</Table.Column>
+            ))}
+            <Table.Column>Уволено/Штат</Table.Column>
+          </Table.Header>
+          <Table.Body>
+            {branchRows.map((row) => (
+              <Table.Row key={row.metricKey} id={row.metricKey}>
+                <Table.Cell>
+                  <span className="text-sm">{row.name}</span>
+                </Table.Cell>
+                {row.staffValues.map((value, valueIndex) => (
+                  <Table.Cell key={`${row.metricKey}-staff-${valueIndex}`}>
+                    <span className="text-sm tabular-nums">{value ?? '—'}</span>
+                  </Table.Cell>
                 ))}
-                {weekColumns.map((week) => (
-                  <Table.Column key={`${week.id}-fired`}>{week.label} (Уволено)</Table.Column>
+                {row.firedValues.map((value, valueIndex) => (
+                  <Table.Cell key={`${row.metricKey}-fired-${valueIndex}`}>
+                    <span className="text-sm tabular-nums">{value ?? '—'}</span>
+                  </Table.Cell>
                 ))}
-                <Table.Column>Уволено/Штат</Table.Column>
-              </Table.Header>
-              <Table.Body>
-                {branchRows.map((row) => (
-                  <Table.Row key={row.metricKey} id={row.metricKey}>
-                    <Table.Cell>
-                      <span className="text-sm">{row.name}</span>
-                    </Table.Cell>
-                    {row.staffValues.map((value, valueIndex) => (
-                      <Table.Cell key={`${row.metricKey}-staff-${valueIndex}`}>
-                        <span className="text-sm tabular-nums">{value ?? '—'}</span>
-                      </Table.Cell>
-                    ))}
-                    {row.firedValues.map((value, valueIndex) => (
-                      <Table.Cell key={`${row.metricKey}-fired-${valueIndex}`}>
-                        <span className="text-sm tabular-nums">{value ?? '—'}</span>
-                      </Table.Cell>
-                    ))}
-                    <Table.Cell>
-                      <span className="text-sm tabular-nums">
-                        {(() => {
-                          const avgStaff = average(row.staffValues);
-                          const totalFired = sum(row.firedValues);
-                          if (avgStaff == null || avgStaff === 0) {
-                            return '—';
-                          }
-                          return `${totalFired} / ${avgStaff.toFixed(2)} = ${(totalFired / avgStaff).toFixed(5)}`;
-                        })()}
-                      </span>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+                <Table.Cell>
+                  <span className="text-sm tabular-nums">
+                    {row.ratio == null ? '—' : `${row.totalFired} / ${row.avgStaff!.toFixed(2)} = `}
+                  </span>
+                  <b>{row?.ratio?.toFixed(5)}</b>
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </TableCommon>
       </div>
     </>
   );
