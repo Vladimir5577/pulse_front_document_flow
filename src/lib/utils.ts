@@ -24,7 +24,9 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 export const formatValueMillions = (value: number, decimalPointsCount:number = 1) => {
-  if (value < 1000000) {
+  if (value < 1000) {
+    return `${(value).toFixed(decimalPointsCount)}`;
+  } else if (value < 1000000) {
     return `${(value / 1000).toFixed(decimalPointsCount)} тыс.`;
   } else {
     return `${(value / 1000000).toFixed(decimalPointsCount)} млн.`;

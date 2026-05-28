@@ -6,7 +6,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { toggleCardLabel } from '@/redux/projects/projectsThunkLabels';
 import type { BoardCardLabel } from '@/types/features/projects';
-import {columnColorMix, resolveColor} from '../../../utils/columnColor';
+import { resolveColor } from '../../../utils/columnColor';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';
 import { PopoverAddCardLabel } from './PopoverAddCardLabel';

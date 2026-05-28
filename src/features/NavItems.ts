@@ -36,11 +36,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   label: 'Аналитика',
   items: [
-    { href: '/analytics', icon: ChartColumn, label: 'Аналитика финансов' },
-    { href: '/analytics/leftovers', label: 'Остатки на счетах' },
-    { href: '/analytics/credit', label: 'Кредиторка' },
-    { href: '/analytics/debit', label: 'Дебиторка' },
-    { href: '/analytics/taxload', label: 'Налоговая нагрузка', disabled: true },
+    { href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов' },
     { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
     { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
   ],

@@ -2,28 +2,8 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
   AnalyticsAppealsState,
-  AnalyticsCitizenAppealsDashboardApiData,
-  AnalyticsCitizenAppealsDashboardData,
+  AnalyticsCitizenAppealsReportsApiResponse,
 } from '@/types/features/analyticsAppeals';
-
-function enrichAppealsDashboardData(
-  data: AnalyticsCitizenAppealsDashboardApiData,
-): AnalyticsCitizenAppealsDashboardData {
-  return {
-    ...data,
-    weeks: data.weeks.map((week) => {
-      const { totalCalls, totalAppeals } = Object.values(week.cities).reduce(
-        (acc, city) => ({
-          totalCalls: acc.totalCalls + city.calls,
-          totalAppeals: acc.totalAppeals + city.appeals,
-        }),
-        { totalCalls: 0, totalAppeals: 0 },
-      );
-
-      return { ...week, totalCalls, totalAppeals };
-    }),
-  };
-}
 
 const initialState: AnalyticsAppealsState = {
   dashboardData: null,
@@ -39,9 +19,9 @@ const analyticsAppealsSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    appealsDashboardDataFetched: (state, action: PayloadAction<AnalyticsCitizenAppealsDashboardApiData>) => {
+    appealsDashboardDataFetched: (state, action: PayloadAction<AnalyticsCitizenAppealsReportsApiResponse>) => {
       state.loading = false;
-      state.dashboardData = enrichAppealsDashboardData(action.payload);
+      state.dashboardData = action.payload;
     },
     appealsDashboardDataFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;

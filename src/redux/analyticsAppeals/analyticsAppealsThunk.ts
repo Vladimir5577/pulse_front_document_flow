@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import type { AnalyticsCitizenAppealsDashboardApiData } from '@/types/features/analyticsAppeals';
+import type { AnalyticsCitizenAppealsReportsApiResponse } from '@/types/features/analyticsAppeals';
 import type { AppDispatch, RootState } from '../store';
 import {
   appealsDashboardDataFetch,
@@ -12,7 +12,7 @@ interface AppealsDashboardParams {
   scale?: string;
 }
 
-const DEFAULT_ORG_ID = 0;
+const DEFAULT_ORG_ID = 20;
 const DEFAULT_SCALE = 'week';
 
 export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =>
@@ -28,8 +28,8 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
         scale,
       });
 
-      const responseData = await apiFetch<AnalyticsCitizenAppealsDashboardApiData>(
-        `/spa/api/analytics/citizen-appeals/dashboard/data?${query.toString()}`,
+      const responseData = await apiFetch<AnalyticsCitizenAppealsReportsApiResponse>(
+        `/spa/api/analytics/citizen-appeals/reports?${query.toString()}`,
         {
           method: 'GET',
           credentials: 'include',

@@ -3,18 +3,21 @@
 import { Card } from '@heroui/react';
 import { RadialChart } from '@/components/RadialChart';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { balancesSetCurrentSlice, balancesSetShowStacked } from '@/redux/analytics/analyticsSlice';
+import {
+  visualDataCurrentViewSetCurrentSlice,
+  visualDataCurrentViewSetShowStacked,
+} from '@/redux/analytics/analyticsSlice';
 import { formatValueMillions } from '@/lib/utils';
 
 export function LeftoversRadialChartCategories() {
   const dispatch = useAppDispatch();
-  const balances = useAppSelector((state) => state.analytics.visualData?.balances);
+  const view = useAppSelector((state) => state.analytics.visualDataCurrentView);
 
-  const currentSlice = balances?.currentSlice ?? -1;
-  const twv = balances?.areaChartPeriodTotals || [];
-  const spi = balances?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
+  const currentSlice = view?.currentSlice ?? -1;
+  const twv = view?.areaChartPeriodTotals || [];
+  const spi = view?.areaChartSelectedPeriodIndex ?? Math.max(twv.length - 1, 0);
 
-  const breakdown = balances?.radialChartCategorySlices || [];
+  const breakdown = view?.radialChartCategorySlices || [];
   const periodLabel = twv[spi]?.label ?? '';
   const periodValue = Number(twv[spi]?.value ?? 0);
 
@@ -33,8 +36,8 @@ export function LeftoversRadialChartCategories() {
           chartData={breakdown}
           legendSelectedIndex={currentSlice}
           onChartClick={(clickIndex) => {
-            dispatch(balancesSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
-            dispatch(balancesSetShowStacked(true));
+            dispatch(visualDataCurrentViewSetCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex));
+            dispatch(visualDataCurrentViewSetShowStacked(true));
           }}
         />
       </Card.Content>

@@ -1,6 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { AnalyticsEmployeesState, AnalyticsHrDashboardData } from '@/types/features/analyticsEmployees';
+import type {
+  AnalyticsEmployeesState,
+  AnalyticsHrReportsApiResponse,
+} from '@/types/features/analyticsEmployees';
 
 const initialState: AnalyticsEmployeesState = {
   dashboardData: null,
@@ -16,7 +19,7 @@ const analyticsEmployeesSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    employeesDashboardDataFetched: (state, action: PayloadAction<AnalyticsHrDashboardData>) => {
+    employeesDashboardDataFetched: (state, action: PayloadAction<AnalyticsHrReportsApiResponse>) => {
       state.loading = false;
       state.dashboardData = action.payload;
     },
