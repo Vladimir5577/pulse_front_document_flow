@@ -116,6 +116,18 @@ const projectsSlice = createSlice({
 
       state.view.data.boards = boards.filter((board) => board.id !== deletedBoardId);
     },
+    projectBoardsReplaced: (state, action: PayloadAction<ProjectBoard[]>) => {
+      if (!state.view.data) return;
+      state.view.data.boards = action.payload;
+    },
+    projectBoardPatched: (
+      state,
+      action: PayloadAction<{ board: Partial<ProjectBoard> & { id: number } }>,
+    ) => {
+      const board = state.view.data?.boards.find((b) => b.id === action.payload.board.id);
+      if (!board) return;
+      Object.assign(board, action.payload.board);
+    },
     setCurrentBoardId: (state, action: PayloadAction<number | null>) => {
       state.view.currentBoardId = action.payload;
     },
@@ -155,6 +167,27 @@ const projectsSlice = createSlice({
     },
     resetCardView: (state) => {
       state.cardView = initialState.cardView;
+    },
+    /** Полная замена массива columns — порядок диктует UI. */
+    boardColumnsReplaced: (state, action: PayloadAction<ProjectBoardDetail['columns']>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.columns = action.payload;
+    },
+    /** Точечное обновление полей колонки. */
+    boardColumnPatched: (
+      state,
+      action: PayloadAction<{
+        column: { id: number; position?: number; title?: string; headerColor?: string };
+      }>,
+    ) => {
+      const board = state.boardView.data;
+      if (!board) return;
+
+      const index = board.columns.findIndex((col) => col.id === action.payload.column.id);
+      if (index === -1) return;
+
+      board.columns[index] = { ...board.columns[index], ...action.payload.column };
     },
     /** Полная замена массива items — порядок диктует UI. */
     boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
@@ -212,6 +245,8 @@ export const {
   projectBoardAdded,
   projectBoardRenamed,
   projectBoardRemoved,
+  projectBoardsReplaced,
+  projectBoardPatched,
   setCurrentBoardId,
   resetProjectView,
   boardViewFetch,
@@ -222,6 +257,8 @@ export const {
   cardViewFetched,
   cardViewFetchError,
   resetCardView,
+  boardColumnsReplaced,
+  boardColumnPatched,
   boardItemsReplaced,
   boardCardPatched,
   boardItemAdded,

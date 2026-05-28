@@ -1,10 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import { useAppDispatch } from '@/redux/hooks';
+import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
+import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import { KanbanColumn } from './KanbanColumn';
 import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
+import { commitColumnReorder } from './utils/commitColumnReorder';
+import { sortByPosition } from './utils/fractionalPosition';
 
 const getItemKey = (item: KanbanItem) => String(item.id);
 
@@ -26,17 +31,18 @@ export function buildItemsSignature(items: KanbanItem[]): string {
     .join('|');
 }
 
-function sortByPosition<T extends { position: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => a.position - b.position);
-}
-
 export function KanbanBoard({
+  projectId,
+  boardId,
   columns,
   items,
 }: {
+  projectId: number;
+  boardId: number;
   columns: BoardColumn[];
   items: KanbanItem[];
 }) {
+  const dispatch = useAppDispatch();
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
   const itemsSignature = useMemo(() => buildItemsSignature(items), [items]);
 
@@ -49,6 +55,32 @@ export function KanbanBoard({
 
   useSyncKanbanFromRedux(kanban.list, items, itemsSignature);
 
+  const handleMoveColumn = useCallback(
+    (columnId: number, direction: 'left' | 'right') => {
+      const index = sortedColumns.findIndex((col) => col.id === columnId);
+      if (index === -1) return;
+
+      const newIndex = direction === 'left' ? index - 1 : index + 1;
+      if (newIndex < 0 || newIndex >= sortedColumns.length) return;
+
+      const result = commitColumnReorder(sortedColumns, columnId, newIndex);
+      if (!result) return;
+
+      const previousColumns = sortedColumns;
+      dispatch(boardColumnsReplaced(result.columns));
+      void dispatch(
+        patchBoardColumn(columnId, {
+          position: result.newPosition,
+          projectId,
+          boardId,
+        }),
+      ).catch(() => {
+        dispatch(boardColumnsReplaced(previousColumns));
+      });
+    },
+    [boardId, dispatch, projectId, sortedColumns],
+  );
+
   return (
     <div className="h-full w-max min-w-full pr-3">
       <Kanban
@@ -56,8 +88,16 @@ export function KanbanBoard({
         isEnabled={false}
         className="h-full items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
       >
-        {sortedColumns.map((col) => (
-          <KanbanColumn key={col.id} column={col} kanban={kanban} />
+        {sortedColumns.map((col, index) => (
+          <KanbanColumn
+            key={col.id}
+            column={col}
+            kanban={kanban}
+            canMoveLeft={index > 0}
+            canMoveRight={index < sortedColumns.length - 1}
+            onMoveLeft={() => handleMoveColumn(col.id, 'left')}
+            onMoveRight={() => handleMoveColumn(col.id, 'right')}
+          />
         ))}
       </Kanban>
     </div>

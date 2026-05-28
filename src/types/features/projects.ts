@@ -11,6 +11,7 @@ export interface ProjectUserRef {
 export interface ProjectBoard {
   id: number;
   title: string;
+  position: number;
   updatedAt: string | null;
 }
 
