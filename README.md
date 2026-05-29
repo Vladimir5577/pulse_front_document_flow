@@ -30,7 +30,7 @@ npm run dev
 
    ```bash
    cd ../document_flow
-   docker compose up -d
+   docker-compose up -d
    ```
 
    Если бэкенд не нужен, сеть можно создать вручную:
@@ -46,7 +46,7 @@ npm run dev
    cp .env.example .env
    npm ci              # зависимости (только при первом запуске / смене package-lock.json)
    npm run build       # сборка .next на хосте
-   docker compose up -d
+   docker-compose up -d
    ```
 
 3. Открыть приложение: <http://localhost:8081>
@@ -60,17 +60,17 @@ npm run build                 # пересобрать .next на хосте
 docker-compose restart next   # перезапустить контейнер, чтобы подхватил новый билд
 ```
 
-`docker compose build` для фронта не требуется. `nginx` пересобирать тоже не
-нужно (его конфиг монтируется volume'ом — достаточно `docker compose restart nginx`).
+`docker-compose build` для фронта не требуется. `nginx` пересобирать тоже не
+нужно (его конфиг монтируется volume'ом — достаточно `docker-compose restart nginx`).
 
 ### Полезные команды
 
 ```bash
-docker compose up -d             # поднять (использует .next, собранный на хосте)
-docker compose restart next      # перечитать свежий .next после npm run build
-docker compose ps                # статус контейнеров
-docker compose logs -f nginx     # логи входного nginx
-docker compose logs -f next      # логи Next.js
-docker compose down              # остановить и удалить контейнеры
+docker-compose up -d             # поднять (использует .next, собранный на хосте)
+docker-compose restart next      # перечитать свежий .next после npm run build
+docker-compose ps                # статус контейнеров
+docker-compose logs -f nginx     # логи входного nginx
+docker-compose logs -f next      # логи Next.js
+docker-compose down              # остановить и удалить контейнеры
 ```
 

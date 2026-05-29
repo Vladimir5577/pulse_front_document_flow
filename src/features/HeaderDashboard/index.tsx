@@ -33,7 +33,6 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
       ) : hasTitle ? (
         <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
       ) : null}
-      Test
       <HeaderPeriodsRange/>
       <div className="ml-auto pointer-events-none shrink-0 opacity-45">
         <HeaderBranchesDropdown/>
