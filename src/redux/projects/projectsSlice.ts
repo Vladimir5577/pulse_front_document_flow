@@ -189,6 +189,12 @@ const projectsSlice = createSlice({
 
       board.columns[index] = { ...board.columns[index], ...action.payload.column };
     },
+    boardColumnRemoved: (state, action: PayloadAction<number>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.columns = board.columns.filter((col) => col.id !== action.payload);
+      board.items = board.items.filter((item) => Number(item.status) !== action.payload);
+    },
     /** Полная замена массива items — порядок диктует UI. */
     boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
       const board = state.boardView.data;
@@ -259,6 +265,7 @@ export const {
   resetCardView,
   boardColumnsReplaced,
   boardColumnPatched,
+  boardColumnRemoved,
   boardItemsReplaced,
   boardCardPatched,
   boardItemAdded,

@@ -1,11 +1,12 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardColumn } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
-import { boardColumnPatched } from './projectsSlice';
+import { boardColumnPatched, boardColumnRemoved } from './projectsSlice';
 
 export interface PatchBoardColumnPayload {
   position?: number;
   headerColor?: string;
+  title?: string;
   projectId: number;
   boardId: number;
 }
@@ -26,6 +27,7 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
     const body: Record<string, unknown> = {};
     if (payload.position !== undefined) body.position = payload.position;
     if (payload.headerColor !== undefined) body.headerColor = payload.headerColor;
+    if (payload.title !== undefined) body.title = payload.title;
     if (Object.keys(body).length === 0) return null;
 
     const accessToken = getState().auth.accessToken;
@@ -68,4 +70,17 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
     );
 
     return column;
+  };
+
+export const deleteBoardColumn = (projectId: number, boardId: number, columnId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+
+    await apiFetch(`/spa/api/projects/${projectId}/boards/${boardId}/columns/${columnId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    dispatch(boardColumnRemoved(columnId));
   };

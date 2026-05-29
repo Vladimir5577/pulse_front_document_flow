@@ -1,12 +1,12 @@
 'use client';
 
-import { Ellipsis, Plus } from '@gravity-ui/icons';
+import { Check, Ellipsis, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner, Tooltip } from '@heroui/react';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
+import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
@@ -48,7 +48,11 @@ export function KanbanColumn({
   const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
   const boardId = useAppSelector((state) => state.projects.boardView.data?.id ?? null);
   const [isAdding, setIsAdding] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [pendingHeaderColor, setPendingHeaderColor] = useState<string | null>(null);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
@@ -59,11 +63,14 @@ export function KanbanColumn({
   const color = resolveColor(column.headerColor);
   const bgAlpha8 = columnColorMix(color, 18);
   const bgAlpha15 = columnColorMix(color, 35);
+  const isColumnPending = isUpdatingColor || isRenaming || isDeleting;
+  const spinnerColor = resolveColor(pendingHeaderColor ?? column.headerColor);
 
   const handleColorChange = (nextColor: string) => {
     if (projectId == null || boardId == null || isUpdatingColor) return;
     if (column.headerColor === nextColor) return;
 
+    setPendingHeaderColor(nextColor);
     setIsUpdatingColor(true);
     void dispatch(
       patchBoardColumn(column.id, {
@@ -73,6 +80,41 @@ export function KanbanColumn({
       }),
     ).finally(() => {
       setIsUpdatingColor(false);
+      setPendingHeaderColor(null);
+      setIsMenuOpen(false);
+    });
+  };
+
+  const handleRenameColumn = () => {
+    if (projectId == null || boardId == null || isRenaming) return;
+
+    const title = window.prompt('Новое название колонки', column.title);
+    if (title == null) return;
+
+    const trimmed = title.trim();
+    if (!trimmed || trimmed === column.title) return;
+
+    setIsRenaming(true);
+    void dispatch(
+      patchBoardColumn(column.id, {
+        projectId,
+        boardId,
+        title: trimmed,
+      }),
+    ).finally(() => {
+      setIsRenaming(false);
+      setIsMenuOpen(false);
+    });
+  };
+
+  const handleDeleteColumn = () => {
+    if (projectId == null || boardId == null || isDeleting) return;
+    if (!window.confirm(`Удалить колонку «${column.title}»?`)) return;
+
+    setIsDeleting(true);
+    void dispatch(deleteBoardColumn(projectId, boardId, column.id)).finally(() => {
+      setIsDeleting(false);
+      setIsMenuOpen(false);
     });
   };
 
@@ -93,7 +135,17 @@ export function KanbanColumn({
             className="flex items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1"
             style={{ backgroundColor: bgAlpha15 }}
           >
-            <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
+            {isColumnPending ? (
+              <span
+                aria-label="Сохранение"
+                className="flex size-2.5 shrink-0 items-center justify-center"
+                style={{ color: spinnerColor }}
+              >
+                <Spinner color="current" size="sm" />
+              </span>
+            ) : (
+              <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
+            )}
             <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
           </span>
           <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
@@ -111,7 +163,7 @@ export function KanbanColumn({
               </Button>
               <Tooltip.Content>Add task</Tooltip.Content>
             </Tooltip>
-            <Dropdown>
+            <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <Tooltip delay={300}>
                 <Button
                   isIconOnly
@@ -119,34 +171,55 @@ export function KanbanColumn({
                   size="sm"
                   variant="primary"
                   className="w-[25px] h-[25px] ml-1"
-                  isDisabled={isUpdatingColor}
+                  isDisabled={isColumnPending}
                 >
-                  {isUpdatingColor ? <Spinner size="sm" color="current" /> : <Ellipsis />}
+                  <Ellipsis />
                 </Button>
                 <Tooltip.Content>More options</Tooltip.Content>
               </Tooltip>
               <Dropdown.Popover>
                 <Dropdown.Menu aria-label="Column options">
-                  <Dropdown.Section title="Цвет колонки">
-                    {KANBAN_COLOR_OPTIONS.map((option) => {
-                      const optionColor = resolveColor(option.id);
-                      const isActive = option.id === column.headerColor;
-                      return (
-                        <Dropdown.Item
-                          key={option.id}
-                          id={`color-${option.id}`}
-                          textValue={option.label}
-                          onPress={() => handleColorChange(option.id)}
-                        >
-                          <span
-                            className={`mr-2 inline-block size-2.5 rounded-full ${isActive ? 'ring-accent ring-2 ring-offset-1' : ''}`}
-                            style={{ backgroundColor: optionColor }}
-                          />
-                          <Label>{option.label}</Label>
-                        </Dropdown.Item>
-                      );
-                    })}
+                  <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>
+                    <Pencil className="size-4" />
+                    <Label>Переименовать</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Section>
+                    <Dropdown.Item id="palette-row" textValue="Палитра цветов">
+                      <div
+                        className="flex items-center gap-2 overflow-x-auto py-1"
+                        onPointerDown={(event) => event.stopPropagation()}
+                      >
+                        {KANBAN_COLOR_OPTIONS.map((option) => {
+                          const optionColor = resolveColor(option.id);
+                          const isActive = option.id === column.headerColor;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              aria-label={option.label}
+                              title={option.label}
+                              className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                isActive ? 'ring-accent ring-2 ring-offset-1' : ''
+                              } ${isUpdatingColor ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                              style={{ backgroundColor: optionColor }}
+                              disabled={isUpdatingColor}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                handleColorChange(option.id);
+                              }}
+                            >
+                              {isActive ? <Check className="text-background size-3" /> : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Dropdown.Item>
                   </Dropdown.Section>
+                  <Dropdown.Item id="delete" textValue="Удалить" onPress={handleDeleteColumn}>
+                    <TrashBin className="size-4 text-danger" />
+                    <Label className="text-danger">Удалить</Label>
+                  </Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
