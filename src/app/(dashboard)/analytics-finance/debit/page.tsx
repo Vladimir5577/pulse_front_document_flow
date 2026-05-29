@@ -1,6 +1,6 @@
 'use client';
 
-import HeaderDashboard from '@/features/HeaderDashboard';
+import AnalyticsHeader from '@/features/AnalyticsHeader';
 import React from 'react';
 import AnalyticsDebit from '@/features/AnalyticsFinance/AnalyticsDebit';
 import { useAppSelector } from '@/redux/hooks';
@@ -10,7 +10,7 @@ export default function AnalyticsDebitPage() {
   const actualDate = useAppSelector((state) => state.analytics.visualDataKpi?.actualDate);
   return (
     <>
-      <HeaderDashboard backLinkTitle="Аналитика" />
+      <AnalyticsHeader backLinkTitle="Аналитика" />
       <div className="p-2 md:p-6">
         <Alert className="mb-4">
           <Alert.Indicator />

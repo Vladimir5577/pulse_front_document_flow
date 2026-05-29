@@ -11,8 +11,6 @@ export const COLOR_MAP = {
 
 export type KanbanColorKey = keyof typeof COLOR_MAP;
 
-export type KanbanColorToken = (typeof COLOR_MAP)[KanbanColorKey];
-
 export const KANBAN_COLOR_OPTIONS = (Object.keys(COLOR_MAP) as KanbanColorKey[]).map((id) => ({
   id,
   label: COLOR_MAP[id].label,
@@ -25,13 +23,4 @@ export function resolveColor(colorKey: string): string {
 
 export function columnColorMix(color: string, percent: number) {
   return `color-mix(in oklch, ${color} ${percent}%, transparent)`;
-}
-
-/** Фон и текст Chip метки канбана (`bg-primary` и т.д. с API). */
-export function boardLabelChipStyle(colorKey: string): { backgroundColor: string; color: string } {
-  const color = resolveColor(colorKey);
-  return {
-    backgroundColor: columnColorMix(color, 15),
-    color: color,
-  };
 }

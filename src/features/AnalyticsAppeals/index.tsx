@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import HeaderDashboard from '@/features/HeaderDashboard';
+import AnalyticsHeader from '@/features/AnalyticsHeader';
 import { KpiCard } from '@/components/KpiCard';
 import { AppealsFullTable } from './AppealsFullTable';
 import { formatDateHumanized } from '@/lib/utils';
@@ -80,7 +80,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <HeaderDashboard backLinkTitle="" />
+      <AnalyticsHeader backLinkTitle="" />
       <div className="p-2 md:p-6">
         <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           <KpiCard

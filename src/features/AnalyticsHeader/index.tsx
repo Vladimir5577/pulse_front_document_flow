@@ -6,11 +6,11 @@ import { HeaderBranchesDropdown } from './HeaderBranchesDropdown';
 import { HeaderPeriodsRange } from './HeaderPeriodsRange';
 import { BackLink } from '@/components/BackLink';
 
-interface HeaderDashboardProps {
+interface AnalyticsHeaderProps {
   backLinkTitle: string;
 }
 
-export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps) {
+export default function AnalyticsHeader({ backLinkTitle }: AnalyticsHeaderProps) {
   const pathname = usePathname();
   const hasTitle = Boolean(backLinkTitle.trim());
 

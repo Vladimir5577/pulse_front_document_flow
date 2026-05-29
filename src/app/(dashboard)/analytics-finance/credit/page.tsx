@@ -1,6 +1,6 @@
 'use client';
 
-import HeaderDashboard from '@/features/HeaderDashboard';
+import AnalyticsHeader from '@/features/AnalyticsHeader';
 import React from 'react';
 import AnalyticsCredit from '@/features/AnalyticsFinance/AnalyticsCredit';
 import { useAppSelector } from '@/redux/hooks';
@@ -11,7 +11,7 @@ export default function AnalyticsCreditPage() {
 
   return (
     <>
-      <HeaderDashboard backLinkTitle="Аналитика" />
+      <AnalyticsHeader backLinkTitle="Аналитика" />
       <div className="p-2 md:p-6">
         <Alert className="mb-4">
           <Alert.Indicator />

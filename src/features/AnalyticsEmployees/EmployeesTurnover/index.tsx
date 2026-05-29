@@ -5,7 +5,7 @@ import { useAppSelector } from '@/redux/hooks';
 import type { AnalyticsHrMetricNode } from '@/types/features/analyticsEmployees';
 import { formatDateHumanized } from '@/lib/utils';
 import { TableCommon } from '@/components/TableCommon';
-import HeaderDashboard from '@/features/HeaderDashboard';
+import AnalyticsHeader from '@/features/AnalyticsHeader';
 import { TurnoverChart } from './TurnoverChart';
 
 const BRANCH_METRICS = [
@@ -83,7 +83,7 @@ export default function AnalyticsEmployeesTurnover() {
 
   return (
     <>
-      <HeaderDashboard backLinkTitle="Аналитика кадров" />
+      <AnalyticsHeader backLinkTitle="Аналитика кадров" />
       <div className="p-2 md:p-6">
         <h1 className="mb-4 text-xl font-semibold">
           Рейтинг филиалов по текучести кадров за период {periodLabel ? ` ${periodLabel}` : ''}
