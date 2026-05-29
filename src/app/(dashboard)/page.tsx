@@ -17,7 +17,7 @@ export default function Dashboard() {
               </h1>
               <p className="text-md mb-8 text-center">Вы успешно авторизованы.</p>
               <div className="flex flex-col items-center justify-center gap-2 p-4">
-                <Link href="/analytics" className="text-accent underline-offset-2 hover:underline">
+                <Link href="/analytics-finance" className="text-accent underline-offset-2 hover:underline">
                   Аналитика финансов
                 </Link>
                 <Link href="/analytics-employees" className="text-accent underline-offset-2 hover:underline">

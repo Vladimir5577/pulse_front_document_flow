@@ -5,17 +5,36 @@ import { usePathname } from 'next/navigation';
 import { HeaderBranchesDropdown } from './HeaderBranchesDropdown';
 import { useSidebar } from '@heroui-pro/react/sidebar';
 import { BackLink } from '@/components/BackLink';
+import RangeSlider from '@/components/RangeSlider';
 
 interface HeaderDashboardProps {
   backLinkTitle: string;
 }
 
+/** Временные параметры слайдера периода на страницах аналитики. */
+const ANALYTICS_RANGE_SLIDER_MOCK = {
+  labelsMap: [
+    { value: 1, label: 'Январь' },
+    { value: 2, label: 'Февраль' },
+    { value: 3, label: 'Март' },
+    { value: 4, label: 'Апрель' },
+    { value: 5, label: 'Май' },
+    { value: 6, label: 'Июнь' },
+    { value: 7, label: 'Июль' },
+    { value: 8, label: 'Август' },
+    { value: 9, label: 'Сентябрь' },
+    { value: 10, label: 'Октябрь' },
+    { value: 11, label: 'Ноябрь' },
+    { value: 12, label: 'Декабрь' },
+  ],
+  defaultRange: [9, 12] as [number, number],
+};
+
 export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps) {
-  const { toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const hasTitle = Boolean(backLinkTitle.trim());
 
-  const showBranchesDropdown = pathname.startsWith('/analytics');
+  const showAnalyticsControls = pathname.startsWith('/analytics');
 
   const { backHref, showBackLink } = useMemo(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -35,10 +54,17 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
       ) : hasTitle ? (
         <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
       ) : null}
-      {showBranchesDropdown ? (
-        <div className="ml-auto pointer-events-none opacity-45">
-          <HeaderBranchesDropdown />
-        </div>
+      {showAnalyticsControls ? (
+        <>
+          <RangeSlider
+            {...ANALYTICS_RANGE_SLIDER_MOCK}
+            label="Период"
+            className="w-auto shrink-0 bg-surface-secondary/80 backdrop-blur-sm"
+          />
+          <div className="ml-auto pointer-events-none shrink-0 opacity-45">
+            <HeaderBranchesDropdown />
+          </div>
+        </>
       ) : null}
     </div>
   );
