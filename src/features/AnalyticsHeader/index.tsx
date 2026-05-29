@@ -27,16 +27,16 @@ export default function AnalyticsHeader({ backLinkTitle }: AnalyticsHeaderProps)
 
   return (
     <div
-      className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:px-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
-      {showBackLink && hasTitle ? (
-        <BackLink href={backHref} title={backLinkTitle}/>
-      ) : hasTitle ? (
-        <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
-      ) : null}
-      <HeaderPeriodsRange/>
-      <div className="ml-auto pointer-events-none shrink-0 opacity-45">
-        <HeaderBranchesDropdown/>
+      className="flex flex-col gap-4 p-2 md:px-6">
+      <div className="flex items-center gap-4">
+        <HeaderPeriodsRange/>
+        <div className="ml-7 pointer-events-none shrink-0 opacity-45">
+          <HeaderBranchesDropdown/>
+        </div>
       </div>
+      {showBackLink && hasTitle ? (
+        <div className="pt-5"><BackLink href={backHref} title={backLinkTitle}/></div>
+      ) : null}
     </div>
   );
 }

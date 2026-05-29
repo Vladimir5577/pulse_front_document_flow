@@ -54,6 +54,10 @@ function snapRangeToLabels(
   return [start, end];
 }
 
+function areRangesEqual(a: [number, number], b: [number, number]): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
 function RangeSliderThumb({
   leftPercent,
   isDragging,
@@ -124,7 +128,11 @@ export default function RangeSlider({
 
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<[number, number]>(resolvedDefaultRange);
-  const values = isControlled ? value : internalValue;
+  const [dragPreview, setDragPreview] = useState<[number, number] | null>(null);
+  const committedValue = isControlled ? value : internalValue;
+  const values = dragPreview ?? committedValue;
+  const lastNotifiedRangeRef = useRef<[number, number]>(resolvedDefaultRange);
+  const dragValuesRef = useRef<[number, number]>(resolvedDefaultRange);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<'left' | 'right' | 'middle' | null>(null);
   const dragStartX = useRef(0);
@@ -139,9 +147,30 @@ export default function RangeSlider({
     [values, sortedLabels, resolvedMin, resolvedMax],
   );
 
-  const updateValues = (next: [number, number]) => {
-    const normalized =
-      sortedLabels.length > 0 ? snapRangeToLabels(next, sortedLabels) : next;
+  const normalizeRange = (next: [number, number]): [number, number] =>
+    sortedLabels.length > 0 ? snapRangeToLabels(next, sortedLabels) : next;
+
+  const applyVisualValues = (next: [number, number]) => {
+    const normalized = normalizeRange(next);
+    dragValuesRef.current = normalized;
+
+    if (isControlled) {
+      setDragPreview(normalized);
+      return;
+    }
+
+    setInternalValue((prev) => (areRangesEqual(prev, normalized) ? prev : normalized));
+  };
+
+  const commitChange = (next: [number, number]) => {
+    const normalized = normalizeRange(next);
+    setDragPreview(null);
+
+    if (areRangesEqual(normalized, lastNotifiedRangeRef.current)) {
+      return;
+    }
+
+    lastNotifiedRangeRef.current = normalized;
 
     if (!isControlled) {
       setInternalValue(normalized);
@@ -149,6 +178,13 @@ export default function RangeSlider({
 
     onChange?.(normalized);
   };
+
+  useEffect(() => {
+    if (isControlled && value !== undefined) {
+      lastNotifiedRangeRef.current = value;
+      dragValuesRef.current = value;
+    }
+  }, [isControlled, value]);
 
   const clamp = (v: number) => {
     const stepped = Math.round(v / step) * step;
@@ -167,18 +203,34 @@ export default function RangeSlider({
       let [start, end] = dragStartValues.current;
 
       if (dragging === 'middle') {
-        const width = end - start;
-        start = clamp(start + deltaValue);
-        end = clamp(start + width);
+        if (sortedLabels.length > 1) {
+          const startIndex = sortedLabels.findIndex((item) => item.value === start);
+          const endIndex = sortedLabels.findIndex((item) => item.value === end);
 
-        if (end > resolvedMax) {
-          end = resolvedMax;
-          start = clamp(resolvedMax - width);
-        }
+          if (startIndex >= 0 && endIndex >= 0) {
+            const indexWidth = endIndex - startIndex;
+            const deltaIndex = (deltaPx / rect.width) * (sortedLabels.length - 1);
+            let newStartIndex = Math.round(startIndex + deltaIndex);
+            newStartIndex = Math.max(0, Math.min(newStartIndex, sortedLabels.length - 1 - indexWidth));
+            const newEndIndex = newStartIndex + indexWidth;
 
-        if (start < resolvedMin) {
-          start = resolvedMin;
-          end = clamp(resolvedMin + width);
+            start = sortedLabels[newStartIndex]!.value;
+            end = sortedLabels[newEndIndex]!.value;
+          }
+        } else {
+          const width = end - start;
+          start = clamp(start + deltaValue);
+          end = clamp(start + width);
+
+          if (end > resolvedMax) {
+            end = resolvedMax;
+            start = clamp(resolvedMax - width);
+          }
+
+          if (start < resolvedMin) {
+            start = resolvedMin;
+            end = clamp(resolvedMin + width);
+          }
         }
       }
 
@@ -206,10 +258,13 @@ export default function RangeSlider({
         }
       }
 
-      updateValues([start, end]);
+      applyVisualValues([start, end]);
     };
 
     const handleUp = () => {
+      if (dragging) {
+        commitChange(dragValuesRef.current);
+      }
       setDragging(null);
     };
 
@@ -226,6 +281,7 @@ export default function RangeSlider({
     e.preventDefault();
     dragStartX.current = e.clientX;
     dragStartValues.current = values;
+    dragValuesRef.current = values;
     setDragging(type);
   };
 
@@ -233,13 +289,13 @@ export default function RangeSlider({
     <Surface
       variant="secondary"
       className={cn(
-        'grid w-full min-w-[400px] max-w-xl gap-2 rounded-2xl border border-separator/60 p-3 shadow-none md:p-4',
+        'grid w-full min-w-[400px] max-w-xl gap-2 bg-transparent',
         className,
       )}
     >
       <div className="grid grid-cols-[1fr_auto] items-center gap-2">
         <Label className="text-sm font-medium text-foreground">{label}</Label>
-        <Chip size="sm" variant="soft" color="default">
+        <Chip size="sm" variant="soft" className="bg-transparent" color="default">
           {formatValue(values[0])} — {formatValue(values[1])}
         </Chip>
       </div>
@@ -250,7 +306,7 @@ export default function RangeSlider({
       >
         <div
           className={cn(
-            'absolute top-0 h-full rounded-xl bg-accent transition-colors duration-150',
+            'absolute top-0 h-full rounded-xl bg-accent',
             dragging === 'middle' ? 'cursor-grabbing' : 'cursor-grab',
           )}
           style={{

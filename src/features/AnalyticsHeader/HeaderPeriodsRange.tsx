@@ -5,6 +5,7 @@ import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { setAnalyticsFilters, resetAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { fetchAnalyticsReportsListData } from '@/redux/analyticsReports/analyticsReportsThunk';
 import {
   type AnalyticsReportsListItem,
@@ -33,12 +34,31 @@ export function resolveAnalyticsReportTypeFromPath(
 export function buildReportsPeriodLabelsMap(
   items: AnalyticsReportsListItem[],
 ): RangeSliderLabelMapItem[] {
-  return items.map((it, index) => {
+  const labelsMap = [...items].sort((a, b) => {
+    return a.period.startDate < b.period.endDate ? -1 : 1;
+  }).map((it, index) => {
     return {
       value: index + 1,
       label: `${formatDayMonthHumanized(it.period.endDate)}`,
     };
   });
+  if (items && items.length > 0) {
+    labelsMap.unshift({
+      value: 0,
+      label: `${formatDayMonthHumanized(items[items.length - 1].period.startDate)}`,
+    });
+  }
+  return labelsMap;
+}
+
+export function rangeToAnalyticsFilters(
+  labelsMapLength: number,
+  range: [number, number],
+): { offset: number; limit: number } {
+  return {
+    offset: labelsMapLength - range[1] - 1,
+    limit: range[1] - range[0],
+  };
 }
 
 export function HeaderPeriodsRange() {
@@ -54,9 +74,14 @@ export function HeaderPeriodsRange() {
   const { reportsList, loading: reportsListLoading } = useAppSelector(
     (state) => state.analyticsReports,
   );
+  const { offset } = useAppSelector((state) => state.analyticsFilters);
 
   useEffect(() => {
-    if (!showRangeSlider || !reportTypeFromPath) {
+    dispatch(resetAnalyticsFilters());
+  }, [dispatch, reportTypeFromPath]);
+
+  useEffect(() => {
+    if (!reportTypeFromPath) {
       return;
     }
 
@@ -67,7 +92,7 @@ export function HeaderPeriodsRange() {
         pageSize: REPORTS_LIST_PAGE_SIZE_FOR_SLIDER,
       }),
     );
-  }, [dispatch, reportTypeFromPath, showRangeSlider]);
+  }, [dispatch, reportTypeFromPath]);
 
   const labelsMap = useMemo(
     () => buildReportsPeriodLabelsMap(reportsList?.items ?? []),
@@ -78,8 +103,18 @@ export function HeaderPeriodsRange() {
     if (!last) {
       return null;
     }
-    return [2, last.value];
+    const from = (labelsMap.length - 4 >= 0) ? (labelsMap.length - 4) : 0;
+    const to = labelsMap.length - 1;
+    return [from, to];
   }, [labelsMap]);
+
+  useEffect(() => {
+    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || reportsListLoading) {
+      return;
+    }
+
+    dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange)));
+  }, [defaultRange, dispatch, labelsMap.length, offset, reportsListLoading]);
 
   if (!showRangeSlider) {
     return null;
@@ -91,8 +126,11 @@ export function HeaderPeriodsRange() {
         key={`${reportTypeFromPath}-${labelsMap.map((item) => item.value).join('-')}`}
         labelsMap={labelsMap}
         defaultRange={defaultRange}
+        onChange={(range) => {
+          dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, range)));
+        }}
         label="Период"
-        className="w-auto shrink-0 bg-surface-secondary/80 backdrop-blur-sm"
+        className="w-auto backdrop-blur-sm"
       />
     );
   }

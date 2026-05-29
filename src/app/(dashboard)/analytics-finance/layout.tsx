@@ -1,8 +1,9 @@
 'use client';
 
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
+import AnalyticsHeader from '@/features/AnalyticsHeader';
 import { setVisualDataCurrentView } from '@/redux/analytics/analyticsSlice';
 import { fetchDashboardData } from '@/redux/analytics/analyticsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -23,13 +24,22 @@ export function resolveFinanceRootMetricKeyFromPath(pathname: string): FinanceRo
 export default function AnalyticsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
-  const { dashboardData, loading, error } = useAppSelector((state) => state.analytics);
+  const { dashboardData } = useAppSelector((state) => state.analytics);
+  const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const filtersReady = limit !== -1 && offset !== -1;
+
+  const backLinkTitle = useMemo(() => {
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    return normalized === '/analytics-finance' ? '' : 'Аналитика';
+  }, [pathname]);
 
   useEffect(() => {
-    if (!dashboardData && !loading && !error) {
-      void dispatch(fetchDashboardData());
+    if (!filtersReady) {
+      return;
     }
-  }, [dashboardData, dispatch, error, loading]);
+
+    void dispatch(fetchDashboardData({ limit, offset }));
+  }, [dispatch, filtersReady, limit, offset]);
 
   useEffect(() => {
     if (!dashboardData) {
@@ -41,5 +51,10 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
     }
   }, [dashboardData, dispatch, pathname]);
 
-  return children;
+  return (
+    <>
+      <AnalyticsHeader backLinkTitle={backLinkTitle} />
+      {children}
+    </>
+  );
 }

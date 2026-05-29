@@ -6,6 +6,8 @@ import { dashboardDataFetch, dashboardDataFetched, dashboardDataFetchError } fro
 interface DashboardDataParams {
   orgId?: number;
   scale?: string;
+  limit?: number;
+  offset?: number;
 }
 
 const DEFAULT_ORG_ID = 20;
@@ -23,6 +25,13 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
         org_id: String(orgId),
         scale,
       });
+
+      if (params.limit !== undefined) {
+        query.set('limit', String(params.limit));
+      }
+      if (params.offset !== undefined) {
+        query.set('offset', String(params.offset));
+      }
 
       const responseData = await apiFetch<FinanceReportsApiResponse>(
         `/spa/api/analytics/finance/reports?${query.toString()}`,
