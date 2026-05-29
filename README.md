@@ -57,7 +57,7 @@ npm run dev
 git pull
 npm ci                        # только если менялся package-lock.json
 npm run build                 # пересобрать .next на хосте
-docker compose restart next   # перезапустить контейнер, чтобы подхватил новый билд
+docker-compose restart next   # перезапустить контейнер, чтобы подхватил новый билд
 ```
 
 `docker compose build` для фронта не требуется. `nginx` пересобирать тоже не
