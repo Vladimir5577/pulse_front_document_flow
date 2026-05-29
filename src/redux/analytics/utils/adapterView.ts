@@ -9,7 +9,7 @@ import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts'
 import {
   extractMetricTrend,
   findRootMetric,
-  formatWeekRangeLabel,
+  formatWeekChartLabel,
 } from './helpers';
 
 const chartColors = [...analyticsChartColors];
@@ -136,7 +136,7 @@ export function buildFinanceTrendVisualBlockFromReports(
     return null;
   }
 
-  const labels = weeks.map((week) => formatWeekRangeLabel(week.startDate, week.endDate));
+  const labels = weeks.map((week) => formatWeekChartLabel(week.startDate, week.endDate));
   const defaultIndex = Math.max(labels.length - 1, 0);
   const currentIndex =
     selectedPeriodIndex === undefined

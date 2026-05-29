@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { HeaderBranchesDropdown } from './HeaderBranchesDropdown';
-import { useSidebar } from '@heroui-pro/react/sidebar';
+import { HeaderPeriodsRange } from './HeaderPeriodsRange';
 import { BackLink } from '@/components/BackLink';
 
 interface HeaderDashboardProps {
@@ -11,11 +11,8 @@ interface HeaderDashboardProps {
 }
 
 export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps) {
-  const { toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const hasTitle = Boolean(backLinkTitle.trim());
-
-  const showBranchesDropdown = pathname.startsWith('/analytics');
 
   const { backHref, showBackLink } = useMemo(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -29,17 +26,17 @@ export default function HeaderDashboard({ backLinkTitle }: HeaderDashboardProps)
   }, [pathname]);
 
   return (
-    <div className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:px-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
+    <div
+      className="sticky top-0 z-10 flex items-center gap-4 bg-sidebar/85 p-2 md:px-6 backdrop-blur-lg supports-[backdrop-filter]:bg-sidebar/70">
       {showBackLink && hasTitle ? (
         <BackLink href={backHref} title={backLinkTitle}/>
       ) : hasTitle ? (
         <span className="text-sidebar-foreground text-sm font-bold">{backLinkTitle.trim()}</span>
       ) : null}
-      {showBranchesDropdown ? (
-        <div className="ml-auto pointer-events-none opacity-45">
-          <HeaderBranchesDropdown />
-        </div>
-      ) : null}
+      <HeaderPeriodsRange/>
+      <div className="ml-auto pointer-events-none shrink-0 opacity-45">
+        <HeaderBranchesDropdown/>
+      </div>
     </div>
   );
 }

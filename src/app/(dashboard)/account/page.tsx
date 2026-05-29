@@ -59,16 +59,6 @@ export default function Account() {
                 <ThemeToggle />
               </div>
 
-              {/*<div className="flex items-center gap-2">*/}
-              {/*  <HugeiconsIcon icon={GlassesIcon} />*/}
-              {/*  <Switch isSelected={isLargeText} onChange={() => toggleLargeText()} aria-label="Режим для слабовидящих">*/}
-              {/*    <Switch.Control>*/}
-              {/*      <Switch.Thumb />*/}
-              {/*    </Switch.Control>*/}
-              {/*  </Switch>*/}
-              {/*  <span className="ml-2">Режим для слабовидящих</span>*/}
-              {/*</div>*/}
-
               <Button
                 type="button"
                 className="mt-3 w-[150px] font-bold"

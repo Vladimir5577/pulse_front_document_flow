@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useAppDispatch } from '@/redux/hooks';
 import { login } from '@/redux/auth/authThunk';
-import { User, Lock, Loader2 } from 'lucide-react';
+import { Person, Lock } from '@gravity-ui/icons';
+import { Spinner } from '@heroui/react';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -50,7 +51,7 @@ export default function LoginForm() {
             htmlFor="username"
             className="border-border text-muted-foreground flex h-10 items-center gap-2 rounded-xl border bg-white px-3 shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 dark:bg-neutral-900/80 dark:focus-within:bg-neutral-900"
           >
-            <User className="h-4 w-4 shrink-0 opacity-70" />
+            <Person className="h-4 w-4 shrink-0 opacity-70" />
             <input
               id="username"
               name="username"
@@ -98,7 +99,7 @@ export default function LoginForm() {
             disabled={isSubmitting}
             className="mt-1 flex h-10 w-full items-center justify-center rounded-xl bg-[#2f5ef4] text-base font-bold text-white shadow transition hover:bg-[#3a66f4] disabled:cursor-not-allowed disabled:opacity-75 dark:shadow-black/25"
           >
-            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Войти'}
+            {isSubmitting ? <Spinner color="current" size="sm" /> : 'Войти'}
           </button>
         </form>
 

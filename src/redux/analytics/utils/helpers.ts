@@ -1,12 +1,16 @@
+import { formatDateHumanized, formatDayMonthHumanized } from '@/lib/utils';
 import type { FinanceMetricNode, FinanceReportsApiResponse } from '@/types/features/analytics';
 
-export function formatIsoDateToDdMm(iso: string): string {
-  const [, month, day] = iso.split('-');
-  return `${day}.${month}`;
+/** Подпись периода в таблицах аналитики. */
+export function formatWeekRangeLabel(startDate: string, endDate: string): string {
+  void startDate;
+  return formatDateHumanized(endDate);
 }
 
-export function formatWeekRangeLabel(startDate: string, endDate: string): string {
-  return `${formatIsoDateToDdMm(endDate)}`;
+/** Подпись периода на графиках (компактно, без года). */
+export function formatWeekChartLabel(startDate: string, endDate: string): string {
+  void startDate;
+  return formatDayMonthHumanized(endDate);
 }
 
 export function findRootMetric(

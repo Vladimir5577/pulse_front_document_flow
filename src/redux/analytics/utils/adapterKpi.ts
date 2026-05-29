@@ -1,4 +1,4 @@
-import { formatValueMillions } from '@/lib/utils';
+import { formatDateHumanized, formatValueMillions } from '@/lib/utils';
 import {
   type AnalyticsState,
   type FinanceReportsApiResponse,
@@ -6,11 +6,7 @@ import {
   FinanceRootMetricKey,
 } from '@/types/features/analytics';
 
-import {
-  extractMetricTrend,
-  formatIsoDateToDdMm,
-  formatWeekRangeLabel,
-} from './helpers';
+import { extractMetricTrend } from './helpers';
 
 type FinanceKpiChangeDirection = 'up' | 'down' | 'flat';
 
@@ -48,15 +44,14 @@ export function buildFinanceKpiVisualDataFromReports(
     return null;
   }
 
-  const labels = weeks.map((week) => formatWeekRangeLabel(week.startDate, week.endDate));
-  const shortLabels = weeks.map((week) => formatIsoDateToDdMm(week.endDate));
-  const currentIndex = Math.max(labels.length - 1, 0);
+  const currentIndex = Math.max(weeks.length - 1, 0);
+  const lastWeek = weeks[currentIndex];
   const debitTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Debit);
   const creditTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Credit);
   const cashTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Cash);
 
   return {
-    actualDate: shortLabels[currentIndex] ?? '',
+    actualDate: lastWeek ? formatDateHumanized(lastWeek.endDate) : '',
     kpi: {
       debit: buildFinanceKpiBlock(debitTrend),
       credit: buildFinanceKpiBlock(creditTrend),

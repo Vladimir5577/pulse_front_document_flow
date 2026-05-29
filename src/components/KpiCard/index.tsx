@@ -1,7 +1,6 @@
 import React from 'react';
 import { Badge, Card } from '@heroui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { BadgeRussianRubleIcon, Chart01Icon, SmileIcon, UserIcon, BellDotIcon } from '@hugeicons/core-free-icons';
+import { CircleRuble, ChartMixed, Person, Bell } from '@gravity-ui/icons';
 import { cn } from '@/lib/utils';
 
 type IconName =
@@ -40,22 +39,21 @@ export const Icon = ({
   name,
   size = 20,
   color = 'currentColor',
-  strokeWidth = 1.8,
 }: {
   name: IconName;
   size?: number;
   color?: string;
-  strokeWidth?: number;
 }) => {
-  const iconByName: Partial<Record<IconName, typeof UserIcon>> = {
-    coin: BadgeRussianRubleIcon,
-    users: UserIcon,
-    bell: BellDotIcon,
-    map: Chart01Icon,
+  const iconByName: Partial<Record<IconName, React.FC<any>>> = {
+    coin: CircleRuble,
+    users: Person,
+    bell: Bell,
+    map: ChartMixed,
   };
+  const IconComponent = iconByName[name] ?? CircleRuble;
   return (
     <span style={{ color }}>
-      <HugeiconsIcon icon={iconByName[name] ?? SmileIcon} size={size} strokeWidth={strokeWidth} />
+      <IconComponent width={size} height={size} />
     </span>
   );
 };
@@ -86,15 +84,18 @@ export const Sparkline = ({
   color?: KpiColor;
 }) => {
   const strokeColor = kpiColorValues[color];
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const w = 80,
-    h = 28,
-    step = w / (values.length - 1);
-  const pts = values.map((v, i) => {
+  const w = 80;
+  const h = 28;
+  const normalizedValues =
+    values.length >= 2 ? values : values.length === 1 ? [values[0]!, values[0]!] : [0, 0];
+  const max = Math.max(...normalizedValues);
+  const min = Math.min(...normalizedValues);
+  const range = max - min || 1;
+  const step = w / (normalizedValues.length - 1);
+  const pts = normalizedValues.map((v, i) => {
     const x = i * step;
-    const y = h - ((v - min) / (max - min || 1)) * h;
-    return [x, y];
+    const y = h - ((v - min) / range) * h;
+    return [x, y] as const;
   });
   const d = pts.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(' ');
   const area = `${d} L${w},${h} L0,${h} Z`;
@@ -241,7 +242,7 @@ export const KpiCard = ({
         ) : (
           <span />
         )}
-        {spark ? <Sparkline values={spark} color={sparkColor} /> : <div />}
+        {spark?.length ? <Sparkline values={spark} color={sparkColor} /> : <div />}
       </Card.Footer>
     </Card>
   );

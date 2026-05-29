@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { Dropdown } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { CellsIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { ChevronDown, NodesRight } from '@gravity-ui/icons';
 
 const branches = [
   'Донецкий филиал',
@@ -28,9 +27,9 @@ export function HeaderBranchesDropdown() {
           className: 'inline-flex h-10 items-center gap-2 whitespace-nowrap bg-background px-4 text-sm',
         })}
       >
-        <HugeiconsIcon icon={CellsIcon} size={15} strokeWidth={1} className="text-foreground" />
+        <NodesRight width={15} height={15} />
         {selectedBranch}
-        <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1} className="text-foreground" />
+        <ChevronDown width={15} height={15} />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu>

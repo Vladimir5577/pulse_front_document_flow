@@ -2,13 +2,14 @@
 
 import HeaderDashboard from '@/features/HeaderDashboard';
 import { KpiCard } from '@/components/KpiCard';
-import { TableAnalytics } from '@/components/TableAnalytics';
+import { EmployeesFullTable } from './EmployeesFullTable';
+import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
+import Link from 'next/link';
 import {
   HrRootMetricKey,
   type AnalyticsHrMetricNode,
 } from '@/types/features/analyticsEmployees';
-import type { FinanceReportsApiResponse } from '@/types/features/analytics';
 
 function periodOverPeriodDeltaPct(series: number[]): { pct: string; dir: 'up' | 'down' | 'flat' } | null {
   if (series.length < 2) {
@@ -65,15 +66,6 @@ function extractRootMetricTrend(
   return weeks.map((week) => rootMetricValue(week.reports, metricKey) ?? 0);
 }
 
-function lastWeekEndDateLabel(weeks: { endDate: string }[] | undefined): string | null {
-  const last = weeks?.[weeks.length - 1];
-  if (!last) {
-    return null;
-  }
-  const [year, month, day] = last.endDate.split('-');
-  return `${day}.${month}.${year}`;
-}
-
 const kpiIcon = {
   icon: 'users' as const,
   iconBg: 'var(--color-accent-soft)',
@@ -111,7 +103,7 @@ export default function AnalyticsPage() {
     ? periodOverPeriodDeltaPercentagePoints(staffingLevelSeries)
     : null;
 
-  const actualDateLabel = lastWeekEndDateLabel(weeks);
+  const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
 
   return (
     <>
@@ -166,10 +158,17 @@ export default function AnalyticsPage() {
             sparkColor="accent"
           />
         </div>
-        <TableAnalytics
-          title="Полные данные аналитики кадров"
-          dashboardData={dashboardData as FinanceReportsApiResponse | null}
-        />
+        <div className="flex flex-col gap-2">
+          <div>
+            <Link
+              className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
+              href="/analytics-employees/employees-turnover"
+            >
+              Текучесть кадров
+            </Link>
+          </div>
+          <EmployeesFullTable />
+        </div>
         <div className="text-muted mt-4 text-xs">
           Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
         </div>

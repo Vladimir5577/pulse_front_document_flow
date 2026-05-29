@@ -3,14 +3,12 @@
 import { KpiCard } from '@/components/KpiCard';
 import { useAppSelector } from '@/redux/hooks';
 import Link from 'next/link';
-import { TableAnalytics } from '@/components/TableAnalytics';
+import { FinanceFullTable } from './FinanceFullTable';
 
 export default function AnalyticsFinance() {
   const visualData = useAppSelector((state) => state.analytics.visualDataKpi);
   const kpi = visualData?.kpi;
   const actualDate = visualData?.actualDate;
-
-  const dashboardData = useAppSelector((state) => state.analytics.dashboardData);
 
   return (
     <>
@@ -72,10 +70,7 @@ export default function AnalyticsFinance() {
         </Link>
       </div>
 
-      <TableAnalytics
-        title="Полные данные финансовой аналитики"
-        dashboardData={dashboardData}
-      />
+      <FinanceFullTable />
 
       {actualDate ? (
         <div className="text-xs mt-4 text-muted">Актуальность данных: {actualDate}</div>
