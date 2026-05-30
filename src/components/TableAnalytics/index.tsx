@@ -1,11 +1,10 @@
 'use client';
 
 import { ArrowDown, ArrowUp, ArrowUpArrowDown } from '@gravity-ui/icons';
-import { Card, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { useMemo, useState } from 'react';
 
-import { formatValueMillions } from '@/lib/utils';
-import { formatWeekRangeLabel } from '@/redux/analytics/utils/helpers';
+import { formatValueMillions, formatDateHumanized } from '@/lib/utils';
 import type { FinanceMetricNode, FinanceReportsApiResponse } from '@/types/features/analytics';
 
 type BreakdownTableRow = {
@@ -25,6 +24,11 @@ type SortState = {
 type FullFinanceTableProps = {
   dashboardData: FinanceReportsApiResponse | null;
 };
+
+export function formatWeekRangeLabel(startDate: string, endDate: string): string {
+  void startDate;
+  return formatDateHumanized(endDate);
+}
 
 function SortIcon({ columnId, sort }: { columnId: string; sort: SortState }) {
   if (sort?.columnId !== columnId) {

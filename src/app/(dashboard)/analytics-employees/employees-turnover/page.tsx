@@ -1,6 +1,6 @@
 'use client';
 
-import AnalyticsEmployeesTurnover from '@/features/AnalyticsEmployees/EmployeesTurnover';
+import AnalyticsEmployeesTurnover from '@/features/Analytics/AnalyticsEmployees/EmployeesTurnover';
 
 export default function AnalyticsEmployeesTurnoverPage() {
   return (

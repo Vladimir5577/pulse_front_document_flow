@@ -1,5 +1,3 @@
-import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
-
 /** Ответ `GET /spa/api/analytics/finance/reports`. */
 export interface FinanceReportsApiResponse {
   weeks: FinanceReportWeek[];
@@ -38,26 +36,6 @@ export type FinanceKpiCardData = {
   kpiTrend: number[];
 };
 
-/** Блок визуализации тренда (area, radial) — без KPI. */
-export type FinanceTrendVisualBlock = {
-  areaChartPeriodTotals: {
-    label: string;
-    value: number;
-  }[];
-  areaChartCategoryStackSeries: StackedChartStackSeries[];
-  areaChartStackedPoints: StackedChartDatum[];
-  areaChartSelectedPeriodIndex: number;
-  /** Показывать area chart с разбивкой по категориям (stacked). */
-  showStacked: boolean;
-  /** Выбранный индекс сегмента radial chart (-1 — не выбран). */
-  currentSlice: number;
-  radialChartCategorySlices: {
-    label: string;
-    fill: string;
-    value: number;
-  }[];
-};
-
 export interface AnalyticsState {
   dashboardData: FinanceReportsApiResponse | null;
   visualDataKpi: {
@@ -68,8 +46,6 @@ export interface AnalyticsState {
       cash: FinanceKpiCardData;
     };
   } | null;
-  visualDataCurrentView: FinanceTrendVisualBlock | null;
-  visualDataCurrentViewMetricKey: FinanceRootMetricKeyValue | null;
   loading: boolean;
   error: string | null;
 }

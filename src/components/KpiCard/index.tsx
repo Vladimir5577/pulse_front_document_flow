@@ -44,7 +44,7 @@ export const Icon = ({
   size?: number;
   color?: string;
 }) => {
-  const iconByName: Partial<Record<IconName, React.FC<any>>> = {
+  const iconByName: Partial<Record<IconName, React.FC>> = {
     coin: CircleRuble,
     users: Person,
     bell: Bell,

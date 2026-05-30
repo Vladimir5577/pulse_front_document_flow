@@ -1,0 +1,204 @@
+'use client';
+
+import { Xmark } from '@gravity-ui/icons';
+import { Alert, Card, Switch } from '@heroui/react';
+import React, { useEffect, useMemo, useState } from 'react';
+
+import { StackedChart } from '@/components/StackedChart';
+import { RadialChart } from '@/components/RadialChart';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { formatValueMillions } from '@/lib/utils';
+import type { StackedChartDatum } from '@/types/charts';
+
+import type { AnalyticsUniversalChartProps, PeriodTotal } from './types';
+import {
+  buildRadialSlices,
+  buildStackSeries,
+  buildStackedChartData,
+  extractChildrenBreakdown,
+  extractMetricTrend,
+  formatWeekChartLabel,
+  resolveMetricTitle,
+} from './utils';
+
+export type {
+  AnalyticsUniversalChartMetricNode,
+  AnalyticsUniversalChartProps,
+  AnalyticsUniversalChartWeek,
+} from './types';
+
+export default function AnalyticsUniversalChart({ periods, metricKey }: AnalyticsUniversalChartProps) {
+  const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
+
+  const chartLabels = useMemo(
+    () => periods.map((week) => formatWeekChartLabel(week.startDate, week.endDate)),
+    [periods],
+  );
+
+  const defaultPeriodIndex = Math.max(chartLabels.length - 1, 0);
+
+  const { periodTotals, stackSeries, stackedChartData } = useMemo(() => {
+    const trend = extractMetricTrend(periods, metricKey);
+    const { series: breakdownSeries, labels: breakdownLabels } = extractChildrenBreakdown(
+      periods,
+      metricKey,
+    );
+    const totals: PeriodTotal[] = trend.map((value, i) => ({
+      value,
+      label: chartLabels[i] ?? '',
+    }));
+    const series = buildStackSeries(breakdownSeries, breakdownLabels);
+    const stacked = buildStackedChartData(totals, breakdownSeries, series);
+
+    return {
+      periodTotals: totals,
+      stackSeries: series,
+      stackedChartData: stacked,
+    };
+  }, [periods, metricKey, chartLabels]);
+
+  const [selectedPeriodIndex, setSelectedPeriodIndex] = useState(defaultPeriodIndex);
+  const [showStacked, setShowStacked] = useState(() => stackSeries.length > 0);
+  const [currentSlice, setCurrentSlice] = useState(-1);
+
+  useEffect(() => {
+    setSelectedPeriodIndex(Math.max(chartLabels.length - 1, 0));
+    setShowStacked(stackSeries.length > 0);
+    setCurrentSlice(-1);
+  }, [periods, metricKey, chartLabels.length, stackSeries.length]);
+
+  const clampedPeriodIndex = Math.min(
+    Math.max(selectedPeriodIndex, 0),
+    Math.max(periodTotals.length - 1, 0),
+  );
+
+  const radialSlices = useMemo(() => {
+    const { series, labels } = extractChildrenBreakdown(periods, metricKey);
+    return buildRadialSlices(series, labels, clampedPeriodIndex);
+  }, [periods, metricKey, clampedPeriodIndex]);
+
+  if (periods.length === 0 || periodTotals.length === 0) {
+    return null;
+  }
+
+  const useStacked = Boolean(showStacked && stackSeries.length);
+  const baseChartData = useStacked
+    ? stackedChartData
+    : periodTotals.map((point) => ({ label: point.label, value: point.value }));
+  const baseStackSeries = useStacked ? stackSeries : undefined;
+
+  const sliceFocused =
+    useStacked &&
+    currentSlice >= 0 &&
+    Boolean(baseStackSeries?.length) &&
+    currentSlice < baseStackSeries!.length;
+
+  const chartDataForView: StackedChartDatum[] = sliceFocused
+    ? (baseChartData as StackedChartDatum[]).map((row) => {
+      const key = baseStackSeries![currentSlice].dataKey;
+      return {
+        label: row.label,
+        value: row.value,
+        [key]: row[key],
+      };
+    }) : (baseChartData as StackedChartDatum[]);
+
+  const stackSeriesForView = sliceFocused ? [baseStackSeries![currentSlice]] : baseStackSeries;
+
+  const periodLabel = periodTotals[clampedPeriodIndex]?.label ?? '';
+  const periodValue = Number(periodTotals[clampedPeriodIndex]?.value ?? 0);
+  const weekCount = periodTotals.length;
+
+  return (
+    <div className="max-w-[1500px]">
+      <Alert className="mb-4" status="default">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>Информация</Alert.Title>
+          <Alert.Description>
+            При клике на график «{metricTitle}» обновятся данные по структуре за выбранный период
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
+      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
+        <div className="col-span-1 flex flex-col gap-2 md:col-span-2">
+          <Card className="min-h-full">
+            <Card.Header>
+              <Card.Title className="text-xl leading-7 font-semibold tracking-tight md:text-2xl">
+                {metricTitle}
+                {sliceFocused ? (
+                  <div>
+                    {baseStackSeries![currentSlice].name}
+                    <ButtonIcon
+                      label="Сбросить выбор категории"
+                      size="sm"
+                      variant="tertiary"
+                      className="ml-2 bg-danger/10 text-danger active:bg-danger/15"
+                      onPress={() => {
+                        setCurrentSlice(-1);
+                      }}
+                    >
+                      <Xmark className="size-4" />
+                    </ButtonIcon>
+                  </div>
+                ) : null}
+              </Card.Title>
+              <Card.Description className="mt-2 mb-2">
+                {metricTitle} за последние {weekCount} недель
+              </Card.Description>
+            </Card.Header>
+            <Card.Content className="flex flex-col gap-3">
+              <div className="flex w-full flex-wrap items-center gap-2 text-muted-foreground">
+                <Switch
+                  isSelected={showStacked}
+                  size="lg"
+                  onChange={() => {
+                    setShowStacked(!showStacked);
+                    setCurrentSlice(-1);
+                  }}
+                  isDisabled={!stackSeries.length}
+                >
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  <span className="text-sm font-bold">Разбить по категориям</span>
+                </Switch>
+              </div>
+              <StackedChart
+                chartData={chartDataForView}
+                stackSeries={stackSeriesForView}
+                selectedPeriodIndex={clampedPeriodIndex}
+                onChartClick={(clickIndex) => {
+                  if (!sliceFocused) {
+                    setSelectedPeriodIndex(clickIndex);
+                  }
+                }}
+              />
+            </Card.Content>
+          </Card>
+        </div>
+
+        <Card className="flex flex-col">
+          <Card.Header className="items-center pb-0">
+            <Card.Title className="font-bold">
+            Структура &quot;{metricTitle}&quot; на {periodLabel}
+            </Card.Title>
+            <Card.Description className="mt-2">
+              <span className="font-bold text-foreground">{formatValueMillions(periodValue)}</span>
+            </Card.Description>
+          </Card.Header>
+          <Card.Content className="flex-1 pb-0">
+            <RadialChart
+              chartData={radialSlices}
+              legendSelectedIndex={currentSlice}
+              onChartClick={(clickIndex) => {
+                setCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex);
+                setShowStacked(true);
+              }}
+            />
+          </Card.Content>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -28,11 +28,8 @@ export const HrRootMetricKey = {
 
 export type HrRootMetricKeyValue = (typeof HrRootMetricKey)[keyof typeof HrRootMetricKey];
 
-/** Данные дашборда в store (совпадают с ответом API). */
-export type AnalyticsHrDashboardData = AnalyticsHrReportsApiResponse;
-
 export interface AnalyticsEmployeesState {
-  dashboardData: AnalyticsHrDashboardData | null;
+  dashboardData: AnalyticsHrReportsApiResponse | null;
   loading: boolean;
   error: string | null;
 }

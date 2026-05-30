@@ -144,6 +144,7 @@ export default function RangeSlider({
       left: valueToPercent(values[0]),
       right: valueToPercent(values[1]),
     }),
+    // eslint-disable-next-line
     [values, sortedLabels, resolvedMin, resolvedMax],
   );
 
@@ -275,6 +276,7 @@ export default function RangeSlider({
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', handleUp);
     };
+    // eslint-disable-next-line
   }, [dragging, range, resolvedMax, resolvedMin, sortedLabels, step]);
 
   const startDrag = (type: 'left' | 'right' | 'middle', e: React.MouseEvent) => {

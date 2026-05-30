@@ -27,14 +27,8 @@ export const CitizenAppealsRootMetricKey = {
 export type CitizenAppealsRootMetricKeyValue =
   (typeof CitizenAppealsRootMetricKey)[keyof typeof CitizenAppealsRootMetricKey];
 
-/** Данные дашборда в store (совпадают с ответом API). */
-export type AnalyticsCitizenAppealsDashboardData = AnalyticsCitizenAppealsReportsApiResponse;
-
-/** @deprecated Используйте `AnalyticsCitizenAppealsReportsApiResponse`. */
-export type AnalyticsCitizenAppealsDashboardApiData = AnalyticsCitizenAppealsReportsApiResponse;
-
 export interface AnalyticsAppealsState {
-  dashboardData: AnalyticsCitizenAppealsDashboardData | null;
+  dashboardData: AnalyticsCitizenAppealsReportsApiResponse | null;
   loading: boolean;
   error: string | null;
 }

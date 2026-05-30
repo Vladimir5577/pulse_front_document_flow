@@ -1,19 +1,37 @@
 'use client';
 
-import { type ReactNode, useEffect } from 'react';
+import React, { type ReactNode, useEffect, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 
+import AnalyticsHeader from '../../../features/Analytics/AnalyticsHeader';
 import { fetchEmployeesDashboardData } from '@/redux/analyticsEmployees/analyticsEmployeesThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
-export default function AnalyticsEmployeesLayout({ children }: { children: ReactNode }) {
+export default function AnalyticsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
-  const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
+  const pathname = usePathname();
+  const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const filtersReady = limit !== -1 && offset !== -1;
+
+  const backLinkTitle = useMemo(() => {
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    return normalized === '/analytics-employees' ? '' : 'Аналитика кадров';
+  }, [pathname]);
 
   useEffect(() => {
-    if (!dashboardData && !loading && !error) {
-      void dispatch(fetchEmployeesDashboardData());
+    if (!filtersReady) {
+      return;
     }
-  }, [dashboardData, dispatch, error, loading]);
 
-  return children;
+    void dispatch(fetchEmployeesDashboardData({ limit, offset }));
+  }, [dispatch, filtersReady, limit, offset]);
+
+  return (
+    <>
+      <AnalyticsHeader backLinkTitle={backLinkTitle}/>
+      <div className="p-2 md:p-6">
+        {children}
+      </div>
+    </>
+  );
 }

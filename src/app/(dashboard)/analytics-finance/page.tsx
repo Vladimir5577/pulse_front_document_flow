@@ -1,11 +1,7 @@
 ﻿'use client';
 
-import AnalyticsFinance from '@/features/AnalyticsFinance';
+import AnalyticsFinance from '../../../features/Analytics/AnalyticsFinance';
 
 export default function AnalyticsPage() {
-  return (
-    <div className="p-2 md:p-6">
-      <AnalyticsFinance />
-    </div>
-  );
+  return <AnalyticsFinance />;
 }

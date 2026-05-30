@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authSlice from '@/redux/auth/authSlice';
-import analyticsSlice from '@/redux/analytics/analyticsSlice';
+import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
 import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlice';
