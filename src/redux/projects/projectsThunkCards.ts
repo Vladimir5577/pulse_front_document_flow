@@ -109,6 +109,7 @@ export const createBoardCard = (columnId: number, title: string) =>
 
     const item: KanbanItem = {
       id: created.id,
+      borderColor: null,
       title: created.title,
       description: null,
       position: created.position,
