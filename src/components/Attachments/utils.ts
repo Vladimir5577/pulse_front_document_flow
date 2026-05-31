@@ -1,37 +1,76 @@
+import { apiFetch } from '@/lib/api';
+import { store } from '@/redux/store';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? '';
-
-export function resolveBackendUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) {
-    return path;
-  }
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  return API_BASE_URL ? `${API_BASE_URL}${normalized}` : normalized;
-}
-
-export function kanbanAttachmentDownloadUrl(
+function kanbanAttachmentDownloadPath(
   cardId: number,
   attachmentId: number,
   inline = false,
 ): string {
   const query = inline ? '?inline=1' : '';
-  return resolveBackendUrl(
-    `/api/kanban/cards/${cardId}/attachments/${attachmentId}/download${query}`,
-  );
+  return `/spa/api/cards/${cardId}/attachments/${attachmentId}/download${query}`;
+}
+
+function kanbanAttachmentPreviewPath(cardId: number, attachmentId: number): string {
+  return `/spa/api/cards/${cardId}/attachments/${attachmentId}/preview`;
+}
+
+export async function fetchKanbanAttachmentPreviewBlob(
+  cardId: number,
+  attachmentId: number,
+): Promise<Blob> {
+  const accessToken = store.getState().auth.accessToken;
+
+  return apiFetch<Blob>(kanbanAttachmentPreviewPath(cardId, attachmentId), {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    responseType: 'blob',
+  });
+}
+
+export async function fetchKanbanAttachmentBlob(
+  cardId: number,
+  attachmentId: number,
+  inline = false,
+): Promise<Blob> {
+  const accessToken = store.getState().auth.accessToken;
+
+  return apiFetch<Blob>(kanbanAttachmentDownloadPath(cardId, attachmentId, inline), {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    responseType: 'blob',
+  });
+}
+
+export async function downloadKanbanAttachment(
+  cardId: number,
+  attachmentId: number,
+  filename: string,
+): Promise<void> {
+  const blob = await fetchKanbanAttachmentBlob(cardId, attachmentId, false);
+  triggerBrowserDownload(blob, filename);
+}
+
+function triggerBrowserDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function isImageAttachment(att: BoardCardAttachment): boolean {
   if (att.contentType?.startsWith('image/')) return true;
   const ext = att.filename.split('.').pop()?.toLowerCase() ?? '';
   return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
-}
-
-export function getAttachmentPreviewSrc(cardId: number, att: BoardCardAttachment): string {
-  if (att.previewUrl) {
-    return resolveBackendUrl(att.previewUrl);
-  }
-  return kanbanAttachmentDownloadUrl(cardId, att.id, true);
 }
 
 export function sortAttachmentsNewestFirst(

@@ -1,22 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { AttachmentAddZone } from './AttachmentAddZone';
-import { AttachmentFileRow } from './AttachmentFileRow';
-import { AttachmentImagePreview } from './AttachmentImagePreview';
-import {
-  filterAttachmentsByContext,
-  isImageAttachment,
-  sortAttachmentsNewestFirst,
-} from './utils';
+import { AttachmentFile } from './AttachmentFile';
+import { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
+import { filterAttachmentsByContext, sortAttachmentsNewestFirst } from './utils';
 
 export {
+  downloadKanbanAttachment,
   filterAttachmentsByContext,
-  getAttachmentPreviewSrc,
   isImageAttachment,
-  kanbanAttachmentDownloadUrl,
-  resolveBackendUrl,
   sortAttachmentsNewestFirst,
 } from './utils';
 
@@ -25,6 +20,8 @@ export type AttachmentsProps = {
   attachments: BoardCardAttachment[];
   /** Фильтр по `context` (например `description`, `chat`). Без значения — все вложения. */
   context?: string;
+  /** id контейнера, на который вешается drag-and-drop загрузка. */
+  dropzoneId?: string;
   emptyLabel?: string;
   'aria-label'?: string;
   className?: string;
@@ -38,6 +35,7 @@ export function Attachments({
   cardId,
   attachments,
   context,
+  dropzoneId,
   emptyLabel = 'Нет вложений.',
   'aria-label': ariaLabel = 'Вложения',
   className,
@@ -45,6 +43,30 @@ export function Attachments({
   onAttachmentDelete,
   actionsDisabled,
 }: AttachmentsProps) {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleAttachmentAdd = useCallback(
+    async (files: File[]) => {
+      if (!onAttachmentAdd || files.length === 0) {
+        return;
+      }
+
+      setIsUploading(true);
+      try {
+        await onAttachmentAdd(files);
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [onAttachmentAdd],
+  );
+
+  const dropzoneRect = useAttachmentDropzone(
+    dropzoneId,
+    onAttachmentAdd ? handleAttachmentAdd : undefined,
+    actionsDisabled || isUploading,
+  );
+
   const items = useMemo(
     () => sortAttachmentsNewestFirst(filterAttachmentsByContext(attachments, context)),
     [attachments, context],
@@ -53,34 +75,53 @@ export function Attachments({
   const showEmptyLabel = items.length === 0 && !onAttachmentAdd;
 
   return (
-    <div className={className} aria-label={ariaLabel}>
-      <div className="flex flex-col">
-        {showEmptyLabel ? <p className="text-muted text-sm">{emptyLabel}</p> : null}
-
-        {items.map((attachment) => (
-          <div key={attachment.id}>
-            {isImageAttachment(attachment) ? (
-              <AttachmentImagePreview
-                actionsDisabled={actionsDisabled}
-                attachment={attachment}
-                cardId={cardId}
-                onAttachmentDelete={onAttachmentDelete}
-              />
-            ) : (
-              <AttachmentFileRow
-                actionsDisabled={actionsDisabled}
-                attachment={attachment}
-                cardId={cardId}
-                onAttachmentDelete={onAttachmentDelete}
-              />
-            )}
-          </div>
-        ))}
-
-        {onAttachmentAdd ? (
-          <AttachmentAddZone disabled={actionsDisabled} onAttachmentAdd={onAttachmentAdd} />
+    <>
+      {dropzoneRect
+        ? createPortal(
+          <div
+            aria-hidden
+            className="bg-default/80 pointer-events-none fixed z-50 box-border p-2.5"
+            style={{
+              top: dropzoneRect.top,
+              left: dropzoneRect.left,
+              width: dropzoneRect.width,
+              height: dropzoneRect.height,
+            }}
+          >
+            <div className="border-accent flex h-full w-full items-center justify-center border-2 border-dashed text-sm">
+              Перетащите файлы для загрузки
+            </div>
+          </div>,
+          document.body,
         ) : null}
+
+      <div className={className} aria-label={ariaLabel}>
+        <div className="flex flex-col gap-2">
+          {showEmptyLabel ? <p className="text-muted text-sm">{emptyLabel}</p> : null}
+
+          {items.length > 0 ? (
+            <div className="flex flex-wrap gap-3">
+              {items.map((attachment) => (
+                <AttachmentFile
+                  key={attachment.id}
+                  actionsDisabled={actionsDisabled}
+                  attachment={attachment}
+                  cardId={cardId}
+                  onAttachmentDelete={onAttachmentDelete}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {onAttachmentAdd ? (
+            <AttachmentAddZone
+              disabled={actionsDisabled || isUploading}
+              isUploading={isUploading}
+              onAttachmentAdd={handleAttachmentAdd}
+            />
+          ) : null}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

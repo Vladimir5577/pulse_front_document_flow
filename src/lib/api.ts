@@ -6,6 +6,8 @@ import { LoginApiResponse } from '@/types/global';
 
 interface ApiFetchOptions extends RequestInit {
   isCustomErrorHandler?: boolean;
+  /** По умолчанию `json`. Для скачивания файлов — `blob`. */
+  responseType?: 'json' | 'blob';
 }
 
 class ApiError extends Error {
@@ -84,7 +86,9 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
 
   try {
     const init = { ...(options || {}) };
+    const responseType = init.responseType ?? 'json';
     delete init.isCustomErrorHandler;
+    delete init.responseType;
     const url = buildUrl(endpoint);
 
     let response = await fetch(url, init);
@@ -100,12 +104,22 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     }
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new ApiError(response.status, errorData?.error || '');
+      let message = '';
+      try {
+        const errorData = (await response.json()) as { error?: string };
+        message = errorData?.error || '';
+      } catch {
+        message = '';
+      }
+      throw new ApiError(response.status, message);
     }
 
     if (response.status === 204 || response.status === 205) {
       return undefined as T;
+    }
+
+    if (responseType === 'blob') {
+      return (await response.blob()) as T;
     }
 
     const data = (await response.json()) as T;

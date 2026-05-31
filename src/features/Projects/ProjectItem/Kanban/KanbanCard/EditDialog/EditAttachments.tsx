@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Attachments } from '@/components/Attachments';
-import type { BoardCardDetail } from '@/types/features/projects';
+import { useAppDispatch } from '@/redux/hooks';
+import {
+  deleteBoardCardAttachment,
+  uploadBoardCardAttachments,
+} from '@/redux/projects/projectsThunkAttachments';
+import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
 
 interface EditAttachmentsProps {
   card: BoardCardDetail | null;
@@ -10,15 +15,34 @@ interface EditAttachmentsProps {
 }
 
 export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
-  const [attachments, setAttachments] = useState(card?.attachments ?? []);
-
-  useEffect(() => {
-    setAttachments(card?.attachments ?? []);
-  }, [card, cardId]);
+  const dispatch = useAppDispatch();
+  const [isBusy, setIsBusy] = useState(false);
 
   if (cardId == null) {
     return null;
   }
+
+  const attachments = card?.attachments ?? [];
+
+  const handleAttachmentAdd = async (files: File[]) => {
+    if (files.length === 0) return;
+
+    setIsBusy(true);
+    try {
+      await dispatch(uploadBoardCardAttachments(cardId, files, 'description'));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleAttachmentDelete = async (attachment: BoardCardAttachment) => {
+    setIsBusy(true);
+    try {
+      await dispatch(deleteBoardCardAttachment(cardId, attachment.id));
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -26,14 +50,14 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
         Вложения
       </span>
       <Attachments
+        actionsDisabled={isBusy}
         aria-label="Вложения к описанию"
         attachments={attachments}
         cardId={cardId}
         context="description"
-        onAttachmentAdd={() => {}}
-        onAttachmentDelete={(atm) => {
-          setAttachments((prev) => prev.filter((it) => it.id !== atm.id));
-        }}
+        dropzoneId="kanban-card-edit"
+        onAttachmentAdd={handleAttachmentAdd}
+        onAttachmentDelete={handleAttachmentDelete}
       />
     </div>
   );

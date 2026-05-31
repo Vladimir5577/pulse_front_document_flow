@@ -205,7 +205,8 @@ const projectsSlice = createSlice({
     boardCardPatched: (
       state,
       action: PayloadAction<{
-        card: Partial<KanbanItem> & Partial<Pick<BoardCardDetail, 'columnId' | 'columnTitle'>> & { id: number };
+        card: Partial<KanbanItem> &
+          Partial<Pick<BoardCardDetail, 'columnId' | 'columnTitle' | 'attachments'>> & { id: number };
       }>,
     ) => {
       const { card } = action.payload;

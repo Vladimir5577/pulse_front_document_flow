@@ -1,13 +1,19 @@
 'use client';
 
+import { Spinner } from '@heroui/react';
 import { useRef, useState, type DragEvent } from 'react';
 
 type AttachmentAddZoneProps = {
   disabled?: boolean;
+  isUploading?: boolean;
   onAttachmentAdd: (files: File[]) => void | Promise<void>;
 };
 
-export function AttachmentAddZone({ disabled, onAttachmentAdd }: AttachmentAddZoneProps) {
+export function AttachmentAddZone({
+  disabled,
+  isUploading = false,
+  onAttachmentAdd,
+}: AttachmentAddZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -47,10 +53,11 @@ export function AttachmentAddZone({ disabled, onAttachmentAdd }: AttachmentAddZo
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Загрузить вложения"
-        className={`border-separator text-muted hover:border-accent hover:text-foreground flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center text-sm transition-colors ${
+        aria-busy={isUploading}
+        aria-label={isUploading ? 'Загрузка вложений' : 'Загрузить вложения'}
+        className={`border-accent text-foreground flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center text-sm transition-colors ${
           isDragging ? 'border-accent bg-default/30' : ''
-        } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+        } ${disabled ? 'border-muted/60 text-muted cursor-not-allowed' : ''}`}
         onClick={() => !disabled && inputRef.current?.click()}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
@@ -63,7 +70,11 @@ export function AttachmentAddZone({ disabled, onAttachmentAdd }: AttachmentAddZo
           }
         }}
       >
-        Перетащите файлы сюда или нажмите для выбора
+        {isUploading ? (
+          <Spinner color="accent" size="lg" />
+        ) : (
+          'Перетащите файлы сюда или нажмите для выбора'
+        )}
       </div>
     </>
   );

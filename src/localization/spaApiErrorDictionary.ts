@@ -2,6 +2,9 @@
 export const spaApiErrorDictionary = {
   ru: {
     access_denied: 'Доступ запрещён',
+    attachment_limit_reached: 'Нельзя прикрепить больше 16 файлов к одной задаче',
+    attachment_not_found: 'Вложение не найдено',
+    attachment_not_previewable: 'Превью недоступно для этого вложения',
     board_has_no_project: 'У доски не указан проект',
     board_not_found: 'Доска не найдена',
     board_title_required: 'Укажите название доски',
@@ -13,6 +16,8 @@ export const spaApiErrorDictionary = {
     column_id_and_title_required: 'Укажите колонку и название карточки',
     column_not_found: 'Колонка не найдена',
     description_invalid_type: 'Некорректный тип описания',
+    file_not_found_on_disk: 'Файл не найден на сервере',
+    file_not_provided: 'Файл не передан',
     insufficient_permissions: 'Недостаточно прав для выполнения действия',
     invalid_json: 'Некорректный формат запроса',
     invalid_role: 'Некорректная роль',
@@ -33,6 +38,9 @@ export const spaApiErrorDictionary = {
   },
   en: {
     access_denied: 'Access denied',
+    attachment_limit_reached: 'Cannot attach more than 16 files to a single task',
+    attachment_not_found: 'Attachment not found',
+    attachment_not_previewable: 'Preview is not available for this attachment',
     board_has_no_project: 'Board has no project',
     board_not_found: 'Board not found',
     board_title_required: 'Board title is required',
@@ -44,6 +52,8 @@ export const spaApiErrorDictionary = {
     column_id_and_title_required: 'Column and card title are required',
     column_not_found: 'Column not found',
     description_invalid_type: 'Invalid description type',
+    file_not_found_on_disk: 'File not found on server',
+    file_not_provided: 'File not provided',
     insufficient_permissions: 'Insufficient permissions',
     invalid_json: 'Invalid request format',
     invalid_role: 'Invalid role',
