@@ -67,6 +67,13 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
   }
 }
 
+/** Лимит размера одного вложения (10 МБ), как на бэкенде SPA API. */
+export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
+export function getOversizedAttachmentFiles(files: File[]): File[] {
+  return files.filter((file) => file.size > MAX_ATTACHMENT_FILE_SIZE_BYTES);
+}
+
 export function isImageAttachment(att: BoardCardAttachment): boolean {
   if (att.contentType?.startsWith('image/')) return true;
   const ext = att.filename.split('.').pop()?.toLowerCase() ?? '';

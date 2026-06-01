@@ -2,16 +2,23 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from '@/components/Toast';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { AttachmentAddZone } from './AttachmentAddZone';
 import { AttachmentFile } from './AttachmentFile';
 import { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
-import { filterAttachmentsByContext, sortAttachmentsNewestFirst } from './utils';
+import {
+  filterAttachmentsByContext,
+  getOversizedAttachmentFiles,
+  sortAttachmentsNewestFirst,
+} from './utils';
 
 export {
   downloadKanbanAttachment,
   filterAttachmentsByContext,
+  getOversizedAttachmentFiles,
   isImageAttachment,
+  MAX_ATTACHMENT_FILE_SIZE_BYTES,
   sortAttachmentsNewestFirst,
 } from './utils';
 
@@ -48,6 +55,18 @@ export function Attachments({
   const handleAttachmentAdd = useCallback(
     async (files: File[]) => {
       if (!onAttachmentAdd || files.length === 0) {
+        return;
+      }
+
+      const oversizedFiles = getOversizedAttachmentFiles(files);
+      if (oversizedFiles.length > 0) {
+        const names = oversizedFiles.map((file) => `«${file.name}»`).join(', ');
+        toast.error('Файл слишком большой', {
+          description:
+            oversizedFiles.length === 1
+              ? `${names} больше 10 МБ. Загрузка отменена.`
+              : `${names} больше 10 МБ. Загрузка всех файлов отменена.`,
+        });
         return;
       }
 

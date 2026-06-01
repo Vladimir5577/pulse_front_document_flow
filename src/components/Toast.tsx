@@ -19,7 +19,7 @@ export type ToastStatus = 'default' | 'success' | 'info' | 'warning' | 'error' |
 
 export type ToastOptions = ExternalToast;
 
-const DEFAULT_DURATION_MS = 5000;
+const DEFAULT_DURATION_MS = 7000;
 
 const ICON_CLASS = 'size-5 shrink-0';
 
