@@ -45,107 +45,109 @@ export function EditDialog() {
   }
 
   return createPortal(
-    <Resizable
-      autoSaveId="projects:kanban-card-edit"
-      className={`pointer-events-none fixed inset-0 z-40 h-full w-full${isOpen ? '' : ' invisible'}`}
-      orientation="horizontal"
-    >
-      <Resizable.Panel id="kanban-card-edit-spacer" className="pointer-events-none min-h-0">
-        <div aria-hidden className="h-full w-full" />
-      </Resizable.Panel>
-      <Resizable.Handle
-        aria-label="Изменить ширину панели"
-        className={isOpen ? 'pointer-events-auto' : undefined}
-        type="line"
-        withIndicator
-      />
-      <Resizable.Panel
-        id="kanban-card-edit"
-        className={`border-separator bg-background flex min-h-0 flex-col overflow-hidden! border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
-        defaultSize="420px"
-        maxSize="50vw"
-        minSize="320px"
-      >
-        {isOpen && cardId != null && (
-          <aside
-            key={cardId}
-            aria-labelledby="card-dialog-title"
-            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+    <>
+      {isOpen && cardId != null && (
+        <Resizable
+          autoSaveId="projects:kanban-card-edit"
+          className={`pointer-events-none fixed inset-0 z-40 h-full w-full${isOpen ? '' : ' invisible'}`}
+          orientation="horizontal"
+        >
+          <Resizable.Panel id="kanban-card-edit-spacer" className="pointer-events-none min-h-0">
+            <div aria-hidden className="h-full w-full" />
+          </Resizable.Panel>
+          <Resizable.Handle
+            aria-label="Изменить ширину панели"
+            className={isOpen ? 'pointer-events-auto' : undefined}
+            type="line"
+            withIndicator
+          />
+          <Resizable.Panel
+            id="kanban-card-edit"
+            className={`border-separator bg-background flex min-h-0 flex-col overflow-hidden! border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
+            defaultSize="420px"
+            maxSize="50vw"
+            minSize="320px"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="flex flex-col gap-4 px-4 py-4">
-                <div className="flex items-center gap-2">
-                  <ButtonIcon
-                    label="Закрыть редактор задачи"
-                    size="sm"
-                    variant="primary"
-                    onPress={handleClose}
-                  >
-                    <Xmark className="size-4" />
-                  </ButtonIcon>
-                </div>
-
-                {loading ? (
-                  <div className="flex justify-center py-8">
-                    <Spinner color="accent" size="lg" />
+            <aside
+              key={cardId}
+              aria-labelledby="card-dialog-title"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="flex flex-col gap-4 px-4 py-4">
+                  <div className="flex items-center gap-2">
+                    <ButtonIcon
+                      label="Закрыть редактор задачи"
+                      size="sm"
+                      variant="primary"
+                      onPress={handleClose}
+                    >
+                      <Xmark className="size-4" />
+                    </ButtonIcon>
                   </div>
-                ) : error ? (
-                  <p className="text-danger text-sm">{error}</p>
-                ) : (
-                  <>
-                    <div className="flex flex-col gap-1">
-                      <EditTitle card={card} cardId={cardId} />
-                      {card?.columnTitle && columnHeaderColor && (
-                        <span
-                          className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
-                          style={{
-                            backgroundColor: columnColorMix(resolveColor(columnHeaderColor), 35),
-                          }}
-                        >
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: resolveColor(columnHeaderColor) }}
-                          />
-                          {card.columnTitle}
-                        </span>
-                      )}
-                    </div>
 
-                    {card && (
-                      <>
-                        <Tabs className="w-full" defaultSelectedKey="description" variant="secondary">
-                          <Tabs.ListContainer>
-                            <Tabs.List aria-label="Разделы задачи">
-                              <Tabs.Tab id="description">
-                                Описание
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                              <Tabs.Tab id="info">
-                                Параметры
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                            </Tabs.List>
-                          </Tabs.ListContainer>
-                          <Tabs.Panel id="description" className="p-0">
-                            <div className="flex flex-col gap-4">
-                              <EditDescription card={card} cardId={cardId} />
-                              <EditAttachments card={card} cardId={cardId} />
-                            </div>
-                          </Tabs.Panel>
-                          <Tabs.Panel id="info" className="p-0">
-                            <EditInfo />
-                          </Tabs.Panel>
-                        </Tabs>
-                      </>
-                    )}
-                  </>
-                )}
+                  {loading ? (
+                    <div className="flex justify-center py-8">
+                      <Spinner color="accent" size="lg" />
+                    </div>
+                  ) : error ? (
+                    <p className="text-danger text-sm">{error}</p>
+                  ) : (
+                    <>
+                      <div className="flex flex-col gap-1">
+                        <EditTitle card={card} cardId={cardId} />
+                        {card?.columnTitle && columnHeaderColor && (
+                          <span
+                            className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
+                            style={{
+                              backgroundColor: columnColorMix(resolveColor(columnHeaderColor), 35),
+                            }}
+                          >
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: resolveColor(columnHeaderColor) }}
+                            />
+                            {card.columnTitle}
+                          </span>
+                        )}
+                      </div>
+
+                      {card && (
+                        <>
+                          <Tabs className="w-full" defaultSelectedKey="description" variant="secondary">
+                            <Tabs.ListContainer>
+                              <Tabs.List aria-label="Разделы задачи">
+                                <Tabs.Tab id="description">
+                                  Описание
+                                  <Tabs.Indicator />
+                                </Tabs.Tab>
+                                <Tabs.Tab id="info">
+                                  Параметры
+                                  <Tabs.Indicator />
+                                </Tabs.Tab>
+                              </Tabs.List>
+                            </Tabs.ListContainer>
+                            <Tabs.Panel id="description" className="p-0">
+                              <div className="flex flex-col gap-4">
+                                <EditDescription card={card} cardId={cardId} />
+                                <EditAttachments card={card} cardId={cardId} />
+                              </div>
+                            </Tabs.Panel>
+                            <Tabs.Panel id="info" className="p-0">
+                              <EditInfo />
+                            </Tabs.Panel>
+                          </Tabs>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </aside>
-        )}
-      </Resizable.Panel>
-    </Resizable>,
+            </aside>
+          </Resizable.Panel>
+        </Resizable>
+      )}
+    </>,
     document.body,
   );
 }
