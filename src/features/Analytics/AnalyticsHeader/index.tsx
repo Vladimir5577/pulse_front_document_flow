@@ -28,14 +28,14 @@ export default function AnalyticsHeader({ backLinkTitle }: AnalyticsHeaderProps)
   return (
     <div
       className="flex flex-col gap-4 p-2 md:px-6">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <HeaderPeriodsRange/>
-        <div className="ml-7 pointer-events-none shrink-0 opacity-45">
+        <div className="pointer-events-none opacity-45 sm:ml-2 md:ml-7">
           <HeaderBranchesDropdown/>
         </div>
       </div>
       {showBackLink && hasTitle ? (
-        <div className="pt-5"><BackLink href={backHref} title={backLinkTitle}/></div>
+        <div className="pt-1 md:pt-5"><BackLink href={backHref} title={backLinkTitle}/></div>
       ) : null}
     </div>
   );

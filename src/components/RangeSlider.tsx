@@ -61,24 +61,26 @@ function areRangesEqual(a: [number, number], b: [number, number]): boolean {
 function RangeSliderThumb({
   leftPercent,
   isDragging,
-  onMouseDown,
+  onPointerDown,
 }: {
   leftPercent: number;
   isDragging: boolean;
-  onMouseDown: (event: React.MouseEvent) => void;
+  onPointerDown: (event: React.PointerEvent) => void;
 }) {
   return (
     <button
       type="button"
       aria-hidden
       className={cn(
-        'absolute top-1/2 z-10 flex h-5 w-[calc(1.5rem+0.25rem)] -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-xl bg-accent no-highlight transition-[transform,box-shadow] duration-150 ease-out active:cursor-grabbing motion-reduce:transition-none',
-        isDragging && 'scale-[0.9] motion-reduce:scale-100',
+        'absolute top-1/2 z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full bg-accent no-highlight transition-[transform,box-shadow] duration-150 ease-out motion-reduce:transition-none',
+        isDragging
+          ? 'cursor-grabbing scale-[0.95] motion-reduce:scale-100'
+          : 'cursor-default hover:cursor-grab active:cursor-grabbing',
       )}
       style={{ left: `${leftPercent}%` }}
-      onMouseDown={onMouseDown}
+      onPointerDown={onPointerDown}
     >
-      <span className="relative z-10 h-4 w-6 rounded-lg bg-accent-foreground shadow-[var(--shadow-field,0_1px_2px_rgba(0,0,0,0.12))]" />
+      <span className="relative z-10 h-6 w-6 rounded-full bg-accent-foreground shadow-[var(--shadow-field,0_1px_2px_rgba(0,0,0,0.12))]" />
     </button>
   );
 }
@@ -125,6 +127,16 @@ export default function RangeSlider({
     const range = resolvedMax - resolvedMin;
     return range > 0 ? ((numericValue - resolvedMin) / range) * 100 : 0;
   };
+  const percentToValue = (percentValue: number) => {
+    const boundedPercent = Math.min(100, Math.max(0, percentValue));
+
+    if (sortedLabels.length > 1) {
+      const index = Math.round((boundedPercent / 100) * (sortedLabels.length - 1));
+      return sortedLabels[index]!.value;
+    }
+
+    return resolvedMin + (boundedPercent / 100) * (resolvedMax - resolvedMin);
+  };
 
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<[number, number]>(resolvedDefaultRange);
@@ -137,6 +149,8 @@ export default function RangeSlider({
   const [dragging, setDragging] = useState<'left' | 'right' | 'middle' | null>(null);
   const dragStartX = useRef(0);
   const dragStartValues = useRef<[number, number]>(values);
+  const middleTapCandidateRef = useRef(false);
+  const middleTapStartXRef = useRef(0);
   const range = resolvedMax - resolvedMin;
 
   const percent = useMemo(
@@ -193,8 +207,72 @@ export default function RangeSlider({
     return sortedLabels.length > 0 ? snapValueToLabel(bounded, sortedLabels) : bounded;
   };
 
+  const getAdjacentValue = (current: number, direction: 'prev' | 'next') => {
+    if (sortedLabels.length > 1) {
+      const snappedCurrent = snapValueToLabel(current, sortedLabels);
+      const index = sortedLabels.findIndex((item) => item.value === snappedCurrent);
+      if (index < 0) {
+        return snappedCurrent;
+      }
+
+      if (direction === 'prev') {
+        return index > 0 ? sortedLabels[index - 1]!.value : snappedCurrent;
+      }
+
+      return index < sortedLabels.length - 1 ? sortedLabels[index + 1]!.value : snappedCurrent;
+    }
+
+    const delta = direction === 'prev' ? -step : step;
+    return clamp(current + delta);
+  };
+
+  const applyTrackClick = (clientX: number, allowShrinkInside: boolean) => {
+    if (!trackRef.current) {
+      return;
+    }
+
+    const rect = trackRef.current.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+
+    const clickPercent = ((clientX - rect.left) / rect.width) * 100;
+    const clickedValue = clamp(percentToValue(clickPercent));
+    const [start, end] = values;
+
+    if (clickedValue < start) {
+      commitChange([clickedValue, end]);
+      return;
+    }
+
+    if (clickedValue > end) {
+      commitChange([start, clickedValue]);
+      return;
+    }
+
+    if (!allowShrinkInside || clickedValue === start || clickedValue === end) {
+      return;
+    }
+
+    const distanceToLeft = Math.abs(clickedValue - start);
+    const distanceToRight = Math.abs(end - clickedValue);
+
+    if (distanceToLeft <= distanceToRight) {
+      const nextStart = clickedValue >= end ? getAdjacentValue(end, 'prev') : clickedValue;
+      if (nextStart < end) {
+        commitChange([nextStart, end]);
+      }
+      return;
+    }
+
+    const nextEnd = clickedValue <= start ? getAdjacentValue(start, 'next') : clickedValue;
+    if (nextEnd > start) {
+      commitChange([start, nextEnd]);
+    }
+  };
+
   useEffect(() => {
-    const handleMove = (e: MouseEvent) => {
+    const handleMove = (e: PointerEvent) => {
       if (!dragging || !trackRef.current) return;
 
       const rect = trackRef.current.getBoundingClientRect();
@@ -204,6 +282,10 @@ export default function RangeSlider({
       let [start, end] = dragStartValues.current;
 
       if (dragging === 'middle') {
+        if (Math.abs(e.clientX - middleTapStartXRef.current) > 4) {
+          middleTapCandidateRef.current = false;
+        }
+
         if (sortedLabels.length > 1) {
           const startIndex = sortedLabels.findIndex((item) => item.value === start);
           const endIndex = sortedLabels.findIndex((item) => item.value === end);
@@ -262,36 +344,52 @@ export default function RangeSlider({
       applyVisualValues([start, end]);
     };
 
-    const handleUp = () => {
-      if (dragging) {
+    const handleUp = (e: PointerEvent) => {
+      if (dragging === 'middle' && middleTapCandidateRef.current) {
+        applyTrackClick(e.clientX, true);
+      } else if (dragging) {
         commitChange(dragValuesRef.current);
       }
+
+      middleTapCandidateRef.current = false;
       setDragging(null);
     };
 
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseup', handleUp);
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
 
     return () => {
-      window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleUp);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
     };
     // eslint-disable-next-line
   }, [dragging, range, resolvedMax, resolvedMin, sortedLabels, step]);
 
-  const startDrag = (type: 'left' | 'right' | 'middle', e: React.MouseEvent) => {
+  const startDrag = (type: 'left' | 'right' | 'middle', e: React.PointerEvent) => {
     e.preventDefault();
     dragStartX.current = e.clientX;
     dragStartValues.current = values;
     dragValuesRef.current = values;
+    middleTapCandidateRef.current = type === 'middle';
+    middleTapStartXRef.current = e.clientX;
     setDragging(type);
+  };
+
+  const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !trackRef.current) {
+      return;
+    }
+
+    applyTrackClick(e.clientX, true);
   };
 
   return (
     <Surface
       variant="secondary"
       className={cn(
-        'grid w-full min-w-[400px] max-w-xl gap-2 bg-transparent',
+        'grid w-full min-w-full md:min-w-[400px] max-w-xl gap-2 bg-transparent',
         className,
       )}
     >
@@ -304,29 +402,27 @@ export default function RangeSlider({
 
       <div
         ref={trackRef}
-        className="relative h-5 w-full rounded-xl border-x-[0.75rem] border-x-transparent bg-default"
+        className="relative h-5 w-full touch-none rounded-xl border-x-[0.75rem] border-x-transparent bg-default"
+        onPointerDown={handleTrackPointerDown}
       >
         <div
-          className={cn(
-            'absolute top-0 h-full rounded-xl bg-accent',
-            dragging === 'middle' ? 'cursor-grabbing' : 'cursor-grab',
-          )}
+          className="absolute top-0 h-full rounded-xl bg-accent"
           style={{
             left: `${percent.left}%`,
             width: `${percent.right - percent.left}%`,
           }}
-          onMouseDown={(e) => startDrag('middle', e)}
+          onPointerDown={(e) => startDrag('middle', e)}
         />
 
         <RangeSliderThumb
           leftPercent={percent.left}
           isDragging={dragging === 'left'}
-          onMouseDown={(e) => startDrag('left', e)}
+          onPointerDown={(e) => startDrag('left', e)}
         />
         <RangeSliderThumb
           leftPercent={percent.right}
           isDragging={dragging === 'right'}
-          onMouseDown={(e) => startDrag('right', e)}
+          onPointerDown={(e) => startDrag('right', e)}
         />
       </div>
 
