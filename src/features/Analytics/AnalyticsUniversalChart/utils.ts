@@ -7,6 +7,7 @@ import type {
   AnalyticsUniversalChartWeek,
   BreakdownLabels,
   BreakdownSeries,
+  ChildrenSumMismatch,
   PeriodTotal,
   RadialSlice,
 } from './types';
@@ -103,6 +104,38 @@ export function buildRadialSlices(
     value: breakdownSeries[key][periodIndex] ?? 0,
     fill: chartColors[i % chartColors.length],
   }));
+}
+
+export function findChildrenSumMismatches(
+  periods: AnalyticsUniversalChartWeek[],
+  rootMetricKey: string,
+  chartLabels: string[],
+  epsilon: number,
+): ChildrenSumMismatch[] {
+  const mismatches: ChildrenSumMismatch[] = [];
+
+  periods.forEach((week, index) => {
+    const metric = findMetricByKey(week.reports, rootMetricKey);
+    if (!metric || metric.children.length === 0) {
+      return;
+    }
+
+    const parentValue = metric.valueNumber ?? 0;
+    const childrenSum = metric.children.reduce(
+      (sum, child) => sum + (child.valueNumber ?? 0),
+      0,
+    );
+
+    if (Math.abs(parentValue - childrenSum) > epsilon) {
+      mismatches.push({
+        periodLabel: chartLabels[index] ?? formatWeekChartLabel(week.startDate, week.endDate),
+        parentValue,
+        childrenSum,
+      });
+    }
+  });
+
+  return mismatches;
 }
 
 export function resolveMetricTitle(periods: AnalyticsUniversalChartWeek[], metricKey: string): string {

@@ -1,13 +1,13 @@
 'use client';
 
 import { Xmark } from '@gravity-ui/icons';
-import { Alert, Card, Switch } from '@heroui/react';
+import { Alert, Card, Switch, Tooltip } from '@heroui/react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { StackedChart } from '@/components/StackedChart';
 import { RadialChart } from '@/components/RadialChart';
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { formatValueMillions } from '@/lib/utils';
+import { formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 import type { StackedChartDatum } from '@/types/charts';
 
 import type { AnalyticsUniversalChartProps, PeriodTotal } from './types';
@@ -17,6 +17,7 @@ import {
   buildStackedChartData,
   extractChildrenBreakdown,
   extractMetricTrend,
+  findChildrenSumMismatches,
   formatWeekChartLabel,
   resolveMetricTitle,
 } from './utils';
@@ -27,7 +28,12 @@ export type {
   AnalyticsUniversalChartWeek,
 } from './types';
 
-export default function AnalyticsUniversalChart({ periods, metricKey, unit }: AnalyticsUniversalChartProps) {
+export default function AnalyticsUniversalChart({
+  periods,
+  metricKey,
+  unit,
+  compareChildMetricsEpsilon = 0.1,
+}: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 
   const chartLabels = useMemo(
@@ -56,6 +62,18 @@ export default function AnalyticsUniversalChart({ periods, metricKey, unit }: An
       stackedChartData: stacked,
     };
   }, [periods, metricKey, chartLabels]);
+
+  const childrenSumMismatches = useMemo(() => {
+    if (compareChildMetricsEpsilon === false) {
+      return [];
+    }
+    return findChildrenSumMismatches(
+      periods,
+      metricKey,
+      chartLabels,
+      compareChildMetricsEpsilon,
+    );
+  }, [periods, metricKey, chartLabels, compareChildMetricsEpsilon]);
 
   const [selectedPeriodIndex, setSelectedPeriodIndex] = useState(defaultPeriodIndex);
   const [showStacked, setShowStacked] = useState(() => stackSeries.length > 0);
@@ -107,6 +125,12 @@ export default function AnalyticsUniversalChart({ periods, metricKey, unit }: An
 
   const periodLabel = periodTotals[clampedPeriodIndex]?.label ?? '';
   const periodValue = Number(periodTotals[clampedPeriodIndex]?.value ?? 0);
+  const periodValueShort = unit
+    ? `${formatValueMillions(periodValue)} ${unit}`
+    : formatValueMillions(periodValue);
+  const periodValueFull = unit
+    ? `${formatValueMillionsFull(periodValue)} ${unit}`
+    : formatValueMillionsFull(periodValue);
   const weekCount = periodTotals.length;
 
   return (
@@ -120,6 +144,26 @@ export default function AnalyticsUniversalChart({ periods, metricKey, unit }: An
           </Alert.Description>
         </Alert.Content>
       </Alert>
+      {childrenSumMismatches.length > 0 ? (
+        <Alert className="mb-4" status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Несовпадение суммы дочерних метрик</Alert.Title>
+            <Alert.Description>
+              Значение «{metricTitle}» не совпадает с суммой дочерних показателей в периодах:
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
+                {childrenSumMismatches.map((mismatch) => (
+                  <li key={mismatch.periodLabel}>
+                    {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
+                    {unit ? ` ${unit}` : ''}, сумма детей {formatValueMillionsFull(mismatch.childrenSum)}
+                    {unit ? ` ${unit}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
         <div className="col-span-1 flex flex-col gap-2 md:col-span-2">
           <Card className="min-h-full">
@@ -185,7 +229,16 @@ export default function AnalyticsUniversalChart({ periods, metricKey, unit }: An
             Структура &quot;{metricTitle}&quot; на {periodLabel}
             </Card.Title>
             <Card.Description className="mt-2">
-              <span className="font-bold text-foreground">{formatValueMillions(periodValue)}</span>
+              <Tooltip delay={300}>
+                <Tooltip.Trigger
+                  aria-label={periodValueFull}
+                  className="font-bold text-lg text-foreground cursor-default"
+                  render={(props) => <span {...props} />}
+                >
+                  {periodValueShort}
+                </Tooltip.Trigger>
+                <Tooltip.Content placement="top">{periodValueFull}</Tooltip.Content>
+              </Tooltip>
             </Card.Description>
           </Card.Header>
           <Card.Content className="flex-1 pb-0">

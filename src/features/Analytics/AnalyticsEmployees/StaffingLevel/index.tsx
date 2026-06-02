@@ -14,7 +14,12 @@ export default function AnalyticsEmployeesStaffingLevel() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={weeks} metricKey={HrRootMetricKey.StaffingLevelTotal} />
+      <AnalyticsUniversalChart
+        periods={weeks}
+        metricKey={HrRootMetricKey.StaffingLevelTotal}
+        unit="%"
+        compareChildMetricsEpsilon={false}
+      />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
       </div>

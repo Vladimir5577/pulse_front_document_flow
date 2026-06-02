@@ -10,15 +10,31 @@ export function formatFileSize(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
-export const formatValueMillions = (value: number, decimalPointsCount:number = 1) => {
+export const formatValueMillions = (value: number, maxDecimalPointsCount: number = 1) => {
+  const formatted = (n: number) =>
+    Number(n.toFixed(maxDecimalPointsCount)).toString();
+
   if (value < 10000) {
-    return `${value}`;
-  } else if (value < 1000000) {
-    return `${(value / 1000).toFixed(decimalPointsCount)} тыс.`;
-  } else {
-    return `${(value / 1000000).toFixed(decimalPointsCount)} млн.`;
+    return formatted(value);
   }
+  if (value < 1000000) {
+    return `${formatted(value / 1000)} тыс.`;
+  }
+  return `${formatted(value / 1_000_000)} млн.`;
 };
+
+/** Полное число с разделителем тысяч (пробел), без сокращений «тыс.» / «млн.» */
+export function formatValueMillionsFull(
+  value: number,
+  maxDecimalPointsCount: number = 1,
+): string {
+  return new Intl.NumberFormat('ru-RU', {
+    maximumFractionDigits: maxDecimalPointsCount,
+    minimumFractionDigits: 0,
+  })
+    .format(value)
+    .replace(/[\u00A0\u202F]/g, ' ');
+}
 
 // DATES
 export function formatDate(iso: string | null | undefined): string {

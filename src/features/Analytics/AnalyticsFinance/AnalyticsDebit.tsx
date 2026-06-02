@@ -10,7 +10,12 @@ export default function AnalyticsDebit() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Debit} unit="₽" />
+      <AnalyticsUniversalChart
+        periods={periods}
+        metricKey={FinanceRootMetricKey.Debit}
+        unit="₽"
+        compareChildMetricsEpsilon={10}
+      />
       {actualDate ? (
         <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
       ) : null}

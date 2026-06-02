@@ -1,10 +1,10 @@
 'use client';
 
 import { ArrowDown, ArrowUp, ArrowUpArrowDown } from '@gravity-ui/icons';
-import { Table } from '@heroui/react';
+import { Table, Tooltip } from '@heroui/react';
 import { useMemo, useState } from 'react';
 
-import { formatValueMillions, formatDateHumanized } from '@/lib/utils';
+import { formatValueMillions, formatValueMillionsFull, formatDateHumanized } from '@/lib/utils';
 import type { FinanceMetricNode, FinanceReportsApiResponse } from '@/types/features/analytics';
 
 type BreakdownTableRow = {
@@ -28,6 +28,20 @@ type FullFinanceTableProps = {
 export function formatWeekRangeLabel(startDate: string, endDate: string): string {
   void startDate;
   return formatDateHumanized(endDate);
+}
+
+function TableMetricValue({ value }: { value: number }) {
+  const short = formatValueMillions(value);
+  const full = formatValueMillionsFull(value);
+
+  return (
+    <Tooltip delay={300}>
+      <Tooltip.Trigger aria-label={full} className="cursor-default">
+        {short}
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="top">{full}</Tooltip.Content>
+    </Tooltip>
+  );
 }
 
 function SortIcon({ columnId, sort }: { columnId: string; sort: SortState }) {
@@ -178,7 +192,7 @@ export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
                   </Table.Cell>
                   {row.values.map((value, valueIndex) => (
                     <Table.Cell key={`${row.id}-${valueIndex}`}>
-                      {formatValueMillions(value)}
+                      <TableMetricValue value={value} />
                     </Table.Cell>
                   ))}
                 </Table.Row>
