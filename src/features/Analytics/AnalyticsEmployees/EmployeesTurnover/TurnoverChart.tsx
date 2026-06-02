@@ -39,7 +39,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
   const data: TurnoverChartDatum[] = rows
     .filter((row) => row.ratio !== null && row.ratio >= 0)
     .map((row) => ({
-      branch: row.name,
+      branch: row.name.split(' ')[0],
       ratioPercent: Number((row.ratio! * 100).toFixed(2)),
       totalFired: row.totalFired,
     }))
