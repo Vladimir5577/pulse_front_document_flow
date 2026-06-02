@@ -7,28 +7,32 @@ import { Cell } from 'recharts';
 interface TurnoverChartDatum extends Record<string, string | number> {
   branch: string;
   ratioPercent: number;
+  totalFired: number;
 }
 
 interface TurnoverChartProps {
   rows: Array<{
     name: string;
     ratio: number | null;
+    totalFired: number;
   }>;
 }
 
-function colorByValue(value: number, min: number, max: number): string {
+function colorByValue(value: number, min: number, max: number, index: number): string {
   if (max <= min) {
     return 'var(--color-success)';
   }
 
-  const normalized = (value - min) / (max - min);
-  if (normalized < 1 / 3) {
-    return 'var(--color-success)';
+  if (index === 0) {
+    return 'var(--color-danger)';
   }
-  if (normalized < 2 / 3) {
+
+  const normalized = (value - min) / (max - min);
+  if (normalized < 1 / 2) {
+    return 'var(--color-success)';
+  } else {
     return 'var(--color-warning)';
   }
-  return 'var(--color-danger)';
 }
 
 export function TurnoverChart({ rows }: TurnoverChartProps) {
@@ -37,6 +41,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
     .map((row) => ({
       branch: row.name,
       ratioPercent: Number((row.ratio! * 100).toFixed(2)),
+      totalFired: row.totalFired,
     }))
     .sort((a, b) => b.ratioPercent - a.ratioPercent);
   const values = data.map((item) => item.ratioPercent);
@@ -62,7 +67,10 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
 
               const current = payload[0];
               const value = typeof current?.value === 'number' ? current.value : null;
-              const indicatorColor = value == null ? 'var(--chart-3)' : colorByValue(value, minRatio, maxRatio);
+              const index = typeof label === 'string' ? data.findIndex((item) => item.branch === label) : -1;
+              const totalFired = index >= 0 ? data[index].totalFired : null;
+              const indicatorColor =
+                value == null ? 'var(--chart-3)' : colorByValue(value, minRatio, maxRatio, index);
 
               return (
                 <ChartTooltip>
@@ -70,17 +78,19 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
                   <ChartTooltip.Item>
                     <ChartTooltip.Indicator color={indicatorColor} />
                     <ChartTooltip.Label>Уволено/Штат</ChartTooltip.Label>
-                    <ChartTooltip.Value>{value == null ? '—' : `${value}%`}</ChartTooltip.Value>
+                    <ChartTooltip.Value>
+                      {value == null ? '—' : `${value}% (${totalFired ?? '—'} чел.)`}
+                    </ChartTooltip.Value>
                   </ChartTooltip.Item>
                 </ChartTooltip>
               );
             }}
           />
           <BarChart.Bar barSize={28} dataKey="ratioPercent" minPointSize={10} radius={[3, 3, 0, 0]}>
-            {data.map((item) => (
+            {data.map((item, index) => (
               <Cell
                 key={item.branch}
-                fill={colorByValue(item.ratioPercent, minRatio, maxRatio)}
+                fill={colorByValue(item.ratioPercent, minRatio, maxRatio, index)}
               />
             ))}
           </BarChart.Bar>
