@@ -10,7 +10,7 @@ export default function AnalyticsCredit() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Credit} />
+      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Credit} unit="₽" />
       {actualDate ? (
         <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
       ) : null}

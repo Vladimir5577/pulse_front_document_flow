@@ -10,12 +10,18 @@ export interface RadialChartLegendDatum {
 
 interface RadialChartLegendProps {
   data: RadialChartLegendDatum[];
+  unit?: string;
   onChartClick?: (clickIndex: number) => void;
   /** Строка легенды с этим индексом подчёркивается (>= 0). */
   selectedLegendIndex?: number;
 }
 
-export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: RadialChartLegendProps) {
+function formatValueWithUnit(value: number, unit?: string): string {
+  const formatted = formatValueMillions(value);
+  return unit ? `${formatted} ${unit}` : formatted;
+}
+
+export function RadialChartLegend({ data, unit, onChartClick, selectedLegendIndex }: RadialChartLegendProps) {
   const handleLegendClick = (index: number) => {
     if (Number.isInteger(index) && index >= 0) {
       onChartClick?.(index);
@@ -27,7 +33,7 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
       {data.map((item, index) => {
         const label = String(item.label ?? '');
         const rowClass = cn(
-          'flex w-full items-center justify-between gap-2',
+          'flex w-full items-center justify-between gap-3',
           onChartClick && 'cursor-pointer rounded-sm text-left',
         );
         const isLegendSelected =
@@ -50,7 +56,7 @@ export function RadialChartLegend({ data, onChartClick, selectedLegendIndex }: R
                 {label}
               </span>
             </span>
-            <span className="text-sm font-bold">{formatValueMillions(Number(item.value ?? 0))}</span>
+            <span className="text-sm min-w-[90px] self-start font-bold">{formatValueWithUnit(Number(item.value ?? 0), unit)}</span>
           </>
         );
 

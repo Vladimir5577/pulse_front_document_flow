@@ -10,8 +10,8 @@ export default function AnalyticsLeftovers() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Cash} />
-      <AnalyticsUniversalChart periods={periods} metricKey="finance_cash_branches" />
+      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Cash} unit="₽" />
+      <AnalyticsUniversalChart periods={periods} metricKey="finance_cash_branches" unit="₽" />
       {actualDate ? (
         <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
       ) : null}

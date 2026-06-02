@@ -14,7 +14,7 @@ export default function AnalyticsEmployeesStaffHired() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={weeks} metricKey={HrRootMetricKey.HiredTotal} />
+      <AnalyticsUniversalChart periods={weeks} metricKey={HrRootMetricKey.HiredTotal} unit="чел." />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
       </div>

@@ -16,12 +16,13 @@ interface Props {
   /** When set, chart renders stacked areas by category (colors from series) */
   stackSeries?: StackedChartStackSeries[];
   selectedPeriodIndex?: number;
+  unit?: string;
   onChartClick?: (clickIndex: number) => void;
 }
 
 type AreaChartClickHandler = NonNullable<ComponentProps<typeof AreaChart>['onClick']>;
 
-export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onChartClick }: Props) {
+export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, unit, onChartClick }: Props) {
   const isMobile = useIsMobile();
   const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
   const yDomainMinFromZero = Boolean(stackSeries?.length);
@@ -74,7 +75,7 @@ export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, onCh
               <Tooltip
                 cursor={false}
                 isAnimationActive={false}
-                content={<StackedChartTooltip stackSeries={stackSeries} />}
+                content={<StackedChartTooltip stackSeries={stackSeries} unit={unit} />}
               />
             ) : null}
             {stackSeries?.length ? (

@@ -13,6 +13,7 @@ import { StackedChartDatum } from '@/types/charts';
 interface Props {
   chartData: StackedChartDatum[];
   className?: string;
+  unit?: string;
   onChartClick?: (clickIndex: number) => void;
   /** Подчёркивание строки легенди с этим индексом (например `currentSlice`). */
   legendSelectedIndex?: number;
@@ -20,7 +21,7 @@ interface Props {
 
 type PieClickHandler = NonNullable<ComponentProps<typeof Pie>['onClick']>;
 
-export function RadialChart({ chartData, className, onChartClick, legendSelectedIndex }: Props) {
+export function RadialChart({ chartData, className, unit, onChartClick, legendSelectedIndex }: Props) {
   const isMobile = useIsMobile();
   const data = chartData || [];
 
@@ -39,6 +40,7 @@ export function RadialChart({ chartData, className, onChartClick, legendSelected
     >
       <RadialChartLegend
         data={data}
+        unit={unit}
         onChartClick={onChartClick}
         selectedLegendIndex={legendSelectedIndex}
       />
@@ -58,11 +60,11 @@ export function RadialChart({ chartData, className, onChartClick, legendSelected
           initialDimension={{ width: 320, height: 280 }}
         >
           <PieChart>
-            {isMobile ?
+            {!isMobile ?
               <Tooltip
                 cursor={false}
                 isAnimationActive={false}
-                content={<RadialChartTooltip />}
+                content={<RadialChartTooltip unit={unit} />}
               /> : null}
             <Pie
               data={data}

@@ -16,6 +16,7 @@ export type AnalyticsUniversalChartWeek = {
 export type AnalyticsUniversalChartProps = {
   periods: AnalyticsUniversalChartWeek[];
   metricKey: string;
+  unit?: string;
 };
 
 export type BreakdownSeries = Record<string, number[]>;

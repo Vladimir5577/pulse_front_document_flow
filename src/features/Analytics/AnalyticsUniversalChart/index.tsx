@@ -27,7 +27,7 @@ export type {
   AnalyticsUniversalChartWeek,
 } from './types';
 
-export default function AnalyticsUniversalChart({ periods, metricKey }: AnalyticsUniversalChartProps) {
+export default function AnalyticsUniversalChart({ periods, metricKey, unit }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 
   const chartLabels = useMemo(
@@ -168,6 +168,7 @@ export default function AnalyticsUniversalChart({ periods, metricKey }: Analytic
                 chartData={chartDataForView}
                 stackSeries={stackSeriesForView}
                 selectedPeriodIndex={clampedPeriodIndex}
+                unit={unit}
                 onChartClick={(clickIndex) => {
                   if (!sliceFocused) {
                     setSelectedPeriodIndex(clickIndex);
@@ -190,6 +191,7 @@ export default function AnalyticsUniversalChart({ periods, metricKey }: Analytic
           <Card.Content className="flex-1 pb-0">
             <RadialChart
               chartData={radialSlices}
+              unit={unit}
               legendSelectedIndex={currentSlice}
               onChartClick={(clickIndex) => {
                 setCurrentSlice(clickIndex === currentSlice ? -1 : clickIndex);

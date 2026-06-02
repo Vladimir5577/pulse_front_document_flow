@@ -8,9 +8,15 @@ interface RadialChartTooltipProps {
     color?: string;
     payload?: { label?: string; value?: number; fill?: string };
   }>;
+  unit?: string;
 }
 
-export function RadialChartTooltip({ active, payload }: RadialChartTooltipProps) {
+function formatValueWithUnit(value: number, unit?: string): string {
+  const formatted = formatValueMillions(value);
+  return unit ? `${formatted} ${unit}` : formatted;
+}
+
+export function RadialChartTooltip({ active, payload, unit }: RadialChartTooltipProps) {
   if (!active || !payload?.length) {
     return null;
   }
@@ -26,7 +32,7 @@ export function RadialChartTooltip({ active, payload }: RadialChartTooltipProps)
           <span className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: swatch }} />
           {`${row.label ?? ''}:`}
         </span>
-        <span className="font-bold">{formatValueMillions(Number(row.value ?? 0))}</span>
+        <span className="font-bold">{formatValueWithUnit(Number(row.value ?? 0), unit)}</span>
       </div>
     </div>
   );

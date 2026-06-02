@@ -14,7 +14,11 @@ export default function AnalyticsCallsTotal() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={weeks} metricKey={CitizenAppealsRootMetricKey.CallsTotal} />
+      <AnalyticsUniversalChart
+        periods={weeks}
+        metricKey={CitizenAppealsRootMetricKey.CallsTotal}
+        unit="шт."
+      />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel}
       </div>

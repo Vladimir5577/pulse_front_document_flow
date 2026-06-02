@@ -10,7 +10,7 @@ export default function AnalyticsDebit() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Debit} />
+      <AnalyticsUniversalChart periods={periods} metricKey={FinanceRootMetricKey.Debit} unit="₽" />
       {actualDate ? (
         <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
       ) : null}

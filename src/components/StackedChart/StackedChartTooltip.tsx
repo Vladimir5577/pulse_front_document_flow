@@ -13,9 +13,15 @@ interface StackedChartTooltipProps {
     payload?: StackedChartDatum;
   }>;
   stackSeries?: StackedChartStackSeries[];
+  unit?: string;
 }
 
-export function StackedChartTooltip({ active, payload, stackSeries }: StackedChartTooltipProps) {
+function formatValueWithUnit(value: number, unit?: string): string {
+  const formatted = formatValueMillions(value);
+  return unit ? `${formatted} ${unit}` : formatted;
+}
+
+export function StackedChartTooltip({ active, payload, stackSeries, unit }: StackedChartTooltipProps) {
   if (!active || !payload?.length || !payload[0]?.payload) {
     return null;
   }
@@ -30,18 +36,18 @@ export function StackedChartTooltip({ active, payload, stackSeries }: StackedCha
           const raw = itemPayload[series.dataKey];
           const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
           return (
-            <div key={series.dataKey} className="flex w-full items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-muted-foreground">
+            <div key={series.dataKey} className="flex w-full items-center justify-between gap-3">
+              <span className="flex max-w-[200px] items-center gap-1.5 text-muted-foreground">
                 <span className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: series.color }} />
-                {series.name}
+                <span className="truncate">{series.name}</span>
               </span>
-              <span className="font-mono font-medium tabular-nums">{formatValueMillions(num)}</span>
+              <span className="font-mono font-medium tabular-nums">{formatValueWithUnit(num, unit)}</span>
             </div>
           );
         })}
         <div className="mt-1 flex w-full items-center justify-between gap-2 border-t border-border/50 pt-1.5 font-medium">
           <span className="text-muted-foreground">Всего</span>
-          <span>{formatValueMillions(Number(itemPayload.value ?? 0))}</span>
+          <span>{formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}</span>
         </div>
       </div>
     );
@@ -52,7 +58,7 @@ export function StackedChartTooltip({ active, payload, stackSeries }: StackedCha
       <div className="flex w-full items-center justify-between gap-1">
         <span className="text-muted-foreground">{`${itemPayload.label ?? ''}:`}</span>
         <span className="font-bold">
-          {formatValueMillions(Number(itemPayload.value ?? 0))}
+          {formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}
         </span>
       </div>
     </div>
