@@ -54,10 +54,12 @@ export function buildReportsPeriodLabelsMap(
 export function rangeToAnalyticsFilters(
   labelsMapLength: number,
   range: [number, number],
-): { offset: number; limit: number } {
+  reportType: AnalyticsReportTypeValue,
+): { offset: number; limit: number; reportType: AnalyticsReportTypeValue } {
   return {
     offset: labelsMapLength - range[1] - 1,
     limit: range[1] - range[0],
+    reportType,
   };
 }
 
@@ -109,12 +111,12 @@ export function HeaderPeriodsRange() {
   }, [labelsMap]);
 
   useEffect(() => {
-    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || reportsListLoading) {
+    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || reportsListLoading || !reportTypeFromPath) {
       return;
     }
 
-    dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange)));
-  }, [defaultRange, dispatch, labelsMap.length, offset, reportsListLoading]);
+    dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange, reportTypeFromPath)));
+  }, [defaultRange, dispatch, labelsMap.length, offset, reportTypeFromPath, reportsListLoading]);
 
   if (!showRangeSlider) {
     return null;
@@ -127,7 +129,10 @@ export function HeaderPeriodsRange() {
         labelsMap={labelsMap}
         defaultRange={defaultRange}
         onChange={(range) => {
-          dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, range)));
+          if (!reportTypeFromPath) {
+            return;
+          }
+          dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, range, reportTypeFromPath)));
         }}
         label="Период"
         className="w-auto backdrop-blur-sm"

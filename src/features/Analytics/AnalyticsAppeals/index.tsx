@@ -1,10 +1,10 @@
 ﻿'use client';
 
-import AnalyticsHeader from '../AnalyticsHeader';
 import { KpiCard } from '@/components/KpiCard';
 import { AppealsFullTable } from './AppealsFullTable';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
+import Link from 'next/link';
 import {
   CitizenAppealsRootMetricKey,
   type AnalyticsCitizenAppealsMetricNode,
@@ -80,9 +80,8 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <AnalyticsHeader backLinkTitle="" />
-      <div className="p-2 md:p-6">
-        <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+        <Link href="/analytics-appeals/calls-total" className="block">
           <KpiCard
             {...kpiIcon}
             title="Звонки"
@@ -94,7 +93,10 @@ export default function AnalyticsPage() {
             spark={sparkSafe(callsSeries)}
             sparkColor="accent"
             deltaColor={callsDelta?.dir === 'up' ? 'danger' : 'success'}
+            isHoverEffect
           />
+        </Link>
+        <Link href="/analytics-appeals/appeals-total" className="block">
           <KpiCard
             {...kpiIcon}
             title="Обращения"
@@ -106,12 +108,13 @@ export default function AnalyticsPage() {
             spark={sparkSafe(appealsSeries)}
             sparkColor="accent"
             deltaColor={appealsDelta?.dir === 'up' ? 'danger' : 'success'}
+            isHoverEffect
           />
-        </div>
-        <AppealsFullTable />
-        <div className="text-muted mt-4 text-xs">
-          Актуальность данных: {actualDateLabel}
-        </div>
+        </Link>
+      </div>
+      <AppealsFullTable />
+      <div className="text-muted mt-4 text-xs">
+        Актуальность данных: {actualDateLabel}
       </div>
     </>
   );

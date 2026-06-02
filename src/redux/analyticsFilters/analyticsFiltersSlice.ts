@@ -1,13 +1,16 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { AnalyticsReportTypeValue } from '@/types/features/analyticsReports';
 
 export interface AnalyticsFiltersState {
   limit: number;
   offset: number;
+  reportType: AnalyticsReportTypeValue | null;
 }
 
 const initialState: AnalyticsFiltersState = {
   limit: -1,
   offset: -1,
+  reportType: null,
 };
 
 const analyticsFiltersSlice = createSlice({
@@ -22,13 +25,16 @@ const analyticsFiltersSlice = createSlice({
     },
     setAnalyticsFilters: (
       state,
-      action: PayloadAction<Partial<Pick<AnalyticsFiltersState, 'limit' | 'offset'>>>,
+      action: PayloadAction<Partial<Pick<AnalyticsFiltersState, 'limit' | 'offset' | 'reportType'>>>,
     ) => {
       if (action.payload.limit !== undefined) {
         state.limit = action.payload.limit;
       }
       if (action.payload.offset !== undefined) {
         state.offset = action.payload.offset;
+      }
+      if (action.payload.reportType !== undefined) {
+        state.reportType = action.payload.reportType;
       }
     },
     resetAnalyticsFilters: () => initialState,

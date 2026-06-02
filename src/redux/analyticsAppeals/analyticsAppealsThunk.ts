@@ -10,6 +10,8 @@ import {
 interface AppealsDashboardParams {
   orgId?: number;
   scale?: string;
+  limit?: number;
+  offset?: number;
 }
 
 const DEFAULT_ORG_ID = 20;
@@ -27,6 +29,13 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
         org_id: String(orgId),
         scale,
       });
+
+      if (params.limit !== undefined) {
+        query.set('limit', String(params.limit));
+      }
+      if (params.offset !== undefined) {
+        query.set('offset', String(params.offset));
+      }
 
       const responseData = await apiFetch<AnalyticsCitizenAppealsReportsApiResponse>(
         `/spa/api/analytics/citizen-appeals/reports?${query.toString()}`,
