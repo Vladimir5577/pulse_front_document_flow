@@ -38,7 +38,7 @@ function defaultColorForIndex(index: number): KanbanColorKey {
 
 function createInitialColumnRows(): ColumnRow[] {
   return DEFAULT_BOARD_COLUMNS.map((value, index) => ({
-    id: crypto.randomUUID(),
+    id: String(index),
     value,
     headerColor: defaultColorForIndex(index),
   }));
@@ -87,7 +87,7 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
     setColumnRows((rows) => [
       ...rows,
       {
-        id: crypto.randomUUID(),
+        id: String(rows.length),
         value: '',
         headerColor: defaultColorForIndex(rows.length),
       },
@@ -97,7 +97,9 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
   const handleRemoveColumnRow = (id: string) => {
     setColumnRows((rows) => {
       if (rows.length <= 1) return rows;
-      return rows.filter((row) => row.id !== id);
+      return rows
+        .filter((row) => row.id !== id)
+        .map((row, index) => ({ ...row, id: String(index) }));
     });
   };
 
