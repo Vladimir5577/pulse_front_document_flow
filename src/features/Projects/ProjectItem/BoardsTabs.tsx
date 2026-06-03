@@ -2,16 +2,15 @@
 
 import { Button, Tabs } from '@heroui/react';
 import { Plus } from '@gravity-ui/icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { setCurrentBoardId } from '@/redux/projects/projectsSlice';
+import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { CreateBoardDialog } from './CreateBoardDialog';
-// TODO(kanban-tabs): временно отключено перемещение вкладок досок.
-// Для возврата функционала раскомментировать импорты ниже и блок handleMoveBoard/render кнопок.
-// import { BoardMoveButtons } from './BoardMoveButtons';
-// import { commitBoardReorder, sortBoards } from './utils/boardReorder';
+import { BoardMoveButtons } from './BoardMoveButtons';
+import { commitBoardReorder, sortBoards } from './utils/boardReorder';
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
@@ -21,7 +20,10 @@ export function BoardsTabs() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const projectId = project?.id ?? null;
-  const boards = useMemo(() => project?.boards ?? [], [project?.boards]);
+  const boards = useMemo(
+    () => sortBoards(project?.boards ?? []),
+    [project?.boards],
+  );
 
   useEffect(() => {
     if (!boards.length) {
@@ -40,28 +42,23 @@ export function BoardsTabs() {
     setIsCreateModalOpen(true);
   };
 
-  // TODO(kanban-tabs): временно отключено перемещение вкладок досок.
-  // const handleMoveBoard = useCallback(
-  //   (boardId: number, direction: 'left' | 'right') => {
-  //     if (projectId == null) return;
-  //     const index = boards.findIndex((board) => board.id === boardId);
-  //     if (index === -1) return;
-  //
-  //     const newIndex = direction === 'left' ? index - 1 : index + 1;
-  //     if (newIndex < 0 || newIndex >= boards.length) return;
-  //
-  //     const result = commitBoardReorder(boards, boardId, newIndex);
-  //     if (!result) return;
-  //
-  //     const previousBoards = boards;
-  //     dispatch(projectBoardsReplaced(result.boards));
-  //
-  //     void dispatch(patchProjectBoardPosition(projectId, boardId, result.newPosition)).catch(() => {
-  //       dispatch(projectBoardsReplaced(previousBoards));
-  //     });
-  //   },
-  //   [boards, dispatch, projectId],
-  // );
+  const handleMoveBoard = useCallback(
+    (boardId: number, direction: 'left' | 'right') => {
+      if (projectId == null) return;
+      const index = boards.findIndex((board) => board.id === boardId);
+      if (index === -1) return;
+
+      const newIndex = direction === 'left' ? index - 1 : index + 1;
+      if (newIndex < 0 || newIndex >= boards.length) return;
+
+      const result = commitBoardReorder(boards, boardId, newIndex);
+      if (!result) return;
+
+      dispatch(projectBoardsReplaced(result.boards));
+      void dispatch(patchProjectBoardPosition(projectId, boardId, result.newPosition));
+    },
+    [boards, dispatch, projectId],
+  );
 
   if (projectId == null) {
     return null;
@@ -104,21 +101,18 @@ export function BoardsTabs() {
               aria-label="Доски проекта"
               className="w-full max-w-full flex-row flex-nowrap gap-8 overflow-x-auto px-2"
             >
-              {boards.map((board) => (
+              {boards.map((board, index) => (
                 <Tabs.Tab
                   key={board.id}
                   id={String(board.id)}
-                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 px-2"
+                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] hover:!text-foreground hover:!opacity-100 hrink-0 items-center justify-between gap-1 px-2"
                 >
-                  {/* TODO(kanban-tabs): временно отключено перемещение вкладок досок. */}
-                  {/*
-                <BoardMoveButtons
-                  canMoveLeft={index > 0}
-                  canMoveRight={index < boards.length - 1}
-                  onMoveLeft={() => handleMoveBoard(board.id, 'left')}
-                  onMoveRight={() => handleMoveBoard(board.id, 'right')}
-                />
-                */}
+                  <BoardMoveButtons
+                    canMoveLeft={index > 0}
+                    canMoveRight={index < boards.length - 1}
+                    onMoveLeft={() => handleMoveBoard(board.id, 'left')}
+                    onMoveRight={() => handleMoveBoard(board.id, 'right')}
+                  />
                   <span className="max-w-[12rem] truncate">{board.title}</span>
                   <BoardsTabsMenu board={board} projectId={projectId} isBusy={isCreateModalOpen} />
                   <Tabs.Indicator />

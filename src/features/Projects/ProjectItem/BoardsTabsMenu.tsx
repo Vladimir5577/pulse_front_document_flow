@@ -39,6 +39,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy }: BoardsTabsMenuProps
 
   const handleDelete = async () => {
     if (isDisabled) return;
+    if (!window.confirm(`Удалить доску «${board.title}»?`)) return;
 
     setIsDeleting(true);
     try {
