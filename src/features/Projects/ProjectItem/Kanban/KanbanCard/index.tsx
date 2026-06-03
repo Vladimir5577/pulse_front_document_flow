@@ -47,7 +47,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
 
   return (
     <div
-      className="flex cursor-pointer flex-col gap-2 rounded-l-sm border-l-2 border-l-transparent p-3"
+      className="flex cursor-pointer flex-col gap-2 rounded-l-sm border-l-5 border-l-transparent p-3"
       style={borderColor ? { borderLeftColor: borderColor } : undefined}
       onClick={handleOpen}
     >
