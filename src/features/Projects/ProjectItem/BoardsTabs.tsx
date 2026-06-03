@@ -1,27 +1,24 @@
 'use client';
 
-import { Button, Spinner, Tabs } from '@heroui/react';
+import { Button, Tabs } from '@heroui/react';
 import { Plus } from '@gravity-ui/icons';
 import { useEffect, useMemo, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { setCurrentBoardId } from '@/redux/projects/projectsSlice';
-import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
+import { CreateBoardDialog } from './CreateBoardDialog';
 // TODO(kanban-tabs): временно отключено перемещение вкладок досок.
 // Для возврата функционала раскомментировать импорты ниже и блок handleMoveBoard/render кнопок.
 // import { BoardMoveButtons } from './BoardMoveButtons';
 // import { commitBoardReorder, sortBoards } from './utils/boardReorder';
-
-function randomBoardTitle(): string {
-  return `Доска ${Math.random().toString(36).slice(2, 8)}`;
-}
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
   const project = useAppSelector((state) => state.projects.view.data);
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
 
-  const [creatingBoard, setCreatingBoard] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const projectId = project?.id ?? null;
   const boards = useMemo(() => project?.boards ?? [], [project?.boards]);
@@ -38,18 +35,9 @@ export function BoardsTabs() {
     }
   }, [boards, currentBoardId, dispatch]);
 
-  const handleAddBoard = async () => {
-    if (projectId == null || creatingBoard) return;
-
-    setCreatingBoard(true);
-    try {
-      const board = await dispatch(createProjectBoard(projectId, randomBoardTitle()));
-      if (board?.id != null) {
-        dispatch(setCurrentBoardId(board.id));
-      }
-    } finally {
-      setCreatingBoard(false);
-    }
+  const openCreateModal = () => {
+    if (projectId == null) return;
+    setIsCreateModalOpen(true);
   };
 
   // TODO(kanban-tabs): временно отключено перемещение вкладок досок.
@@ -75,49 +63,55 @@ export function BoardsTabs() {
   //   [boards, dispatch, projectId],
   // );
 
+  if (projectId == null) {
+    return null;
+  }
+
   if (boards.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-muted text-sm">В проекте пока нет досок.</p>
-        <Button
-          isIconOnly
-          size="sm"
-          variant="primary"
-          aria-label="Добавить доску"
-          isDisabled={creatingBoard}
-          onPress={() => void handleAddBoard()}
-        >
-          {creatingBoard ? <Spinner size="sm" color="current" /> : <Plus className="size-4" />}
-        </Button>
-      </div>
+      <>
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-muted text-sm">В проекте пока нет досок.</p>
+          <Button size="sm" variant="primary" onPress={openCreateModal}>
+            <Plus className="size-4" />
+            Добавить доску
+          </Button>
+        </div>
+        <CreateBoardDialog
+          projectId={projectId}
+          isOpen={isCreateModalOpen}
+          onOpenChange={setIsCreateModalOpen}
+        />
+      </>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <Tabs
-        className="min-w-0 flex-1"
-        orientation="horizontal"
-        selectedKey={currentBoardId != null ? String(currentBoardId) : undefined}
-        variant="secondary"
-        onSelectionChange={(key) => {
-          if (key === null || key === undefined || key === 'add-board') return;
-          dispatch(setCurrentBoardId(Number(key)));
-        }}
-      >
-        <Tabs.ListContainer>
-          <Tabs.List
-            aria-label="Доски проекта"
-            className="w-full max-w-full flex-row flex-nowrap gap-8 overflow-x-auto px-2"
-          >
-            {boards.map((board) => (
-              <Tabs.Tab
-                key={board.id}
-                id={String(board.id)}
-                className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 px-2"
-              >
-                {/* TODO(kanban-tabs): временно отключено перемещение вкладок досок. */}
-                {/*
+    <>
+      <div className="flex flex-col gap-2">
+        <Tabs
+          className="min-w-0 flex-1"
+          orientation="horizontal"
+          selectedKey={currentBoardId != null ? String(currentBoardId) : undefined}
+          variant="secondary"
+          onSelectionChange={(key) => {
+            if (key === null || key === undefined || key === 'add-board') return;
+            dispatch(setCurrentBoardId(Number(key)));
+          }}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List
+              aria-label="Доски проекта"
+              className="w-full max-w-full flex-row flex-nowrap gap-8 overflow-x-auto px-2"
+            >
+              {boards.map((board) => (
+                <Tabs.Tab
+                  key={board.id}
+                  id={String(board.id)}
+                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 px-2"
+                >
+                  {/* TODO(kanban-tabs): временно отключено перемещение вкладок досок. */}
+                  {/*
                 <BoardMoveButtons
                   canMoveLeft={index > 0}
                   canMoveRight={index < boards.length - 1}
@@ -125,38 +119,32 @@ export function BoardsTabs() {
                   onMoveRight={() => handleMoveBoard(board.id, 'right')}
                 />
                 */}
-                <span className="max-w-[12rem] truncate">{board.title}</span>
-                {projectId != null && (
-                  <BoardsTabsMenu
-                    board={board}
-                    projectId={projectId}
-                    isBusy={creatingBoard}
-                  />
-                )}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-            <Tabs.Tab key="add-board" id="add-board" className="w-fit shrink-0 p-0">
-              <Button
-                isIconOnly
-                size="sm"
-                className="ml-3 max-h-[25px] max-w-[25px]"
-                variant="primary"
-                aria-label="Добавить доску"
-                isDisabled={creatingBoard}
-                onPointerDown={(event) => event.stopPropagation()}
-                onPress={() => void handleAddBoard()}
-              >
-                {creatingBoard ? (
-                  <Spinner size="sm" color="current" />
-                ) : (
+                  <span className="max-w-[12rem] truncate">{board.title}</span>
+                  <BoardsTabsMenu board={board} projectId={projectId} isBusy={isCreateModalOpen} />
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+              <Tabs.Tab key="add-board" id="add-board" className="w-fit shrink-0 p-0">
+                <ButtonIcon
+                  label="Добавить доску"
+                  size="sm"
+                  className="ml-3 max-h-[25px] max-w-[25px]"
+                  variant="primary"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onPress={openCreateModal}
+                >
                   <Plus className="size-4" />
-                )}
-              </Button>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
-    </div>
+                </ButtonIcon>
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
+      </div>
+      <CreateBoardDialog
+        projectId={projectId}
+        isOpen={isCreateModalOpen}
+        onOpenChange={setIsCreateModalOpen}
+      />
+    </>
   );
 }

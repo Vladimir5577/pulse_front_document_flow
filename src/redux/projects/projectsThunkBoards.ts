@@ -36,7 +36,16 @@ function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {
   };
 }
 
-export const createProjectBoard = (projectId: number, title: string) =>
+export interface CreateBoardColumnInput {
+  title: string;
+  headerColor: string;
+}
+
+export const createProjectBoard = (
+  projectId: number,
+  title: string,
+  columns?: CreateBoardColumnInput[],
+) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
     const accessToken = getState().auth.accessToken;
 
@@ -47,7 +56,10 @@ export const createProjectBoard = (projectId: number, title: string) =>
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({
+        title,
+        ...(columns !== undefined && columns.length > 0 && { columns }),
+      }),
     });
 
     dispatch(projectBoardAdded(board));
