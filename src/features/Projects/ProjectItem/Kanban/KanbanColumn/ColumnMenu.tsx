@@ -91,13 +91,13 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
         >
           <Ellipsis />
         </Button>
-        <Tooltip.Content>Параметры столбца</Tooltip.Content>
+        <Tooltip.Content>Параметры колонки</Tooltip.Content>
       </Tooltip>
       <Dropdown.Popover>
         <Dropdown.Menu aria-label="Column options">
           <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>
             <Pencil className="size-4" />
-            <Label>Переименовать столбец</Label>
+            <Label>Переименовать колонку</Label>
           </Dropdown.Item>
           <Dropdown.Section>
             <Dropdown.Item
@@ -114,7 +114,7 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
           </Dropdown.Section>
           <Dropdown.Item id="delete" textValue="Удалить" onPress={handleDeleteColumn}>
             <TrashBin className="size-4 text-danger" />
-            <Label className="text-danger">Удалить столбец</Label>
+            <Label className="text-danger">Удалить колонку</Label>
           </Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>

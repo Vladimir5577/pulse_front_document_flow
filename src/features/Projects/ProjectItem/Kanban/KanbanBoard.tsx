@@ -6,6 +6,7 @@ import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
+import { AddColumnButton } from './AddColumnButton';
 import { KanbanColumn } from './KanbanColumn';
 import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
 import { commitColumnReorder } from './utils/commitColumnReorder';
@@ -99,6 +100,7 @@ export function KanbanBoard({
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
           />
         ))}
+        <AddColumnButton boardId={boardId} projectId={projectId} />
       </Kanban>
     </div>
   );

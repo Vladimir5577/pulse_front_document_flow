@@ -1,7 +1,46 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardColumn } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
-import { boardColumnPatched, boardColumnRemoved } from './projectsSlice';
+import { boardColumnAdded, boardColumnPatched, boardColumnRemoved } from './projectsSlice';
+
+interface CreateBoardColumnResponse {
+  id: number;
+  title: string;
+  headerColor: string;
+  position: number;
+}
+
+/** Создаёт колонку — `POST /spa/api/projects/{projectId}/boards/{boardId}/columns`. */
+export const createBoardColumn = (projectId: number, boardId: number, title: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardColumn | null> => {
+    const trimmed = title.trim();
+    if (!trimmed) return null;
+
+    const accessToken = getState().auth.accessToken;
+
+    const created = await apiFetch<CreateBoardColumnResponse>(
+      `/spa/api/projects/${projectId}/boards/${boardId}/columns`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: trimmed }),
+      },
+    );
+
+    const column: BoardColumn = {
+      id: created.id,
+      title: created.title,
+      headerColor: created.headerColor,
+      position: created.position,
+    };
+
+    dispatch(boardColumnAdded(column));
+    return column;
+  };
 
 export interface PatchBoardColumnPayload {
   position?: number;

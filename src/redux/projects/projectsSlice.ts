@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
   BoardCardDetail,
+  BoardColumn,
   KanbanItem,
   ProjectBoard,
   ProjectBoardDetail,
@@ -195,6 +196,11 @@ const projectsSlice = createSlice({
       board.columns = board.columns.filter((col) => col.id !== action.payload);
       board.items = board.items.filter((item) => Number(item.status) !== action.payload);
     },
+    boardColumnAdded: (state, action: PayloadAction<BoardColumn>) => {
+      const board = state.boardView.data;
+      if (!board) return;
+      board.columns.push(action.payload);
+    },
     /** Полная замена массива items — порядок диктует UI. */
     boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
       const board = state.boardView.data;
@@ -267,6 +273,7 @@ export const {
   boardColumnsReplaced,
   boardColumnPatched,
   boardColumnRemoved,
+  boardColumnAdded,
   boardItemsReplaced,
   boardCardPatched,
   boardItemAdded,
