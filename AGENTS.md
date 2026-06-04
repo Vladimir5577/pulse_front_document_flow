@@ -35,8 +35,9 @@ UI на русском языке.
 
 - Symfony backend: [`symfony_documents_flow`](../symfony_documents_flow) (отдельный репозиторий, PHP — переделывается).
 - REST под префиксом **`/spa/api/*`**.
+- Документооборот SPA: **`/spa/api/documents-flow`** — спецификация в `symfony_documents_flow/dev_docks/spa_api/Readme_documents_flow.txt`; сервисы бэкенда в `App\Service\SpaApi\Documents\`.
 - В dev Next.js **проксирует** запросы на `http://localhost:8080` (`next.config.ts` → `rewrites`).
-- HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
+- HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках); documents-flow: `src/lib/documentsFlowApi.ts`.
 - Опционально: `NEXT_PUBLIC_BACKEND_URL` в `.env`.
 
 ## Команды
@@ -54,12 +55,12 @@ npm run lintfix  # ESLint --fix
 ```
 src/
   app/              # Next.js App Router, (dashboard) layout
-  features/         # фичи UI
+  features/         # фичи UI (DocumentsFlow — /documents-flow, /document-in, /document-out)
   components/       # переиспользуемые UI (charts, pagination)
-  redux/            # store, slices, thunks, middleware
-  types/features/   # доменные TypeScript-типы
+  redux/            # store, slices, thunks, middleware (documentsFlow)
+  types/features/   # доменные TypeScript-типы (documentsFlow.ts)
   types/global.ts   # общие типы (auth, nav)
-  lib/              # api, utils, localization
+  lib/              # api, utils, localization (documentsFlowApi.ts)
   providers/        # Redux, theme, auth
 ```
 

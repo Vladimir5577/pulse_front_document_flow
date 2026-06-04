@@ -7,6 +7,7 @@ import {
   Gear,
   Person,
   Shield,
+  File, FileArrowLeft, FileArrowRight, FileArrowDown, FileArrowUp, FileArrowRightOut, FilePlus
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -22,7 +23,15 @@ export type NavGroup = {
   readonly label?: string;
   readonly items: readonly NavItem[];
 };
-
+/** Документооборот, Новый документ, Входящие документы, Исходящие документы. */
+export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
+  label: 'Документооборот',
+  items: [
+    { href: '/documents-flow', icon: FilePlus, label: 'Новый документ' },
+    { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
+    { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
+  ],
+} as const;
 /** Организации, пользователи, роли. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   label: 'Справочники',
@@ -49,6 +58,7 @@ export const NAV_OTHER_ITEMS: readonly NavItem[] = [
 
 /** Секции бокового меню (кроме footer). */
 export const NAV_GROUPS: readonly NavGroup[] = [
+  NAV_DOCUMENTFLOW_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
   { items: NAV_OTHER_ITEMS },
@@ -56,6 +66,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 
 /** Плоский список для обратной совместимости. */
 export const NAV_ITEMS: readonly NavItem[] = [
+  ...NAV_DOCUMENTFLOW_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
   ...NAV_OTHER_ITEMS,

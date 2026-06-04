@@ -1,0 +1,243 @@
+/** GET /spa/api/documents-flow/types */
+export interface DocumentTypeDto {
+  id: number;
+  name: string;
+  description?: string | null;
+}
+
+export interface DocumentTypesResponse {
+  types: DocumentTypeDto[];
+}
+
+export interface DocumentsFlowPagination {
+  current_page: number;
+  total_pages: number;
+  total_items: number;
+  items_per_page: number;
+}
+
+export interface DocumentOrganizationDto {
+  id: number;
+  name: string;
+  path: string;
+}
+
+export interface DocumentUserBriefDto {
+  id: number;
+  fullName: string;
+  profession?: string | null;
+}
+
+export interface DocumentListItemDto {
+  id: number;
+  name: string;
+  description?: string | null;
+  status?: string | null;
+  statusLabel?: string | null;
+  isPublished: boolean;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  deadline?: string | null;
+  documentType: DocumentTypeDto | null;
+  organization: DocumentOrganizationDto | null;
+  createdBy: DocumentUserBriefDto | null;
+}
+
+export interface IncomingDocumentListItemDto {
+  recipientId: number;
+  recipientStatus?: string | null;
+  recipientStatusLabel?: string | null;
+  role: string;
+  document: DocumentListItemDto | null;
+}
+
+/** GET /spa/api/documents-flow/incoming */
+export interface IncomingDocumentsListResponse {
+  items: IncomingDocumentListItemDto[];
+  pagination: DocumentsFlowPagination;
+  filters?: {
+    statusChoices: Record<string, string>;
+    types: DocumentTypeDto[];
+  };
+}
+
+/** GET /spa/api/documents-flow/outgoing */
+export interface OutgoingDocumentsListResponse {
+  items: DocumentListItemDto[];
+  pagination: DocumentsFlowPagination;
+  filters?: {
+    types: DocumentTypeDto[];
+  };
+}
+
+/** POST /spa/api/documents-flow/documents */
+export interface CreateDocumentRequest {
+  documentTypeId: number;
+  name: string;
+  description?: string;
+  organizationId?: number;
+  status: 'DRAFT' | 'NEW';
+  isPublished: boolean;
+  deadline?: string;
+  executorUserIds?: number[];
+  recipientUserIds?: number[];
+}
+
+export interface CreateDocumentResponse {
+  document: DocumentListItemDto;
+}
+
+export interface DocumentUsersListResponse {
+  users: DocumentUserBriefDto[];
+}
+
+export interface DocumentsFlowContextResponse {
+  isAdmin: boolean;
+  organization: DocumentOrganizationDto | null;
+}
+
+export interface DocumentRecipientRowDto {
+  recipientId: number;
+  role: string;
+  status?: string | null;
+  statusLabel?: string | null;
+  user: DocumentUserBriefDto | null;
+}
+
+export interface DocumentPermissionsDto {
+  canView: boolean;
+  canEdit: boolean;
+  canPublish: boolean;
+  canChangeRecipientStatus: boolean;
+}
+
+export interface DocumentStatusChoiceDto {
+  value: string;
+  label: string;
+}
+
+export interface DocumentUserRecipientDto {
+  recipientId: number;
+  status?: string | null;
+  statusLabel?: string | null;
+}
+
+/** GET /spa/api/documents-flow/outgoing/{id} */
+export interface OutgoingDocumentDetailResponse {
+  document: DocumentListItemDto;
+  executors: DocumentRecipientRowDto[];
+  recipients: DocumentRecipientRowDto[];
+  permissions: DocumentPermissionsDto;
+  statusChoices: Record<string, string>;
+}
+
+/** GET /spa/api/documents-flow/incoming/{id} */
+export interface IncomingDocumentDetailResponse {
+  document: DocumentListItemDto;
+  executors: DocumentRecipientRowDto[];
+  recipients: DocumentRecipientRowDto[];
+  userRecipient: DocumentUserRecipientDto | null;
+  allowedRecipientStatuses: DocumentStatusChoiceDto[];
+  permissions: DocumentPermissionsDto;
+}
+
+export interface UpdateOutgoingDocumentRequest {
+  name: string;
+  description?: string;
+  organizationId: number;
+  status: 'DRAFT' | 'NEW';
+  deadline?: string | null;
+  isPublished?: boolean;
+}
+
+export interface UpdateOutgoingRecipientsRequest {
+  executorUserIds: number[];
+  recipientUserIds: number[];
+}
+
+export interface UpdateIncomingRecipientStatusRequest {
+  status: string;
+}
+
+export type DocumentCreateFormValues = {
+  name: string;
+  description: string;
+  organizationId: number | null;
+  deadline: string;
+  executorUserIds: number[];
+  recipientUserIds: number[];
+};
+
+export type IncomingDocumentsFilters = {
+  status: string;
+  typeId: string;
+  creator: string;
+  name: string;
+  createdFrom: string;
+  createdTo: string;
+};
+
+export type OutgoingDocumentsFilters = {
+  typeId: string;
+  name: string;
+};
+
+export type DocumentsFlowInDocumentsState = {
+  loading: boolean;
+  error: string | null;
+  items: IncomingDocumentListItemDto[];
+  pagination: DocumentsFlowPagination | null;
+  page: number;
+  pageSize: number;
+  filters: IncomingDocumentsFilters;
+};
+
+export type DocumentsFlowOutDocumentsState = {
+  loading: boolean;
+  error: string | null;
+  items: DocumentListItemDto[];
+  pagination: DocumentsFlowPagination | null;
+  page: number;
+  pageSize: number;
+  filters: OutgoingDocumentsFilters;
+};
+
+export type DocumentsFlowDocumentTypesState = {
+  loading: boolean;
+  error: string | null;
+  items: DocumentTypeDto[] | null;
+};
+
+export type DocumentsFlowCreateState = {
+  submitting: boolean;
+  error: string | null;
+};
+
+export type DocumentsFlowDetailState<T> = {
+  loading: boolean;
+  error: string | null;
+  data: T | null;
+};
+
+export type DocumentsFlowState = {
+  documentTypes: DocumentsFlowDocumentTypesState;
+  create: DocumentsFlowCreateState;
+  inDocuments: DocumentsFlowInDocumentsState;
+  outDocuments: DocumentsFlowOutDocumentsState;
+  incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;
+  outgoingDetail: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
+};
+
+export const DEFAULT_INCOMING_FILTERS: IncomingDocumentsFilters = {
+  status: '',
+  typeId: '',
+  creator: '',
+  name: '',
+  createdFrom: '',
+  createdTo: '',
+};
+
+export const DEFAULT_OUTGOING_FILTERS: OutgoingDocumentsFilters = {
+  typeId: '',
+  name: '',
+};
