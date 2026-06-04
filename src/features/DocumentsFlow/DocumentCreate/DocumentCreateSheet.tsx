@@ -14,7 +14,7 @@ import {
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
-import { getDefaultDocumentDeadline } from '@/lib/documentsFlowApi';
+import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto } from '@/types/features/documentsFlow';

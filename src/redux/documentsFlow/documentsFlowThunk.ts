@@ -1,6 +1,6 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { apiFetch } from '@/lib/api';
-import { documentsFlowUrl, normalizeDocumentUsers } from '@/lib/documentsFlowApi';
+import { documentsFlowUrl, normalizeDocumentUsers } from '@/features/DocumentsFlow/documentsFlowApi';
 import type {
   CreateDocumentRequest,
   CreateDocumentResponse,
