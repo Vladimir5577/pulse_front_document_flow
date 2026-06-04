@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { AnalyticsTkoState, AnalyticsTkoWeekApiResponse } from '@/types/features/analyticsTko';
 
 const initialState: AnalyticsTkoState = {
+  dashboardData: null,
   weekData: null,
   loading: false,
   error: null,
@@ -12,6 +13,18 @@ const analyticsTkoSlice = createSlice({
   name: 'analyticsTko',
   initialState,
   reducers: {
+    tkoDashboardDataFetch: (state) => {
+      state.loading = true;
+      state.error = null;
+    },
+    tkoDashboardDataFetched: (state, action: PayloadAction<AnalyticsTkoWeekApiResponse>) => {
+      state.loading = false;
+      state.dashboardData = action.payload;
+    },
+    tkoDashboardDataFetchError: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error = action.payload;
+    },
     tkoWeekDataFetch: (state) => {
       state.loading = true;
       state.error = null;
@@ -27,7 +40,10 @@ const analyticsTkoSlice = createSlice({
   },
 });
 
-export const { tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError } = analyticsTkoSlice.actions;
+export const {
+  tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
+  tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError,
+} = analyticsTkoSlice.actions;
 
 export const { actions: analyticsTkoActions, reducer: analyticsTkoReducer } = analyticsTkoSlice;
 export default analyticsTkoReducer;

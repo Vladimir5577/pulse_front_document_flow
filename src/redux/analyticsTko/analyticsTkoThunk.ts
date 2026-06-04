@@ -1,7 +1,52 @@
 import { apiFetch } from '@/lib/api';
 import type { AnalyticsTkoWeekApiResponse } from '@/types/features/analyticsTko';
 import type { AppDispatch, RootState } from '../store';
-import { tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError } from './analyticsTkoSlice';
+import {
+  tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
+  tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError
+} from './analyticsTkoSlice';
+
+interface DashboardDataParams {
+  limit?: number;
+  offset?: number;
+}
+
+export const fetchDashboardData = (params: DashboardDataParams = {}) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(tkoDashboardDataFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const query = new URLSearchParams();
+
+      if (params.limit !== undefined) {
+        query.set('limit', String(params.limit));
+      }
+      if (params.offset !== undefined) {
+        query.set('offset', String(params.offset));
+      }
+
+      const qs = query.toString();
+      const responseData = await apiFetch<AnalyticsTkoWeekApiResponse>(
+        `/spa/api/analytics/tko/summary?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(tkoDashboardDataFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(tkoDashboardDataFetchError(e.message));
+      } else {
+        dispatch(tkoDashboardDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
 
 export interface FetchTkoWeekParams {
   polygonId?: number;

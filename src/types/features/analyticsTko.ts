@@ -32,6 +32,7 @@ export type AnalyticsTkoWeekApiResponse = {
 };
 
 export type AnalyticsTkoState = {
+  dashboardData: any;
   weekData: AnalyticsTkoWeekApiResponse | null;
   loading: boolean;
   error: string | null;
