@@ -19,23 +19,17 @@ export type AnalyticsTkoDay = {
   values: Record<string, string>;
 };
 
-/** Период недели в календаре summary. */
-export type AnalyticsTkoWeekPeriod = {
-  startDate: string;
-  endDate: string;
-};
-
-/** Узел series: метрика с разбивкой по полигонам. */
-export type AnalyticsTkoSeriesNode = {
+/** Узел reports: метрика с разбивкой по полигонам. */
+export type AnalyticsTkoReportNode = {
   metric_key: string;
   name: string;
   unit: string;
   valueNumber: number | null;
-  children: AnalyticsTkoSeriesChildNode[];
+  children: AnalyticsTkoReportChildNode[];
 };
 
-/** Дочерний узел series — значение по одному полигону. */
-export type AnalyticsTkoSeriesChildNode = {
+/** Дочерний узел reports — значение по одному полигону. */
+export type AnalyticsTkoReportChildNode = {
   metric_key: string;
   name: string;
   unit: string;
@@ -46,12 +40,42 @@ export type AnalyticsTkoSeriesChildNode = {
 export type AnalyticsTkoSummaryWeek = {
   startDate: string;
   endDate: string;
-  series: AnalyticsTkoSeriesNode[];
+  reports: AnalyticsTkoReportNode[];
 };
+
+/** Корневые метрики summary (порядок как в API). */
+export const TkoRootMetricKey = {
+  GarbageTrucksVolume: 'garbage_trucks_volume',
+  GarbageTrucksWeight: 'garbage_trucks_weight',
+  ContainersVolume: 'containers_volume',
+  ScrapTrucksVolume: 'scrap_trucks_volume',
+  ContainersScrapWeight: 'containers_scrap_weight',
+  VegetationVolume: 'vegetation_volume',
+  ConstructionVolume: 'construction_volume',
+  TerminalVolume: 'terminal_volume',
+  MachineryWork: 'machinery_work',
+  FireCondition: 'fire_condition',
+} as const;
+
+export type TkoRootMetricKeyValue = (typeof TkoRootMetricKey)[keyof typeof TkoRootMetricKey];
+
+/** KPI на главной — все метрики summary. */
+export const TKO_KPI_DEFINITIONS: { metricKey: TkoRootMetricKeyValue; title: string }[] = [
+  { metricKey: TkoRootMetricKey.GarbageTrucksVolume, title: 'Мусоровозы' },
+  { metricKey: TkoRootMetricKey.GarbageTrucksWeight, title: 'Вес ТКО мусоровозы' },
+  { metricKey: TkoRootMetricKey.ContainersVolume, title: 'Контейнеры' },
+  { metricKey: TkoRootMetricKey.ScrapTrucksVolume, title: 'Ломовозы' },
+  { metricKey: TkoRootMetricKey.ContainersScrapWeight, title: 'Вес ТКО конт., ломов' },
+  { metricKey: TkoRootMetricKey.VegetationVolume, title: 'Растительные' },
+  { metricKey: TkoRootMetricKey.ConstructionVolume, title: 'Строительные' },
+  { metricKey: TkoRootMetricKey.TerminalVolume, title: 'Терминал' },
+  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники' },
+  { metricKey: TkoRootMetricKey.FireCondition, title: 'Пожары' },
+];
 
 /** Ответ `GET /spa/api/analytics/tko/summary`. */
 export type AnalyticsTkoSummaryApiResponse = {
-  availableWeeks: AnalyticsTkoWeekPeriod[];
+  availableWeeks: { startDate: string; endDate: string }[];
   weeks: AnalyticsTkoSummaryWeek[];
 };
 

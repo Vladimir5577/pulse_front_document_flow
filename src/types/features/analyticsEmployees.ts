@@ -1,5 +1,6 @@
 /** Ответ `GET /spa/api/analytics/hr/reports`. */
 export interface AnalyticsHrReportsApiResponse {
+  availableWeeks: { startDate: string; endDate: string }[];
   weeks: AnalyticsHrReportWeek[];
 }
 

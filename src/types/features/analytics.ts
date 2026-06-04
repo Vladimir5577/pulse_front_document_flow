@@ -1,5 +1,6 @@
 /** Ответ `GET /spa/api/analytics/finance/reports`. */
 export interface FinanceReportsApiResponse {
+  availableWeeks: { startDate: string; endDate: string }[];
   weeks: FinanceReportWeek[];
 }
 
