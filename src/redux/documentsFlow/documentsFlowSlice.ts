@@ -1,0 +1,215 @@
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+
+import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
+import {
+  DEFAULT_INCOMING_FILTERS,
+  DEFAULT_OUTGOING_FILTERS,
+} from '@/types/features/documentsFlow';
+import type {
+  DocumentTypeDto,
+  DocumentsFlowState,
+  IncomingDocumentDetailResponse,
+  IncomingDocumentsFilters,
+  IncomingDocumentsListResponse,
+  OutgoingDocumentDetailResponse,
+  OutgoingDocumentsFilters,
+  OutgoingDocumentsListResponse,
+} from '@/types/features/documentsFlow';
+
+const initialState: DocumentsFlowState = {
+  documentTypes: {
+    loading: false,
+    error: null,
+    items: null,
+  },
+  create: {
+    submitting: false,
+    error: null,
+  },
+  inDocuments: {
+    loading: false,
+    error: null,
+    items: [],
+    pagination: null,
+    page: DEFAULT_PAGE,
+    pageSize: DEFAULT_PAGE_SIZE,
+    filters: { ...DEFAULT_INCOMING_FILTERS },
+  },
+  outDocuments: {
+    loading: false,
+    error: null,
+    items: [],
+    pagination: null,
+    page: DEFAULT_PAGE,
+    pageSize: DEFAULT_PAGE_SIZE,
+    filters: { ...DEFAULT_OUTGOING_FILTERS },
+  },
+  incomingDetail: {
+    loading: false,
+    error: null,
+    data: null,
+  },
+  outgoingDetail: {
+    loading: false,
+    error: null,
+    data: null,
+  },
+};
+
+const documentsFlowSlice = createSlice({
+  name: 'documentsFlow',
+  initialState,
+  reducers: {
+    documentTypesFetch: (state) => {
+      state.documentTypes.loading = true;
+      state.documentTypes.error = null;
+    },
+    documentTypesFetched: (state, action: PayloadAction<DocumentTypeDto[]>) => {
+      state.documentTypes.loading = false;
+      state.documentTypes.items = action.payload;
+    },
+    documentTypesFetchError: (state, action: PayloadAction<string>) => {
+      state.documentTypes.loading = false;
+      state.documentTypes.error = action.payload;
+    },
+    createDocumentStart: (state) => {
+      state.create.submitting = true;
+      state.create.error = null;
+    },
+    createDocumentSuccess: (state) => {
+      state.create.submitting = false;
+    },
+    createDocumentError: (state, action: PayloadAction<string>) => {
+      state.create.submitting = false;
+      state.create.error = action.payload;
+    },
+    incomingListFetch: (state) => {
+      state.inDocuments.loading = true;
+      state.inDocuments.error = null;
+    },
+    incomingListFetched: (
+      state,
+      action: PayloadAction<{
+        response: IncomingDocumentsListResponse;
+        page: number;
+        pageSize: number;
+        filters: IncomingDocumentsFilters;
+      }>,
+    ) => {
+      state.inDocuments.loading = false;
+      state.inDocuments.items = action.payload.response.items;
+      state.inDocuments.pagination = action.payload.response.pagination;
+      state.inDocuments.page = action.payload.page;
+      state.inDocuments.pageSize = action.payload.pageSize;
+      state.inDocuments.filters = action.payload.filters;
+    },
+    incomingListFetchError: (state, action: PayloadAction<string>) => {
+      state.inDocuments.loading = false;
+      state.inDocuments.error = action.payload;
+    },
+    setIncomingFilters: (state, action: PayloadAction<Partial<IncomingDocumentsFilters>>) => {
+      state.inDocuments.filters = { ...state.inDocuments.filters, ...action.payload };
+    },
+    setIncomingPage: (state, action: PayloadAction<number>) => {
+      state.inDocuments.page = action.payload;
+    },
+    outgoingListFetch: (state) => {
+      state.outDocuments.loading = true;
+      state.outDocuments.error = null;
+    },
+    outgoingListFetched: (
+      state,
+      action: PayloadAction<{
+        response: OutgoingDocumentsListResponse;
+        page: number;
+        pageSize: number;
+        filters: OutgoingDocumentsFilters;
+      }>,
+    ) => {
+      state.outDocuments.loading = false;
+      state.outDocuments.items = action.payload.response.items;
+      state.outDocuments.pagination = action.payload.response.pagination;
+      state.outDocuments.page = action.payload.page;
+      state.outDocuments.pageSize = action.payload.pageSize;
+      state.outDocuments.filters = action.payload.filters;
+    },
+    outgoingListFetchError: (state, action: PayloadAction<string>) => {
+      state.outDocuments.loading = false;
+      state.outDocuments.error = action.payload;
+    },
+    setOutgoingFilters: (state, action: PayloadAction<Partial<OutgoingDocumentsFilters>>) => {
+      state.outDocuments.filters = { ...state.outDocuments.filters, ...action.payload };
+    },
+    setOutgoingPage: (state, action: PayloadAction<number>) => {
+      state.outDocuments.page = action.payload;
+    },
+    incomingDetailFetch: (state) => {
+      state.incomingDetail.loading = true;
+      state.incomingDetail.error = null;
+    },
+    incomingDetailFetched: (state, action: PayloadAction<IncomingDocumentDetailResponse>) => {
+      state.incomingDetail.loading = false;
+      state.incomingDetail.data = action.payload;
+    },
+    incomingDetailFetchError: (state, action: PayloadAction<string>) => {
+      state.incomingDetail.loading = false;
+      state.incomingDetail.error = action.payload;
+    },
+    resetIncomingDetail: (state) => {
+      state.incomingDetail.loading = false;
+      state.incomingDetail.error = null;
+      state.incomingDetail.data = null;
+    },
+    outgoingDetailFetch: (state) => {
+      state.outgoingDetail.loading = true;
+      state.outgoingDetail.error = null;
+    },
+    outgoingDetailFetched: (state, action: PayloadAction<OutgoingDocumentDetailResponse>) => {
+      state.outgoingDetail.loading = false;
+      state.outgoingDetail.data = action.payload;
+    },
+    outgoingDetailFetchError: (state, action: PayloadAction<string>) => {
+      state.outgoingDetail.loading = false;
+      state.outgoingDetail.error = action.payload;
+    },
+    resetOutgoingDetail: (state) => {
+      state.outgoingDetail.loading = false;
+      state.outgoingDetail.error = null;
+      state.outgoingDetail.data = null;
+    },
+  },
+});
+
+export const {
+  documentTypesFetch,
+  documentTypesFetched,
+  documentTypesFetchError,
+  createDocumentStart,
+  createDocumentSuccess,
+  createDocumentError,
+  incomingListFetch,
+  incomingListFetched,
+  incomingListFetchError,
+  setIncomingFilters,
+  setIncomingPage,
+  outgoingListFetch,
+  outgoingListFetched,
+  outgoingListFetchError,
+  setOutgoingFilters,
+  setOutgoingPage,
+  incomingDetailFetch,
+  incomingDetailFetched,
+  incomingDetailFetchError,
+  resetIncomingDetail,
+  outgoingDetailFetch,
+  outgoingDetailFetched,
+  outgoingDetailFetchError,
+  resetOutgoingDetail,
+} = documentsFlowSlice.actions;
+
+export const {
+  actions: documentsFlowActions,
+  reducer: documentsFlowReducer,
+} = documentsFlowSlice;
+
+export default documentsFlowReducer;

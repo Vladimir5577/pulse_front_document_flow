@@ -119,6 +119,7 @@ export const createBoardCard = (columnId: number, title: string) =>
       checklistTotal: 0,
       checklistDone: 0,
       commentsCount: 0,
+      borderColor: null,
       updatedAt: null,
       status: String(created.columnId),
     };
