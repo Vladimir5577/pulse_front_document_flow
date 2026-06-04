@@ -1,5 +1,8 @@
 import { apiFetch } from '@/lib/api';
-import type { AnalyticsTkoWeekApiResponse } from '@/types/features/analyticsTko';
+import type {
+  AnalyticsTkoSummaryApiResponse,
+  AnalyticsTkoWeekApiResponse,
+} from '@/types/features/analyticsTko';
 import type { AppDispatch, RootState } from '../store';
 import {
   tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
@@ -27,8 +30,8 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
       }
 
       const qs = query.toString();
-      const responseData = await apiFetch<AnalyticsTkoWeekApiResponse>(
-        `/spa/api/analytics/tko/summary?${query.toString()}`,
+      const responseData = await apiFetch<AnalyticsTkoSummaryApiResponse>(
+        `/spa/api/analytics/tko/summary${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',

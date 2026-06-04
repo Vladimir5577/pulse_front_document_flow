@@ -1,6 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { AnalyticsTkoState, AnalyticsTkoWeekApiResponse } from '@/types/features/analyticsTko';
+import type {
+  AnalyticsTkoState,
+  AnalyticsTkoSummaryApiResponse,
+  AnalyticsTkoWeekApiResponse,
+} from '@/types/features/analyticsTko';
 
 const initialState: AnalyticsTkoState = {
   dashboardData: null,
@@ -17,7 +21,7 @@ const analyticsTkoSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    tkoDashboardDataFetched: (state, action: PayloadAction<AnalyticsTkoWeekApiResponse>) => {
+    tkoDashboardDataFetched: (state, action: PayloadAction<AnalyticsTkoSummaryApiResponse>) => {
       state.loading = false;
       state.dashboardData = action.payload;
     },

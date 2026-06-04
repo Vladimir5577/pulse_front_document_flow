@@ -19,6 +19,42 @@ export type AnalyticsTkoDay = {
   values: Record<string, string>;
 };
 
+/** Период недели в календаре summary. */
+export type AnalyticsTkoWeekPeriod = {
+  startDate: string;
+  endDate: string;
+};
+
+/** Узел series: метрика с разбивкой по полигонам. */
+export type AnalyticsTkoSeriesNode = {
+  metric_key: string;
+  name: string;
+  unit: string;
+  valueNumber: number | null;
+  children: AnalyticsTkoSeriesChildNode[];
+};
+
+/** Дочерний узел series — значение по одному полигону. */
+export type AnalyticsTkoSeriesChildNode = {
+  metric_key: string;
+  name: string;
+  unit: string;
+  valueNumber: number | null;
+};
+
+/** Неделя в ответе summary с агрегатами. */
+export type AnalyticsTkoSummaryWeek = {
+  startDate: string;
+  endDate: string;
+  series: AnalyticsTkoSeriesNode[];
+};
+
+/** Ответ `GET /spa/api/analytics/tko/summary`. */
+export type AnalyticsTkoSummaryApiResponse = {
+  availableWeeks: AnalyticsTkoWeekPeriod[];
+  weeks: AnalyticsTkoSummaryWeek[];
+};
+
 /** Ответ `GET /spa/api/analytics/tko`. */
 export type AnalyticsTkoWeekApiResponse = {
   polygons: AnalyticsTkoPolygon[];
@@ -32,7 +68,7 @@ export type AnalyticsTkoWeekApiResponse = {
 };
 
 export type AnalyticsTkoState = {
-  dashboardData: any;
+  dashboardData: AnalyticsTkoSummaryApiResponse | null;
   weekData: AnalyticsTkoWeekApiResponse | null;
   loading: boolean;
   error: string | null;
