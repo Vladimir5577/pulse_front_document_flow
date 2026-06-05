@@ -1,7 +1,10 @@
 'use client';
 
+import { useCallback, useRef, useState } from 'react';
 import { KpiCard } from '@/components/KpiCard';
 import { TkoFullTable } from './TkoFullTable';
+import { TkoWeekModal } from './TkoWeekModal';
+import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricValue';
 import { useAppSelector } from '@/redux/hooks';
 import {
   TKO_KPI_DEFINITIONS,
@@ -62,10 +65,29 @@ const kpiIcon = {
 };
 
 export default function AnalyticsTko() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsTko);
+  const dashboardData = useAppSelector((state) => state.analyticsTko.dashboardData);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedValue, setSelectedValue] = useState<MetricValueClickProps | null>(null);
+  const modalOpenedAtRef = useRef(0);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
+
+  const handleValueClick = useCallback((valueProps: MetricValueClickProps) => {
+    setSelectedValue(valueProps);
+    modalOpenedAtRef.current = Date.now();
+    window.setTimeout(() => setIsModalOpen(true), 0);
+  }, []);
+
+  const handleModalOpenChange = (open: boolean) => {
+    if (!open && Date.now() - modalOpenedAtRef.current < 150) {
+      return;
+    }
+    setIsModalOpen(open);
+    if (!open) {
+      setSelectedValue(null);
+    }
+  };
 
   return (
     <>
@@ -92,7 +114,14 @@ export default function AnalyticsTko() {
           );
         })}
       </div>
-      <TkoFullTable />
+      <TkoFullTable onValueClick={handleValueClick} />
+      {isModalOpen && selectedValue && (
+        <TkoWeekModal
+          isOpen
+          onOpenChange={handleModalOpenChange}
+          valueProps={selectedValue}
+        />
+      )}
     </>
   );
 }

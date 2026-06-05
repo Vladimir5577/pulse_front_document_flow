@@ -96,4 +96,6 @@ export type AnalyticsTkoState = {
   weekData: AnalyticsTkoWeekApiResponse | null;
   loading: boolean;
   error: string | null;
+  weekLoading: boolean;
+  weekError: string | null;
 };

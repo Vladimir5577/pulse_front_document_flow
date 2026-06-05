@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, ArrowUpArrowDown } from '@gravity-ui/icons';
 import { Table } from '@heroui/react';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import { formatDateHumanized } from '@/lib/utils';
 import type { FinanceMetricNode, FinanceReportsApiResponse } from '@/types/features/analytics';
@@ -76,7 +76,7 @@ function buildRowsFromAllMetrics(
   }
 }
 
-export function TableAnalytics({ dashboardData, onValueClick }: FullFinanceTableProps) {
+export const TableAnalytics = memo(function TableAnalytics({ dashboardData, onValueClick }: FullFinanceTableProps) {
   const [sort, setSort] = useState<SortState>(null);
 
   const { periods, periodStartDates, periodEndDates, rows } = useMemo(() => {
@@ -208,4 +208,4 @@ export function TableAnalytics({ dashboardData, onValueClick }: FullFinanceTable
       </Table>
     </>
   );
-}
+});

@@ -78,9 +78,8 @@ export function HeaderPeriodsRange() {
   const { dashboardData: appealsData, loading: appealsLoading } = useAppSelector(
     (state) => state.analyticsAppeals,
   );
-  const { dashboardData: tkoData, loading: tkoLoading } = useAppSelector(
-    (state) => state.analyticsTko,
-  );
+  const tkoData = useAppSelector((state) => state.analyticsTko.dashboardData);
+  const tkoLoading = useAppSelector((state) => state.analyticsTko.loading);
   const { offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {

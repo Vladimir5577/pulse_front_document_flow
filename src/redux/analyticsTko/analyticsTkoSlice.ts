@@ -11,6 +11,8 @@ const initialState: AnalyticsTkoState = {
   weekData: null,
   loading: false,
   error: null,
+  weekLoading: false,
+  weekError: null,
 };
 
 const analyticsTkoSlice = createSlice({
@@ -30,16 +32,16 @@ const analyticsTkoSlice = createSlice({
       state.error = action.payload;
     },
     tkoWeekDataFetch: (state) => {
-      state.loading = true;
-      state.error = null;
+      state.weekLoading = true;
+      state.weekError = null;
     },
     tkoWeekDataFetched: (state, action: PayloadAction<AnalyticsTkoWeekApiResponse>) => {
-      state.loading = false;
+      state.weekLoading = false;
       state.weekData = action.payload;
     },
     tkoWeekDataFetchError: (state, action: PayloadAction<string>) => {
-      state.loading = false;
-      state.error = action.payload;
+      state.weekLoading = false;
+      state.weekError = action.payload;
     },
   },
 });

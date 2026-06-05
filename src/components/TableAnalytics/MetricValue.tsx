@@ -35,7 +35,15 @@ export function MetricValue({
   const full = formatValueMillionsFull(value);
   const unitSuffix = unit ? ` ${unit}` : '';
 
-  const handleClick = () => {
+  const valueContent = (
+    <>
+      {short}
+      {unit && <span className="ml-1 text-muted-foreground">{unit}</span>}
+    </>
+  );
+
+  const handleClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
     onValueClick?.({
       value,
       metricKey,
@@ -45,15 +53,23 @@ export function MetricValue({
     });
   };
 
+  if (onValueClick) {
+    return (
+      <button
+        type="button"
+        aria-label={`${full}${unitSuffix}`}
+        className="cursor-pointer text-left underline underline-offset-4 hover:text-accent"
+        onClick={handleClick}
+      >
+        {valueContent}
+      </button>
+    );
+  }
+
   return (
     <Tooltip delay={300}>
-      <Tooltip.Trigger
-        aria-label={`${full}${unitSuffix}`}
-        className={onValueClick ? 'cursor-pointer underline underline-offset-4 hover:text-accent' : 'cursor-default'}
-        onClick={onValueClick ? handleClick : undefined}
-      >
-        {short}
-        {unit && <span className="ml-1 text-muted-foreground">{unit}</span>}
+      <Tooltip.Trigger aria-label={`${full}${unitSuffix}`} className="cursor-default">
+        {valueContent}
       </Tooltip.Trigger>
       <Tooltip.Content placement="top">{full}{unitSuffix}</Tooltip.Content>
     </Tooltip>
