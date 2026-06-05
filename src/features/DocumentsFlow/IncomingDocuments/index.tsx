@@ -117,36 +117,46 @@ export default function IncomingDocuments() {
 
         {!loading && items.length > 0 ? (
           <>
-            <Table aria-label="Входящие документы">
-              <Table.Header columns={TABLE_COLUMNS}>
-                {(column) => (
-                  <Table.Column key={column.id} className={column.className}>
-                    {column.name}
-                  </Table.Column>
-                )}
-              </Table.Header>
-              <Table.Body items={items}>
-                {(row) => {
-                  const doc = row.document;
-                  const docId = doc?.id;
-                  return (
-                    <Table.Row
-                      key={row.recipientId}
-                      className={docId ? 'cursor-pointer' : ''}
-                      onAction={
-                        docId ? () => router.push(`/document-in/${docId}`) : undefined
-                      }
-                    >
-                      <Table.Cell>{doc?.id ?? '—'}</Table.Cell>
-                      <Table.Cell>{doc?.name ?? '—'}</Table.Cell>
-                      <Table.Cell>{doc?.documentType?.name ?? '—'}</Table.Cell>
-                      <Table.Cell>{row.recipientStatusLabel ?? '—'}</Table.Cell>
-                      <Table.Cell>{doc?.organization?.path ?? doc?.organization?.name ?? '—'}</Table.Cell>
-                      <Table.Cell>{formatDate(doc?.createdAt)}</Table.Cell>
-                    </Table.Row>
-                  );
-                }}
-              </Table.Body>
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Входящие документы" className="min-w-[720px]">
+                  <Table.Header columns={[...TABLE_COLUMNS]}>
+                    {(column) => (
+                      <Table.Column
+                        isRowHeader={column.id === 'name'}
+                        className={column.className}
+                      >
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body items={items}>
+                    {(row) => {
+                      const doc = row.document;
+                      const docId = doc?.id;
+                      return (
+                        <Table.Row
+                          key={row.recipientId}
+                          id={String(row.recipientId)}
+                          className={docId ? 'cursor-pointer' : ''}
+                          onAction={
+                            docId ? () => router.push(`/document-in/${docId}`) : undefined
+                          }
+                        >
+                          <Table.Cell>{doc?.id ?? '—'}</Table.Cell>
+                          <Table.Cell>{doc?.name ?? '—'}</Table.Cell>
+                          <Table.Cell>{doc?.documentType?.name ?? '—'}</Table.Cell>
+                          <Table.Cell>{row.recipientStatusLabel ?? '—'}</Table.Cell>
+                          <Table.Cell>
+                            {doc?.organization?.path ?? doc?.organization?.name ?? '—'}
+                          </Table.Cell>
+                          <Table.Cell>{formatDate(doc?.createdAt)}</Table.Cell>
+                        </Table.Row>
+                      );
+                    }}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
             </Table>
             <Pagination
               currentPage={currentPage}
