@@ -2,6 +2,7 @@
 export type AnalyticsTkoMetric = {
   key: string;
   label: string;
+  unit: string;
   type: 'num' | 'text';
 };
 
