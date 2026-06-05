@@ -1,9 +1,14 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { apiFetch } from '@/lib/api';
-import { documentsFlowUrl, normalizeDocumentUsers } from '@/features/DocumentsFlow/documentsFlowApi';
+import {
+  documentsFlowUrl,
+  normalizeDocumentOrganizationTree,
+  normalizeDocumentUsers,
+} from '@/features/DocumentsFlow/documentsFlowApi';
 import type {
   CreateDocumentRequest,
   CreateDocumentResponse,
+  DocumentOrganizationTreeResponse,
   DocumentUsersListResponse,
   DocumentsFlowContextResponse,
   IncomingDocumentDetailResponse,
@@ -199,6 +204,21 @@ export const fetchDocumentsFlowContext = () =>
       isAdmin: raw.isAdmin ?? raw.is_admin ?? isAdminFromRoles,
       organization: raw.organization ?? null,
     } satisfies DocumentsFlowContextResponse;
+  };
+
+export const fetchDocumentsFlowOrganizationTree = () =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    const accessToken = getState().auth.accessToken;
+    const data = await apiFetch<DocumentOrganizationTreeResponse>(
+      documentsFlowUrl('/organizations/tree'),
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(accessToken),
+      },
+    );
+
+    return { organizations: normalizeDocumentOrganizationTree(data) };
   };
 
 export const fetchOrganizationUsersForDocument = (organizationId: number) =>

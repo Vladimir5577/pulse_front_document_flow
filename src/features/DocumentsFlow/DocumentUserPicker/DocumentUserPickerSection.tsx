@@ -1,0 +1,96 @@
+'use client';
+
+import { ChevronDown } from '@gravity-ui/icons';
+import { Chip, Disclosure } from '@heroui/react';
+
+import { cn } from '@/lib/utils';
+import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
+
+import { DocumentUserPickerPanel } from './DocumentUserPickerPanel';
+import type { OrgTreeItem } from './organizationTree';
+
+type DocumentUserPickerSectionProps = {
+  id: string;
+  label: string;
+  hint?: string;
+  instruction?: string;
+  users: DocumentUserBriefDto[];
+  onChange: (users: DocumentUserBriefDto[]) => void;
+  orgTreeItems: OrgTreeItem[];
+  defaultOrgId: number | null;
+  loadingOrgTree?: boolean;
+  isExpanded: boolean;
+  error?: string | null;
+};
+
+function SelectedUsersPreview({ users }: { users: DocumentUserBriefDto[] }) {
+  if (users.length === 0) {
+    return <p className="text-muted text-sm">Пока никого не выбрано</p>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {users.map((user) => (
+        <Chip key={user.id} className="max-w-full" size="sm" variant="secondary">
+          {user.fullName}
+          {user.profession ? ` · ${user.profession}` : ''}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+export function DocumentUserPickerSection({
+  id,
+  label,
+  hint,
+  instruction,
+  users,
+  onChange,
+  orgTreeItems,
+  defaultOrgId,
+  loadingOrgTree = false,
+  isExpanded,
+  error,
+}: DocumentUserPickerSectionProps) {
+  return (
+    <Disclosure
+      id={id}
+      className={cn(
+        'border-border rounded-xl border',
+        error ? 'border-danger' : undefined,
+      )}
+    >
+      <Disclosure.Heading>
+        <Disclosure.Trigger className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-3 py-3 text-left">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="text-foreground text-sm font-medium">{label}</span>
+            {!isExpanded ? <SelectedUsersPreview users={users} /> : null}
+            {hint && !isExpanded ? <span className="text-muted text-xs">{hint}</span> : null}
+            {error ? (
+              <span className="text-danger text-xs" role="alert">
+                {error}
+              </span>
+            ) : null}
+          </div>
+          <Disclosure.Indicator className="text-muted mt-0.5 shrink-0">
+            <ChevronDown className="size-4" />
+          </Disclosure.Indicator>
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="border-border border-t px-3 py-4">
+          <DocumentUserPickerPanel
+            defaultOrgId={defaultOrgId}
+            instruction={instruction}
+            isActive={isExpanded}
+            loadingOrgTree={loadingOrgTree}
+            orgTreeItems={orgTreeItems}
+            users={users}
+            onChange={onChange}
+          />
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
+  );
+}

@@ -7,6 +7,7 @@ import {
   Input,
   Label,
   Radio,
+  DisclosureGroup,
   RadioGroup,
   Spinner,
   TextArea,
@@ -16,7 +17,8 @@ import { Widget } from '@heroui-pro/react';
 
 import { BackLink } from '@/components/BackLink';
 import { toast } from '@/components/Toast';
-import { DocumentUserParticipantsField } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserParticipantsField';
+import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
+import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
@@ -53,6 +55,10 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
+  const { contextOrgId, loadingOrgTree, orgTreeError, orgTreeItems } = useDocumentOrgTree(
+    Boolean(data?.permissions?.canEdit),
+  );
 
   useEffect(() => {
     void dispatch(fetchOutgoingDocument(id));
@@ -238,17 +244,40 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
               Сохранить изменения
             </Button>
 
-            <DocumentUserParticipantsField
-              label="Исполнители"
-              users={executors}
-              onChange={setExecutors}
-            />
-            <DocumentUserParticipantsField
-              label="Получатели"
-              users={recipients}
-              hint="Для публикации нужен хотя бы один исполнитель или получатель"
-              onChange={setRecipients}
-            />
+            {orgTreeError ? (
+              <p className="text-danger text-sm" role="alert">
+                {orgTreeError}
+              </p>
+            ) : null}
+
+            <DisclosureGroup
+              allowsMultipleExpanded
+              expandedKeys={expandedPickerKeys}
+              onExpandedChange={setExpandedPickerKeys}
+            >
+              <DocumentUserPickerSection
+                defaultOrgId={contextOrgId}
+                hint="Разверните блок, чтобы изменить исполнителей"
+                id="executors"
+                isExpanded={expandedPickerKeys.has('executors')}
+                label="Исполнители"
+                loadingOrgTree={loadingOrgTree}
+                orgTreeItems={orgTreeItems}
+                users={executors}
+                onChange={setExecutors}
+              />
+              <DocumentUserPickerSection
+                defaultOrgId={contextOrgId}
+                hint="Для публикации нужен хотя бы один исполнитель или получатель"
+                id="recipients"
+                isExpanded={expandedPickerKeys.has('recipients')}
+                label="Получатели"
+                loadingOrgTree={loadingOrgTree}
+                orgTreeItems={orgTreeItems}
+                users={recipients}
+                onChange={setRecipients}
+              />
+            </DisclosureGroup>
             <Button isDisabled={saving} variant="outline" onPress={() => void handleSaveRecipients()}>
               Сохранить участников
             </Button>

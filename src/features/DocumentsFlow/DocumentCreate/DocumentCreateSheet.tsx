@@ -11,6 +11,7 @@ import {
   Label,
   ListBox,
   Select,
+  DisclosureGroup,
   Spinner,
   TextArea,
   TextField,
@@ -19,7 +20,8 @@ import {
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
-import { DocumentUserParticipantsField } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserParticipantsField';
+import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
+import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import {
@@ -36,9 +38,11 @@ const SHEET_CONTENT_CLASS =
 const ORGANIZATIONS_PAGE_SIZE = 100;
 
 const EXECUTORS_HINT =
-  'Нажмите на поле или кнопку ниже, чтобы выбрать исполнителей по организациям';
+  'Разверните блок, чтобы выбрать исполнителей по организациям';
 const RECIPIENTS_HINT =
-  'Нажмите на поле или кнопку ниже, чтобы выбрать получателей по организациям';
+  'Разверните блок, чтобы выбрать получателей по организациям';
+const PICKER_INSTRUCTION =
+  'Выберите подразделение в дереве и отметьте сотрудников. Поиск по фамилии работает по всем пользователям (от 2 символов).';
 
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
@@ -70,6 +74,9 @@ export function DocumentCreateSheet({
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [recipientsError, setRecipientsError] = useState<string | null>(null);
+  const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
+  const { contextOrgId, loadingOrgTree, orgTreeError, orgTreeItems } = useDocumentOrgTree(isOpen);
 
   const resetForm = useCallback(() => {
     setTitle('');
@@ -83,6 +90,8 @@ export function DocumentCreateSheet({
     setRecipients([]);
     setAttachmentFiles([]);
     setTitleError(null);
+    setRecipientsError(null);
+    setExpandedPickerKeys(new Set());
   }, []);
 
   useEffect(() => {
@@ -177,6 +186,13 @@ export function DocumentCreateSheet({
     }
 
     setTitleError(null);
+
+    if (mode === 'send' && recipients.length === 0) {
+      setRecipientsError('Укажите хотя бы одного получателя');
+      setExpandedPickerKeys((prev) => new Set([...prev, 'recipients']));
+      return;
+    }
+    setRecipientsError(null);
 
     const parsedOrgId = organizationId ? Number(organizationId) : undefined;
     const organizationIdPayload =
@@ -304,26 +320,55 @@ export function DocumentCreateSheet({
                   <TextField className="w-full" name="sender-organization">
                     <Label>Организация отправитель</Label>
                     <Input
-                      isReadOnly
+                      readOnly
                       value={loadingContext ? 'Загрузка…' : senderOrganizationLabel || 'Сторонняя'}
                       variant="secondary"
                     />
                   </TextField>
                 )}
 
-                <DocumentUserParticipantsField
-                  hint={EXECUTORS_HINT}
-                  label="Пользователи исполнители"
-                  users={executors}
-                  onChange={setExecutors}
-                />
+                {orgTreeError ? (
+                  <p className="text-danger text-sm" role="alert">
+                    {orgTreeError}
+                  </p>
+                ) : null}
 
-                <DocumentUserParticipantsField
-                  hint={RECIPIENTS_HINT}
-                  label="Пользователи получатели"
-                  users={recipients}
-                  onChange={setRecipients}
-                />
+                <DisclosureGroup
+                  allowsMultipleExpanded
+                  expandedKeys={expandedPickerKeys}
+                  onExpandedChange={setExpandedPickerKeys}
+                >
+                  <DocumentUserPickerSection
+                    defaultOrgId={contextOrgId}
+                    hint={EXECUTORS_HINT}
+                    id="executors"
+                    instruction={PICKER_INSTRUCTION}
+                    isExpanded={expandedPickerKeys.has('executors')}
+                    label="Пользователи исполнители"
+                    loadingOrgTree={loadingOrgTree}
+                    orgTreeItems={orgTreeItems}
+                    users={executors}
+                    onChange={setExecutors}
+                  />
+                  <DocumentUserPickerSection
+                    defaultOrgId={contextOrgId}
+                    error={recipientsError}
+                    hint={RECIPIENTS_HINT}
+                    id="recipients"
+                    instruction={PICKER_INSTRUCTION}
+                    isExpanded={expandedPickerKeys.has('recipients')}
+                    label="Пользователи получатели"
+                    loadingOrgTree={loadingOrgTree}
+                    orgTreeItems={orgTreeItems}
+                    users={recipients}
+                    onChange={(users) => {
+                      setRecipients(users);
+                      if (recipientsError && users.length > 0) {
+                        setRecipientsError(null);
+                      }
+                    }}
+                  />
+                </DisclosureGroup>
 
                 <TextField className="w-full" name="document-due-date">
                   <Label>Срок выполнения</Label>

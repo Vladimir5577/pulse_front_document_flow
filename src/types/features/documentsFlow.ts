@@ -105,6 +105,20 @@ export interface DocumentsFlowContextResponse {
   organization: DocumentOrganizationDto | null;
 }
 
+/** Узел дерева `GET /spa/api/documents-flow/organizations/tree`. */
+export type DocumentOrganizationTreeNodeType = 'organization' | 'filial' | 'department';
+
+export interface DocumentOrganizationTreeNodeDto {
+  id: number;
+  name: string;
+  type?: DocumentOrganizationTreeNodeType | null;
+  children?: DocumentOrganizationTreeNodeDto[];
+}
+
+export interface DocumentOrganizationTreeResponse {
+  organizations: DocumentOrganizationTreeNodeDto[];
+}
+
 export interface DocumentRecipientRowDto {
   recipientId: number;
   role: string;

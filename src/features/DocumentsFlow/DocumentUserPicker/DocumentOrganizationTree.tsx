@@ -1,0 +1,105 @@
+'use client';
+
+import type { Key, Selection } from '@heroui/react';
+import { Label, SearchField } from '@heroui/react';
+import { Folder, Globe, Persons } from '@gravity-ui/icons';
+import { FileTree, useFileTree } from '@heroui-pro/react';
+import { Collection } from 'react-aria-components/Collection';
+import { useMemo, useState } from 'react';
+
+import type { OrgTreeItem } from './organizationTree';
+
+type DocumentOrganizationTreeProps = {
+  items: OrgTreeItem[];
+  selectedOrgKey: Key | null;
+  onSelectedOrgKeyChange: (key: Key | null) => void;
+  loading?: boolean;
+};
+
+function orgIcon(node: OrgTreeItem) {
+  if (node.type === 'department') {
+    return <Persons className="size-4 shrink-0" />;
+  }
+  if (node.type === 'filial') {
+    return <Folder className="size-4 shrink-0" />;
+  }
+  return <Globe className="size-4 shrink-0" />;
+}
+
+export function DocumentOrganizationTree({
+  items,
+  selectedOrgKey,
+  onSelectedOrgKeyChange,
+  loading = false,
+}: DocumentOrganizationTreeProps) {
+  const [orgSearch, setOrgSearch] = useState('');
+  const { expandableKeys, filterTree } = useFileTree({ items });
+
+  const filteredItems = useMemo(
+    () =>
+      filterTree((node) => {
+        const query = orgSearch.trim().toLowerCase();
+        if (!query) return true;
+        return node.name.toLowerCase().includes(query);
+      }),
+    [filterTree, orgSearch],
+  );
+
+  const selectedKeys: Selection =
+    selectedOrgKey === null ? new Set<string>() : new Set([String(selectedOrgKey)]);
+
+  return (
+    <div className="flex min-h-0 flex-col gap-2">
+      <Label>Организации</Label>
+      <SearchField aria-label="Поиск организации" value={orgSearch} onChange={setOrgSearch}>
+        <SearchField.Group className="w-full">
+          <SearchField.SearchIcon />
+          <SearchField.Input placeholder="Фильтр подразделений…" />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
+
+      <div className="border-border max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
+        {loading ? (
+          <p className="text-muted px-2 py-4 text-sm">Загрузка организаций…</p>
+        ) : filteredItems.length === 0 ? (
+          <p className="text-muted px-2 py-4 text-sm">Организации не найдены</p>
+        ) : (
+          <FileTree
+            aria-label="Организации"
+            className="w-full"
+            defaultExpandedKeys={expandableKeys}
+            items={filteredItems}
+            selectedKeys={selectedKeys}
+            selectionMode="single"
+            showGuideLines="hover"
+            size="sm"
+            onSelectionChange={(keys) => {
+              if (keys === 'all' || (keys as Set<string>).size === 0) {
+                onSelectedOrgKeyChange(null);
+                return;
+              }
+              const first = [...(keys as Set<string>)][0];
+              onSelectedOrgKeyChange(first ?? null);
+            }}
+          >
+            {function renderItem(node: OrgTreeItem) {
+              return (
+                <FileTree.Item
+                  icon={orgIcon(node)}
+                  id={node.id}
+                  textValue={node.name}
+                  title={node.name}
+                >
+                  {node.children ? (
+                    <Collection items={node.children}>{renderItem}</Collection>
+                  ) : null}
+                </FileTree.Item>
+              );
+            }}
+          </FileTree>
+        )}
+      </div>
+    </div>
+  );
+}
