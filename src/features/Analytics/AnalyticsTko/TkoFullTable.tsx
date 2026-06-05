@@ -19,7 +19,12 @@ export function TkoFullTable() {
           {isOpen ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
         </span>
       </ButtonLink>
-      {isOpen && <TableAnalytics dashboardData={dashboardData as FinanceReportsApiResponse} />}
+      {isOpen && <TableAnalytics
+        onValueClick={(valueProps) => {
+          alert(`${valueProps.value} ${valueProps.metricKey} ${valueProps.unit} ${valueProps.periodStartDate} ${valueProps.periodEndDate}`);
+        }}
+        dashboardData={dashboardData as FinanceReportsApiResponse}
+      />}
     </>
   );
 }
