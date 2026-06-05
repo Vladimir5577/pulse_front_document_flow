@@ -76,7 +76,7 @@ function buildRowsFromAllMetrics(
       });
     }
 
-    if (metric.children.length > 0) {
+    if ((metric.children?.length ?? 0) > 0) {
       buildRowsFromAllMetrics(metric.children, weekIndex, weeksCount, metricMap, level + 1);
     }
   }

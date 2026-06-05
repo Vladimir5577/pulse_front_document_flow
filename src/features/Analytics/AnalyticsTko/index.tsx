@@ -1,6 +1,7 @@
 'use client';
 
 import { KpiCard } from '@/components/KpiCard';
+import { TkoFullTable } from './TkoFullTable';
 import { useAppSelector } from '@/redux/hooks';
 import {
   TKO_KPI_DEFINITIONS,
@@ -67,28 +68,31 @@ export default function AnalyticsTko() {
   const lastWeek = weeks[weeks.length - 1];
 
   return (
-    <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-      {TKO_KPI_DEFINITIONS.map((kpi) => {
-        const trend = extractRootMetricTrend(weeks, kpi.metricKey);
-        const lastValue = lastWeek ? rootMetricValue(lastWeek.reports, kpi.metricKey) : null;
-        const unit = lastWeek ? rootMetricUnit(lastWeek.reports, kpi.metricKey) : '';
-        const delta = trend.length ? periodOverPeriodDeltaPct(trend) : null;
+    <>
+      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+        {TKO_KPI_DEFINITIONS.map((kpi) => {
+          const trend = extractRootMetricTrend(weeks, kpi.metricKey);
+          const lastValue = lastWeek ? rootMetricValue(lastWeek.reports, kpi.metricKey) : null;
+          const unit = lastWeek ? rootMetricUnit(lastWeek.reports, kpi.metricKey) : '';
+          const delta = trend.length ? periodOverPeriodDeltaPct(trend) : null;
 
-        return (
-          <KpiCard
-            key={kpi.metricKey}
-            {...kpiIcon}
-            title={kpi.title}
-            value={formatKpiValue(lastValue)}
-            unit={unit}
-            delta={delta?.pct}
-            deltaDir={delta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(trend)}
-            sparkColor="accent"
-          />
-        );
-      })}
-    </div>
+          return (
+            <KpiCard
+              key={kpi.metricKey}
+              {...kpiIcon}
+              title={kpi.title}
+              value={formatKpiValue(lastValue)}
+              unit={unit}
+              delta={delta?.pct}
+              deltaDir={delta?.dir}
+              deltaSuffix="к прошлой неделе"
+              spark={sparkSafe(trend)}
+              sparkColor="accent"
+            />
+          );
+        })}
+      </div>
+      <TkoFullTable />
+    </>
   );
 }
