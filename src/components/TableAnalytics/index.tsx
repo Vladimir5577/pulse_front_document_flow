@@ -27,6 +27,7 @@ type SortState = {
 type FullFinanceTableProps = {
   dashboardData: FinanceReportsApiResponse | null;
   onValueClick?: MetricValueClickHandler;
+  isValueClickable?: (metricKey: string) => boolean;
 };
 
 export function formatWeekRangeLabel(startDate: string, endDate: string): string {
@@ -76,7 +77,11 @@ function buildRowsFromAllMetrics(
   }
 }
 
-export const TableAnalytics = memo(function TableAnalytics({ dashboardData, onValueClick }: FullFinanceTableProps) {
+export const TableAnalytics = memo(function TableAnalytics({
+  dashboardData,
+  onValueClick,
+  isValueClickable,
+}: FullFinanceTableProps) {
   const [sort, setSort] = useState<SortState>(null);
 
   const { periods, periodStartDates, periodEndDates, rows } = useMemo(() => {
@@ -174,34 +179,40 @@ export const TableAnalytics = memo(function TableAnalytics({ dashboardData, onVa
               )}
             </Table.Header>
             <Table.Body>
-              {sortedRows.map((row, rowIndex) => (
-                <Table.Row
-                  key={row.id}
-                  id={row.id}
-                  className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
-                >
-                  <Table.Cell>
-                    <span
-                      className="inline-block"
-                      style={{ marginLeft: `${row.level * 16}px` }}
-                    >
-                      {row.category}
-                    </span>
-                  </Table.Cell>
-                  {row.values.map((value, valueIndex) => (
-                    <Table.Cell key={`${row.id}-${valueIndex}`}>
-                      <MetricValue
-                        value={value}
-                        unit={row.unit || undefined}
-                        metricKey={row.id}
-                        periodStartDate={periodStartDates[valueIndex] ?? ''}
-                        periodEndDate={periodEndDates[valueIndex] ?? ''}
-                        onValueClick={onValueClick}
-                      />
+              {sortedRows.map((row, rowIndex) => {
+                const rowValueClick = onValueClick && (!isValueClickable || isValueClickable(row.id))
+                  ? onValueClick
+                  : undefined;
+
+                return (
+                  <Table.Row
+                    key={row.id}
+                    id={row.id}
+                    className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
+                  >
+                    <Table.Cell>
+                      <span
+                        className="inline-block"
+                        style={{ marginLeft: `${row.level * 16}px` }}
+                      >
+                        {row.category}
+                      </span>
                     </Table.Cell>
-                  ))}
-                </Table.Row>
-              ))}
+                    {row.values.map((value, valueIndex) => (
+                      <Table.Cell key={`${row.id}-${valueIndex}`}>
+                        <MetricValue
+                          value={value}
+                          unit={row.unit || undefined}
+                          metricKey={row.id}
+                          periodStartDate={periodStartDates[valueIndex] ?? ''}
+                          periodEndDate={periodEndDates[valueIndex] ?? ''}
+                          onValueClick={rowValueClick}
+                        />
+                      </Table.Cell>
+                    ))}
+                  </Table.Row>
+                );
+              })}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>

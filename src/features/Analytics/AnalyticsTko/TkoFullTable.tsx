@@ -1,12 +1,14 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { ArrowDown, ArrowUp } from '@gravity-ui/icons';
 import { ButtonLink } from '@/components/ButtonLink';
 import { TableAnalytics } from '@/components/TableAnalytics';
 import type { MetricValueClickHandler } from '@/components/TableAnalytics/MetricValue';
 import { useAppSelector } from '@/redux/hooks';
 import { FinanceReportsApiResponse } from '@/types/features/analytics';
+
+import { parseTkoMetricKey } from './utils/parseTkoMetricKey';
 
 type TkoFullTableProps = {
   onValueClick: MetricValueClickHandler;
@@ -15,6 +17,10 @@ type TkoFullTableProps = {
 export const TkoFullTable = memo(function TkoFullTable({ onValueClick }: TkoFullTableProps) {
   const dashboardData = useAppSelector((state) => state.analyticsTko.dashboardData);
   const [isOpen, setIsOpen] = useState(false);
+  const isValueClickable = useCallback(
+    (metricKey: string) => Boolean(parseTkoMetricKey(metricKey).polygonId),
+    [],
+  );
 
   return (
     <>
@@ -27,6 +33,7 @@ export const TkoFullTable = memo(function TkoFullTable({ onValueClick }: TkoFull
       {isOpen && (
         <TableAnalytics
           onValueClick={onValueClick}
+          isValueClickable={isValueClickable}
           dashboardData={dashboardData as FinanceReportsApiResponse}
         />
       )}
