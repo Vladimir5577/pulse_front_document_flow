@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { Button } from '@heroui/react';
 import { KpiCard } from '@/components/KpiCard';
 import { TkoFullTable } from './TkoFullTable';
 import { TkoWeekModal } from './TkoWeekModal';
@@ -8,6 +9,7 @@ import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricVa
 import { useAppSelector } from '@/redux/hooks';
 import {
   TKO_KPI_DEFINITIONS,
+  TkoRootMetricKey,
   type AnalyticsTkoReportNode,
   type AnalyticsTkoSummaryWeek,
 } from '@/types/features/analyticsTko';
@@ -64,14 +66,45 @@ const kpiIcon = {
   iconColor: 'accent' as const,
 };
 
+const primaryTkoKpiKeys = new Set<string>([
+  TkoRootMetricKey.TerminalVolume,
+  TkoRootMetricKey.MachineryWork,
+  TkoRootMetricKey.FireCondition,
+]);
+
+function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: AnalyticsTkoSummaryWeek[], lastWeek: AnalyticsTkoSummaryWeek | undefined) {
+  const trend = extractRootMetricTrend(weeks, kpi.metricKey);
+  const lastValue = lastWeek ? rootMetricValue(lastWeek.reports, kpi.metricKey) : null;
+  const unit = lastWeek ? rootMetricUnit(lastWeek.reports, kpi.metricKey) : '';
+  const delta = trend.length ? periodOverPeriodDeltaPct(trend) : null;
+
+  return (
+    <KpiCard
+      key={kpi.metricKey}
+      {...kpiIcon}
+      title={kpi.title}
+      value={formatKpiValue(lastValue)}
+      unit={unit}
+      delta={delta?.pct}
+      deltaDir={delta?.dir}
+      deltaSuffix="к прошлой неделе"
+      spark={sparkSafe(trend)}
+      sparkColor="accent"
+    />
+  );
+}
+
 export default function AnalyticsTko() {
   const dashboardData = useAppSelector((state) => state.analyticsTko.dashboardData);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState<MetricValueClickProps | null>(null);
+  const [showAllKpi, setShowAllKpi] = useState(false);
   const modalOpenedAtRef = useRef(0);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
+  const primaryKpis = TKO_KPI_DEFINITIONS.filter((kpi) => primaryTkoKpiKeys.has(kpi.metricKey));
+  const secondaryKpis = TKO_KPI_DEFINITIONS.filter((kpi) => !primaryTkoKpiKeys.has(kpi.metricKey));
 
   const handleValueClick = useCallback((valueProps: MetricValueClickProps) => {
     setSelectedValue(valueProps);
@@ -91,29 +124,27 @@ export default function AnalyticsTko() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        {TKO_KPI_DEFINITIONS.map((kpi) => {
-          const trend = extractRootMetricTrend(weeks, kpi.metricKey);
-          const lastValue = lastWeek ? rootMetricValue(lastWeek.reports, kpi.metricKey) : null;
-          const unit = lastWeek ? rootMetricUnit(lastWeek.reports, kpi.metricKey) : '';
-          const delta = trend.length ? periodOverPeriodDeltaPct(trend) : null;
+      <section className="mb-4 space-y-4 md:mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Ключевые показатели ТКО</h2>
+          </div>
+          <Button
+            className="w-fit"
+            size="sm"
+            variant="outline"
+            onPress={() => setShowAllKpi((value) => !value)}
+          >
+            {showAllKpi ? 'Скрыть дополнительные' : `Все показатели (+${secondaryKpis.length})`}
+          </Button>
+        </div>
 
-          return (
-            <KpiCard
-              key={kpi.metricKey}
-              {...kpiIcon}
-              title={kpi.title}
-              value={formatKpiValue(lastValue)}
-              unit={unit}
-              delta={delta?.pct}
-              deltaDir={delta?.dir}
-              deltaSuffix="к прошлой неделе"
-              spark={sparkSafe(trend)}
-              sparkColor="accent"
-            />
-          );
-        })}
-      </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,260px))] justify-start gap-4 md:gap-5">
+          {(showAllKpi ? [...primaryKpis, ...secondaryKpis] : primaryKpis).map((kpi) =>
+            buildKpiCard(kpi, weeks, lastWeek),
+          )}
+        </div>
+      </section>
       <TkoFullTable onValueClick={handleValueClick} />
       {isModalOpen && selectedValue && (
         <TkoWeekModal
