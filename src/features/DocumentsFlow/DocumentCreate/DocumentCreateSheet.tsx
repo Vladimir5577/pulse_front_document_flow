@@ -1,26 +1,44 @@
 'use client';
 
 import { Xmark } from '@gravity-ui/icons';
+import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Button,
   Input,
   Label,
+  ListBox,
+  Select,
   Spinner,
   TextArea,
   TextField,
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
+import { apiFetch } from '@/lib/api';
 import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
+import { DocumentUserParticipantsField } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserParticipantsField';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
-import type { DocumentTypeDto } from '@/types/features/documentsFlow';
+import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import {
+  fetchDocumentsFlowContext,
+  submitCreateDocument,
+} from '@/redux/documentsFlow/documentsFlowThunk';
+import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/documentsFlow';
+import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
+
+import { DocumentCreateAttachments } from './DocumentCreateAttachments';
 
 const SHEET_CONTENT_CLASS =
   'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
+const ORGANIZATIONS_PAGE_SIZE = 100;
+
+const EXECUTORS_HINT =
+  'Нажмите на поле или кнопку ниже, чтобы выбрать исполнителей по организациям';
+const RECIPIENTS_HINT =
+  'Нажмите на поле или кнопку ниже, чтобы выбрать получателей по организациям';
 
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
@@ -35,6 +53,7 @@ export function DocumentCreateSheet({
 }: DocumentCreateSheetProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const isAdmin = userRoles.includes('ROLE_ADMIN');
@@ -42,17 +61,107 @@ export function DocumentCreateSheet({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [organizationId, setOrganizationId] = useState('');
+  const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
+  const [organizations, setOrganizations] = useState<OrganizationListItem[]>([]);
+  const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
+  const [loadingContext, setLoadingContext] = useState(false);
   const [dueDate, setDueDate] = useState(getDefaultDocumentDeadline);
+  const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
+  const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [titleError, setTitleError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) return;
+  const resetForm = useCallback(() => {
     setTitle('');
     setDescription('');
     setOrganizationId('');
+    setSenderOrganizationLabel('');
+    setOrganizations([]);
+    setSelectedOrgKey(null);
     setDueDate(getDefaultDocumentDeadline());
+    setExecutors([]);
+    setRecipients([]);
+    setAttachmentFiles([]);
     setTitleError(null);
-  }, [isOpen]);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) return;
+    resetForm();
+  }, [isOpen, resetForm]);
+
+  const loadOrganizations = useCallback(async () => {
+    const data = await apiFetch<OrganizationsListResponse>(
+      `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+    setOrganizations(data.organizations);
+    if (data.organizations.length > 0) {
+      const firstOrg = data.organizations[0];
+      setSelectedOrgKey(String(firstOrg.id));
+      setOrganizationId(String(firstOrg.id));
+      setSenderOrganizationLabel(firstOrg.name);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+
+    const loadContext = async () => {
+      setLoadingContext(true);
+      try {
+        const context = await dispatch(fetchDocumentsFlowContext());
+        if (cancelled) return;
+
+        const org = context.organization;
+        if (org) {
+          setOrganizationId(String(org.id));
+          setSenderOrganizationLabel(org.name);
+          setSelectedOrgKey(String(org.id));
+        } else {
+          setSenderOrganizationLabel('Сторонняя');
+        }
+
+        if (context.isAdmin) {
+          await loadOrganizations();
+        }
+      } catch {
+        if (!cancelled) {
+          setSenderOrganizationLabel('Сторонняя');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingContext(false);
+        }
+      }
+    };
+
+    void loadContext();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, isOpen, loadOrganizations]);
+
+  const handleOrganizationChange = (key: Key | null) => {
+    setSelectedOrgKey(key);
+    if (key === null) {
+      setOrganizationId('');
+      setSenderOrganizationLabel('');
+      return;
+    }
+
+    const parsedId = Number(key);
+    setOrganizationId(Number.isFinite(parsedId) ? String(parsedId) : '');
+    const org = organizations.find((item) => item.id === parsedId);
+    setSenderOrganizationLabel(org?.name ?? '');
+  };
 
   const sheetTitle = documentType?.name ? `Форма: ${documentType.name}` : 'Форма';
 
@@ -69,6 +178,12 @@ export function DocumentCreateSheet({
 
     setTitleError(null);
 
+    const parsedOrgId = organizationId ? Number(organizationId) : undefined;
+    const organizationIdPayload =
+      parsedOrgId !== undefined && Number.isFinite(parsedOrgId) && parsedOrgId > 0
+        ? parsedOrgId
+        : undefined;
+
     try {
       const document = await dispatch(
         submitCreateDocument(
@@ -76,14 +191,22 @@ export function DocumentCreateSheet({
             documentTypeId: documentType.id,
             name: trimmedTitle,
             description: description.trim() || undefined,
-            organizationId: isAdmin && organizationId ? Number(organizationId) : undefined,
+            organizationId: organizationIdPayload,
             deadline: dueDate || undefined,
-            executorUserIds: [],
-            recipientUserIds: [],
+            executorUserIds: executors.map((user) => user.id),
+            recipientUserIds: recipients.map((user) => user.id),
           },
           mode,
         ),
       );
+
+      if (document?.id && attachmentFiles.length > 0) {
+        try {
+          await dispatch(uploadOutgoingDocumentAttachments(document.id, attachmentFiles));
+        } catch {
+          toast.warning('Документ создан, но не все файлы удалось загрузить');
+        }
+      }
 
       toast.success(
         mode === 'draft'
@@ -95,7 +218,7 @@ export function DocumentCreateSheet({
         router.push(`/document-out/${document.id}`);
       }
     } catch {
-      // apiFetch shows toast
+      // apiFetch shows toast; файлы остаются в форме для повторной отправки
     }
   };
 
@@ -153,17 +276,54 @@ export function DocumentCreateSheet({
                 </TextField>
 
                 {isAdmin ? (
-                  <TextField className="w-full" name="organization-id">
-                    <Label>ID организации отправителя</Label>
+                  <Select
+                    aria-label="Организация отправитель"
+                    className="w-full"
+                    isDisabled={loadingContext || submitting}
+                    placeholder="Организация отправитель"
+                    value={selectedOrgKey}
+                    onChange={handleOrganizationChange}
+                  >
+                    <Label>Организация отправитель</Label>
+                    <Select.Trigger>
+                      <Select.Value />
+                      <Select.Indicator />
+                    </Select.Trigger>
+                    <Select.Popover>
+                      <ListBox>
+                        {organizations.map((org) => (
+                          <ListBox.Item key={org.id} id={String(org.id)} textValue={org.name}>
+                            {org.name}
+                            <ListBox.ItemIndicator />
+                          </ListBox.Item>
+                        ))}
+                      </ListBox>
+                    </Select.Popover>
+                  </Select>
+                ) : (
+                  <TextField className="w-full" name="sender-organization">
+                    <Label>Организация отправитель</Label>
                     <Input
-                      placeholder="ID организации"
-                      type="number"
-                      value={organizationId}
+                      isReadOnly
+                      value={loadingContext ? 'Загрузка…' : senderOrganizationLabel || 'Сторонняя'}
                       variant="secondary"
-                      onChange={(event) => setOrganizationId(event.target.value)}
                     />
                   </TextField>
-                ) : null}
+                )}
+
+                <DocumentUserParticipantsField
+                  hint={EXECUTORS_HINT}
+                  label="Пользователи исполнители"
+                  users={executors}
+                  onChange={setExecutors}
+                />
+
+                <DocumentUserParticipantsField
+                  hint={RECIPIENTS_HINT}
+                  label="Пользователи получатели"
+                  users={recipients}
+                  onChange={setRecipients}
+                />
 
                 <TextField className="w-full" name="document-due-date">
                   <Label>Срок выполнения</Label>
@@ -176,6 +336,12 @@ export function DocumentCreateSheet({
                     onChange={(event) => setDueDate(event.target.value)}
                   />
                 </TextField>
+
+                <DocumentCreateAttachments
+                  disabled={submitting}
+                  files={attachmentFiles}
+                  onChange={setAttachmentFiles}
+                />
               </form>
             </Sheet.Body>
 

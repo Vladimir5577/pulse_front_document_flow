@@ -87,6 +87,15 @@ export interface CreateDocumentResponse {
   document: DocumentListItemDto;
 }
 
+/** POST /spa/api/documents-flow/outgoing/{id}/attachments */
+export interface DocumentAttachmentDto {
+  id: number;
+  filename: string;
+  contentType?: string | null;
+  size?: number | null;
+  createdAt?: string | null;
+}
+
 export interface DocumentUsersListResponse {
   users: DocumentUserBriefDto[];
 }
