@@ -66,10 +66,10 @@ export function extractChildrenBreakdown(
 }
 
 export function buildStackSeries(
-  breakdownSeries: BreakdownSeries,
   breakdownLabels: BreakdownLabels,
+  sortedKeys: string[],
 ): StackedChartStackSeries[] {
-  return Object.keys(breakdownSeries).map((key, index) => ({
+  return sortedKeys.map((key, index) => ({
     dataKey: key,
     color: chartColors[index % chartColors.length],
     name: breakdownLabels[key] ?? key,
@@ -88,7 +88,7 @@ export function buildStackedChartData(
   return trendWithValues.map((point, index) => {
     const row: StackedChartDatum = { label: point.label, value: point.value };
     stackSeries.forEach((stack) => {
-      row[stack.dataKey] = breakdownSeries[stack.dataKey][index] ?? 0;
+      row[stack.dataKey] = breakdownSeries[stack.dataKey]?.[index] ?? 0;
     });
     return row;
   });
@@ -98,10 +98,11 @@ export function buildRadialSlices(
   breakdownSeries: BreakdownSeries,
   breakdownLabels: BreakdownLabels,
   periodIndex: number,
+  sortedKeys: string[],
 ): RadialSlice[] {
-  return Object.keys(breakdownSeries).map((key, i) => ({
+  return sortedKeys.map((key, i) => ({
     label: breakdownLabels[key] ?? key,
-    value: breakdownSeries[key][periodIndex] ?? 0,
+    value: breakdownSeries[key]?.[periodIndex] ?? 0,
     fill: chartColors[i % chartColors.length],
   }));
 }
