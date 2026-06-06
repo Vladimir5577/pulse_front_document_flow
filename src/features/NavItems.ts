@@ -54,7 +54,7 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
 } as const;
 
 export const NAV_OTHER_ITEMS: readonly NavItem[] = [
-  { href: '/account', icon: Gear, label: 'Настройки' },
+
 ] as const;
 
 /** Секции бокового меню (кроме footer). */
@@ -74,5 +74,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
-  { href: '/logout', icon: ArrowRightFromSquare, label: 'Выход' },
+  { href: '/account', icon: ArrowRightFromSquare, label: 'Настройки' },
 ] as const;

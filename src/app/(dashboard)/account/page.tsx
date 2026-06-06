@@ -37,7 +37,7 @@ export default function Account() {
       <div className="p-2 md:p-7">
         <Card className="w-full rounded-xl md:w-xl">
           <Card.Header>
-            <Card.Title className="text-xl">Профиль</Card.Title>
+            <Card.Title className="text-xl">Настройки</Card.Title>
           </Card.Header>
           <Card.Content>
             <div className="flex flex-col gap-4">
