@@ -20,10 +20,10 @@ export function formatWeekChartLabel(startDate: string, endDate: string): string
 }
 
 export function findMetricByKey(
-  nodes: AnalyticsUniversalChartMetricNode[],
+  nodes: AnalyticsUniversalChartMetricNode[] | undefined,
   key: string,
 ): AnalyticsUniversalChartMetricNode | undefined {
-  for (const node of nodes) {
+  for (const node of nodes ?? []) {
     if (node.metric_key === key) {
       return node;
     }
@@ -48,7 +48,7 @@ export function extractChildrenBreakdown(
   for (const week of periods) {
     const metric = findMetricByKey(week.reports, rootMetricKey);
     if (!metric) continue;
-    for (const child of metric.children) {
+    for (const child of metric.children ?? []) {
       labels[child.metric_key] = child.name;
     }
   }
@@ -57,7 +57,7 @@ export function extractChildrenBreakdown(
   for (const childKey of Object.keys(labels)) {
     series[childKey] = periods.map((week) => {
       const metric = findMetricByKey(week.reports, rootMetricKey);
-      const child = metric?.children.find((node) => node.metric_key === childKey);
+      const child = metric?.children?.find((node) => node.metric_key === childKey);
       return child?.valueNumber ?? 0;
     });
   }
@@ -116,7 +116,7 @@ export function findChildrenSumMismatches(
 
   periods.forEach((week, index) => {
     const metric = findMetricByKey(week.reports, rootMetricKey);
-    if (!metric || metric.children.length === 0) {
+    if (!metric || !metric.children?.length) {
       return;
     }
 

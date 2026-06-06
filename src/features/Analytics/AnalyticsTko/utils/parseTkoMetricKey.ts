@@ -34,3 +34,12 @@ export function parseTkoMetricKey(metricKey: string): ParsedTkoMetricKey {
 export function isTkoRootMetricKey(metricKey: string): metricKey is TkoRootMetricKeyValue {
   return ROOT_METRIC_KEYS.has(metricKey);
 }
+
+export function getTkoKpiHref(metricKey: TkoRootMetricKeyValue): string {
+  return `/analytics-tko/${metricKey.replace(/_/g, '-')}`;
+}
+
+export function parseTkoKpiSlug(slug: string): TkoRootMetricKeyValue | null {
+  const metricKey = slug.replace(/-/g, '_');
+  return isTkoRootMetricKey(metricKey) ? metricKey : null;
+}

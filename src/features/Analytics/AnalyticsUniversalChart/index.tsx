@@ -150,12 +150,12 @@ export default function AnalyticsUniversalChart({
           <Alert.Content>
             <Alert.Title>Несовпадение суммы дочерних метрик</Alert.Title>
             <Alert.Description>
-              Значение «{metricTitle}» не совпадает с суммой дочерних показателей в периодах:
+              Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
               <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
                 {childrenSumMismatches.map((mismatch) => (
                   <li key={mismatch.periodLabel}>
                     {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
-                    {unit ? ` ${unit}` : ''}, сумма детей {formatValueMillionsFull(mismatch.childrenSum)}
+                    {unit ? ` ${unit}` : ''}, сумма подкатегорий {formatValueMillionsFull(mismatch.childrenSum)}
                     {unit ? ` ${unit}` : ''}
                   </li>
                 ))}

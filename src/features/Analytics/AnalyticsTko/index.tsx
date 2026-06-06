@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@heroui/react';
 import { KpiCard } from '@/components/KpiCard';
 import { TkoFullTable } from './TkoFullTable';
 import { TkoWeekModal } from './TkoWeekModal';
+import { getTkoKpiHref } from './utils/parseTkoMetricKey';
 import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricValue';
 import { useAppSelector } from '@/redux/hooks';
 import {
@@ -80,7 +82,6 @@ function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: Analytic
 
   return (
     <KpiCard
-      key={kpi.metricKey}
       {...kpiIcon}
       title={kpi.title}
       value={formatKpiValue(lastValue)}
@@ -90,6 +91,7 @@ function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: Analytic
       deltaSuffix="к прошлой неделе"
       spark={sparkSafe(trend)}
       sparkColor="accent"
+      isHoverEffect
     />
   );
 }
@@ -130,19 +132,21 @@ export default function AnalyticsTko() {
             <h2 className="text-xl font-semibold tracking-tight text-foreground">Ключевые показатели ТКО</h2>
           </div>
           <Button
-            className="w-fit"
+            className="w-fit self-end"
             size="sm"
             variant="outline"
             onPress={() => setShowAllKpi((value) => !value)}
           >
-            {showAllKpi ? 'Скрыть дополнительные' : `Все показатели (+${secondaryKpis.length})`}
+            {showAllKpi ? 'Скрыть доп. показатели' : `Все показатели (+${secondaryKpis.length})`}
           </Button>
         </div>
 
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,260px))] justify-start gap-4 md:gap-5">
-          {(showAllKpi ? [...primaryKpis, ...secondaryKpis] : primaryKpis).map((kpi) =>
-            buildKpiCard(kpi, weeks, lastWeek),
-          )}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          {(showAllKpi ? [...primaryKpis, ...secondaryKpis] : primaryKpis).map((kpi) => (
+            <Link key={kpi.metricKey} href={getTkoKpiHref(kpi.metricKey)} className="block h-full">
+              {buildKpiCard(kpi, weeks, lastWeek)}
+            </Link>
+          ))}
         </div>
       </section>
       <TkoFullTable onValueClick={handleValueClick} />
