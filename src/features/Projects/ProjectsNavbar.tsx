@@ -7,8 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 
-import { ThemeToggle } from '@/features/AppSidebar/ThemeToggle';
-import { BackLink } from '@/components/BackLink';
+import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 
 interface ProjectsNavbarProps {
   projectId: number;

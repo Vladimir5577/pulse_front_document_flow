@@ -1,0 +1,64 @@
+'use client';
+
+import { Button, Tooltip } from '@heroui/react';
+import React from 'react';
+
+interface ToggleIconedOption {
+  icon: React.ElementType;
+  value: string;
+  tooltip: string;
+}
+
+interface ToggleIconedProps {
+  options: [ToggleIconedOption, ToggleIconedOption];
+  value: string;
+  onValueChange: (newValue: string) => void;
+  ariaLabel: string;
+}
+
+export function ToggleIconed({
+  options,
+  value,
+  onValueChange,
+  ariaLabel,
+}: ToggleIconedProps) {
+  const [firstOption, secondOption] = options;
+  const isSecondOptionSelected = value === secondOption.value;
+
+  const toggleValue = () => {
+    const newValue = isSecondOptionSelected ? firstOption.value : secondOption.value;
+    onValueChange(newValue);
+  };
+
+  return (
+    <Button
+      aria-label={ariaLabel}
+      className="h-9 min-w-0 rounded-full px-1"
+      size="sm"
+      variant="tertiary"
+      onPress={toggleValue}
+    >
+      <span className="bg-content1 relative flex h-7 w-16 items-center rounded-full border border-none px-1">
+        <span
+          className={`bg-background absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-transform ${
+            isSecondOptionSelected ? 'translate-x-8' : 'translate-x-0'
+          }`}
+        />
+        <span className="relative z-10 flex w-full items-center justify-between px-[6px]">
+          <Tooltip>
+            <Tooltip.Trigger render={(props) => <span {...props} />}>
+              <firstOption.icon className="size-4" />
+            </Tooltip.Trigger>
+            <Tooltip.Content>{firstOption.tooltip}</Tooltip.Content>
+          </Tooltip>
+          <Tooltip>
+            <Tooltip.Trigger render={(props) => <span {...props} />}>
+              <secondOption.icon className="size-4" />
+            </Tooltip.Trigger>
+            <Tooltip.Content>{secondOption.tooltip}</Tooltip.Content>
+          </Tooltip>
+        </span>
+      </span>
+    </Button>
+  );
+}

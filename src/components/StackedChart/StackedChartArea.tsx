@@ -1,16 +1,18 @@
 'use client';
 
 import { Area } from 'recharts';
+import type { CurveType } from 'recharts/types/shape/Curve';
 
 interface Props {
   selectedPeriodIndex?: number;
+  curveType?: CurveType;
 }
 
-export function StackedChartArea({ selectedPeriodIndex }: Props) {
+export function StackedChartArea({ selectedPeriodIndex, curveType = 'natural' }: Props) {
   return (
     <Area
       dataKey="value"
-      type="natural"
+      type={curveType}
       isAnimationActive={false}
       stroke="var(--accent)"
       fill="var(--accent)"

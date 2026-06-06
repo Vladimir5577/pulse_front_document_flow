@@ -3,12 +3,14 @@
 import { Xmark } from '@gravity-ui/icons';
 import { Alert, Card, Switch, Tooltip } from '@heroui/react';
 import React, { useEffect, useMemo, useState } from 'react';
+import type { CurveType } from 'recharts/types/shape/Curve';
 
 import { StackedChart } from '@/components/StackedChart';
 import { RadialChart } from '@/components/RadialChart';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 import type { StackedChartDatum } from '@/types/charts';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 import type { AnalyticsUniversalChartProps, PeriodTotal } from './types';
 import {
@@ -35,6 +37,22 @@ export default function AnalyticsUniversalChart({
   compareChildMetricsEpsilon = 0.1,
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
+
+  const [getChartLineType] = useLocalStorage<CurveType>('chartLineType');
+  const [lineType, setLineType] = useState<CurveType>('natural');
+
+  useEffect(() => {
+    const storedType = getChartLineType();
+    if (storedType) {
+      setLineType(storedType);
+    }
+    const handleStorageChange = () => {
+      const newType = getChartLineType() || 'natural';
+      setLineType(newType);
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [getChartLineType]);
 
   const chartLabels = useMemo(
     () => periods.map((week) => formatWeekChartLabel(week.startDate, week.endDate)),
@@ -126,13 +144,13 @@ export default function AnalyticsUniversalChart({
 
   const chartDataForView: StackedChartDatum[] = sliceFocused
     ? (baseChartData as StackedChartDatum[]).map((row) => {
-        const key = baseStackSeries![currentSlice].dataKey;
-        return {
-          label: row.label,
-          value: row.value,
-          [key]: row[key],
-        };
-      })
+      const key = baseStackSeries![currentSlice].dataKey;
+      return {
+        label: row.label,
+        value: row.value,
+        [key]: row[key],
+      };
+    })
     : (baseChartData as StackedChartDatum[]);
 
   const stackSeriesForView = sliceFocused ? [baseStackSeries![currentSlice]] : baseStackSeries;
@@ -228,6 +246,7 @@ export default function AnalyticsUniversalChart({
                 stackSeries={stackSeriesForView}
                 selectedPeriodIndex={clampedPeriodIndex}
                 unit={unit}
+                curveType={lineType}
                 onChartClick={(clickIndex) => {
                   if (!sliceFocused) {
                     setSelectedPeriodIndex(clickIndex);
