@@ -8,7 +8,7 @@ export const analyticsChartColors = [
   'var(--warning)',
   '#a855f7',
   '#06b6d4',
-  '#ef8d8d',
-  '#67ea13',
+  '#d63875',
+  '#ffde00',
   '#bababa',
 ] as const;

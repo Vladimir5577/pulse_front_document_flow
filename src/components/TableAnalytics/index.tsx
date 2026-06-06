@@ -1,15 +1,18 @@
 'use client';
 
 import { ArrowDown, ArrowUp, ArrowUpArrowDown } from '@gravity-ui/icons';
-import { Table, Tooltip } from '@heroui/react';
-import { useMemo, useState } from 'react';
+import { Table } from '@heroui/react';
+import { memo, useMemo, useState } from 'react';
 
-import { formatValueMillions, formatValueMillionsFull, formatDateHumanized } from '@/lib/utils';
+import { formatDateHumanized } from '@/lib/utils';
 import type { FinanceMetricNode, FinanceReportsApiResponse } from '@/types/features/analytics';
+
+import { MetricValue, type MetricValueClickHandler } from './MetricValue';
 
 type BreakdownTableRow = {
   id: string;
   category: string;
+  unit: string;
   values: number[];
   level: number;
 };
@@ -23,25 +26,13 @@ type SortState = {
 
 type FullFinanceTableProps = {
   dashboardData: FinanceReportsApiResponse | null;
+  onValueClick?: MetricValueClickHandler;
+  isValueClickable?: (metricKey: string) => boolean;
 };
 
 export function formatWeekRangeLabel(startDate: string, endDate: string): string {
   void startDate;
   return formatDateHumanized(endDate);
-}
-
-function TableMetricValue({ value }: { value: number }) {
-  const short = formatValueMillions(value);
-  const full = formatValueMillionsFull(value);
-
-  return (
-    <Tooltip delay={300}>
-      <Tooltip.Trigger aria-label={full} className="cursor-default">
-        {short}
-      </Tooltip.Trigger>
-      <Tooltip.Content placement="top">{full}</Tooltip.Content>
-    </Tooltip>
-  );
 }
 
 function SortIcon({ columnId, sort }: { columnId: string; sort: SortState }) {
@@ -65,32 +56,42 @@ function buildRowsFromAllMetrics(
     const existing = metricMap.get(metric.metric_key);
     if (existing) {
       existing.values[weekIndex] = metric.valueNumber ?? 0;
+      if (!existing.unit && metric.unit) {
+        existing.unit = metric.unit;
+      }
     } else {
       const values = Array.from({ length: weeksCount }, () => 0);
       values[weekIndex] = metric.valueNumber ?? 0;
       metricMap.set(metric.metric_key, {
         id: metric.metric_key,
         category: metric.name,
+        unit: metric.unit ?? '',
         values,
         level,
       });
     }
 
-    if (metric.children.length > 0) {
+    if ((metric.children?.length ?? 0) > 0) {
       buildRowsFromAllMetrics(metric.children, weekIndex, weeksCount, metricMap, level + 1);
     }
   }
 }
 
-export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
+export const TableAnalytics = memo(function TableAnalytics({
+  dashboardData,
+  onValueClick,
+  isValueClickable,
+}: FullFinanceTableProps) {
   const [sort, setSort] = useState<SortState>(null);
 
-  const { periods, rows } = useMemo(() => {
+  const { periods, periodStartDates, periodEndDates, rows } = useMemo(() => {
     if (!dashboardData || dashboardData.weeks.length === 0) {
-      return { periods: [], rows: [] };
+      return { periods: [], periodStartDates: [], periodEndDates: [], rows: [] };
     }
 
     const periods = dashboardData.weeks.map((week) => formatWeekRangeLabel(week.startDate, week.endDate));
+    const periodStartDates = dashboardData.weeks.map((week) => week.startDate);
+    const periodEndDates = dashboardData.weeks.map((week) => week.endDate);
     const metricMap = new Map<string, BreakdownTableRow>();
     const weeksCount = dashboardData.weeks.length;
 
@@ -100,6 +101,8 @@ export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
 
     return {
       periods,
+      periodStartDates,
+      periodEndDates,
       rows: Array.from(metricMap.values()),
     };
   }, [dashboardData]);
@@ -176,31 +179,44 @@ export function TableAnalytics({ dashboardData }: FullFinanceTableProps) {
               )}
             </Table.Header>
             <Table.Body>
-              {sortedRows.map((row, rowIndex) => (
-                <Table.Row
-                  key={row.id}
-                  id={row.id}
-                  className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
-                >
-                  <Table.Cell>
-                    <span
-                      className="inline-block"
-                      style={{ marginLeft: `${row.level * 16}px` }}
-                    >
-                      {row.category}
-                    </span>
-                  </Table.Cell>
-                  {row.values.map((value, valueIndex) => (
-                    <Table.Cell key={`${row.id}-${valueIndex}`}>
-                      <TableMetricValue value={value} />
+              {sortedRows.map((row, rowIndex) => {
+                const rowValueClick = onValueClick && (!isValueClickable || isValueClickable(row.id))
+                  ? onValueClick
+                  : undefined;
+
+                return (
+                  <Table.Row
+                    key={row.id}
+                    id={row.id}
+                    className={rowIndex === sortedRows.length - 1 ? '[&_td]:border-b-0' : ''}
+                  >
+                    <Table.Cell>
+                      <span
+                        className="inline-block"
+                        style={{ marginLeft: `${row.level * 16}px` }}
+                      >
+                        {row.category}
+                      </span>
                     </Table.Cell>
-                  ))}
-                </Table.Row>
-              ))}
+                    {row.values.map((value, valueIndex) => (
+                      <Table.Cell key={`${row.id}-${valueIndex}`}>
+                        <MetricValue
+                          value={value}
+                          unit={row.unit || undefined}
+                          metricKey={row.id}
+                          periodStartDate={periodStartDates[valueIndex] ?? ''}
+                          periodEndDate={periodEndDates[valueIndex] ?? ''}
+                          onValueClick={rowValueClick}
+                        />
+                      </Table.Cell>
+                    ))}
+                  </Table.Row>
+                );
+              })}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
     </>
   );
-}
+});

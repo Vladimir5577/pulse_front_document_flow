@@ -20,10 +20,10 @@ export function formatWeekChartLabel(startDate: string, endDate: string): string
 }
 
 export function findMetricByKey(
-  nodes: AnalyticsUniversalChartMetricNode[],
+  nodes: AnalyticsUniversalChartMetricNode[] | undefined,
   key: string,
 ): AnalyticsUniversalChartMetricNode | undefined {
-  for (const node of nodes) {
+  for (const node of nodes ?? []) {
     if (node.metric_key === key) {
       return node;
     }
@@ -48,7 +48,7 @@ export function extractChildrenBreakdown(
   for (const week of periods) {
     const metric = findMetricByKey(week.reports, rootMetricKey);
     if (!metric) continue;
-    for (const child of metric.children) {
+    for (const child of metric.children ?? []) {
       labels[child.metric_key] = child.name;
     }
   }
@@ -57,7 +57,7 @@ export function extractChildrenBreakdown(
   for (const childKey of Object.keys(labels)) {
     series[childKey] = periods.map((week) => {
       const metric = findMetricByKey(week.reports, rootMetricKey);
-      const child = metric?.children.find((node) => node.metric_key === childKey);
+      const child = metric?.children?.find((node) => node.metric_key === childKey);
       return child?.valueNumber ?? 0;
     });
   }
@@ -66,10 +66,10 @@ export function extractChildrenBreakdown(
 }
 
 export function buildStackSeries(
-  breakdownSeries: BreakdownSeries,
   breakdownLabels: BreakdownLabels,
+  sortedKeys: string[],
 ): StackedChartStackSeries[] {
-  return Object.keys(breakdownSeries).map((key, index) => ({
+  return sortedKeys.map((key, index) => ({
     dataKey: key,
     color: chartColors[index % chartColors.length],
     name: breakdownLabels[key] ?? key,
@@ -88,7 +88,7 @@ export function buildStackedChartData(
   return trendWithValues.map((point, index) => {
     const row: StackedChartDatum = { label: point.label, value: point.value };
     stackSeries.forEach((stack) => {
-      row[stack.dataKey] = breakdownSeries[stack.dataKey][index] ?? 0;
+      row[stack.dataKey] = breakdownSeries[stack.dataKey]?.[index] ?? 0;
     });
     return row;
   });
@@ -98,10 +98,11 @@ export function buildRadialSlices(
   breakdownSeries: BreakdownSeries,
   breakdownLabels: BreakdownLabels,
   periodIndex: number,
+  sortedKeys: string[],
 ): RadialSlice[] {
-  return Object.keys(breakdownSeries).map((key, i) => ({
+  return sortedKeys.map((key, i) => ({
     label: breakdownLabels[key] ?? key,
-    value: breakdownSeries[key][periodIndex] ?? 0,
+    value: breakdownSeries[key]?.[periodIndex] ?? 0,
     fill: chartColors[i % chartColors.length],
   }));
 }
@@ -116,7 +117,7 @@ export function findChildrenSumMismatches(
 
   periods.forEach((week, index) => {
     const metric = findMetricByKey(week.reports, rootMetricKey);
-    if (!metric || metric.children.length === 0) {
+    if (!metric || !metric.children?.length) {
       return;
     }
 

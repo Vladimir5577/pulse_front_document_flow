@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
+import type { CurveType } from 'recharts/types/shape/Curve';
 
 import type { StackedChartDatum, StackedChartStackSeries } from '@/types/charts';
 import { StackedChartArea } from './StackedChartArea';
@@ -18,11 +19,19 @@ interface Props {
   selectedPeriodIndex?: number;
   unit?: string;
   onChartClick?: (clickIndex: number) => void;
+  curveType?: CurveType;
 }
 
 type AreaChartClickHandler = NonNullable<ComponentProps<typeof AreaChart>['onClick']>;
 
-export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, unit, onChartClick }: Props) {
+export function StackedChart({
+  chartData,
+  stackSeries,
+  selectedPeriodIndex,
+  unit,
+  onChartClick,
+  curveType = 'natural',
+}: Props) {
   const isMobile = useIsMobile();
   const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
   const yDomainMinFromZero = Boolean(stackSeries?.length);
@@ -79,9 +88,13 @@ export function StackedChart({ chartData, stackSeries, selectedPeriodIndex, unit
               />
             ) : null}
             {stackSeries?.length ? (
-              <StackedChartStackedAreas stackSeries={stackSeries} selectedPeriodIndex={selectedPeriodIndex} />
+              <StackedChartStackedAreas
+                stackSeries={stackSeries}
+                selectedPeriodIndex={selectedPeriodIndex}
+                curveType={curveType}
+              />
             ) : (
-              <StackedChartArea selectedPeriodIndex={selectedPeriodIndex} />
+              <StackedChartArea selectedPeriodIndex={selectedPeriodIndex} curveType={curveType} />
             )}
           </AreaChart>
         </ResponsiveContainer>

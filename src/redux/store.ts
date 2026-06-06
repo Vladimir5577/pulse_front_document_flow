@@ -3,6 +3,7 @@ import authSlice from '@/redux/auth/authSlice';
 import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
+import analyticsTkoSlice from '@/redux/analyticsTko/analyticsTkoSlice';
 import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlice';
 import analyticsFiltersSlice from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
@@ -18,6 +19,7 @@ export const store = configureStore({
     analytics: analyticsSlice,
     analyticsEmployees: analyticsEmployeesSlice,
     analyticsAppeals: analyticsAppealsSlice,
+    analyticsTko: analyticsTkoSlice,
     analyticsReports: analyticsReportsSlice,
     analyticsFilters: analyticsFiltersSlice,
     organizations: organizationsSlice,
