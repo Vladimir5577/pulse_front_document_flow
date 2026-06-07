@@ -29,7 +29,7 @@ export function DocumentInfoSection({ document }: DocumentInfoSectionProps) {
       <Widget.Header>
         <Widget.Title>Основной</Widget.Title>
       </Widget.Header>
-      <Widget.Content>
+      <Widget.Content className="!overflow-visible">
         <InfoRow label="Название" value={fmt(document.name)} />
         <InfoRow label="Тип документа" value={fmt(document.documentType?.name)} />
         <InfoRow

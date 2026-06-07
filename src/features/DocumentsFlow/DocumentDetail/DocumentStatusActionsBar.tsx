@@ -1,18 +1,16 @@
 'use client';
 
-import { Button } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Label } from '@heroui/react';
+import { Segment } from '@heroui-pro/react';
 
+import { cn } from '@/lib/utils';
 import type { DocumentStatusChoiceDto } from '@/types/features/documentsFlow';
 
-import { resolveDocumentStatusChipColor } from './documentStatusColors';
-
-const BUTTON_VARIANT_BY_COLOR = {
-  accent: 'primary',
-  default: 'secondary',
-  success: 'primary',
-  warning: 'secondary',
-  danger: 'danger',
-} as const;
+import {
+  getDocumentStatusSegmentItemClass,
+  resolveDocumentStatusChipColor,
+} from './documentStatusColors';
 
 type DocumentStatusActionsBarProps = {
   allowedStatuses: DocumentStatusChoiceDto[];
@@ -31,25 +29,39 @@ export function DocumentStatusActionsBar({
 }: DocumentStatusActionsBarProps) {
   if (allowedStatuses.length === 0) return null;
 
-  return (
-    <div className="border-separator bg-background sticky bottom-0 z-10 flex flex-wrap gap-2 border-t px-4 py-3">
-      {allowedStatuses.map((item) => {
-        const color = resolveDocumentStatusChipColor(item.value, item.label);
-        const variant = BUTTON_VARIANT_BY_COLOR[color] ?? 'secondary';
-        const isActive = currentStatus === item.value;
+  const handleSelectionChange = (key: Key) => {
+    const nextStatus = String(key);
+    if (nextStatus !== currentStatus) {
+      onSelectStatus(nextStatus);
+    }
+  };
 
-        return (
-          <Button
-            key={item.value}
-            isDisabled={disabled || saving || isActive}
-            size="sm"
-            variant={variant}
-            onPress={() => onSelectStatus(item.value)}
-          >
-            {item.label}
-          </Button>
-        );
-      })}
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>Изменить ваш статус</Label>
+      <Segment
+        aria-label="Статус получателя"
+        className="w-full flex-wrap"
+        isDisabled={disabled || saving}
+        selectedKey={currentStatus}
+        size="sm"
+        variant="ghost"
+        onSelectionChange={handleSelectionChange}
+      >
+        {allowedStatuses.map((item) => {
+          const color = resolveDocumentStatusChipColor(item.value, item.label);
+
+          return (
+            <Segment.Item
+              key={item.value}
+              className={cn('min-w-fit flex-1', getDocumentStatusSegmentItemClass(color))}
+              id={item.value}
+            >
+              {item.label}
+            </Segment.Item>
+          );
+        })}
+      </Segment>
     </div>
   );
 }

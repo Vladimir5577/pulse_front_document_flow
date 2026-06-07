@@ -102,7 +102,7 @@ export default function IncomingDocuments() {
         />
         <Resizable.Panel
           id={INCOMING_DETAIL_PANEL_ID}
-          className="border-separator bg-background flex min-h-0 flex-col overflow-hidden border-l shadow-sm"
+          className="border-separator bg-background min-h-0 overflow-y-auto border-l shadow-sm"
           defaultSize={detailDefaultSize}
           maxSize={detailMaxSize}
           minSize={INCOMING_DETAIL_MIN_SIZE}

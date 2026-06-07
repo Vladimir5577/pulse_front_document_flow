@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Chip, Table } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 
 import type { DocumentRecipientRowDto } from '@/types/features/documentsFlow';
@@ -24,15 +24,18 @@ export function DocumentParticipantsSection({
       <Widget.Header>
         <Widget.Title>Участники документа</Widget.Title>
       </Widget.Header>
-      <Widget.Content className="flex flex-col gap-6">
+      <Widget.Content className="flex flex-col gap-4 !overflow-visible">
         <div className="flex flex-col gap-2">
           <h3 className="text-foreground text-sm font-semibold">Пользователи исполнители</h3>
           {executorUsers.length === 0 ? (
             <p className="text-muted text-sm">Исполнители не назначены</p>
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-wrap gap-2">
               {executorUsers.map((row) => (
-                <li key={row.recipientId} className="text-foreground text-sm">
+                <li
+                  key={row.recipientId}
+                  className="bg-default/40 text-foreground rounded-full px-3 py-1 text-sm"
+                >
                   {fmt(row.user?.fullName)}
                 </li>
               ))}
@@ -45,51 +48,33 @@ export function DocumentParticipantsSection({
           {recipients.length === 0 ? (
             <p className="text-muted text-sm">Получатели не назначены</p>
           ) : (
-            <Table variant="primary">
-              <Table.ScrollContainer>
-                <Table.Content aria-label="Получатели документа" className="min-w-[480px]">
-                  <Table.Header>
-                    <Table.Column isRowHeader className="min-w-[200px]">
-                      ФИО
-                    </Table.Column>
-                    <Table.Column className="min-w-[140px]">Статус</Table.Column>
-                    <Table.Column className="w-[160px]"> </Table.Column>
-                  </Table.Header>
-                  <Table.Body>
-                    {recipients.map((row, index) => {
-                      const statusColor = resolveDocumentStatusChipColor(row.status, row.statusLabel);
-                      return (
-                        <Table.Row
-                          key={row.recipientId}
-                          id={String(row.recipientId)}
-                          className={index === recipients.length - 1 ? '[&_td]:border-b-0' : ''}
-                        >
-                          <Table.Cell>
-                            <span className="text-foreground text-sm font-medium">
-                              {fmt(row.user?.fullName)}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            {row.statusLabel ? (
-                              <Chip color={statusColor} size="sm" variant="soft">
-                                {row.statusLabel}
-                              </Chip>
-                            ) : (
-                              <span className="text-muted text-sm">—</span>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Button isDisabled size="sm" variant="outline">
-                              Посмотреть историю
-                            </Button>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })}
-                  </Table.Body>
-                </Table.Content>
-              </Table.ScrollContainer>
-            </Table>
+            <ul className="flex flex-col gap-2">
+              {recipients.map((row) => {
+                const statusColor = resolveDocumentStatusChipColor(row.status, row.statusLabel);
+                return (
+                  <li
+                    key={row.recipientId}
+                    className="border-border flex flex-col gap-2 rounded-xl border p-3"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-foreground text-sm font-medium">
+                        {fmt(row.user?.fullName)}
+                      </span>
+                      {row.statusLabel ? (
+                        <Chip color={statusColor} size="sm" variant="soft">
+                          {row.statusLabel}
+                        </Chip>
+                      ) : (
+                        <span className="text-muted text-sm">—</span>
+                      )}
+                    </div>
+                    <Button className="w-fit" isDisabled size="sm" variant="outline">
+                      Посмотреть историю
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </Widget.Content>

@@ -9,7 +9,7 @@ export function DocumentCommentsSection() {
       <Widget.Header>
         <Widget.Title>Комментарии</Widget.Title>
       </Widget.Header>
-      <Widget.Content className="flex flex-col gap-4">
+      <Widget.Content className="flex flex-col gap-4 !overflow-visible">
         <TextField className="w-full" name="document-comment">
           <Label className="sr-only">Комментарий</Label>
           <TextArea

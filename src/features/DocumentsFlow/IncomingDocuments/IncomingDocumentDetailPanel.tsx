@@ -1,8 +1,7 @@
 'use client';
 
-import type { Key } from '@heroui/react';
 import { useEffect, useState } from 'react';
-import { Button, Label, ListBox, Select, Spinner } from '@heroui/react';
+import { Spinner, Tabs } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
 import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentCommentsSection';
@@ -58,11 +57,6 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
     }
   };
 
-  const handleSaveStatus = () => {
-    if (!status) return;
-    void saveStatus(status);
-  };
-
   const handleQuickStatus = (nextStatus: string) => {
     setStatus(nextStatus);
     void saveStatus(nextStatus);
@@ -70,93 +64,78 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
 
   const doc = data?.document;
 
+  if (loading && !data) {
+    return (
+      <div className="flex justify-center py-12">
+        <Spinner color="accent" size="lg" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return <p className="text-danger px-4 py-6 text-sm">{error}</p>;
+  }
+
+  if (!data || !doc) {
+    return null;
+  }
+
   return (
-    <aside
-      aria-labelledby="incoming-document-title"
-      className="bg-background flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-4 p-4">
-          {loading && !data ? (
-            <div className="flex justify-center py-12">
-              <Spinner color="accent" size="lg" />
-            </div>
-          ) : null}
-
-          {error && !data ? (
-            <p className="text-danger text-sm">{error}</p>
-          ) : null}
-
-          {data && doc ? (
-            <>
-              <div className="flex flex-col gap-1">
-                <h1 className="text-foreground text-xl font-semibold" id="incoming-document-title">
-                  {doc.name}
-                </h1>
-                <p className="text-muted text-sm">
-                  Статус документа: {doc.statusLabel ?? '—'}
-                  {data.userRecipient?.statusLabel
-                    ? ` · Ваш статус: ${data.userRecipient.statusLabel}`
-                    : ''}
-                  {doc.organization?.path ? ` · ${doc.organization.path}` : ''}
-                </p>
-              </div>
-
-              {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
-                <div className="border-border bg-default/30 flex max-w-md flex-col gap-3 rounded-xl border p-4">
-                  <Select
-                    aria-label="Статус получателя"
-                    placeholder="Выберите статус"
-                    value={status}
-                    onChange={(value: Key | null) => setStatus(value === null ? null : String(value))}
-                  >
-                    <Label>Изменить ваш статус</Label>
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {data.allowedRecipientStatuses.map((item) => (
-                          <ListBox.Item key={item.value} id={item.value} textValue={item.label}>
-                            {item.label}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
-                  <Button
-                    isDisabled={saving || !status}
-                    variant="primary"
-                    onPress={() => void handleSaveStatus()}
-                  >
-                    Сохранить статус
-                  </Button>
-                </div>
-              ) : null}
-
-              <DocumentInfoSection document={doc} />
-              <DocumentParticipantsSection
-                executors={data.executors}
-                recipients={data.recipients}
-              />
-              <DocumentFilesSection />
-              <DocumentCommentsSection />
-            </>
-          ) : null}
+    <Tabs className="bg-background w-full" defaultSelectedKey="main" variant="secondary">
+      <div className="border-separator bg-background sticky top-0 z-10 border-b px-4 pt-4">
+        <div className="flex flex-col gap-1 pb-3">
+          <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
+            {doc.name}
+          </h1>
+          <p className="text-muted text-sm">
+            Статус документа: {doc.statusLabel ?? '—'}
+            {data.userRecipient?.statusLabel ? ` · Ваш статус: ${data.userRecipient.statusLabel}` : ''}
+            {doc.organization?.path ? ` · ${doc.organization.path}` : ''}
+          </p>
         </div>
+
+        <Tabs.ListContainer className="px-0">
+          <Tabs.List aria-label="Разделы документа">
+            <Tabs.Tab id="main">
+              Основное
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="participants">
+              Участники
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="files">
+              Файлы
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
       </div>
 
-      {data && canChangeStatus ? (
-        <DocumentStatusActionsBar
-          allowedStatuses={data.allowedRecipientStatuses}
-          currentStatus={status}
-          disabled={!canChangeStatus}
-          saving={saving}
-          onSelectStatus={handleQuickStatus}
-        />
-      ) : null}
-    </aside>
+      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
+        {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
+          <div className="border-border bg-default/30 rounded-xl border p-3">
+            <DocumentStatusActionsBar
+              allowedStatuses={data.allowedRecipientStatuses}
+              currentStatus={status}
+              disabled={!canChangeStatus}
+              saving={saving}
+              onSelectStatus={handleQuickStatus}
+            />
+          </div>
+        ) : null}
+
+        <DocumentInfoSection document={doc} />
+      </Tabs.Panel>
+
+      <Tabs.Panel id="participants" className="px-4 py-3">
+        <DocumentParticipantsSection executors={data.executors} recipients={data.recipients} />
+      </Tabs.Panel>
+
+      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 py-3">
+        <DocumentFilesSection />
+        <DocumentCommentsSection />
+      </Tabs.Panel>
+    </Tabs>
   );
 }

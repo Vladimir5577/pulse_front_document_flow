@@ -8,7 +8,7 @@ export function DocumentFilesSection() {
       <Widget.Header>
         <Widget.Title>Файлы</Widget.Title>
       </Widget.Header>
-      <Widget.Content>
+      <Widget.Content className="!overflow-visible">
         <p className="text-muted text-sm">К документу не прикреплены файлы</p>
       </Widget.Content>
     </Widget>
