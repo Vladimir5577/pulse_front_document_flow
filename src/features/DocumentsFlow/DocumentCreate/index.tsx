@@ -2,7 +2,7 @@
 
 import { File } from '@gravity-ui/icons';
 import { ItemCard, ItemCardGroup, PressableFeedback } from '@heroui-pro/react';
-import { Separator, Spinner } from '@heroui/react';
+import { Chip, Separator, Spinner } from '@heroui/react';
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { fetchDocumentTypes } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto } from '@/types/features/documentsFlow';
 
 import { DocumentCreateSheet } from './DocumentCreateSheet';
+import { useDocumentCreateDraftIndicators } from './useDocumentCreateDraftIndicators';
 
 const pressableRow =
   'relative h-auto w-full cursor-pointer overflow-hidden text-left transition-colors hover:bg-default/20 active:bg-default-hover/50 outline-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -26,12 +27,14 @@ const TYPE_COLORS = [
 
 function DocumentTypeRow({
   description,
+  hasDraft,
   iconColor,
   isSelected,
   onSelect,
   title,
 }: {
   description: string;
+  hasDraft: boolean;
   iconColor: string;
   isSelected: boolean;
   onSelect: () => void;
@@ -62,9 +65,16 @@ function DocumentTypeRow({
         <File className="size-4 shrink-0" style={{ color: iconColor } as CSSProperties} />
       </ItemCard.Icon>
       <ItemCard.Content className="min-w-0 flex-1 items-start text-left">
-        <ItemCard.Title className="line-clamp-1 w-full max-w-full text-left">
-          {title}
-        </ItemCard.Title>
+        <div className="flex w-full min-w-0 items-center gap-2">
+          <ItemCard.Title className="line-clamp-1 min-w-0 flex-1 text-left">
+            {title}
+          </ItemCard.Title>
+          {hasDraft ? (
+            <Chip className="shrink-0" color="warning" size="sm" variant="soft">
+              Черновик
+            </Chip>
+          ) : null}
+        </div>
         {description ? (
           <ItemCard.Description className="mt-0.5 line-clamp-3 w-full max-w-full whitespace-normal text-left">
             {description}
@@ -78,6 +88,8 @@ function DocumentTypeRow({
 export default function DocumentCreatePage() {
   const dispatch = useAppDispatch();
   const { items: types, loading, error } = useAppSelector((state) => state.documentsFlow.documentTypes);
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const { draftTypeIds, refreshDraftIndicators } = useDocumentCreateDraftIndicators(userId);
   const [selectedType, setSelectedType] = useState<DocumentTypeDto | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
@@ -111,6 +123,7 @@ export default function DocumentCreatePage() {
                 {index > 0 ? <Separator /> : null}
                 <DocumentTypeRow
                   description={type.description ?? ''}
+                  hasDraft={draftTypeIds.includes(type.id)}
                   iconColor={TYPE_COLORS[index % TYPE_COLORS.length]}
                   isSelected={selectedType?.id === type.id}
                   onSelect={() => handleSelect(type)}
@@ -128,6 +141,7 @@ export default function DocumentCreatePage() {
       <DocumentCreateSheet
         documentType={selectedType}
         isOpen={isSheetOpen}
+        onDraftChange={refreshDraftIndicators}
         onOpenChange={setIsSheetOpen}
       />
     </>

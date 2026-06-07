@@ -4,7 +4,7 @@ import { Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
   DisclosureGroup,
@@ -17,6 +17,7 @@ import {
 
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
+import { formatDateTimeHumanized } from '@/lib/utils';
 import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
@@ -28,6 +29,13 @@ import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/doc
 import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
 
 import { DocumentCreateAttachments } from './DocumentCreateAttachments';
+import {
+  clearDocumentCreateDraft,
+  isDocumentCreateDraftEmpty,
+  loadDocumentCreateDraft,
+  saveDocumentCreateDraft,
+  type DocumentCreateDraft,
+} from './documentCreateDraft';
 
 const SHEET_CONTENT_CLASS =
   'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
@@ -43,18 +51,22 @@ const PICKER_INSTRUCTION =
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
   isOpen: boolean;
+  onDraftChange?: () => void;
   onOpenChange: (open: boolean) => void;
 };
 
 export function DocumentCreateSheet({
   documentType,
   isOpen,
+  onDraftChange,
   onOpenChange,
 }: DocumentCreateSheetProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const userId = useAppSelector((state) => state.auth.user?.id);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
+  const restoredFromDraftRef = useRef(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -94,13 +106,96 @@ export function DocumentCreateSheet({
     setExpandedPickerKeys(new Set());
   }, []);
 
-  useEffect(() => {
-    if (isOpen) return;
-    resetForm();
-  }, [isOpen, resetForm]);
+  const applyDraft = useCallback((draft: DocumentCreateDraft) => {
+    setTitle(draft.title);
+    setDescription(draft.description);
+    setOrganizationId(draft.organizationId);
+    setSenderOrganizationLabel(draft.senderOrganizationLabel);
+    setSelectedOrgKey(draft.selectedOrgKey);
+    setDueDate(draft.dueDate);
+    setExecutors(draft.executors);
+    setRecipients(draft.recipients);
+    setAttachmentFiles([]);
+    setTitleError(null);
+    setRecipientsError(null);
+    setExpandedPickerKeys(new Set(draft.expandedPickerKeys));
+  }, []);
+
+  const buildDraftSnapshot = useCallback((): DocumentCreateDraft | null => {
+    const documentTypeId = documentType?.id;
+    if (!documentTypeId) return null;
+
+    return {
+      documentTypeId,
+      savedAt: new Date().toISOString(),
+      title,
+      description,
+      organizationId,
+      senderOrganizationLabel,
+      selectedOrgKey: selectedOrgKey == null ? null : String(selectedOrgKey),
+      dueDate,
+      executors,
+      recipients,
+      expandedPickerKeys: [...expandedPickerKeys].map(String),
+    };
+  }, [
+    description,
+    documentType,
+    dueDate,
+    executors,
+    expandedPickerKeys,
+    organizationId,
+    recipients,
+    selectedOrgKey,
+    senderOrganizationLabel,
+    title,
+  ]);
+
+  const persistDraftOnClose = useCallback(() => {
+    const documentTypeId = documentType?.id;
+    if (userId == null || !documentTypeId) return;
+
+    const draft = buildDraftSnapshot();
+    if (!draft || isDocumentCreateDraftEmpty(draft)) {
+      clearDocumentCreateDraft(userId, documentTypeId);
+    } else {
+      saveDocumentCreateDraft(userId, draft);
+    }
+
+    onDraftChange?.();
+  }, [buildDraftSnapshot, documentType, onDraftChange, userId]);
+
+  const handleClose = useCallback(() => {
+    persistDraftOnClose();
+    restoredFromDraftRef.current = false;
+    onOpenChange(false);
+  }, [onOpenChange, persistDraftOnClose]);
 
   useEffect(() => {
-    if (!isOpen || !context) return;
+    if (!isOpen || !documentType?.id) return;
+
+    restoredFromDraftRef.current = false;
+
+    if (userId == null) {
+      resetForm();
+      return;
+    }
+
+    const draft = loadDocumentCreateDraft(userId, documentType.id);
+    if (draft && !isDocumentCreateDraftEmpty(draft)) {
+      applyDraft(draft);
+      restoredFromDraftRef.current = true;
+      toast.info('Восстановлен черновик', {
+        description: `Сохранён ${formatDateTimeHumanized(draft.savedAt)}. Вложения нужно добавить заново.`,
+      });
+      return;
+    }
+
+    resetForm();
+  }, [applyDraft, documentType?.id, isOpen, resetForm, userId]);
+
+  useEffect(() => {
+    if (!isOpen || !context || restoredFromDraftRef.current) return;
 
     const org = context.organization;
     if (org) {
@@ -134,7 +229,11 @@ export function DocumentCreateSheet({
         if (cancelled) return;
 
         setOrganizations(data.organizations);
-        if (!context?.organization && data.organizations.length > 0) {
+        if (
+          !restoredFromDraftRef.current &&
+          !context?.organization &&
+          data.organizations.length > 0
+        ) {
           const firstOrg = data.organizations[0];
           setSelectedOrgKey(String(firstOrg.id));
           setOrganizationId(String(firstOrg.id));
@@ -225,6 +324,11 @@ export function DocumentCreateSheet({
           ? `Документ «${trimmedTitle}» сохранён как черновик`
           : `Документ «${trimmedTitle}» создан и отправлен`,
       );
+      if (userId != null) {
+        clearDocumentCreateDraft(userId, documentType.id);
+        onDraftChange?.();
+      }
+      restoredFromDraftRef.current = false;
       onOpenChange(false);
       if (document?.id) {
         router.push(`/document-out/${document.id}`);
@@ -235,7 +339,15 @@ export function DocumentCreateSheet({
   };
 
   return (
-    <Sheet isDismissable={false} isOpen={isOpen} placement="right" onOpenChange={onOpenChange}>
+    <Sheet
+      isDismissable={false}
+      isOpen={isOpen}
+      placement="right"
+      onOpenChange={(open) => {
+        if (open) onOpenChange(true);
+        else handleClose();
+      }}
+    >
       <Sheet.Backdrop variant="blur">
         <Sheet.Content className={SHEET_CONTENT_CLASS}>
           <Sheet.Dialog className="flex h-full min-h-0 flex-col">
@@ -246,7 +358,7 @@ export function DocumentCreateSheet({
                   aria-label="Закрыть"
                   className="shrink-0"
                   variant="ghost"
-                  onPress={() => onOpenChange(false)}
+                  onPress={handleClose}
                 >
                   <Xmark className="size-4" />
                 </Button>
@@ -384,7 +496,7 @@ export function DocumentCreateSheet({
                   className="w-full sm:w-auto"
                   type="button"
                   variant="tertiary"
-                  onPress={() => onOpenChange(false)}
+                  onPress={handleClose}
                 >
                   Отмена
                 </Button>
