@@ -235,7 +235,7 @@ export function DocumentCreateSheet({
   };
 
   return (
-    <Sheet isOpen={isOpen} placement="right" onOpenChange={onOpenChange}>
+    <Sheet isDismissable={false} isOpen={isOpen} placement="right" onOpenChange={onOpenChange}>
       <Sheet.Backdrop variant="blur">
         <Sheet.Content className={SHEET_CONTENT_CLASS}>
           <Sheet.Dialog className="flex h-full min-h-0 flex-col">
