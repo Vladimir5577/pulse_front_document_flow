@@ -1,5 +1,6 @@
 'use client';
 
+import type { Key } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -17,6 +18,8 @@ import { Widget } from '@heroui-pro/react';
 
 import { BackLink } from '@/components/BackLink';
 import { toast } from '@/components/Toast';
+import { apiFetch } from '@/lib/api';
+import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -28,6 +31,9 @@ import {
   updateOutgoingRecipients,
 } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
+import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
+
+const ORGANIZATIONS_PAGE_SIZE = 100;
 
 type OutgoingDocumentViewProps = {
   id: number;
@@ -44,11 +50,15 @@ function recipientsToUsers(
 export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data, loading, error } = useAppSelector((state) => state.documentsFlow.outgoingDetail);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [organizationId, setOrganizationId] = useState('');
+  const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
+  const [organizations, setOrganizations] = useState<OrganizationListItem[]>([]);
+  const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
   const [status, setStatus] = useState<'DRAFT' | 'NEW'>('NEW');
   const [deadline, setDeadline] = useState('');
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
@@ -56,9 +66,14 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
-  const { contextOrgId, loadingOrgTree, orgTreeError, orgTreeItems } = useDocumentOrgTree(
-    Boolean(data?.permissions?.canEdit),
-  );
+  const canEdit = data?.permissions?.canEdit ?? false;
+  const {
+    contextOrgId,
+    isAdmin,
+    loadingOrgTree,
+    orgTreeError,
+    orgTreeItems,
+  } = useDocumentOrgTree(canEdit);
 
   useEffect(() => {
     void dispatch(fetchOutgoingDocument(id));
@@ -73,21 +88,69 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
     setName(doc.name);
     setDescription(doc.description ?? '');
     setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
+    setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
+    setSelectedOrgKey(doc.organization?.id ? String(doc.organization.id) : null);
     setStatus((doc.status === 'DRAFT' ? 'DRAFT' : 'NEW') as 'DRAFT' | 'NEW');
     setDeadline(doc.deadline ?? '');
     setExecutors(recipientsToUsers(data.executors));
     setRecipients(recipientsToUsers(data.recipients));
   }, [data]);
 
+  useEffect(() => {
+    if (!canEdit || !isAdmin) return;
+
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const response = await apiFetch<OrganizationsListResponse>(
+          `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
+          {
+            method: 'GET',
+            credentials: 'include',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
+
+        if (!cancelled) {
+          setOrganizations(response.organizations);
+        }
+      } catch {
+        if (!cancelled) {
+          setOrganizations([]);
+        }
+      }
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, canEdit, isAdmin]);
+
+  const handleOrganizationChange = (key: Key | null) => {
+    setSelectedOrgKey(key);
+    if (key === null) {
+      setOrganizationId('');
+      setSenderOrganizationLabel('');
+      return;
+    }
+
+    const parsedId = Number(key);
+    setOrganizationId(Number.isFinite(parsedId) ? String(parsedId) : '');
+    const org = organizations.find((item) => item.id === parsedId);
+    setSenderOrganizationLabel(org?.name ?? data?.document.organization?.name ?? '');
+  };
+
   const permissions = data?.permissions;
-  const canEdit = permissions?.canEdit ?? false;
   const canPublish = permissions?.canPublish ?? false;
 
   const handleSaveMeta = async () => {
     if (!canEdit) return;
     const orgId = Number(organizationId);
     if (!Number.isFinite(orgId) || orgId <= 0) {
-      toast.error('Укажите ID организации');
+      toast.error('Укажите организацию отправителя');
       return;
     }
 
@@ -205,15 +268,15 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
                 onChange={(e) => setDescription(e.target.value)}
               />
             </TextField>
-            <TextField className="w-full" name="edit-org">
-              <Label>ID организации</Label>
-              <Input
-                type="number"
-                value={organizationId}
-                variant="secondary"
-                onChange={(e) => setOrganizationId(e.target.value)}
-              />
-            </TextField>
+            <DocumentSenderOrganizationField
+              disabled={saving}
+              isAdmin={isAdmin}
+              loading={loadingOrgTree}
+              organizationLabel={senderOrganizationLabel}
+              organizations={organizations}
+              selectedOrgKey={selectedOrgKey}
+              onOrganizationChange={handleOrganizationChange}
+            />
             <RadioGroup
               aria-label="Статус документа"
               value={status}
@@ -251,7 +314,6 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
             ) : null}
 
             <DisclosureGroup
-              allowsMultipleExpanded
               expandedKeys={expandedPickerKeys}
               onExpandedChange={setExpandedPickerKeys}
             >
@@ -262,6 +324,7 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
                 isExpanded={expandedPickerKeys.has('executors')}
                 label="Исполнители"
                 loadingOrgTree={loadingOrgTree}
+                orgTreeError={orgTreeError}
                 orgTreeItems={orgTreeItems}
                 users={executors}
                 onChange={setExecutors}
@@ -273,6 +336,7 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
                 isExpanded={expandedPickerKeys.has('recipients')}
                 label="Получатели"
                 loadingOrgTree={loadingOrgTree}
+                orgTreeError={orgTreeError}
                 orgTreeItems={orgTreeItems}
                 users={recipients}
                 onChange={setRecipients}

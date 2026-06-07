@@ -14,6 +14,7 @@ type DocumentOrganizationTreeProps = {
   selectedOrgKey: Key | null;
   onSelectedOrgKeyChange: (key: Key | null) => void;
   loading?: boolean;
+  loadError?: string | null;
 };
 
 function orgIcon(node: OrgTreeItem) {
@@ -31,6 +32,7 @@ export function DocumentOrganizationTree({
   selectedOrgKey,
   onSelectedOrgKeyChange,
   loading = false,
+  loadError = null,
 }: DocumentOrganizationTreeProps) {
   const [orgSearch, setOrgSearch] = useState('');
   const { expandableKeys, filterTree } = useFileTree({ items });
@@ -44,6 +46,14 @@ export function DocumentOrganizationTree({
       }),
     [filterTree, orgSearch],
   );
+
+  const isFiltered = orgSearch.trim().length > 0;
+
+  const emptyMessage = (() => {
+    if (loadError) return loadError;
+    if (isFiltered) return 'Ничего не найдено по фильтру';
+    return 'Нет доступных подразделений';
+  })();
 
   const selectedKeys: Selection =
     selectedOrgKey === null ? new Set<string>() : new Set([String(selectedOrgKey)]);
@@ -63,7 +73,9 @@ export function DocumentOrganizationTree({
         {loading ? (
           <p className="text-muted px-2 py-4 text-sm">Загрузка организаций…</p>
         ) : filteredItems.length === 0 ? (
-          <p className="text-muted px-2 py-4 text-sm">Организации не найдены</p>
+          <p className={`px-2 py-4 text-sm ${loadError ? 'text-danger' : 'text-muted'}`} role={loadError ? 'alert' : undefined}>
+            {emptyMessage}
+          </p>
         ) : (
           <FileTree
             aria-label="Организации"

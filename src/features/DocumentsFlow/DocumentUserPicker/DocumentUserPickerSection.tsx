@@ -19,6 +19,7 @@ type DocumentUserPickerSectionProps = {
   orgTreeItems: OrgTreeItem[];
   defaultOrgId: number | null;
   loadingOrgTree?: boolean;
+  orgTreeError?: string | null;
   isExpanded: boolean;
   error?: string | null;
 };
@@ -50,6 +51,7 @@ export function DocumentUserPickerSection({
   orgTreeItems,
   defaultOrgId,
   loadingOrgTree = false,
+  orgTreeError = null,
   isExpanded,
   error,
 }: DocumentUserPickerSectionProps) {
@@ -85,6 +87,7 @@ export function DocumentUserPickerSection({
             instruction={instruction}
             isActive={isExpanded}
             loadingOrgTree={loadingOrgTree}
+            orgTreeError={orgTreeError}
             orgTreeItems={orgTreeItems}
             users={users}
             onChange={onChange}

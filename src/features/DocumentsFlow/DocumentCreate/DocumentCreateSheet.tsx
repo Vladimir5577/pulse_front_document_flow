@@ -7,11 +7,9 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Button,
+  DisclosureGroup,
   Input,
   Label,
-  ListBox,
-  Select,
-  DisclosureGroup,
   Spinner,
   TextArea,
   TextField,
@@ -20,14 +18,12 @@ import {
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
+import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
-import {
-  fetchDocumentsFlowContext,
-  submitCreateDocument,
-} from '@/redux/documentsFlow/documentsFlowThunk';
+import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/documentsFlow';
 import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
 
@@ -59,8 +55,6 @@ export function DocumentCreateSheet({
   const router = useRouter();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const isAdmin = userRoles.includes('ROLE_ADMIN');
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -68,7 +62,6 @@ export function DocumentCreateSheet({
   const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
   const [organizations, setOrganizations] = useState<OrganizationListItem[]>([]);
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
-  const [loadingContext, setLoadingContext] = useState(false);
   const [dueDate, setDueDate] = useState(getDefaultDocumentDeadline);
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
@@ -76,7 +69,14 @@ export function DocumentCreateSheet({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [recipientsError, setRecipientsError] = useState<string | null>(null);
   const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
-  const { contextOrgId, loadingOrgTree, orgTreeError, orgTreeItems } = useDocumentOrgTree(isOpen);
+  const {
+    context,
+    contextOrgId,
+    isAdmin,
+    loadingOrgTree,
+    orgTreeError,
+    orgTreeItems,
+  } = useDocumentOrgTree(isOpen);
 
   const resetForm = useCallback(() => {
     setTitle('');
@@ -99,64 +99,60 @@ export function DocumentCreateSheet({
     resetForm();
   }, [isOpen, resetForm]);
 
-  const loadOrganizations = useCallback(async () => {
-    const data = await apiFetch<OrganizationsListResponse>(
-      `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    );
-    setOrganizations(data.organizations);
-    if (data.organizations.length > 0) {
-      const firstOrg = data.organizations[0];
-      setSelectedOrgKey(String(firstOrg.id));
-      setOrganizationId(String(firstOrg.id));
-      setSenderOrganizationLabel(firstOrg.name);
+  useEffect(() => {
+    if (!isOpen || !context) return;
+
+    const org = context.organization;
+    if (org) {
+      setOrganizationId(String(org.id));
+      setSenderOrganizationLabel(org.name);
+      setSelectedOrgKey(String(org.id));
+      return;
     }
-  }, [accessToken]);
+
+    setOrganizationId('');
+    setSenderOrganizationLabel('Сторонняя');
+    setSelectedOrgKey(null);
+  }, [context, isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isAdmin) return;
 
     let cancelled = false;
 
-    const loadContext = async () => {
-      setLoadingContext(true);
+    const load = async () => {
       try {
-        const context = await dispatch(fetchDocumentsFlowContext());
+        const data = await apiFetch<OrganizationsListResponse>(
+          `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
+          {
+            method: 'GET',
+            credentials: 'include',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
+
         if (cancelled) return;
 
-        const org = context.organization;
-        if (org) {
-          setOrganizationId(String(org.id));
-          setSenderOrganizationLabel(org.name);
-          setSelectedOrgKey(String(org.id));
-        } else {
-          setSenderOrganizationLabel('Сторонняя');
-        }
-
-        if (context.isAdmin) {
-          await loadOrganizations();
+        setOrganizations(data.organizations);
+        if (!context?.organization && data.organizations.length > 0) {
+          const firstOrg = data.organizations[0];
+          setSelectedOrgKey(String(firstOrg.id));
+          setOrganizationId(String(firstOrg.id));
+          setSenderOrganizationLabel(firstOrg.name);
         }
       } catch {
         if (!cancelled) {
-          setSenderOrganizationLabel('Сторонняя');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingContext(false);
+          setOrganizations([]);
         }
       }
     };
 
-    void loadContext();
+    void load();
 
     return () => {
       cancelled = true;
     };
-  }, [dispatch, isOpen, loadOrganizations]);
+  }, [accessToken, context?.organization, isAdmin, isOpen]);
 
   const handleOrganizationChange = (key: Key | null) => {
     setSelectedOrgKey(key);
@@ -189,7 +185,7 @@ export function DocumentCreateSheet({
 
     if (mode === 'send' && recipients.length === 0) {
       setRecipientsError('Укажите хотя бы одного получателя');
-      setExpandedPickerKeys((prev) => new Set([...prev, 'recipients']));
+      setExpandedPickerKeys(new Set(['recipients']));
       return;
     }
     setRecipientsError(null);
@@ -291,50 +287,17 @@ export function DocumentCreateSheet({
                   />
                 </TextField>
 
-                {isAdmin ? (
-                  <Select
-                    aria-label="Организация отправитель"
-                    className="w-full"
-                    isDisabled={loadingContext || submitting}
-                    placeholder="Организация отправитель"
-                    value={selectedOrgKey}
-                    onChange={handleOrganizationChange}
-                  >
-                    <Label>Организация отправитель</Label>
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {organizations.map((org) => (
-                          <ListBox.Item key={org.id} id={String(org.id)} textValue={org.name}>
-                            {org.name}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
-                ) : (
-                  <TextField className="w-full" name="sender-organization">
-                    <Label>Организация отправитель</Label>
-                    <Input
-                      readOnly
-                      value={loadingContext ? 'Загрузка…' : senderOrganizationLabel || 'Сторонняя'}
-                      variant="secondary"
-                    />
-                  </TextField>
-                )}
-
-                {orgTreeError ? (
-                  <p className="text-danger text-sm" role="alert">
-                    {orgTreeError}
-                  </p>
-                ) : null}
+                <DocumentSenderOrganizationField
+                  disabled={submitting}
+                  isAdmin={isAdmin}
+                  loading={loadingOrgTree}
+                  organizationLabel={senderOrganizationLabel}
+                  organizations={organizations}
+                  selectedOrgKey={selectedOrgKey}
+                  onOrganizationChange={handleOrganizationChange}
+                />
 
                 <DisclosureGroup
-                  allowsMultipleExpanded
                   expandedKeys={expandedPickerKeys}
                   onExpandedChange={setExpandedPickerKeys}
                 >
@@ -346,6 +309,7 @@ export function DocumentCreateSheet({
                     isExpanded={expandedPickerKeys.has('executors')}
                     label="Пользователи исполнители"
                     loadingOrgTree={loadingOrgTree}
+                    orgTreeError={orgTreeError}
                     orgTreeItems={orgTreeItems}
                     users={executors}
                     onChange={setExecutors}
@@ -359,6 +323,7 @@ export function DocumentCreateSheet({
                     isExpanded={expandedPickerKeys.has('recipients')}
                     label="Пользователи получатели"
                     loadingOrgTree={loadingOrgTree}
+                    orgTreeError={orgTreeError}
                     orgTreeItems={orgTreeItems}
                     users={recipients}
                     onChange={(users) => {

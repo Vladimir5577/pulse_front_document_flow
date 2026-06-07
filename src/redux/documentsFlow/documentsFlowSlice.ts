@@ -6,7 +6,9 @@ import {
   DEFAULT_OUTGOING_FILTERS,
 } from '@/types/features/documentsFlow';
 import type {
+  DocumentOrganizationTreeNodeDto,
   DocumentTypeDto,
+  DocumentsFlowContextResponse,
   DocumentsFlowState,
   IncomingDocumentDetailResponse,
   IncomingDocumentsFilters,
@@ -25,6 +27,13 @@ const initialState: DocumentsFlowState = {
   create: {
     submitting: false,
     error: null,
+  },
+  picker: {
+    loading: false,
+    error: null,
+    loaded: false,
+    context: null,
+    orgTreeNodes: [],
   },
   inDocuments: {
     loading: false,
@@ -82,6 +91,33 @@ const documentsFlowSlice = createSlice({
     createDocumentError: (state, action: PayloadAction<string>) => {
       state.create.submitting = false;
       state.create.error = action.payload;
+    },
+    pickerDataFetch: (state) => {
+      state.picker.loading = true;
+      state.picker.error = null;
+    },
+    pickerDataFetched: (
+      state,
+      action: PayloadAction<{
+        context: DocumentsFlowContextResponse;
+        orgTreeNodes: DocumentOrganizationTreeNodeDto[];
+      }>,
+    ) => {
+      state.picker.loading = false;
+      state.picker.loaded = true;
+      state.picker.context = action.payload.context;
+      state.picker.orgTreeNodes = action.payload.orgTreeNodes;
+    },
+    pickerDataFetchError: (state, action: PayloadAction<string>) => {
+      state.picker.loading = false;
+      state.picker.error = action.payload;
+    },
+    resetPickerData: (state) => {
+      state.picker.loading = false;
+      state.picker.error = null;
+      state.picker.loaded = false;
+      state.picker.context = null;
+      state.picker.orgTreeNodes = [];
     },
     incomingListFetch: (state) => {
       state.inDocuments.loading = true;
@@ -187,6 +223,10 @@ export const {
   createDocumentStart,
   createDocumentSuccess,
   createDocumentError,
+  pickerDataFetch,
+  pickerDataFetched,
+  pickerDataFetchError,
+  resetPickerData,
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,

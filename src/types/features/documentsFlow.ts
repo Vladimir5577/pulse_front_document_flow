@@ -236,6 +236,15 @@ export type DocumentsFlowCreateState = {
   error: string | null;
 };
 
+/** Контекст и дерево для picker исполнителей/получателей. */
+export type DocumentsFlowPickerState = {
+  loading: boolean;
+  error: string | null;
+  loaded: boolean;
+  context: DocumentsFlowContextResponse | null;
+  orgTreeNodes: DocumentOrganizationTreeNodeDto[];
+};
+
 export type DocumentsFlowDetailState<T> = {
   loading: boolean;
   error: string | null;
@@ -245,6 +254,7 @@ export type DocumentsFlowDetailState<T> = {
 export type DocumentsFlowState = {
   documentTypes: DocumentsFlowDocumentTypesState;
   create: DocumentsFlowCreateState;
+  picker: DocumentsFlowPickerState;
   inDocuments: DocumentsFlowInDocumentsState;
   outDocuments: DocumentsFlowOutDocumentsState;
   incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;

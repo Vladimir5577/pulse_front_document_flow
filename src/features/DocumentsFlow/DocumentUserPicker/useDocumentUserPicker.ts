@@ -10,6 +10,8 @@ import {
 } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 
+import { findFirstOrgTreeItemId, type OrgTreeItem } from './organizationTree';
+
 const SEARCH_DEBOUNCE_MS = 400;
 const MIN_SEARCH_LENGTH = 2;
 
@@ -18,6 +20,7 @@ type UseDocumentUserPickerOptions = {
   onChange: (users: DocumentUserBriefDto[]) => void;
   defaultOrgId: number | null;
   isActive: boolean;
+  orgTreeItems: OrgTreeItem[];
 };
 
 export function useDocumentUserPicker({
@@ -25,6 +28,7 @@ export function useDocumentUserPicker({
   onChange,
   defaultOrgId,
   isActive,
+  orgTreeItems,
 }: UseDocumentUserPickerOptions) {
   const dispatch = useAppDispatch();
 
@@ -54,10 +58,18 @@ export function useDocumentUserPicker({
   useEffect(() => {
     if (!isActive) return;
 
-    if (selectedOrgKey === null && defaultOrgId !== null) {
+    if (selectedOrgKey !== null) return;
+
+    if (defaultOrgId !== null) {
       setSelectedOrgKey(String(defaultOrgId));
+      return;
     }
-  }, [defaultOrgId, isActive, selectedOrgKey]);
+
+    const firstOrgId = findFirstOrgTreeItemId(orgTreeItems);
+    if (firstOrgId) {
+      setSelectedOrgKey(firstOrgId);
+    }
+  }, [defaultOrgId, isActive, orgTreeItems, selectedOrgKey]);
 
   useEffect(() => {
     if (!isActive || activeOrgId === null) {

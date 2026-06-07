@@ -16,6 +16,7 @@ type DocumentUserPickerPanelProps = {
   orgTreeItems: OrgTreeItem[];
   defaultOrgId: number | null;
   loadingOrgTree?: boolean;
+  orgTreeError?: string | null;
   isActive: boolean;
   instruction?: string;
 };
@@ -26,6 +27,7 @@ export function DocumentUserPickerPanel({
   orgTreeItems,
   defaultOrgId,
   loadingOrgTree = false,
+  orgTreeError = null,
   isActive,
   instruction,
 }: DocumentUserPickerPanelProps) {
@@ -34,6 +36,7 @@ export function DocumentUserPickerPanel({
     onChange,
     defaultOrgId,
     isActive,
+    orgTreeItems,
   });
 
   return (
@@ -55,6 +58,7 @@ export function DocumentUserPickerPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DocumentOrganizationTree
           items={orgTreeItems}
+          loadError={orgTreeError}
           loading={loadingOrgTree}
           selectedOrgKey={picker.selectedOrgKey}
           onSelectedOrgKeyChange={picker.setSelectedOrgKey}
