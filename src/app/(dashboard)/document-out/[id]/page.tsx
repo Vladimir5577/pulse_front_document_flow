@@ -1,4 +1,4 @@
-import OutgoingDocumentView from '@/features/DocumentsFlow/OutgoingDocumentView';
+import { OutgoingDocumentRedirect } from '@/features/DocumentsFlow/OutgoingDocuments/OutgoingDocumentRedirect';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -12,5 +12,5 @@ export default async function OutgoingDocumentPage({ params }: PageProps) {
     return <p className="p-4 text-sm">Некорректный идентификатор документа</p>;
   }
 
-  return <OutgoingDocumentView id={documentId} />;
+  return <OutgoingDocumentRedirect documentId={documentId} />;
 }

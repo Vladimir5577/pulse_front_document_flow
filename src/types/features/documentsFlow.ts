@@ -225,6 +225,8 @@ export type DocumentsFlowOutDocumentsState = {
   page: number;
   pageSize: number;
   filters: OutgoingDocumentsFilters;
+  /** Открытый документ в master-detail (правая панель). */
+  selectedDocumentId: number | null;
 };
 
 export type DocumentsFlowDocumentTypesState = {
