@@ -1,9 +1,8 @@
 'use client';
 
-import type { PanelImperativeHandle } from 'react-resizable-panels';
 import { Resizable } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -36,11 +35,8 @@ export default function IncomingDocuments() {
   const selectedDocumentId = useAppSelector(
     (state) => state.documentsFlow.inDocuments.selectedDocumentId,
   );
-  const detailPanelRef = useRef<PanelImperativeHandle>(null);
 
-  const { isMobile, detailDefaultSize, detailMaxSize, listDefaultSize } = useIncomingDocumentLayout();
-
-  const hasDetail = selectedDocumentId != null;
+  const { detailDefaultSize, detailMaxSize, listDefaultSize } = useIncomingDocumentLayout();
 
   const syncUrl = useCallback(
     (documentId: number | null) => {
@@ -56,17 +52,6 @@ export default function IncomingDocuments() {
     [pathname, router, searchParams],
   );
 
-  const closeSelection = useCallback(() => {
-    dispatch(setIncomingSelectedDocument(null));
-    dispatch(resetIncomingDetail());
-    syncUrl(null);
-  }, [dispatch, syncUrl]);
-
-  const handleCloseDetail = useCallback(() => {
-    closeSelection();
-    detailPanelRef.current?.collapse();
-  }, [closeSelection]);
-
   const handleSelectDocument = useCallback(
     (documentId: number) => {
       dispatch(setIncomingSelectedDocument(documentId));
@@ -74,10 +59,6 @@ export default function IncomingDocuments() {
     },
     [dispatch, syncUrl],
   );
-
-  const handleDetailCollapse = useCallback(() => {
-    closeSelection();
-  }, [closeSelection]);
 
   useEffect(() => {
     const docFromUrl = parseDocumentId(searchParams.get('doc'));
@@ -94,19 +75,6 @@ export default function IncomingDocuments() {
     }
   }, [dispatch, searchParams, selectedDocumentId]);
 
-  useEffect(() => {
-    if (!hasDetail || isMobile) return;
-    detailPanelRef.current?.expand();
-  }, [hasDetail, isMobile, selectedDocumentId, detailDefaultSize]);
-
-  if (isMobile && hasDetail && selectedDocumentId) {
-    return (
-      <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
-        <IncomingDocumentDetailPanel documentId={selectedDocumentId} onClose={handleCloseDetail} />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
       <Resizable
@@ -117,8 +85,8 @@ export default function IncomingDocuments() {
         <Resizable.Panel
           id={INCOMING_LIST_PANEL_ID}
           className="min-h-0"
-          defaultSize={hasDetail ? listDefaultSize : 100}
-          minSize={hasDetail ? 100 - detailMaxSize : 100}
+          defaultSize={listDefaultSize}
+          minSize={100 - detailMaxSize}
         >
           <IncomingDocumentsList
             selectedDocumentId={selectedDocumentId}
@@ -128,28 +96,23 @@ export default function IncomingDocuments() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели документа"
-          className={hasDetail ? 'hidden lg:flex' : 'pointer-events-none hidden'}
+          className="hidden lg:flex"
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id={INCOMING_DETAIL_PANEL_ID}
-          handleRef={detailPanelRef}
-          className={`border-separator flex min-h-0 flex-col overflow-hidden border-l shadow-sm${hasDetail ? '' : ' invisible'}`}
-          collapsible
-          collapsedSize={0}
-          defaultSize={hasDetail ? detailDefaultSize : 0}
+          className="border-separator bg-background flex min-h-0 flex-col overflow-hidden border-l shadow-sm"
+          defaultSize={detailDefaultSize}
           maxSize={detailMaxSize}
           minSize={INCOMING_DETAIL_MIN_SIZE}
-          onCollapse={handleDetailCollapse}
         >
           {selectedDocumentId ? (
-            <IncomingDocumentDetailPanel
-              documentId={selectedDocumentId}
-              onClose={handleCloseDetail}
-            />
+            <IncomingDocumentDetailPanel documentId={selectedDocumentId} />
           ) : (
-            <div aria-hidden className="h-full w-full" />
+            <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
+              Выберете документ для просмотра
+            </div>
           )}
         </Resizable.Panel>
       </Resizable>

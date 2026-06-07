@@ -1,11 +1,9 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { Xmark } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import { Button, Label, ListBox, Select, Spinner } from '@heroui/react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentCommentsSection';
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
@@ -21,13 +19,9 @@ import {
 
 type IncomingDocumentDetailPanelProps = {
   documentId: number;
-  onClose: () => void;
 };
 
-export function IncomingDocumentDetailPanel({
-  documentId,
-  onClose,
-}: IncomingDocumentDetailPanelProps) {
+export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { data, loading, error } = useAppSelector((state) => state.documentsFlow.incomingDetail);
   const [status, setStatus] = useState<string | null>(null);
@@ -83,12 +77,6 @@ export function IncomingDocumentDetailPanel({
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-col gap-4 p-4">
-          <div className="flex items-center gap-2">
-            <ButtonIcon label="Закрыть документ" size="sm" variant="primary" onPress={onClose}>
-              <Xmark className="size-4" />
-            </ButtonIcon>
-          </div>
-
           {loading && !data ? (
             <div className="flex justify-center py-12">
               <Spinner color="accent" size="lg" />
