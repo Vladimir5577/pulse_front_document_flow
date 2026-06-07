@@ -3,6 +3,7 @@ export const AnalyticsReportType = {
   Hr: 'hr',
   Finance: 'finance',
   CitizenAppeals: 'citizen-appeals',
+  Tko: 'tko',
 } as const;
 
 export type AnalyticsReportTypeValue = (typeof AnalyticsReportType)[keyof typeof AnalyticsReportType];

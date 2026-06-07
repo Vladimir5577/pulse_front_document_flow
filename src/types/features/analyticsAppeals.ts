@@ -1,5 +1,6 @@
 /** Ответ `GET /spa/api/analytics/citizen-appeals/reports`. */
 export interface AnalyticsCitizenAppealsReportsApiResponse {
+  availableWeeks: { startDate: string; endDate: string }[];
   weeks: AnalyticsCitizenAppealsReportWeek[];
 }
 

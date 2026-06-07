@@ -48,12 +48,13 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     { href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов' },
     { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
     { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
+    { href: '/analytics-tko', icon: ChartColumn, label: 'Аналитика ТКО' },
     { href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты' },
   ],
 } as const;
 
 export const NAV_OTHER_ITEMS: readonly NavItem[] = [
-  { href: '/account', icon: Gear, label: 'Настройки' },
+
 ] as const;
 
 /** Секции бокового меню (кроме footer). */
@@ -73,5 +74,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
-  { href: '/logout', icon: ArrowRightFromSquare, label: 'Выход' },
+  { href: '/account', icon: ArrowRightFromSquare, label: 'Настройки' },
 ] as const;

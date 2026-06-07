@@ -26,6 +26,9 @@ export default function Dashboard() {
                 <Link href="/analytics-appeals" className="text-accent underline-offset-2 hover:underline">
                   Аналитика обращений
                 </Link>
+                <Link href="/analytics-tko" className="text-accent underline-offset-2 hover:underline">
+                  Аналитика ТКО
+                </Link>
               </div>
             </div>
           </Card.Content>

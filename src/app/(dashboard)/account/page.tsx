@@ -4,11 +4,11 @@ import { Button, Card, Spinner } from '@heroui/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { ThemeToggle } from '@/features/AppSidebar/ThemeToggle';
+import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 import { cn } from '@/lib/utils';
 import React from 'react';
-import { useTheme } from 'next-themes';
 import { clearUser } from '@/redux/auth/authSlice';
+import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
 
 export default function Account() {
   const dispatch = useAppDispatch();
@@ -16,8 +16,6 @@ export default function Account() {
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
 
   const logout = async () => {
     setIsLogoutLoading(true);
@@ -39,24 +37,18 @@ export default function Account() {
       <div className="p-2 md:p-7">
         <Card className="w-full rounded-xl md:w-xl">
           <Card.Header>
-            <Card.Title className="text-xl">Профиль</Card.Title>
+            <Card.Title className="text-xl">Настройки</Card.Title>
           </Card.Header>
           <Card.Content>
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-3">
-                {!isDark ?
-                  <span
-                    className={cn('text-sm font-medium')}
-                  >
-                    Светлая тема
-                  </span> : null}
-                {isDark ?
-                  <span
-                    className={cn('text-sm font-medium')}
-                  >
-                    Темная тема
-                  </span> : null}
+                <span className={cn('text-sm font-medium')}>Тема</span>
                 <ThemeToggle />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={cn('text-sm font-medium')}>Линии графиков</span>
+                <ChartLinesToggle />
               </div>
 
               <Button

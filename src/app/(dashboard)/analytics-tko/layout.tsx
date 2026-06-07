@@ -1,0 +1,39 @@
+'use client';
+
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
+
+import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
+import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { AnalyticsReportType } from '@/types/features/analyticsReports';
+
+const TKO_SUMMARY_MAX_LIMIT = 12;
+
+export default function AnalyticsTkoLayout({ children }: { children: ReactNode }) {
+  const dispatch = useAppDispatch();
+  const pathname = usePathname();
+  const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const { dashboardData } = useAppSelector((state) => state.analyticsTko);
+
+  const backLinkTitle = useMemo(() => {
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    return normalized === '/analytics-tko' ? '' : 'Аналитика ТКО';
+  }, [pathname]);
+
+  useEffect(() => {
+    void dispatch(
+      fetchDashboardData({
+        limit: Math.min(limit, TKO_SUMMARY_MAX_LIMIT),
+        offset,
+      }),
+    );
+  }, [dispatch, limit, offset, pathname]);
+
+  return (
+    <>
+      <AnalyticsHeader backLinkTitle={backLinkTitle} />
+      <div className="p-2 md:p-6">{children}</div>
+    </>
+  );
+}

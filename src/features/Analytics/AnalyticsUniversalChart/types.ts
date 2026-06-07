@@ -3,8 +3,7 @@ export type AnalyticsUniversalChartMetricNode = {
   name: string;
   unit: string | null;
   valueNumber: number | null;
-  valueJSON: unknown | null;
-  children: AnalyticsUniversalChartMetricNode[];
+  children?: AnalyticsUniversalChartMetricNode[];
 };
 
 export type AnalyticsUniversalChartWeek = {

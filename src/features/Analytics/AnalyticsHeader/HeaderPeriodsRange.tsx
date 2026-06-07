@@ -5,16 +5,12 @@ import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setAnalyticsFilters, resetAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
-import { fetchAnalyticsReportsListData } from '@/redux/analyticsReports/analyticsReportsThunk';
+import { resetAnalyticsFilters, setAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import {
-  type AnalyticsReportsListItem,
   AnalyticsReportType,
-  AnalyticsReportTypeValue
+  type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
 import { formatDayMonthHumanized } from '@/lib/utils';
-
-const REPORTS_LIST_PAGE_SIZE_FOR_SLIDER = 100;
 
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
@@ -28,24 +24,28 @@ export function resolveAnalyticsReportTypeFromPath(
   if (pathname.startsWith('/analytics-appeals')) {
     return AnalyticsReportType.CitizenAppeals;
   }
+  if (pathname.startsWith('/analytics-tko')) {
+    return AnalyticsReportType.Tko;
+  }
   return null;
 }
 
-export function buildReportsPeriodLabelsMap(
-  items: AnalyticsReportsListItem[],
+export function buildAvailableWeeksPeriodLabelsMap(
+  availableWeeks: { startDate: string; endDate: string }[],
 ): RangeSliderLabelMapItem[] {
-  const labelsMap = [...items].sort((a, b) => {
-    return a.period.startDate < b.period.endDate ? -1 : 1;
-  }).map((it, index) => {
-    return {
-      value: index + 1,
-      label: `${formatDayMonthHumanized(it.period.endDate)}`,
-    };
-  });
-  if (items && items.length > 0) {
+  const sorted = [...availableWeeks].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const labelsMap = sorted.map((week, index) => ({
+    value: index + 1,
+    label: formatDayMonthHumanized((()=>{
+      const date = new Date(week.endDate);
+      date.setDate(date.getDate() + 1);
+      return date.toISOString();
+    })()),
+  }));
+  if (sorted.length > 0) {
     labelsMap.unshift({
       value: 0,
-      label: `${formatDayMonthHumanized(items[items.length - 1].period.startDate)}`,
+      label: formatDayMonthHumanized(sorted[0].startDate),
     });
   }
   return labelsMap;
@@ -73,50 +73,84 @@ export function HeaderPeriodsRange() {
   );
   const showRangeSlider = reportTypeFromPath !== null;
 
-  const { reportsList, loading: reportsListLoading } = useAppSelector(
-    (state) => state.analyticsReports,
+  const { dashboardData: employeesData, loading: employeesLoading } = useAppSelector(
+    (state) => state.analyticsEmployees,
   );
+  const { dashboardData: financeData, loading: financeLoading } = useAppSelector(
+    (state) => state.analytics,
+  );
+  const { dashboardData: appealsData, loading: appealsLoading } = useAppSelector(
+    (state) => state.analyticsAppeals,
+  );
+  const tkoData = useAppSelector((state) => state.analyticsTko.dashboardData);
+  const tkoLoading = useAppSelector((state) => state.analyticsTko.loading);
   const { offset } = useAppSelector((state) => state.analyticsFilters);
+
+  const { availableWeeks, dashboardLoading } = useMemo(() => {
+    switch (reportTypeFromPath) {
+      case AnalyticsReportType.Hr:
+        return {
+          availableWeeks: employeesData?.availableWeeks ?? [],
+          dashboardLoading: employeesLoading,
+        };
+      case AnalyticsReportType.Finance:
+        return {
+          availableWeeks: financeData?.availableWeeks ?? [],
+          dashboardLoading: financeLoading,
+        };
+      case AnalyticsReportType.CitizenAppeals:
+        return {
+          availableWeeks: appealsData?.availableWeeks ?? [],
+          dashboardLoading: appealsLoading,
+        };
+      case AnalyticsReportType.Tko:
+        return {
+          availableWeeks: tkoData?.availableWeeks ?? [],
+          dashboardLoading: tkoLoading,
+        };
+      default:
+        return { availableWeeks: [], dashboardLoading: false };
+    }
+  }, [
+    appealsData?.availableWeeks,
+    appealsLoading,
+    employeesData?.availableWeeks,
+    employeesLoading,
+    financeData?.availableWeeks,
+    financeLoading,
+    reportTypeFromPath,
+    tkoData?.availableWeeks,
+    tkoLoading,
+  ]);
 
   useEffect(() => {
     dispatch(resetAnalyticsFilters());
   }, [dispatch, reportTypeFromPath]);
 
-  useEffect(() => {
-    if (!reportTypeFromPath) {
-      return;
-    }
-
-    void dispatch(
-      fetchAnalyticsReportsListData({
-        type: reportTypeFromPath,
-        page: 1,
-        pageSize: REPORTS_LIST_PAGE_SIZE_FOR_SLIDER,
-      }),
-    );
-  }, [dispatch, reportTypeFromPath]);
-
   const labelsMap = useMemo(
-    () => buildReportsPeriodLabelsMap(reportsList?.items ?? []),
-    [reportsList?.items],
+    () => buildAvailableWeeksPeriodLabelsMap(availableWeeks),
+    [availableWeeks],
   );
-  const defaultRange = useMemo(():[number, number] | null => {
+
+  const periodsLoading = dashboardLoading && availableWeeks.length === 0;
+
+  const defaultRange = useMemo((): [number, number] | null => {
     const last = labelsMap[labelsMap.length - 1];
     if (!last) {
       return null;
     }
-    const from = (labelsMap.length - 4 >= 0) ? (labelsMap.length - 4) : 0;
+    const from = labelsMap.length - 4 >= 0 ? labelsMap.length - 4 : 0;
     const to = labelsMap.length - 1;
     return [from, to];
   }, [labelsMap]);
 
   useEffect(() => {
-    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || reportsListLoading || !reportTypeFromPath) {
+    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || periodsLoading || !reportTypeFromPath) {
       return;
     }
 
     dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange, reportTypeFromPath)));
-  }, [defaultRange, dispatch, labelsMap.length, offset, reportTypeFromPath, reportsListLoading]);
+  }, [defaultRange, dispatch, labelsMap.length, offset, periodsLoading, reportTypeFromPath]);
 
   if (!showRangeSlider) {
     return null;
@@ -140,7 +174,7 @@ export function HeaderPeriodsRange() {
     );
   }
 
-  if (reportsListLoading) {
+  if (periodsLoading) {
     return (
       <div className="flex min-w-[400px] items-center justify-center py-2">
         <Spinner aria-label="Загрузка периодов" color="accent" size="sm" />
