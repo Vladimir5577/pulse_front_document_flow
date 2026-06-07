@@ -8,7 +8,8 @@ import { TkoFullTable } from './TkoFullTable';
 import { TkoWeekModal } from './TkoWeekModal';
 import { getTkoKpiHref } from './utils/parseTkoMetricKey';
 import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricValue';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { setShowAllKpi } from '@/redux/analyticsTko/analyticsTkoSlice';
 import {
   TKO_KPI_DEFINITIONS,
   TkoRootMetricKey,
@@ -97,10 +98,10 @@ function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: Analytic
 }
 
 export default function AnalyticsTko() {
-  const dashboardData = useAppSelector((state) => state.analyticsTko.dashboardData);
+  const dispatch = useAppDispatch();
+  const { dashboardData, showAllKpi } = useAppSelector((state) => state.analyticsTko);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState<MetricValueClickProps | null>(null);
-  const [showAllKpi, setShowAllKpi] = useState(false);
   const modalOpenedAtRef = useRef(0);
 
   const weeks = dashboardData?.weeks ?? [];
@@ -135,7 +136,7 @@ export default function AnalyticsTko() {
             className="w-fit self-end"
             size="sm"
             variant="outline"
-            onPress={() => setShowAllKpi((value) => !value)}
+            onPress={() => dispatch(setShowAllKpi(!showAllKpi))}
           >
             {showAllKpi ? 'Скрыть доп. показатели' : `Все показатели (+${secondaryKpis.length})`}
           </Button>

@@ -17,6 +17,7 @@ const initialState: AnalyticsTkoState = {
   weekError: null,
   customPeriodLoading: false,
   customPeriodError: null,
+  showAllKpi: false,
 };
 
 const analyticsTkoSlice = createSlice({
@@ -71,6 +72,9 @@ const analyticsTkoSlice = createSlice({
       state.customPeriodLoading = false;
       state.customPeriodError = null;
     },
+    setShowAllKpi: (state, action: PayloadAction<boolean>) => {
+      state.showAllKpi = action.payload;
+    },
   },
 });
 
@@ -86,6 +90,7 @@ export const {
   tkoDashboardDataFetchError,
   resetWeekData,
   resetCustomPeriodData,
+  setShowAllKpi,
 } = analyticsTkoSlice.actions;
 
 export const { actions: analyticsTkoActions, reducer: analyticsTkoReducer } = analyticsTkoSlice;

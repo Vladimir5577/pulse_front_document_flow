@@ -107,6 +107,7 @@ export type AnalyticsTkoState = {
   dashboardData: AnalyticsTkoSummaryApiResponse | null;
   weekData: AnalyticsTkoWeekApiResponse | null;
   customPeriodData: AnalyticsTkoCustomPeriodApiResponse | null;
+  showAllKpi: boolean;
   loading: boolean;
   error: string | null;
   weekLoading: boolean;
