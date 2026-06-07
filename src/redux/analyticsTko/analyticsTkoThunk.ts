@@ -1,11 +1,13 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  AnalyticsTkoCustomPeriodApiResponse,
   AnalyticsTkoSummaryApiResponse,
   AnalyticsTkoWeekApiResponse,
 } from '@/types/features/analyticsTko';
 import type { AppDispatch, RootState } from '../store';
 import {
   tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
+  tkoCustomPeriodDataFetch, tkoCustomPeriodDataFetched, tkoCustomPeriodDataFetchError,
   tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError
 } from './analyticsTkoSlice';
 
@@ -88,6 +90,49 @@ export const fetchTkoWeekData = (params: FetchTkoWeekParams = {}) =>
         dispatch(tkoWeekDataFetchError(e.message));
       } else {
         dispatch(tkoWeekDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export interface FetchTkoCustomPeriodParams {
+  polygonId?: number;
+  startDate: string;
+  endDate: string;
+}
+
+export const fetchTkoCustomPeriodData = (params: FetchTkoCustomPeriodParams) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(tkoCustomPeriodDataFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const query = new URLSearchParams();
+
+      query.set('startDate', params.startDate);
+      query.set('endDate', params.endDate);
+
+      if (params.polygonId !== undefined && params.polygonId > 0) {
+        query.set('polygon_id', String(params.polygonId));
+      }
+
+      const qs = query.toString();
+      const responseData = await apiFetch<AnalyticsTkoCustomPeriodApiResponse>(
+        `/spa/api/analytics/tko-custom-period${qs ? `?${qs}` : ''}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(tkoCustomPeriodDataFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(tkoCustomPeriodDataFetchError(e.message));
+      } else {
+        dispatch(tkoCustomPeriodDataFetchError('An unknown error occurred'));
       }
       throw e;
     }

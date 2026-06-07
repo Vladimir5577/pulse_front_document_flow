@@ -92,11 +92,25 @@ export type AnalyticsTkoWeekApiResponse = {
   days: AnalyticsTkoDay[];
 };
 
+/** Ответ `GET /spa/api/analytics/tko-custom-period`. */
+export type AnalyticsTkoCustomPeriodApiResponse = {
+  polygons: AnalyticsTkoPolygon[];
+  selectedPolygonId: number | null;
+  startDate: string;
+  endDate: string;
+  periodLabel: string;
+  metrics: AnalyticsTkoMetric[];
+  days: AnalyticsTkoDay[];
+};
+
 export type AnalyticsTkoState = {
   dashboardData: AnalyticsTkoSummaryApiResponse | null;
   weekData: AnalyticsTkoWeekApiResponse | null;
+  customPeriodData: AnalyticsTkoCustomPeriodApiResponse | null;
   loading: boolean;
   error: string | null;
   weekLoading: boolean;
   weekError: string | null;
+  customPeriodLoading: boolean;
+  customPeriodError: string | null;
 };

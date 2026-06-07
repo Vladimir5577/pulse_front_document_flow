@@ -14,6 +14,7 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const { dashboardData } = useAppSelector((state) => state.analyticsTko);
 
   const backLinkTitle = useMemo(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -27,7 +28,7 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
         offset,
       }),
     );
-  }, [dispatch, limit, offset]);
+  }, [dispatch, limit, offset, pathname]);
 
   return (
     <>

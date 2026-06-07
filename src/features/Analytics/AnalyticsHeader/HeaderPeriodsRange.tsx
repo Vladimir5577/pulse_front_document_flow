@@ -36,7 +36,11 @@ export function buildAvailableWeeksPeriodLabelsMap(
   const sorted = [...availableWeeks].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const labelsMap = sorted.map((week, index) => ({
     value: index + 1,
-    label: formatDayMonthHumanized(week.endDate),
+    label: formatDayMonthHumanized((()=>{
+      const date = new Date(week.endDate);
+      date.setDate(date.getDate() + 1);
+      return date.toISOString();
+    })()),
   }));
   if (sorted.length > 0) {
     labelsMap.unshift({

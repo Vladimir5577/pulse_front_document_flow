@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  AnalyticsTkoCustomPeriodApiResponse,
   AnalyticsTkoState,
   AnalyticsTkoSummaryApiResponse,
   AnalyticsTkoWeekApiResponse,
@@ -9,10 +10,13 @@ import type {
 const initialState: AnalyticsTkoState = {
   dashboardData: null,
   weekData: null,
+  customPeriodData: null,
   loading: false,
   error: null,
   weekLoading: false,
   weekError: null,
+  customPeriodLoading: false,
+  customPeriodError: null,
 };
 
 const analyticsTkoSlice = createSlice({
@@ -34,6 +38,7 @@ const analyticsTkoSlice = createSlice({
     tkoWeekDataFetch: (state) => {
       state.weekLoading = true;
       state.weekError = null;
+      state.weekData = null;
     },
     tkoWeekDataFetched: (state, action: PayloadAction<AnalyticsTkoWeekApiResponse>) => {
       state.weekLoading = false;
@@ -43,12 +48,44 @@ const analyticsTkoSlice = createSlice({
       state.weekLoading = false;
       state.weekError = action.payload;
     },
+    resetWeekData: (state) => {
+      state.weekData = null;
+      state.weekLoading = false;
+      state.weekError = null;
+    },
+    tkoCustomPeriodDataFetch: (state) => {
+      state.customPeriodLoading = true;
+      state.customPeriodError = null;
+      state.customPeriodData = null;
+    },
+    tkoCustomPeriodDataFetched: (state, action: PayloadAction<AnalyticsTkoCustomPeriodApiResponse>) => {
+      state.customPeriodLoading = false;
+      state.customPeriodData = action.payload;
+    },
+    tkoCustomPeriodDataFetchError: (state, action: PayloadAction<string>) => {
+      state.customPeriodLoading = false;
+      state.customPeriodError = action.payload;
+    },
+    resetCustomPeriodData: (state) => {
+      state.customPeriodData = null;
+      state.customPeriodLoading = false;
+      state.customPeriodError = null;
+    },
   },
 });
 
 export const {
-  tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
-  tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError,
+  tkoWeekDataFetch,
+  tkoWeekDataFetched,
+  tkoWeekDataFetchError,
+  tkoCustomPeriodDataFetch,
+  tkoCustomPeriodDataFetched,
+  tkoCustomPeriodDataFetchError,
+  tkoDashboardDataFetch,
+  tkoDashboardDataFetched,
+  tkoDashboardDataFetchError,
+  resetWeekData,
+  resetCustomPeriodData,
 } = analyticsTkoSlice.actions;
 
 export const { actions: analyticsTkoActions, reducer: analyticsTkoReducer } = analyticsTkoSlice;

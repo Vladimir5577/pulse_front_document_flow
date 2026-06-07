@@ -149,7 +149,18 @@ export default function AnalyticsTko() {
           ))}
         </div>
       </section>
-      <TkoFullTable onValueClick={handleValueClick} />
+
+      <div className="flex flex-col gap-2">
+        <div>
+          <Link
+            className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
+            href="/analytics-tko/polygons-details"
+          >
+            Детализация по полигонам и дням
+          </Link>
+        </div>
+        <TkoFullTable onValueClick={handleValueClick}/>
+      </div>
       {isModalOpen && selectedValue && (
         <TkoWeekModal
           isOpen
