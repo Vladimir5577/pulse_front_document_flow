@@ -43,6 +43,7 @@ const initialState: DocumentsFlowState = {
     page: DEFAULT_PAGE,
     pageSize: DEFAULT_PAGE_SIZE,
     filters: { ...DEFAULT_INCOMING_FILTERS },
+    selectedDocumentId: null,
   },
   outDocuments: {
     loading: false,
@@ -149,6 +150,9 @@ const documentsFlowSlice = createSlice({
     setIncomingPage: (state, action: PayloadAction<number>) => {
       state.inDocuments.page = action.payload;
     },
+    setIncomingSelectedDocument: (state, action: PayloadAction<number | null>) => {
+      state.inDocuments.selectedDocumentId = action.payload;
+    },
     outgoingListFetch: (state) => {
       state.outDocuments.loading = true;
       state.outDocuments.error = null;
@@ -232,6 +236,7 @@ export const {
   incomingListFetchError,
   setIncomingFilters,
   setIncomingPage,
+  setIncomingSelectedDocument,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,

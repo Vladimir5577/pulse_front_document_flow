@@ -1,174 +1,158 @@
 'use client';
 
-import { File } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
-import { EmptyState, Widget } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect } from 'react';
+import type { PanelImperativeHandle } from 'react-resizable-panels';
+import { Resizable } from '@heroui-pro/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef } from 'react';
 
-import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
-import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
+import {
+  resetIncomingDetail,
+  setIncomingSelectedDocument,
+} from '@/redux/documentsFlow/documentsFlowSlice';
 
-const TABLE_COLUMNS = [
-  { id: 'id', name: 'ID', className: 'w-[72px]' },
-  { id: 'name', name: 'Название', className: 'min-w-[160px]' },
-  { id: 'type', name: 'Тип', className: 'min-w-[120px]' },
-  { id: 'status', name: 'Статус', className: 'min-w-[120px]' },
-  { id: 'organization', name: 'Организация', className: 'min-w-[140px]' },
-  { id: 'createdAt', name: 'Создан', className: 'min-w-[120px]' },
-] as const;
+import { IncomingDocumentDetailPanel } from './IncomingDocumentDetailPanel';
+import { IncomingDocumentsList } from './IncomingDocumentsList';
+import {
+  INCOMING_DETAIL_MIN_SIZE,
+  INCOMING_DETAIL_PANEL_ID,
+  INCOMING_LIST_PANEL_ID,
+  INCOMING_RESIZABLE_AUTO_SAVE_ID,
+} from './incomingDocumentLayout';
+import { useIncomingDocumentLayout } from './useIncomingDocumentLayout';
 
-function formatDate(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('ru-RU');
+function parseDocumentId(value: string | null): number | null {
+  if (!value) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  return id;
 }
 
 export default function IncomingDocuments() {
-  const router = useRouter();
   const dispatch = useAppDispatch();
-  const { items, pagination, loading, error, page, filters } = useAppSelector(
-    (state) => state.documentsFlow.inDocuments,
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const selectedDocumentId = useAppSelector(
+    (state) => state.documentsFlow.inDocuments.selectedDocumentId,
   );
+  const detailPanelRef = useRef<PanelImperativeHandle>(null);
+
+  const { isMobile, detailDefaultSize, detailMaxSize, listDefaultSize } = useIncomingDocumentLayout();
+
+  const hasDetail = selectedDocumentId != null;
+
+  const syncUrl = useCallback(
+    (documentId: number | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (documentId) {
+        params.set('doc', String(documentId));
+      } else {
+        params.delete('doc');
+      }
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const closeSelection = useCallback(() => {
+    dispatch(setIncomingSelectedDocument(null));
+    dispatch(resetIncomingDetail());
+    syncUrl(null);
+  }, [dispatch, syncUrl]);
+
+  const handleCloseDetail = useCallback(() => {
+    closeSelection();
+    detailPanelRef.current?.collapse();
+  }, [closeSelection]);
+
+  const handleSelectDocument = useCallback(
+    (documentId: number) => {
+      dispatch(setIncomingSelectedDocument(documentId));
+      syncUrl(documentId);
+    },
+    [dispatch, syncUrl],
+  );
+
+  const handleDetailCollapse = useCallback(() => {
+    closeSelection();
+  }, [closeSelection]);
 
   useEffect(() => {
-    void dispatch(fetchIncomingDocuments());
-  }, [dispatch]);
+    const docFromUrl = parseDocumentId(searchParams.get('doc'));
+    if (docFromUrl === selectedDocumentId) return;
 
-  const handlePageChange = useCallback(
-    (nextPage: number) => {
-      dispatch(setIncomingPage(nextPage));
-      void dispatch(fetchIncomingDocuments({ page: nextPage }));
-    },
-    [dispatch],
-  );
+    if (docFromUrl) {
+      dispatch(setIncomingSelectedDocument(docFromUrl));
+      return;
+    }
 
-  const totalPages = pagination?.total_pages ?? 1;
-  const currentPage = pagination?.current_page ?? page;
-  const totalItems = pagination?.total_items ?? 0;
-  const itemsPerPage = pagination?.items_per_page ?? 10;
+    if (selectedDocumentId != null) {
+      dispatch(setIncomingSelectedDocument(null));
+      dispatch(resetIncomingDetail());
+    }
+  }, [dispatch, searchParams, selectedDocumentId]);
+
+  useEffect(() => {
+    if (!hasDetail || isMobile) return;
+    detailPanelRef.current?.expand();
+  }, [hasDetail, isMobile, selectedDocumentId, detailDefaultSize]);
+
+  if (isMobile && hasDetail && selectedDocumentId) {
+    return (
+      <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
+        <IncomingDocumentDetailPanel documentId={selectedDocumentId} onClose={handleCloseDetail} />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">Входящие документы</h1>
-
-      <Widget className="flex flex-col gap-4 p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            placeholder="Название"
-            value={filters.name}
-            onChange={(e) => dispatch(setIncomingFilters({ name: e.target.value }))}
+    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
+      <Resizable
+        autoSaveId={INCOMING_RESIZABLE_AUTO_SAVE_ID}
+        className="h-full min-h-0"
+        orientation="horizontal"
+      >
+        <Resizable.Panel
+          id={INCOMING_LIST_PANEL_ID}
+          className="min-h-0"
+          defaultSize={hasDetail ? listDefaultSize : 100}
+          minSize={hasDetail ? 100 - detailMaxSize : 100}
+        >
+          <IncomingDocumentsList
+            selectedDocumentId={selectedDocumentId}
+            onSelectDocument={handleSelectDocument}
           />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            placeholder="Создатель (ФИО)"
-            value={filters.creator}
-            onChange={(e) => dispatch(setIncomingFilters({ creator: e.target.value }))}
-          />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            type="date"
-            value={filters.createdFrom}
-            onChange={(e) => dispatch(setIncomingFilters({ createdFrom: e.target.value }))}
-          />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            type="date"
-            value={filters.createdTo}
-            onChange={(e) => dispatch(setIncomingFilters({ createdTo: e.target.value }))}
-          />
-          <button
-            className="bg-accent text-accent-foreground rounded-lg px-4 py-2 text-sm"
-            type="button"
-            onClick={() => {
-              dispatch(setIncomingPage(1));
-              void dispatch(fetchIncomingDocuments({ page: 1 }));
-            }}
-          >
-            Применить
-          </button>
-        </div>
+        </Resizable.Panel>
 
-        {loading ? (
-          <div className="flex min-h-48 items-center justify-center">
-            <Spinner size="lg" color="accent" />
-          </div>
-        ) : null}
-
-        {error ? <p className="text-danger text-sm">{error}</p> : null}
-
-        {!loading && items.length === 0 ? (
-          <EmptyState>
-            <EmptyState.Header>
-              <EmptyState.Media variant="icon">
-                <File className="size-6" />
-              </EmptyState.Media>
-              <EmptyState.Title>Входящих документов нет</EmptyState.Title>
-              <EmptyState.Description>
-                Опубликованные документы, где вы указаны получателем, появятся в этом списке.
-              </EmptyState.Description>
-            </EmptyState.Header>
-          </EmptyState>
-        ) : null}
-
-        {!loading && items.length > 0 ? (
-          <>
-            <Table variant="primary">
-              <Table.ScrollContainer>
-                <Table.Content aria-label="Входящие документы" className="min-w-[720px]">
-                  <Table.Header columns={[...TABLE_COLUMNS]}>
-                    {(column) => (
-                      <Table.Column
-                        isRowHeader={column.id === 'name'}
-                        className={column.className}
-                      >
-                        {column.name}
-                      </Table.Column>
-                    )}
-                  </Table.Header>
-                  <Table.Body items={items}>
-                    {(row) => {
-                      const doc = row.document;
-                      const docId = doc?.id;
-                      return (
-                        <Table.Row
-                          key={row.recipientId}
-                          id={String(row.recipientId)}
-                          className={docId ? 'cursor-pointer' : ''}
-                          onAction={
-                            docId ? () => router.push(`/document-in/${docId}`) : undefined
-                          }
-                        >
-                          <Table.Cell>{doc?.id ?? '—'}</Table.Cell>
-                          <Table.Cell>{doc?.name ?? '—'}</Table.Cell>
-                          <Table.Cell>{doc?.documentType?.name ?? '—'}</Table.Cell>
-                          <Table.Cell>{row.recipientStatusLabel ?? '—'}</Table.Cell>
-                          <Table.Cell>
-                            {doc?.organization?.path ?? doc?.organization?.name ?? '—'}
-                          </Table.Cell>
-                          <Table.Cell>{formatDate(doc?.createdAt)}</Table.Cell>
-                        </Table.Row>
-                      );
-                    }}
-                  </Table.Body>
-                </Table.Content>
-              </Table.ScrollContainer>
-            </Table>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              isLoading={loading}
-              onPageChange={handlePageChange}
+        <Resizable.Handle
+          aria-label="Изменить ширину панели документа"
+          className={hasDetail ? 'hidden lg:flex' : 'pointer-events-none hidden'}
+          type="line"
+          withIndicator
+        />
+        <Resizable.Panel
+          id={INCOMING_DETAIL_PANEL_ID}
+          handleRef={detailPanelRef}
+          className={`border-separator flex min-h-0 flex-col overflow-hidden border-l shadow-sm${hasDetail ? '' : ' invisible'}`}
+          collapsible
+          collapsedSize={0}
+          defaultSize={hasDetail ? detailDefaultSize : 0}
+          maxSize={detailMaxSize}
+          minSize={INCOMING_DETAIL_MIN_SIZE}
+          onCollapse={handleDetailCollapse}
+        >
+          {selectedDocumentId ? (
+            <IncomingDocumentDetailPanel
+              documentId={selectedDocumentId}
+              onClose={handleCloseDetail}
             />
-          </>
-        ) : null}
-      </Widget>
+          ) : (
+            <div aria-hidden className="h-full w-full" />
+          )}
+        </Resizable.Panel>
+      </Resizable>
     </div>
   );
 }

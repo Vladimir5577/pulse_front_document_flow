@@ -1,4 +1,4 @@
-import IncomingDocumentView from '@/features/DocumentsFlow/IncomingDocumentView';
+import { IncomingDocumentRedirect } from '@/features/DocumentsFlow/IncomingDocuments/IncomingDocumentRedirect';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -12,5 +12,5 @@ export default async function IncomingDocumentPage({ params }: PageProps) {
     return <p className="p-4 text-sm">Некорректный идентификатор документа</p>;
   }
 
-  return <IncomingDocumentView id={documentId} />;
+  return <IncomingDocumentRedirect documentId={documentId} />;
 }
