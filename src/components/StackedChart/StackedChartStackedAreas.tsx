@@ -24,7 +24,7 @@ export function StackedChartStackedAreas({
         .map((series, idx) => {
           return (
             <Area
-              key={series.dataKey + idx.toString()}
+              key={`${idx}:${series.dataKey}`}
               dataKey={series.dataKey}
               name={series.name}
               stackId="receivables"
