@@ -171,6 +171,17 @@ export function DocumentCreateSheet({
     onOpenChange(false);
   }, [onOpenChange, persistDraftOnClose]);
 
+  const handleCancel = useCallback(() => {
+    const documentTypeId = documentType?.id;
+    if (userId != null && documentTypeId != null) {
+      clearDocumentCreateDraft(userId, documentTypeId);
+      onDraftChange?.();
+    }
+    resetForm();
+    restoredFromDraftRef.current = false;
+    onOpenChange(false);
+  }, [documentType?.id, onDraftChange, onOpenChange, resetForm, userId]);
+
   useEffect(() => {
     if (!isOpen || !documentType?.id) return;
 
@@ -496,7 +507,7 @@ export function DocumentCreateSheet({
                   className="w-full sm:w-auto"
                   type="button"
                   variant="tertiary"
-                  onPress={handleClose}
+                  onPress={handleCancel}
                 >
                   Отмена
                 </Button>

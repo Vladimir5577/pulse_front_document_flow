@@ -6,6 +6,7 @@ import {
   DEFAULT_OUTGOING_FILTERS,
 } from '@/types/features/documentsFlow';
 import type {
+  DocumentListItemDto,
   DocumentOrganizationTreeNodeDto,
   DocumentTypeDto,
   DocumentsFlowContextResponse,
@@ -154,6 +155,32 @@ const documentsFlowSlice = createSlice({
     setIncomingSelectedDocument: (state, action: PayloadAction<number | null>) => {
       state.inDocuments.selectedDocumentId = action.payload;
     },
+    patchIncomingListRecipientStatus: (
+      state,
+      action: PayloadAction<{
+        documentId: number;
+        recipientStatus?: string | null;
+        recipientStatusLabel?: string | null;
+        document?: DocumentListItemDto;
+      }>,
+    ) => {
+      const item = state.inDocuments.items.find(
+        (row) => row.document?.id === action.payload.documentId,
+      );
+      if (!item) return;
+
+      if (action.payload.recipientStatus !== undefined) {
+        item.recipientStatus = action.payload.recipientStatus;
+      }
+      if (action.payload.recipientStatusLabel !== undefined) {
+        item.recipientStatusLabel = action.payload.recipientStatusLabel;
+      }
+      if (action.payload.document) {
+        item.document = item.document
+          ? { ...item.document, ...action.payload.document }
+          : action.payload.document;
+      }
+    },
     outgoingListFetch: (state) => {
       state.outDocuments.loading = true;
       state.outDocuments.error = null;
@@ -186,6 +213,13 @@ const documentsFlowSlice = createSlice({
     },
     setOutgoingSelectedDocument: (state, action: PayloadAction<number | null>) => {
       state.outDocuments.selectedDocumentId = action.payload;
+    },
+    patchOutgoingListDocument: (state, action: PayloadAction<{ document: DocumentListItemDto }>) => {
+      const { document } = action.payload;
+      const index = state.outDocuments.items.findIndex((item) => item.id === document.id);
+      if (index === -1) return;
+
+      state.outDocuments.items[index] = { ...state.outDocuments.items[index], ...document };
     },
     incomingDetailFetch: (state) => {
       state.incomingDetail.loading = true;
@@ -241,12 +275,14 @@ export const {
   setIncomingFilters,
   setIncomingPage,
   setIncomingSelectedDocument,
+  patchIncomingListRecipientStatus,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,
   setOutgoingFilters,
   setOutgoingPage,
   setOutgoingSelectedDocument,
+  patchOutgoingListDocument,
   incomingDetailFetch,
   incomingDetailFetched,
   incomingDetailFetchError,

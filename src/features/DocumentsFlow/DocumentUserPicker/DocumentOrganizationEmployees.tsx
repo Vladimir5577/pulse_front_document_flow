@@ -1,7 +1,7 @@
 'use client';
 
 import type { Selection } from '@heroui/react';
-import { Label, Spinner } from '@heroui/react';
+import { Label, SearchField, Spinner } from '@heroui/react';
 import { ListView } from '@heroui-pro/react';
 
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
@@ -12,6 +12,8 @@ type DocumentOrganizationEmployeesProps = {
   loading?: boolean;
   isSearchMode?: boolean;
   activeOrgId: number | null;
+  userSearch: string;
+  onUserSearchChange: (value: string) => void;
   onSelectionChange: (keys: Selection) => void;
 };
 
@@ -26,11 +28,20 @@ export function DocumentOrganizationEmployees({
   loading = false,
   isSearchMode = false,
   activeOrgId,
+  userSearch,
+  onUserSearchChange,
   onSelectionChange,
 }: DocumentOrganizationEmployeesProps) {
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <Label>Работники подразделения</Label>
+      <SearchField aria-label="Поиск пользователя" value={userSearch} onChange={onUserSearchChange}>
+        <SearchField.Group className="w-full">
+          <SearchField.SearchIcon />
+          <SearchField.Input placeholder="Поиск по фамилии…" />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
       <div className="border-border max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
         {loading ? (
           <div className="flex justify-center py-8">

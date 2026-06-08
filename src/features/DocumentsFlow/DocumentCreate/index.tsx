@@ -3,7 +3,7 @@
 import { File } from '@gravity-ui/icons';
 import { ItemCard, ItemCardGroup, PressableFeedback } from '@heroui-pro/react';
 import { Chip, Separator, Spinner } from '@heroui/react';
-import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -11,19 +11,11 @@ import { fetchDocumentTypes } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto } from '@/types/features/documentsFlow';
 
 import { DocumentCreateSheet } from './DocumentCreateSheet';
+import { groupDocumentTypes } from './documentTypeGroups';
 import { useDocumentCreateDraftIndicators } from './useDocumentCreateDraftIndicators';
 
 const pressableRow =
   'relative h-auto w-full cursor-pointer overflow-hidden text-left transition-colors hover:bg-default/20 active:bg-default-hover/50 outline-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-
-const TYPE_COLORS = [
-  'var(--color-accent)',
-  'var(--color-warning)',
-  'var(--chart-4)',
-  'var(--muted)',
-  'var(--color-success)',
-  'var(--surface-foreground)',
-] as const;
 
 function DocumentTypeRow({
   description,
@@ -97,6 +89,8 @@ export default function DocumentCreatePage() {
     void dispatch(fetchDocumentTypes());
   }, [dispatch]);
 
+  const groupedTypes = useMemo(() => groupDocumentTypes(types ?? []), [types]);
+
   const handleSelect = (type: DocumentTypeDto) => {
     setSelectedType(type);
     setIsSheetOpen(true);
@@ -104,34 +98,54 @@ export default function DocumentCreatePage() {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-lg p-4 sm:max-w-2xl sm:p-6 lg:max-w-5xl xl:max-w-7xl">
+      <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
         {loading ? (
           <div className="flex min-h-40 items-center justify-center">
             <Spinner size="lg" color="accent" />
           </div>
         ) : null}
         {error ? <p className="text-danger text-sm">{error}</p> : null}
-        {!loading && types && types.length > 0 ? (
-          <ItemCardGroup className="h-auto min-w-0 overflow-hidden" layout="list" variant="default">
-            <ItemCardGroup.Header className="text-left">
-              <ItemCardGroup.Title className="w-full max-w-full text-left">
-                Типы документов
-              </ItemCardGroup.Title>
-            </ItemCardGroup.Header>
-            {types.map((type, index) => (
-              <Fragment key={type.id}>
-                {index > 0 ? <Separator /> : null}
-                <DocumentTypeRow
-                  description={type.description ?? ''}
-                  hasDraft={draftTypeIds.includes(type.id)}
-                  iconColor={TYPE_COLORS[index % TYPE_COLORS.length]}
-                  isSelected={selectedType?.id === type.id}
-                  onSelect={() => handleSelect(type)}
-                  title={type.name}
-                />
-              </Fragment>
-            ))}
-          </ItemCardGroup>
+        {!loading && groupedTypes.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            <h1 className="text-foreground text-lg font-semibold">Типы документов</h1>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {groupedTypes.map(({ group, types: groupTypes }) => (
+                <ItemCardGroup
+                  key={group.id}
+                  className="h-full min-w-0 overflow-hidden"
+                  layout="list"
+                  variant="default"
+                >
+                  <ItemCardGroup.Header className="flex items-center justify-between gap-3 text-left">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: group.color } as CSSProperties}
+                      />
+                      <ItemCardGroup.Title className="text-muted truncate text-xs font-semibold uppercase tracking-wide">
+                        {group.title}
+                      </ItemCardGroup.Title>
+                    </div>
+                    <span className="text-muted shrink-0 text-xs tabular-nums">{groupTypes.length}</span>
+                  </ItemCardGroup.Header>
+                  {groupTypes.map((type, index) => (
+                    <Fragment key={type.id}>
+                      {index > 0 ? <Separator /> : null}
+                      <DocumentTypeRow
+                        description={type.description ?? ''}
+                        hasDraft={draftTypeIds.includes(type.id)}
+                        iconColor={group.color}
+                        isSelected={selectedType?.id === type.id}
+                        onSelect={() => handleSelect(type)}
+                        title={type.name}
+                      />
+                    </Fragment>
+                  ))}
+                </ItemCardGroup>
+              ))}
+            </div>
+          </div>
         ) : null}
         {!loading && types && types.length === 0 ? (
           <p className="text-muted text-sm">Типы документов не найдены.</p>

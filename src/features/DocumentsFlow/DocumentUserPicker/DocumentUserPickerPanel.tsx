@@ -1,7 +1,5 @@
 'use client';
 
-import { SearchField } from '@heroui/react';
-
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 
 import { DocumentOrganizationEmployees } from './DocumentOrganizationEmployees';
@@ -43,18 +41,6 @@ export function DocumentUserPickerPanel({
     <div className="flex flex-col gap-4">
       {instruction ? <p className="text-muted text-sm">{instruction}</p> : null}
 
-      <SearchField
-        aria-label="Поиск пользователя"
-        value={picker.userSearchDraft}
-        onChange={picker.setUserSearchDraft}
-      >
-        <SearchField.Group className="w-full">
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder="Поиск по фамилии…" />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DocumentOrganizationTree
           items={orgTreeItems}
@@ -68,8 +54,10 @@ export function DocumentUserPickerPanel({
           isSearchMode={picker.isSearchMode}
           loading={picker.loadingUsers || picker.loadingSearch}
           selectedKeys={picker.employeeSelectedKeys}
+          userSearch={picker.userSearchDraft}
           users={picker.displayedUsers}
           onSelectionChange={picker.handleEmployeeSelectionChange}
+          onUserSearchChange={picker.setUserSearchDraft}
         />
       </div>
 

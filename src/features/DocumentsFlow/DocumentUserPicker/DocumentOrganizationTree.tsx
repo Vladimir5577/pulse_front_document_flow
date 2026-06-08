@@ -5,9 +5,9 @@ import { Label, SearchField } from '@heroui/react';
 import { Folder, Globe, Persons } from '@gravity-ui/icons';
 import { FileTree, useFileTree } from '@heroui-pro/react';
 import { Collection } from 'react-aria-components/Collection';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import type { OrgTreeItem } from './organizationTree';
+import { collectExpandableOrgKeys, type OrgTreeItem } from './organizationTree';
 
 type DocumentOrganizationTreeProps = {
   items: OrgTreeItem[];
@@ -35,7 +35,8 @@ export function DocumentOrganizationTree({
   loadError = null,
 }: DocumentOrganizationTreeProps) {
   const [orgSearch, setOrgSearch] = useState('');
-  const { expandableKeys, filterTree } = useFileTree({ items });
+  const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set());
+  const { filterTree } = useFileTree({ items });
 
   const filteredItems = useMemo(
     () =>
@@ -48,6 +49,14 @@ export function DocumentOrganizationTree({
   );
 
   const isFiltered = orgSearch.trim().length > 0;
+
+  useEffect(() => {
+    if (isFiltered) {
+      setExpandedKeys(new Set(collectExpandableOrgKeys(filteredItems)));
+      return;
+    }
+    setExpandedKeys(new Set());
+  }, [filteredItems, isFiltered]);
 
   const emptyMessage = (() => {
     if (loadError) return loadError;
@@ -80,12 +89,13 @@ export function DocumentOrganizationTree({
           <FileTree
             aria-label="Организации"
             className="w-full"
-            defaultExpandedKeys={expandableKeys}
+            expandedKeys={expandedKeys}
             items={filteredItems}
             selectedKeys={selectedKeys}
             selectionMode="single"
             showGuideLines="hover"
             size="sm"
+            onExpandedChange={setExpandedKeys}
             onSelectionChange={(keys) => {
               if (keys === 'all' || (keys as Set<string>).size === 0) {
                 onSelectedOrgKeyChange(null);

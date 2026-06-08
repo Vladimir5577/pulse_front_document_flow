@@ -6,16 +6,19 @@ import {
   Button,
   Input,
   Label,
-  Radio,
   DisclosureGroup,
-  RadioGroup,
   Spinner,
   Tabs,
   TextArea,
   TextField,
 } from '@heroui/react';
+import { Segment } from '@heroui-pro/react';
 
 import { toast } from '@/components/Toast';
+import {
+  getDocumentStatusSegmentItemClass,
+  resolveDocumentStatusChipColor,
+} from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
 import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentCommentsSection';
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
@@ -24,6 +27,7 @@ import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/Docume
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { apiFetch } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
@@ -36,6 +40,11 @@ import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
 
 const ORGANIZATIONS_PAGE_SIZE = 100;
+
+const OUTGOING_DOCUMENT_STATUS_OPTIONS = [
+  { id: 'NEW' as const, fallbackLabel: 'Новый' },
+  { id: 'DRAFT' as const, fallbackLabel: 'Черновик' },
+];
 
 type OutgoingDocumentDetailPanelProps = {
   documentId: number;
@@ -294,23 +303,33 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
               selectedOrgKey={selectedOrgKey}
               onOrganizationChange={handleOrganizationChange}
             />
-            <RadioGroup
-              aria-label="Статус документа"
-              value={status}
-              onChange={(value) => setStatus(value as 'DRAFT' | 'NEW')}
-            >
+            <div className="flex flex-col gap-2">
               <Label>Статус документа</Label>
-              {Object.entries(data.statusChoices).map(([value, label]) => (
-                <Radio key={value} value={value}>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Radio.Content>
-                    <Label className="font-normal">{label}</Label>
-                  </Radio.Content>
-                </Radio>
-              ))}
-            </RadioGroup>
+              <Segment
+                aria-label="Статус документа"
+                className="w-full"
+                selectedKey={status}
+                size="sm"
+                variant="ghost"
+                onSelectionChange={(key) => setStatus(String(key) as 'DRAFT' | 'NEW')}
+              >
+                {OUTGOING_DOCUMENT_STATUS_OPTIONS.map(({ id, fallbackLabel }) => {
+                  const label = data.statusChoices[id] ?? fallbackLabel;
+                  const color = resolveDocumentStatusChipColor(id, label);
+
+                  return (
+                    <Segment.Item
+                      key={id}
+                      className={cn('min-w-fit flex-1', getDocumentStatusSegmentItemClass(color))}
+                      id={id}
+                    >
+                      <Segment.Separator />
+                      {label}
+                    </Segment.Item>
+                  );
+                })}
+              </Segment>
+            </div>
             <TextField className="w-full" name="edit-deadline">
               <Label>Срок выполнения</Label>
               <Input
