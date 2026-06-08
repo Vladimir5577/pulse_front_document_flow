@@ -132,9 +132,8 @@ export default function AnalyticsPage() {
           />
         </Link>
       </div>
-      <AppealsFullTable />
-      <div className="text-muted mt-4 text-xs">
-        Актуальность данных: {actualDateLabel}
+      <div className="flex flex-col gap-4 pt-5 pb-10">
+        <AppealsFullTable/>
       </div>
     </>
   );
