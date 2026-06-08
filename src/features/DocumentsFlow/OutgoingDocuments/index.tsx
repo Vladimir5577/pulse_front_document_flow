@@ -2,7 +2,10 @@
 
 import { Resizable } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PanelImperativeHandle } from 'react-resizable-panels';
+
+import { DocumentDetailPanelToggle } from '../DocumentDetailPanelToggle';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -36,7 +39,9 @@ export default function OutgoingDocuments() {
     (state) => state.documentsFlow.outDocuments.selectedDocumentId,
   );
 
-  const { detailDefaultSize, detailMaxSize, listDefaultSize } = useOutgoingDocumentLayout();
+  const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useOutgoingDocumentLayout();
+  const detailPanelRef = useRef<PanelImperativeHandle>(null);
+  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
 
   const syncUrl = useCallback(
     (documentId: number | null) => {
@@ -89,6 +94,14 @@ export default function OutgoingDocuments() {
           minSize={100 - detailMaxSize}
         >
           <OutgoingDocumentsList
+            detailPanelToggle={
+              isLg ? (
+                <DocumentDetailPanelToggle
+                  isCollapsed={isDetailCollapsed}
+                  panelRef={detailPanelRef}
+                />
+              ) : null
+            }
             selectedDocumentId={selectedDocumentId}
             onSelectDocument={handleSelectDocument}
           />
@@ -96,16 +109,21 @@ export default function OutgoingDocuments() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели документа"
-          className="hidden lg:flex"
+          className={isDetailCollapsed ? 'hidden' : 'hidden lg:flex'}
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id={OUTGOING_DETAIL_PANEL_ID}
           className="border-separator bg-background min-h-0 overflow-y-auto border-l shadow-sm"
+          collapsible
+          collapsedSize={0}
           defaultSize={detailDefaultSize}
+          handleRef={detailPanelRef}
           maxSize={detailMaxSize}
           minSize={OUTGOING_DETAIL_MIN_SIZE}
+          onCollapse={() => setDetailCollapsed(true)}
+          onExpand={() => setDetailCollapsed(false)}
         >
           {selectedDocumentId ? (
             <OutgoingDocumentDetailPanel documentId={selectedDocumentId} />

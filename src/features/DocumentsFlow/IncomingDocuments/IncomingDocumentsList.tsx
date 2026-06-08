@@ -58,9 +58,7 @@ export function IncomingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-      <h1 className="text-foreground shrink-0 text-xl font-semibold">Входящие документы</h1>
-
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
       <Widget className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
         <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
           <input

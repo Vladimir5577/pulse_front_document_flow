@@ -23,7 +23,6 @@ type IncomingDocumentDetailPanelProps = {
 export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { data, loading, error } = useAppSelector((state) => state.documentsFlow.incomingDetail);
-  const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -33,33 +32,20 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
     };
   }, [dispatch, documentId]);
 
-  useEffect(() => {
-    if (data?.userRecipient?.status) {
-      setStatus(data.userRecipient.status);
-    } else {
-      setStatus(null);
-    }
-  }, [data, documentId]);
-
   const canChangeStatus = data?.permissions.canChangeRecipientStatus ?? false;
+  const currentStatus = data?.userRecipient?.status ?? null;
 
-  const saveStatus = async (nextStatus: string) => {
+  const handleQuickStatus = async (nextStatus: string) => {
     if (!canChangeStatus) return;
     setSaving(true);
     try {
       await dispatch(updateIncomingRecipientStatus(documentId, { status: nextStatus }));
-      setStatus(nextStatus);
       toast.success('Статус обновлён');
     } catch {
       // apiFetch toast
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleQuickStatus = (nextStatus: string) => {
-    setStatus(nextStatus);
-    void saveStatus(nextStatus);
   };
 
   const doc = data?.document;
@@ -117,7 +103,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
           <div className="border-border bg-default/30 rounded-xl border p-3">
             <DocumentStatusActionsBar
               allowedStatuses={data.allowedRecipientStatuses}
-              currentStatus={status}
+              currentStatus={currentStatus}
               disabled={!canChangeStatus}
               saving={saving}
               onSelectStatus={handleQuickStatus}

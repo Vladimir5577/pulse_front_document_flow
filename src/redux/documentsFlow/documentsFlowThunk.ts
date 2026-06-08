@@ -38,18 +38,21 @@ import {
   incomingListFetched,
   incomingListFetchError,
   incomingDetailFetch,
-  incomingDetailFetched,
   incomingDetailFetchError,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,
   outgoingDetailFetch,
-  outgoingDetailFetched,
   outgoingDetailFetchError,
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
 } from './documentsFlowSlice';
+import {
+  syncIncomingFromDetailResponse,
+  syncOutgoingFromDetailResponse,
+  syncOutgoingFromDocument,
+} from './syncDocumentState';
 import type { OrganizationViewResponse, OrganizationsListResponse } from '@/types/features/organizations';
 import type { UsersListResponse } from '@/types/features/users';
 
@@ -429,7 +432,7 @@ export const fetchOutgoingDocument = (id: number) =>
           headers: authHeaders(accessToken),
         },
       );
-      dispatch(outgoingDetailFetched(data));
+      syncOutgoingFromDetailResponse(dispatch, data);
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -451,7 +454,7 @@ export const fetchIncomingDocument = (id: number) =>
           headers: authHeaders(accessToken),
         },
       );
-      dispatch(incomingDetailFetched(data));
+      syncIncomingFromDetailResponse(dispatch, data);
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -463,7 +466,7 @@ export const fetchIncomingDocument = (id: number) =>
 export const updateOutgoingDocument = (id: number, payload: UpdateOutgoingDocumentRequest) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<{ document: OutgoingDocumentDetailResponse['document'] }>(
+    const { document } = await apiFetch<{ document: OutgoingDocumentDetailResponse['document'] }>(
       documentsFlowUrl(`/outgoing/${id}`),
       {
         method: 'PATCH',
@@ -472,13 +475,18 @@ export const updateOutgoingDocument = (id: number, payload: UpdateOutgoingDocume
         body: JSON.stringify(payload),
       },
     );
-    return dispatch(fetchOutgoingDocument(id));
+    syncOutgoingFromDocument(
+      dispatch,
+      document,
+      getState().documentsFlow.outgoingDetail.data,
+    );
+    return document;
   };
 
 export const publishOutgoingDocument = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<{ document: OutgoingDocumentDetailResponse['document'] }>(
+    const { document } = await apiFetch<{ document: OutgoingDocumentDetailResponse['document'] }>(
       documentsFlowUrl(`/outgoing/${id}/publish`),
       {
         method: 'POST',
@@ -486,13 +494,18 @@ export const publishOutgoingDocument = (id: number) =>
         headers: authHeaders(accessToken),
       },
     );
-    return dispatch(fetchOutgoingDocument(id));
+    syncOutgoingFromDocument(
+      dispatch,
+      document,
+      getState().documentsFlow.outgoingDetail.data,
+    );
+    return document;
   };
 
 export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingRecipientsRequest) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<OutgoingDocumentDetailResponse>(
+    const data = await apiFetch<OutgoingDocumentDetailResponse>(
       documentsFlowUrl(`/outgoing/${id}/recipients`),
       {
         method: 'PUT',
@@ -501,7 +514,8 @@ export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingReci
         body: JSON.stringify(payload),
       },
     );
-    return dispatch(fetchOutgoingDocument(id));
+    syncOutgoingFromDetailResponse(dispatch, data);
+    return data;
   };
 
 export const updateIncomingRecipientStatus = (
@@ -510,7 +524,7 @@ export const updateIncomingRecipientStatus = (
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<IncomingDocumentDetailResponse>(
+    const data = await apiFetch<IncomingDocumentDetailResponse>(
       documentsFlowUrl(`/incoming/${id}/recipient-status`),
       {
         method: 'PATCH',
@@ -519,5 +533,6 @@ export const updateIncomingRecipientStatus = (
         body: JSON.stringify(payload),
       },
     );
-    return dispatch(fetchIncomingDocument(id));
+    syncIncomingFromDetailResponse(dispatch, data);
+    return data;
   };

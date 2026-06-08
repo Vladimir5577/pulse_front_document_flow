@@ -1,14 +1,14 @@
 export type StatusChipColor = 'accent' | 'default' | 'success' | 'warning' | 'danger';
 
 const STATUS_COLOR_BY_VALUE: Record<string, StatusChipColor> = {
-  NEW: 'accent',
+  NEW: 'success',
   VIEWED: 'default',
   IN_PROGRESS: 'accent',
   UNDER_REVIEW: 'accent',
   APPROVED: 'success',
   REJECTED: 'danger',
   COMPLETED: 'default',
-  DRAFT: 'default',
+  DRAFT: 'warning',
 };
 
 export function resolveDocumentStatusChipColor(
@@ -33,17 +33,18 @@ export function resolveDocumentStatusChipColor(
   return 'default';
 }
 
+// Tailwind treats "_" as a space in arbitrary selectors — use data-slot, not ".segment__indicator".
 const STATUS_SEGMENT_ITEM_CLASS: Record<StatusChipColor, string> = {
   accent:
-    'bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_.segment__indicator]:bg-accent',
+    'bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent',
   default:
-    'bg-default text-muted data-[selected=true]:text-default-foreground [&[data-selected=true]_.segment__indicator]:bg-default',
+    'bg-default text-muted data-[selected=true]:text-default-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-default',
   success:
-    'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_.segment__indicator]:bg-success',
+    'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
   warning:
-    'bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_.segment__indicator]:bg-warning',
+    'bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
   danger:
-    'bg-danger-soft text-danger-soft-foreground data-[selected=true]:text-danger-foreground [&[data-selected=true]_.segment__indicator]:bg-danger',
+    'bg-danger-soft text-danger-soft-foreground data-[selected=true]:text-danger-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-danger',
 };
 
 export function getDocumentStatusSegmentItemClass(color: StatusChipColor): string {
