@@ -110,7 +110,7 @@ export function KanbanColumn({
             >
 
               {(task) => (
-                <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0" id={String(task.id)} textValue={task.title}>
+                <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0 shadow-sm" id={String(task.id)} textValue={task.title}>
                   <KanbanCard task={task} />
                 </Kanban.Card>
               )}

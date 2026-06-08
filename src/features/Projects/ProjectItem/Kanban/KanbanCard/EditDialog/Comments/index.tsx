@@ -12,15 +12,12 @@ import {
 import {
   createBoardCardComment,
   deleteBoardCardComment,
-  fetchBoardCardComments,
   updateBoardCardComment,
 } from '@/redux/projects/projectsThunkComments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
-import { ChatAttachmentBubble } from './ChatAttachmentBubble';
-import { ChatCommentBubble } from './ChatCommentBubble';
+import { AttachmentBubble } from './AttachmentBubble';
+import { CommentBubble } from './CommentBubble';
 import { buildChatTimeline, canEditKanbanCard } from './chatUtils';
-
-const COMMENT_POLL_INTERVAL_MS = 180_000;
 
 interface EditChatProps {
   card: BoardCardDetail;
@@ -47,10 +44,9 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     project?.isProjectAdmin ?? false,
   );
 
-  const comments = card.comments ?? [];
-  const attachments = card.attachments ?? [];
-
   const timeline = useMemo(() => {
+    const comments = card.comments ?? [];
+    const attachments = card.attachments ?? [];
     const merged = buildChatTimeline(comments, attachments);
     if (!pendingComment) return merged;
 
@@ -67,7 +63,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       ...merged,
       { type: 'comment' as const, data: pendingComment, time: pendingComment.createdAt ?? '' },
     ];
-  }, [attachments, comments, pendingComment]);
+  }, [card.attachments, card.comments, pendingComment]);
 
 
   // Scroll to bottom after new comments added
@@ -88,16 +84,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   useEffect(() => {
     scrollToBottom();
   }, [cardId, lastTimelineKey, scrollToBottom]);
-
-  useEffect(() => {
-    if (!cardId) return undefined;
-
-    const timer = window.setInterval(() => {
-      void dispatch(fetchBoardCardComments(cardId));
-    }, COMMENT_POLL_INTERVAL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [cardId, dispatch]);
 
   const focusInput = useCallback(() => {
     requestAnimationFrame(() => {
@@ -120,7 +106,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     const authorName =
       currentUser != null
         ? [currentUser.lastname, currentUser.firstname].filter(Boolean).join(' ').trim() ||
-          currentUser.login
+        currentUser.login
         : 'Вы';
 
     const tempComment: BoardCardComment = {
@@ -187,7 +173,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
             if (item.type === 'comment') {
               const comment = item.data;
               return (
-                <ChatCommentBubble
+                <CommentBubble
                   key={`comment-${comment.id}`}
                   canEdit={canEdit && comment.id > 0}
                   comment={comment}
@@ -202,7 +188,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
             const authorName = attachment.authorName ?? 'Пользователь';
 
             return (
-              <ChatAttachmentBubble
+              <AttachmentBubble
                 key={`attachment-${attachment.id}`}
                 attachment={attachment}
                 authorName={authorName}
@@ -230,7 +216,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               <Label className="sr-only">Сообщение в чате</Label>
               <TextArea
                 ref={inputRef}
-                className="min-h-[88px] w-full bg-white"
+                className="min-h-[88px] w-full bg-white border-1 border-gray-300 rounded-lg"
                 disabled={isSending || isUploading}
                 placeholder="Написать комментарий..."
                 rows={4}
@@ -246,24 +232,28 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               />
             </TextField>
             <div className="flex shrink-0 flex-col gap-1">
-              <Button
-                isIconOnly
-                aria-label="Прикрепить файл"
-                isDisabled={isSending || isUploading}
-                variant="outline"
-                onPress={() => fileInputRef.current?.click()}
-              >
-                {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
-              </Button>
-              <Button
-                isIconOnly
-                aria-label="Отправить"
-                isDisabled={isSending || isUploading || message.trim().length === 0}
-                variant="primary"
-                onPress={() => void handleSend()}
-              >
-                {isSending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
-              </Button>
+              <span className="inline-flex" title="Прикрепить файл">
+                <Button
+                  isIconOnly
+                  aria-label="Прикрепить файл"
+                  isDisabled={isSending || isUploading}
+                  variant="outline"
+                  onPress={() => fileInputRef.current?.click()}
+                >
+                  {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
+                </Button>
+              </span>
+              <span className="inline-flex" title="Отправить комментарий">
+                <Button
+                  isIconOnly
+                  aria-label="Отправить комментарий"
+                  isDisabled={isSending || isUploading || message.trim().length === 0}
+                  variant="primary"
+                  onPress={() => void handleSend()}
+                >
+                  {isSending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
+                </Button>
+              </span>
             </div>
           </div>
         ) : (

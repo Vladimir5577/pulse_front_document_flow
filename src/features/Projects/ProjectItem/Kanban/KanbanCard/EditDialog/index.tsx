@@ -151,20 +151,24 @@ export function EditDialog() {
                               id="comments"
                               className="p-1 overflow-y-auto"
                             >
-                              <EditChat
-                                card={card}
-                                cardId={cardId}
-                                scrollContainerRef={commentsPanelRef}
-                              />
+                              {selectedTab === 'comments' ? (
+                                <EditChat
+                                  card={card}
+                                  cardId={cardId}
+                                  scrollContainerRef={commentsPanelRef}
+                                />
+                              ) : null}
                             </Tabs.Panel>
                             <Tabs.Panel id="description" className="p-1 overflow-y-auto">
-                              <div className="flex flex-col gap-4">
-                                <EditDescription card={card} cardId={cardId} />
-                                <EditAttachments card={card} cardId={cardId} />
-                              </div>
+                              {selectedTab === 'description' ? (
+                                <div className="flex flex-col gap-4">
+                                  <EditDescription card={card} cardId={cardId} />
+                                  <EditAttachments card={card} cardId={cardId} />
+                                </div>
+                              ) : null}
                             </Tabs.Panel>
                             <Tabs.Panel id="info" className="p-1 overflow-y-auto">
-                              <EditInfo />
+                              {selectedTab === 'info' ? <EditInfo /> : null}
                             </Tabs.Panel>
                           </Tabs>
                         </>

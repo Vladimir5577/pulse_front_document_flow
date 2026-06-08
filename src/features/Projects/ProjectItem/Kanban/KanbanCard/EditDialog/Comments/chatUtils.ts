@@ -6,14 +6,13 @@ const AUTHOR_COLORS = [
   '#ec4899',
   '#ef4444',
   '#f97316',
-  '#eab308',
   '#22c55e',
   '#14b8a6',
   '#06b6d4',
   '#3b82f6',
 ] as const;
 
-export const commentButtonClassName = 'hover:bg-transparent';
+export const commentButtonClassName = 'hover:bg-accent hover:text-white';
 
 export type ChatTimelineItem =
   | { type: 'comment'; data: BoardCardComment; time: string }
