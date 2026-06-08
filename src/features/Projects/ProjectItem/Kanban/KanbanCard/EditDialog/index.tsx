@@ -3,13 +3,14 @@
 import { Xmark } from '@gravity-ui/icons';
 import { Button, Spinner, Tabs } from '@heroui/react';
 import { Resizable } from '@heroui-pro/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { EditAttachments } from './EditAttachments';
+import { EditChat } from './Comments';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
 import { EditTitle } from './EditTitle';
@@ -29,12 +30,18 @@ export function EditDialog() {
   });
 
   const [isMounted, setIsMounted] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<string>('comments');
+  const commentsPanelRef = useRef<HTMLDivElement>(null);
 
   const isOpen = cardId != null;
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    setSelectedTab('comments');
+  }, [cardId]);
 
   const handleClose = () => {
     dispatch(closeBoardCardView());
@@ -74,7 +81,7 @@ export function EditDialog() {
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="flex flex-col gap-4 px-4 py-4">
+                <div className="flex flex-col gap-4 px-4 py-4 max-h-full">
                   <div className="flex items-center gap-2">
                     <ButtonIcon
                       label="Закрыть редактор задачи"
@@ -114,9 +121,21 @@ export function EditDialog() {
 
                       {card && (
                         <>
-                          <Tabs className="w-full" defaultSelectedKey="description" variant="secondary">
+                          <Tabs
+                            className="w-full overflow-y-auto"
+                            selectedKey={selectedTab}
+                            variant="secondary"
+                            onSelectionChange={(key) => {
+                              if (key == null) return;
+                              setSelectedTab(String(key));
+                            }}
+                          >
                             <Tabs.ListContainer>
                               <Tabs.List aria-label="Разделы задачи">
+                                <Tabs.Tab id="comments">
+                                  Комментарии
+                                  <Tabs.Indicator />
+                                </Tabs.Tab>
                                 <Tabs.Tab id="description">
                                   Описание
                                   <Tabs.Indicator />
@@ -127,13 +146,24 @@ export function EditDialog() {
                                 </Tabs.Tab>
                               </Tabs.List>
                             </Tabs.ListContainer>
-                            <Tabs.Panel id="description" className="p-0">
+                            <Tabs.Panel
+                              ref={commentsPanelRef}
+                              id="comments"
+                              className="p-1 overflow-y-auto"
+                            >
+                              <EditChat
+                                card={card}
+                                cardId={cardId}
+                                scrollContainerRef={commentsPanelRef}
+                              />
+                            </Tabs.Panel>
+                            <Tabs.Panel id="description" className="p-1 overflow-y-auto">
                               <div className="flex flex-col gap-4">
                                 <EditDescription card={card} cardId={cardId} />
                                 <EditAttachments card={card} cardId={cardId} />
                               </div>
                             </Tabs.Panel>
-                            <Tabs.Panel id="info" className="p-0">
+                            <Tabs.Panel id="info" className="p-1 overflow-y-auto">
                               <EditInfo />
                             </Tabs.Panel>
                           </Tabs>
