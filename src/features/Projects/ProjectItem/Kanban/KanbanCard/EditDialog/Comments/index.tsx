@@ -47,10 +47,9 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     project?.isProjectAdmin ?? false,
   );
 
-  const comments = card.comments ?? [];
-  const attachments = card.attachments ?? [];
-
   const timeline = useMemo(() => {
+    const comments = card.comments ?? [];
+    const attachments = card.attachments ?? [];
     const merged = buildChatTimeline(comments, attachments);
     if (!pendingComment) return merged;
 
@@ -67,7 +66,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       ...merged,
       { type: 'comment' as const, data: pendingComment, time: pendingComment.createdAt ?? '' },
     ];
-  }, [attachments, comments, pendingComment]);
+  }, [card.attachments, card.comments, pendingComment]);
 
 
   // Scroll to bottom after new comments added
@@ -120,7 +119,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     const authorName =
       currentUser != null
         ? [currentUser.lastname, currentUser.firstname].filter(Boolean).join(' ').trim() ||
-          currentUser.login
+        currentUser.login
         : 'Вы';
 
     const tempComment: BoardCardComment = {
