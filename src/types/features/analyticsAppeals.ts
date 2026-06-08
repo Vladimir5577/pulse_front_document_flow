@@ -23,6 +23,7 @@ export interface AnalyticsCitizenAppealsMetricNode {
 export const CitizenAppealsRootMetricKey = {
   AppealsTotal: 'citizen_appeal_public_request_total',
   CallsTotal: 'citizen_appeal_calls_total',
+  ComplaintTotal: 'citizen_appeal_complaint_total',
 } as const;
 
 export type CitizenAppealsRootMetricKeyValue =

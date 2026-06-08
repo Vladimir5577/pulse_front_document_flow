@@ -65,6 +65,7 @@ export default function AnalyticsPage() {
 
   const callsSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.CallsTotal);
   const appealsSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.AppealsTotal);
+  const complaintSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.ComplaintTotal);
 
   const lastWeekCalls = lastWeek
     ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.CallsTotal)
@@ -72,21 +73,40 @@ export default function AnalyticsPage() {
   const lastWeekAppeals = lastWeek
     ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.AppealsTotal)
     : null;
+  const lastWeekComplaint = lastWeek
+    ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.ComplaintTotal)
+    : null;
 
   const callsDelta = callsSeries.length ? periodOverPeriodDeltaPct(callsSeries) : null;
   const appealsDelta = appealsSeries.length ? periodOverPeriodDeltaPct(appealsSeries) : null;
+  const complaintDelta = complaintSeries.length ? periodOverPeriodDeltaPct(complaintSeries) : null;
 
   const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
 
   return (
     <>
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href="/analytics-appeals/calls-total" className="block">
+        <Link href="/analytics-appeals/complaints" className="block">
+          <KpiCard
+            {...kpiIcon}
+            title="Жалобы"
+            value={lastWeekComplaint ?? ''}
+            unit="шт."
+            delta={complaintDelta?.pct}
+            deltaDir={complaintDelta?.dir}
+            deltaSuffix="к прошлой неделе"
+            spark={sparkSafe(complaintSeries)}
+            sparkColor="accent"
+            deltaColor={complaintDelta?.dir === 'up' ? 'danger' : 'success'}
+            isHoverEffect
+          />
+        </Link>
+        <Link href="/analytics-appeals/calls" className="block">
           <KpiCard
             {...kpiIcon}
             title="Звонки"
             value={lastWeekCalls ?? ''}
-            unit="штук"
+            unit="шт."
             delta={callsDelta?.pct}
             deltaDir={callsDelta?.dir}
             deltaSuffix="к прошлой неделе"
@@ -96,12 +116,12 @@ export default function AnalyticsPage() {
             isHoverEffect
           />
         </Link>
-        <Link href="/analytics-appeals/appeals-total" className="block">
+        <Link href="/analytics-appeals/appeals" className="block">
           <KpiCard
             {...kpiIcon}
             title="Обращения"
             value={lastWeekAppeals ?? ''}
-            unit="штук"
+            unit="шт."
             delta={appealsDelta?.pct}
             deltaDir={appealsDelta?.dir}
             deltaSuffix="к прошлой неделе"
