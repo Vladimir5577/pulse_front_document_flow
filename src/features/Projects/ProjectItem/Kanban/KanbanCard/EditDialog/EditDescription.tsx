@@ -169,7 +169,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
 
   return (
     <div
-      className="group hover:bg-default/20 w-full min-h-[120px] cursor-text rounded px-1 py-1 text-start text-sm transition-colors"
+      className="group w-full min-h-[120px] cursor-text rounded py-1 text-start text-sm transition-colors"
       role="button"
       tabIndex={0}
       onClick={() => setIsEditing(true)}

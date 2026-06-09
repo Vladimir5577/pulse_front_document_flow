@@ -1,0 +1,137 @@
+import { apiFetch } from '@/lib/api';
+import type { BoardCardComment } from '@/types/features/projects';
+import type { AppDispatch, RootState } from '../store';
+import { boardCardPatched } from './projectsSlice';
+
+function cardCommentsPath(cardId: number): string {
+  return `/spa/api/cards/${cardId}/comments`;
+}
+
+function authHeaders(accessToken: string | null): HeadersInit {
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
+function currentComments(state: RootState['projects'], cardId: number): BoardCardComment[] {
+  if (state.cardView.data?.id !== cardId) {
+    return [];
+  }
+
+  return state.cardView.data.comments ?? [];
+}
+
+function withCommentsCount(comments: BoardCardComment[]): { comments: BoardCardComment[]; commentsCount: number } {
+  return { comments, commentsCount: comments.length };
+}
+
+/** Загружает комментарии — `GET /spa/api/cards/{cardId}/comments`. */
+export const fetchBoardCardComments = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment[]> => {
+    const accessToken = getState().auth.accessToken;
+
+    const comments = await apiFetch<BoardCardComment[]>(cardCommentsPath(cardId), {
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          ...withCommentsCount(comments),
+        },
+      }),
+    );
+
+    return comments;
+  };
+
+/** Создаёт комментарий — `POST /spa/api/cards/{cardId}/comments`. */
+export const createBoardCardComment = (cardId: number, body: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
+    const trimmed = body.trim();
+    if (!trimmed) return null;
+
+    const accessToken = getState().auth.accessToken;
+
+    const comment = await apiFetch<BoardCardComment>(cardCommentsPath(cardId), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        ...authHeaders(accessToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ body: trimmed }),
+    });
+
+    const comments = [...currentComments(getState().projects, cardId), comment];
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          ...withCommentsCount(comments),
+        },
+      }),
+    );
+
+    return comment;
+  };
+
+/** Редактирует комментарий — `PUT /spa/api/cards/{cardId}/comments/{commentId}`. */
+export const updateBoardCardComment = (cardId: number, commentId: number, body: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
+    const trimmed = body.trim();
+    if (!trimmed) return null;
+
+    const accessToken = getState().auth.accessToken;
+
+    const updated = await apiFetch<BoardCardComment>(`${cardCommentsPath(cardId)}/${commentId}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        ...authHeaders(accessToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ body: trimmed }),
+    });
+
+    const comments = currentComments(getState().projects, cardId).map((comment) =>
+      comment.id === commentId ? updated : comment,
+    );
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          comments,
+        },
+      }),
+    );
+
+    return updated;
+  };
+
+/** Удаляет комментарий — `DELETE /spa/api/cards/{cardId}/comments/{commentId}`. */
+export const deleteBoardCardComment = (cardId: number, commentId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+
+    await apiFetch(`${cardCommentsPath(cardId)}/${commentId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+
+    const comments = currentComments(getState().projects, cardId).filter(
+      (comment) => comment.id !== commentId,
+    );
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          ...withCommentsCount(comments),
+        },
+      }),
+    );
+  };

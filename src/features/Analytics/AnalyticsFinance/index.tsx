@@ -69,7 +69,9 @@ export default function AnalyticsFinance() {
         </Link>
       </div>
 
-      <FinanceFullTable />
+      <div className="flex flex-col gap-4 pt-5 pb-10">
+        <FinanceFullTable/>
+      </div>
     </>
   );
 }

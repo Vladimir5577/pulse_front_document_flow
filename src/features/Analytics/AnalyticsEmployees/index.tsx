@@ -164,7 +164,7 @@ export default function AnalyticsPage() {
           />
         </Link>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4 pt-5 pb-10">
         <div>
           <Link
             className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"

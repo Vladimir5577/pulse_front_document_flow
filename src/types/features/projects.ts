@@ -48,6 +48,16 @@ export interface BoardCardCreatedBy {
   lastname: string | null;
 }
 
+/** Комментарий карточки (`GET /spa/api/cards/{id}/comments`). */
+export interface BoardCardComment {
+  id: number;
+  body: string;
+  authorName: string;
+  authorId: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 /** Вложение карточки (`GET /spa/api/cards/{id}` → `attachments`). */
 export interface BoardCardAttachment {
   id: number;
@@ -81,6 +91,7 @@ export interface BoardCardDetail {
   createdAt: string | null;
   updatedAt: string | null;
   createdBy?: BoardCardCreatedBy | null;
+  comments?: BoardCardComment[];
   attachments?: BoardCardAttachment[];
 }
 
