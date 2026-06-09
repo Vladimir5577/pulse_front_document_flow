@@ -1,5 +1,6 @@
+import { countChatTimelineItems } from '@/features/Projects/ProjectItem/Kanban/KanbanCard/EditDialog/Comments/chatUtils';
 import { apiFetch } from '@/lib/api';
-import type { BoardCardComment } from '@/types/features/projects';
+import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
@@ -19,8 +20,19 @@ function currentComments(state: RootState['projects'], cardId: number): BoardCar
   return state.cardView.data.comments ?? [];
 }
 
-function withCommentsCount(comments: BoardCardComment[]): { comments: BoardCardComment[]; commentsCount: number } {
-  return { comments, commentsCount: comments.length };
+function currentAttachments(state: RootState['projects'], cardId: number): BoardCardAttachment[] {
+  if (state.cardView.data?.id !== cardId) {
+    return [];
+  }
+
+  return state.cardView.data.attachments ?? [];
+}
+
+function withChatTimelineCount(
+  comments: BoardCardComment[],
+  attachments: BoardCardAttachment[],
+): { comments: BoardCardComment[]; commentsCount: number } {
+  return { comments, commentsCount: countChatTimelineItems(comments, attachments) };
 }
 
 /** Загружает комментарии — `GET /spa/api/cards/{cardId}/comments`. */
@@ -33,11 +45,13 @@ export const fetchBoardCardComments = (cardId: number) =>
       headers: authHeaders(accessToken),
     });
 
+    const attachments = currentAttachments(getState().projects, cardId);
+
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          ...withCommentsCount(comments),
+          ...withChatTimelineCount(comments, attachments),
         },
       }),
     );
@@ -63,13 +77,15 @@ export const createBoardCardComment = (cardId: number, body: string) =>
       body: JSON.stringify({ body: trimmed }),
     });
 
-    const comments = [...currentComments(getState().projects, cardId), comment];
+    const state = getState().projects;
+    const comments = [...currentComments(state, cardId), comment];
+    const attachments = currentAttachments(state, cardId);
 
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          ...withCommentsCount(comments),
+          ...withChatTimelineCount(comments, attachments),
         },
       }),
     );
@@ -122,15 +138,15 @@ export const deleteBoardCardComment = (cardId: number, commentId: number) =>
       headers: authHeaders(accessToken),
     });
 
-    const comments = currentComments(getState().projects, cardId).filter(
-      (comment) => comment.id !== commentId,
-    );
+    const state = getState().projects;
+    const comments = currentComments(state, cardId).filter((comment) => comment.id !== commentId);
+    const attachments = currentAttachments(state, cardId);
 
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          ...withCommentsCount(comments),
+          ...withChatTimelineCount(comments, attachments),
         },
       }),
     );

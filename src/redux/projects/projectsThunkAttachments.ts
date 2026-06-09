@@ -1,5 +1,6 @@
+import { countChatTimelineItems } from '@/features/Projects/ProjectItem/Kanban/KanbanCard/EditDialog/Comments/chatUtils';
 import { apiFetch } from '@/lib/api';
-import type { BoardCardAttachment } from '@/types/features/projects';
+import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
@@ -11,15 +12,28 @@ function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+function currentComments(state: RootState['projects'], cardId: number): BoardCardComment[] {
+  if (state.cardView.data?.id !== cardId) {
+    return [];
+  }
+
+  return state.cardView.data.comments ?? [];
+}
+
+function currentAttachments(state: RootState['projects'], cardId: number): BoardCardAttachment[] {
+  if (state.cardView.data?.id !== cardId) {
+    return [];
+  }
+
+  return state.cardView.data.attachments ?? [];
+}
+
 function mergeAttachment(
   state: RootState['projects'],
   cardId: number,
   attachment: BoardCardAttachment,
 ): BoardCardAttachment[] {
-  const current =
-    state.cardView.data?.id === cardId ? (state.cardView.data.attachments ?? []) : [];
-
-  return [...current, attachment];
+  return [...currentAttachments(state, cardId), attachment];
 }
 
 function removeAttachment(
@@ -27,10 +41,20 @@ function removeAttachment(
   cardId: number,
   attachmentId: number,
 ): BoardCardAttachment[] {
-  const current =
-    state.cardView.data?.id === cardId ? (state.cardView.data.attachments ?? []) : [];
+  return currentAttachments(state, cardId).filter((attachment) => attachment.id !== attachmentId);
+}
 
-  return current.filter((attachment) => attachment.id !== attachmentId);
+function patchAttachmentsWithChatCount(
+  state: RootState['projects'],
+  cardId: number,
+  attachments: BoardCardAttachment[],
+): { attachments: BoardCardAttachment[]; commentsCount: number } {
+  const comments = currentComments(state, cardId);
+
+  return {
+    attachments,
+    commentsCount: countChatTimelineItems(comments, attachments),
+  };
 }
 
 /** Загружает одно вложение — `POST /spa/api/cards/{cardId}/attachments`. */
@@ -53,11 +77,14 @@ export const uploadBoardCardAttachment = (
       body: formData,
     });
 
+    const state = getState().projects;
+    const attachments = mergeAttachment(state, cardId, attachment);
+
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          attachments: mergeAttachment(getState().projects, cardId, attachment),
+          ...patchAttachmentsWithChatCount(state, cardId, attachments),
         },
       }),
     );
@@ -92,11 +119,14 @@ export const deleteBoardCardAttachment = (cardId: number, attachmentId: number) 
       headers: authHeaders(accessToken),
     });
 
+    const state = getState().projects;
+    const attachments = removeAttachment(state, cardId, attachmentId);
+
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          attachments: removeAttachment(getState().projects, cardId, attachmentId),
+          ...patchAttachmentsWithChatCount(state, cardId, attachments),
         },
       }),
     );

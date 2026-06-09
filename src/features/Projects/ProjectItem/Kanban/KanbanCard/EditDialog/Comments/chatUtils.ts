@@ -47,6 +47,14 @@ export function isCommentEdited(comment: BoardCardComment): boolean {
   return String(comment.updatedAt) !== String(comment.createdAt);
 }
 
+/** Счётчик для бейджа на карточке: комментарии + вложения с context === 'chat'. */
+export function countChatTimelineItems(
+  comments: BoardCardComment[],
+  attachments: BoardCardAttachment[],
+): number {
+  return comments.length + attachments.filter((attachment) => attachment.context === 'chat').length;
+}
+
 export function buildChatTimeline(
   comments: BoardCardComment[],
   attachments: BoardCardAttachment[],
