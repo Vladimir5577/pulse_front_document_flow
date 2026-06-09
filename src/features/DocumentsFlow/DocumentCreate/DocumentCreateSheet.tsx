@@ -322,19 +322,28 @@ export function DocumentCreateSheet({
         ),
       );
 
+      let attachmentsUploaded = attachmentFiles.length === 0;
+
       if (document?.id && attachmentFiles.length > 0) {
         try {
-          await dispatch(uploadOutgoingDocumentAttachments(document.id, attachmentFiles));
+          await dispatch(
+            uploadOutgoingDocumentAttachments(document.id, attachmentFiles, {
+              isCustomErrorHandler: true,
+            }),
+          );
+          attachmentsUploaded = true;
         } catch {
           toast.warning('Документ создан, но не все файлы удалось загрузить');
         }
       }
 
-      toast.success(
-        mode === 'draft'
-          ? `Документ «${trimmedTitle}» сохранён как черновик`
-          : `Документ «${trimmedTitle}» создан и отправлен`,
-      );
+      if (attachmentsUploaded) {
+        toast.success(
+          mode === 'draft'
+            ? `Документ «${trimmedTitle}» сохранён как черновик`
+            : `Документ «${trimmedTitle}» создан и отправлен`,
+        );
+      }
       if (userId != null) {
         clearDocumentCreateDraft(userId, documentType.id);
         onDraftChange?.();

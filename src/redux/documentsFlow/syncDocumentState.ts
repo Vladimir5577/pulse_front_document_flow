@@ -10,6 +10,10 @@ import {
   patchIncomingListRecipientStatus,
   patchOutgoingListDocument,
 } from './documentsFlowSlice';
+import {
+  type OutgoingDocumentDetailRaw,
+  prepareOutgoingDetailResponse,
+} from './normalizeOutgoingDetail';
 
 export function syncIncomingFromDetailResponse(
   dispatch: AppDispatch,
@@ -32,10 +36,12 @@ export function syncIncomingFromDetailResponse(
 
 export function syncOutgoingFromDetailResponse(
   dispatch: AppDispatch,
-  response: OutgoingDocumentDetailResponse,
+  response: OutgoingDocumentDetailRaw,
+  currentDetail: OutgoingDocumentDetailResponse | null = null,
 ) {
-  dispatch(outgoingDetailFetched(response));
-  dispatch(patchOutgoingListDocument({ document: response.document }));
+  const prepared = prepareOutgoingDetailResponse(response, currentDetail);
+  dispatch(outgoingDetailFetched(prepared));
+  dispatch(patchOutgoingListDocument({ document: prepared.document }));
 }
 
 export function syncOutgoingFromDocument(
@@ -48,9 +54,14 @@ export function syncOutgoingFromDocument(
   if (currentDetail?.document.id !== document.id) return;
 
   dispatch(
-    outgoingDetailFetched({
-      ...currentDetail,
-      document: { ...currentDetail.document, ...document },
-    }),
+    outgoingDetailFetched(
+      prepareOutgoingDetailResponse(
+        {
+          ...currentDetail,
+          document: { ...currentDetail.document, ...document },
+        },
+        currentDetail,
+      ),
+    ),
   );
 }

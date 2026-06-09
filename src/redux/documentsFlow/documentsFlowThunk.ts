@@ -49,6 +49,7 @@ import {
   pickerDataFetched,
   pickerDataFetchError,
 } from './documentsFlowSlice';
+import type { OutgoingDocumentDetailRaw } from './normalizeOutgoingDetail';
 import {
   syncIncomingFromDetailResponse,
   syncOutgoingFromDetailResponse,
@@ -93,6 +94,7 @@ async function fetchOrganizationTreeFromDocumentsFlow(
       method: 'GET',
       credentials: 'include',
       headers: authHeaders(accessToken),
+      isCustomErrorHandler: true,
     },
   );
 
@@ -428,7 +430,7 @@ export const fetchOutgoingDocument = (id: number) =>
     try {
       dispatch(outgoingDetailFetch());
       const accessToken = getState().auth.accessToken;
-      const data = await apiFetch<OutgoingDocumentDetailResponse>(
+      const data = await apiFetch<OutgoingDocumentDetailRaw>(
         documentsFlowUrl(`/outgoing/${id}`),
         {
           method: 'GET',
@@ -436,7 +438,11 @@ export const fetchOutgoingDocument = (id: number) =>
           headers: authHeaders(accessToken),
         },
       );
-      syncOutgoingFromDetailResponse(dispatch, data);
+      syncOutgoingFromDetailResponse(
+        dispatch,
+        data,
+        getState().documentsFlow.outgoingDetail.data,
+      );
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -509,7 +515,7 @@ export const publishOutgoingDocument = (id: number) =>
 export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingRecipientsRequest) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    const data = await apiFetch<OutgoingDocumentDetailResponse>(
+    const data = await apiFetch<OutgoingDocumentDetailRaw>(
       documentsFlowUrl(`/outgoing/${id}/recipients`),
       {
         method: 'PUT',
@@ -518,7 +524,11 @@ export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingReci
         body: JSON.stringify(payload),
       },
     );
-    syncOutgoingFromDetailResponse(dispatch, data);
+    syncOutgoingFromDetailResponse(
+      dispatch,
+      data,
+      getState().documentsFlow.outgoingDetail.data,
+    );
     return data;
   };
 
