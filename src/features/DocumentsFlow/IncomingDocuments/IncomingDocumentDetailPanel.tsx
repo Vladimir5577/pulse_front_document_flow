@@ -119,7 +119,11 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 py-3">
-        <DocumentFilesSection />
+        <DocumentFilesSection
+          direction="incoming"
+          documentId={documentId}
+          files={data?.files ?? []}
+        />
         <DocumentCommentsSection />
       </Tabs.Panel>
     </Tabs>

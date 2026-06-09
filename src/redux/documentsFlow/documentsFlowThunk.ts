@@ -1,4 +1,5 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
+import { effectiveTextFilter } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { apiFetch } from '@/lib/api';
 import {
   documentsFlowUrl,
@@ -48,6 +49,7 @@ import {
   pickerDataFetched,
   pickerDataFetchError,
 } from './documentsFlowSlice';
+import type { OutgoingDocumentDetailRaw } from './normalizeOutgoingDetail';
 import {
   syncIncomingFromDetailResponse,
   syncOutgoingFromDetailResponse,
@@ -92,6 +94,7 @@ async function fetchOrganizationTreeFromDocumentsFlow(
       method: 'GET',
       credentials: 'include',
       headers: authHeaders(accessToken),
+      isCustomErrorHandler: true,
     },
   );
 
@@ -199,8 +202,10 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
       });
       if (filters.status) query.set('status', filters.status);
       if (filters.typeId) query.set('type_id', filters.typeId);
-      if (filters.creator.trim()) query.set('creator', filters.creator.trim());
-      if (filters.name.trim()) query.set('name', filters.name.trim());
+      const creator = effectiveTextFilter(filters.creator);
+      const name = effectiveTextFilter(filters.name);
+      if (creator) query.set('creator', creator);
+      if (name) query.set('name', name);
       if (filters.createdFrom) query.set('created_from', filters.createdFrom);
       if (filters.createdTo) query.set('created_to', filters.createdTo);
 
@@ -243,7 +248,8 @@ export const fetchOutgoingDocuments = (params: FetchOutgoingDocumentsParams = {}
         page_size: String(pageSize),
       });
       if (filters.typeId) query.set('type_id', filters.typeId);
-      if (filters.name.trim()) query.set('name', filters.name.trim());
+      const name = effectiveTextFilter(filters.name);
+      if (name) query.set('name', name);
 
       const data = await apiFetch<OutgoingDocumentsListResponse>(
         documentsFlowUrl('/outgoing', query),
@@ -424,7 +430,7 @@ export const fetchOutgoingDocument = (id: number) =>
     try {
       dispatch(outgoingDetailFetch());
       const accessToken = getState().auth.accessToken;
-      const data = await apiFetch<OutgoingDocumentDetailResponse>(
+      const data = await apiFetch<OutgoingDocumentDetailRaw>(
         documentsFlowUrl(`/outgoing/${id}`),
         {
           method: 'GET',
@@ -432,7 +438,11 @@ export const fetchOutgoingDocument = (id: number) =>
           headers: authHeaders(accessToken),
         },
       );
-      syncOutgoingFromDetailResponse(dispatch, data);
+      syncOutgoingFromDetailResponse(
+        dispatch,
+        data,
+        getState().documentsFlow.outgoingDetail.data,
+      );
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -505,7 +515,7 @@ export const publishOutgoingDocument = (id: number) =>
 export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingRecipientsRequest) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    const data = await apiFetch<OutgoingDocumentDetailResponse>(
+    const data = await apiFetch<OutgoingDocumentDetailRaw>(
       documentsFlowUrl(`/outgoing/${id}/recipients`),
       {
         method: 'PUT',
@@ -514,7 +524,11 @@ export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingReci
         body: JSON.stringify(payload),
       },
     );
-    syncOutgoingFromDetailResponse(dispatch, data);
+    syncOutgoingFromDetailResponse(
+      dispatch,
+      data,
+      getState().documentsFlow.outgoingDetail.data,
+    );
     return data;
   };
 

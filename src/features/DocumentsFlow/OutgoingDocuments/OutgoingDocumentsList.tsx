@@ -4,12 +4,15 @@ import { File } from '@gravity-ui/icons';
 import { Spinner, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setOutgoingFilters, setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchOutgoingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
+
+import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
+import { useOutgoingDocumentsAutoFilter } from './useOutgoingDocumentsAutoFilter';
 
 const TABLE_COLUMNS = [
   { id: 'id', name: 'ID', className: 'w-[72px] hidden md:table-cell' },
@@ -39,13 +42,11 @@ export function OutgoingDocumentsList({
   onSelectDocument,
 }: OutgoingDocumentsListProps) {
   const dispatch = useAppDispatch();
-  const { items, pagination, loading, error, page, filters } = useAppSelector(
+  const { items, pagination, loading, error, page } = useAppSelector(
     (state) => state.documentsFlow.outDocuments,
   );
 
-  useEffect(() => {
-    void dispatch(fetchOutgoingDocuments());
-  }, [dispatch]);
+  const { nameDraft, setNameDraft } = useOutgoingDocumentsAutoFilter();
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -66,23 +67,13 @@ export function OutgoingDocumentsList({
         <div className="mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
       ) : null}
       <Widget className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="flex shrink-0 flex-wrap gap-3">
-          <input
-            className="border-border min-w-[200px] flex-1 rounded-lg border px-3 py-2 text-sm"
+        <div className="shrink-0">
+          <DocumentsFlowTextFilter
+            aria-label="Поиск по названию"
             placeholder="Название"
-            value={filters.name}
-            onChange={(e) => dispatch(setOutgoingFilters({ name: e.target.value }))}
+            value={nameDraft}
+            onChange={setNameDraft}
           />
-          <button
-            className="bg-accent text-accent-foreground rounded-lg px-4 py-2 text-sm"
-            type="button"
-            onClick={() => {
-              dispatch(setOutgoingPage(1));
-              void dispatch(fetchOutgoingDocuments({ page: 1 }));
-            }}
-          >
-            Применить
-          </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

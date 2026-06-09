@@ -15,7 +15,9 @@ import {
 type DocumentStatusActionsBarProps = {
   allowedStatuses: DocumentStatusChoiceDto[];
   currentStatus: string | null;
+  ariaLabel?: string;
   disabled?: boolean;
+  label?: string;
   saving?: boolean;
   onSelectStatus: (status: string) => void;
 };
@@ -23,7 +25,9 @@ type DocumentStatusActionsBarProps = {
 export function DocumentStatusActionsBar({
   allowedStatuses,
   currentStatus,
+  ariaLabel,
   disabled,
+  label = 'Изменить ваш статус',
   saving,
   onSelectStatus,
 }: DocumentStatusActionsBarProps) {
@@ -38,10 +42,10 @@ export function DocumentStatusActionsBar({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label>Изменить ваш статус</Label>
+      <Label>{label}</Label>
       <Segment
-        aria-label="Статус получателя"
-        className="w-full flex-wrap"
+        aria-label={ariaLabel ?? label}
+        className="w-full flex-wrap gap-4"
         isDisabled={disabled || saving}
         selectedKey={currentStatus}
         size="sm"

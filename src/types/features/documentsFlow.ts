@@ -150,8 +150,9 @@ export interface OutgoingDocumentDetailResponse {
   document: DocumentListItemDto;
   executors: DocumentRecipientRowDto[];
   recipients: DocumentRecipientRowDto[];
+  files: DocumentAttachmentDto[];
   permissions: DocumentPermissionsDto;
-  statusChoices: Record<string, string>;
+  allowedDocumentStatuses: DocumentStatusChoiceDto[];
 }
 
 /** GET /spa/api/documents-flow/incoming/{id} */
@@ -159,6 +160,7 @@ export interface IncomingDocumentDetailResponse {
   document: DocumentListItemDto;
   executors: DocumentRecipientRowDto[];
   recipients: DocumentRecipientRowDto[];
+  files: DocumentAttachmentDto[];
   userRecipient: DocumentUserRecipientDto | null;
   allowedRecipientStatuses: DocumentStatusChoiceDto[];
   permissions: DocumentPermissionsDto;
