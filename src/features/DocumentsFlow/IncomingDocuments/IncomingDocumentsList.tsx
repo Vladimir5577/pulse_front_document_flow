@@ -4,12 +4,16 @@ import { File } from '@gravity-ui/icons';
 import { Spinner, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import { setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
+
+import { DocumentsFlowDateFilter } from '../DocumentsFlowDateFilter';
+import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
+import { useIncomingDocumentsAutoFilter } from './useIncomingDocumentsAutoFilter';
 
 const TABLE_COLUMNS = [
   { id: 'id', name: 'ID', className: 'w-[72px] hidden md:table-cell' },
@@ -39,13 +43,20 @@ export function IncomingDocumentsList({
   onSelectDocument,
 }: IncomingDocumentsListProps) {
   const dispatch = useAppDispatch();
-  const { items, pagination, loading, error, page, filters } = useAppSelector(
+  const { items, pagination, loading, error, page } = useAppSelector(
     (state) => state.documentsFlow.inDocuments,
   );
 
-  useEffect(() => {
-    void dispatch(fetchIncomingDocuments());
-  }, [dispatch]);
+  const {
+    nameDraft,
+    setNameDraft,
+    creatorDraft,
+    setCreatorDraft,
+    createdFrom,
+    createdTo,
+    handleCreatedFromChange,
+    handleCreatedToChange,
+  } = useIncomingDocumentsAutoFilter();
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -66,41 +77,29 @@ export function IncomingDocumentsList({
         <div className="mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
       ) : null}
       <Widget className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
+        <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <DocumentsFlowTextFilter
+            aria-label="Поиск по названию"
             placeholder="Название"
-            value={filters.name}
-            onChange={(e) => dispatch(setIncomingFilters({ name: e.target.value }))}
+            value={nameDraft}
+            onChange={setNameDraft}
           />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
+          <DocumentsFlowTextFilter
+            aria-label="Поиск по создателю"
             placeholder="Создатель (ФИО)"
-            value={filters.creator}
-            onChange={(e) => dispatch(setIncomingFilters({ creator: e.target.value }))}
+            value={creatorDraft}
+            onChange={setCreatorDraft}
           />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            type="date"
-            value={filters.createdFrom}
-            onChange={(e) => dispatch(setIncomingFilters({ createdFrom: e.target.value }))}
+          <DocumentsFlowDateFilter
+            aria-label="Дата создания с"
+            value={createdFrom}
+            onChange={handleCreatedFromChange}
           />
-          <input
-            className="border-border rounded-lg border px-3 py-2 text-sm"
-            type="date"
-            value={filters.createdTo}
-            onChange={(e) => dispatch(setIncomingFilters({ createdTo: e.target.value }))}
+          <DocumentsFlowDateFilter
+            aria-label="Дата создания по"
+            value={createdTo}
+            onChange={handleCreatedToChange}
           />
-          <button
-            className="bg-accent text-accent-foreground rounded-lg px-4 py-2 text-sm"
-            type="button"
-            onClick={() => {
-              dispatch(setIncomingPage(1));
-              void dispatch(fetchIncomingDocuments({ page: 1 }));
-            }}
-          >
-            Применить
-          </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

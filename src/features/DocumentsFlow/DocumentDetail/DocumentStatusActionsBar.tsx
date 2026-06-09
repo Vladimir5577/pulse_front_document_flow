@@ -41,7 +41,7 @@ export function DocumentStatusActionsBar({
       <Label>Изменить ваш статус</Label>
       <Segment
         aria-label="Статус получателя"
-        className="w-full flex-wrap"
+        className="w-full flex-wrap gap-4"
         isDisabled={disabled || saving}
         selectedKey={currentStatus}
         size="sm"
