@@ -1,7 +1,8 @@
 'use client';
 
 import { Sidebar } from '@heroui-pro/react';
-import { ListCheck, CirclePlus } from '@gravity-ui/icons';
+import { Button, Tooltip } from '@heroui/react';
+import { ListCheck, Plus } from '@gravity-ui/icons';
 import { useAppSelector } from '@/redux/hooks';
 import type { KanbanProjectNavItem } from '@/types/global';
 import type { NavGroup } from '../NavItems';
@@ -44,25 +45,41 @@ export function DashboardSidebarGroupProjects({
 
   return (
     <Sidebar.Group>
-      {group.label ? <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel> : null}
-      <Sidebar.Menu aria-label={group.label}>
-        {group.items.map((item) => (
-          <DashboardSidebarItem
-            key={item.href}
-            basePath={basePath}
-            disableNavigation={disableNavigation}
-            idPrefix={idPrefix}
-            item={item}
-            pathname={pathname}
-          />
-        ))}
-        <Sidebar.MenuItem onAction={onCreateProject}>
-          <Sidebar.MenuIcon>
-            <CirclePlus className="size-4" />
-          </Sidebar.MenuIcon>
-          <Sidebar.MenuLabel>Новый проект</Sidebar.MenuLabel>
-        </Sidebar.MenuItem>
-      </Sidebar.Menu>
+      {group.label ? (
+        <Sidebar.GroupLabel className="flex items-center justify-between pr-1">
+          <span>{group.label}</span>
+          <Tooltip delay={200}>
+            <Button
+              isIconOnly
+              aria-label="Создать новый проект"
+              size="sm"
+              variant="ghost"
+              onPress={onCreateProject}
+            >
+              <Plus className="size-4" />
+            </Button>
+            <Tooltip.Content>Создать новый проект</Tooltip.Content>
+          </Tooltip>
+        </Sidebar.GroupLabel>
+      ) : null}
+      {group.items.length === 0 ? (
+        <p className="px-2 py-1 text-xs text-muted">
+          У вас нет активных проектов. Добавьте новый проект используя кнопку + рядом с заголовком группы.
+        </p>
+      ) : (
+        <Sidebar.Menu aria-label={group.label}>
+          {group.items.map((item) => (
+            <DashboardSidebarItem
+              key={item.href}
+              basePath={basePath}
+              disableNavigation={disableNavigation}
+              idPrefix={idPrefix}
+              item={item}
+              pathname={pathname}
+            />
+          ))}
+        </Sidebar.Menu>
+      )}
     </Sidebar.Group>
   );
 }

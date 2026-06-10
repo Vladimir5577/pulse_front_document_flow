@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 
 import {
-  ArrowRightFromSquare,
   Briefcase,
   ChartColumn,
   Gear,
@@ -74,5 +73,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
-  { href: '/account', icon: ArrowRightFromSquare, label: 'Настройки' },
+  { href: '/account', icon: Gear, label: 'Настройки' },
 ] as const;
