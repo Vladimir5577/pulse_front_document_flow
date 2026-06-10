@@ -2,7 +2,7 @@
 export const spaApiErrorDictionary = {
   ru: {
     access_denied: 'Доступ запрещён',
-    attachment_limit_reached: 'Нельзя прикрепить больше 16 файлов к одной задаче',
+    attachment_limit_reached: 'Нельзя прикрепить больше 16 файлов',
     attachment_not_found: 'Вложение не найдено',
     attachment_not_previewable: 'Превью недоступно для этого вложения',
     board_has_cards: 'Нельзя удалить доску с задачами. Переместите задачи в архив или на другую доску',
@@ -47,6 +47,9 @@ export const spaApiErrorDictionary = {
     document_no_recipients: 'Укажите получателей документа',
     document_validation_failed: 'Ошибка валидации документа',
     organization_required: 'Укажите организацию',
+    comment_not_found: 'Комментарий не найден',
+    comment_file_not_found: 'Файл комментария не найден',
+    comment_validation_failed: 'Некорректный комментарий',
   },
   en: {
     access_denied: 'Access denied',
@@ -95,5 +98,8 @@ export const spaApiErrorDictionary = {
     document_no_recipients: 'Document recipients are required',
     document_validation_failed: 'Document validation failed',
     organization_required: 'Organization is required',
+    comment_not_found: 'Comment not found',
+    comment_file_not_found: 'Comment file not found',
+    comment_validation_failed: 'Invalid comment',
   },
 } as const;

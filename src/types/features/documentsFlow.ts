@@ -96,6 +96,28 @@ export interface DocumentAttachmentDto {
   createdAt?: string | null;
 }
 
+/** Файл в комментарии к документу. */
+export interface DocumentCommentFileDto {
+  id: number;
+  filename: string;
+  contentType?: string | null;
+  size?: number | null;
+  createdAt?: string | null;
+}
+
+/** Комментарий к документу (`comments` в detail-ответах и CRUD API). */
+export interface DocumentCommentDto {
+  id: number;
+  body: string;
+  author: DocumentUserBriefDto | null;
+  authorId: number;
+  createdAt: string | null;
+  updatedAt?: string | null;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  files: DocumentCommentFileDto[];
+}
+
 export interface DocumentUsersListResponse {
   users: DocumentUserBriefDto[];
 }
@@ -132,6 +154,7 @@ export interface DocumentPermissionsDto {
   canEdit: boolean;
   canPublish: boolean;
   canChangeRecipientStatus: boolean;
+  canComment?: boolean;
 }
 
 export interface DocumentStatusChoiceDto {
@@ -151,6 +174,7 @@ export interface OutgoingDocumentDetailResponse {
   executors: DocumentRecipientRowDto[];
   recipients: DocumentRecipientRowDto[];
   files: DocumentAttachmentDto[];
+  comments: DocumentCommentDto[];
   permissions: DocumentPermissionsDto;
   allowedDocumentStatuses: DocumentStatusChoiceDto[];
 }
@@ -161,6 +185,7 @@ export interface IncomingDocumentDetailResponse {
   executors: DocumentRecipientRowDto[];
   recipients: DocumentRecipientRowDto[];
   files: DocumentAttachmentDto[];
+  comments: DocumentCommentDto[];
   userRecipient: DocumentUserRecipientDto | null;
   allowedRecipientStatuses: DocumentStatusChoiceDto[];
   permissions: DocumentPermissionsDto;
