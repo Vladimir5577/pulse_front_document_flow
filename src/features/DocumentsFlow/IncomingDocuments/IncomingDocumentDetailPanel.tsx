@@ -124,7 +124,12 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
           documentId={documentId}
           files={data?.files ?? []}
         />
-        <DocumentCommentsSection />
+        <DocumentCommentsSection
+          canComment={data.permissions.canComment ?? data.permissions.canView}
+          comments={data.comments ?? []}
+          direction="incoming"
+          documentId={documentId}
+        />
       </Tabs.Panel>
     </Tabs>
   );

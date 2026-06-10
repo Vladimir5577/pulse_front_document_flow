@@ -375,7 +375,12 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
           documentId={documentId}
           files={data?.files ?? []}
         />
-        <DocumentCommentsSection />
+        <DocumentCommentsSection
+          canComment={data.permissions.canComment ?? data.permissions.canView}
+          comments={data.comments ?? []}
+          direction="outgoing"
+          documentId={documentId}
+        />
       </Tabs.Panel>
     </Tabs>
   );
