@@ -1,6 +1,6 @@
 'use client';
 
-import { Paperclip, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Paperclip, TrashBin } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -20,7 +20,7 @@ type ChatAttachmentBubbleProps = {
   onDelete: (attachmentId: number) => Promise<void>;
 };
 
-export function ChatAttachmentBubble({
+export function AttachmentBubble({
   cardId,
   attachment,
   authorName,
@@ -29,6 +29,7 @@ export function ChatAttachmentBubble({
   onDelete,
 }: ChatAttachmentBubbleProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
   const { blobUrl, failed, loading } = useKanbanAttachmentBlobUrl(cardId, attachment.id, isImage);
@@ -46,6 +47,55 @@ export function ChatAttachmentBubble({
       setIsDeleting(false);
     }
   };
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      await downloadKanbanAttachment(cardId, attachment.id, attachment.filename);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const attachmentActions = (
+    <div className="text-muted flex flex-wrap items-center gap-1 text-xs">
+      <Paperclip className="size-3 shrink-0" />
+      <span className="min-w-0 truncate">{attachment.filename}</span>
+      <span>· {formatFileSize(attachment.sizeBytes)}</span>
+      {isOwn && canEdit && (
+        <span className="inline-flex" title="Удалить вложение">
+          <Button
+            isIconOnly
+            aria-label="Удалить вложение"
+            className={commentButtonClassName}
+            isDisabled={isDeleting || isDownloading}
+            size="sm"
+            variant="ghost"
+            onPress={() => void handleDelete()}
+          >
+            <TrashBin className="size-3.5" />
+          </Button>
+        </span>
+      )}
+      <span className="inline-flex" title="Скачать файл">
+        <Button
+          isIconOnly
+          aria-label="Скачать файл"
+          className={commentButtonClassName}
+          isDisabled={isDownloading || isDeleting}
+          size="sm"
+          variant="ghost"
+          onPress={() => void handleDownload()}
+        >
+          {isDownloading ? (
+            <Spinner className="size-3.5" color="current" size="sm" />
+          ) : (
+            <ArrowDownToLine className="size-3.5" />
+          )}
+        </Button>
+      </span>
+    </div>
+  );
 
   return (
     <>
@@ -71,13 +121,13 @@ export function ChatAttachmentBubble({
                   </div>
                 ) : blobUrl && !failed ? (
                   <button
-                    className="block overflow-hidden rounded-lg"
+                    className="block overflow-hidden"
                     type="button"
                     onClick={() => setIsPreviewOpen(true)}
                   >
                     <Image
                       alt={attachment.filename}
-                      className="max-h-48 max-w-full object-contain"
+                      className="h-32 w-auto rounded-md"
                       height={192}
                       src={blobUrl}
                       unoptimized
@@ -85,56 +135,10 @@ export function ChatAttachmentBubble({
                     />
                   </button>
                 ) : null}
-                <div className="text-muted flex flex-wrap items-center gap-1 text-xs">
-                  <button
-                    className="inline-flex items-center gap-1 hover:underline"
-                    type="button"
-                    onClick={() => void downloadKanbanAttachment(cardId, attachment.id, attachment.filename)}
-                  >
-                    <Paperclip className="size-3" />
-                    {attachment.filename}
-                  </button>
-                  <span>· {formatFileSize(attachment.sizeBytes)}</span>
-                  {isOwn && canEdit && (
-                    <Button
-                      isIconOnly
-                      aria-label="Удалить вложение"
-                      className={commentButtonClassName}
-                      isDisabled={isDeleting}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => void handleDelete()}
-                    >
-                      <TrashBin className="text-danger size-3.5" />
-                    </Button>
-                  )}
-                </div>
+                {attachmentActions}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  className="inline-flex items-center gap-1 hover:underline"
-                  type="button"
-                  onClick={() => void downloadKanbanAttachment(cardId, attachment.id, attachment.filename)}
-                >
-                  <Paperclip className="size-3.5" />
-                  {attachment.filename}
-                </button>
-                <span className="text-muted text-xs">{formatFileSize(attachment.sizeBytes)}</span>
-                {isOwn && canEdit && (
-                  <Button
-                    isIconOnly
-                    aria-label="Удалить вложение"
-                    className={commentButtonClassName}
-                    isDisabled={isDeleting}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => void handleDelete()}
-                  >
-                    <TrashBin className="text-danger size-3.5" />
-                  </Button>
-                )}
-              </div>
+              attachmentActions
             )}
           </div>
 

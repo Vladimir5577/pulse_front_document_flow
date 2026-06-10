@@ -55,7 +55,7 @@ export const TkoRootMetricKey = {
   ConstructionVolume: 'construction_volume',
   TerminalVolume: 'terminal_volume',
   MachineryWork: 'machinery_work',
-  FireCondition: 'fire_condition',
+  FireCondition: 'fire_with_mchs',
 } as const;
 
 export type TkoRootMetricKeyValue = (typeof TkoRootMetricKey)[keyof typeof TkoRootMetricKey];

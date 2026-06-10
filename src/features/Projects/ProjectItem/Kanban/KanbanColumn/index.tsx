@@ -4,7 +4,7 @@ import { Plus } from '@gravity-ui/icons';
 import { Button, Spinner, Tooltip } from '@heroui/react';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
@@ -33,6 +33,22 @@ export function KanbanColumn({
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
+  const addFormRef = useRef<HTMLDivElement>(null);
+  const isAddFormEmptyRef = useRef(true);
+
+  useEffect(() => {
+    if (!isAdding) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = addFormRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (!isAddFormEmptyRef.current) return;
+      setIsAdding(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [isAdding]);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
@@ -93,8 +109,14 @@ export function KanbanColumn({
         >
           <div className="min-h-0 flex-1 overflow-y-auto">
             {isAdding && (
-              <div className="px-2">
-                <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
+              <div ref={addFormRef} className="px-2">
+                <AddCardForm
+                  columnId={column.id}
+                  onClose={() => setIsAdding(false)}
+                  onEmptyChange={(isEmpty) => {
+                    isAddFormEmptyRef.current = isEmpty;
+                  }}
+                />
               </div>
             )}
             <Kanban.CardList
@@ -110,7 +132,7 @@ export function KanbanColumn({
             >
 
               {(task) => (
-                <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0" id={String(task.id)} textValue={task.title}>
+                <Kanban.Card className="[&_[data-slot=kanban-card-content]]:!p-0 shadow-sm" id={String(task.id)} textValue={task.title}>
                   <KanbanCard task={task} />
                 </Kanban.Card>
               )}

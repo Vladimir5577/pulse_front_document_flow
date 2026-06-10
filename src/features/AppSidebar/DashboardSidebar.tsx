@@ -1,7 +1,9 @@
 'use client';
 
 import { Avatar } from '@heroui/react';
-import { Sidebar } from '@heroui-pro/react';
+import { Sidebar, useSidebar } from '@heroui-pro/react';
+import { useCallback, useState } from 'react';
+import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppSelector } from '@/redux/hooks';
 
 import type { User } from '@/types/global';
@@ -30,12 +32,23 @@ export function DashboardSidebar({
   disableNavigation = false,
   pathname,
 }: DashboardSidebarProps) {
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const { isMobile, setMobileOpen } = useSidebar();
+
+  const handleCreateProject = useCallback(() => {
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+    setIsCreateDialogOpen(true);
+  }, [isMobile, setMobileOpen]);
+
   return (
     <>
       <Sidebar>
         <SidebarContents
           basePath={basePath}
           disableNavigation={disableNavigation}
+          onCreateProject={handleCreateProject}
           pathname={pathname}
         />
       </Sidebar>
@@ -44,9 +57,12 @@ export function DashboardSidebar({
           basePath={basePath}
           disableNavigation={disableNavigation}
           idPrefix="mobile-"
+          onCreateProject={handleCreateProject}
           pathname={pathname}
         />
       </Sidebar.Mobile>
+
+      <CreateProjectDialog isOpen={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
     </>
   );
 }
@@ -54,6 +70,7 @@ export function DashboardSidebar({
 interface SidebarContentsProps {
   basePath: string;
   disableNavigation: boolean;
+  onCreateProject: () => void;
   pathname: string;
   idPrefix?: string;
 }
@@ -62,6 +79,7 @@ function SidebarContents({
   basePath,
   disableNavigation,
   idPrefix = '',
+  onCreateProject,
   pathname,
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
@@ -91,6 +109,7 @@ function SidebarContents({
           basePath={basePath}
           disableNavigation={disableNavigation}
           idPrefix={idPrefix}
+          onCreateProject={onCreateProject}
           pathname={pathname}
         />
         {NAV_GROUPS.map((group) => (

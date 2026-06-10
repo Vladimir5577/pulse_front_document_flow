@@ -83,13 +83,18 @@ export function BoardsTabs() {
     );
   }
 
+  const selectedBoardId =
+    currentBoardId != null && boards.some((board) => board.id === currentBoardId)
+      ? currentBoardId
+      : boards[0].id;
+
   return (
     <>
       <div className="flex flex-col gap-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
-          selectedKey={currentBoardId != null ? String(currentBoardId) : undefined}
+          selectedKey={String(selectedBoardId)}
           variant="secondary"
           onSelectionChange={(key) => {
             if (key === null || key === undefined || key === 'add-board') return;

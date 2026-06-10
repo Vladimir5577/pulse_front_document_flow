@@ -19,7 +19,7 @@ type ChatCommentBubbleProps = {
   onDelete: (commentId: number) => Promise<void>;
 };
 
-export function ChatCommentBubble({
+export function CommentBubble({
   comment,
   isOwn,
   canEdit,
@@ -51,7 +51,7 @@ export function ChatCommentBubble({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Удалить сообщение?')) return;
+    if (!window.confirm('Удалить комментарий?')) return;
 
     setIsBusy(true);
     try {
@@ -84,6 +84,7 @@ export function ChatCommentBubble({
         {isEditing ? (
           <TextField className="w-full" name={`edit-comment-${comment.id}`}>
             <TextArea
+              aria-label="Редактировать комментарий"
               autoFocus
               className="box-border min-h-[72px] w-full max-w-full"
               disabled={isBusy}
@@ -122,46 +123,52 @@ export function ChatCommentBubble({
               className="ms-1 inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5"
             >
               {canEdit && (
-                <Button
-                  isIconOnly
-                  aria-label="Удалить"
-                  className={commentButtonClassName}
-                  isDisabled={isBusy}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void handleDelete()}
-                >
-                  <TrashBin className="size-3.5" />
-                </Button>
+                <span className="inline-flex" title="Удалить комментарий">
+                  <Button
+                    isIconOnly
+                    aria-label="Удалить комментарий"
+                    className={commentButtonClassName}
+                    isDisabled={isBusy}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => void handleDelete()}
+                  >
+                    <TrashBin className="size-3.5" />
+                  </Button>
+                </span>
               )}
               {canEdit &&
                 (isEditing ? (
-                  <Button
-                    isIconOnly
-                    aria-label="Сохранить"
-                    className={commentButtonClassName}
-                    isDisabled={isBusy}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => void handleSave()}
-                  >
-                    <Check className="size-3.5" />
-                  </Button>
+                  <span className="inline-flex" title="Сохранить комментарий">
+                    <Button
+                      isIconOnly
+                      aria-label="Сохранить комментарий"
+                      className={commentButtonClassName}
+                      isDisabled={isBusy}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => void handleSave()}
+                    >
+                      <Check className="size-3.5" />
+                    </Button>
+                  </span>
                 ) : (
-                  <Button
-                    isIconOnly
-                    aria-label="Редактировать"
-                    className={commentButtonClassName}
-                    isDisabled={isBusy}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => {
-                      setDraft(comment.body);
-                      setIsEditing(true);
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                  </Button>
+                  <span className="inline-flex" title="Редактировать комментарий">
+                    <Button
+                      isIconOnly
+                      aria-label="Редактировать комментарий"
+                      className={commentButtonClassName}
+                      isDisabled={isBusy}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => {
+                        setDraft(comment.body);
+                        setIsEditing(true);
+                      }}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  </span>
                 ))}
             </span>
           )}

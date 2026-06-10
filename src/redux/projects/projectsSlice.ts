@@ -38,7 +38,6 @@ const projectsSlice = createSlice({
     projectViewFetch: (state) => {
       state.view.loading = true;
       state.view.error = null;
-      state.view.currentBoardId = null;
     },
     projectViewFetched: (state, action: PayloadAction<ProjectDetail>) => {
       state.view.loading = false;

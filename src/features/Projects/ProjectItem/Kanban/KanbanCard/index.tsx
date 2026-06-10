@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar } from '@gravity-ui/icons';
+import { Calendar, Comment } from '@gravity-ui/icons';
 import { Avatar, Chip } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
@@ -88,14 +88,22 @@ export function KanbanCard({ task }: { task: BoardCard }) {
             {task.checklistDone}/{task.checklistTotal} подзадач
           </span>
         )}
-        {task.dueDate && (
-          <span className="text-muted flex shrink-0 items-center gap-1 text-xs">
-            <Calendar className="size-3" />
-            {new Date(task.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-3">
+          {task.commentsCount > 0 && (
+            <span className="text-muted flex items-center gap-1 text-xs">
+              <Comment className="size-3" />
+              {task.commentsCount}
+            </span>
+          )}
+          {task.dueDate && (
+            <span className="text-muted flex items-center gap-1 text-xs">
+              <Calendar className="size-3" />
+              {new Date(task.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+            </span>
+          )}
+        </div>
       </div>
-      {task.labels.length === 0 && task.assignees.length === 0 && task.description && (
+      {task.description && (
         <p className="text-muted line-clamp-2 text-xs">{task.description}</p>
       )}
     </div>

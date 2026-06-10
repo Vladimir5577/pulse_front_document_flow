@@ -32,6 +32,12 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   const currentBoard =
     project?.boards.find((b) => b.id === currentBoardId) ?? null;
 
+  const isProjectLoaded = project != null && project.id === id;
+  const boardBelongsToProject =
+    isProjectLoaded &&
+    currentBoardId != null &&
+    project.boards.some((b) => b.id === currentBoardId);
+
   useEffect(() => {
     const boardParam = searchParams.get(BOARD_SEARCH_PARAM);
     const parsed = boardParam != null ? Number(boardParam) : NaN;
@@ -45,20 +51,18 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   }, [dispatch, id]);
 
   useEffect(() => {
-    if (!project || project.id !== id) {
+    if (!isProjectLoaded) {
       return;
     }
     if (currentBoardId == null) {
       dispatch(resetBoardView());
       return;
     }
-    const boardBelongsToProject = project.boards.some((b) => b.id === currentBoardId);
     if (!boardBelongsToProject) {
       return;
     }
     void dispatch(fetchProjectBoard(id, currentBoardId));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cannot depend from project.members
-  }, [dispatch, id, currentBoardId]);
+  }, [dispatch, id, currentBoardId, isProjectLoaded, boardBelongsToProject]);
 
   useEffect(() => {
     if (!project || project.id !== id) {

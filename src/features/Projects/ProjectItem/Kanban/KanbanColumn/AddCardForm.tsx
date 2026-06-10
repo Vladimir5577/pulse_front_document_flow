@@ -1,6 +1,5 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
 import { Button, Input } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
@@ -9,9 +8,10 @@ import { createBoardCard } from '@/redux/projects/projectsThunkCards';
 interface Props {
   columnId: number;
   onClose: () => void;
+  onEmptyChange?: (isEmpty: boolean) => void;
 }
 
-export function AddCardForm({ columnId, onClose }: Props) {
+export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
   const dispatch = useAppDispatch();
   const [title, setTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,6 +22,10 @@ export function AddCardForm({ columnId, onClose }: Props) {
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    onEmptyChange?.(title.trim().length === 0);
+  }, [title, onEmptyChange]);
 
   // Возвращаем фокус после того, как Input снова доступен (disabled снят).
   useEffect(() => {
