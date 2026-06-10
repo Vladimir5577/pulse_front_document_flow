@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { BackLink } from '@/components/BackLink';
 import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
 import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -21,6 +22,17 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
     return normalized === '/analytics-tko' ? '' : 'Аналитика ТКО';
   }, [pathname]);
 
+  const hideHeader = useMemo(() => {
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    return normalized === '/analytics-tko/week-details';
+  }, [pathname]);
+
+  const backHref = useMemo(() => {
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    const segments = normalized === '/' ? [] : normalized.split('/').filter(Boolean);
+    return segments.length <= 1 ? '/' : '/' + segments.slice(0, -1).join('/');
+  }, [pathname]);
+
   useEffect(() => {
     void dispatch(
       fetchDashboardData({
@@ -32,7 +44,13 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
 
   return (
     <>
-      <AnalyticsHeader backLinkTitle={backLinkTitle} />
+      {hideHeader ? (
+        <div className="p-2 pt-1 md:px-6 md:pt-5">
+          <BackLink href={backHref} title={backLinkTitle} />
+        </div>
+      ) : (
+        <AnalyticsHeader backLinkTitle={backLinkTitle} />
+      )}
       <div className="p-2 md:p-6">{children}</div>
     </>
   );

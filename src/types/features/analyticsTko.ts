@@ -71,7 +71,7 @@ export const TKO_KPI_DEFINITIONS: { metricKey: TkoRootMetricKeyValue; title: str
   { metricKey: TkoRootMetricKey.ConstructionVolume, title: 'Строительные' },
   { metricKey: TkoRootMetricKey.TerminalVolume, title: 'Терминал' },
   { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники' },
-  { metricKey: TkoRootMetricKey.FireCondition, title: 'Пожары' },
+  { metricKey: TkoRootMetricKey.FireCondition, title: 'Возгорания' },
 ];
 
 /** Ответ `GET /spa/api/analytics/tko/summary`. */
@@ -92,6 +92,37 @@ export type AnalyticsTkoWeekApiResponse = {
   days: AnalyticsTkoDay[];
 };
 
+/** Метрика (колонка) недельной сводки по полигонам. */
+export type AnalyticsTkoWeekMetric = {
+  key: string;
+  name: string;
+  unit: string;
+  agg: 'sum' | 'daysCount';
+};
+
+/** Строка недельной сводки — один полигон. */
+export type AnalyticsTkoWeekPolygonRow = {
+  polygonId: number;
+  name: string;
+  values: Record<string, number | null>;
+};
+
+/** Границы и навигация недели. */
+export type AnalyticsTkoWeekRange = {
+  start: string;
+  end: string;
+  prev: string;
+  next: string;
+};
+
+/** Ответ `GET /spa/api/analytics/tko/week`. */
+export type AnalyticsTkoWeekPolygonsApiResponse = {
+  week: AnalyticsTkoWeekRange;
+  metrics: AnalyticsTkoWeekMetric[];
+  rows: AnalyticsTkoWeekPolygonRow[];
+  totals: Record<string, number | null>;
+};
+
 /** Ответ `GET /spa/api/analytics/tko-custom-period`. */
 export type AnalyticsTkoCustomPeriodApiResponse = {
   polygons: AnalyticsTkoPolygon[];
@@ -106,12 +137,15 @@ export type AnalyticsTkoCustomPeriodApiResponse = {
 export type AnalyticsTkoState = {
   dashboardData: AnalyticsTkoSummaryApiResponse | null;
   weekData: AnalyticsTkoWeekApiResponse | null;
+  weekPolygonsData: AnalyticsTkoWeekPolygonsApiResponse | null;
   customPeriodData: AnalyticsTkoCustomPeriodApiResponse | null;
   showAllKpi: boolean;
   loading: boolean;
   error: string | null;
   weekLoading: boolean;
   weekError: string | null;
+  weekPolygonsLoading: boolean;
+  weekPolygonsError: string | null;
   customPeriodLoading: boolean;
   customPeriodError: string | null;
 };

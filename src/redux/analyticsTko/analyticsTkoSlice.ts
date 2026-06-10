@@ -5,16 +5,20 @@ import type {
   AnalyticsTkoState,
   AnalyticsTkoSummaryApiResponse,
   AnalyticsTkoWeekApiResponse,
+  AnalyticsTkoWeekPolygonsApiResponse,
 } from '@/types/features/analyticsTko';
 
 const initialState: AnalyticsTkoState = {
   dashboardData: null,
   weekData: null,
+  weekPolygonsData: null,
   customPeriodData: null,
   loading: false,
   error: null,
   weekLoading: false,
   weekError: null,
+  weekPolygonsLoading: false,
+  weekPolygonsError: null,
   customPeriodLoading: false,
   customPeriodError: null,
   showAllKpi: false,
@@ -54,6 +58,23 @@ const analyticsTkoSlice = createSlice({
       state.weekLoading = false;
       state.weekError = null;
     },
+    tkoWeekPolygonsDataFetch: (state) => {
+      state.weekPolygonsLoading = true;
+      state.weekPolygonsError = null;
+    },
+    tkoWeekPolygonsDataFetched: (state, action: PayloadAction<AnalyticsTkoWeekPolygonsApiResponse>) => {
+      state.weekPolygonsLoading = false;
+      state.weekPolygonsData = action.payload;
+    },
+    tkoWeekPolygonsDataFetchError: (state, action: PayloadAction<string>) => {
+      state.weekPolygonsLoading = false;
+      state.weekPolygonsError = action.payload;
+    },
+    resetWeekPolygonsData: (state) => {
+      state.weekPolygonsData = null;
+      state.weekPolygonsLoading = false;
+      state.weekPolygonsError = null;
+    },
     tkoCustomPeriodDataFetch: (state) => {
       state.customPeriodLoading = true;
       state.customPeriodError = null;
@@ -82,6 +103,10 @@ export const {
   tkoWeekDataFetch,
   tkoWeekDataFetched,
   tkoWeekDataFetchError,
+  tkoWeekPolygonsDataFetch,
+  tkoWeekPolygonsDataFetched,
+  tkoWeekPolygonsDataFetchError,
+  resetWeekPolygonsData,
   tkoCustomPeriodDataFetch,
   tkoCustomPeriodDataFetched,
   tkoCustomPeriodDataFetchError,

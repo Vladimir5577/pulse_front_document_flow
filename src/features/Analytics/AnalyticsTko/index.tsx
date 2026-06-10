@@ -155,6 +155,14 @@ export default function AnalyticsTko() {
         <div>
           <Link
             className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
+            href="/analytics-tko/week-details"
+          >
+            Детализация недель по полигонам и видам отходов
+          </Link>
+        </div>
+        <div>
+          <Link
+            className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
             href="/analytics-tko/polygons-details"
           >
             Детализация по полигонам и дням

@@ -3,10 +3,12 @@ import type {
   AnalyticsTkoCustomPeriodApiResponse,
   AnalyticsTkoSummaryApiResponse,
   AnalyticsTkoWeekApiResponse,
+  AnalyticsTkoWeekPolygonsApiResponse,
 } from '@/types/features/analyticsTko';
 import type { AppDispatch, RootState } from '../store';
 import {
   tkoWeekDataFetch, tkoWeekDataFetched, tkoWeekDataFetchError,
+  tkoWeekPolygonsDataFetch, tkoWeekPolygonsDataFetched, tkoWeekPolygonsDataFetchError,
   tkoCustomPeriodDataFetch, tkoCustomPeriodDataFetched, tkoCustomPeriodDataFetchError,
   tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError
 } from './analyticsTkoSlice';
@@ -90,6 +92,44 @@ export const fetchTkoWeekData = (params: FetchTkoWeekParams = {}) =>
         dispatch(tkoWeekDataFetchError(e.message));
       } else {
         dispatch(tkoWeekDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export interface FetchTkoWeekPolygonsParams {
+  week?: string;
+}
+
+export const fetchTkoWeekPolygonsData = (params: FetchTkoWeekPolygonsParams = {}) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(tkoWeekPolygonsDataFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const query = new URLSearchParams();
+
+      if (params.week) {
+        query.set('week', params.week);
+      }
+
+      const qs = query.toString();
+      const responseData = await apiFetch<AnalyticsTkoWeekPolygonsApiResponse>(
+        `/spa/api/analytics/tko/week${qs ? `?${qs}` : ''}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(tkoWeekPolygonsDataFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(tkoWeekPolygonsDataFetchError(e.message));
+      } else {
+        dispatch(tkoWeekPolygonsDataFetchError('An unknown error occurred'));
       }
       throw e;
     }
