@@ -6,12 +6,14 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 import { cn } from '@/lib/utils';
+import { useTheme } from 'next-themes';
 import React from 'react';
 import { clearUser } from '@/redux/auth/authSlice';
 import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
 
 export default function Account() {
   const dispatch = useAppDispatch();
+  const { setTheme } = useTheme();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
@@ -44,6 +46,15 @@ export default function Account() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className={cn('text-sm font-medium')}>Тема</span>
                 <ThemeToggle />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-muted h-7 px-2 text-xs"
+                  onPress={() => setTheme('balanced')}
+                >
+                  Сбалансированная (экспериментальная)
+                </Button>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">

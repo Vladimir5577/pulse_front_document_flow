@@ -13,7 +13,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
         attribute="class"
         defaultTheme="light"
         enableSystem
-        themes={['light', 'dark', 'extra-light']}
+        themes={['light', 'dark', 'balanced']}
       >
         <AccessibilityProvider>
           {children}
