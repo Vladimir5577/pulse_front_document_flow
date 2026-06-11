@@ -14,6 +14,7 @@ import { EditChat } from './Comments';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
 import { EditTitle } from './EditTitle';
+import { EditSubtasks } from './Subtasks';
 
 export function EditDialog() {
   const dispatch = useAppDispatch();
@@ -140,6 +141,10 @@ export function EditDialog() {
                                   Описание
                                   <Tabs.Indicator />
                                 </Tabs.Tab>
+                                <Tabs.Tab id="subtasks">
+                                  Подзадачи
+                                  <Tabs.Indicator />
+                                </Tabs.Tab>
                                 <Tabs.Tab id="info">
                                   Параметры
                                   <Tabs.Indicator />
@@ -165,6 +170,11 @@ export function EditDialog() {
                                   <EditDescription card={card} cardId={cardId} />
                                   <EditAttachments card={card} cardId={cardId} />
                                 </div>
+                              ) : null}
+                            </Tabs.Panel>
+                            <Tabs.Panel id="subtasks" className="p-1 overflow-y-auto">
+                              {selectedTab === 'subtasks' ? (
+                                <EditSubtasks card={card} cardId={cardId} />
                               ) : null}
                             </Tabs.Panel>
                             <Tabs.Panel id="info" className="p-1 overflow-y-auto">

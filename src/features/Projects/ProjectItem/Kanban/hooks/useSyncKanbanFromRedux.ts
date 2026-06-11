@@ -20,6 +20,8 @@ function itemNeedsUpdate(current: KanbanItem, next: KanbanItem): boolean {
     current.title !== next.title ||
     current.borderColor !== next.borderColor ||
     current.commentsCount !== next.commentsCount ||
+    current.checklistDone !== next.checklistDone ||
+    current.checklistTotal !== next.checklistTotal ||
     current.updatedAt !== next.updatedAt ||
     assigneesKey(current.assignees) !== assigneesKey(next.assignees) ||
     labelsKey(current.labels) !== labelsKey(next.labels)
