@@ -9,6 +9,7 @@ interface Props {
   chartData: StackedChartDatum[];
   stackDataKeys: string[];
   yDomainMinFromZero: boolean;
+  hideYAxis?: boolean;
 }
 
 interface YAxisTickProps {
@@ -35,7 +36,7 @@ const getNiceStep = (rawStep: number) => {
   return 10 * magnitude;
 };
 
-export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero }: Props) {
+export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero, hideYAxis }: Props) {
   const { minDomain, maxDomain, ticks } = useMemo(() => {
     const values = chartData
       .map((item) =>
@@ -82,7 +83,7 @@ export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero
       axisLine={false}
       tickMargin={1}
       width={50}
-      tick={(props: YAxisTickProps) => {
+      tick={hideYAxis ? false : (props: YAxisTickProps) => {
         const { x, y, payload, index, visibleTicksCount } = props;
 
         if (index === 0 || index === (visibleTicksCount ?? 0) - 1 || !payload) {

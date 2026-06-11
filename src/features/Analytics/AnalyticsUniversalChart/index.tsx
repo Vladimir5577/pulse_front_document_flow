@@ -35,6 +35,7 @@ export default function AnalyticsUniversalChart({
   metricKey,
   unit,
   compareChildMetricsEpsilon = 0.1,
+  hideYAxis = false,
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 
@@ -247,6 +248,7 @@ export default function AnalyticsUniversalChart({
                 selectedPeriodIndex={clampedPeriodIndex}
                 unit={unit}
                 curveType={lineType}
+                hideYAxis={hideYAxis}
                 onChartClick={(clickIndex) => {
                   if (!sliceFocused) {
                     setSelectedPeriodIndex(clickIndex);

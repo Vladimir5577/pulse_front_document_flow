@@ -19,6 +19,7 @@ export default function AnalyticsEmployeesStaffingLevel() {
         metricKey={HrRootMetricKey.StaffingLevelTotal}
         unit="%"
         compareChildMetricsEpsilon={false}
+        hideYAxis
       />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}

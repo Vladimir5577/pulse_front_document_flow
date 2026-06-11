@@ -20,6 +20,7 @@ interface Props {
   unit?: string;
   onChartClick?: (clickIndex: number) => void;
   curveType?: CurveType;
+  hideYAxis?: boolean;
 }
 
 type AreaChartClickHandler = NonNullable<ComponentProps<typeof AreaChart>['onClick']>;
@@ -31,6 +32,7 @@ export function StackedChart({
   unit,
   onChartClick,
   curveType = 'natural',
+  hideYAxis = false,
 }: Props) {
   const isMobile = useIsMobile();
   const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
@@ -79,6 +81,7 @@ export function StackedChart({
               chartData={chartData}
               stackDataKeys={stackDataKeysForY}
               yDomainMinFromZero={yDomainMinFromZero}
+              hideYAxis={hideYAxis}
             />
             {!isMobile ? (
               <Tooltip
