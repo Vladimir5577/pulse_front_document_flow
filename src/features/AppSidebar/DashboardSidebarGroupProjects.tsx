@@ -64,7 +64,7 @@ export function DashboardSidebarGroupProjects({
       ) : null}
       {group.items.length === 0 ? (
         <p className="px-2 py-1 text-xs text-muted">
-          У вас нет активных проектов. Добавьте новый проект используя кнопку + рядом с заголовком группы.
+          У вас нет активных проектов. Добавьте новый проект, используя кнопку + рядом с заголовком группы.
         </p>
       ) : (
         <Sidebar.Menu aria-label={group.label}>

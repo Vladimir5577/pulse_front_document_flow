@@ -3,8 +3,14 @@
 import { Card } from '@heroui/react';
 import Link from 'next/link';
 import React from 'react';
+import { useAppSelector } from '@/redux/hooks';
+
+const ANALYTICS_ROLES = ['ROLE_MANAGER_ANALYTIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN'];
 
 export default function Dashboard() {
+  const userRoles = useAppSelector((state) => state.auth.user?.roles) ?? [];
+  const canViewAnalytics = ANALYTICS_ROLES.some((role) => userRoles.includes(role));
+
   return (
     <>
       <div className="p-2 md:p-7">
@@ -16,20 +22,22 @@ export default function Dashboard() {
                 Корпоративный портал!
               </h1>
               <p className="text-md mb-8 text-center">Вы успешно авторизованы.</p>
-              <div className="flex flex-col items-center justify-center gap-2 p-4">
-                <Link href="/analytics-finance" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика финансов
-                </Link>
-                <Link href="/analytics-employees" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика кадров
-                </Link>
-                <Link href="/analytics-appeals" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика обращений
-                </Link>
-                <Link href="/analytics-tko" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика ТКО
-                </Link>
-              </div>
+              {canViewAnalytics ? (
+                <div className="flex flex-col items-center justify-center gap-2 p-4">
+                  <Link href="/analytics-finance" className="text-accent underline-offset-2 hover:underline">
+                    Аналитика финансов
+                  </Link>
+                  <Link href="/analytics-employees" className="text-accent underline-offset-2 hover:underline">
+                    Аналитика кадров
+                  </Link>
+                  <Link href="/analytics-appeals" className="text-accent underline-offset-2 hover:underline">
+                    Аналитика обращений
+                  </Link>
+                  <Link href="/analytics-tko" className="text-accent underline-offset-2 hover:underline">
+                    Аналитика ТКО
+                  </Link>
+                </div>
+              ) : null}
             </div>
           </Card.Content>
         </Card>

@@ -15,7 +15,10 @@ import { DashboardSidebarItem } from './DashboardSidebarItem';
 
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
-  if (user?.roles?.[0] === 'ROLE_ADMIN') {
+  if (user?.roles?.includes('ROLE_MANAGER_ANALYTIC') || user?.roles?.includes('ROLE_ANALYTIC')) {
+    localizedRole = 'Аналитик';
+  }
+  if (user?.roles?.includes('ROLE_ADMIN')) {
     localizedRole = 'Администратор';
   }
   return localizedRole;
@@ -84,6 +87,10 @@ function SidebarContents({
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
   const roleLabel = formatUserRole(user);
+  const userRoles = user?.roles ?? [];
+  const visibleGroups = NAV_GROUPS.filter(
+    (group) => !group.requiredRoles || group.requiredRoles.some((role) => userRoles.includes(role)),
+  );
 
   return (
     <>
@@ -112,7 +119,7 @@ function SidebarContents({
           onCreateProject={onCreateProject}
           pathname={pathname}
         />
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <DashboardSidebarGroup
             key={group.label ?? 'main'}
             basePath={basePath}

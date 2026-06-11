@@ -15,12 +15,16 @@ export type NavItem = {
   readonly icon?: ComponentType<{ className?: string }>;
   readonly badge?: string;
   readonly disabled?: boolean;
+  /** Пункт виден, если у пользователя есть хотя бы одна из ролей (ROLE_ADMIN видит всегда). */
+  readonly requiredRoles?: readonly string[];
 };
 
 /** Группа в боковом меню (HeroUI `Sidebar.Group` + `Sidebar.GroupLabel`). */
 export type NavGroup = {
   readonly label?: string;
   readonly items: readonly NavItem[];
+  /** Группа видна, если у пользователя есть хотя бы одна из ролей */
+  readonly requiredRoles?: readonly string[];
 };
 /** Документооборот, Новый документ, Входящие документы, Исходящие документы. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
@@ -34,6 +38,7 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
 /** Организации, пользователи, роли. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   label: 'Справочники',
+  requiredRoles: ['ROLE_ADMIN'],
   items: [
     { href: '/organizations', icon: Briefcase, label: 'Организации' },
     { href: '/users', icon: Person, label: 'Пользователи' },
@@ -43,12 +48,13 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   label: 'Аналитика',
+  requiredRoles: ['ROLE_MANAGER_ANALYTIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
     { href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов' },
     { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
     { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
     { href: '/analytics-tko', icon: ChartColumn, label: 'Аналитика ТКО' },
-    { href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты' },
+    { href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты', requiredRoles: ['ROLE_ADMIN'] },
   ],
 } as const;
 
