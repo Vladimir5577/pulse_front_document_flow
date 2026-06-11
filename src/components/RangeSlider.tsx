@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chip, Label, Surface } from '@heroui/react';
-import { cn } from '@/lib/utils';
+import { cn, formatDayMonthHumanized } from '@/lib/utils';
 
 export type RangeSliderLabelMapItem = {
   value: number;
-  label: string;
+  isoDate: string;
 };
 
 type Props = {
@@ -101,8 +101,8 @@ export default function RangeSlider({
     [labelsMap],
   );
 
-  const labelByValue = useMemo(
-    () => new Map(sortedLabels.map((item) => [item.value, item.label])),
+  const isoByValue = useMemo(
+    () => new Map(sortedLabels.map((item) => [item.value, item.isoDate])),
     [sortedLabels],
   );
 
@@ -113,8 +113,20 @@ export default function RangeSlider({
     [defaultRange, sortedLabels],
   );
 
-  const formatValue = (numericValue: number) =>
-    labelByValue.get(numericValue) ?? String(numericValue);
+  const formatValue = (numericValue: number) => {
+    const iso = isoByValue.get(numericValue);
+    return iso ? formatDayMonthHumanized(iso) : String(numericValue);
+  };
+
+  const formatEndValue = (numericValue: number) => {
+    const iso = isoByValue.get(numericValue);
+    if (!iso) {
+      return String(numericValue);
+    }
+    const date = new Date(iso);
+    date.setDate(date.getDate() - 1);
+    return formatDayMonthHumanized(date.toISOString());
+  };
 
   const valueToPercent = (numericValue: number) => {
     if (sortedLabels.length > 1) {
@@ -393,10 +405,10 @@ export default function RangeSlider({
         className,
       )}
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-        <Label className="text-sm font-medium text-foreground">{label}</Label>
-        <Chip size="sm" variant="soft" className="bg-transparent" color="default">
-          {formatValue(values[0])} — {formatValue(values[1])}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-2 mb-4">
+        <Label className="text-xl font-medium text-foreground">{label}</Label>
+        <Chip size="sm" variant="soft" className="bg-transparent text-xl" color="default">
+          {formatValue(values[0])} — {formatEndValue(values[1])}
         </Chip>
       </div>
 
@@ -428,7 +440,7 @@ export default function RangeSlider({
 
       <div className="flex justify-between text-xs text-muted">
         <span>{formatValue(resolvedMin)}</span>
-        <span>{formatValue(resolvedMax)}</span>
+        <span>{formatEndValue(resolvedMax)}</span>
       </div>
     </Surface>
   );

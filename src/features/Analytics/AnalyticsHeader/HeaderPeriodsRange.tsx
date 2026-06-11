@@ -10,8 +10,6 @@ import {
   AnalyticsReportType,
   type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
-import { formatDayMonthHumanized } from '@/lib/utils';
-
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
 ): AnalyticsReportTypeValue | null {
@@ -36,16 +34,16 @@ export function buildAvailableWeeksPeriodLabelsMap(
   const sorted = [...availableWeeks].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const labelsMap = sorted.map((week, index) => ({
     value: index + 1,
-    label: formatDayMonthHumanized((()=>{
+    isoDate: (() => {
       const date = new Date(week.endDate);
       date.setDate(date.getDate() + 1);
       return date.toISOString();
-    })()),
+    })(),
   }));
   if (sorted.length > 0) {
     labelsMap.unshift({
       value: 0,
-      label: formatDayMonthHumanized(sorted[0].startDate),
+      isoDate: sorted[0].startDate,
     });
   }
   return labelsMap;
