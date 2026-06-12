@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import { store } from '@/redux/store';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { AccessibilityProvider } from '@/providers/AccessibilityProvider';
+import { GlassThemeStyles } from '@/providers/themeStyles/GlassThemeStyles';
 import { APP_THEMES } from '@/lib/theme';
 
 export function ClientProviders({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
         enableSystem
         themes={[...APP_THEMES]}
       >
+        <GlassThemeStyles />
         <AccessibilityProvider>
           {children}
         </AccessibilityProvider>

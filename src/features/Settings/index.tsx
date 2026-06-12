@@ -50,11 +50,10 @@ export default function Settings() {
                 <span className={cn('text-sm font-medium')}>Стиль</span>
                 <ThemeFamilySelector />
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={cn('text-sm font-medium')}>Линии графиков</span>
-              <ChartLinesToggle />
+              <div className="flex flex-col gap-2">
+                <span className={cn('text-sm font-medium')}>Линии графиков</span>
+                <ChartLinesToggle />
+              </div>
             </div>
 
             <Button

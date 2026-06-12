@@ -8,7 +8,7 @@ import { AuthProvider } from '@/providers/AuthProvider';
 import { ClientProviders } from '@/providers/ClientProviders';
 import { Toaster } from '@/components/Toast';
 
-const notoSans = Noto_Sans({ subsets: ['latin'],variable: '--font-sans' });
+const notoSans = Noto_Sans({ subsets: ['latin'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
   title: 'Корпоративный портал',
@@ -24,9 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru"
-      suppressHydrationWarning={true}
-      className={cn(notoSans.variable, 'font-sans')}>
+    <html lang="ru" suppressHydrationWarning={true} className={cn(notoSans.variable, 'font-sans')}>
       <body className="min-h-screen bg-background text-foreground">
         <ClientProviders>
           <AuthProvider>{children}</AuthProvider>

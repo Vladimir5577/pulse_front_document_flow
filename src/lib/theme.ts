@@ -1,8 +1,15 @@
-export const THEME_FAMILIES = ['default', 'balanced'] as const;
+export const THEME_FAMILIES = ['default', 'glass', 'balanced'] as const;
 
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];
 
-export const APP_THEMES = ['light', 'dark', 'balanced-light', 'balanced-dark'] as const;
+export const APP_THEMES = [
+  'light',
+  'dark',
+  'balanced-light',
+  'balanced-dark',
+  'glass-light',
+  'glass-dark',
+] as const;
 
 export type AppTheme = (typeof APP_THEMES)[number];
 
@@ -50,8 +57,9 @@ export function isDarkAppTheme(theme: string | undefined): boolean {
 }
 
 export const THEME_FAMILY_LABELS: Record<ThemeFamily, string> = {
-  default: 'Стандартная',
-  balanced: 'Сбалансированная (экспериментальный)',
+  default: 'Стандартный',
+  balanced: 'Сбалансированный (эксперимент)',
+  glass: 'Стекло (эксперимент)',
 };
 
 export function normalizeAppTheme(theme: string | undefined): AppTheme {

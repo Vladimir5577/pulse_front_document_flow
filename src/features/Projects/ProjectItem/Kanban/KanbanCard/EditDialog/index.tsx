@@ -70,7 +70,7 @@ export function EditDialog() {
           />
           <Resizable.Panel
             id="kanban-card-edit"
-            className={`border-separator bg-background flex min-h-0 flex-col overflow-hidden! border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
+            className={`glass-panel border-separator bg-background flex min-h-0 flex-col overflow-hidden! border-l shadow-sm${isOpen ? ' pointer-events-auto' : ''}`}
             defaultSize="420px"
             maxSize="50vw"
             minSize="320px"
@@ -131,7 +131,7 @@ export function EditDialog() {
                             }}
                           >
                             <Tabs.ListContainer>
-                              <Tabs.List aria-label="Разделы задачи">
+                              <Tabs.List aria-label="Разделы задачи" className="bg-transparent">
                                 <Tabs.Tab id="comments">
                                   Комментарии
                                   <Tabs.Indicator />

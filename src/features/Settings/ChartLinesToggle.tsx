@@ -1,10 +1,17 @@
 'use client';
 
-import { ChartAreaStackedNormalized, ChartLinePoints } from '@gravity-ui/icons';
-import { ToggleIconed } from '@/components/ToggleIconed';
+import { Button } from '@heroui/react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import type { CurveType } from 'recharts/types/shape/Curve';
+
+const CHART_LINE_TYPES = ['natural', 'linear'] as const satisfies readonly CurveType[];
+
+const CHART_LINE_LABELS: Record<(typeof CHART_LINE_TYPES)[number], string> = {
+  natural: 'Закруглённые',
+  linear: 'Ломаные',
+};
 
 export function ChartLinesToggle() {
   const [getChartLineType, setChartLineType] = useLocalStorage<CurveType>('chartLineType');
@@ -19,34 +26,30 @@ export function ChartLinesToggle() {
     }
   }, [getChartLineType]);
 
-  const handleLineTypeChange = (newType: string) => {
-    const newCurveType = newType as CurveType;
-    setLineType(newCurveType);
-    setChartLineType(newCurveType);
+  const setLineTypeValue = (nextType: CurveType) => {
+    setLineType(nextType);
+    setChartLineType(nextType);
     window.dispatchEvent(new Event('storage'));
   };
 
   if (!mounted) {
-    return <div className="h-9 w-[68px] rounded-full bg-content1 border border-default/40" />;
+    return <div className="h-7 w-48 rounded-md bg-default/40" />;
   }
 
   return (
-    <ToggleIconed
-      ariaLabel="Тип линий графика"
-      value={lineType as string}
-      onValueChange={handleLineTypeChange}
-      options={[
-        {
-          value: 'natural',
-          icon: ChartAreaStackedNormalized,
-          tooltip: 'Закругленные',
-        },
-        {
-          value: 'linear',
-          icon: ChartLinePoints,
-          tooltip: 'Ломаные',
-        },
-      ]}
-    />
+    <div className="flex flex-wrap gap-2">
+      {CHART_LINE_TYPES.map((item) => (
+        <Button
+          key={item}
+          type="button"
+          size="sm"
+          variant={lineType === item ? 'secondary' : 'ghost'}
+          className={cn('h-7 px-2 text-xs', lineType !== item && 'text-muted')}
+          onPress={() => setLineTypeValue(item)}
+        >
+          {CHART_LINE_LABELS[item]}
+        </Button>
+      ))}
+    </div>
   );
 }

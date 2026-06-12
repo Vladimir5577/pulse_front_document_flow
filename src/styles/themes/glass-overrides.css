@@ -1,0 +1,67 @@
+@import "@heroui-pro/react/themes/glass";
+
+/* Glass: по доке HeroUI Pro градиент нужно применить к body вручную */
+
+/* glass-dark в пакете не задаёт --foreground и ряд токенов — остаётся светлая :root-палитра */
+html.glass-dark,
+html[data-theme='glass-dark'] {
+  color-scheme: dark;
+  --foreground: var(--snow);
+  --surface-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --default-foreground: var(--snow);
+  --field-foreground: var(--foreground);
+  --muted: oklch(70.5% 0.015 286.067);
+  --border: oklch(28% 0.006 286.033);
+  --link: var(--foreground);
+}
+
+html.glass-light,
+html[data-theme='glass-light'],
+html.glass-dark,
+html[data-theme='glass-dark'] {
+  min-height: 100%;
+}
+
+html.glass-light body,
+html[data-theme='glass-light'] body,
+html.glass-dark body,
+html[data-theme='glass-dark'] body {
+  min-height: 100vh;
+  background-color: var(--background);
+  background-image: var(--background-gradient);
+  background-attachment: fixed;
+}
+
+/* Kanban: панель редактора карточки — glass surface + blur (Resizable не в теме).
+   react-resizable-panels: id на внешнем div, className (bg-*) — на внутреннем. */
+html.glass-light .glass-panel,
+html[data-theme='glass-light'] .glass-panel,
+html.glass-dark .glass-panel,
+html[data-theme='glass-dark'] .glass-panel {
+  background-color: var(--surface);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+/* Tabs: glass-тема вешает blur на .tabs__list/.tabs__indicator — на полупрозрачной панели даёт белую полосу */
+html.glass-light .glass-panel .tabs__list,
+html[data-theme='glass-light'] .glass-panel .tabs__list,
+html.glass-dark .glass-panel .tabs__list,
+html[data-theme='glass-dark'] .glass-panel .tabs__list,
+html.glass-light .glass-panel .tabs__indicator,
+html[data-theme='glass-light'] .glass-panel .tabs__indicator,
+html.glass-dark .glass-panel .tabs__indicator,
+html[data-theme='glass-dark'] .glass-panel .tabs__indicator {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.glass-light .glass-panel .tabs--secondary .tabs__indicator,
+html[data-theme='glass-light'] .glass-panel .tabs--secondary .tabs__indicator,
+html.glass-dark .glass-panel .tabs--secondary .tabs__indicator,
+html[data-theme='glass-dark'] .glass-panel .tabs--secondary .tabs__indicator {
+  background-color: var(--accent);
+  box-shadow: none;
+}

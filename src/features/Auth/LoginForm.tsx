@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { Lock, Person } from '@gravity-ui/icons';
+import { Button, Spinner } from '@heroui/react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { login } from '@/redux/auth/authThunk';
-import { Person, Lock } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
+
+const inputClassName =
+  'flex h-10 items-center gap-2 rounded-xl border border-border bg-field px-3 text-muted shadow-field transition focus-within:border-accent focus-within:border-2';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -29,58 +32,50 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="relative z-10 w-full max-w-none px-0 sm:max-w-[386px] sm:px-3">
-      <div className="text-foreground flex min-h-screen w-full flex-col justify-center bg-white px-6 py-7 shadow-lg backdrop-blur-xl dark:bg-neutral-950/95 dark:shadow-black/40 sm:min-h-0 sm:rounded-[18px] sm:border sm:border-border">
-        <div className="mb-5 flex flex-col gap-1 text-center">
+    <div className="relative z-10 w-full max-w-[386px] px-4 sm:px-3">
+      <div className="flex w-full flex-col justify-center rounded-3xl bg-surface px-6 py-8 text-foreground shadow-overlay">
+        <div className="mb-6 flex flex-col gap-1.5 text-center">
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight">Корпоративный портал</h1>
-          <p className="text-muted-foreground text-[11px] leading-relaxed sm:text-xs">
-            Информационные системы и цифровые сервисы
-            <br />
-            ГУП ДНР «Донснабкомплект»
+          <p className="text-[11px] leading-relaxed text-muted sm:text-xs">
+            Информационные системы и цифровые сервисы ГУП ДНР «Донснабкомплект»
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/55 dark:bg-red-950/45 dark:text-red-300">
+            <div className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
               {error}
             </div>
           ) : null}
 
-          <label
-            htmlFor="username"
-            className="border-border text-muted-foreground flex h-10 items-center gap-2 rounded-xl border bg-white px-3 shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 dark:bg-neutral-900/80 dark:focus-within:bg-neutral-900"
-          >
+          <label htmlFor="username" className={inputClassName}>
             <Person className="h-4 w-4 shrink-0 opacity-70" />
             <input
               id="username"
               name="username"
               type="text"
               value={username}
-              onChange={e => setUsername(e.target.value)}
+              onChange={(e) => setUsername(e.target.value)}
               placeholder="Имя пользователя"
               autoFocus
               autoComplete="username"
               required
-              className="text-foreground placeholder:text-muted-foreground h-full w-full bg-transparent text-sm outline-none"
+              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-muted"
             />
           </label>
 
-          <label
-            htmlFor="password"
-            className="border-border text-muted-foreground flex h-10 items-center gap-2 rounded-xl border bg-white px-3 shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 dark:bg-neutral-900/80 dark:focus-within:bg-neutral-900"
-          >
+          <label htmlFor="password" className={inputClassName}>
             <Lock className="h-4 w-4 shrink-0 opacity-70" />
             <input
               id="password"
               name="password"
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Пароль"
               autoComplete="current-password"
               required
-              className="text-foreground placeholder:text-muted-foreground h-full w-full bg-transparent text-sm outline-none"
+              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-muted"
             />
           </label>
 
@@ -88,22 +83,23 @@ export default function LoginForm() {
             <Link
               href="/forgot-password"
               prefetch={false}
-              className="text-muted-foreground text-sm font-medium transition-colors hover:text-foreground"
+              className="text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
             >
               Забыли пароль?
             </Link>
           </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={isSubmitting}
-            className="mt-1 flex h-10 w-full items-center justify-center rounded-xl bg-[#2f5ef4] text-base font-bold text-white shadow transition hover:bg-[#3a66f4] disabled:cursor-not-allowed disabled:opacity-75 dark:shadow-black/25"
+            variant="primary"
+            className="mt-1 h-10 w-full text-base font-bold"
+            isDisabled={isSubmitting}
           >
             {isSubmitting ? <Spinner color="current" size="sm" /> : 'Войти'}
-          </button>
+          </Button>
         </form>
 
-        <div className="text-muted-foreground mt-6 text-center text-[11px] sm:text-xs">
+        <div className="mt-7 text-center text-[11px] text-muted sm:text-xs">
           Авторизованный доступ к ресурсам предприятия
         </div>
       </div>
