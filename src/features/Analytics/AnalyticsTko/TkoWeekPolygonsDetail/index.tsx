@@ -9,6 +9,7 @@ import { resetWeekPolygonsData } from '@/redux/analyticsTko/analyticsTkoSlice';
 import { fetchTkoWeekPolygonsData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
+import { GarbageTrucksBarChart } from './charts/GarbageTrucksBarChart';
 import { TkoWeekPolygonsCards } from './TkoWeekPolygonsCards';
 
 export default function TkoWeekPolygonsDetail() {
@@ -105,7 +106,10 @@ export default function TkoWeekPolygonsDetail() {
       )}
 
       {!weekPolygonsLoading && !weekPolygonsError && weekPolygonsData && (
-        <TkoWeekPolygonsCards data={weekPolygonsData} />
+        <>
+          <GarbageTrucksBarChart data={weekPolygonsData} />
+          <TkoWeekPolygonsCards data={weekPolygonsData} />
+        </>
       )}
     </>
   );
