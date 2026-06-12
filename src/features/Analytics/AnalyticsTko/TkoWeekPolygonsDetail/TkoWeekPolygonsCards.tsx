@@ -23,7 +23,7 @@ export function TkoWeekPolygonsCards({ data }: TkoWeekPolygonsCardsProps) {
   const constructionMetric = data.metrics.find((metric) => metric.key === TkoRootMetricKey.ConstructionVolume);
 
   return (
-    <div className="grid grid-cols-1 gap-4 grid-cols-8">
+    <div className="grid grid-cols-1 gap-4 grid-cols-1 lg:grid-cols-6 xl:grid-cols-8">
       {terminalMetric && (
         <div className="col-span-2">
           <TerminalMetricCard
