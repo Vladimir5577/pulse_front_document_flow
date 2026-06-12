@@ -1,0 +1,87 @@
+/* Balanced light: декоративный фон и «стеклянный» chrome сайдбара/хедера */
+html.balanced-light,
+html[data-theme='balanced-light'] {
+  color-scheme: light;
+  --balanced-chrome: lab(22.28% 0 0 / 0.87);
+}
+
+html.balanced-light body,
+html[data-theme='balanced-light'] body {
+  background-color: transparent;
+  background-image: url(/dashboard-background.png),
+    linear-gradient(75deg, #b1d3e6, #697a91);
+  background-repeat: repeat;
+  background-blend-mode: soft-light;
+}
+
+html.balanced-light .sidebar,
+html.balanced-light .sidebar__mobile,
+html.balanced-light .navbar,
+html[data-theme='balanced-light'] .sidebar,
+html[data-theme='balanced-light'] .sidebar__mobile,
+html[data-theme='balanced-light'] .navbar {
+  background-color: var(--balanced-chrome);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Текст, иконки и кнопки сайдбара и хедера — как в тёмной теме (фон chrome тёмный) */
+html.balanced-light .sidebar,
+html.balanced-light .sidebar__mobile,
+html.balanced-light .navbar,
+html[data-theme='balanced-light'] .sidebar,
+html[data-theme='balanced-light'] .sidebar__mobile,
+html[data-theme='balanced-light'] .navbar {
+  --foreground: var(--snow);
+  --muted: oklch(70.5% 0.015 286.067);
+  --default: oklch(100% 0 0 / 0.16);
+  --default-foreground: var(--snow);
+  --color-default: oklch(100% 0 0 / 0.16);
+  --color-default-foreground: var(--snow);
+}
+
+/* Balanced dark: тёмные токены + декоративный фон */
+html.balanced-dark,
+html[data-theme='balanced-dark'] {
+  color-scheme: dark;
+
+  --background: oklch(12% 0.005 285.823);
+  --foreground: var(--snow);
+  --surface: oklch(0.2103 0.0059 285.89);
+  --surface-foreground: var(--foreground);
+  --surface-secondary: oklch(0.257 0.0037 286.14);
+  --surface-tertiary: oklch(0.2721 0.0024 247.91);
+  --overlay: oklch(0.2103 0.0059 285.89);
+  --overlay-foreground: var(--foreground);
+  --muted: oklch(70.5% 0.015 286.067);
+  --scrollbar: oklch(70.5% 0.015 286.067);
+  --default: oklch(27.4% 0.006 286.033);
+  --default-foreground: var(--snow);
+  --field-background: oklch(0.2103 0.0059 285.89);
+  --field-foreground: var(--foreground);
+  --warning: oklch(0.8203 0.1388 76.34);
+  --warning-foreground: var(--eclipse);
+  --danger: oklch(0.594 0.1967 24.63);
+  --danger-foreground: var(--snow);
+  --segment: oklch(0.3964 0.01 285.93);
+  --segment-foreground: var(--foreground);
+  --border: oklch(28% 0.006 286.033);
+  --separator: oklch(25% 0.006 286.033);
+  --focus: var(--accent);
+  --link: var(--foreground);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --surface-shadow: 0 0 0 0 transparent inset;
+  --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  --field-shadow: 0 0 0 0 transparent inset;
+
+  --balanced-chrome: lab(22.28% 0 0 / 0.87);
+}
+
+html.balanced-dark body,
+html[data-theme='balanced-dark'] body {
+  background-color: transparent;
+  background-image: url(/dashboard-background.png),
+    linear-gradient(75deg, #1a3348, #0d1824);
+  background-repeat: repeat;
+  background-blend-mode: soft-light;
+}

@@ -7,13 +7,6 @@ const config: Config = {
     './src/features/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
-  theme: {
-    extend: {
-      fontFamily: {
-        sans: ['var(--font-sans)'],
-      },
-    },
-  },
   plugins: [],
 };
 export default config;

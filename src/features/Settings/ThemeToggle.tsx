@@ -2,11 +2,12 @@
 
 import { Moon, Sun } from '@gravity-ui/icons';
 import { ToggleIconed } from '@/components/ToggleIconed';
+import { composeAppTheme, isDarkAppTheme, normalizeAppTheme, parseAppTheme } from '@/lib/theme';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -14,17 +15,22 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    // Render a placeholder or nothing on the server to avoid hydration mismatch
     return (
       <div className="h-9 w-[68px] rounded-full bg-content1 border border-default/40" />
     );
   }
 
+  const activeTheme = normalizeAppTheme(resolvedTheme ?? theme);
+  const { family } = parseAppTheme(activeTheme);
+  const isDark = isDarkAppTheme(activeTheme);
+
   return (
     <ToggleIconed
       ariaLabel="Переключить тему"
-      value={theme === 'dark' ? 'dark' : 'light'}
-      onValueChange={(newTheme) => setTheme(newTheme)}
+      value={isDark ? 'dark' : 'light'}
+      onValueChange={(newMode) => {
+        setTheme(composeAppTheme(family, newMode as 'light' | 'dark'));
+      }}
       options={[
         {
           value: 'light',

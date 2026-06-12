@@ -1,0 +1,51 @@
+'use client';
+
+import { Button } from '@heroui/react';
+import {
+  composeAppTheme,
+  normalizeAppTheme,
+  parseAppTheme,
+  THEME_FAMILIES,
+  THEME_FAMILY_LABELS,
+  type ThemeFamily,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { useTheme } from 'next-themes';
+import { useEffect, useState } from 'react';
+
+export function ThemeFamilySelector() {
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return <div className="h-7 w-48 rounded-md bg-default/40" />;
+  }
+
+  const activeTheme = normalizeAppTheme(resolvedTheme ?? theme);
+  const { family, mode } = parseAppTheme(activeTheme);
+
+  const setFamily = (nextFamily: ThemeFamily) => {
+    setTheme(composeAppTheme(nextFamily, mode));
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {THEME_FAMILIES.map((item) => (
+        <Button
+          key={item}
+          type="button"
+          size="sm"
+          variant={family === item ? 'secondary' : 'ghost'}
+          className={cn('h-7 px-2 text-xs', family !== item && 'text-muted')}
+          onPress={() => setFamily(item)}
+        >
+          {THEME_FAMILY_LABELS[item]}
+        </Button>
+      ))}
+    </div>
+  );
+}
