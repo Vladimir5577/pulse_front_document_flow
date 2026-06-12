@@ -165,7 +165,7 @@ export default function AnalyticsTko() {
             className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
             href="/analytics-tko/polygons-details"
           >
-            Детализация по полигонам и дням
+            Детализация показателя «Удельный вес» по полигонам и дням
           </Link>
         </div>
         <TkoFullTable onValueClick={handleValueClick}/>
