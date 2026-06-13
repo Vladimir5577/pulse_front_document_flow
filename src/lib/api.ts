@@ -1,6 +1,6 @@
 import { toast } from '@/components/Toast';
 import { i18n } from '@/localization';
-import { setTokens } from '@/redux/auth/authSlice';
+import { clearUser, setTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
 
@@ -104,6 +104,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     }
 
     if (!response.ok) {
+      if (response.status === 401 && endpoint !== LOGIN_PATH) {
+        store.dispatch(clearUser());
+      }
+
       let message = '';
       try {
         const errorData = (await response.json()) as { error?: string };
