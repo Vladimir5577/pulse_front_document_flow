@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus } from '@gravity-ui/icons';
-import { Button, Input, ProgressBar, Spinner } from '@heroui/react';
+import { Button, Label, ProgressBar, Spinner, TextArea, TextField } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
@@ -106,22 +106,25 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
       )}
 
       {canEdit ? (
-        <div className="flex items-center gap-2">
-          <Input
-            aria-label="Новая подзадача"
-            className="min-w-0 flex-1"
-            disabled={isAdding}
-            placeholder="Новая подзадача..."
-            value={newTitle}
-            variant="secondary"
-            onChange={(e) => setNewTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void handleAdd();
-              }
-            }}
-          />
+        <div className="flex items-end gap-2">
+          <TextField className="min-w-0 flex-1" name="new-subtask">
+            <Label className="sr-only">Новая подзадача</Label>
+            <TextArea
+              className="min-h-9 w-full"
+              disabled={isAdding}
+              placeholder="Новая подзадача..."
+              rows={2}
+              value={newTitle}
+              variant="secondary"
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleAdd();
+                }
+              }}
+            />
+          </TextField>
           <Button
             isIconOnly
             aria-label="Добавить подзадачу"

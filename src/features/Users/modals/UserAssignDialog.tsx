@@ -5,44 +5,51 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import Users from '@/features/Users';
-import { useAppDispatch } from '@/redux/hooks';
-import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
 import type { UserListItem } from '@/types/features/users';
 
-interface DialogAddCardAssigneeProps {
-  cardId: number;
+interface UserAssignDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  onAssign: (user: UserListItem) => Promise<void>;
+  errorMessage?: string;
 }
 
-export function DialogAddCardAssignee({ cardId, isOpen, onOpenChange }: DialogAddCardAssigneeProps) {
-  const dispatch = useAppDispatch();
-  const [isAdding, setIsAdding] = useState(false);
+export function UserAssignDialog({
+  isOpen,
+  onOpenChange,
+  title,
+  description,
+  onAssign,
+  errorMessage = 'Не удалось назначить исполнителя',
+}: UserAssignDialogProps) {
+  const [isAssigning, setIsAssigning] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
-      setIsAdding(false);
+      setIsAssigning(false);
     }
   }, [isOpen]);
 
   const handleUserClick = useCallback(
     async (user: UserListItem) => {
-      if (isAdding) {
+      if (isAssigning) {
         return;
       }
 
-      setIsAdding(true);
+      setIsAssigning(true);
 
       try {
-        await dispatch(setBoardCardAssignee(cardId, user.id));
+        await onAssign(user);
         onOpenChange(false);
       } catch (e: unknown) {
-        toast.info((e as Error)?.message || 'Не удалось назначить исполнителя');
+        toast.info((e as Error)?.message || errorMessage);
       } finally {
-        setIsAdding(false);
+        setIsAssigning(false);
       }
     },
-    [cardId, dispatch, isAdding, onOpenChange],
+    [errorMessage, isAssigning, onAssign, onOpenChange],
   );
 
   return (
@@ -51,16 +58,13 @@ export function DialogAddCardAssignee({ cardId, isOpen, onOpenChange }: DialogAd
         <Modal.Dialog className="min-w-[1200px]">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Добавление исполнителя</Modal.Heading>
+            <Modal.Heading>{title}</Modal.Heading>
           </Modal.Header>
           <Modal.Body>
-            <p className="text-muted mb-3 text-sm">
-              Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем
-              задачи.
-            </p>
+            {description ? <p className="text-muted mb-3 text-sm">{description}</p> : null}
             <div className="relative min-h-[200px]">
               {isOpen ? <Users isReset onUserClick={handleUserClick} /> : null}
-              {isAdding ? (
+              {isAssigning ? (
                 <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
                   <Spinner size="lg" color="accent" />
                 </div>

@@ -1,29 +1,25 @@
 'use client';
 
-import type { Key } from '@heroui/react';
-import { Avatar, Checkbox, Input, ListBox, Select, Spinner } from '@heroui/react';
-import { Plus, Xmark } from '@gravity-ui/icons';
-import { useState } from 'react';
+import { Button, Checkbox, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Check, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { UserAssign, type UserAssignMemberOption } from '../UserAssign';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   deleteBoardCardSubtask,
   updateBoardCardSubtask,
 } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardSubtask } from '@/types/features/projects';
-import { DialogAddSubtaskAssignee } from './DialogAddSubtaskAssignee';
 
-const UNASSIGNED_VALUE = '';
-
-interface MemberOption {
-  id: string;
-  label: string;
+function preventInputBlur(e: React.MouseEvent) {
+  e.preventDefault();
 }
 
 interface SubtaskRowProps {
   cardId: number;
   subtask: BoardCardSubtask;
-  memberOptions: MemberOption[];
+  memberOptions: UserAssignMemberOption[];
   canEdit: boolean;
 }
 
@@ -33,7 +29,25 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState(subtask.title);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setTitleDraft(subtask.title);
+    }
+  }, [subtask.title, isEditing]);
+
+  useEffect(() => {
+    if (isEditing) {
+      requestAnimationFrame(() => {
+        const input = textareaRef.current;
+        if (!input || input.disabled) return;
+        input.focus();
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+      });
+    }
+  }, [isEditing]);
 
   const run = async (action: () => Promise<unknown>) => {
     if (isSaving) return;
@@ -49,35 +63,48 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
     void run(() => dispatch(updateBoardCardSubtask(cardId, subtask.id, { isCompleted: isSelected })));
   };
 
-  const commitTitle = () => {
-    const trimmed = titleDraft.trim();
+  const cancelEdit = useCallback(() => {
+    setTitleDraft(subtask.title);
     setIsEditing(false);
-    if (!trimmed || trimmed === subtask.title) {
-      setTitleDraft(subtask.title);
-      return;
-    }
-    void run(() => dispatch(updateBoardCardSubtask(cardId, subtask.id, { title: trimmed })));
-  };
+  }, [subtask.title]);
 
-  const handleAssigneeChange = (key: Key | null) => {
-    const nextKey = key == null ? UNASSIGNED_VALUE : String(key);
-    const nextUserId = nextKey === UNASSIGNED_VALUE ? null : Number(nextKey);
-    if (nextUserId === subtask.userId) return;
-    void run(() => dispatch(updateBoardCardSubtask(cardId, subtask.id, { userId: nextUserId })));
-  };
+  const trimmedDraft = titleDraft.trim();
+  const canSave = trimmedDraft.length > 0 && trimmedDraft !== subtask.title && !isSaving;
+
+  const handleSave = useCallback(async () => {
+    if (!canSave) return;
+
+    setIsSaving(true);
+    try {
+      await dispatch(updateBoardCardSubtask(cardId, subtask.id, { title: trimmedDraft }));
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [canSave, cardId, dispatch, subtask.id, trimmedDraft]);
 
   const handleDelete = () => {
+    if (!window.confirm('Удалить подзадачу?')) {
+      return;
+    }
     void run(() => dispatch(deleteBoardCardSubtask(cardId, subtask.id)));
   };
 
-  const selectValue = subtask.userId != null ? String(subtask.userId) : UNASSIGNED_VALUE;
+  const handleAssign = async (userId: string | null) => {
+    void run(() => dispatch(updateBoardCardSubtask(cardId, subtask.id, {
+      userId: userId ? Number(userId) : null
+    })));
+  };
 
   return (
-    <div className="border-separator hover:bg-default/40 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors">
+    <div
+      className="border-separator hover:bg-default/40 flex gap-2 rounded-lg border px-2.5 py-1.5 transition-colors items-center"
+    >
       <Checkbox
+        variant="primary"
         aria-label={subtask.isCompleted ? 'Снять отметку' : 'Отметить выполненной'}
         className="shrink-0"
-        isDisabled={!canEdit || isSaving}
+        isDisabled={!canEdit || isSaving || isEditing}
         isSelected={subtask.isCompleted}
         onChange={handleToggle}
       >
@@ -87,108 +114,103 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
       </Checkbox>
 
       {isEditing ? (
-        <Input
-          autoFocus
-          aria-label="Текст подзадачи"
-          className="min-w-0 flex-1"
-          value={titleDraft}
-          variant="secondary"
-          onChange={(e) => setTitleDraft(e.target.value)}
-          onBlur={commitTitle}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitTitle();
-            } else if (e.key === 'Escape') {
-              setTitleDraft(subtask.title);
-              setIsEditing(false);
-            }
-          }}
-        />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <TextField className="w-full" name={`subtask-title-${subtask.id}`}>
+            <Label className="sr-only">Текст подзадачи</Label>
+            <TextArea
+              ref={textareaRef}
+              className="min-h-10 w-full"
+              disabled={isSaving}
+              rows={2}
+              value={titleDraft}
+              variant="secondary"
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  cancelEdit();
+                }
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  void handleSave();
+                }
+              }}
+            />
+          </TextField>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              isIconOnly
+              aria-label="Отменить"
+              isDisabled={isSaving}
+              size="sm"
+              variant="tertiary"
+              onMouseDown={preventInputBlur}
+              onPress={cancelEdit}
+            >
+              <Xmark className="size-4" />
+            </Button>
+            <Button
+              isIconOnly
+              aria-label="Сохранить"
+              isDisabled={!canSave}
+              size="sm"
+              variant="primary"
+              onMouseDown={preventInputBlur}
+              onPress={() => void handleSave()}
+            >
+              {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+            </Button>
+          </div>
+        </div>
       ) : (
-        <button
-          type="button"
-          className={`min-w-0 flex-1 truncate text-left text-sm ${
-            subtask.isCompleted ? 'text-muted line-through' : 'text-foreground'
-          }`}
-          disabled={!canEdit}
-          title={subtask.title}
-          onClick={() => canEdit && setIsEditing(true)}
-        >
-          {subtask.title}
-        </button>
+        <div
+          className="group cursor-text grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 gap-y-1"
+          onClick={() => canEdit && setIsEditing(true)}>
+          <div
+            className={`break-words whitespace-pre-wrap min-w-0 flex-1 truncate text-left text-sm ${
+              subtask.isCompleted ? 'text-muted line-through' : 'text-foreground'
+            }`}
+            title={subtask.title}
+          >
+            {subtask.title}
+          </div>
+          <Pencil
+            aria-hidden
+            className="text-muted mt-0.5 size-4 opacity-0 group-hover:opacity-100"
+          />
+        </div>
       )}
 
-      <Select
-        aria-label="Исполнитель подзадачи"
-        className="w-36 shrink-0"
-        isDisabled={!canEdit || isSaving}
-        placeholder="Не назначен"
-        value={selectValue}
-        variant="secondary"
-        onChange={handleAssigneeChange}
-      >
-        <Select.Trigger className="h-8 min-h-8 py-1">
-          {subtask.userName ? (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <Avatar className="size-4 shrink-0" size="sm">
-                <Avatar.Fallback className="text-[0.6rem]">{subtask.userName[0]}</Avatar.Fallback>
-              </Avatar>
-              <span className="truncate text-xs">{subtask.userName}</span>
-            </span>
-          ) : (
-            <span className="text-muted truncate text-xs">Не назначен</span>
-          )}
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            <ListBox.Item id={UNASSIGNED_VALUE} textValue="Не назначен">
-              Не назначен
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-            {memberOptions.map((option) => (
-              <ListBox.Item key={option.id} id={option.id} textValue={option.label}>
-                {option.label}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
-
-      {canEdit && (
-        <ButtonIcon
-          label="Выбрать из всех пользователей"
-          isDisabled={isSaving}
-          size="sm"
-          variant="secondary"
-          onPress={() => setIsAddDialogOpen(true)}
-        >
-          <Plus className="size-4" />
-        </ButtonIcon>
-      )}
-
-      {isSaving ? (
-        <Spinner aria-label="Сохранение" className="shrink-0" color="accent" size="sm" />
-      ) : canEdit ? (
-        <ButtonIcon
-          label="Удалить подзадачу"
-          size="sm"
-          variant="secondary"
-          onPress={handleDelete}
-        >
-          <Xmark className="size-4" />
-        </ButtonIcon>
-      ) : null}
-
-      {canEdit && (
-        <DialogAddSubtaskAssignee
-          cardId={cardId}
-          subtaskId={subtask.id}
-          isOpen={isAddDialogOpen}
-          onOpenChange={setIsAddDialogOpen}
-        />
+      {!isEditing && (
+        <>
+          {isSaving ? (
+            <div className="flex h-4 w-4 mr-2">
+              <Spinner aria-label="Сохранение" color="accent" size="sm"/>
+            </div>
+          ) : canEdit ? (
+            <ButtonIcon
+              label="Удалить подзадачу"
+              className="min-w-8 hover:bg-accent hover:text-white"
+              size="sm"
+              variant="ghost"
+              onPress={handleDelete}
+            >
+              <TrashBin className="size-3.5"/>
+            </ButtonIcon>
+          ) : null}
+          <UserAssign
+            className="w-32 min-w-32 max-w-32 text-xs"
+            ariaLabel="Исполнитель подзадачи"
+            canEdit={canEdit}
+            dialogDescription="Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем подзадачи."
+            dialogTitle="Исполнитель подзадачи"
+            isDisabled={isSaving}
+            memberOptions={memberOptions}
+            assignedUserId={subtask.userId ? String(subtask.userId) : null}
+            assignedUserName={subtask.userName}
+            onAssigneeChange={handleAssign}
+          />
+        </>
       )}
     </div>
   );
