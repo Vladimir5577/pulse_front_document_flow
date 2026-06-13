@@ -71,6 +71,17 @@ export interface BoardCardAttachment {
   authorName: string | null;
 }
 
+/** Подзадача карточки (`GET /spa/api/cards/{id}/subtasks`, а также `GET /spa/api/cards/{id}` → `subtasks`). */
+export interface BoardCardSubtask {
+  id: number;
+  title: string;
+  status: 'to_do' | 'done';
+  isCompleted: boolean;
+  position: number;
+  userId: number | null;
+  userName: string | null;
+}
+
 /** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
@@ -93,6 +104,7 @@ export interface BoardCardDetail {
   createdBy?: BoardCardCreatedBy | null;
   comments?: BoardCardComment[];
   attachments?: BoardCardAttachment[];
+  subtasks?: BoardCardSubtask[];
 }
 
 /** Карточка в плоском списке доски — формат, готовый для `useKanban` из @heroui-pro/react. */

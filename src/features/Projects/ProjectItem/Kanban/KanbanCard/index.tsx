@@ -1,7 +1,7 @@
 'use client';
 
 import { Calendar, Comment } from '@gravity-ui/icons';
-import { Avatar, Chip } from '@heroui/react';
+import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
 import { useAppDispatch } from '@/redux/hooks';
@@ -84,9 +84,21 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       </div>
       <div className="flex items-center justify-between gap-2">
         {task.checklistTotal > 0 && (
-          <span className="text-muted text-xs">
-            {task.checklistDone}/{task.checklistTotal} подзадач
-          </span>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <ProgressBar
+              aria-label="Прогресс подзадач"
+              className="min-w-0 flex-1"
+              size="sm"
+              value={Math.round((task.checklistDone / task.checklistTotal) * 100)}
+            >
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+            <span className="text-muted shrink-0 text-xs">
+              {task.checklistDone}/{task.checklistTotal}
+            </span>
+          </div>
         )}
         <div className="flex shrink-0 items-center gap-3">
           {task.commentsCount > 0 && (
