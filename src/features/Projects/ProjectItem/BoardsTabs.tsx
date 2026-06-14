@@ -111,7 +111,7 @@ export function BoardsTabs() {
                 <Tabs.Tab
                   key={board.id}
                   id={String(board.id)}
-                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-hidden px-2 hover:!text-foreground hover:!opacity-100"
+                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible px-2 hover:!text-foreground hover:!opacity-100"
                 >
                   <BoardMoveButtons
                     canMoveLeft={index > 0}
