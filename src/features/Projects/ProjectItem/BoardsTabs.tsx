@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Tabs } from '@heroui/react';
+import { Button, Tabs, Tooltip } from '@heroui/react';
 import { Plus } from '@gravity-ui/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -118,8 +118,21 @@ export function BoardsTabs() {
                     onMoveLeft={() => handleMoveBoard(board.id, 'left')}
                     onMoveRight={() => handleMoveBoard(board.id, 'right')}
                   />
-                  <span className="max-w-[12rem] truncate">{board.title}</span>
-                  <BoardsTabsMenu board={board} projectId={projectId} isBusy={isCreateModalOpen} />
+                  <Tooltip delay={300}>
+                    <Tooltip.Trigger
+                      aria-label={board.title}
+                      className="max-w-26 min-w-0 flex-1 cursor-pointer truncate"
+                    >
+                      {board.title}
+                    </Tooltip.Trigger>
+                    <Tooltip.Content placement="top">{board.title}</Tooltip.Content>
+                  </Tooltip>
+                  <BoardsTabsMenu
+                    board={board}
+                    projectId={projectId}
+                    isBusy={isCreateModalOpen}
+                    isSelected={board.id === selectedBoardId}
+                  />
                   <Tabs.Indicator />
                 </Tabs.Tab>
               ))}

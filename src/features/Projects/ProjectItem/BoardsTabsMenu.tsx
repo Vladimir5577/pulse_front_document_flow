@@ -5,20 +5,24 @@ import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { useAppDispatch } from '@/redux/hooks';
+import { cn } from '@/lib/utils';
 import type { ProjectBoard } from '@/types/features/projects';
 
 interface BoardsTabsMenuProps {
   board: ProjectBoard;
   projectId: number;
   isBusy: boolean;
+  isSelected: boolean;
 }
 
-export function BoardsTabsMenu({ board, projectId, isBusy }: BoardsTabsMenuProps) {
+export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsTabsMenuProps) {
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isDisabled = isBusy || isDeleting || isRenaming;
+  const isVisible = isSelected || isMenuOpen || isDeleting || isRenaming;
 
   const handleRename = async () => {
     if (isDisabled) return;
@@ -50,15 +54,21 @@ export function BoardsTabsMenu({ board, projectId, isBusy }: BoardsTabsMenuProps
   };
 
   return (
-    <span onPointerDown={(e) => e.stopPropagation()}>
-      <Dropdown>
+    <span
+      className={cn(
+        'shrink-0 transition-opacity duration-150',
+        isVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+      )}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <Button
           isIconOnly
           size="sm"
           variant="ghost"
           aria-label={`Меню доски «${board.title}»`}
           isDisabled={isDisabled}
-          className="size-6 shrink-0 transition-opacity duration-150"
+          className="size-6 shrink-0"
         >
           {isDeleting || isRenaming ? (
             <Spinner size="sm" color="current" />
