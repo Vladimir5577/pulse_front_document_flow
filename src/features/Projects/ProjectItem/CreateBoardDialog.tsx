@@ -11,7 +11,6 @@ import { ColumnColorPickerPopover } from './Kanban/KanbanColumn/ColumnColorPicke
 import type { KanbanColorKey } from './Kanban/utils/columnColor';
 
 const DEFAULT_BOARD_COLUMNS = [
-  'Запланированные',
   'К выполнению',
   'В работе',
   'Сделаны',
@@ -23,7 +22,6 @@ const DEFAULT_COLUMN_COLORS: KanbanColorKey[] = [
   'bg-primary',
   'bg-warning',
   'bg-danger',
-  'bg-dark',
 ];
 
 interface ColumnRow {
