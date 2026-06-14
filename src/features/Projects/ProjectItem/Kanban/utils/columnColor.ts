@@ -3,10 +3,10 @@ const DEFAULT_KANBAN_COLOR = 'var(--color-default)';
 export const COLOR_MAP = {
   'bg-primary': { color: 'var(--color-accent)', label: 'Синий' },
   'bg-info': { color: 'var(--chart-4)', label: 'Голубой' },
-  'bg-warning': { color: 'var(--color-warning)', label: 'Жёлтый' },
   'bg-success': { color: 'var(--color-success)', label: 'Зелёный' },
+  'bg-warning': { color: 'var(--color-warning)', label: 'Жёлтый' },
   'bg-danger': { color: 'var(--color-danger)', label: 'Красный' },
-  'bg-dark': { color: 'var(--surface-foreground)', label: 'Тёмный' },
+  'bg-dark': { color: 'var(--surface-foreground)', label: 'Контрастный' },
 } as const;
 
 export type KanbanColorKey = keyof typeof COLOR_MAP;

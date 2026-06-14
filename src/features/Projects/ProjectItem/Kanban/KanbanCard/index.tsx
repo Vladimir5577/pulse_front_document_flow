@@ -7,20 +7,12 @@ import { Kanban } from '@heroui-pro/react';
 import { useAppDispatch } from '@/redux/hooks';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../utils/columnColor';
+import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenu } from './KanbanCardMenu';
-
-const CARD_BORDER_COLOR_MAP: Record<string, string> = {
-  primary: 'var(--color-accent)',
-  success: 'var(--color-success)',
-  warning: 'var(--color-warning)',
-  danger: 'var(--color-danger)',
-  info: 'var(--chart-4)',
-  dark: 'var(--surface-foreground)',
-};
 
 function resolveCardBorderColor(borderColor: string | null): string | undefined {
   if (!borderColor) return undefined;
-  return CARD_BORDER_COLOR_MAP[borderColor];
+  return CARD_BORDER_COLOR_SWATCH[borderColor];
 }
 
 export function KanbanCard({ task }: { task: BoardCard }) {
@@ -37,7 +29,11 @@ export function KanbanCard({ task }: { task: BoardCard }) {
 
   const handleOpen = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
-    if (target.closest('[data-kanban-card-menu]') || target.closest('[data-slot=kanban-drag-handle]')) {
+    if (
+      target.closest('[data-kanban-card-menu]') ||
+      target.closest('[data-kanban-card-menu-popover]') ||
+      target.closest('[data-slot=kanban-drag-handle]')
+    ) {
       return;
     }
     void dispatch(openBoardCard(task.id));
