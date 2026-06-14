@@ -57,7 +57,7 @@ export function KanbanColumn({
   });
 
   const color = resolveColor(column.headerColor);
-  const bgAlpha8 = columnColorMix(color, 18);
+  const bgAlpha8 = columnColorMix(color, 23);
   const bgAlpha15 = columnColorMix(color, 35);
   return (
     <div className="group relative h-full min-h-0 min-w-0 pt-5">
@@ -83,7 +83,7 @@ export function KanbanColumn({
             ) : (
               <Kanban.ColumnIndicator style={{ backgroundColor: color }} />
             )}
-            <Kanban.ColumnTitle className="max-w-[130px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
+            <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
           </span>
           <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
           <Kanban.ColumnActions>
@@ -107,7 +107,7 @@ export function KanbanColumn({
           className="!min-h-0 rounded-t-none"
           style={{ backgroundColor: bgAlpha8 }}
         >
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--foreground)_25%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/80">
             {isAdding && (
               <div ref={addFormRef} className="px-2">
                 <AddCardForm

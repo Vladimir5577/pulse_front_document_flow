@@ -11,6 +11,7 @@ import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { CreateBoardDialog } from './CreateBoardDialog';
 import { BoardMoveButtons } from './BoardMoveButtons';
 import { commitBoardReorder, sortBoards } from './utils/boardReorder';
+import { cn } from '@/lib/utils';
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
@@ -110,7 +111,7 @@ export function BoardsTabs() {
                 <Tabs.Tab
                   key={board.id}
                   id={String(board.id)}
-                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] hover:!text-foreground hover:!opacity-100 hrink-0 items-center justify-between gap-1 px-2"
+                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-hidden px-2 hover:!text-foreground hover:!opacity-100"
                 >
                   <BoardMoveButtons
                     canMoveLeft={index > 0}
@@ -118,10 +119,13 @@ export function BoardsTabs() {
                     onMoveLeft={() => handleMoveBoard(board.id, 'left')}
                     onMoveRight={() => handleMoveBoard(board.id, 'right')}
                   />
-                  <Tooltip delay={300}>
+                  <Tooltip delay={300} isDisabled={board.title.length < 14}>
                     <Tooltip.Trigger
                       aria-label={board.title}
-                      className="max-w-26 min-w-0 flex-1 cursor-pointer truncate"
+                      className="min-w-0 flex-1 cursor-pointer"
+                      render={(props) => (
+                        <span {...props} className={cn('block min-w-0 truncate', props.className)} />
+                      )}
                     >
                       {board.title}
                     </Tooltip.Trigger>

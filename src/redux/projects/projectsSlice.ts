@@ -104,6 +104,7 @@ const projectsSlice = createSlice({
       const boards = state.view.data.boards;
 
       if (state.view.currentBoardId === deletedBoardId) {
+        state.cardView = initialState.cardView;
         const deletedIndex = boards.findIndex((board) => board.id === deletedBoardId);
         if (deletedIndex > 0) {
           state.view.currentBoardId = boards[deletedIndex - 1].id;
@@ -129,6 +130,9 @@ const projectsSlice = createSlice({
       Object.assign(board, action.payload.board);
     },
     setCurrentBoardId: (state, action: PayloadAction<number | null>) => {
+      if (state.view.currentBoardId !== action.payload) {
+        state.cardView = initialState.cardView;
+      }
       state.view.currentBoardId = action.payload;
     },
     resetProjectView: (state) => {
