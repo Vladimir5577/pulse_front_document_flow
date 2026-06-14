@@ -1,10 +1,14 @@
 'use client';
 
-import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Copy, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { deleteBoardCard, updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
+import {
+  deleteBoardCard,
+  duplicateBoardCard,
+  updateBoardCardTitle,
+} from '@/redux/projects/projectsThunkCards';
 import type { BoardCard } from '@/types/features/projects';
 
 interface KanbanCardMenuProps {
@@ -15,8 +19,9 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
-  const isDisabled = isDeleting || isEditing;
+  const isDisabled = isDeleting || isEditing || isDuplicating;
 
   const handleEdit = async () => {
     if (isDisabled) return;
@@ -32,6 +37,17 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
       await dispatch(updateBoardCardTitle(task.id, trimmed));
     } finally {
       setIsEditing(false);
+    }
+  };
+
+  const handleDuplicate = async () => {
+    if (isDisabled) return;
+
+    setIsDuplicating(true);
+    try {
+      await dispatch(duplicateBoardCard(task.id));
+    } finally {
+      setIsDuplicating(false);
     }
   };
 
@@ -60,7 +76,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
           size="sm"
           variant="ghost"
         >
-          {isDeleting || isEditing ? (
+          {isDeleting || isEditing || isDuplicating ? (
             <Spinner color="current" size="sm" />
           ) : (
             <EllipsisVertical className="size-4" />
@@ -72,6 +88,9 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
               if (key === 'edit') {
                 void handleEdit();
               }
+              if (key === 'duplicate') {
+                void handleDuplicate();
+              }
               if (key === 'delete') {
                 void handleDelete();
               }
@@ -79,10 +98,14 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
           >
             <Dropdown.Item id="edit" textValue="Редактировать задачу">
               <Pencil className="size-4" />
-              <Label>Редактировать название</Label>
+              <Label>Переименовать задачу</Label>
             </Dropdown.Item>
-            <Dropdown.Item id="delete" textValue="Удалить задачу">
-              <TrashBin className="size-4" />
+            <Dropdown.Item id="duplicate" textValue="Дублировать задачу">
+              <Copy className="size-4" />
+              <Label>Дублировать задачу</Label>
+            </Dropdown.Item>
+            <Dropdown.Item id="delete" textValue="Удалить задачу" variant="danger">
+              <TrashBin className="size-4 text-danger" />
               <Label>Удалить задачу</Label>
             </Dropdown.Item>
           </Dropdown.Menu>

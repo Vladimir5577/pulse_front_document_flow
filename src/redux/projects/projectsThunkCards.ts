@@ -1,6 +1,12 @@
 import { apiFetch } from '@/lib/api';
-import type { BoardCardAssignee, BoardCardDetail, KanbanItem } from '@/types/features/projects';
+import type {
+  BoardCardAssignee,
+  BoardCardDetail,
+  BoardCardSubtask,
+  KanbanItem,
+} from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';
+import { toggleCardLabel } from './projectsThunkLabels';
 import { addProjectMember } from './projectsThunkMembers';
 import {
   openCardView,
@@ -293,6 +299,110 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
     dispatch(boardCardPatched({ card: { id: cardId, assignees: data.assignees } }));
 
     return data.assignees;
+  };
+
+function cardSubtasksPath(cardId: number): string {
+  return `/spa/api/cards/${cardId}/subtasks`;
+}
+
+/**
+ * Дублирует карточку: POST (заголовок) + PATCH (поля) + исполнитель, метки, подзадачи.
+ * Вложения и комментарии не копируются; автор новой карточки — текущий пользователь (бэкенд).
+ */
+export const duplicateBoardCard = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+    const accessToken = getState().auth.accessToken;
+    const project = getState().projects.view.data;
+
+    if (!project) {
+      throw new Error('Проект не загружен');
+    }
+
+    const source = await apiFetch<BoardCardDetail>(`/spa/api/cards/${cardId}`, {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    const created = await dispatch(createBoardCard(source.columnId, source.title));
+    if (!created) return null;
+
+    const newCardId = created.id;
+
+    const patch: UpdateBoardCardPayload = {};
+    if (source.description != null) patch.description = source.description;
+    if (source.priority != null) patch.priority = source.priority;
+    if (source.dueDate != null) patch.dueDate = source.dueDate;
+    if (source.borderColor != null) patch.borderColor = source.borderColor;
+
+    if (Object.keys(patch).length > 0) {
+      await dispatch(updateBoardCard(newCardId, patch));
+    }
+
+    const assignee = source.assignees[0];
+    if (assignee) {
+      await dispatch(setBoardCardAssignee(newCardId, assignee.id));
+    }
+
+    for (const label of source.labels) {
+      await dispatch(toggleCardLabel(project.id, source.boardId, newCardId, label));
+    }
+
+    const sourceSubtasks = source.subtasks ?? [];
+    let checklistDone = 0;
+
+    for (const sourceSubtask of sourceSubtasks) {
+      let subtask = await apiFetch<BoardCardSubtask>(cardSubtasksPath(newCardId), {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: sourceSubtask.title }),
+      });
+
+      const patchBody: Record<string, unknown> = {};
+      if (sourceSubtask.isCompleted) {
+        patchBody.isCompleted = true;
+      }
+      if (sourceSubtask.userId != null) {
+        const isMember = project.members.some((member) => member.userId === sourceSubtask.userId);
+        if (!isMember) {
+          await dispatch(addProjectMember(project.id, sourceSubtask.userId, 'KANBAN_EDITOR'));
+        }
+        patchBody.user_id = sourceSubtask.userId;
+      }
+
+      if (Object.keys(patchBody).length > 0) {
+        subtask = await apiFetch<BoardCardSubtask>(`${cardSubtasksPath(newCardId)}/${subtask.id}`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(patchBody),
+        });
+      }
+
+      if (subtask.isCompleted) {
+        checklistDone += 1;
+      }
+    }
+
+    if (sourceSubtasks.length > 0) {
+      dispatch(
+        boardCardPatched({
+          card: {
+            id: newCardId,
+            checklistTotal: sourceSubtasks.length,
+            checklistDone,
+          },
+        }),
+      );
+    }
+
+    return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? created;
   };
 
 /** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */
