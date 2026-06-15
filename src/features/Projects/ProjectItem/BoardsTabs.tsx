@@ -10,6 +10,7 @@ import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards'
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { CreateBoardDialog } from './CreateBoardDialog';
 import { BoardMoveButtons } from './BoardMoveButtons';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { commitBoardReorder, sortBoards } from './utils/boardReorder';
 import { cn } from '@/lib/utils';
 
@@ -38,8 +39,14 @@ export function BoardsTabs() {
     }
   }, [boards, currentBoardId, dispatch]);
 
+  const canAddBoard = isActionAllowed('board_add', project?.memberRole);
+
   const openCreateModal = () => {
     if (projectId == null) return;
+    if (!canAddBoard) {
+      showRightsDeniedModal(true);
+      return;
+    }
     setIsCreateModalOpen(true);
   };
 

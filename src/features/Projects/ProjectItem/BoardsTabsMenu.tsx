@@ -4,7 +4,8 @@ import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { cn } from '@/lib/utils';
 import type { ProjectBoard } from '@/types/features/projects';
 
@@ -17,12 +18,25 @@ interface BoardsTabsMenuProps {
 
 export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsTabsMenuProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isDisabled = isBusy || isDeleting || isRenaming;
   const isVisible = isSelected || isMenuOpen || isDeleting || isRenaming;
+
+  const handleMenuOpenChange = (open: boolean) => {
+    if (open) {
+      const canEditBoard = isActionAllowed('board_edit', memberRole);
+      const canDeleteBoard = isActionAllowed('board_delete', memberRole);
+      if (!canEditBoard && !canDeleteBoard) {
+        showRightsDeniedModal(true);
+        return;
+      }
+    }
+    setIsMenuOpen(open);
+  };
 
   const handleRename = async () => {
     if (isDisabled) return;
@@ -61,7 +75,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
         <Button
           isIconOnly
           size="sm"

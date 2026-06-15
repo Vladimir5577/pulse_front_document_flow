@@ -29,6 +29,7 @@ const initialState: ProjectsState = {
     loading: false,
     error: null,
   },
+  rightsDeniedModalOpen: false,
 };
 
 const projectsSlice = createSlice({
@@ -249,6 +250,9 @@ const projectsSlice = createSlice({
         state.cardView = initialState.cardView;
       }
     },
+    setRightsDeniedModalOpen: (state, action: PayloadAction<boolean>) => {
+      state.rightsDeniedModalOpen = action.payload;
+    },
   },
 });
 
@@ -283,6 +287,7 @@ export const {
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,
+  setRightsDeniedModalOpen,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;
