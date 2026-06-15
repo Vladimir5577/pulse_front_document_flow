@@ -1,0 +1,74 @@
+'use client';
+
+import { Button } from '@heroui/react';
+import { Command } from '@heroui-pro/react';
+import { useEffect, useState } from 'react';
+import type { Key } from 'react-aria-components';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { openBoardCard } from '@/redux/projects/projectsThunkCards';
+
+/** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
+export function KanbanCommand() {
+  const dispatch = useAppDispatch();
+  const items = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setOpen((value) => !value);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const columnTitle = (status: string) =>
+    columns.find((column) => String(column.id) === status)?.title ?? '';
+
+  const handleAction = (key: Key) => {
+    setOpen(false);
+    void dispatch(openBoardCard(Number(key)));
+  };
+
+  return (
+    <>
+      <Button size="sm" variant="outline" onPress={() => setOpen(true)}>
+        Поиск задач
+        <kbd className="border-separator text-muted ml-2 rounded border px-1.5 text-[10px]">Ctrl K</kbd>
+      </Button>
+      <Command>
+        <Command.Backdrop isOpen={open} onOpenChange={setOpen}>
+          <Command.Container>
+            <Command.Dialog aria-label="Поиск задач">
+              <Command.InputGroup autoFocus>
+                <Command.InputGroup.Input placeholder="Поиск задач по названию…" />
+              </Command.InputGroup>
+              <Command.List
+                aria-label="Найденные задачи"
+                items={items}
+                onAction={handleAction}
+                renderEmptyState={() => (
+                  <div className="text-muted p-4 text-center text-sm">Ничего не найдено</div>
+                )}
+              >
+                {(task) => (
+                  <Command.Item id={String(task.id)} textValue={task.title}>
+                    <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                    {columnTitle(task.status) && (
+                      <span className="text-muted ml-2 shrink-0 text-xs">
+                        {columnTitle(task.status)}
+                      </span>
+                    )}
+                  </Command.Item>
+                )}
+              </Command.List>
+            </Command.Dialog>
+          </Command.Container>
+        </Command.Backdrop>
+      </Command>
+    </>
+  );
+}
