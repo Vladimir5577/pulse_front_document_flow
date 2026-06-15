@@ -155,6 +155,7 @@ export interface DocumentPermissionsDto {
   canPublish: boolean;
   canChangeRecipientStatus: boolean;
   canComment?: boolean;
+  canViewRecipientHistory?: boolean;
 }
 
 export interface DocumentStatusChoiceDto {
@@ -208,6 +209,26 @@ export interface UpdateOutgoingRecipientsRequest {
 export interface UpdateIncomingRecipientStatusRequest {
   status: string;
 }
+
+/** GET /spa/api/documents-flow/{incoming|outgoing}/{documentId}/recipients/{userId}/history */
+export interface DocumentHistoryItemDto {
+  id: number;
+  createdAt: string | null;
+  action: string;
+  changedBy: DocumentUserBriefDto | null;
+  oldStatus: string | null;
+  oldStatusLabel: string | null;
+  newStatus: string | null;
+  newStatusLabel: string | null;
+}
+
+export interface DocumentRecipientHistoryResponse {
+  document: Pick<DocumentListItemDto, 'id' | 'name'>;
+  historyUser: DocumentUserBriefDto;
+  items: DocumentHistoryItemDto[];
+}
+
+export type DocumentFlowDirection = 'incoming' | 'outgoing';
 
 export type DocumentCreateFormValues = {
   name: string;
@@ -290,6 +311,7 @@ export type DocumentsFlowState = {
   outDocuments: DocumentsFlowOutDocumentsState;
   incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;
   outgoingDetail: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
+  documentHistory: DocumentsFlowDetailState<DocumentRecipientHistoryResponse>;
 };
 
 export const DEFAULT_INCOMING_FILTERS: IncomingDocumentsFilters = {
