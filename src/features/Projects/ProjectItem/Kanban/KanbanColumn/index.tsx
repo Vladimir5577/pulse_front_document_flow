@@ -6,6 +6,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useEffect, useRef, useState } from 'react';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
@@ -34,6 +36,7 @@ export function KanbanColumn({
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const addFormRef = useRef<HTMLDivElement>(null);
   const isAddFormEmptyRef = useRef(true);
 
@@ -60,6 +63,15 @@ export function KanbanColumn({
   const color = resolveColor(column.headerColor);
   const bgAlpha8 = columnColorMix(color, 23);
   const bgAlpha15 = columnColorMix(color, 35);
+
+  const handleAddCardPress = () => {
+    if (!isActionAllowed('card_add', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    setIsAdding((v) => !v);
+  };
+
   return (
     <div className="group relative h-full min-h-0 min-w-0 pt-5">
       <ColumnMoveButtons
@@ -94,7 +106,7 @@ export function KanbanColumn({
               size="sm"
               variant="primary"
               className="size-[25px] min-h-[25px] min-w-[25px]"
-              onPress={() => setIsAdding((v) => !v)}
+              onPress={handleAddCardPress}
             >
               <Plus />
             </ButtonIcon>

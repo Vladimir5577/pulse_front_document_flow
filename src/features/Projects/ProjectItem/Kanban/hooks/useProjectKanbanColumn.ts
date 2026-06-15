@@ -8,7 +8,8 @@ import type {
   UseKanbanColumnOptions,
   UseKanbanColumnReturn,
 } from '@heroui-pro/react';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { boardItemsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { KanbanItem } from '@/types/features/projects';
@@ -54,6 +55,8 @@ export function useProjectKanbanColumn(
   options?: UseKanbanColumnOptions,
 ): UseKanbanColumnReturn<KanbanItem> {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEditCard = isActionAllowed('card_edit', memberRole);
   const { dragType, getColumn, list } = kanban;
   const columnId = Number(column);
 
@@ -128,6 +131,7 @@ export function useProjectKanbanColumn(
 
   const { dragAndDropHooks } = useDragAndDrop({
     acceptedDragTypes: [dragType],
+    isDisabled: !canEditCard,
     getDropOperation: () => 'move',
     getItems: (keys) => {
       const key = toItemKey([...keys][0]);

@@ -8,9 +8,13 @@ export const KANBAN_BOARD_ACTIONS = ['board_add', 'board_edit', 'board_delete'] 
 /** Действия с колонками доски в Kanban. */
 export const KANBAN_COLUMN_ACTIONS = ['column_add', 'column_edit', 'column_delete'] as const;
 
+/** Действия с карточками доски в Kanban. */
+export const KANBAN_CARD_ACTIONS = ['card_add', 'card_edit', 'card_delete'] as const;
+
 export type KanbanBoardAction = (typeof KANBAN_BOARD_ACTIONS)[number];
 export type KanbanColumnAction = (typeof KANBAN_COLUMN_ACTIONS)[number];
-export type KanbanAction = KanbanBoardAction | KanbanColumnAction;
+export type KanbanCardAction = (typeof KANBAN_CARD_ACTIONS)[number];
+export type KanbanAction = KanbanBoardAction | KanbanColumnAction | KanbanCardAction;
 
 export type KanbanMemberRole = (typeof KANBAN_MEMBER_ROLES)[number]['value'];
 
@@ -28,6 +32,9 @@ const ACTION_MIN_ROLE: Record<KanbanAction, KanbanMemberRole> = {
   column_add: 'KANBAN_ADMIN',
   column_edit: 'KANBAN_EDITOR',
   column_delete: 'KANBAN_ADMIN',
+  card_add: 'KANBAN_EDITOR',
+  card_edit: 'KANBAN_EDITOR',
+  card_delete: 'KANBAN_ADMIN',
 };
 
 function isKanbanMemberRole(role: string): role is KanbanMemberRole {

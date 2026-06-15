@@ -3,7 +3,8 @@
 import { Copy, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useState } from 'react';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCard,
   duplicateBoardCard,
@@ -19,6 +20,7 @@ interface KanbanCardMenuProps {
 
 export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
@@ -26,6 +28,18 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isDisabled = isDeleting || isEditing || isDuplicating || isUpdatingColor;
+
+  const handleMenuOpenChange = (open: boolean) => {
+    if (open) {
+      const canEditCard = isActionAllowed('card_edit', memberRole);
+      const canDeleteCard = isActionAllowed('card_delete', memberRole);
+      if (!canEditCard && !canDeleteCard) {
+        showRightsDeniedModal(true);
+        return;
+      }
+    }
+    setIsMenuOpen(open);
+  };
 
   const handleEdit = async () => {
     if (isDisabled) return;
@@ -85,7 +99,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
 
   return (
     <span className="shrink-0" data-kanban-card-menu onPointerDown={(e) => e.stopPropagation()}>
-      <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
         <Button
           isIconOnly
           aria-label={`Меню задачи «${task.title}»`}
