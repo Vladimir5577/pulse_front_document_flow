@@ -7,12 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
-import { columnColorMix, resolveColor } from '../../utils/columnColor';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { EditAttachments } from './EditAttachments';
 import { EditChat } from './Comments';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
+import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 
@@ -22,13 +22,6 @@ export function EditDialog() {
   const card = useAppSelector((state) => state.projects.cardView.data);
   const loading = useAppSelector((state) => state.projects.cardView.loading);
   const error = useAppSelector((state) => state.projects.cardView.error);
-  const columnHeaderColor = useAppSelector((state) => {
-    if (!card) return null;
-    return (
-      state.projects.boardView.data?.columns.find((column) => column.id === card.columnId)
-        ?.headerColor ?? null
-    );
-  });
 
   const [isMounted, setIsMounted] = useState(false);
   const [selectedTab, setSelectedTab] = useState<string>('comments');
@@ -104,20 +97,7 @@ export function EditDialog() {
                     <>
                       <div className="flex flex-col gap-1">
                         <EditTitle card={card} cardId={cardId} />
-                        {card?.columnTitle && columnHeaderColor && (
-                          <span
-                            className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
-                            style={{
-                              backgroundColor: columnColorMix(resolveColor(columnHeaderColor), 35),
-                            }}
-                          >
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: resolveColor(columnHeaderColor) }}
-                            />
-                            {card.columnTitle}
-                          </span>
-                        )}
+                        <EditStatus card={card} cardId={cardId} />
                       </div>
 
                       {card && (
