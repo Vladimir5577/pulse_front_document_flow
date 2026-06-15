@@ -99,13 +99,13 @@ export function KanbanColumn({
             <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
           </span>
           <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
-          <Kanban.ColumnActions className="flex items-center gap-1.5">
+          <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
             <ColumnMenu column={column} onPendingChange={setIsMenuPending} />
             <ButtonIcon
               label="Добавить задачу"
               size="sm"
-              variant="primary"
-              className="size-[25px] min-h-[25px] min-w-[25px]"
+              variant="ghost"
+              className="size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
               onPress={handleAddCardPress}
             >
               <Plus />

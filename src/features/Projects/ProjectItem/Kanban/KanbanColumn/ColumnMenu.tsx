@@ -99,8 +99,8 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
         label="Еще"
         tooltip="Параметры колонки"
         size="sm"
-        variant="primary"
-        className="ml-1 size-[25px] min-h-[25px] min-w-[25px]"
+        variant="ghost"
+        className="ml-1 size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
         isDisabled={isPending}
       >
         <EllipsisVertical className="size-4" />

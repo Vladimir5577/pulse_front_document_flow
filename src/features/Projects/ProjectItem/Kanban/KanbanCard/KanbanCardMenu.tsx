@@ -84,7 +84,12 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   };
 
   const handleDelete = async () => {
+    const canDeleteCard = isActionAllowed('card_delete', memberRole);
     if (isDisabled) return;
+    if (!canDeleteCard) {
+      showRightsDeniedModal(true);
+      return;
+    }
 
     const confirmed = window.confirm(`Удалить задачу «${task.title}»?`);
     if (!confirmed) return;
@@ -98,7 +103,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   };
 
   return (
-    <span className="shrink-0" data-kanban-card-menu onPointerDown={(e) => e.stopPropagation()}>
+    <span className="shrink-0" data-kanban-card-menu="" onPointerDown={(e) => e.stopPropagation()}>
       <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
         <Button
           isIconOnly
