@@ -1,7 +1,8 @@
 'use client';
 
 import { Plus } from '@gravity-ui/icons';
-import { Button, Spinner, Tooltip } from '@heroui/react';
+import { Spinner } from '@heroui/react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useEffect, useRef, useState } from 'react';
@@ -86,21 +87,17 @@ export function KanbanColumn({
             <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
           </span>
           <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
-          <Kanban.ColumnActions>
-            <Tooltip delay={300}>
-              <Button
-                isIconOnly
-                aria-label="Добавить задачу"
-                size="sm"
-                variant="primary"
-                className="w-[25px] h-[25px]"
-                onPress={() => setIsAdding((v) => !v)}
-              >
-                <Plus />
-              </Button>
-              <Tooltip.Content>Добавить задачу</Tooltip.Content>
-            </Tooltip>
+          <Kanban.ColumnActions className="flex items-center gap-1.5">
             <ColumnMenu column={column} onPendingChange={setIsMenuPending} />
+            <ButtonIcon
+              label="Добавить задачу"
+              size="sm"
+              variant="primary"
+              className="size-[25px] min-h-[25px] min-w-[25px]"
+              onPress={() => setIsAdding((v) => !v)}
+            >
+              <Plus />
+            </ButtonIcon>
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody

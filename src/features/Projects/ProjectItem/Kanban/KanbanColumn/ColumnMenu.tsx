@@ -1,8 +1,10 @@
 'use client';
 
-import { Ellipsis, Pencil, TrashBin } from '@gravity-ui/icons';
-import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
+import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Dropdown, Label } from '@heroui/react';
 import { useEffect, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import type { BoardColumn } from '@/types/features/projects';
@@ -16,6 +18,7 @@ interface ColumnMenuProps {
 export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const boardId = useAppSelector((state) => state.projects.boardView.data?.id ?? null);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -27,6 +30,18 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   useEffect(() => {
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
+
+  const handleMenuOpenChange = (open: boolean) => {
+    if (open) {
+      const canEditColumn = isActionAllowed('column_edit', memberRole);
+      const canDeleteColumn = isActionAllowed('column_delete', memberRole);
+      if (!canEditColumn && !canDeleteColumn) {
+        showRightsDeniedModal(true);
+        return;
+      }
+    }
+    setIsMenuOpen(open);
+  };
 
   const handleColorChange = (nextColor: string) => {
     if (projectId == null || boardId == null || isUpdatingColor) return;
@@ -79,20 +94,17 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   };
 
   return (
-    <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
-      <Tooltip delay={300}>
-        <Button
-          isIconOnly
-          aria-label="Еще"
-          size="sm"
-          variant="primary"
-          className="ml-1 h-[25px] w-[25px]"
-          isDisabled={isPending}
-        >
-          <Ellipsis />
-        </Button>
-        <Tooltip.Content>Параметры колонки</Tooltip.Content>
-      </Tooltip>
+    <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
+      <ButtonIcon
+        label="Еще"
+        tooltip="Параметры колонки"
+        size="sm"
+        variant="primary"
+        className="ml-1 size-[25px] min-h-[25px] min-w-[25px]"
+        isDisabled={isPending}
+      >
+        <EllipsisVertical className="size-4" />
+      </ButtonIcon>
       <Dropdown.Popover>
         <Dropdown.Menu aria-label="Column options">
           <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>

@@ -5,7 +5,12 @@ import { store } from '@/redux/store';
 /** Действия с досками проекта в Kanban. */
 export const KANBAN_BOARD_ACTIONS = ['board_add', 'board_edit', 'board_delete'] as const;
 
+/** Действия с колонками доски в Kanban. */
+export const KANBAN_COLUMN_ACTIONS = ['column_add', 'column_edit', 'column_delete'] as const;
+
 export type KanbanBoardAction = (typeof KANBAN_BOARD_ACTIONS)[number];
+export type KanbanColumnAction = (typeof KANBAN_COLUMN_ACTIONS)[number];
+export type KanbanAction = KanbanBoardAction | KanbanColumnAction;
 
 export type KanbanMemberRole = (typeof KANBAN_MEMBER_ROLES)[number]['value'];
 
@@ -16,10 +21,13 @@ const ROLE_LEVEL: Record<KanbanMemberRole, number> = {
 };
 
 /** Минимальная роль для действия (иерархия как в `KanbanService::requireRole` на бэкенде). */
-const BOARD_ACTION_MIN_ROLE: Record<KanbanBoardAction, KanbanMemberRole> = {
+const ACTION_MIN_ROLE: Record<KanbanAction, KanbanMemberRole> = {
   board_add: 'KANBAN_ADMIN',
   board_edit: 'KANBAN_ADMIN',
   board_delete: 'KANBAN_ADMIN',
+  column_add: 'KANBAN_ADMIN',
+  column_edit: 'KANBAN_EDITOR',
+  column_delete: 'KANBAN_ADMIN',
 };
 
 function isKanbanMemberRole(role: string): role is KanbanMemberRole {
@@ -27,14 +35,14 @@ function isKanbanMemberRole(role: string): role is KanbanMemberRole {
 }
 
 export function isActionAllowed(
-  action: KanbanBoardAction,
+  action: KanbanAction,
   userRole: string | undefined | null,
 ): boolean {
   if (!userRole || !isKanbanMemberRole(userRole)) {
     return false;
   }
 
-  const minRole = BOARD_ACTION_MIN_ROLE[action];
+  const minRole = ACTION_MIN_ROLE[action];
   return ROLE_LEVEL[userRole] >= ROLE_LEVEL[minRole];
 }
 

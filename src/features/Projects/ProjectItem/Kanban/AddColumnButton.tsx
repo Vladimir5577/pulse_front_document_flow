@@ -3,7 +3,8 @@
 import { Plus } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useState } from 'react';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardColumn } from '@/redux/projects/projectsThunkColumns';
 
 interface AddColumnButtonProps {
@@ -13,10 +14,15 @@ interface AddColumnButtonProps {
 
 export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isCreating, setIsCreating] = useState(false);
 
   const handleAddColumn = () => {
     if (isCreating) return;
+    if (!isActionAllowed('column_add', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
 
     const title = window.prompt('Название колонки', 'Новая колонка');
     if (title == null) return;
