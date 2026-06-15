@@ -115,7 +115,13 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
       </Tabs.Panel>
 
       <Tabs.Panel id="participants" className="px-4 py-3">
-        <DocumentParticipantsSection executors={data.executors} recipients={data.recipients} />
+        <DocumentParticipantsSection
+          canViewHistory={data.permissions.canView}
+          direction="incoming"
+          documentId={documentId}
+          executors={data.executors}
+          recipients={data.recipients}
+        />
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 py-3">

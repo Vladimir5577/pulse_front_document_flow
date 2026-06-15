@@ -364,7 +364,13 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
             </Button>
           </>
         ) : (
-          <DocumentParticipantsSection executors={data.executors} recipients={data.recipients} />
+          <DocumentParticipantsSection
+            canViewHistory={data.permissions.canEdit}
+            direction="outgoing"
+            documentId={documentId}
+            executors={data.executors}
+            recipients={data.recipients}
+          />
         )}
       </Tabs.Panel>
 

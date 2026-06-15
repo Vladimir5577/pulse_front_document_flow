@@ -14,6 +14,7 @@ import type {
   IncomingDocumentDetailResponse,
   IncomingDocumentsFilters,
   IncomingDocumentsListResponse,
+  DocumentRecipientHistoryResponse,
   OutgoingDocumentDetailResponse,
   OutgoingDocumentsFilters,
   OutgoingDocumentsListResponse,
@@ -62,6 +63,11 @@ const initialState: DocumentsFlowState = {
     data: null,
   },
   outgoingDetail: {
+    loading: false,
+    error: null,
+    data: null,
+  },
+  documentHistory: {
     loading: false,
     error: null,
     data: null,
@@ -255,6 +261,23 @@ const documentsFlowSlice = createSlice({
       state.outgoingDetail.error = null;
       state.outgoingDetail.data = null;
     },
+    documentHistoryFetch: (state) => {
+      state.documentHistory.loading = true;
+      state.documentHistory.error = null;
+    },
+    documentHistoryFetched: (state, action: PayloadAction<DocumentRecipientHistoryResponse>) => {
+      state.documentHistory.loading = false;
+      state.documentHistory.data = action.payload;
+    },
+    documentHistoryFetchError: (state, action: PayloadAction<string>) => {
+      state.documentHistory.loading = false;
+      state.documentHistory.error = action.payload;
+    },
+    resetDocumentHistory: (state) => {
+      state.documentHistory.loading = false;
+      state.documentHistory.error = null;
+      state.documentHistory.data = null;
+    },
   },
 });
 
@@ -291,6 +314,10 @@ export const {
   outgoingDetailFetched,
   outgoingDetailFetchError,
   resetOutgoingDetail,
+  documentHistoryFetch,
+  documentHistoryFetched,
+  documentHistoryFetchError,
+  resetDocumentHistory,
 } = documentsFlowSlice.actions;
 
 export const {
