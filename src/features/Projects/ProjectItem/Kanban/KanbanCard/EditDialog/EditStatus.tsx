@@ -4,13 +4,13 @@ import { Check } from '@gravity-ui/icons';
 import { Popover, Spinner } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { boardCardPatched, boardItemsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
 import { computePosition, sortByPosition } from '../../utils/fractionalPosition';
 import { columnColorMix, resolveColor } from '../../utils/columnColor';
-import { canEditKanbanCard } from './Comments/chatUtils';
 
 interface EditStatusProps {
   card: BoardCardDetail | null;
@@ -44,7 +44,7 @@ function ColumnStatusBadge({
 
 export function EditStatus({ card, cardId }: EditStatusProps) {
   const dispatch = useAppDispatch();
-  const project = useAppSelector((state) => state.projects.view.data);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
   const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
 
@@ -60,11 +60,13 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
 
   const columnTitle = card?.columnTitle;
 
-  const canEdit = canEditKanbanCard(
-    project?.memberRole,
-    project?.isOwner ?? false,
-    project?.isProjectAdmin ?? false,
-  );
+  const handleOpenChange = (open: boolean) => {
+    if (open && !isActionAllowed('card_edit', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    setIsOpen(open);
+  };
 
   const handleSelectColumn = useCallback(
     async (targetColumnId: number) => {
@@ -93,10 +95,10 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
         insertIdx === -1
           ? [...withoutMoved, patchedItem]
           : [
-              ...withoutMoved.slice(0, insertIdx),
-              patchedItem,
-              ...withoutMoved.slice(insertIdx),
-            ];
+            ...withoutMoved.slice(0, insertIdx),
+            patchedItem,
+            ...withoutMoved.slice(insertIdx),
+          ];
 
       dispatch(boardItemsReplaced(updatedItems));
       dispatch(
@@ -146,12 +148,8 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
     return null;
   }
 
-  if (!canEdit) {
-    return <ColumnStatusBadge headerColor={columnHeaderColor} title={columnTitle} />;
-  }
-
   return (
-    <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
+    <Popover isOpen={isOpen} onOpenChange={handleOpenChange}>
       <Popover.Trigger>
         <button
           type="button"

@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { EditAttachments } from './EditAttachments';
 import { EditChat } from './Comments';
 import { EditDescription } from './EditDescription';
@@ -22,6 +23,8 @@ export function EditDialog() {
   const card = useAppSelector((state) => state.projects.cardView.data);
   const loading = useAppSelector((state) => state.projects.cardView.loading);
   const error = useAppSelector((state) => state.projects.cardView.error);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEditCard = isActionAllowed('card_edit', memberRole);
 
   const [isMounted, setIsMounted] = useState(false);
   const [selectedTab, setSelectedTab] = useState<string>('comments');
@@ -144,12 +147,19 @@ export function EditDialog() {
                                 />
                               ) : null}
                             </Tabs.Panel>
-                            <Tabs.Panel id="description" className="p-1 overflow-y-auto">
+                            <Tabs.Panel id="description" className="relative p-1 overflow-y-auto">
                               {selectedTab === 'description' ? (
                                 <div className="flex flex-col gap-4">
                                   <EditDescription card={card} cardId={cardId} />
                                   <EditAttachments card={card} cardId={cardId} />
                                 </div>
+                              ) : null}
+                              {!canEditCard && selectedTab === 'description' ? (
+                                <div
+                                  aria-hidden
+                                  className="absolute inset-0 z-10 cursor-not-allowed"
+                                  onClick={() => showRightsDeniedModal(true)}
+                                />
                               ) : null}
                             </Tabs.Panel>
                             <Tabs.Panel id="subtasks" className="p-1 overflow-y-auto">
@@ -157,8 +167,15 @@ export function EditDialog() {
                                 <EditSubtasks card={card} cardId={cardId} />
                               ) : null}
                             </Tabs.Panel>
-                            <Tabs.Panel id="info" className="p-1 overflow-y-auto">
+                            <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
                               {selectedTab === 'info' ? <EditInfo /> : null}
+                              {!canEditCard && selectedTab === 'info' ? (
+                                <div
+                                  aria-hidden
+                                  className="absolute inset-0 z-10 cursor-not-allowed"
+                                  onClick={() => showRightsDeniedModal(true)}
+                                />
+                              ) : null}
                             </Tabs.Panel>
                           </Tabs>
                         </>

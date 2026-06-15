@@ -3,7 +3,8 @@
 import { Check, Pencil, Xmark } from '@gravity-ui/icons';
 import { Button, Input, Spinner } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
@@ -18,6 +19,7 @@ function preventInputBlur(e: React.MouseEvent) {
 
 export function EditTitle({ card, cardId }: EditTitleProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -73,6 +75,14 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
       setIsSaving(false);
     }
   }, [canSave, cardId, dispatch, trimmedTitle]);
+
+  const handleStartEdit = () => {
+    if (!isActionAllowed('card_edit', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    setIsEditing(true);
+  };
 
   if (isEditing) {
     return (
@@ -131,11 +141,11 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
       id="card-dialog-title"
       role="button"
       tabIndex={0}
-      onClick={() => setIsEditing(true)}
+      onClick={handleStartEdit}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          setIsEditing(true);
+          handleStartEdit();
         }
       }}
     >
