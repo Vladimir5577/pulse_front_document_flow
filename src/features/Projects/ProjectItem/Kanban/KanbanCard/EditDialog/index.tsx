@@ -162,9 +162,16 @@ export function EditDialog() {
                                 />
                               ) : null}
                             </Tabs.Panel>
-                            <Tabs.Panel id="subtasks" className="p-1 overflow-y-auto">
+                            <Tabs.Panel id="subtasks" className="relative p-1 overflow-y-auto">
                               {selectedTab === 'subtasks' ? (
                                 <EditSubtasks card={card} cardId={cardId} />
+                              ) : null}
+                              {!canEditCard && selectedTab === 'subtasks' ? (
+                                <div
+                                  aria-hidden
+                                  className="absolute inset-0 z-10 cursor-not-allowed"
+                                  onClick={() => showRightsDeniedModal(true)}
+                                />
                               ) : null}
                             </Tabs.Panel>
                             <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
