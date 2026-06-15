@@ -3,6 +3,7 @@
 import { Plus } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useState } from 'react';
+import { usePrompt } from '@/components/Dialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardColumn } from '@/redux/projects/projectsThunkColumns';
@@ -15,16 +16,23 @@ interface AddColumnButtonProps {
 export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const promptDialog = usePrompt();
   const [isCreating, setIsCreating] = useState(false);
 
-  const handleAddColumn = () => {
+  const handleAddColumn = async () => {
     if (isCreating) return;
     if (!isActionAllowed('column_add', memberRole)) {
       showRightsDeniedModal(true);
       return;
     }
 
-    const title = window.prompt('Название колонки', 'Новая колонка');
+    const title = await promptDialog({
+      title: 'Добавить колонку',
+      label: 'Название колонки',
+      defaultValue: 'Новая колонка',
+      confirmLabel: 'Добавить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -42,7 +50,7 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
         className="px-7"
         isDisabled={isCreating}
         variant="secondary"
-        onPress={handleAddColumn}
+        onPress={() => void handleAddColumn()}
       >
         {isCreating ? <Spinner color="current" size="sm" /> : <Plus className="size-4 shrink-0" />}
         Добавить колонку

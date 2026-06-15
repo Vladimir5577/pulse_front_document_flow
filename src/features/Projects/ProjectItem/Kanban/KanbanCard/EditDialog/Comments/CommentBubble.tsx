@@ -3,6 +3,7 @@
 import { Check, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useState } from 'react';
+import { useConfirm } from '@/components/Dialog';
 import type { BoardCardComment } from '@/types/features/projects';
 import {
   commentButtonClassName,
@@ -26,6 +27,7 @@ export function CommentBubble({
   onUpdate,
   onDelete,
 }: ChatCommentBubbleProps) {
+  const confirmDialog = useConfirm();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
   const [isBusy, setIsBusy] = useState(false);
@@ -51,7 +53,12 @@ export function CommentBubble({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Удалить комментарий?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Удалить комментарий?',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsBusy(true);
     try {

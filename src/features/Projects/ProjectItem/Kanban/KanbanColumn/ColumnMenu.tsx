@@ -9,6 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import type { BoardColumn } from '@/types/features/projects';
 import { ColumnColorPalette } from './ColumnColorPalette';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface ColumnMenuProps {
   column: BoardColumn;
@@ -20,6 +21,8 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const boardId = useAppSelector((state) => state.projects.boardView.data?.id ?? null);
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
@@ -60,10 +63,16 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
     });
   };
 
-  const handleRenameColumn = () => {
+  const handleRenameColumn = async () => {
     if (projectId == null || boardId == null || isRenaming) return;
 
-    const title = window.prompt('Новое название колонки', column.title);
+    const title = await promptDialog({
+      title: 'Переименовать колонку',
+      label: 'Название колонки',
+      defaultValue: column.title,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -82,9 +91,15 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
     });
   };
 
-  const handleDeleteColumn = () => {
+  const handleDeleteColumn = async () => {
     if (projectId == null || boardId == null || isDeleting) return;
-    if (!window.confirm(`Удалить колонку «${column.title}»?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Удалить колонку?',
+      message: `Колонка «${column.title}» будет удалены без возможности восстановления.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsDeleting(true);
     void dispatch(deleteBoardColumn(projectId, boardId, column.id)).finally(() => {

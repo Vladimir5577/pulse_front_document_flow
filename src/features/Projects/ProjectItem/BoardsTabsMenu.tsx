@@ -8,6 +8,7 @@ import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/util
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { cn } from '@/lib/utils';
 import type { ProjectBoard } from '@/types/features/projects';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface BoardsTabsMenuProps {
   board: ProjectBoard;
@@ -22,6 +23,8 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
 
   const isDisabled = isBusy || isDeleting || isRenaming;
   const isVisible = isSelected || isMenuOpen || isDeleting || isRenaming;
@@ -41,7 +44,13 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
   const handleRename = async () => {
     if (isDisabled) return;
 
-    const title = window.prompt('Новое название доски', board.title);
+    const title = await promptDialog({
+      title: 'Переименовать доску',
+      label: 'Название доски',
+      defaultValue: board.title,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -57,7 +66,13 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
 
   const handleDelete = async () => {
     if (isDisabled) return;
-    if (!window.confirm(`Удалить доску «${board.title}»?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Удалить доску?',
+      message: `Доска «${board.title}» будет удалена со всеми колонками и задачами.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsDeleting(true);
     try {

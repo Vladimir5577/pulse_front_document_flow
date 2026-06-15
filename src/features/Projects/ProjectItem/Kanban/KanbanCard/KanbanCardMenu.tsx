@@ -13,6 +13,7 @@ import {
 } from '@/redux/projects/projectsThunkCards';
 import type { BoardCard } from '@/types/features/projects';
 import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface KanbanCardMenuProps {
   task: BoardCard;
@@ -26,6 +27,8 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
 
   const isDisabled = isDeleting || isEditing || isDuplicating || isUpdatingColor;
 
@@ -44,7 +47,13 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const handleEdit = async () => {
     if (isDisabled) return;
 
-    const title = window.prompt('Новое название задачи', task.title);
+    const title = await promptDialog({
+      title: 'Переименовать задачу',
+      label: 'Название задачи',
+      defaultValue: task.title,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -91,7 +100,12 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
       return;
     }
 
-    const confirmed = window.confirm(`Удалить задачу «${task.title}»?`);
+    const confirmed = await confirmDialog({
+      title: 'Удалить задачу?',
+      message: `Задача «${task.title}» будет удалена без возможности восстановления.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setIsDeleting(true);

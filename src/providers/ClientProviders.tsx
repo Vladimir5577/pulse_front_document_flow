@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/providers/ThemeProvider';
 import { AccessibilityProvider } from '@/providers/AccessibilityProvider';
 import { GlassThemeStyles } from '@/providers/themeStyles/GlassThemeStyles';
 import { APP_THEMES } from '@/lib/theme';
+import { DialogProvider } from '@/components/Dialog';
 
 export function ClientProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -19,7 +20,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
       >
         <GlassThemeStyles />
         <AccessibilityProvider>
-          {children}
+          <DialogProvider>{children}</DialogProvider>
         </AccessibilityProvider>
       </ThemeProvider>
     </Provider>

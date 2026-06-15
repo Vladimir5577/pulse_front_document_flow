@@ -4,6 +4,7 @@ import { Button, Checkbox, Label, Spinner, TextArea, TextField } from '@heroui/r
 import { Check, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { UserAssign, type UserAssignMemberOption } from '../UserAssign';
 import { useAppDispatch } from '@/redux/hooks';
 import {
@@ -25,6 +26,7 @@ interface SubtaskRowProps {
 
 export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskRowProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
 
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -83,10 +85,14 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
     }
   }, [canSave, cardId, dispatch, subtask.id, trimmedDraft]);
 
-  const handleDelete = () => {
-    if (!window.confirm('Удалить подзадачу?')) {
-      return;
-    }
+  const handleDelete = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Удалить подзадачу?',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     void run(() => dispatch(deleteBoardCardSubtask(cardId, subtask.id)));
   };
 
@@ -193,7 +199,7 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
               className="min-w-8 hover:bg-accent hover:text-white"
               size="sm"
               variant="ghost"
-              onPress={handleDelete}
+              onPress={() => void handleDelete()}
             >
               <TrashBin className="size-3.5"/>
             </ButtonIcon>
