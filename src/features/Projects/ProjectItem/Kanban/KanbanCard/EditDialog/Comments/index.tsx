@@ -3,6 +3,10 @@
 import { ArrowUp, Paperclip } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  getOversizedAttachmentFiles,
+  MAX_ATTACHMENT_FILE_SIZE_BYTES,
+} from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -139,6 +143,14 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !canEdit) return;
+
+    if (getOversizedAttachmentFiles([file]).length > 0) {
+      const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
+      toast.error('Файл слишком большой', {
+        description: `«${file.name}» больше ${maxMb} МБ. Загрузка отменена.`,
+      });
+      return;
+    }
 
     setIsUploading(true);
     try {
