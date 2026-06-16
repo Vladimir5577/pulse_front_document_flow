@@ -83,6 +83,30 @@ export interface BoardCardSubtask {
   userName: string | null;
 }
 
+/** Автор события в ленте активности карточки. */
+export interface BoardCardActivityUser {
+  id: number;
+  name: string;
+}
+
+/** Событие истории задачи — `GET /spa/api/cards/{id}/activities`. */
+export interface BoardCardActivity {
+  type: string;
+  label: string;
+  icon: string;
+  oldValue: string | null;
+  newValue: string | null;
+  user: BoardCardActivityUser | null;
+  createdAt: string | null;
+}
+
+/** Ответ `GET /spa/api/cards/{id}/activities`. */
+export interface BoardCardActivitiesResponse {
+  items: BoardCardActivity[];
+  hasMore: boolean;
+  nextOffset: number;
+}
+
 /** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
@@ -215,6 +239,16 @@ export interface ProjectsState {
     data: BoardCardDetail | null;
     loading: boolean;
     error: string | null;
+    /** Ленивая лента активности — `GET /spa/api/cards/{id}/activities`. */
+    activities: {
+      items: BoardCardActivity[];
+      loading: boolean;
+      loadingMore: boolean;
+      error: string | null;
+      hasMore: boolean;
+      nextOffset: number;
+      loaded: boolean;
+    };
   };
   rightsDeniedModalOpen: boolean;
 }

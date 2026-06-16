@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  BoardCardActivity,
   BoardCardDetail,
   BoardColumn,
   KanbanItem,
@@ -10,6 +11,16 @@ import type {
   ProjectMember,
   ProjectsState,
 } from '@/types/features/projects';
+
+const initialCardActivities = {
+  items: [] as BoardCardActivity[],
+  loading: false,
+  loadingMore: false,
+  error: null as string | null,
+  hasMore: false,
+  nextOffset: 0,
+  loaded: false,
+};
 
 const initialState: ProjectsState = {
   view: {
@@ -28,6 +39,7 @@ const initialState: ProjectsState = {
     data: null,
     loading: false,
     error: null,
+    activities: initialCardActivities,
   },
   rightsDeniedModalOpen: false,
 };
@@ -160,6 +172,7 @@ const projectsSlice = createSlice({
       state.cardView.cardId = action.payload;
       state.cardView.loading = true;
       state.cardView.error = null;
+      state.cardView.activities = { ...initialCardActivities, items: [] };
     },
     cardViewFetched: (state, action: PayloadAction<BoardCardDetail>) => {
       state.cardView.loading = false;
@@ -172,6 +185,42 @@ const projectsSlice = createSlice({
     },
     resetCardView: (state) => {
       state.cardView = initialState.cardView;
+    },
+    cardActivitiesLoading: (state, action: PayloadAction<{ append: boolean }>) => {
+      if (action.payload.append) {
+        state.cardView.activities.loadingMore = true;
+      } else {
+        state.cardView.activities.loading = true;
+      }
+      state.cardView.activities.error = null;
+    },
+    cardActivitiesFetched: (
+      state,
+      action: PayloadAction<{
+        items: BoardCardActivity[];
+        hasMore: boolean;
+        nextOffset: number;
+        append: boolean;
+      }>,
+    ) => {
+      state.cardView.activities.loading = false;
+      state.cardView.activities.loadingMore = false;
+      state.cardView.activities.loaded = true;
+      state.cardView.activities.hasMore = action.payload.hasMore;
+      state.cardView.activities.nextOffset = action.payload.nextOffset;
+      if (action.payload.append) {
+        state.cardView.activities.items.push(...action.payload.items);
+      } else {
+        state.cardView.activities.items = action.payload.items;
+      }
+    },
+    cardActivitiesFetchError: (state, action: PayloadAction<{ message: string }>) => {
+      state.cardView.activities.loading = false;
+      state.cardView.activities.loadingMore = false;
+      state.cardView.activities.error = action.payload.message;
+    },
+    resetCardActivities: (state) => {
+      state.cardView.activities = { ...initialCardActivities, items: [] };
     },
     /** Полная замена массива columns — порядок диктует UI. */
     boardColumnsReplaced: (state, action: PayloadAction<ProjectBoardDetail['columns']>) => {
@@ -279,6 +328,10 @@ export const {
   cardViewFetched,
   cardViewFetchError,
   resetCardView,
+  cardActivitiesLoading,
+  cardActivitiesFetched,
+  cardActivitiesFetchError,
+  resetCardActivities,
   boardColumnsReplaced,
   boardColumnPatched,
   boardColumnRemoved,
