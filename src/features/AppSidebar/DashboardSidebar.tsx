@@ -47,7 +47,7 @@ export function DashboardSidebar({
 
   return (
     <>
-      <Sidebar>
+      <Sidebar className="glass-panel bg-background">
         <SidebarContents
           basePath={basePath}
           disableNavigation={disableNavigation}

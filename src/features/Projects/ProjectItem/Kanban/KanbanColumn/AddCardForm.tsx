@@ -1,7 +1,9 @@
 'use client';
 
-import { Button, Input } from '@heroui/react';
+import { Check, Xmark } from '@gravity-ui/icons';
+import { Input, Spinner } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCard } from '@/redux/projects/projectsThunkCards';
 
@@ -9,6 +11,10 @@ interface Props {
   columnId: number;
   onClose: () => void;
   onEmptyChange?: (isEmpty: boolean) => void;
+}
+
+function preventInputBlur(e: React.MouseEvent) {
+  e.preventDefault();
 }
 
 export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
@@ -75,24 +81,27 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
         disabled={isSubmitting}
       />
       {error && <p className="text-danger text-xs">{error}</p>}
-      <div className="flex items-end justify-end gap-2">
-        <Button
+      <div className="flex items-center justify-end gap-1">
+        <ButtonIcon
+          label="Отменить"
+          isDisabled={isSubmitting}
           size="sm"
           variant="tertiary"
-          aria-label="Закрыть форму"
+          onMouseDown={preventInputBlur}
           onPress={onClose}
-          isDisabled={isSubmitting}
         >
-          Отмена
-        </Button>
-        <Button
+          <Xmark className="size-4" />
+        </ButtonIcon>
+        <ButtonIcon
+          label="Создать"
+          isDisabled={!title.trim() || isSubmitting}
           size="sm"
           variant="primary"
-          onPress={handleSubmit}
-          isDisabled={!title.trim() || isSubmitting}
+          onMouseDown={preventInputBlur}
+          onPress={() => void handleSubmit()}
         >
-          {isSubmitting ? 'Создание…' : 'Создать'}
-        </Button>
+          {isSubmitting ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+        </ButtonIcon>
       </div>
     </div>
   );

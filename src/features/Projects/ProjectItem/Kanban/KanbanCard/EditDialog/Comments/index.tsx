@@ -220,7 +220,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
             <Label className="sr-only">Сообщение в чате</Label>
             <TextArea
               ref={inputRef}
-              className="min-h-[88px] w-full bg-white border-1 border-gray-300 rounded-lg"
+              className="min-h-[88px] w-full border-1 border-gray-300 rounded-lg"
               disabled={isSending || isUploading}
               placeholder="Написать комментарий..."
               rows={4}

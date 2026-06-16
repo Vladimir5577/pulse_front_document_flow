@@ -1,7 +1,8 @@
 'use client';
 
-import { AppLayout, Navbar, Sidebar } from '@heroui-pro/react';
-import { ThemeToggle } from '../Settings/ThemeToggle';
+import { AppLayout, Sidebar } from '@heroui-pro/react';
+
+import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 
 export interface DashboardNavbarProps {
   title?: string;
@@ -9,19 +10,17 @@ export interface DashboardNavbarProps {
 
 export function DashboardNavbar({ title = 'Добрый день' }: DashboardNavbarProps) {
   return (
-    <Navbar maxWidth="full" className="bg-transparent">
-      <Navbar.Header className="pr-2 md:pr-6">
-        <AppLayout.MenuToggle />
-        <Sidebar.Trigger />
-        <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
-        <Navbar.Spacer />
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
-          {/*  <Bell className="size-4" />*/}
-          {/*</ButtonIcon>*/}
-        </div>
-      </Navbar.Header>
-    </Navbar>
+    <div className="glass-panel bg-background flex w-full h-[4rem] gap-[1rem] items-center px-6">
+      <AppLayout.MenuToggle />
+      <Sidebar.Trigger />
+      <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
+      <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
+        {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
+        {/*  <Bell className="size-4" />*/}
+        {/*</ButtonIcon>*/}
+      </div>
+    </div>
   );
 }

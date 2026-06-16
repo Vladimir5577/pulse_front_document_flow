@@ -1,7 +1,8 @@
 'use client';
 
 import { Check, Pencil, Xmark } from '@gravity-ui/icons';
-import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
@@ -140,9 +141,8 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
           />
         </TextField>
         <div className="flex items-center justify-end gap-1">
-          <Button
-            isIconOnly
-            aria-label="Отменить"
+          <ButtonIcon
+            label="Отменить"
             isDisabled={isSaving}
             size="sm"
             variant="tertiary"
@@ -150,10 +150,9 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
             onPress={cancelEdit}
           >
             <Xmark className="size-4" />
-          </Button>
-          <Button
-            isIconOnly
-            aria-label="Сохранить"
+          </ButtonIcon>
+          <ButtonIcon
+            label="Сохранить"
             isDisabled={!canSave}
             size="sm"
             variant="primary"
@@ -161,7 +160,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
             onPress={() => void handleSave()}
           >
             {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
-          </Button>
+          </ButtonIcon>
         </div>
       </div>
     );

@@ -1,8 +1,9 @@
 'use client';
 
 import { Check, Pencil, Xmark } from '@gravity-ui/icons';
-import { Button, Input, Spinner } from '@heroui/react';
+import { Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
@@ -24,7 +25,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const dirtyRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     dirtyRef.current = false;
@@ -44,7 +45,13 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   useEffect(() => {
     if (isEditing) {
-      inputRef.current?.focus();
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (!textarea || textarea.disabled) return;
+        textarea.focus();
+        const len = textarea.value.length;
+        textarea.setSelectionRange(len, len);
+      });
     }
   }, [isEditing]);
 
@@ -87,30 +94,31 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   if (isEditing) {
     return (
       <div className="flex flex-col gap-2">
-        <Input
-          ref={inputRef}
-          fullWidth
-          aria-label="Название задачи"
-          className="text-lg font-semibold"
-          disabled={isSaving}
-          value={title}
-          variant="secondary"
-          onChange={(e) => handleChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void handleSave();
-            }
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              cancelEdit();
-            }
-          }}
-        />
+        <TextField className="w-full" name="task-title">
+          <Label className="sr-only">Название задачи</Label>
+          <TextArea
+            ref={textareaRef}
+            className="min-h-10 w-full text-lg font-semibold"
+            disabled={isSaving}
+            rows={2}
+            value={title}
+            variant="secondary"
+            onChange={(e) => handleChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelEdit();
+              }
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                void handleSave();
+              }
+            }}
+          />
+        </TextField>
         <div className="flex items-center justify-end gap-1">
-          <Button
-            isIconOnly
-            aria-label="Отменить"
+          <ButtonIcon
+            label="Отменить"
             isDisabled={isSaving}
             size="sm"
             variant="tertiary"
@@ -118,10 +126,9 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
             onPress={cancelEdit}
           >
             <Xmark className="size-4" />
-          </Button>
-          <Button
-            isIconOnly
-            aria-label="Сохранить"
+          </ButtonIcon>
+          <ButtonIcon
+            label="Сохранить"
             isDisabled={!canSave}
             size="sm"
             variant="primary"
@@ -129,7 +136,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
             onPress={() => void handleSave()}
           >
             {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
-          </Button>
+          </ButtonIcon>
         </div>
       </div>
     );
@@ -149,7 +156,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
         }
       }}
     >
-      <span className="min-w-0 flex-1">{title || card?.title || ''}</span>
+      <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
       <Pencil
         aria-hidden
         className="text-muted mt-1 size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
