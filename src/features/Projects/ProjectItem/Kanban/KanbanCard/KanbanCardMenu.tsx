@@ -3,7 +3,8 @@
 import { Copy, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useState } from 'react';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCard,
   duplicateBoardCard,
@@ -12,6 +13,7 @@ import {
 } from '@/redux/projects/projectsThunkCards';
 import type { BoardCard } from '@/types/features/projects';
 import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface KanbanCardMenuProps {
   task: BoardCard;
@@ -19,18 +21,39 @@ interface KanbanCardMenuProps {
 
 export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
 
   const isDisabled = isDeleting || isEditing || isDuplicating || isUpdatingColor;
+
+  const handleMenuOpenChange = (open: boolean) => {
+    if (open) {
+      const canEditCard = isActionAllowed('card_edit', memberRole);
+      const canDeleteCard = isActionAllowed('card_delete', memberRole);
+      if (!canEditCard && !canDeleteCard) {
+        showRightsDeniedModal(true);
+        return;
+      }
+    }
+    setIsMenuOpen(open);
+  };
 
   const handleEdit = async () => {
     if (isDisabled) return;
 
-    const title = window.prompt('Новое название задачи', task.title);
+    const title = await promptDialog({
+      title: 'Переименовать задачу',
+      label: 'Название задачи',
+      defaultValue: task.title,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -70,9 +93,19 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   };
 
   const handleDelete = async () => {
+    const canDeleteCard = isActionAllowed('card_delete', memberRole);
     if (isDisabled) return;
+    if (!canDeleteCard) {
+      showRightsDeniedModal(true);
+      return;
+    }
 
-    const confirmed = window.confirm(`Удалить задачу «${task.title}»?`);
+    const confirmed = await confirmDialog({
+      title: 'Удалить задачу?',
+      message: `Задача «${task.title}» будет удалена без возможности восстановления.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setIsDeleting(true);
@@ -84,8 +117,8 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   };
 
   return (
-    <span className="shrink-0" data-kanban-card-menu onPointerDown={(e) => e.stopPropagation()}>
-      <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
+    <span className="shrink-0" data-kanban-card-menu="" onPointerDown={(e) => e.stopPropagation()}>
+      <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
         <Button
           isIconOnly
           aria-label={`Меню задачи «${task.title}»`}

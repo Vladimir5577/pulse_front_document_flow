@@ -84,8 +84,3 @@ export function buildChatTimeline(
     return 0;
   });
 }
-
-export function canEditKanbanCard(memberRole: string | undefined, isOwner: boolean, isProjectAdmin: boolean): boolean {
-  if (isOwner || isProjectAdmin) return true;
-  return memberRole === 'KANBAN_ADMIN' || memberRole === 'KANBAN_EDITOR';
-}

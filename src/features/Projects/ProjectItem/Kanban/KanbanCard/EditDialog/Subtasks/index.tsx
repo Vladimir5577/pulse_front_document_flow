@@ -8,7 +8,6 @@ import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
-import { canEditKanbanCard } from '../Comments/chatUtils';
 import { SubtaskRow } from './SubtaskRow';
 
 interface EditSubtasksProps {
@@ -18,17 +17,10 @@ interface EditSubtasksProps {
 
 export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   const dispatch = useAppDispatch();
-  const project = useAppSelector((state) => state.projects.view.data);
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
 
   const [newTitle, setNewTitle] = useState('');
   const [isAdding, setIsAdding] = useState(false);
-
-  const canEdit = canEditKanbanCard(
-    project?.memberRole,
-    project?.isOwner ?? false,
-    project?.isProjectAdmin ?? false,
-  );
 
   const subtasks = useMemo(
     () => [...(card.subtasks ?? [])].sort((a, b) => a.position - b.position),
@@ -52,7 +44,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
 
   const handleAdd = async () => {
     const title = newTitle.trim();
-    if (!title || !canEdit || isAdding) return;
+    if (!title || isAdding) return;
 
     setIsAdding(true);
     try {
@@ -96,7 +88,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
           {subtasks.map((subtask) => (
             <SubtaskRow
               key={subtask.id}
-              canEdit={canEdit}
+              canEdit
               cardId={cardId}
               memberOptions={memberOptions}
               subtask={subtask}
@@ -105,39 +97,35 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
         </div>
       )}
 
-      {canEdit ? (
-        <div className="flex items-end gap-2">
-          <TextField className="min-w-0 flex-1" name="new-subtask">
-            <Label className="sr-only">Новая подзадача</Label>
-            <TextArea
-              className="min-h-9 w-full"
-              disabled={isAdding}
-              placeholder="Новая подзадача..."
-              rows={2}
-              value={newTitle}
-              variant="secondary"
-              onChange={(e) => setNewTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleAdd();
-                }
-              }}
-            />
-          </TextField>
-          <Button
-            isIconOnly
-            aria-label="Добавить подзадачу"
-            isDisabled={isAdding || newTitle.trim().length === 0}
-            variant="primary"
-            onPress={() => void handleAdd()}
-          >
-            {isAdding ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
-          </Button>
-        </div>
-      ) : (
-        <p className="text-muted text-center text-sm">Недостаточно прав для изменения подзадач</p>
-      )}
+      <div className="flex items-end gap-2">
+        <TextField className="min-w-0 flex-1" name="new-subtask">
+          <Label className="sr-only">Новая подзадача</Label>
+          <TextArea
+            className="min-h-9 w-full"
+            disabled={isAdding}
+            placeholder="Новая подзадача..."
+            rows={2}
+            value={newTitle}
+            variant="secondary"
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleAdd();
+              }
+            }}
+          />
+        </TextField>
+        <Button
+          isIconOnly
+          aria-label="Добавить подзадачу"
+          isDisabled={isAdding || newTitle.trim().length === 0}
+          variant="primary"
+          onPress={() => void handleAdd()}
+        >
+          {isAdding ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
+        </Button>
+      </div>
     </div>
   );
 }

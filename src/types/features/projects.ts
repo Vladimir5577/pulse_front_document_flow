@@ -214,4 +214,5 @@ export interface ProjectsState {
     loading: boolean;
     error: string | null;
   };
+  rightsDeniedModalOpen: boolean;
 }

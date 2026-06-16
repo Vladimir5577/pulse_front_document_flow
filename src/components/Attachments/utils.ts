@@ -68,7 +68,7 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
 }
 
 /** Лимит размера одного вложения (10 МБ), как на бэкенде SPA API. */
-export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 
 export function getOversizedAttachmentFiles(files: File[]): File[] {
   return files.filter((file) => file.size > MAX_ATTACHMENT_FILE_SIZE_BYTES);

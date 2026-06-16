@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { Attachments } from '@/components/Attachments';
-import { useAppDispatch } from '@/redux/hooks';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCardAttachment,
   uploadBoardCardAttachments,
@@ -16,6 +17,8 @@ interface EditAttachmentsProps {
 
 export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
   const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEditCard = isActionAllowed('card_edit', memberRole);
   const [isBusy, setIsBusy] = useState(false);
 
   if (cardId == null) {
@@ -50,7 +53,7 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
         Вложения
       </span>
       <Attachments
-        actionsDisabled={isBusy}
+        actionsDisabled={isBusy || !canEditCard}
         aria-label="Вложения к описанию"
         attachments={attachments}
         cardId={cardId}

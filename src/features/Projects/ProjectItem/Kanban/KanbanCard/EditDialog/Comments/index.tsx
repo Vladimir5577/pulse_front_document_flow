@@ -3,6 +3,10 @@
 import { ArrowUp, Paperclip } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  getOversizedAttachmentFiles,
+  MAX_ATTACHMENT_FILE_SIZE_BYTES,
+} from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -17,7 +21,7 @@ import {
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { AttachmentBubble } from './AttachmentBubble';
 import { CommentBubble } from './CommentBubble';
-import { buildChatTimeline, canEditKanbanCard } from './chatUtils';
+import { buildChatTimeline } from './chatUtils';
 
 interface EditChatProps {
   card: BoardCardDetail;
@@ -28,7 +32,6 @@ interface EditChatProps {
 export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const dispatch = useAppDispatch();
   const currentUser = useAppSelector((state) => state.auth.user);
-  const project = useAppSelector((state) => state.projects.view.data);
 
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -37,12 +40,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const canEdit = canEditKanbanCard(
-    project?.memberRole,
-    project?.isOwner ?? false,
-    project?.isProjectAdmin ?? false,
-  );
 
   const timeline = useMemo(() => {
     const comments = card.comments ?? [];
@@ -101,7 +98,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   const handleSend = async () => {
     const body = message.trim();
-    if (!body || !canEdit || isSending) return;
+    if (!body || isSending) return;
 
     const authorName =
       currentUser != null
@@ -138,7 +135,15 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !canEdit) return;
+    if (!file) return;
+
+    if (getOversizedAttachmentFiles([file]).length > 0) {
+      const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
+      toast.error('Файл слишком большой', {
+        description: `«${file.name}» больше ${maxMb} МБ. Загрузка отменена.`,
+      });
+      return;
+    }
 
     setIsUploading(true);
     try {
@@ -175,7 +180,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               return (
                 <CommentBubble
                   key={`comment-${comment.id}`}
-                  canEdit={canEdit && comment.id > 0}
+                  canEdit={comment.id > 0}
                   comment={comment}
                   isOwn={currentUser?.id === comment.authorId}
                   onDelete={handleDeleteComment}
@@ -192,7 +197,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
                 key={`attachment-${attachment.id}`}
                 attachment={attachment}
                 authorName={authorName}
-                canEdit={canEdit}
+                canEdit
                 cardId={cardId}
                 isOwn={currentUser?.id === attachment.authorId}
                 onDelete={handleDeleteAttachment}
@@ -203,62 +208,58 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       </div>
 
       <div className="">
-        {canEdit ? (
-          <div className="flex shrink-0 items-end gap-2 p-1">
-            <input
-              ref={fileInputRef}
-              accept="*/*"
-              className="hidden"
-              type="file"
-              onChange={(event) => void handleFileChange(event)}
+        <div className="flex shrink-0 items-end gap-2 p-1">
+          <input
+            ref={fileInputRef}
+            accept="*/*"
+            className="hidden"
+            type="file"
+            onChange={(event) => void handleFileChange(event)}
+          />
+          <TextField className="min-w-0 flex-1" name="task-chat-input">
+            <Label className="sr-only">Сообщение в чате</Label>
+            <TextArea
+              ref={inputRef}
+              className="min-h-[88px] w-full bg-white border-1 border-gray-300 rounded-lg"
+              disabled={isSending || isUploading}
+              placeholder="Написать комментарий..."
+              rows={4}
+              value={message}
+              variant="secondary"
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleSend();
+                }
+              }}
             />
-            <TextField className="min-w-0 flex-1" name="task-chat-input">
-              <Label className="sr-only">Сообщение в чате</Label>
-              <TextArea
-                ref={inputRef}
-                className="min-h-[88px] w-full bg-white border-1 border-gray-300 rounded-lg"
-                disabled={isSending || isUploading}
-                placeholder="Написать комментарий..."
-                rows={4}
-                value={message}
-                variant="secondary"
-                onChange={(e) => setMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleSend();
-                  }
-                }}
-              />
-            </TextField>
-            <div className="flex shrink-0 flex-col gap-1">
-              <span className="inline-flex" title="Прикрепить файл">
-                <Button
-                  isIconOnly
-                  aria-label="Прикрепить файл"
-                  isDisabled={isSending || isUploading}
-                  variant="outline"
-                  onPress={() => fileInputRef.current?.click()}
-                >
-                  {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
-                </Button>
-              </span>
-              <span className="inline-flex" title="Отправить комментарий">
-                <Button
-                  isIconOnly
-                  aria-label="Отправить комментарий"
-                  isDisabled={isSending || isUploading || message.trim().length === 0}
-                  variant="primary"
-                  onPress={() => void handleSend()}
-                >
-                  {isSending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
-                </Button>
-              </span>
-            </div>
+          </TextField>
+          <div className="flex shrink-0 flex-col gap-1">
+            <span className="inline-flex" title="Прикрепить файл">
+              <Button
+                isIconOnly
+                aria-label="Прикрепить файл"
+                isDisabled={isSending || isUploading}
+                variant="outline"
+                onPress={() => fileInputRef.current?.click()}
+              >
+                {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
+              </Button>
+            </span>
+            <span className="inline-flex" title="Отправить комментарий">
+              <Button
+                isIconOnly
+                aria-label="Отправить комментарий"
+                isDisabled={isSending || isUploading || message.trim().length === 0}
+                variant="primary"
+                onPress={() => void handleSend()}
+              >
+                {isSending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
+              </Button>
+            </span>
           </div>
-        ) : (
-          <p className="text-muted text-center text-sm">Недостаточно прав для отправки комментариев</p>
-        )}
+        </div>
       </div>
     </div>
   );

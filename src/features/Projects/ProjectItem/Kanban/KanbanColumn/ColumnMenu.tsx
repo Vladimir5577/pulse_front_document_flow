@@ -1,12 +1,15 @@
 'use client';
 
-import { Ellipsis, Pencil, TrashBin } from '@gravity-ui/icons';
-import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
+import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Dropdown, Label } from '@heroui/react';
 import { useEffect, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import type { BoardColumn } from '@/types/features/projects';
 import { ColumnColorPalette } from './ColumnColorPalette';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface ColumnMenuProps {
   column: BoardColumn;
@@ -16,7 +19,10 @@ interface ColumnMenuProps {
 export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const boardId = useAppSelector((state) => state.projects.boardView.data?.id ?? null);
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
@@ -27,6 +33,18 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   useEffect(() => {
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
+
+  const handleMenuOpenChange = (open: boolean) => {
+    if (open) {
+      const canEditColumn = isActionAllowed('column_edit', memberRole);
+      const canDeleteColumn = isActionAllowed('column_delete', memberRole);
+      if (!canEditColumn && !canDeleteColumn) {
+        showRightsDeniedModal(true);
+        return;
+      }
+    }
+    setIsMenuOpen(open);
+  };
 
   const handleColorChange = (nextColor: string) => {
     if (projectId == null || boardId == null || isUpdatingColor) return;
@@ -45,10 +63,16 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
     });
   };
 
-  const handleRenameColumn = () => {
+  const handleRenameColumn = async () => {
     if (projectId == null || boardId == null || isRenaming) return;
 
-    const title = window.prompt('Новое название колонки', column.title);
+    const title = await promptDialog({
+      title: 'Переименовать колонку',
+      label: 'Название колонки',
+      defaultValue: column.title,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
     if (title == null) return;
 
     const trimmed = title.trim();
@@ -67,9 +91,15 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
     });
   };
 
-  const handleDeleteColumn = () => {
+  const handleDeleteColumn = async () => {
     if (projectId == null || boardId == null || isDeleting) return;
-    if (!window.confirm(`Удалить колонку «${column.title}»?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Удалить колонку?',
+      message: `Колонка «${column.title}» будет удалены без возможности восстановления.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsDeleting(true);
     void dispatch(deleteBoardColumn(projectId, boardId, column.id)).finally(() => {
@@ -79,20 +109,17 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   };
 
   return (
-    <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
-      <Tooltip delay={300}>
-        <Button
-          isIconOnly
-          aria-label="Еще"
-          size="sm"
-          variant="primary"
-          className="ml-1 h-[25px] w-[25px]"
-          isDisabled={isPending}
-        >
-          <Ellipsis />
-        </Button>
-        <Tooltip.Content>Параметры колонки</Tooltip.Content>
-      </Tooltip>
+    <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
+      <ButtonIcon
+        label="Еще"
+        tooltip="Параметры колонки"
+        size="sm"
+        variant="ghost"
+        className="ml-1 size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
+        isDisabled={isPending}
+      >
+        <EllipsisVertical className="size-4" />
+      </ButtonIcon>
       <Dropdown.Popover>
         <Dropdown.Menu aria-label="Column options">
           <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>

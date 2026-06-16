@@ -1,7 +1,9 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
-import { Button, Tooltip } from '@heroui/react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppSelector } from '@/redux/hooks';
 
 export function ColumnMoveButtons({
   canMoveLeft,
@@ -14,44 +16,57 @@ export function ColumnMoveButtons({
   onMoveLeft: () => void;
   onMoveRight: () => void;
 }) {
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEditColumn = isActionAllowed('column_edit', memberRole);
+
+  const handleMoveLeft = () => {
+    if (!canEditColumn) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    onMoveLeft();
+  };
+
+  const handleMoveRight = () => {
+    if (!canEditColumn) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    onMoveRight();
+  };
+
   if (!canMoveLeft && !canMoveRight) {
     return null;
   }
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-5 items-center justify-between opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+      className="pointer-events-auto absolute inset-x-0 top-0 z-10 flex h-5 items-center justify-between opacity-100 transition-opacity duration-150 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:group-focus-within:pointer-events-auto md:group-focus-within:opacity-100"
       aria-hidden={!canMoveLeft && !canMoveRight}
     >
       {canMoveLeft ? (
-        <Tooltip delay={300}>
-          <Button
-            isIconOnly
-            aria-label="Переместить колонку влево"
-            size="sm"
-            variant="ghost"
-            className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
-            onPress={onMoveLeft}
-          >
-            <ChevronLeft className="size-3.5 stroke-[1.25]" />
-          </Button>
-        </Tooltip>
+        <ButtonIcon
+          label="Переместить колонку влево"
+          size="sm"
+          variant="ghost"
+          className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          onPress={handleMoveLeft}
+        >
+          <ChevronLeft className="size-3.5 stroke-[1.25]" />
+        </ButtonIcon>
       ) : (
         <span className="h-5 w-5 shrink-0" />
       )}
       {canMoveRight ? (
-        <Tooltip delay={300}>
-          <Button
-            isIconOnly
-            aria-label="Переместить колонку вправо"
-            size="sm"
-            variant="ghost"
-            className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
-            onPress={onMoveRight}
-          >
-            <ChevronRight className="size-3.5 stroke-[1.25]" />
-          </Button>
-        </Tooltip>
+        <ButtonIcon
+          label="Переместить колонку вправо"
+          size="sm"
+          variant="ghost"
+          className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          onPress={handleMoveRight}
+        >
+          <ChevronRight className="size-3.5 stroke-[1.25]" />
+        </ButtonIcon>
       ) : (
         <span className="h-5 w-5 shrink-0" />
       )}

@@ -1,7 +1,9 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
-import { Button, Tooltip } from '@heroui/react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppSelector } from '@/redux/hooks';
 
 interface Props {
   canMoveLeft: boolean;
@@ -16,44 +18,60 @@ export function BoardMoveButtons({
   onMoveLeft,
   onMoveRight,
 }: Props) {
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEditBoard = isActionAllowed('board_edit', memberRole);
+
+  const handleMoveLeft = () => {
+    if (!canEditBoard) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    onMoveLeft();
+  };
+
+  const handleMoveRight = () => {
+    if (!canEditBoard) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    onMoveRight();
+  };
+
+  if (!canMoveLeft && !canMoveRight) {
+    return null;
+  }
+
   return (
     <div className="pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
       {canMoveLeft ? (
-        <Tooltip delay={300}>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label="Переместить доску влево"
-            className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPress={onMoveLeft}
-          >
-            <ChevronLeft className="size-3.5 stroke-[1.25]" />
-          </Button>
-        </Tooltip>
+        <ButtonIcon
+          label="Переместить доску влево"
+          size="sm"
+          variant="ghost"
+          className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPress={handleMoveLeft}
+        >
+          <ChevronLeft className="size-3.5 stroke-[1.25]" />
+        </ButtonIcon>
       ) : (
         <span className="h-5 w-5" />
       )}
 
       {canMoveRight ? (
-        <Tooltip delay={300}>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label="Переместить доску вправо"
-            className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPress={onMoveRight}
-          >
-            <ChevronRight className="size-3.5 stroke-[1.25]" />
-          </Button>
-        </Tooltip>
+        <ButtonIcon
+          label="Переместить доску вправо"
+          size="sm"
+          variant="ghost"
+          className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPress={handleMoveRight}
+        >
+          <ChevronRight className="size-3.5 stroke-[1.25]" />
+        </ButtonIcon>
       ) : (
         <span className="h-5 w-5" />
       )}
     </div>
   );
 }
-

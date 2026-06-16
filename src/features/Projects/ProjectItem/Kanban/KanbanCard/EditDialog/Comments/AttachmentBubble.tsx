@@ -5,6 +5,7 @@ import { Button, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
 import { ImagePreviewDialog } from '@/components/Attachments/ImagePreviewDialog';
+import { useConfirm } from '@/components/Dialog';
 import { useKanbanAttachmentBlobUrl } from '@/components/Attachments/hooks/useKanbanAttachmentBlobUrl';
 import { downloadKanbanAttachment, isImageAttachment } from '@/components/Attachments/utils';
 import { formatFileSize } from '@/lib/utils';
@@ -28,6 +29,7 @@ export function AttachmentBubble({
   canEdit,
   onDelete,
 }: ChatAttachmentBubbleProps) {
+  const confirmDialog = useConfirm();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -38,7 +40,12 @@ export function AttachmentBubble({
   const mixPercent = isOwn ? 18 : 10;
 
   const handleDelete = async () => {
-    if (!window.confirm('Удалить вложение?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Удалить вложение?',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsDeleting(true);
     try {

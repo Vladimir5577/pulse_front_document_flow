@@ -1,10 +1,13 @@
 'use client';
 
 import { Plus } from '@gravity-ui/icons';
-import { Button, Spinner, Tooltip } from '@heroui/react';
+import { Spinner } from '@heroui/react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useEffect, useRef, useState } from 'react';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
@@ -33,6 +36,7 @@ export function KanbanColumn({
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const addFormRef = useRef<HTMLDivElement>(null);
   const isAddFormEmptyRef = useRef(true);
 
@@ -59,6 +63,15 @@ export function KanbanColumn({
   const color = resolveColor(column.headerColor);
   const bgAlpha8 = columnColorMix(color, 23);
   const bgAlpha15 = columnColorMix(color, 35);
+
+  const handleAddCardPress = () => {
+    if (!isActionAllowed('card_add', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+    setIsAdding((v) => !v);
+  };
+
   return (
     <div className="group relative h-full min-h-0 min-w-0 pt-5">
       <ColumnMoveButtons
@@ -86,21 +99,17 @@ export function KanbanColumn({
             <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">{column.title}</Kanban.ColumnTitle>
           </span>
           <Kanban.ColumnCount style={{ color }}>{items.length}</Kanban.ColumnCount>
-          <Kanban.ColumnActions>
-            <Tooltip delay={300}>
-              <Button
-                isIconOnly
-                aria-label="Добавить задачу"
-                size="sm"
-                variant="primary"
-                className="w-[25px] h-[25px]"
-                onPress={() => setIsAdding((v) => !v)}
-              >
-                <Plus />
-              </Button>
-              <Tooltip.Content>Добавить задачу</Tooltip.Content>
-            </Tooltip>
+          <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
             <ColumnMenu column={column} onPendingChange={setIsMenuPending} />
+            <ButtonIcon
+              label="Добавить задачу"
+              size="sm"
+              variant="ghost"
+              className="size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
+              onPress={handleAddCardPress}
+            >
+              <Plus />
+            </ButtonIcon>
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody

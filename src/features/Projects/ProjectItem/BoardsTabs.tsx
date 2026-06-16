@@ -10,6 +10,8 @@ import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards'
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { CreateBoardDialog } from './CreateBoardDialog';
 import { BoardMoveButtons } from './BoardMoveButtons';
+import { KanbanCommand } from './Kanban/KanbanCommand';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { commitBoardReorder, sortBoards } from './utils/boardReorder';
 import { cn } from '@/lib/utils';
 
@@ -38,8 +40,14 @@ export function BoardsTabs() {
     }
   }, [boards, currentBoardId, dispatch]);
 
+  const canAddBoard = isActionAllowed('board_add', project?.memberRole);
+
   const openCreateModal = () => {
     if (projectId == null) return;
+    if (!canAddBoard) {
+      showRightsDeniedModal(true);
+      return;
+    }
     setIsCreateModalOpen(true);
   };
 
@@ -91,7 +99,7 @@ export function BoardsTabs() {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="flex shrink-0 items-center gap-2 pb-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
@@ -155,6 +163,7 @@ export function BoardsTabs() {
             </Tabs.List>
           </Tabs.ListContainer>
         </Tabs>
+        <KanbanCommand />
       </div>
       <CreateBoardDialog
         projectId={projectId}

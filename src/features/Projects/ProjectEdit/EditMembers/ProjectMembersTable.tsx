@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from '@/components/Toast';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { useAppDispatch } from '@/redux/hooks';
@@ -38,6 +39,7 @@ export function ProjectMembersTable({
   isProjectAdmin,
 }: ProjectMembersTableProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
   const [updatingMemberUserId, setUpdatingMemberUserId] = useState<number | null>(null);
   const members = project.members;
 
@@ -72,13 +74,13 @@ export function ProjectMembersTable({
     }
 
     const name = formatProjectMemberName(member);
-    if (
-      !window.confirm(
-        `Исключить участника из проекта?\n\n${name} будет снят со всех задач и подзадач.`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Исключить участника из проекта?',
+      message: `${name} будет снят со всех задач и подзадач.`,
+      confirmLabel: 'Исключить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setUpdatingMemberUserId(member.userId);
 
