@@ -37,7 +37,7 @@ export function KanbanCommand() {
     <>
       <Button size="sm" variant="outline" onPress={() => setOpen(true)}>
         Поиск задач
-        <kbd className="border-separator text-muted ml-2 rounded border px-1.5 text-[10px]">Ctrl K</kbd>
+        <kbd className="border-separator text-muted ml-2 rounded border px-1.5 text-[10px]">Ctrl+K</kbd>
       </Button>
       <Command>
         <Command.Backdrop isOpen={open} onOpenChange={setOpen}>

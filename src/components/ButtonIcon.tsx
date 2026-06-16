@@ -29,7 +29,7 @@ export function ButtonIcon({ children, label, tooltip, isDisabled, ...buttonProp
   );
 
   return (
-    <Tooltip delay={0}>
+    <Tooltip delay={300}>
       {isDisabled ? <span className="inline-flex">{button}</span> : button}
       <Tooltip.Content>{tooltip ?? label}</Tooltip.Content>
     </Tooltip>

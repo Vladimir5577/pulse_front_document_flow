@@ -10,6 +10,7 @@ import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards'
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { CreateBoardDialog } from './CreateBoardDialog';
 import { BoardMoveButtons } from './BoardMoveButtons';
+import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { commitBoardReorder, sortBoards } from './utils/boardReorder';
@@ -110,59 +111,61 @@ export function BoardsTabs() {
             dispatch(setCurrentBoardId(Number(key)));
           }}
         >
-          <Tabs.ListContainer>
-            <Tabs.List
-              aria-label="Доски проекта"
-              className="w-full max-w-full flex-row flex-nowrap gap-8 overflow-x-auto px-2"
-            >
-              {boards.map((board, index) => (
-                <Tabs.Tab
-                  key={board.id}
-                  id={String(board.id)}
-                  className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible px-2 hover:!text-foreground hover:!opacity-100"
-                >
-                  <BoardMoveButtons
-                    canMoveLeft={index > 0}
-                    canMoveRight={index < boards.length - 1}
-                    onMoveLeft={() => handleMoveBoard(board.id, 'left')}
-                    onMoveRight={() => handleMoveBoard(board.id, 'right')}
-                  />
-                  <Tooltip delay={300} isDisabled={board.title.length < 14}>
-                    <Tooltip.Trigger
-                      aria-label={board.title}
-                      className="min-w-0 flex-1 cursor-pointer"
-                      render={(props) => (
-                        <span {...props} className={cn('block min-w-0 truncate', props.className)} />
-                      )}
-                    >
-                      {board.title}
-                    </Tooltip.Trigger>
-                    <Tooltip.Content placement="top">{board.title}</Tooltip.Content>
-                  </Tooltip>
-                  <BoardsTabsMenu
-                    board={board}
-                    projectId={projectId}
-                    isBusy={isCreateModalOpen}
-                    isSelected={board.id === selectedBoardId}
-                  />
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-              <Tabs.Tab key="add-board" id="add-board" className="w-fit shrink-0 p-0">
-                <ButtonIcon
-                  label="Добавить доску"
-                  size="sm"
-                  className="ml-3 max-h-[25px] max-w-[25px]"
-                  variant="primary"
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onPress={openCreateModal}
-                >
-                  <Plus className="size-4" />
-                </ButtonIcon>
-              </Tabs.Tab>
-            </Tabs.List>
+          <Tabs.ListContainer className="min-w-0">
+            <BoardTabsScrollShadow contentKey={boards.length}>
+              <Tabs.List
+                aria-label="Доски проекта"
+                className="w-max min-w-full flex-row flex-nowrap gap-8 rounded-none border-b border-border !overflow-x-visible !overflow-y-visible !bg-transparent !p-0"
+              >
+                {boards.map((board, index) => (
+                  <Tabs.Tab
+                    key={board.id}
+                    id={String(board.id)}
+                    className="group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible px-2 hover:!text-foreground hover:!opacity-100"
+                  >
+                    <BoardMoveButtons
+                      canMoveLeft={index > 0}
+                      canMoveRight={index < boards.length - 1}
+                      onMoveLeft={() => handleMoveBoard(board.id, 'left')}
+                      onMoveRight={() => handleMoveBoard(board.id, 'right')}
+                    />
+                    <Tooltip delay={300} isDisabled={board.title.length < 14}>
+                      <Tooltip.Trigger
+                        aria-label={board.title}
+                        className="min-w-0 flex-1 cursor-pointer"
+                        render={(props) => (
+                          <span {...props} className={cn('block min-w-0 truncate', props.className)} />
+                        )}
+                      >
+                        {board.title}
+                      </Tooltip.Trigger>
+                      <Tooltip.Content placement="top">{board.title}</Tooltip.Content>
+                    </Tooltip>
+                    <BoardsTabsMenu
+                      board={board}
+                      projectId={projectId}
+                      isBusy={isCreateModalOpen}
+                      isSelected={board.id === selectedBoardId}
+                    />
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </BoardTabsScrollShadow>
           </Tabs.ListContainer>
         </Tabs>
+        <div>
+          <ButtonIcon
+            label="Добавить доску"
+            size="sm"
+            className="ml-3 max-h-[25px] max-w-[25px]"
+            variant="primary"
+            onPointerDown={(event) => event.stopPropagation()}
+            onPress={openCreateModal}
+          >
+            <Plus className="size-4" />
+          </ButtonIcon>
+        </div>
         <KanbanCommand />
       </div>
       <CreateBoardDialog
