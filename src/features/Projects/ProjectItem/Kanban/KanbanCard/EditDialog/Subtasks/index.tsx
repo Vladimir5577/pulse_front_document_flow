@@ -9,6 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
 import { SubtaskRow } from './SubtaskRow';
+import type { UserAssignMemberOption } from '../UserAssign';
 
 interface EditSubtasksProps {
   card: BoardCardDetail;
@@ -36,9 +37,13 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
       members
         .map((member) => {
           if (member.userId == null) return null;
-          return { id: String(member.userId), label: formatProjectMemberName(member) };
+          return {
+            id: String(member.userId),
+            label: formatProjectMemberName(member),
+            avatarUrl: member.avatarUrl,
+          };
         })
-        .filter((option): option is { id: string; label: string } => option != null),
+        .filter((option): option is UserAssignMemberOption => option != null),
     [members],
   );
 

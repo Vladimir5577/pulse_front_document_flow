@@ -24,6 +24,7 @@ export interface BoardCardLabel {
 export interface BoardCardAssignee {
   id: number;
   name: string;
+  avatarUrl: string | null;
 }
 
 export interface BoardCard {
@@ -154,6 +155,7 @@ export interface ProjectMember {
   firstname: string | null;
   patronymic: string | null;
   profession: string | null;
+  avatarUrl: string | null;
   role: string | null;
   roleLabel: string | null;
   isOwner: boolean;

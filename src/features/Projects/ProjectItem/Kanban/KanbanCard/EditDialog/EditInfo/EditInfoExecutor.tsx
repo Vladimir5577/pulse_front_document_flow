@@ -24,9 +24,13 @@ export function EditInfoExecutor() {
       members
         .map((member) => {
           if (member.userId == null) return null;
-          return { id: String(member.userId), label: formatProjectMemberName(member) };
+          return {
+            id: String(member.userId),
+            label: formatProjectMemberName(member),
+            avatarUrl: member.avatarUrl,
+          };
         })
-        .filter((option): option is { id: string; label: string } => option != null),
+        .filter((option): option is UserAssignMemberOption => option != null),
     [members],
   );
 

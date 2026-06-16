@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, ChevronDown, Plus } from '@gravity-ui/icons';
-import { Popover, Tooltip } from '@heroui/react';
+import { Avatar, Popover, Tooltip } from '@heroui/react';
 import React, { useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -10,6 +10,7 @@ import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 export interface UserAssignMemberOption {
   id: string;
   label: string;
+  avatarUrl: string | null;
 }
 
 interface UserAssignProps {
@@ -134,6 +135,10 @@ export function UserAssign({
                   className={optionButtonClassName}
                   onClick={() => handleSelectMember(option.id)}
                 >
+                  <Avatar className="size-5 shrink-0" size="sm">
+                    {option.avatarUrl ? <Avatar.Image alt={option.label} src={option.avatarUrl} /> : null}
+                    <Avatar.Fallback>{option.label[0] ?? '?'}</Avatar.Fallback>
+                  </Avatar>
                   <span className={`truncate ${isActive ? 'font-medium' : undefined}`}>{option.label}</span>
                   {isActive ? <Check className="text-foreground ms-auto size-3.5 shrink-0" /> : null}
                 </button>

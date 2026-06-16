@@ -74,6 +74,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
         ))}
         {task.assignees.map((a) => (
           <Avatar key={a.id} className="ring-background size-5 ring-2" size="sm">
+            {a.avatarUrl ? <Avatar.Image alt={a.name} src={a.avatarUrl} /> : null}
             <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
           </Avatar>
         ))}
