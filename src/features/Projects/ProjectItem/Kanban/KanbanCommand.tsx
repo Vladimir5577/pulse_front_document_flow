@@ -2,6 +2,7 @@
 
 import { Button } from '@heroui/react';
 import { Command } from '@heroui-pro/react';
+import { Magnifier } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import type { Key } from 'react-aria-components';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -16,7 +17,7 @@ export function KanbanCommand() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.code === 'KeyF') {
         event.preventDefault();
         setOpen((value) => !value);
       }
@@ -35,9 +36,18 @@ export function KanbanCommand() {
 
   return (
     <>
-      <Button size="sm" variant="outline" onPress={() => setOpen(true)}>
-        Поиск задач
-        <kbd className="border-separator text-muted ml-2 rounded border px-1.5 text-[10px]">Ctrl+K</kbd>
+      <Button
+        size="sm"
+        variant="outline"
+        onPress={() => setOpen(true)}
+        aria-label="Поиск задач"
+        className="min-w-0 max-h-[32px] max-w-[32px] sm:max-w-full"
+      >
+        <Magnifier className="size-4" />
+        <span className="hidden sm:inline">Поиск задач</span>
+        <kbd className="border-separator text-muted ml-2 hidden rounded border px-1.5 text-[10px] sm:inline-flex">
+          Ctrl+F
+        </kbd>
       </Button>
       <Command>
         <Command.Backdrop isOpen={open} onOpenChange={setOpen}>

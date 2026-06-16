@@ -10,7 +10,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 
-const SCROLL_STEP = 200;
+const SCROLL_STEP = 190;
 
 function canScrollLeft(visibility: ScrollShadowVisibility) {
   return visibility === 'left' || visibility === 'both';

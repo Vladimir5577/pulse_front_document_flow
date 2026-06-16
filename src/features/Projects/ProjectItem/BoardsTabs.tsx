@@ -154,18 +154,16 @@ export function BoardsTabs() {
             </BoardTabsScrollShadow>
           </Tabs.ListContainer>
         </Tabs>
-        <div>
-          <ButtonIcon
-            label="Добавить доску"
-            size="sm"
-            className="ml-3 max-h-[25px] max-w-[25px]"
-            variant="primary"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPress={openCreateModal}
-          >
-            <Plus className="size-4" />
-          </ButtonIcon>
-        </div>
+        <ButtonIcon
+          label="Добавить доску"
+          size="sm"
+          className="ml-3 max-h-[32px] max-w-[32px]"
+          variant="primary"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPress={openCreateModal}
+        >
+          <Plus className="size-4" />
+        </ButtonIcon>
         <KanbanCommand />
       </div>
       <CreateBoardDialog
