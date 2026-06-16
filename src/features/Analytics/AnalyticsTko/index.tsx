@@ -93,6 +93,7 @@ function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: Analytic
       spark={sparkSafe(trend)}
       sparkColor="accent"
       isHoverEffect
+      dataNotActual={kpi.dataNotActual}
     />
   );
 }

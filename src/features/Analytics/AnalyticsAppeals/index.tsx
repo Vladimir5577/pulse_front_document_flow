@@ -99,6 +99,7 @@ export default function AnalyticsPage() {
             sparkColor="accent"
             deltaColor={complaintDelta?.dir === 'up' ? 'danger' : 'success'}
             isHoverEffect
+            dataNotActual
           />
         </Link>
         <Link href="/analytics-appeals/calls" className="block">

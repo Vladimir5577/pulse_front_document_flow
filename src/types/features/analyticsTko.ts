@@ -61,7 +61,11 @@ export const TkoRootMetricKey = {
 export type TkoRootMetricKeyValue = (typeof TkoRootMetricKey)[keyof typeof TkoRootMetricKey];
 
 /** KPI на главной — все метрики summary. */
-export const TKO_KPI_DEFINITIONS: { metricKey: TkoRootMetricKeyValue; title: string }[] = [
+export const TKO_KPI_DEFINITIONS: { 
+  metricKey: TkoRootMetricKeyValue; 
+  title: string; 
+  dataNotActual?: boolean 
+}[] = [
   { metricKey: TkoRootMetricKey.GarbageTrucksVolume, title: 'Мусоровозы' },
   { metricKey: TkoRootMetricKey.GarbageTrucksWeight, title: 'Вес ТКО мусоровозы' },
   { metricKey: TkoRootMetricKey.ContainersVolume, title: 'Контейнеры' },
@@ -70,7 +74,7 @@ export const TKO_KPI_DEFINITIONS: { metricKey: TkoRootMetricKeyValue; title: str
   { metricKey: TkoRootMetricKey.VegetationVolume, title: 'Растительные' },
   { metricKey: TkoRootMetricKey.ConstructionVolume, title: 'Строительные' },
   { metricKey: TkoRootMetricKey.TerminalVolume, title: 'Терминал' },
-  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники' },
+  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники', dataNotActual: true },
   { metricKey: TkoRootMetricKey.FireCondition, title: 'Возгорания' },
 ];
 
