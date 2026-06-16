@@ -4,6 +4,7 @@ import { Calendar, Comment } from '@gravity-ui/icons';
 import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
+import { i18n } from '@/localization';
 import { useAppDispatch } from '@/redux/hooks';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../utils/columnColor';
@@ -58,7 +59,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       <div className="flex flex-wrap items-center gap-1.5">
         {task.priority && (
           <Chip color={priorityColor as 'danger' | 'warning' | 'default'} size="sm" variant="soft">
-            {task.priority}
+            {i18n(task.priority)}
           </Chip>
         )}
         {task.labels.map((label) => (

@@ -1,4 +1,5 @@
 import { financeDictionary } from './financeDictionary';
+import { kanbanDictionary } from './kanbanDictionary';
 import { spaApiErrorDictionary } from './spaApiErrorDictionary';
 
 export type Locale = 'ru' | 'en';
@@ -6,8 +7,8 @@ export type Locale = 'ru' | 'en';
 export const DEFAULT_LOCALE: Locale = 'ru';
 
 const dictionary = {
-  ru: { ...financeDictionary.ru, ...spaApiErrorDictionary.ru },
-  en: { ...financeDictionary.en, ...spaApiErrorDictionary.en },
+  ru: { ...financeDictionary.ru, ...kanbanDictionary.ru, ...spaApiErrorDictionary.ru },
+  en: { ...financeDictionary.en, ...kanbanDictionary.en, ...spaApiErrorDictionary.en },
 } as const;
 
 export type FinanceBreakdownLabelKey = keyof typeof financeDictionary[Locale];
