@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { ThemeToggle } from '@/features/Settings/ThemeToggle';
+import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 
 interface ProjectsNavbarProps {
   projectId: number;
@@ -43,7 +44,8 @@ export function ProjectsNavbar({ projectId, projectName }: ProjectsNavbarProps) 
       </div>
       <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
       <div className="flex items-center gap-2">
-        <ThemeToggle />
+        <NotificationsBell />
+        {/*<ThemeToggle />*/}
         {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
         {/*  <Bell className="size-4" />*/}
         {/*</ButtonIcon>*/}

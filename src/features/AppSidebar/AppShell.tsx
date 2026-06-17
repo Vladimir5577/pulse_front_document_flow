@@ -41,6 +41,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
     const relative = pathname.slice(basePath.length) || '/';
 
     if (relative === '/' || relative === '') return HOME_GREETING;
+    if (relative.startsWith('/notifications')) return 'Уведомления';
 
     const mainRoutePath = '/' + relative.split('/')[1];
 

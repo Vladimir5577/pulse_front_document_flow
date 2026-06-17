@@ -10,6 +10,7 @@ interface Props {
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
+  isActiveBoard: boolean;
 }
 
 export function BoardMoveButtons({
@@ -17,6 +18,7 @@ export function BoardMoveButtons({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
+  isActiveBoard
 }: Props) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEditBoard = isActionAllowed('board_edit', memberRole);
@@ -42,7 +44,11 @@ export function BoardMoveButtons({
   }
 
   return (
-    <div className="pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+    <div className={`
+      pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between 
+      ${isActiveBoard ? 'opacity-100' : 'opacity-0'} sm:opacity-0 transition-opacity duration-150 
+      group-hover:opacity-100 group-focus-within:opacity-100
+    `}>
       {canMoveLeft ? (
         <ButtonIcon
           label="Переместить доску влево"

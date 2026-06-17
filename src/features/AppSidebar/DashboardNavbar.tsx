@@ -2,7 +2,7 @@
 
 import { AppLayout, Sidebar } from '@heroui-pro/react';
 
-import { ThemeToggle } from '@/features/Settings/ThemeToggle';
+import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 
 export interface DashboardNavbarProps {
   title?: string;
@@ -16,7 +16,7 @@ export function DashboardNavbar({ title = 'Добрый день' }: DashboardNa
       <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
       <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
       <div className="flex items-center gap-2">
-        <ThemeToggle />
+        <NotificationsBell />
         {/*<ButtonIcon label="Notifications" size="sm" variant="tertiary">*/}
         {/*  <Bell className="size-4" />*/}
         {/*</ButtonIcon>*/}

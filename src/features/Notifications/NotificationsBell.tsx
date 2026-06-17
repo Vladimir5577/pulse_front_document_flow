@@ -1,0 +1,161 @@
+'use client';
+
+import { Bell } from '@gravity-ui/icons';
+import { Dropdown, Spinner } from '@heroui/react';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { ButtonLink } from '@/components/ButtonLink';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  fetchNotificationsLatest,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from '@/redux/notifications/notificationsThunk';
+
+const POLL_INTERVAL_MS = 15 * 1000;
+
+function formatNotificationTime(createdAt: string): string {
+  const date = new Date(createdAt);
+  const now = new Date();
+  const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return `${Math.floor(diff / 60)} мин. назад`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} ч. назад`;
+
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+}
+
+export function NotificationsBell() {
+  const dispatch = useAppDispatch();
+  const { latest, unreadCount, latestLoading } = useAppSelector((state) => state.notifications);
+  const [isOpen, setIsOpen] = useState(false);
+  const [readAllProcess, setReadAllProcess] = useState(false);
+  const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
+
+  useEffect(() => {
+    void dispatch(fetchNotificationsLatest());
+
+    const intervalId = window.setInterval(() => {
+      void dispatch(fetchNotificationsLatest());
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [dispatch]);
+
+  const badgeText = useMemo(() => {
+    if (unreadCount <= 0) {
+      return null;
+    }
+
+    return unreadCount >= 100 ? '99+' : String(unreadCount);
+  }, [unreadCount]);
+
+  const handleMarkAllAsRead = () => {
+    setReadAllProcess(true);
+    void dispatch(markAllNotificationsAsRead())
+      .then(() => {
+        void dispatch(fetchNotificationsLatest());
+      })
+      .finally(() => {
+        setReadAllProcess(false);
+      });
+  };
+
+  const handleMarkAsRead = (notificationId: number | null) => {
+    if (notificationId == null) {
+      return;
+    }
+
+    setMarkReadProcessId(notificationId);
+    void dispatch(markNotificationAsRead(notificationId))
+      .then(() => {
+        void dispatch(fetchNotificationsLatest());
+      })
+      .finally(() => {
+        setMarkReadProcessId(null);
+      });
+  };
+
+  return (
+    <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
+      <ButtonIcon
+        label="Уведомления"
+        size="sm"
+        variant="tertiary"
+        className="relative"
+      >
+        <Bell className="size-4" />
+        {badgeText ? (
+          <span className="absolute -right-1 -top-1 rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {badgeText}
+          </span>
+        ) : null}
+      </ButtonIcon>
+
+      <Dropdown.Popover className="
+        !min-w-0 w-[calc(100dvw-2rem)] max-w-none shadow-sm
+        rounded-xl p-2 border-none outline-none ring-0 focus:outline-none focus-visible:outline-none
+        sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px]
+      ">
+        <div className="w-full overflow-hidden border-0 outline-none ring-0 p-0">
+          <div className="flex items-center justify-between border-b px-3 py-2">
+            <h6 className="text-sm font-semibold">Уведомления</h6>
+            <ButtonLink
+              size="sm"
+              className="text-xs"
+              onPress={handleMarkAllAsRead}
+              isDisabled={readAllProcess || unreadCount === 0}
+            >
+              {readAllProcess ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size="sm" color="accent" />
+                  <span>Прочитать все</span>
+                </span>
+              ) : (
+                'Прочитать все'
+              )}
+            </ButtonLink>
+          </div>
+
+          <div className="max-h-[350px] overflow-y-auto">
+            {latest.length === 0 ? (
+              <div className="text-muted px-3 py-4 text-center text-sm">Нет уведомлений</div>
+            ) : (
+              latest.map((notification) => {
+                const href = notification.link || '#';
+                const isMarkReadProcessing = notification.id === markReadProcessId;
+
+                return (
+                  <Link
+                    key={notification.id ?? notification.createdAt}
+                    href={href}
+                    className={`hover:bg-default flex items-start gap-2 border-b last:border-none px-3 py-2 ${isMarkReadProcessing ? 'pointer-events-none' : ''}`}
+                    onClick={() => handleMarkAsRead(notification.id)}
+                  >
+                    <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{notification.title}</div>
+                      <div className="text-muted text-xs">{formatNotificationTime(notification.createdAt)}</div>
+                    </div>
+                    {isMarkReadProcessing ? <Spinner size="sm" color="accent" className="ms-auto mt-1 shrink-0" /> : null}
+                  </Link>
+                );
+              })
+            )}
+          </div>
+
+          <div className="border-t py-2 text-center">
+            <Link href="/notifications" className="text-accent text-sm underline-offset-2 hover:underline">
+              Все уведомления
+            </Link>
+          </div>
+        </div>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}

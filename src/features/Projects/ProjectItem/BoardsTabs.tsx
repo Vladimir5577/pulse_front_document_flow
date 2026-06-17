@@ -128,6 +128,7 @@ export function BoardsTabs() {
                       canMoveRight={index < boards.length - 1}
                       onMoveLeft={() => handleMoveBoard(board.id, 'left')}
                       onMoveRight={() => handleMoveBoard(board.id, 'right')}
+                      isActiveBoard={selectedBoardId === board.id}
                     />
                     <Tooltip delay={300} isDisabled={board.title.length < 14}>
                       <Tooltip.Trigger
