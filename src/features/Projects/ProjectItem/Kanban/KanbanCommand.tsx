@@ -6,13 +6,14 @@ import { Magnifier } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import type { Key } from 'react-aria-components';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { openBoardCard } from '@/redux/projects/projectsThunkCards';
 
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
 export function KanbanCommand() {
   const dispatch = useAppDispatch();
-  const items = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
-  const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
+  const items = useAppSelector(selectBoardItems);
+  const columns = useAppSelector(selectBoardColumns);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
