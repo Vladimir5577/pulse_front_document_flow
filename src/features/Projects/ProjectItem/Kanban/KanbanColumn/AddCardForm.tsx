@@ -1,9 +1,14 @@
 'use client';
 
-import { Check, Xmark } from '@gravity-ui/icons';
+import { Check, Microphone, Xmark } from '@gravity-ui/icons';
 import { Input, Spinner } from '@heroui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import {
+  getSpeechRecognition,
+  isSpeechRecognitionSupported,
+  type BrowserSpeechRecognition,
+} from '@/lib/speechRecognition';
 import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCard } from '@/redux/projects/projectsThunkCards';
 
@@ -21,9 +26,13 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
   const dispatch = useAppDispatch();
   const [title, setTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [speechSupported] = useState(isSpeechRecognitionSupported);
   const inputRef = useRef<HTMLInputElement>(null);
   const shouldRefocusRef = useRef(false);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const titleBeforeListenRef = useRef('');
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -41,10 +50,85 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
     }
   }, [isSubmitting]);
 
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  const stopListening = useCallback(() => {
+    recognitionRef.current?.stop();
+  }, []);
+
+  const toggleListening = useCallback(() => {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    if (isSubmitting) return;
+
+    const recognition = getSpeechRecognition();
+    if (!recognition) {
+      setError('Голосовой ввод не поддерживается в этом браузере');
+      return;
+    }
+
+    titleBeforeListenRef.current = title;
+    recognition.lang = 'ru-RU';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let sessionTranscript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        sessionTranscript += event.results[i]?.[0]?.transcript ?? '';
+      }
+
+      const spoken = sessionTranscript.trim();
+      if (!spoken) return;
+
+      const base = titleBeforeListenRef.current.trim();
+      setTitle(base ? `${base} ${spoken}` : spoken);
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === 'aborted') return;
+
+      setError(
+        event.error === 'not-allowed'
+          ? 'Нет доступа к микрофону'
+          : event.error === 'no-speech'
+            ? 'Речь не распознана'
+            : 'Не удалось распознать речь',
+      );
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    setError(null);
+    setIsListening(true);
+
+    try {
+      recognition.start();
+    } catch {
+      setError('Не удалось запустить распознавание речи');
+      setIsListening(false);
+      recognitionRef.current = null;
+    }
+  }, [isListening, isSubmitting, stopListening, title]);
+
   const handleSubmit = async () => {
     const trimmed = title.trim();
     if (!trimmed || isSubmitting) return;
 
+    stopListening();
     setIsSubmitting(true);
     setError(null);
     try {
@@ -75,33 +159,52 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
           }
           if (e.key === 'Escape') {
             e.preventDefault();
+            if (isListening) {
+              stopListening();
+              return;
+            }
             onClose();
           }
         }}
         disabled={isSubmitting}
       />
       {error && <p className="text-danger text-xs">{error}</p>}
-      <div className="flex items-center justify-end gap-1">
+      <div className="flex items-center justify-between gap-1">
         <ButtonIcon
-          label="Отменить"
-          isDisabled={isSubmitting}
+          label={isListening ? 'Остановить запись' : 'Добавить голосом'}
+          isDisabled={!speechSupported || isSubmitting}
           size="sm"
-          variant="tertiary"
+          variant={isListening ? 'secondary' : 'tertiary'}
           onMouseDown={preventInputBlur}
-          onPress={onClose}
+          onPress={toggleListening}
         >
-          <Xmark className="size-4" />
+          <Microphone className={`size-4${isListening ? ' text-accent' : ''}`} />
         </ButtonIcon>
-        <ButtonIcon
-          label="Создать"
-          isDisabled={!title.trim() || isSubmitting}
-          size="sm"
-          variant="primary"
-          onMouseDown={preventInputBlur}
-          onPress={() => void handleSubmit()}
-        >
-          {isSubmitting ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
-        </ButtonIcon>
+        <div className="flex items-center gap-1">
+          <ButtonIcon
+            label="Отменить"
+            isDisabled={isSubmitting || isListening}
+            size="sm"
+            variant="tertiary"
+            onMouseDown={preventInputBlur}
+            onPress={() => {
+              stopListening();
+              onClose();
+            }}
+          >
+            <Xmark className="size-4" />
+          </ButtonIcon>
+          <ButtonIcon
+            label="Создать"
+            isDisabled={!title.trim() || isSubmitting || isListening}
+            size="sm"
+            variant="primary"
+            onMouseDown={preventInputBlur}
+            onPress={() => void handleSubmit()}
+          >
+            {isSubmitting ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+          </ButtonIcon>
+        </div>
       </div>
     </div>
   );
