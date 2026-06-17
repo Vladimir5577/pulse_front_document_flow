@@ -11,23 +11,6 @@ function kanbanAttachmentDownloadPath(
   return `/spa/api/cards/${cardId}/attachments/${attachmentId}/download${query}`;
 }
 
-function kanbanAttachmentPreviewPath(cardId: number, attachmentId: number): string {
-  return `/spa/api/cards/${cardId}/attachments/${attachmentId}/preview`;
-}
-
-export async function fetchKanbanAttachmentPreviewBlob(
-  cardId: number,
-  attachmentId: number,
-): Promise<Blob> {
-  const accessToken = store.getState().auth.accessToken;
-
-  return apiFetch<Blob>(kanbanAttachmentPreviewPath(cardId, attachmentId), {
-    credentials: 'include',
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-    responseType: 'blob',
-  });
-}
-
 export async function fetchKanbanAttachmentBlob(
   cardId: number,
   attachmentId: number,

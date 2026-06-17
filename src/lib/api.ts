@@ -21,7 +21,7 @@ class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+const API_BASE_URL = '';
 const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
 
@@ -34,9 +34,8 @@ function buildUrl(endpoint: string): string {
     return endpoint;
   }
 
-  const base = API_BASE_URL.replace(/\/+$/, '');
   const path = endpoint.replace(/^\/+/, '');
-  return `${base}/${path}`;
+  return `${API_BASE_URL}/${path}`;
 }
 
 function isAuthEndpoint(endpoint: string): boolean {

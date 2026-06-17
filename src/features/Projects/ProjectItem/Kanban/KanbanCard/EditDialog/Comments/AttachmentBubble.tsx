@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { ImagePreviewDialog } from '@/components/Attachments/ImagePreviewDialog';
 import { useConfirm } from '@/components/Dialog';
-import { useKanbanAttachmentBlobUrl } from '@/components/Attachments/hooks/useKanbanAttachmentBlobUrl';
 import { downloadKanbanAttachment, isImageAttachment } from '@/components/Attachments/utils';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
@@ -34,7 +33,7 @@ export function AttachmentBubble({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
-  const { blobUrl, failed, loading } = useKanbanAttachmentBlobUrl(cardId, attachment.id, isImage);
+  const previewUrl = attachment.previewUrl;
 
   const authorColor = getAuthorColor(authorName);
   const mixPercent = isOwn ? 18 : 10;
@@ -122,11 +121,7 @@ export function AttachmentBubble({
           <div className="text-sm">
             {isImage ? (
               <div className="flex flex-col gap-1">
-                {loading ? (
-                  <div className="flex h-32 w-48 items-center justify-center">
-                    <Spinner color="current" size="sm" />
-                  </div>
-                ) : blobUrl && !failed ? (
+                {previewUrl ? (
                   <button
                     className="block overflow-hidden"
                     type="button"
@@ -136,7 +131,7 @@ export function AttachmentBubble({
                       alt={attachment.filename}
                       className="h-32 w-auto rounded-md"
                       height={192}
-                      src={blobUrl}
+                      src={previewUrl}
                       unoptimized
                       width={240}
                     />

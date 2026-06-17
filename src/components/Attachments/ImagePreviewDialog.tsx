@@ -24,7 +24,6 @@ export function ImagePreviewDialog({
     cardId,
     attachment.id,
     isOpen,
-    'full',
   );
 
   return (

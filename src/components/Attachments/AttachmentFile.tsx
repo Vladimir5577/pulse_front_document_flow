@@ -1,13 +1,14 @@
 'use client';
 
 import { ArrowDownToLine, File, TrashBin } from '@gravity-ui/icons';
-import { Button, Spinner, Tooltip } from '@heroui/react';
+import { Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useState, type KeyboardEvent } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { ImagePreviewDialog } from './ImagePreviewDialog';
-import { useKanbanAttachmentBlobUrl } from './hooks/useKanbanAttachmentBlobUrl';
 import { downloadKanbanAttachment, isImageAttachment } from './utils';
 
 type AttachmentFileProps = {
@@ -23,19 +24,15 @@ export function AttachmentFile({
   onAttachmentDelete,
   actionsDisabled,
 }: AttachmentFileProps) {
+  const confirmDialog = useConfirm();
   const [isDownloading, setIsDownloading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCardHovered, setIsCardHovered] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
-  const { blobUrl, failed, loading } = useKanbanAttachmentBlobUrl(
-    cardId,
-    attachment.id,
-    isImage,
-  );
   const disabled = actionsDisabled || isDownloading || isDeleting;
-  const showImagePreview = isImage && !failed && blobUrl;
-  const canOpenImagePreview = isImage && showImagePreview && !disabled;
+  const showImagePreview = isImage && Boolean(attachment.previewUrl);
+  const canOpenImagePreview = isImage && !disabled;
   const actionVariant = isCardHovered ? 'primary' : 'ghost';
 
   const openImagePreview = () => {
@@ -64,6 +61,13 @@ export function AttachmentFile({
 
   const handleDelete = async () => {
     if (!onAttachmentDelete) return;
+
+    const confirmed = await confirmDialog({
+      title: 'Удалить вложение?',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setIsDeleting(true);
     try {
@@ -95,12 +99,8 @@ export function AttachmentFile({
             alt={attachment.filename}
             className="pointer-events-none object-cover"
             sizes="150px"
-            src={blobUrl}
+            src={attachment.previewUrl!}
           />
-        ) : isImage && loading ? (
-          <div className="flex size-full items-center justify-center">
-            <Spinner color="accent" size="sm" />
-          </div>
         ) : (
           <div className="flex size-full items-center justify-center">
             <File aria-hidden className="text-muted size-10" />
@@ -112,43 +112,35 @@ export function AttachmentFile({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
-          <Tooltip delay={300}>
-            <Button
-              isIconOnly
-              aria-label="Скачать файл"
+          <ButtonIcon
+            className={actionVariant === 'ghost' ? 'bg-black/40 text-white' : ''}
+            isDisabled={disabled}
+            label="Скачать файл"
+            size="sm"
+            variant={actionVariant}
+            onPress={() => void handleDownload()}
+          >
+            {isDownloading ? (
+              <Spinner className="size-3.5" color="current" size="sm" />
+            ) : (
+              <ArrowDownToLine className="size-3.5" />
+            )}
+          </ButtonIcon>
+          {onAttachmentDelete ? (
+            <ButtonIcon
               className={actionVariant === 'ghost' ? 'bg-black/40 text-white' : ''}
               isDisabled={disabled}
+              label="Удалить файл"
               size="sm"
               variant={actionVariant}
-              onPress={() => void handleDownload()}
+              onPress={() => void handleDelete()}
             >
-              {isDownloading ? (
+              {isDeleting ? (
                 <Spinner className="size-3.5" color="current" size="sm" />
               ) : (
-                <ArrowDownToLine className="size-3.5" />
+                <TrashBin className="size-3.5" />
               )}
-            </Button>
-            <Tooltip.Content>Скачать файл</Tooltip.Content>
-          </Tooltip>
-          {onAttachmentDelete ? (
-            <Tooltip delay={300}>
-              <Button
-                isIconOnly
-                aria-label="Удалить файл"
-                className={actionVariant === 'ghost' ? 'bg-black/40 text-white' : ''}
-                isDisabled={disabled}
-                size="sm"
-                variant={actionVariant}
-                onPress={() => void handleDelete()}
-              >
-                {isDeleting ? (
-                  <Spinner className="size-3.5" color="current" size="sm" />
-                ) : (
-                  <TrashBin className="size-3.5" />
-                )}
-              </Button>
-              <Tooltip.Content>Удалить файл</Tooltip.Content>
-            </Tooltip>
+            </ButtonIcon>
           ) : null}
         </div>
 

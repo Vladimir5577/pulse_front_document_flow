@@ -2,25 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useAppSelector } from '@/redux/hooks';
-import { fetchKanbanAttachmentBlob, fetchKanbanAttachmentPreviewBlob } from '../utils';
-
-export type KanbanAttachmentBlobVariant = 'preview' | 'full';
-
-function fetchKanbanAttachmentBlobByVariant(
-  cardId: number,
-  attachmentId: number,
-  variant: KanbanAttachmentBlobVariant,
-): Promise<Blob> {
-  return variant === 'preview'
-    ? fetchKanbanAttachmentPreviewBlob(cardId, attachmentId)
-    : fetchKanbanAttachmentBlob(cardId, attachmentId, true);
-}
+import { fetchKanbanAttachmentBlob } from '../utils';
 
 export function useKanbanAttachmentBlobUrl(
   cardId: number,
   attachmentId: number,
   enabled = true,
-  variant: KanbanAttachmentBlobVariant = 'preview',
 ): { blobUrl: string | null; failed: boolean; loading: boolean } {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -49,7 +36,7 @@ export function useKanbanAttachmentBlobUrl(
     setFailed(false);
     setLoading(true);
 
-    void fetchKanbanAttachmentBlobByVariant(cardId, attachmentId, variant)
+    void fetchKanbanAttachmentBlob(cardId, attachmentId, true)
       .then((blob) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -72,7 +59,7 @@ export function useKanbanAttachmentBlobUrl(
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [accessToken, attachmentId, cardId, enabled, variant]);
+  }, [accessToken, attachmentId, cardId, enabled]);
 
   return { blobUrl, failed, loading };
 }

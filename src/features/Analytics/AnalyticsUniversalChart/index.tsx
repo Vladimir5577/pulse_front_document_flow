@@ -181,7 +181,7 @@ export default function AnalyticsUniversalChart({
         <Alert className="mb-4" status="warning">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Несовпадение суммы дочерних метрик</Alert.Title>
+            <Alert.Title>Несовпадение суммы подкатегорий</Alert.Title>
             <Alert.Description>
               Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
               <ul className="mt-2 list-inside list-disc space-y-1 text-sm">

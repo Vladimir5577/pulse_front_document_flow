@@ -14,7 +14,7 @@ import {
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
 
-const POLL_INTERVAL_MS = 15 * 1000;
+const POLL_INTERVAL_MS = 60 * 1000;
 
 function formatNotificationTime(createdAt: string): string {
   const date = new Date(createdAt);

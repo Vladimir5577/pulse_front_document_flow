@@ -37,7 +37,6 @@ UI на русском языке.
 - REST под префиксом **`/spa/api/*`**.
 - В dev Next.js **проксирует** запросы на `http://localhost:8080` (`next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
-- Опционально: `NEXT_PUBLIC_BACKEND_URL` в `.env`.
 
 ## Реализация фич
 
