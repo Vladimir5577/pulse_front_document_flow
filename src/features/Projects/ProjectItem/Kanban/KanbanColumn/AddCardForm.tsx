@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, Microphone, Xmark } from '@gravity-ui/icons';
-import { Input, Spinner } from '@heroui/react';
+import { Spinner, TextArea } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import {
@@ -29,7 +29,7 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [speechSupported] = useState(isSpeechRecognitionSupported);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const shouldRefocusRef = useRef(false);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const titleBeforeListenRef = useRef('');
@@ -42,7 +42,7 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
     onEmptyChange?.(title.trim().length === 0);
   }, [title, onEmptyChange]);
 
-  // Возвращаем фокус после того, как Input снова доступен (disabled снят).
+  // Возвращаем фокус после того, как поле снова доступно (disabled снят).
   useEffect(() => {
     if (!isSubmitting && shouldRefocusRef.current) {
       shouldRefocusRef.current = false;
@@ -144,16 +144,18 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
 
   return (
     <div className="bg-surface mb-2 flex flex-col gap-2 rounded-lg p-2 shadow-sm">
-      <Input
+      <TextArea
         ref={inputRef}
         fullWidth
         variant="secondary"
+        className="field-sizing-content resize-none"
+        rows={1}
         aria-label="Название задачи"
         placeholder="Название задачи"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             handleSubmit();
           }

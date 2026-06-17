@@ -98,9 +98,9 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
           <Label className="sr-only">Название задачи</Label>
           <TextArea
             ref={textareaRef}
-            className="min-h-10 w-full text-lg font-semibold"
+            className="field-sizing-content min-h-10 w-full text-lg font-semibold"
             disabled={isSaving}
-            rows={2}
+            rows={1}
             value={title}
             variant="secondary"
             onChange={(e) => handleChange(e.target.value)}
