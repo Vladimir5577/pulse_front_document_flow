@@ -43,6 +43,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingFocusRef = useRef(false);
 
   const timeline = useMemo(() => {
     const comments = card.comments ?? [];
@@ -100,6 +101,13 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [cardId, focusInput]);
 
   useEffect(() => {
+    if (!isSending && !isUploading && pendingFocusRef.current) {
+      pendingFocusRef.current = false;
+      focusInput();
+    }
+  }, [focusInput, isSending, isUploading]);
+
+  useEffect(() => {
     const intervalId = window.setInterval(() => {
       void dispatch(fetchBoardCardComments(cardId));
     }, COMMENT_POLL_INTERVAL_MS);
@@ -131,7 +139,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     setMessage('');
     setPendingComment(tempComment);
     setIsSending(true);
-    focusInput();
 
     try {
       await dispatch(createBoardCardComment(cardId, body));
@@ -141,6 +148,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       setMessage(body);
       toast.error('Не удалось отправить сообщение');
     } finally {
+      pendingFocusRef.current = true;
       setIsSending(false);
     }
   };
@@ -165,6 +173,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     } catch {
       toast.error('Не удалось прикрепить файл');
     } finally {
+      pendingFocusRef.current = true;
       setIsUploading(false);
     }
   };
