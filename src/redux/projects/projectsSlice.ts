@@ -283,11 +283,29 @@ const projectsSlice = createSlice({
         state.cardView.data = { ...state.cardView.data, ...card };
       }
     },
-    /** Добавляет карточку в конец массива items. */
+    /** Добавляет карточку в items с учётом position внутри её колонки. */
     boardItemAdded: (state, action: PayloadAction<KanbanItem>) => {
       const board = state.boardView.data;
       if (!board) return;
-      board.items.push(action.payload);
+      const newItem = action.payload;
+      const firstGreaterIndex = board.items.findIndex(
+        (item) => item.status === newItem.status && item.position > newItem.position,
+      );
+      if (firstGreaterIndex !== -1) {
+        board.items.splice(firstGreaterIndex, 0, newItem);
+        return;
+      }
+
+      const lastSameStatusIndex = [...board.items]
+        .reverse()
+        .findIndex((item) => item.status === newItem.status);
+      if (lastSameStatusIndex !== -1) {
+        const insertIndex = board.items.length - lastSameStatusIndex;
+        board.items.splice(insertIndex, 0, newItem);
+        return;
+      }
+
+      board.items.push(newItem);
     },
     /** Удаляет карточку из плоского списка items. */
     boardItemRemoved: (state, action: PayloadAction<number>) => {
