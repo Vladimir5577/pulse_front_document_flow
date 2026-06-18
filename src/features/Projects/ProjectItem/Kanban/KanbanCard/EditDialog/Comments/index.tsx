@@ -146,7 +146,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     } catch {
       setPendingComment(null);
       setMessage(body);
-      toast.error('Не удалось отправить сообщение');
     } finally {
       pendingFocusRef.current = true;
       setIsSending(false);
@@ -170,8 +169,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     try {
       await dispatch(uploadBoardCardAttachment(cardId, file, 'chat'));
       scrollToBottom();
-    } catch {
-      toast.error('Не удалось прикрепить файл');
     } finally {
       pendingFocusRef.current = true;
       setIsUploading(false);

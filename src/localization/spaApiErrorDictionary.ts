@@ -49,6 +49,7 @@ export const spaApiErrorDictionary = {
     organization_required: 'Укажите организацию',
     comment_not_found: 'Комментарий не найден',
     comment_file_not_found: 'Файл комментария не найден',
+    comment_body_too_long: 'Текст комментария слишком длинный',
     comment_validation_failed: 'Некорректный комментарий',
   },
   en: {
@@ -100,6 +101,7 @@ export const spaApiErrorDictionary = {
     organization_required: 'Organization is required',
     comment_not_found: 'Comment not found',
     comment_file_not_found: 'Comment file not found',
+    comment_body_too_long: 'Comment text is too long',
     comment_validation_failed: 'Invalid comment',
   },
 } as const;

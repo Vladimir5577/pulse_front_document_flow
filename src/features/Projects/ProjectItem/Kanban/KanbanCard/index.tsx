@@ -10,6 +10,7 @@ import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThun
 import { resolveColor } from '../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenu } from './KanbanCardMenu';
+import { formatDateTimeHumanized, formatDayMonthHumanized } from '@/lib/utils';
 
 function resolveCardBorderColor(borderColor: string | null): string | undefined {
   if (!borderColor) return undefined;
@@ -58,13 +59,16 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {task.priority && (
-          <Chip color={priorityColor as 'danger' | 'warning' | 'default'} size="sm" variant="soft">
+          <Chip title="Приоритет"
+            color={priorityColor as 'danger' | 'warning' | 'default'}
+            size="sm" variant="soft">
             {i18n(task.priority)}
           </Chip>
         )}
         {task.labels.map((label) => (
           <Chip
             key={label.id}
+            title="Метка"
             className="text-background border-0 font-medium"
             size="sm"
             variant="secondary"
@@ -74,7 +78,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
           </Chip>
         ))}
         {task.assignees.map((a) => (
-          <Avatar key={a.id} className="ring-background size-5 ring-2" size="sm">
+          <Avatar key={a.id} title={a.name} className="ring-background size-5 ring-2" size="sm">
             {a.avatarUrl ? <Avatar.Image alt={a.name} src={a.avatarUrl} /> : null}
             <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
           </Avatar>
@@ -82,7 +86,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       </div>
       <div className="flex items-center justify-between gap-2">
         {task.checklistTotal > 0 && (
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`} className="flex min-w-0 flex-1 items-center gap-2">
             <ProgressBar
               aria-label="Прогресс подзадач"
               className="min-w-0 flex-1"
@@ -100,15 +104,15 @@ export function KanbanCard({ task }: { task: BoardCard }) {
         )}
         <div className="flex shrink-0 items-center gap-3">
           {task.commentsCount > 0 && (
-            <span className="text-muted flex items-center gap-1 text-xs">
+            <span title="Количество комментариев" className="text-muted flex items-center gap-1 text-xs">
               <Comment className="size-3" />
               {task.commentsCount}
             </span>
           )}
           {task.dueDate && (
-            <span className="text-muted flex items-center gap-1 text-xs">
+            <span title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`} className="text-muted flex items-center gap-1 text-xs">
               <Calendar className="size-3" />
-              {new Date(task.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+              {formatDayMonthHumanized(task.dueDate)}
             </span>
           )}
         </div>
