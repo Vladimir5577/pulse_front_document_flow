@@ -37,26 +37,39 @@ function withChatTimelineCount(
 
 /** Загружает комментарии — `GET /spa/api/cards/{cardId}/comments`. */
 export const fetchBoardCardComments = (cardId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment[]> => {
-    const accessToken = getState().auth.accessToken;
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment[] | null> => {
+    if (getState().projects.cardView.cardId !== cardId) {
+      return null;
+    }
 
-    const comments = await apiFetch<BoardCardComment[]>(cardCommentsPath(cardId), {
-      credentials: 'include',
-      headers: authHeaders(accessToken),
-    });
+    try {
+      const accessToken = getState().auth.accessToken;
 
-    const attachments = currentAttachments(getState().projects, cardId);
+      const comments = await apiFetch<BoardCardComment[]>(cardCommentsPath(cardId), {
+        credentials: 'include',
+        headers: authHeaders(accessToken),
+        isCustomErrorHandler: true,
+      });
 
-    dispatch(
-      boardCardPatched({
-        card: {
-          id: cardId,
-          ...withChatTimelineCount(comments, attachments),
-        },
-      }),
-    );
+      if (getState().projects.cardView.cardId !== cardId) {
+        return comments;
+      }
 
-    return comments;
+      const attachments = currentAttachments(getState().projects, cardId);
+
+      dispatch(
+        boardCardPatched({
+          card: {
+            id: cardId,
+            ...withChatTimelineCount(comments, attachments),
+          },
+        }),
+      );
+
+      return comments;
+    } catch {
+      return null;
+    }
   };
 
 /** Создаёт комментарий — `POST /spa/api/cards/{cardId}/comments`. */

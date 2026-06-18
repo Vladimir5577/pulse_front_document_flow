@@ -16,12 +16,15 @@ import {
 import {
   createBoardCardComment,
   deleteBoardCardComment,
+  fetchBoardCardComments,
   updateBoardCardComment,
 } from '@/redux/projects/projectsThunkComments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { AttachmentBubble } from './AttachmentBubble';
 import { CommentBubble } from './CommentBubble';
 import { buildChatTimeline } from './chatUtils';
+
+const COMMENT_POLL_INTERVAL_MS = 1 * 60 * 1000;
 
 interface EditChatProps {
   card: BoardCardDetail;
@@ -95,6 +98,16 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   useEffect(() => {
     focusInput();
   }, [cardId, focusInput]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void dispatch(fetchBoardCardComments(cardId));
+    }, COMMENT_POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [cardId, dispatch]);
 
   const handleSend = async () => {
     const body = message.trim();
