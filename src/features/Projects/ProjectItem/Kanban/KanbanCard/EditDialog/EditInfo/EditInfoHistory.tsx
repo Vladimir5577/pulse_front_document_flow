@@ -46,7 +46,7 @@ function ActivityHistoryItem({ activity }: { activity: BoardCardActivity }) {
       <span className="text-muted bg-default mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
         <Clock className="size-3.5" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-hidden">
         <p className="text-foreground text-sm leading-snug">{activity.label}</p>
         <ActivityChange activity={activity} />
         <p className="text-muted mt-1 text-xs">
