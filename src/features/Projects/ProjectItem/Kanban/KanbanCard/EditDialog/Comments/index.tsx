@@ -2,6 +2,7 @@
 
 import { ArrowUp, Paperclip } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { useIsMobile } from '@heroui/use-is-mobile';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   getOversizedAttachmentFiles,
@@ -35,6 +36,7 @@ interface EditChatProps {
 export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const dispatch = useAppDispatch();
   const currentUser = useAppSelector((state) => state.auth.user);
+  const isMobile = useIsMobile();
 
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -87,6 +89,8 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [cardId, lastTimelineKey, scrollToBottom]);
 
   const focusInput = useCallback(() => {
+    if (isMobile) return;
+
     requestAnimationFrame(() => {
       const input = inputRef.current;
       if (!input || input.disabled) return;
@@ -94,7 +98,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       const len = input.value.length;
       input.setSelectionRange(len, len);
     });
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     focusInput();
