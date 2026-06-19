@@ -38,7 +38,17 @@ export interface SpeechRecognitionErrorEvent extends Event {
   message?: string;
 }
 
-type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
+type SpeechAvailabilityStatus = 'available' | 'downloadable' | 'downloading' | 'unavailable';
+
+interface SpeechRecognitionAvailabilityOptions {
+  langs: string[];
+  processLocally?: boolean;
+  quality?: 'command' | 'dictation' | 'conversation';
+}
+
+type SpeechRecognitionConstructor = (new () => BrowserSpeechRecognition) & {
+  available?: (options: SpeechRecognitionAvailabilityOptions) => Promise<SpeechAvailabilityStatus>;
+};
 
 declare global {
   interface Window {
@@ -54,7 +64,36 @@ export function getSpeechRecognition(): BrowserSpeechRecognition | null {
   return Ctor ? new Ctor() : null;
 }
 
+function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
+}
+
 export function isSpeechRecognitionSupported(): boolean {
+  return getSpeechRecognitionConstructor() !== null;
+}
+
+// Проверка доступности: SpeechRecognition.available() (Web Speech API).
+async function checkCloudSpeechAvailable(lang = 'ru-RU'): Promise<boolean> {
+  const Ctor = getSpeechRecognitionConstructor();
+  if (!Ctor?.available) return true;
+
+  try {
+    const status = await Ctor.available({ langs: [lang], processLocally: false });
+    return status === 'available';
+  } catch {
+    return true;
+  }
+}
+
+export async function checkSpeechRecognitionAvailable(): Promise<boolean> {
+  if (!isSpeechRecognitionSupported()) return false;
+
+  return checkCloudSpeechAvailable();
+}
+
+export function getInitialSpeechAvailable(): boolean | null {
   if (typeof window === 'undefined') return false;
-  return !!(window.SpeechRecognition ?? window.webkitSpeechRecognition);
+  if (!isSpeechRecognitionSupported()) return false;
+  return null;
 }
