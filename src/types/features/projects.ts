@@ -220,7 +220,43 @@ export interface ProjectDetail {
   members: ProjectMember[];
 }
 
+/** Карточка в списке архива — `GET /spa/api/projects/{id}/boards/{boardId}/archive`. */
+export interface ArchivedBoardCard {
+  id: number;
+  title: string;
+  description: string | null;
+  columnTitle: string;
+  borderColor: string | null;
+  archivedAt: string | null;
+  archivedBy: BoardCardAssignee | null;
+}
+
+export interface BoardArchivePagination {
+  currentPage: number;
+  totalPages: number;
+  total: number;
+  limit: number;
+}
+
+export interface BoardArchiveFilters {
+  title: string;
+  description: string;
+  dateFrom: string;
+  dateTo: string;
+}
+
 export interface ProjectsState {
+  archiveView: {
+    projectId: number | null;
+    boardId: number | null;
+    cards: ArchivedBoardCard[];
+    pagination: BoardArchivePagination | null;
+    archivedCount: number;
+    filters: BoardArchiveFilters;
+    page: number;
+    loading: boolean;
+    error: string | null;
+  };
   view: {
     data: ProjectDetail | null;
     loading: boolean;

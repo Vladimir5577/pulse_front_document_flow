@@ -1,6 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  ArchivedBoardCard,
+  BoardArchiveFilters,
+  BoardArchivePagination,
   BoardCardActivity,
   BoardCardDetail,
   BoardColumn,
@@ -11,6 +14,25 @@ import type {
   ProjectMember,
   ProjectsState,
 } from '@/types/features/projects';
+
+const initialArchiveFilters: BoardArchiveFilters = {
+  title: '',
+  description: '',
+  dateFrom: '',
+  dateTo: '',
+};
+
+const initialArchiveView: ProjectsState['archiveView'] = {
+  projectId: null,
+  boardId: null,
+  cards: [],
+  pagination: null,
+  archivedCount: 0,
+  filters: initialArchiveFilters,
+  page: 1,
+  loading: false,
+  error: null,
+};
 
 const initialCardActivities = {
   items: [] as BoardCardActivity[],
@@ -23,6 +45,7 @@ const initialCardActivities = {
 };
 
 const initialState: ProjectsState = {
+  archiveView: initialArchiveView,
   view: {
     data: null,
     loading: false,
@@ -320,6 +343,54 @@ const projectsSlice = createSlice({
     setRightsDeniedModalOpen: (state, action: PayloadAction<boolean>) => {
       state.rightsDeniedModalOpen = action.payload;
     },
+    archiveViewFetch: (
+      state,
+      action: PayloadAction<{ projectId: number; boardId: number }>,
+    ) => {
+      state.archiveView.loading = true;
+      state.archiveView.error = null;
+      state.archiveView.projectId = action.payload.projectId;
+      state.archiveView.boardId = action.payload.boardId;
+    },
+    archiveViewFetched: (
+      state,
+      action: PayloadAction<{
+        cards: ArchivedBoardCard[];
+        pagination: BoardArchivePagination;
+        archivedCount: number;
+      }>,
+    ) => {
+      state.archiveView.loading = false;
+      state.archiveView.cards = action.payload.cards;
+      state.archiveView.pagination = action.payload.pagination;
+      state.archiveView.archivedCount = action.payload.archivedCount;
+    },
+    archiveViewFetchError: (state, action: PayloadAction<{ message: string }>) => {
+      state.archiveView.loading = false;
+      state.archiveView.error = action.payload.message;
+    },
+    archiveViewFiltersSet: (state, action: PayloadAction<BoardArchiveFilters>) => {
+      state.archiveView.filters = action.payload;
+      state.archiveView.page = 1;
+    },
+    archiveViewPageSet: (state, action: PayloadAction<number>) => {
+      state.archiveView.page = action.payload;
+    },
+    archiveCardRemoved: (state, action: PayloadAction<number>) => {
+      const cardId = action.payload;
+      state.archiveView.cards = state.archiveView.cards.filter((card) => card.id !== cardId);
+      if (state.archiveView.pagination) {
+        state.archiveView.pagination.total = Math.max(0, state.archiveView.pagination.total - 1);
+        state.archiveView.archivedCount = Math.max(0, state.archiveView.archivedCount - 1);
+      }
+      if (state.cardView.cardId === cardId) {
+        state.cardView = initialState.cardView;
+      }
+    },
+    resetArchiveView: (state) => {
+      state.archiveView = initialArchiveView;
+      state.cardView = initialState.cardView;
+    },
   },
 });
 
@@ -359,6 +430,13 @@ export const {
   boardItemAdded,
   boardItemRemoved,
   setRightsDeniedModalOpen,
+  archiveViewFetch,
+  archiveViewFetched,
+  archiveViewFetchError,
+  archiveViewFiltersSet,
+  archiveViewPageSet,
+  archiveCardRemoved,
+  resetArchiveView,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;

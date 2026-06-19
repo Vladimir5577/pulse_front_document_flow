@@ -405,6 +405,29 @@ export const duplicateBoardCard = (cardId: number) =>
     return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? created;
   };
 
+interface ArchiveBoardCardResponse {
+  id: number;
+  isArchived: boolean;
+}
+
+/** Переключает архив карточки через `PATCH /spa/api/cards/{id}/archive`. */
+export const archiveBoardCard = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ArchiveBoardCardResponse> => {
+    const accessToken = getState().auth.accessToken;
+
+    const result = await apiFetch<ArchiveBoardCardResponse>(`/spa/api/cards/${cardId}/archive`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (result.isArchived) {
+      dispatch(boardItemRemoved(cardId));
+    }
+
+    return result;
+  };
+
 /** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */
 export const deleteBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {

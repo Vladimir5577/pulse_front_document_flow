@@ -1,7 +1,8 @@
 'use client';
 
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
-import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { EllipsisVertical, Pencil, TrashBin, Archive } from '@gravity-ui/icons';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -18,6 +19,7 @@ interface BoardsTabsMenuProps {
 }
 
 export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsTabsMenuProps) {
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -62,6 +64,10 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
     } finally {
       setIsRenaming(false);
     }
+  };
+
+  const handleTasksArchive = () => {
+    router.push(`/projects/${projectId}/${board.id}/archive`);
   };
 
   const handleDelete = async () => {
@@ -111,6 +117,9 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
               if (key === 'rename') {
                 void handleRename();
               }
+              if (key === 'archive') {
+                void handleTasksArchive();
+              }
               if (key === 'delete') {
                 void handleDelete();
               }
@@ -119,6 +128,10 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
             <Dropdown.Item id="rename" textValue="Переименовать доску">
               <Pencil className="size-4" />
               <Label>Переименовать доску</Label>
+            </Dropdown.Item>
+            <Dropdown.Item id="archive" textValue="Архив задач">
+              <Archive className="size-4" />
+              <Label>Архив доски</Label>
             </Dropdown.Item>
             <Dropdown.Item id="delete" textValue="Удалить доску">
               <TrashBin className="size-4" />

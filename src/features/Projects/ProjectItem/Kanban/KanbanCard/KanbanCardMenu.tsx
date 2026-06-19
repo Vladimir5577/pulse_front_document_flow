@@ -1,11 +1,12 @@
 'use client';
 
-import { Copy, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Copy, EllipsisVertical, Pencil, TrashBin, Archive } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
+  archiveBoardCard,
   deleteBoardCard,
   duplicateBoardCard,
   updateBoardCard,
@@ -23,6 +24,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
@@ -30,7 +32,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
 
-  const isDisabled = isDeleting || isEditing || isDuplicating || isUpdatingColor;
+  const isDisabled = isDeleting || isArchiving || isEditing || isDuplicating || isUpdatingColor;
 
   const handleMenuOpenChange = (open: boolean) => {
     if (open) {
@@ -92,6 +94,22 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
     });
   };
 
+  const handleArchive = async () => {
+    const canArchiveCard = isActionAllowed('card_delete', memberRole);
+    if (isDisabled) return;
+    if (!canArchiveCard) {
+      showRightsDeniedModal(true);
+      return;
+    }
+
+    setIsArchiving(true);
+    try {
+      await dispatch(archiveBoardCard(task.id));
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
   const handleDelete = async () => {
     const canDeleteCard = isActionAllowed('card_delete', memberRole);
     if (isDisabled) return;
@@ -127,7 +145,7 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
           size="sm"
           variant="ghost"
         >
-          {isDeleting || isEditing || isDuplicating || isUpdatingColor ? (
+          {isDeleting || isArchiving || isEditing || isDuplicating || isUpdatingColor ? (
             <Spinner color="current" size="sm" />
           ) : (
             <EllipsisVertical className="size-4" />
@@ -146,6 +164,9 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
               }
               if (key === 'duplicate') {
                 void handleDuplicate();
+              }
+              if (key === 'archive') {
+                void handleArchive();
               }
               if (key === 'delete') {
                 void handleDelete();
@@ -173,6 +194,10 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
                 />
               </Dropdown.Item>
             </Dropdown.Section>
+            <Dropdown.Item id="archive" textValue="Переместить в архив">
+              <Archive className="size-4" />
+              <Label>Архивировать задачу</Label>
+            </Dropdown.Item>
             <Dropdown.Item id="delete" textValue="Удалить задачу" variant="danger">
               <TrashBin className="size-4 text-danger" />
               <Label>Удалить задачу</Label>
