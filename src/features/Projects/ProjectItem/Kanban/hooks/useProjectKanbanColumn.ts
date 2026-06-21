@@ -172,7 +172,6 @@ export function useProjectKanbanColumn(
   });
 
   return {
-    // @ts-expect-error react-aria duplicate package types
     dragAndDropHooks,
     items,
   };

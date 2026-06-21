@@ -140,6 +140,7 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
               }}
             >
               <TextField isRequired className="w-full" name="board-title">
+                <Label className="sr-only">Название доски</Label>
                 <Input
                   ref={titleInputRef}
                   fullWidth

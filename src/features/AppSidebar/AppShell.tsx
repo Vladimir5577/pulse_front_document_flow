@@ -55,6 +55,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
       navigate={navigate}
       sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
       sidebarCollapsible="offcanvas"
+      toggleShortcut={false}
     >
       {children}
     </AppLayout>
