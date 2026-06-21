@@ -64,6 +64,7 @@ export function EditInfoDueDate() {
         <TextField className="w-full" name="task-due-date">
           <Label className="sr-only">Срок выполнения</Label>
           <Input
+            className="min-w-0 w-full"
             type="datetime-local"
             value={dueDateInput}
             variant="secondary"

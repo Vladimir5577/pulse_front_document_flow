@@ -10,7 +10,19 @@ import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThun
 import { resolveColor } from '../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenu } from './KanbanCardMenu';
-import { formatDateTimeHumanized, formatDayMonthHumanized } from '@/lib/utils';
+import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
+
+const DUE_DATE_WARNINNG_MS = 3 * 60 * 60 * 1000;
+
+function getDueDateClassName(iso: string): string {
+  const due = new Date(iso);
+  if (Number.isNaN(due.getTime())) return 'text-muted';
+
+  const msLeft = due.getTime() - Date.now();
+  if (msLeft < 0) return 'text-danger font-bold';
+  if (msLeft <= DUE_DATE_WARNINNG_MS) return 'text-warning';
+  return 'text-muted';
+}
 
 function resolveCardBorderColor(borderColor: string | null): string | undefined {
   if (!borderColor) return undefined;
@@ -110,9 +122,12 @@ export function KanbanCard({ task }: { task: BoardCard }) {
             </span>
           )}
           {task.dueDate && (
-            <span title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`} className="text-muted flex items-center gap-1 text-xs">
+            <span
+              title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
+              className={cn('flex items-center gap-1 text-xs', getDueDateClassName(task.dueDate))}
+            >
               <Calendar className="size-3" />
-              {formatDayMonthHumanized(task.dueDate)}
+              {formatDayMonthTimeHumanized(task.dueDate)}
             </span>
           )}
         </div>

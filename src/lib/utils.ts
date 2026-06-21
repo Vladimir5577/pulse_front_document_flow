@@ -99,3 +99,17 @@ export function formatDayMonthHumanized(iso: string | null | undefined): string 
     month: 'short',
   });
 }
+
+export function formatDayMonthTimeHumanized(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date
+    .toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    .replace(/,\s*/, ' ');
+}
