@@ -48,13 +48,28 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   label: 'Аналитика',
-  requiredRoles: ['ROLE_MANAGER_ANALYTIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
+  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
-    { href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов' },
-    { href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров' },
-    { href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений' },
-    { href: '/analytics-tko', icon: ChartColumn, label: 'Аналитика ТКО' },
-    { href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты', requiredRoles: ['ROLE_ADMIN'] },
+    {
+      href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов',
+      requiredRoles: ['ROLE_FINANCE', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров',
+      requiredRoles: ['ROLE_HR', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений',
+      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-tko', icon: ChartColumn, label: 'Аналитика ТКО',
+      requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты',
+      requiredRoles: ['ROLE_ADMIN']
+    },
   ],
 } as const;
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import React from 'react';
 import { useAppSelector } from '@/redux/hooks';
 
-const ANALYTICS_ROLES = ['ROLE_MANAGER_ANALYTIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN'];
+const ANALYTICS_ROLES = ['ROLE_ANALYTIC', 'ROLE_ADMIN'];
 
 export default function Dashboard() {
   const userRoles = useAppSelector((state) => state.auth.user?.roles) ?? [];

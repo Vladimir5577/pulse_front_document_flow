@@ -15,7 +15,7 @@ import { DashboardSidebarItem } from './DashboardSidebarItem';
 
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
-  if (user?.roles?.includes('ROLE_MANAGER_ANALYTIC') || user?.roles?.includes('ROLE_ANALYTIC')) {
+  if (user?.roles?.includes('ROLE_ANALYTIC')) {
     localizedRole = 'Аналитик';
   }
   if (user?.roles?.includes('ROLE_ADMIN')) {
