@@ -125,8 +125,12 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
   return (
     <>
-      <ProjectsNavbar projectId={project.id} projectName={project.name} />
-      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1 p-2 md:p-6">
+      <ProjectsNavbar
+        projectId={project.id}
+        projectName={project.name}
+        projectDescription={project.description}
+      />
+      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1 p-2 md:px-6">
 
         {project.isOwner ? (
           <Button

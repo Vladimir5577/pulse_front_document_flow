@@ -60,7 +60,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
         </div>
         <Widget className="w-full">
           <Widget.Header>
-            <Widget.Title>Информация о проекте</Widget.Title>
+            <Widget.Title>Описание проекта / Инструкции</Widget.Title>
           </Widget.Header>
           <Widget.Content className="flex flex-col gap-4">
             {project.description ? (

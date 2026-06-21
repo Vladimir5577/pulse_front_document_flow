@@ -118,7 +118,7 @@ export default function ProjectEditDetails({ id }: ProjectEditDetailsProps) {
               </TextField>
 
               <TextField className="w-full" name="description">
-                <Label>Описание</Label>
+                <Label>Описание проекта / Инструкции</Label>
                 <TextArea
                   disabled={isSaving}
                   placeholder="Описание проекта"
