@@ -8,6 +8,7 @@ import { useCallback, useEffect } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { UsersOrganizationSelect } from '@/features/Users/UsersOrganizationSelect';
 import { UsersSearch } from '@/features/Users/UsersSearch';
+import { cn } from '@/lib/utils';
 import { fetchUsersList, fetchUsersRolesList } from '@/redux/users/usersThunk';
 import { resetUsersList, setUsersQuery } from '@/redux/users/usersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -16,6 +17,7 @@ import type { UserListItem } from '@/types/features/users';
 interface UsersProps {
   onUserClick?: (user: UserListItem) => void;
   isReset?: boolean;
+  className?: string;
 }
 
 const TABLE_COLUMNS = [
@@ -42,7 +44,7 @@ function isEmptyCellValue(value: string | null | undefined): boolean {
   return !normalized || normalized === '-';
 }
 
-export default function Users({ onUserClick, isReset }: UsersProps = {}) {
+export default function Users({ onUserClick, isReset, className }: UsersProps = {}) {
   const dispatch = useAppDispatch();
   const { items, pagination, search, organizationId, page, loading, error } = useAppSelector(
     (state) => state.users,
@@ -187,7 +189,7 @@ export default function Users({ onUserClick, isReset }: UsersProps = {}) {
   };
 
   return (
-    <div className="p-2 md:p-6">
+    <div className={cn('p-2 md:p-6', className)}>
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <Widget.Description className="shrink-0">

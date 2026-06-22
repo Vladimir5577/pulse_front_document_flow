@@ -55,7 +55,7 @@ export function UserAssignDialog({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container>
-        <Modal.Dialog className="min-w-[1200px]">
+        <Modal.Dialog className="sm:min-w-[700px] xl:min-w-[1200px]">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>{title}</Modal.Heading>
@@ -63,7 +63,7 @@ export function UserAssignDialog({
           <Modal.Body>
             {description ? <p className="text-muted mb-3 text-sm">{description}</p> : null}
             <div className="relative min-h-[200px]">
-              {isOpen ? <Users isReset onUserClick={handleUserClick} /> : null}
+              {isOpen ? <Users isReset className="p-0" onUserClick={handleUserClick} /> : null}
               {isAssigning ? (
                 <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
                   <Spinner size="lg" color="accent" />
