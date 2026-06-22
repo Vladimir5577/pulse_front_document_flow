@@ -5,7 +5,7 @@ import { Spinner } from '@heroui/react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
@@ -37,22 +37,6 @@ export function KanbanColumn({
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const addFormRef = useRef<HTMLDivElement>(null);
-  const isAddFormEmptyRef = useRef(true);
-
-  useEffect(() => {
-    if (!isAdding) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const container = addFormRef.current;
-      if (!container || container.contains(event.target as Node)) return;
-      if (!isAddFormEmptyRef.current) return;
-      setIsAdding(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-    };
-  }, [isAdding]);
   const { renderDropIndicator } = useKanbanCardPlaceholder({
     renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
   });
@@ -118,14 +102,8 @@ export function KanbanColumn({
         >
           <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--foreground)_25%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/80">
             {isAdding && (
-              <div ref={addFormRef} className="px-2">
-                <AddCardForm
-                  columnId={column.id}
-                  onClose={() => setIsAdding(false)}
-                  onEmptyChange={(isEmpty) => {
-                    isAddFormEmptyRef.current = isEmpty;
-                  }}
-                />
+              <div className="px-2">
+                <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}
             <Kanban.CardList

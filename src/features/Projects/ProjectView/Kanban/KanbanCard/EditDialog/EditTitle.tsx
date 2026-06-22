@@ -25,6 +25,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const dirtyRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -83,6 +84,31 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     }
   }, [canSave, cardId, dispatch, trimmedTitle]);
 
+  useEffect(() => {
+    if (!isEditing) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = containerRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (isSaving) return;
+
+      const trimmed = title.trim();
+      const unchanged = card != null && trimmed === card.title;
+
+      if (trimmed && !unchanged && cardId != null) {
+        void handleSave();
+        return;
+      }
+
+      cancelEdit();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [isEditing, isSaving, title, card, cardId, cancelEdit, handleSave]);
+
   const handleStartEdit = () => {
     if (!isActionAllowed('card_edit', memberRole)) {
       showRightsDeniedModal(true);
@@ -93,7 +119,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   if (isEditing) {
     return (
-      <div className="flex flex-col gap-2">
+      <div ref={containerRef} className="flex flex-col gap-2">
         <TextField className="w-full" name="task-title">
           <Label className="sr-only">Название задачи</Label>
           <TextArea

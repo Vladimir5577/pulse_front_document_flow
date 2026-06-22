@@ -26,6 +26,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const dirtyRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
 
@@ -48,7 +49,14 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
 
   useEffect(() => {
     if (isEditing) {
-      textareaRef.current?.focus();
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (!textarea || textarea.disabled) return;
+        textarea.focus();
+        const len = textarea.value.length;
+        textarea.setSelectionRange(len, len);
+        textarea.scrollTop = textarea.scrollHeight;
+      });
     }
   }, [isEditing]);
 
@@ -83,6 +91,30 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     }
   }, [canSave, cardId, description, dispatch]);
 
+  useEffect(() => {
+    if (!isEditing) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = containerRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (isSaving) return;
+
+      const unchanged = card != null && description === (card.description ?? '');
+
+      if (!unchanged && cardId != null) {
+        void handleSave();
+        return;
+      }
+
+      cancelEdit();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [isEditing, isSaving, description, card, cardId, cancelEdit, handleSave]);
+
   const displayText = description || card?.description || '';
 
   useEffect(() => {
@@ -116,7 +148,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
 
   if (isEditing) {
     return (
-      <div className="flex flex-col gap-2">
+      <div ref={containerRef} className="flex flex-col gap-2">
         <TextField className="w-full" name="task-description">
           <Label className="sr-only">Описание задачи</Label>
           <TextArea

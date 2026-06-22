@@ -11,19 +11,19 @@ import { createBoardCard } from '@/redux/projects/projectsThunkCards';
 interface Props {
   columnId: number;
   onClose: () => void;
-  onEmptyChange?: (isEmpty: boolean) => void;
 }
 
 function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
 }
 
-export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
+export function AddCardForm({ columnId, onClose }: Props) {
   const dispatch = useAppDispatch();
   const [title, setTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const speechRef = useRef<SpeechRecognitionHandle>(null);
   const shouldRefocusRef = useRef(false);
@@ -33,8 +33,32 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
   }, []);
 
   useEffect(() => {
-    onEmptyChange?.(title.trim().length === 0);
-  }, [title, onEmptyChange]);
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = containerRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (isSubmitting) return;
+
+      const trimmed = title.trim();
+      if (trimmed) {
+        speechRef.current?.stop();
+        void dispatch(createBoardCard(columnId, trimmed));
+        onClose();
+        return;
+      }
+
+      if (isListening) {
+        speechRef.current?.stop();
+        return;
+      }
+
+      onClose();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [title, isSubmitting, isListening, onClose, columnId, dispatch]);
 
   // Возвращаем фокус после того, как поле снова доступно (disabled снят).
   useEffect(() => {
@@ -63,7 +87,7 @@ export function AddCardForm({ columnId, onClose, onEmptyChange }: Props) {
   };
 
   return (
-    <div className="bg-surface mb-2 flex flex-col gap-2 rounded-lg p-2 shadow-sm">
+    <div ref={containerRef} className="bg-surface mb-2 flex flex-col gap-2 rounded-lg p-2 shadow-sm">
       <TextArea
         ref={inputRef}
         fullWidth
