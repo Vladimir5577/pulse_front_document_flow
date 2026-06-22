@@ -2,7 +2,7 @@
 
 import { Popover } from '@heroui/react';
 import { useState } from 'react';
-import { resolveColor } from '../utils/columnColor';
+import { resolveColor } from '../../../utils/columnColor';
 import { ColumnColorPalette } from './ColumnColorPalette';
 
 interface ColumnColorPickerPopoverProps {

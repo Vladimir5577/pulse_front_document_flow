@@ -11,7 +11,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
-import { columnColorMix, resolveColor } from '../utils/columnColor';
+import { columnColorMix, resolveColor } from '../../../utils/columnColor';
 import { AddCardForm } from './AddCardForm';
 import { ColumnEmptyState } from './ColumnEmptyState';
 import { ColumnMenu } from './ColumnMenu';

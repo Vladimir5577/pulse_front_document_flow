@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/Dialog';
 import { downloadKanbanAttachment, isImageAttachment } from '@/components/Attachments/utils';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
-import { commentButtonClassName, formatChatMessageDate, getAuthorColor } from './chatUtils';
+import { commentButtonClassName, formatChatMessageDate, getAuthorColor } from '../../../../../utils/commentsUtils';
 
 type ChatAttachmentBubbleProps = {
   cardId: number;

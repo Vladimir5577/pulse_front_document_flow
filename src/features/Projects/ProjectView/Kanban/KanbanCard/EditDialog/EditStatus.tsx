@@ -9,8 +9,8 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { boardCardPatched, boardItemsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
-import { computePosition, sortByPosition } from '../../utils/fractionalPosition';
-import { columnColorMix, resolveColor } from '../../utils/columnColor';
+import { computePosition, sortByPosition } from '../../../../utils/fractionalPosition';
+import { columnColorMix, resolveColor } from '../../../../utils/columnColor';
 
 interface EditStatusProps {
   card: BoardCardDetail | null;

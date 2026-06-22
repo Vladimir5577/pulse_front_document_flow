@@ -9,8 +9,8 @@ import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import { AddColumnButton } from './AddColumnButton';
 import { KanbanColumn } from './KanbanColumn';
 import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
-import { commitColumnReorder } from './utils/commitColumnReorder';
-import { sortByPosition } from './utils/fractionalPosition';
+import { commitColumnReorder } from '../../utils/commitColumnReorder';
+import { sortByPosition } from '../../utils/fractionalPosition';
 
 const getItemKey = (item: KanbanItem) => String(item.id);
 

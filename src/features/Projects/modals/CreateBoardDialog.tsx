@@ -7,8 +7,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAppDispatch } from '@/redux/hooks';
 import { setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
-import { ColumnColorPickerPopover } from './Kanban/KanbanColumn/ColumnColorPickerPopover';
-import type { KanbanColorKey } from './Kanban/utils/columnColor';
+import { ColumnColorPickerPopover } from '../ProjectView/Kanban/KanbanColumn/ColumnColorPickerPopover';
+import type { KanbanColorKey } from '../utils/columnColor';
 
 const DEFAULT_BOARD_COLUMNS = [
   'К выполнению',

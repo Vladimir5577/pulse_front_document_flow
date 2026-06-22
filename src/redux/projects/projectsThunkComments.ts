@@ -1,4 +1,4 @@
-import { countChatTimelineItems } from '@/features/Projects/ProjectItem/Kanban/KanbanCard/EditDialog/Comments/chatUtils';
+import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
 import { apiFetch } from '@/lib/api';
 import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../store';

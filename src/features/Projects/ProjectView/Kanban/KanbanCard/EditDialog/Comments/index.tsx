@@ -23,7 +23,7 @@ import {
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { AttachmentBubble } from './AttachmentBubble';
 import { CommentBubble } from './CommentBubble';
-import { buildChatTimeline } from './chatUtils';
+import { buildChatTimeline } from '../../../../../utils/commentsUtils';
 
 const COMMENT_POLL_INTERVAL_MS = 1 * 60 * 1000;
 
