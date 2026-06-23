@@ -12,9 +12,8 @@ export default function Dashboard() {
   const canViewAnalytics = ANALYTICS_ROLES.some((role) => userRoles.includes(role));
 
   return (
-    <>
-      <div className="p-2 md:p-7">
-        <Card className="max-w-full w-xl">
+    <main className="box-border flex w-full justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <Card className="w-full max-w-xl shrink-0 rounded-xl">
           <Card.Content>
             <div className="flex flex-col items-center justify-center p-4">
               <h1 className="mb-4 text-center text-xl font-bold">
@@ -40,8 +39,7 @@ export default function Dashboard() {
               ) : null}
             </div>
           </Card.Content>
-        </Card>
-      </div>
-    </>
+      </Card>
+    </main>
   );
 }

@@ -5,7 +5,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
+import { DocumentDetailPanelShell } from '../DocumentDetailPanelShell';
 import { DocumentDetailPanelToggle } from '../DocumentDetailPanelToggle';
+import '../documentsFlowResizable.css';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -84,12 +86,12 @@ export default function IncomingDocuments() {
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
       <Resizable
         autoSaveId={INCOMING_RESIZABLE_AUTO_SAVE_ID}
-        className="h-full min-h-0"
+        className="documents-flow-resizable h-full min-h-0"
         orientation="horizontal"
       >
         <Resizable.Panel
           id={INCOMING_LIST_PANEL_ID}
-          className="min-h-0"
+          className="flex min-h-0 min-w-0 flex-col"
           defaultSize={listDefaultSize}
           minSize={100 - detailMaxSize}
         >
@@ -115,7 +117,7 @@ export default function IncomingDocuments() {
         />
         <Resizable.Panel
           id={INCOMING_DETAIL_PANEL_ID}
-          className="border-separator bg-background min-h-0 overflow-y-auto border-l shadow-sm"
+          className="border-separator bg-background flex min-h-0 min-w-0 flex-col overflow-y-auto border-l shadow-sm"
           collapsible
           collapsedSize={0}
           defaultSize={detailDefaultSize}
@@ -125,13 +127,15 @@ export default function IncomingDocuments() {
           onCollapse={() => setDetailCollapsed(true)}
           onExpand={() => setDetailCollapsed(false)}
         >
-          {selectedDocumentId ? (
-            <IncomingDocumentDetailPanel documentId={selectedDocumentId} />
-          ) : (
-            <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm gap-4">
-              Выберете документ для просмотра
-            </div>
-          )}
+          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
+            {selectedDocumentId ? (
+              <IncomingDocumentDetailPanel documentId={selectedDocumentId} />
+            ) : (
+              <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm gap-4">
+                Выберете документ для просмотра
+              </div>
+            )}
+          </DocumentDetailPanelShell>
         </Resizable.Panel>
       </Resizable>
     </div>

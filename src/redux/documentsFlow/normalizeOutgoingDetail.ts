@@ -8,6 +8,22 @@ export const DEFAULT_OUTGOING_DOCUMENT_STATUSES: DocumentStatusChoiceDto[] = [
   { value: 'DRAFT', label: 'Черновик' },
 ];
 
+const DOCUMENT_CREATION_STATUS_ORDER = ['NEW', 'DRAFT'] as const;
+
+export function sortDocumentCreationStatuses(
+  statuses: DocumentStatusChoiceDto[],
+): DocumentStatusChoiceDto[] {
+  const order = new Map<string, number>(
+    DOCUMENT_CREATION_STATUS_ORDER.map((value, index) => [value, index]),
+  );
+
+  return [...statuses].sort((a, b) => {
+    const left = order.get(a.value) ?? Number.MAX_SAFE_INTEGER;
+    const right = order.get(b.value) ?? Number.MAX_SAFE_INTEGER;
+    return left - right;
+  });
+}
+
 /** Сырой ответ API: новый массив или legacy `statusChoices`. */
 export type OutgoingDocumentDetailRaw = Omit<
   OutgoingDocumentDetailResponse,
@@ -37,10 +53,11 @@ export function prepareOutgoingDetailResponse(
 ): OutgoingDocumentDetailResponse {
   const { statusChoices: _legacy, allowedDocumentStatuses: _rawStatuses, ...rest } = raw;
 
-  const allowedDocumentStatuses =
+  const allowedDocumentStatuses = sortDocumentCreationStatuses(
     extractOutgoingDocumentStatusesFromRaw(raw) ??
-    currentDetail?.allowedDocumentStatuses ??
-    DEFAULT_OUTGOING_DOCUMENT_STATUSES;
+      currentDetail?.allowedDocumentStatuses ??
+      DEFAULT_OUTGOING_DOCUMENT_STATUSES,
+  );
 
   return {
     ...rest,

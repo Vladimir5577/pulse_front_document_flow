@@ -6,7 +6,8 @@ import {
   Gear,
   Person,
   Shield,
-  File, FileArrowLeft, FileArrowRight, FileArrowDown, FileArrowUp, FileArrowRightOut, FilePlus
+  FileArrowLeft,
+  FileArrowRightOut,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -25,12 +26,22 @@ export type NavGroup = {
   readonly items: readonly NavItem[];
   /** Группа видна, если у пользователя есть хотя бы одна из ролей */
   readonly requiredRoles?: readonly string[];
+  /** Кнопка «+» в заголовке группы (как у «Проекты»). */
+  readonly headerAction?: {
+    readonly href: string;
+    readonly ariaLabel: string;
+    readonly tooltip: string;
+  };
 };
-/** Документооборот, Новый документ, Входящие документы, Исходящие документы. */
+/** Документооборот, Входящие документы, Исходящие документы. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
   label: 'Документооборот',
+  headerAction: {
+    href: '/documents-flow',
+    ariaLabel: 'Новый документ',
+    tooltip: 'Новый документ',
+  },
   items: [
-    { href: '/documents-flow', icon: FilePlus, label: 'Новый документ' },
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
   ],

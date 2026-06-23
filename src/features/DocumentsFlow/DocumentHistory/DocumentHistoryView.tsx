@@ -57,7 +57,7 @@ export function DocumentHistoryView({ direction }: DocumentHistoryViewProps) {
 
   if (loading && !data) {
     return (
-      <div className="flex justify-center py-16">
+      <div className="flex h-[calc(100dvh-3.5rem)] items-center justify-center p-6">
         <Spinner color="accent" size="lg" />
       </div>
     );

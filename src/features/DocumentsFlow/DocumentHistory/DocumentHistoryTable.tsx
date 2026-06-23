@@ -1,11 +1,11 @@
 'use client';
 
-import { Chip, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 
 import type { DocumentHistoryItemDto } from '@/types/features/documentsFlow';
 
-import { resolveDocumentStatusChipColor } from '../DocumentDetail/documentStatusColors';
+import { DocumentStatusChip } from '../DocumentDetail/DocumentStatusChip';
 import { fmt } from '../DocumentDetail/documentDetailUtils';
 import { formatDocumentHistoryDateTime } from './documentHistoryUtils';
 
@@ -20,24 +20,6 @@ const TABLE_COLUMNS = [
 type DocumentHistoryTableProps = {
   items: DocumentHistoryItemDto[];
 };
-
-function StatusChip({
-  status,
-  statusLabel,
-}: {
-  status?: string | null;
-  statusLabel?: string | null;
-}) {
-  if (!statusLabel) {
-    return <span className="text-muted text-sm">—</span>;
-  }
-
-  return (
-    <Chip color={resolveDocumentStatusChipColor(status, statusLabel)} size="sm" variant="soft">
-      {statusLabel}
-    </Chip>
-  );
-}
 
 export function DocumentHistoryTable({ items }: DocumentHistoryTableProps) {
   if (items.length === 0) {
@@ -71,10 +53,16 @@ export function DocumentHistoryTable({ items }: DocumentHistoryTableProps) {
                     <Table.Cell>{fmt(item.action)}</Table.Cell>
                     <Table.Cell>{fmt(item.changedBy?.fullName)}</Table.Cell>
                     <Table.Cell>
-                      <StatusChip status={item.oldStatus} statusLabel={item.oldStatusLabel} />
+                      <DocumentStatusChip
+                        status={item.oldStatus}
+                        statusLabel={item.oldStatusLabel}
+                      />
                     </Table.Cell>
                     <Table.Cell>
-                      <StatusChip status={item.newStatus} statusLabel={item.newStatusLabel} />
+                      <DocumentStatusChip
+                        status={item.newStatus}
+                        statusLabel={item.newStatusLabel}
+                      />
                     </Table.Cell>
                   </Table.Row>
                 )}

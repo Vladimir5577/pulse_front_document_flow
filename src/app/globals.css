@@ -1,3 +1,4 @@
 @import "@heroui/styles/css";
 @import "@heroui-pro/react/css";
 @import "../styles/themes/balanced-overrides.css";
+@import "../features/DocumentsFlow/DocumentDetail/documentStatusColors.css";

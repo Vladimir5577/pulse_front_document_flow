@@ -1,5 +1,7 @@
 import type { DocumentTypeDto } from '@/types/features/documentsFlow';
 
+import { DOCUMENT_STATUS_COMPLETED_ACCENT } from '../DocumentDetail/documentStatusColors';
+
 export type DocumentTypeGroupId =
   | 'regulatory'
   | 'contractual'
@@ -31,7 +33,7 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
   {
     id: 'internal',
     title: 'Внутренние',
-    color: 'var(--chart-4)',
+    color: DOCUMENT_STATUS_COMPLETED_ACCENT,
     typeNames: ['Докладная записка', 'Служебная записка'],
   },
   {
@@ -55,6 +57,17 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
 ] as const;
 
 const OTHER_GROUP = DOCUMENT_TYPE_GROUPS.find((group) => group.id === 'other')!;
+
+const TYPE_NAME_TO_COLOR = new Map<string, string>(
+  DOCUMENT_TYPE_GROUPS.flatMap((group) =>
+    group.typeNames.map((name) => [name, group.color] as const),
+  ),
+);
+
+export function getDocumentTypeGroupColor(typeName?: string | null): string {
+  if (!typeName) return OTHER_GROUP.color;
+  return TYPE_NAME_TO_COLOR.get(typeName) ?? OTHER_GROUP.color;
+}
 
 export interface GroupedDocumentTypes {
   group: DocumentTypeGroupConfig;

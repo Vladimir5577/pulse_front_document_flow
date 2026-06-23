@@ -18,6 +18,7 @@ import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
+import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
@@ -205,7 +206,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
 
   if (loading && !data) {
     return (
-      <div className="flex justify-center py-12">
+      <div className="flex h-full items-center justify-center p-6">
         <Spinner color="accent" size="lg" />
       </div>
     );
@@ -313,9 +314,11 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
                 onChange={(e) => setDeadline(e.target.value)}
               />
             </TextField>
-            <Button isDisabled={saving} variant="primary" onPress={() => void handleSaveMeta()}>
-              Сохранить изменения
-            </Button>
+            <div className="flex justify-end">
+              <Button isDisabled={saving} variant="primary" onPress={() => void handleSaveMeta()}>
+                Сохранить
+              </Button>
+            </div>
           </div>
         ) : (
           <DocumentInfoSection document={doc} />
@@ -343,6 +346,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
                 loadingOrgTree={loadingOrgTree}
                 orgTreeError={orgTreeError}
                 orgTreeItems={orgTreeItems}
+                userStatuses={buildParticipantStatusMap(data.executors)}
                 users={executors}
                 onChange={setExecutors}
               />
@@ -355,13 +359,16 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
                 loadingOrgTree={loadingOrgTree}
                 orgTreeError={orgTreeError}
                 orgTreeItems={orgTreeItems}
+                userStatuses={buildParticipantStatusMap(data.recipients)}
                 users={recipients}
                 onChange={setRecipients}
               />
             </DisclosureGroup>
-            <Button isDisabled={saving} variant="outline" onPress={() => void handleSaveRecipients()}>
-              Сохранить участников
-            </Button>
+            <div className="flex justify-end">
+              <Button isDisabled={saving} variant="primary" onPress={() => void handleSaveRecipients()}>
+                Сохранить
+              </Button>
+            </div>
           </>
         ) : (
           <DocumentParticipantsSection

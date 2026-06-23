@@ -1,8 +1,12 @@
 'use client';
 
 import { ChevronDown } from '@gravity-ui/icons';
-import { Chip, Disclosure } from '@heroui/react';
+import { Disclosure } from '@heroui/react';
 
+import {
+  ParticipantUserChip,
+  type ParticipantUserStatus,
+} from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
 import { cn } from '@/lib/utils';
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 
@@ -15,6 +19,7 @@ type DocumentUserPickerSectionProps = {
   hint?: string;
   instruction?: string;
   users: DocumentUserBriefDto[];
+  userStatuses?: Record<number, ParticipantUserStatus>;
   onChange: (users: DocumentUserBriefDto[]) => void;
   orgTreeItems: OrgTreeItem[];
   defaultOrgId: number | null;
@@ -24,19 +29,31 @@ type DocumentUserPickerSectionProps = {
   error?: string | null;
 };
 
-function SelectedUsersPreview({ users }: { users: DocumentUserBriefDto[] }) {
+function SelectedUsersPreview({
+  users,
+  userStatuses,
+}: {
+  users: DocumentUserBriefDto[];
+  userStatuses?: Record<number, ParticipantUserStatus>;
+}) {
   if (users.length === 0) {
     return <p className="text-muted text-sm">Пока никого не выбрано</p>;
   }
 
   return (
     <div className="flex flex-wrap gap-2">
-      {users.map((user) => (
-        <Chip key={user.id} className="max-w-full" size="sm" variant="secondary">
-          {user.fullName}
-          {user.profession ? ` · ${user.profession}` : ''}
-        </Chip>
-      ))}
+      {users.map((user) => {
+        const participantStatus = userStatuses?.[user.id];
+
+        return (
+          <ParticipantUserChip
+            key={user.id}
+            status={participantStatus?.status}
+            statusLabel={participantStatus?.statusLabel}
+            user={user}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -47,6 +64,7 @@ export function DocumentUserPickerSection({
   hint,
   instruction,
   users,
+  userStatuses,
   onChange,
   orgTreeItems,
   defaultOrgId,
@@ -67,7 +85,9 @@ export function DocumentUserPickerSection({
         <Disclosure.Trigger className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-3 py-3 text-left">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <span className="text-foreground text-sm font-medium">{label}</span>
-            {!isExpanded ? <SelectedUsersPreview users={users} /> : null}
+            {!isExpanded ? (
+              <SelectedUsersPreview userStatuses={userStatuses} users={users} />
+            ) : null}
             {hint && !isExpanded ? <span className="text-muted text-xs">{hint}</span> : null}
             {error ? (
               <span className="text-danger text-xs" role="alert">

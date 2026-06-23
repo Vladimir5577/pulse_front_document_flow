@@ -7,7 +7,7 @@ export default function DocumentInPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-64 items-center justify-center">
+        <div className="flex h-[calc(100dvh-3.5rem)] items-center justify-center">
           <Spinner color="accent" size="lg" />
         </div>
       }

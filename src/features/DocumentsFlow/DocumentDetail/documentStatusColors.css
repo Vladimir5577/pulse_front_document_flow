@@ -1,0 +1,35 @@
+:root,
+html.light,
+html[data-theme='light'],
+html.balanced-light,
+html[data-theme='balanced-light'],
+html.glass-light,
+html[data-theme='glass-light'] {
+  --status-completed: oklch(52% 0.22 305);
+  --status-completed-foreground: var(--snow);
+  --status-completed-soft: oklch(93% 0.06 305);
+  --status-completed-soft-foreground: oklch(44% 0.2 305);
+}
+
+html.dark,
+html[data-theme='dark'],
+html.balanced-dark,
+html[data-theme='balanced-dark'],
+html.glass-dark,
+html[data-theme='glass-dark'] {
+  --status-completed: oklch(58% 0.24 305);
+  --status-completed-foreground: var(--snow);
+  --status-completed-soft: oklch(34% 0.12 305);
+  --status-completed-soft-foreground: oklch(78% 0.16 305);
+}
+
+@layer components {
+  .document-status-chip--completed.chip--soft {
+    background-color: var(--status-completed-soft);
+    color: var(--status-completed-soft-foreground);
+  }
+
+  .document-status-chip--completed.chip--soft .chip__label {
+    color: var(--status-completed-soft-foreground);
+  }
+}

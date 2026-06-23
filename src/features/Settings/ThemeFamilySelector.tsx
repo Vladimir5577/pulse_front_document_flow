@@ -22,7 +22,7 @@ export function ThemeFamilySelector() {
   }, []);
 
   if (!mounted) {
-    return <div className="h-7 w-48 rounded-md bg-default/40" />;
+    return <div className="ml-auto h-7 w-48 rounded-md bg-default/40" />;
   }
 
   const activeTheme = normalizeAppTheme(resolvedTheme ?? theme);
@@ -33,7 +33,7 @@ export function ThemeFamilySelector() {
   };
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-wrap justify-end gap-2">
       {THEME_FAMILIES.map((item) => (
         <Button
           key={item}

@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Button, Chip } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 
 import type { DocumentFlowDirection, DocumentRecipientRowDto } from '@/types/features/documentsFlow';
 
-import { resolveDocumentStatusChipColor } from './documentStatusColors';
+import { ParticipantUserChip } from './ParticipantUserChip';
 import { fmt } from './documentDetailUtils';
 import { buildDocumentHistoryUrl } from '../DocumentHistory/documentHistoryUtils';
 
@@ -27,19 +27,16 @@ type ParticipantRowProps = {
 
 function ParticipantRow({ row, documentId, direction, canViewHistory }: ParticipantRowProps) {
   const router = useRouter();
-  const statusColor = resolveDocumentStatusChipColor(row.status, row.statusLabel);
   const userId = row.user?.id;
+  const user = row.user;
 
   return (
     <li className="border-border flex flex-col gap-2 rounded-xl border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-foreground text-sm font-medium">{fmt(row.user?.fullName)}</span>
-        {row.statusLabel ? (
-          <Chip color={statusColor} size="sm" variant="soft">
-            {row.statusLabel}
-          </Chip>
+        {user ? (
+          <ParticipantUserChip status={row.status} statusLabel={row.statusLabel} user={user} />
         ) : (
-          <span className="text-muted text-sm">—</span>
+          <span className="text-foreground text-sm font-medium">{fmt(null)}</span>
         )}
       </div>
       {canViewHistory && userId ? (

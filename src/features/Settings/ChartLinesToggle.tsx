@@ -33,11 +33,11 @@ export function ChartLinesToggle() {
   };
 
   if (!mounted) {
-    return <div className="h-7 w-48 rounded-md bg-default/40" />;
+    return <div className="ml-auto h-7 w-48 rounded-md bg-default/40" />;
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-wrap justify-end gap-2">
       {CHART_LINE_TYPES.map((item) => (
         <Button
           key={item}

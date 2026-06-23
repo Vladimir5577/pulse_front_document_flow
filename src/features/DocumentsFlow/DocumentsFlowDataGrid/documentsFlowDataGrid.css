@@ -1,0 +1,19 @@
+@layer components {
+  .documents-flow-data-grid .table-root {
+    overflow: visible;
+  }
+
+  .documents-flow-data-grid .table__scroll-container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .documents-flow-data-grid .table__resizable-container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .documents-flow-data-grid .table__column-resizer {
+    z-index: 10;
+  }
+}

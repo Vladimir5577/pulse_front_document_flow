@@ -6,7 +6,7 @@ import { AppLayout } from '@heroui-pro/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-import { FOOTER_ITEMS, NAV_ITEMS } from '../NavItems';
+import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
 import { DashboardNavbar } from './DashboardNavbar';
 import { DashboardSidebar } from './DashboardSidebar';
@@ -15,9 +15,15 @@ const HOME_GREETING = 'Добрый день!';
 
 // Combined lookup so every registered route maps to its label in O(1).
 // Hoisted per `server-hoist-static-io` — computed once at module load.
-const ROUTE_LABELS = new Map<string, string>(
-  [...NAV_ITEMS, ...FOOTER_ITEMS].map((item) => [item.href, item.label]),
-);
+const ROUTE_LABELS = new Map<string, string>([
+  ...NAV_ITEMS.map((item) => [item.href, item.label] as const),
+  ...FOOTER_ITEMS.map((item) => [item.href, item.label] as const),
+  ...NAV_GROUPS.flatMap((group) =>
+    group.headerAction
+      ? [[group.headerAction.href, group.headerAction.tooltip] as const]
+      : [],
+  ),
+]);
 
 export interface AppShellProps {
   children: ReactNode;
@@ -51,7 +57,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   return (
     <AppLayout
       className="max-w-[2300px]"
-      navbar={title ? <DashboardNavbar title={title} /> : <></>}
+      navbar={<DashboardNavbar title={title} />}
       navigate={navigate}
       sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
       sidebarCollapsible="offcanvas"

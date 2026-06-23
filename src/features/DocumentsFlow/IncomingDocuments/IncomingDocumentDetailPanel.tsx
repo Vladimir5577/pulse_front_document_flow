@@ -52,7 +52,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
 
   if (loading && !data) {
     return (
-      <div className="flex justify-center py-12">
+      <div className="flex h-full items-center justify-center p-6">
         <Spinner color="accent" size="lg" />
       </div>
     );

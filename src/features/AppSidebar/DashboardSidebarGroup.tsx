@@ -1,6 +1,10 @@
 'use client';
 
-import { Sidebar } from '@heroui-pro/react';
+import { Button, Tooltip } from '@heroui/react';
+import { Sidebar, useSidebar } from '@heroui-pro/react';
+import { Plus } from '@gravity-ui/icons';
+import { useRouter } from 'next/navigation';
+import { useCallback } from 'react';
 
 import { useAppSelector } from '@/redux/hooks';
 
@@ -22,15 +26,48 @@ export function DashboardSidebarGroup({
   idPrefix,
   pathname,
 }: DashboardSidebarGroupProps) {
+  const router = useRouter();
+  const { isMobile, setMobileOpen } = useSidebar();
   const menuLabel = group.label ?? 'Основное меню';
   const userRoles = useAppSelector((state) => state.auth.user?.roles) ?? [];
   const visibleItems = group.items.filter(
     (item) => !item.requiredRoles || item.requiredRoles.some((role) => userRoles.includes(role)),
   );
+  const headerAction = group.headerAction;
+
+  const handleHeaderAction = useCallback(() => {
+    if (disableNavigation || !headerAction) {
+      return;
+    }
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+    router.push(basePath + headerAction.href);
+  }, [basePath, disableNavigation, headerAction, isMobile, router, setMobileOpen]);
 
   return (
     <Sidebar.Group>
-      {group.label ? <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel> : null}
+      {group.label ? (
+        <Sidebar.GroupLabel
+          className={headerAction ? 'flex items-center justify-between pr-1' : undefined}
+        >
+          <span>{group.label}</span>
+          {headerAction ? (
+            <Tooltip delay={200}>
+              <Button
+                isIconOnly
+                aria-label={headerAction.ariaLabel}
+                size="sm"
+                variant="ghost"
+                onPress={handleHeaderAction}
+              >
+                <Plus className="size-4" />
+              </Button>
+              <Tooltip.Content>{headerAction.tooltip}</Tooltip.Content>
+            </Tooltip>
+          ) : null}
+        </Sidebar.GroupLabel>
+      ) : null}
       <Sidebar.Menu aria-label={menuLabel}>
         {visibleItems.map((item) => (
           <DashboardSidebarItem

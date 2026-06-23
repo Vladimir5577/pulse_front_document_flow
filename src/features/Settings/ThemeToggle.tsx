@@ -16,7 +16,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="h-9 w-[68px] rounded-full bg-content1 border border-default/40" />
+      <div className="ml-auto h-9 w-[68px] rounded-full border border-default/40 bg-content1" />
     );
   }
 

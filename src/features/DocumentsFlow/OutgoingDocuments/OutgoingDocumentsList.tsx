@@ -1,34 +1,22 @@
 'use client';
 
 import { File } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
+import { Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchOutgoingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
 
+import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
+import { OUTGOING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/outgoingDocumentsGridColumns';
+import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
+import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
 import { useOutgoingDocumentsAutoFilter } from './useOutgoingDocumentsAutoFilter';
-
-const TABLE_COLUMNS = [
-  { id: 'id', name: 'ID', className: 'w-[72px] hidden md:table-cell' },
-  { id: 'name', name: 'Название', className: 'min-w-[160px]' },
-  { id: 'type', name: 'Тип', className: 'min-w-[120px] hidden lg:table-cell' },
-  { id: 'status', name: 'Статус', className: 'min-w-[120px]' },
-  { id: 'published', name: 'Опубликован', className: 'min-w-[100px] hidden sm:table-cell' },
-  { id: 'createdAt', name: 'Создан', className: 'min-w-[120px] hidden sm:table-cell' },
-] as const;
-
-function formatDate(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('ru-RU');
-}
 
 type OutgoingDocumentsListProps = {
   detailPanelToggle?: ReactNode;
@@ -56,17 +44,33 @@ export function OutgoingDocumentsList({
     [dispatch],
   );
 
+  const selectedRowKeys = useMemo(() => {
+    if (selectedDocumentId == null) return new Set<string | number>();
+    return new Set([selectedDocumentId]);
+  }, [selectedDocumentId]);
+
+  const handleRowSelect = useCallback(
+    (key: string | number) => {
+      const docId = Number(key);
+      if (Number.isFinite(docId)) onSelectDocument(docId);
+    },
+    [onSelectDocument],
+  );
+
+  const breakpoints = useDocumentsFlowBreakpoints();
+  const columns = useVisibleDocumentsFlowColumns(OUTGOING_DOCUMENTS_GRID_COLUMNS, breakpoints);
+
   const totalPages = pagination?.total_pages ?? 1;
   const currentPage = pagination?.current_page ?? page;
   const totalItems = pagination?.total_items ?? 0;
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4">
       {detailPanelToggle ? (
-        <div className="mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
+        <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
       ) : null}
-      <Widget className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
+      <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
         <div className="shrink-0">
           <DocumentsFlowTextFilter
             aria-label="Поиск по названию"
@@ -76,9 +80,9 @@ export function OutgoingDocumentsList({
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex min-h-48 items-center justify-center">
+            <div className="flex h-full min-h-48 items-center justify-center">
               <Spinner color="accent" size="lg" />
             </div>
           ) : null}
@@ -100,59 +104,14 @@ export function OutgoingDocumentsList({
           ) : null}
 
           {!loading && items.length > 0 ? (
-            <Table variant="primary">
-              <Table.ScrollContainer>
-                <Table.Content aria-label="Исходящие документы" className="min-w-[480px]">
-                  <Table.Header columns={[...TABLE_COLUMNS]}>
-                    {(column) => (
-                      <Table.Column
-                        isRowHeader={column.id === 'name'}
-                        className={column.className}
-                      >
-                        {column.name}
-                      </Table.Column>
-                    )}
-                  </Table.Header>
-                  <Table.Body items={items}>
-                    {(row) => {
-                      const isSelected = row.id === selectedDocumentId;
-
-                      return (
-                        <Table.Row
-                          key={row.id}
-                          id={String(row.id)}
-                          className={`cursor-pointer ${isSelected ? 'bg-default/50' : 'hover:bg-default/30'}`}
-                          onAction={() => onSelectDocument(row.id)}
-                        >
-                          <Table.Cell className="hidden md:table-cell">
-                            <span className="text-muted text-sm">{row.id}</span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="text-foreground text-sm font-medium">{row.name}</span>
-                          </Table.Cell>
-                          <Table.Cell className="hidden lg:table-cell">
-                            <span className="text-foreground text-sm">
-                              {row.documentType?.name ?? '—'}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="text-foreground text-sm">{row.statusLabel ?? '—'}</span>
-                          </Table.Cell>
-                          <Table.Cell className="hidden sm:table-cell">
-                            <span className="text-foreground text-sm">
-                              {row.isPublished ? 'Да' : 'Нет'}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell className="hidden sm:table-cell">
-                            <span className="text-muted text-sm">{formatDate(row.createdAt)}</span>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    }}
-                  </Table.Body>
-                </Table.Content>
-              </Table.ScrollContainer>
-            </Table>
+            <DocumentsFlowDocumentsGrid
+              ariaLabel="Исходящие документы"
+              columns={columns}
+              data={items}
+              getRowId={(row) => row.id}
+              selectedRowKeys={selectedRowKeys}
+              onRowSelect={handleRowSelect}
+            />
           ) : null}
         </div>
 

@@ -23,10 +23,13 @@ export function DocumentDetailPanelToggle({
       aria-label={label}
       className={className}
       size="sm"
+      type="button"
       variant="ghost"
       onPress={() => {
-        if (isCollapsed) panelRef.current?.expand();
-        else panelRef.current?.collapse();
+        const panel = panelRef.current;
+        if (!panel) return;
+        if (panel.isCollapsed()) panel.expand();
+        else panel.collapse();
       }}
     >
       {isCollapsed ? (

@@ -6,11 +6,27 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 import { ThemeFamilySelector } from '@/features/Settings/ThemeFamilySelector';
-import { cn } from '@/lib/utils';
 import React from 'react';
 import { clearUser } from '@/redux/auth/authSlice';
 import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
 import { ProfileSettingsForm } from '@/features/Settings/ProfileSettingsForm';
+
+interface SettingsFieldProps {
+  label: string;
+  children: React.ReactNode;
+  htmlFor?: string;
+}
+
+function SettingsField({ label, children, htmlFor }: SettingsFieldProps) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-x-4">
+      <label className="text-sm font-medium text-foreground" htmlFor={htmlFor}>
+        {label}
+      </label>
+      <div className="flex min-w-0 w-full justify-end">{children}</div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const dispatch = useAppDispatch();
@@ -35,13 +51,10 @@ export default function Settings() {
   };
 
   return (
-    <div className="p-2 md:p-7">
-      <Card className="w-full rounded-xl md:w-xl">
-        <Card.Header>
-          <Card.Title className="text-xl">Настройки</Card.Title>
-        </Card.Header>
+    <main className="box-border flex w-full justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <Card className="w-full max-w-xl shrink-0 rounded-xl">
         <Card.Content>
-          <Tabs defaultSelectedKey="basic" className="w-full" variant="secondary">
+          <Tabs className="w-full" defaultSelectedKey="basic" variant="secondary">
             <Tabs.ListContainer className="px-0">
               <Tabs.List aria-label="Разделы настроек">
                 <Tabs.Tab id="basic">
@@ -55,42 +68,40 @@ export default function Settings() {
               </Tabs.List>
             </Tabs.ListContainer>
 
-            <Tabs.Panel id="basic" className="pt-4">
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className={cn('text-sm font-medium')}>Тема</span>
+            <Tabs.Panel className="pt-5" id="basic">
+              <div className="flex flex-col gap-6">
+                <div className="grid gap-5">
+                  <SettingsField label="Тема">
                     <ThemeToggle />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className={cn('text-sm font-medium')}>Стиль</span>
+                  </SettingsField>
+                  <SettingsField label="Стиль">
                     <ThemeFamilySelector />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className={cn('text-sm font-medium')}>Линии графиков</span>
+                  </SettingsField>
+                  <SettingsField label="Линии графиков">
                     <ChartLinesToggle />
-                  </div>
+                  </SettingsField>
                 </div>
 
-                <Button
-                  type="button"
-                  className="mt-3 w-[150px] font-bold"
-                  variant="primary"
-                  isDisabled={isLogoutLoading}
-                  onPress={() => void logout()}
-                >
-                  {isLogoutLoading ? <Spinner size="sm" color="current" /> : 'Выйти'}
-                </Button>
+                <div className="flex justify-end">
+                  <Button
+                    className="w-[9.375rem] font-semibold"
+                    isDisabled={isLogoutLoading}
+                    type="button"
+                    variant="primary"
+                    onPress={() => void logout()}
+                  >
+                    {isLogoutLoading ? <Spinner color="current" size="sm" /> : 'Выйти'}
+                  </Button>
+                </div>
               </div>
             </Tabs.Panel>
 
-            <Tabs.Panel id="profile" className="pt-4">
+            <Tabs.Panel className="pt-5" id="profile">
               <ProfileSettingsForm />
             </Tabs.Panel>
           </Tabs>
-          <div className="w-4"></div>
         </Card.Content>
       </Card>
-    </div>
+    </main>
   );
 }
