@@ -8,14 +8,12 @@ export interface DashboardNavbarProps {
   title?: string;
 }
 
-export function DashboardNavbar({ title }: DashboardNavbarProps) {
+export function DashboardNavbar({ title = 'Добрый день' }: DashboardNavbarProps) {
   return (
     <div className="glass-panel bg-background flex w-full h-[4rem] gap-[1rem] items-center px-6">
       <AppLayout.MenuToggle />
       <Sidebar.Trigger />
-      {title ? (
-        <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
-      ) : null}
+      <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
       <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
       <div className="flex items-center gap-2">
         <NotificationsBell />

@@ -57,7 +57,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   return (
     <AppLayout
       className="max-w-[2300px]"
-      navbar={<DashboardNavbar title={title} />}
+      navbar={title ? <DashboardNavbar title={title} /> : <></>}
       navigate={navigate}
       sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
       sidebarCollapsible="offcanvas"
