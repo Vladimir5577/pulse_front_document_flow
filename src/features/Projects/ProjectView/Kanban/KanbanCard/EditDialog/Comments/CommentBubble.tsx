@@ -10,7 +10,7 @@ import {
   formatChatMessageDate,
   getAuthorColor,
   isCommentEdited,
-} from './chatUtils';
+} from '../../../../../utils/commentsUtils';
 
 type ChatCommentBubbleProps = {
   comment: BoardCardComment;

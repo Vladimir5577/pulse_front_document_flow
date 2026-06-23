@@ -11,7 +11,7 @@ import {
   toggleCardLabel,
 } from '@/redux/projects/projectsThunkLabels';
 import type { BoardCardLabel } from '@/types/features/projects';
-import { KANBAN_COLOR_OPTIONS, resolveColor } from '../../../utils/columnColor';
+import { KANBAN_COLOR_OPTIONS, resolveColor } from '../../../../../utils/columnColor';
 
 interface PopoverAddCardLabelProps {
   projectId: number;

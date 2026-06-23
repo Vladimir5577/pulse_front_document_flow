@@ -8,12 +8,12 @@ import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/proje
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
-import { CreateBoardDialog } from './CreateBoardDialog';
+import { CreateBoardDialog } from '../modals/CreateBoardDialog';
 import { BoardMoveButtons } from './BoardMoveButtons';
 import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { commitBoardReorder, sortBoards } from './utils/boardReorder';
+import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 import { cn } from '@/lib/utils';
 
 export function BoardsTabs() {

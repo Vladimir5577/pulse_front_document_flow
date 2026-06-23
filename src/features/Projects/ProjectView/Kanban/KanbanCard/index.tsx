@@ -7,7 +7,7 @@ import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
 import { useAppDispatch } from '@/redux/hooks';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
-import { resolveColor } from '../utils/columnColor';
+import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenu } from './KanbanCardMenu';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';

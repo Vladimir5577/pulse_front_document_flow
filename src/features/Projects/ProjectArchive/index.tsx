@@ -12,7 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
 import { useArchiveAutoFilter } from '@/features/Projects/ProjectArchive/useArchiveAutoFilter';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
-import { EditDialog } from '@/features/Projects/ProjectItem/Kanban/KanbanCard/EditDialog';
+import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

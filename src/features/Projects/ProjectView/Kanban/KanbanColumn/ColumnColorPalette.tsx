@@ -1,7 +1,7 @@
 'use client';
 
 import { Check } from '@gravity-ui/icons';
-import { KANBAN_COLOR_OPTIONS, resolveColor } from '../utils/columnColor';
+import { KANBAN_COLOR_OPTIONS, resolveColor } from '../../../utils/columnColor';
 
 interface ColumnColorPaletteProps {
   activeColor: string;
