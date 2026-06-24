@@ -26,24 +26,28 @@ function ArchiveDateFilter({ label, name, value, onChange }: ArchiveDateFilterPr
 
 interface ArchiveFiltersProps {
   title: string;
+  description: string;
   dateFrom: string;
   dateTo: string;
   onTitleChange: (value: string) => void;
+  onDescriptionChange: (value: string) => void;
   onDateFromChange: (value: string) => void;
   onDateToChange: (value: string) => void;
 }
 
 export function ArchiveFilters({
   title,
+  description,
   dateFrom,
   dateTo,
   onTitleChange,
+  onDescriptionChange,
   onDateFromChange,
   onDateToChange,
 }: ArchiveFiltersProps) {
   return (
-    <div className="grid max-w-xl grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-      <div className="flex w-full flex-col gap-1 col-span-2">
+    <div className="grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex w-full flex-col gap-1">
         <Label>Название</Label>
         <SearchField
           aria-label="Поиск по названию"
@@ -59,19 +63,37 @@ export function ArchiveFilters({
         </SearchField>
       </div>
 
-      <ArchiveDateFilter
-        label="Архивировано с"
-        name="archive-date-from"
-        value={dateFrom}
-        onChange={onDateFromChange}
-      />
+      <div className="flex w-full flex-col gap-1">
+        <Label>Описание</Label>
+        <SearchField
+          aria-label="Поиск по описанию"
+          className="w-full"
+          value={description}
+          onChange={onDescriptionChange}
+        >
+          <SearchField.Group className="w-full">
+            <SearchField.SearchIcon />
+            <SearchField.Input className="w-full" placeholder="Поиск по описанию" />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      </div>
 
-      <ArchiveDateFilter
-        label="Архивировано по"
-        name="archive-date-to"
-        value={dateTo}
-        onChange={onDateToChange}
-      />
+      <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-2">
+        <ArchiveDateFilter
+          label="Архивировано с"
+          name="archive-date-from"
+          value={dateFrom}
+          onChange={onDateFromChange}
+        />
+
+        <ArchiveDateFilter
+          label="Архивировано по"
+          name="archive-date-to"
+          value={dateTo}
+          onChange={onDateToChange}
+        />
+      </div>
     </div>
   );
 }

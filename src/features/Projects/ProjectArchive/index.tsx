@@ -69,6 +69,8 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   const {
     titleDraft,
     setTitleDraft,
+    descriptionDraft,
+    setDescriptionDraft,
     dateFrom,
     dateTo,
     handleDateFromChange,
@@ -208,9 +210,11 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
         <div className="flex flex-col gap-4 p-0">
           <ArchiveFilters
             title={titleDraft}
+            description={descriptionDraft}
             dateFrom={dateFrom}
             dateTo={dateTo}
             onTitleChange={setTitleDraft}
+            onDescriptionChange={setDescriptionDraft}
             onDateFromChange={handleDateFromChange}
             onDateToChange={handleDateToChange}
           />
