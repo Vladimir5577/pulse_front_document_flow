@@ -223,7 +223,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
   const doc = data.document;
 
   return (
-    <Tabs className="bg-background w-full" defaultSelectedKey="main" variant="secondary">
+    <Tabs className="documents-flow-detail-tabs bg-background w-full" defaultSelectedKey="main" variant="secondary">
       <div className="border-separator bg-background sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-3 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -253,18 +253,9 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
 
         <Tabs.ListContainer className="px-0">
           <Tabs.List aria-label="Разделы документа">
-            <Tabs.Tab id="main">
-              Основное
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="participants">
-              Участники
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="files">
-              Файлы
-              <Tabs.Indicator />
-            </Tabs.Tab>
+            <Tabs.Tab id="main">Основное</Tabs.Tab>
+            <Tabs.Tab id="participants">Участники</Tabs.Tab>
+            <Tabs.Tab id="files">Файлы</Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
       </div>
