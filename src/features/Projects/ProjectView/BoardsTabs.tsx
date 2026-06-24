@@ -100,7 +100,7 @@ export function BoardsTabs() {
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 pb-2">
+      <div className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl px-3 pb-2 pt-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
