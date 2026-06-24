@@ -5,7 +5,7 @@ import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
@@ -31,6 +31,8 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
 
 export function KanbanCard({ task }: { task: BoardCard }) {
   const dispatch = useAppDispatch();
+  const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
+  const isEditing = editingCardId === task.id;
 
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
@@ -64,7 +66,12 @@ export function KanbanCard({ task }: { task: BoardCard }) {
       <Kanban.DragHandle aria-label="Переместить задачу" />
       <div className="flex min-w-0 items-start gap-2 overflow-hidden">
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-lg ${squareColor}`} />}
-        <span className="text-foreground line-clamp-3 min-w-0 flex-1 overflow-hidden font-semibold leading-snug">
+        <span
+          className={cn(
+            'line-clamp-3 min-w-0 flex-1 overflow-hidden font-semibold leading-snug',
+            isEditing ? 'underline underline-offset-2' : 'text-foreground',
+          )}
+        >
           {task.title} <span className="hidden">({task.position})</span>
         </span>
         <KanbanCardMenu task={task} />
