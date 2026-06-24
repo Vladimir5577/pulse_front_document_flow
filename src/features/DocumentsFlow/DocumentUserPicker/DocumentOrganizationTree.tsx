@@ -38,24 +38,28 @@ export function DocumentOrganizationTree({
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set());
   const { filterTree } = useFileTree({ items });
 
-  const filteredItems = useMemo(
-    () =>
-      filterTree((node) => {
-        const query = orgSearch.trim().toLowerCase();
-        if (!query) return true;
-        return node.name.toLowerCase().includes(query);
-      }),
-    [filterTree, orgSearch],
-  );
+  const filteredItems = useMemo(() => {
+    const query = orgSearch.trim().toLowerCase();
+    if (!query) return items;
+
+    return filterTree((node) => node.name.toLowerCase().includes(query));
+  }, [filterTree, items, orgSearch]);
 
   const isFiltered = orgSearch.trim().length > 0;
 
   useEffect(() => {
-    if (isFiltered) {
-      setExpandedKeys(new Set(collectExpandableOrgKeys(filteredItems)));
-      return;
-    }
-    setExpandedKeys(new Set());
+    const nextKeys = isFiltered
+      ? new Set(collectExpandableOrgKeys(filteredItems))
+      : new Set<string>();
+
+    setExpandedKeys((prev) => {
+      if (prev === 'all') return prev;
+      if (prev.size !== nextKeys.size) return nextKeys;
+      for (const key of nextKeys) {
+        if (!prev.has(key)) return nextKeys;
+      }
+      return prev;
+    });
   }, [filteredItems, isFiltered]);
 
   const emptyMessage = (() => {
@@ -64,8 +68,10 @@ export function DocumentOrganizationTree({
     return 'Нет доступных подразделений';
   })();
 
-  const selectedKeys: Selection =
-    selectedOrgKey === null ? new Set<string>() : new Set([String(selectedOrgKey)]);
+  const selectedKeys = useMemo<Selection>(
+    () => (selectedOrgKey === null ? new Set<string>() : new Set([String(selectedOrgKey)])),
+    [selectedOrgKey],
+  );
 
   return (
     <div className="flex min-h-0 flex-col gap-2">

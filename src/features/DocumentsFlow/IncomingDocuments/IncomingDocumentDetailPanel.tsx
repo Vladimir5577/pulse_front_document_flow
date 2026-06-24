@@ -67,7 +67,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
   }
 
   return (
-    <Tabs className="bg-background w-full" defaultSelectedKey="main" variant="secondary">
+    <Tabs className="documents-flow-detail-tabs bg-background w-full" defaultSelectedKey="main" variant="secondary">
       <div className="border-separator bg-background sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-1 pb-3">
           <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
@@ -82,18 +82,9 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
 
         <Tabs.ListContainer className="px-0">
           <Tabs.List aria-label="Разделы документа">
-            <Tabs.Tab id="main">
-              Основное
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="participants">
-              Участники
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="files">
-              Файлы
-              <Tabs.Indicator />
-            </Tabs.Tab>
+            <Tabs.Tab id="main">Основное</Tabs.Tab>
+            <Tabs.Tab id="participants">Участники</Tabs.Tab>
+            <Tabs.Tab id="files">Файлы</Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
       </div>

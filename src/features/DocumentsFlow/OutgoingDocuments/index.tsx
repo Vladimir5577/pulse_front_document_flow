@@ -117,7 +117,7 @@ export default function OutgoingDocuments() {
         />
         <Resizable.Panel
           id={OUTGOING_DETAIL_PANEL_ID}
-          className="border-separator bg-background flex min-h-0 min-w-0 flex-col overflow-y-auto border-l shadow-sm"
+          className="documents-flow-detail-panel border-separator flex min-h-0 min-w-0 flex-col overflow-y-auto border-l shadow-sm"
           collapsible
           collapsedSize={0}
           defaultSize={detailDefaultSize}

@@ -83,7 +83,7 @@ export function IncomingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
       {detailPanelToggle ? (
         <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
       ) : null}
