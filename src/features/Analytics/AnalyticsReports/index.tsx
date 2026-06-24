@@ -23,6 +23,7 @@ const REPORT_TYPE_OPTIONS: { id: AnalyticsReportTypeValue; label: string }[] = [
   { id: AnalyticsReportType.Hr, label: 'Кадры' },
   { id: AnalyticsReportType.Finance, label: 'Финансы' },
   { id: AnalyticsReportType.CitizenAppeals, label: 'Обращения' },
+  { id: AnalyticsReportType.Transport, label: 'Транспорт' },
 ];
 
 function formatPeriod(item: AnalyticsReportsListItem): string {

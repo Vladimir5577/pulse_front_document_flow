@@ -4,6 +4,7 @@ import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
 import analyticsTkoSlice from '@/redux/analyticsTko/analyticsTkoSlice';
+import analyticsTransportSlice from '@/redux/analyticsTransport/analyticsTransportSlice';
 import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlice';
 import analyticsFiltersSlice from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
@@ -21,6 +22,7 @@ export const store = configureStore({
     analyticsEmployees: analyticsEmployeesSlice,
     analyticsAppeals: analyticsAppealsSlice,
     analyticsTko: analyticsTkoSlice,
+    analyticsTransport: analyticsTransportSlice,
     analyticsReports: analyticsReportsSlice,
     analyticsFilters: analyticsFiltersSlice,
     organizations: organizationsSlice,

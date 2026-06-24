@@ -78,6 +78,10 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
       requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
+      href: '/analytics-transport', icon: ChartColumn, label: 'Аналитика транспорта',
+      requiredRoles: ['ROLE_MECHANIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
       href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты',
       requiredRoles: ['ROLE_ADMIN']
     },

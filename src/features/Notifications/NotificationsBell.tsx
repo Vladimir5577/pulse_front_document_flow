@@ -139,7 +139,8 @@ export function NotificationsBell() {
                   >
                     <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{notification.title}</div>
+                      <div title={notification.title}
+                        className="line-clamp-2 text-sm font-medium">{notification.title}</div>
                       <div className="text-muted text-xs">{formatNotificationTime(notification.createdAt)}</div>
                     </div>
                     {isMarkReadProcessing ? <Spinner size="sm" color="accent" className="ms-auto mt-1 shrink-0" /> : null}

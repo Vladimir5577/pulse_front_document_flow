@@ -25,6 +25,9 @@ export function resolveAnalyticsReportTypeFromPath(
   if (pathname.startsWith('/analytics-tko')) {
     return AnalyticsReportType.Tko;
   }
+  if (pathname.startsWith('/analytics-transport')) {
+    return AnalyticsReportType.Transport;
+  }
   return null;
 }
 
@@ -82,6 +85,8 @@ export function HeaderPeriodsRange() {
   );
   const tkoData = useAppSelector((state) => state.analyticsTko.dashboardData);
   const tkoLoading = useAppSelector((state) => state.analyticsTko.loading);
+  const transportData = useAppSelector((state) => state.analyticsTransport.dashboardData);
+  const transportLoading = useAppSelector((state) => state.analyticsTransport.loading);
   const { offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
@@ -106,6 +111,11 @@ export function HeaderPeriodsRange() {
           availableWeeks: tkoData?.availableWeeks ?? [],
           dashboardLoading: tkoLoading,
         };
+      case AnalyticsReportType.Transport:
+        return {
+          availableWeeks: transportData?.availableWeeks ?? [],
+          dashboardLoading: transportLoading,
+        };
       default:
         return { availableWeeks: [], dashboardLoading: false };
     }
@@ -119,6 +129,8 @@ export function HeaderPeriodsRange() {
     reportTypeFromPath,
     tkoData?.availableWeeks,
     tkoLoading,
+    transportData?.availableWeeks,
+    transportLoading,
   ]);
 
   useEffect(() => {
