@@ -75,12 +75,12 @@ export default function AnalyticsTransport() {
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
-  const mechanicFuelSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.MechanicFuelTotal);
+  const mechanicFuelSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.MechanicFuelConsumption);
   const lastWeekMechanicFuel = lastWeek
-    ? rootMetricValue(lastWeek.reports, TransportRootMetricKey.MechanicFuelTotal)
+    ? rootMetricValue(lastWeek.reports, TransportRootMetricKey.MechanicFuelConsumption)
     : null;
   const mechanicFuelUnit = lastWeek
-    ? rootMetricUnit(lastWeek.reports, TransportRootMetricKey.MechanicFuelTotal)
+    ? rootMetricUnit(lastWeek.reports, TransportRootMetricKey.MechanicFuelConsumption)
     : '';
   const mechanicFuelDelta = mechanicFuelSeries.length
     ? periodOverPeriodDeltaPct(mechanicFuelSeries)
@@ -90,7 +90,7 @@ export default function AnalyticsTransport() {
     <>
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         <Link href={'/analytics-transport/fuel'} className="block">
-          <KpiCard 
+          <KpiCard
             {...kpiIcon}
             title="Расход топлива"
             value={lastWeekMechanicFuel ?? ''}

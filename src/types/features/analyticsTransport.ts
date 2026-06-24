@@ -21,7 +21,7 @@ export interface AnalyticsTransportMetricNode {
 
 /** Корневая метрика доски «Аналитика транспорта». */
 export const TransportRootMetricKey = {
-  MechanicFuelTotal: 'mechanic_fuel_total',
+  MechanicFuelConsumption: 'mechanic_fuel_consumption',
 } as const;
 
 export type TransportRootMetricKeyValue =

@@ -252,7 +252,7 @@ export const KpiCard = ({
       {dataNotActual ? (
         <div className="bg-background/60 pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl">
           <span className="inline-flex shrink-0 rotate-340 items-center rounded-2xl bg-[color-mix(in_oklab,var(--color-danger)_15%,var(--background))] px-2 py-0 text-xs font-medium leading-5 text-danger">
-            Данные не предоставлены
+            Данные уточняются
           </span>
         </div>
       ) : null}

@@ -12,14 +12,14 @@ export default function AnalyticsFuelTotal() {
   const lastWeek = weeks[weeks.length - 1];
   const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
   const unit = lastWeek?.reports.find(
-    (node) => node.metric_key === TransportRootMetricKey.MechanicFuelTotal,
+    (node) => node.metric_key === TransportRootMetricKey.MechanicFuelConsumption,
   )?.unit ?? '';
 
   return (
     <>
       <AnalyticsUniversalChart
         periods={weeks}
-        metricKey={TransportRootMetricKey.MechanicFuelTotal}
+        metricKey={TransportRootMetricKey.MechanicFuelConsumption}
         unit={unit}
       />
       <div className="text-muted mt-4 text-xs">

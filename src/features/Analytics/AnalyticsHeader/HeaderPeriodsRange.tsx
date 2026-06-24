@@ -28,6 +28,9 @@ export function resolveAnalyticsReportTypeFromPath(
   if (pathname.startsWith('/analytics-transport')) {
     return AnalyticsReportType.Transport;
   }
+  if (pathname.startsWith('/analytics-clients-department')) {
+    return AnalyticsReportType.ClientsDepartment;
+  }
   return null;
 }
 
@@ -87,6 +90,8 @@ export function HeaderPeriodsRange() {
   const tkoLoading = useAppSelector((state) => state.analyticsTko.loading);
   const transportData = useAppSelector((state) => state.analyticsTransport.dashboardData);
   const transportLoading = useAppSelector((state) => state.analyticsTransport.loading);
+  const clientsDepartmentData = useAppSelector((state) => state.analyticsClientsDepartment.dashboardData);
+  const clientsDepartmentLoading = useAppSelector((state) => state.analyticsClientsDepartment.loading);
   const { offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
@@ -116,6 +121,11 @@ export function HeaderPeriodsRange() {
           availableWeeks: transportData?.availableWeeks ?? [],
           dashboardLoading: transportLoading,
         };
+      case AnalyticsReportType.ClientsDepartment:
+        return {
+          availableWeeks: clientsDepartmentData?.availableWeeks ?? [],
+          dashboardLoading: clientsDepartmentLoading,
+        };
       default:
         return { availableWeeks: [], dashboardLoading: false };
     }
@@ -131,6 +141,8 @@ export function HeaderPeriodsRange() {
     tkoLoading,
     transportData?.availableWeeks,
     transportLoading,
+    clientsDepartmentData?.availableWeeks,
+    clientsDepartmentLoading,
   ]);
 
   useEffect(() => {

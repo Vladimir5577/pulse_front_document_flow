@@ -44,6 +44,13 @@ function rootMetricValue(
   return reports.find((node) => node.metric_key === metricKey)?.valueNumber ?? null;
 }
 
+function rootMetricUnit(
+  reports: AnalyticsCitizenAppealsMetricNode[],
+  metricKey: string,
+): string {
+  return reports.find((node) => node.metric_key === metricKey)?.unit ?? '';
+}
+
 function extractRootMetricTrend(
   weeks: { reports: AnalyticsCitizenAppealsMetricNode[] }[],
   metricKey: string,
@@ -77,6 +84,16 @@ export default function AnalyticsPage() {
     ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.ComplaintTotal)
     : null;
 
+  const complaintUnit = lastWeek
+    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.ComplaintTotal)
+    : '';
+  const callsUnit = lastWeek
+    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.CallsTotal)
+    : '';
+  const appealsUnit = lastWeek
+    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.AppealsTotal)
+    : '';
+
   const callsDelta = callsSeries.length ? periodOverPeriodDeltaPct(callsSeries) : null;
   const appealsDelta = appealsSeries.length ? periodOverPeriodDeltaPct(appealsSeries) : null;
   const complaintDelta = complaintSeries.length ? periodOverPeriodDeltaPct(complaintSeries) : null;
@@ -91,7 +108,7 @@ export default function AnalyticsPage() {
             {...kpiIcon}
             title="Жалобы"
             value={lastWeekComplaint ?? ''}
-            unit="шт."
+            unit={complaintUnit}
             delta={complaintDelta?.pct}
             deltaDir={complaintDelta?.dir}
             deltaSuffix="к прошлой неделе"
@@ -107,7 +124,7 @@ export default function AnalyticsPage() {
             {...kpiIcon}
             title="Звонки"
             value={lastWeekCalls ?? ''}
-            unit="шт."
+            unit={callsUnit}
             delta={callsDelta?.pct}
             deltaDir={callsDelta?.dir}
             deltaSuffix="к прошлой неделе"
@@ -122,7 +139,7 @@ export default function AnalyticsPage() {
             {...kpiIcon}
             title="Обращения"
             value={lastWeekAppeals ?? ''}
-            unit="шт."
+            unit={appealsUnit}
             delta={appealsDelta?.pct}
             deltaDir={appealsDelta?.dir}
             deltaSuffix="к прошлой неделе"

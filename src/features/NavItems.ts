@@ -59,7 +59,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   label: 'Аналитика',
-  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
+  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
     {
       href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов',
@@ -80,6 +80,10 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     {
       href: '/analytics-transport', icon: ChartColumn, label: 'Аналитика транспорта',
       requiredRoles: ['ROLE_MECHANIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-clients-department', icon: ChartColumn, label: 'Аналитика абонотдела',
+      requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
       href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты',
