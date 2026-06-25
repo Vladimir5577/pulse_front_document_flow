@@ -30,6 +30,23 @@
   position: relative;
 }
 
+/* Обёртка (sticky header) между .tabs--secondary и .tabs__list-container ломает
+   прямые селекторы HeroUI — дублируем secondary-стили через потомков. */
+.documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'] {
+  color: var(--foreground);
+}
+
+.documents-flow-detail-tabs.tabs--secondary .tabs__list-container .tabs__indicator {
+  background-color: var(--accent);
+  box-shadow: none;
+  border-radius: 0;
+  top: auto;
+  bottom: 0;
+  height: 2px;
+  min-height: 2px;
+  z-index: 0;
+}
+
 .documents-flow-detail-tabs .tabs--secondary .tabs__tab[data-selected='true']::after {
   content: '';
   position: absolute;

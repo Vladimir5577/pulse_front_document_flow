@@ -120,6 +120,24 @@ html[data-theme='glass-dark'] body {
   background-attachment: fixed;
 }
 
+/* Pagination: активная страница на светлом круге — тёмный текст */
+html.glass-dark .pagination__link[data-active='true'],
+html[data-theme='glass-dark'] .pagination__link[data-active='true'] {
+  --pagination-link-fg: var(--eclipse);
+  color: var(--eclipse);
+}
+
+/* Документооборот: вкладки свойств документа — контраст в тёмном стекле */
+html.glass-dark .documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'],
+html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'] {
+  color: var(--snow);
+}
+
+html.glass-dark .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']),
+html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']) {
+  color: oklch(70.5% 0.015 286);
+}
+
 /* Kanban: панель редактора карточки — glass surface + blur (Resizable не в теме).
    react-resizable-panels: id на внешнем div, className (bg-*) — на внутреннем. */
 html.glass-light .glass-panel,
