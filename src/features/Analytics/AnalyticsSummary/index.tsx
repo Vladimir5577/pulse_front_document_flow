@@ -1,13 +1,15 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
-import { Button } from '@heroui/react';
+import { Button, Table } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { TurnoverChart } from '@/features/Analytics/AnalyticsEmployees/EmployeesTurnover/TurnoverChart';
+import { TableCommon } from '@/components/TableCommon';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import type { AnalyticsHrMetricNode } from '@/types/features/analyticsEmployees';
 import { PartyChart } from './PartyChart';
+import { RatingDiffChart } from './RatingDiffChart';
 
 const BRANCH_METRICS = [
   { staffActualKey: 'hr_staff_actual_head_office', firedKey: 'hr_fired_head_office' },
@@ -17,8 +19,10 @@ const BRANCH_METRICS = [
   { staffActualKey: 'hr_staff_actual_shakhtersk', firedKey: 'hr_fired_shakhtersk' },
   { staffActualKey: 'hr_staff_actual_gorlovka', firedKey: 'hr_fired_gorlovka' },
   { staffActualKey: 'hr_staff_actual_enakievo', firedKey: 'hr_fired_enakievo' },
-  { staffActualKey: 'hr_staff_actual_amvrosievka', firedKey: 'hr_fired_amvrosievka' },
 ] as const;
+
+const TURNOVER_RATING_MULTIPLIER = 20;
+const TURNOVER_MAX_SCORE = 40;
 
 function findMetricByKey(nodes: AnalyticsHrMetricNode[], metricKey: string): AnalyticsHrMetricNode | null {
   for (const node of nodes) {
@@ -115,6 +119,41 @@ export default function AnalyticsSummary() {
     })
     .sort((a, b) => a.percent - b.percent);
 
+  const branchRatingSummary = BRANCH_METRICS.map(({ staffActualKey }, index) => {
+    const branchKey = staffActualKey.replace('hr_staff_actual_', '');
+    const turnoverRow = branchRows[index]!;
+    const partyMetricKey = `hr_party_members_${branchKey}`;
+    const partyChild = partyMembersTotal?.children.find((child) => child.metric_key === partyMetricKey);
+    const partyRow = partyMembersData.find(
+      (row) =>
+        partyChild != null
+        && row.branch === extractBranchName(partyChild.name, partyMetricKey),
+    );
+
+    const partyPercent =
+      partyChild != null && partyRow?.percentLabel !== '—' ? partyRow?.percent ?? null : null;
+    const turnoverPercent =
+      turnoverRow.ratio == null ? null : Number((turnoverRow.ratio * 100).toFixed(2));
+    const turnoverRatingScore =
+      turnoverPercent != null
+        ? Number((TURNOVER_MAX_SCORE - TURNOVER_RATING_MULTIPLIER * turnoverPercent).toFixed(2))
+        : null;
+    const ratingDiff =
+      turnoverRatingScore == null
+        ? null
+        : partyChild != null && partyPercent != null
+          ? Number((partyPercent + turnoverRatingScore).toFixed(2))
+          : turnoverRatingScore;
+
+    return {
+      name: turnoverRow.name,
+      partyPercent,
+      turnoverPercent,
+      turnoverRatingScore,
+      ratingDiff,
+    };
+  }).sort((a, b) => (b.ratingDiff ?? 0) - (a.ratingDiff ?? 0));
+
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -147,9 +186,55 @@ export default function AnalyticsSummary() {
         </div>
       </div>
 
+      <h3 className="mb-3 text-base font-semibold">
+        Сводный рейтинг филиалов по метрикам: "процент вступивших в партию" и  "процент текучести кадров"
+      </h3>
+      <RatingDiffChart data={branchRatingSummary} />
+
+      <h2 className="mb-3 text-lg font-semibold">Сводный рейтинг филиалов</h2>
+      <TableCommon className="mb-4" ariaLabel="Сводный рейтинг филиалов">
+        <Table.Header>
+          <Table.Column isRowHeader>Филиал</Table.Column>
+          <Table.Column>% вступивших в партию (больше — лучше)</Table.Column>
+          <Table.Column>1× % вступивших в партию, баллы</Table.Column>
+          <Table.Column>Текучесть кадров, % (меньше — лучше)</Table.Column>
+          <Table.Column>{`${TURNOVER_MAX_SCORE} − ${TURNOVER_RATING_MULTIPLIER}×текучесть, баллы`}</Table.Column>
+        </Table.Header>
+        <Table.Body>
+          {branchRatingSummary.map((row) => (
+            <Table.Row key={row.name} id={row.name}>
+              <Table.Cell>
+                <span className="text-sm">{row.name}</span>
+              </Table.Cell>
+              <Table.Cell>
+                <span className="text-sm tabular-nums">
+                  {row.partyPercent == null ? '—' : `${row.partyPercent}%`}
+                </span>
+              </Table.Cell>
+              <Table.Cell>
+                <span className="text-sm tabular-nums">
+                  {row.partyPercent == null ? '—' : `${row.partyPercent}`}
+                </span>
+              </Table.Cell>
+              <Table.Cell>
+                <span className="text-sm tabular-nums">
+                  {row.turnoverPercent == null ? '—' : `${row.turnoverPercent}%`}
+                </span>
+              </Table.Cell>
+              <Table.Cell>
+                <span className="text-sm tabular-nums">
+                  {row.turnoverRatingScore == null ? '—' : row.turnoverRatingScore}
+                </span>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </TableCommon>
+
       <h2 className="mb-3 text-lg font-semibold">Текучесть кадров</h2>
       <TurnoverChart rows={branchRows} />
-      <h2 className="mb-3 text-lg font-semibold">Процентное отношение вступивших в партию</h2>
+
+      <h2 className="mb-3 text-lg font-semibold">Процент вступивших в партию</h2>
       <PartyChart data={partyMembersData} />
     </>
   );
