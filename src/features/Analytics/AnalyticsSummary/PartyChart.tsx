@@ -4,7 +4,7 @@ import { BarChart, ChartTooltip } from '@heroui-pro/react';
 import { Card } from '@heroui/react';
 import { Cell } from 'recharts';
 
-interface PartyChartItem {
+interface PartyChartItem extends Record<string, string | number> {
   branch: string;
   value: number;
   percent: number;
