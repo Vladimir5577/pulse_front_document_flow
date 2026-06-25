@@ -3,6 +3,44 @@ html.balanced-light,
 html[data-theme='balanced-light'] {
   color-scheme: light;
   --balanced-chrome: lab(22.28% 0 0 / 0.87);
+  --board-toolbar-bg: lab(22.28% 0 0 / 0.5);
+  --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
+  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
+  --board-tab-radius: 4px;
+  --board-tab-active-bg: oklch(100% 0 0 / 0.11);
+  --board-tab-hover-bg: oklch(100% 0 0 / 0.075);
+  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.14);
+  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.09);
+  --board-tab-indicator-color: oklch(70% 0.18 250);
+  --board-tab-indicator-height: 1px;
+  --board-tab-indicator-height-mobile: 2px;
+  --board-control-bg: oklch(100% 0 0 / 0.12);
+  --board-control-bg-hover: oklch(100% 0 0 / 0.17);
+  --board-control-border: oklch(100% 0 0 / 0.28);
+  --board-control-text: oklch(95% 0.005 286);
+  --board-accent-bg: oklch(60% 0.14 244 / 0.9);
+  --board-accent-bg-hover: oklch(63% 0.14 244 / 0.95);
+}
+
+/* Preset B: higher contrast for board toolbar controls/tabs.
+   Enable via: <html data-board-style="b"> */
+html[data-board-style='b'].balanced-light,
+html[data-board-style='b'][data-theme='balanced-light'],
+html[data-board-style='b'].balanced-dark,
+html[data-board-style='b'][data-theme='balanced-dark'] {
+  --board-toolbar-bg: lab(22.28% 0 0 / 0.58);
+  --board-toolbar-border-top: oklch(100% 0 0 / 0.22);
+  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.26);
+  --board-tab-active-bg: oklch(100% 0 0 / 0.16);
+  --board-tab-hover-bg: oklch(100% 0 0 / 0.11);
+  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.18);
+  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.13);
+  --board-tab-indicator-color: oklch(75% 0.19 248);
+  --board-control-bg: oklch(100% 0 0 / 0.16);
+  --board-control-bg-hover: oklch(100% 0 0 / 0.22);
+  --board-control-border: oklch(100% 0 0 / 0.34);
+  --board-accent-bg: oklch(64% 0.15 244 / 0.95);
+  --board-accent-bg-hover: oklch(67% 0.15 244 / 1);
 }
 
 html.balanced-light body,
@@ -83,6 +121,23 @@ html[data-theme='balanced-dark'] {
   --field-shadow: 0 0 0 0 transparent inset;
 
   --balanced-chrome: lab(22.28% 0 0 / 0.87);
+  --board-toolbar-bg: lab(22.28% 0 0 / 0.5);
+  --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
+  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
+  --board-tab-radius: 4px;
+  --board-tab-active-bg: oklch(100% 0 0 / 0.11);
+  --board-tab-hover-bg: oklch(100% 0 0 / 0.075);
+  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.14);
+  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.09);
+  --board-tab-indicator-color: oklch(70% 0.18 250);
+  --board-tab-indicator-height: 1px;
+  --board-tab-indicator-height-mobile: 2px;
+  --board-control-bg: oklch(100% 0 0 / 0.12);
+  --board-control-bg-hover: oklch(100% 0 0 / 0.17);
+  --board-control-border: oklch(100% 0 0 / 0.28);
+  --board-control-text: oklch(95% 0.005 286);
+  --board-accent-bg: oklch(60% 0.14 244 / 0.9);
+  --board-accent-bg-hover: oklch(63% 0.14 244 / 0.95);
 }
 
 html.balanced-dark body,
@@ -262,22 +317,47 @@ html.balanced-light .projects-board-toolbar,
 html[data-theme='balanced-light'] .projects-board-toolbar,
 html.balanced-dark .projects-board-toolbar,
 html[data-theme='balanced-dark'] .projects-board-toolbar {
-  background-color: lab(22.28% 0 0 / 0.31);
+  background-color: var(--board-toolbar-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border-radius: var(--radius-xl, 12px);
+  border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
+  margin-top: -0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  border-top: 1px solid var(--board-toolbar-border-top);
+  border-bottom: 1px solid var(--board-toolbar-border-bottom);
 }
 
 html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
-html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']) {
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
+html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']) {
   color: oklch(82% 0.01 286);
   opacity: 1;
+  border-radius: var(--board-tab-radius);
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'] {
+  color: var(--snow);
+  opacity: 1;
+  border-radius: var(--board-tab-radius);
+  background-color: var(--board-tab-active-bg);
 }
 
 @media (hover: hover) {
   html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
-  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
     color: var(--snow);
+    background-color: var(--board-tab-hover-bg);
   }
 }
 
@@ -285,5 +365,83 @@ html.balanced-light .projects-board-toolbar .tabs__indicator,
 html[data-theme='balanced-light'] .projects-board-toolbar .tabs__indicator,
 html.balanced-dark .projects-board-toolbar .tabs__indicator,
 html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
-  border-radius: var(--radius-sm, 6px);
+  border-radius: 999px;
+  height: var(--board-tab-indicator-height);
+  min-height: var(--board-tab-indicator-height);
+  top: auto;
+  bottom: 0;
+  box-shadow: none;
+  background-color: var(--board-tab-indicator-color);
 }
+
+html.balanced-light .projects-board-toolbar .button--outline,
+html[data-theme='balanced-light'] .projects-board-toolbar .button--outline,
+html.balanced-dark .projects-board-toolbar .button--outline,
+html[data-theme='balanced-dark'] .projects-board-toolbar .button--outline {
+  background-color: var(--board-control-bg);
+  border-color: var(--board-control-border);
+  color: var(--board-control-text);
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .button--outline:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .button--outline:hover,
+  html.balanced-dark .projects-board-toolbar .button--outline:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .button--outline:hover {
+    background-color: var(--board-control-bg-hover);
+  }
+}
+
+html.balanced-light .projects-board-toolbar .button--primary,
+html[data-theme='balanced-light'] .projects-board-toolbar .button--primary,
+html.balanced-dark .projects-board-toolbar .button--primary,
+html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary {
+  background-color: var(--board-accent-bg);
+  border-color: transparent;
+  color: var(--snow);
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .button--primary:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .button--primary:hover,
+  html.balanced-dark .projects-board-toolbar .button--primary:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary:hover {
+    background-color: var(--board-accent-bg-hover);
+  }
+}
+
+html.balanced-light .projects-board-toolbar kbd,
+html[data-theme='balanced-light'] .projects-board-toolbar kbd,
+html.balanced-dark .projects-board-toolbar kbd,
+html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
+  background-color: oklch(100% 0 0 / 0.06);
+  border-color: var(--board-control-border);
+  color: oklch(88% 0.006 286);
+}
+
+@media (max-width: 768px) {
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'] {
+    background-color: var(--board-tab-mobile-active-bg);
+  }
+
+  html.balanced-light .projects-board-toolbar .tabs__indicator,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__indicator,
+  html.balanced-dark .projects-board-toolbar .tabs__indicator,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
+    height: var(--board-tab-indicator-height-mobile);
+    min-height: var(--board-tab-indicator-height-mobile);
+  }
+}
+
+@media (max-width: 768px) and (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
+    background-color: var(--board-tab-mobile-hover-bg);
+  }
+}
+
