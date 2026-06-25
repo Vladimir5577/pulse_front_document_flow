@@ -59,6 +59,7 @@ export function DashboardSidebarItem({
 
   return (
     <Sidebar.MenuItem
+      className={item.className}
       href={
         disableNavigation || isLogoutItem || isItemDisabled ? undefined : fullHref
       }
@@ -71,7 +72,9 @@ export function DashboardSidebarItem({
       <Sidebar.MenuIcon aria-hidden={Icon ? undefined : true}>
         {Icon ? <Icon className="size-4" /> : null}
       </Sidebar.MenuIcon>
-      <Sidebar.MenuLabel>{item.label}</Sidebar.MenuLabel>
+      <Sidebar.MenuLabel>
+        <span className="sidebar-menu-label-text">{item.label}</span>
+      </Sidebar.MenuLabel>
       {item.badge ? (
         <Sidebar.MenuChip>
           <Chip color="success" size="sm" variant="soft">

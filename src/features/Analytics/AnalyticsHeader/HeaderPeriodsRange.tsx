@@ -13,6 +13,9 @@ import {
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
 ): AnalyticsReportTypeValue | null {
+  if (pathname.startsWith('/analytics-summary')) {
+    return AnalyticsReportType.Summary;
+  }
   if (pathname.startsWith('/analytics-employees')) {
     return AnalyticsReportType.Hr;
   }
@@ -77,6 +80,9 @@ export function HeaderPeriodsRange() {
   );
   const showRangeSlider = reportTypeFromPath !== null;
 
+  const { dashboardData: summaryData, loading: summaryLoading } = useAppSelector(
+    (state) => state.analyticsSummary,
+  );
   const { dashboardData: employeesData, loading: employeesLoading } = useAppSelector(
     (state) => state.analyticsEmployees,
   );
@@ -96,6 +102,11 @@ export function HeaderPeriodsRange() {
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
     switch (reportTypeFromPath) {
+      case AnalyticsReportType.Summary:
+        return {
+          availableWeeks: summaryData?.availableWeeks ?? [],
+          dashboardLoading: summaryLoading,
+        };
       case AnalyticsReportType.Hr:
         return {
           availableWeeks: employeesData?.availableWeeks ?? [],
@@ -132,6 +143,8 @@ export function HeaderPeriodsRange() {
   }, [
     appealsData?.availableWeeks,
     appealsLoading,
+    summaryData?.availableWeeks,
+    summaryLoading,
     employeesData?.availableWeeks,
     employeesLoading,
     financeData?.availableWeeks,

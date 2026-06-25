@@ -1,5 +1,6 @@
 /** Тип аналитики для `GET /spa/api/analytics/<type>/reports/list`. */
 export const AnalyticsReportType = {
+  Summary: 'summary',
   Hr: 'hr',
   Finance: 'finance',
   CitizenAppeals: 'citizen-appeals',

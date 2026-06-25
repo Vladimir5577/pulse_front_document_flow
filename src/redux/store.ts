@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authSlice from '@/redux/auth/authSlice';
 import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
+import analyticsSummarySlice from '@/redux/analyticsSummary/analyticsSummarySlice';
 import analyticsAppealsSlice from '@/redux/analyticsAppeals/analyticsAppealsSlice';
 import analyticsTkoSlice from '@/redux/analyticsTko/analyticsTkoSlice';
 import analyticsTransportSlice from '@/redux/analyticsTransport/analyticsTransportSlice';
@@ -21,6 +22,7 @@ export const store = configureStore({
     auth: authSlice,
     analytics: analyticsSlice,
     analyticsEmployees: analyticsEmployeesSlice,
+    analyticsSummary: analyticsSummarySlice,
     analyticsAppeals: analyticsAppealsSlice,
     analyticsTko: analyticsTkoSlice,
     analyticsTransport: analyticsTransportSlice,

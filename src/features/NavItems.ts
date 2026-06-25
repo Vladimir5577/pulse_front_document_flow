@@ -8,11 +8,13 @@ import {
   Shield,
   FileArrowLeft,
   FileArrowRightOut,
+  ChevronsCollapseUpRight
 } from '@gravity-ui/icons';
 
 export type NavItem = {
   readonly href: string;
   readonly label: string;
+  readonly className?: string;
   readonly icon?: ComponentType<{ className?: string }>;
   readonly badge?: string;
   readonly disabled?: boolean;
@@ -61,6 +63,11 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   label: 'Аналитика',
   requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
+    {
+      href: '/analytics-summary', icon: ChevronsCollapseUpRight, label: 'Рейтинг филиалов',
+      className: '[&_.sidebar-menu-label-text]:font-bold',
+      requiredRoles: ['ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
     {
       href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов',
       requiredRoles: ['ROLE_FINANCE', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
