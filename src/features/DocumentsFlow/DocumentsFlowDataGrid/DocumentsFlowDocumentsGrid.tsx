@@ -5,6 +5,7 @@ import {
   type DataGridColumn,
   type DataGridSelection,
 } from '@heroui-pro/react';
+import { useMemo } from 'react';
 
 import './documentsFlowDataGrid.css';
 
@@ -27,8 +28,17 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
   selectedRowKeys,
   onRowSelect,
 }: DocumentsFlowDocumentsGridProps<T>) {
+  const gridStructureKey = useMemo(
+    () =>
+      columns
+        .map((column, index) => String(column.id ?? column.header ?? index))
+        .join('|'),
+    [columns],
+  );
+
   return (
     <DataGrid
+      key={gridStructureKey}
       allowsColumnResize
       aria-label={ariaLabel}
       className="documents-flow-data-grid w-full min-w-0"
