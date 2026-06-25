@@ -4,13 +4,15 @@ import { AppLayout, Sidebar } from '@heroui-pro/react';
 
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 
+import { APP_CHROME_HEADER_CLASS } from './appChromeHeader';
+
 export interface DashboardNavbarProps {
   title?: string;
 }
 
 export function DashboardNavbar({ title = 'Добрый день' }: DashboardNavbarProps) {
   return (
-    <div className="glass-panel bg-background flex w-full h-[4rem] gap-[1rem] items-center px-6">
+    <div className={APP_CHROME_HEADER_CLASS}>
       <AppLayout.MenuToggle />
       <Sidebar.Trigger />
       <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{title}</h1>
