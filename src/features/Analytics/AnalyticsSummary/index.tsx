@@ -21,8 +21,8 @@ const BRANCH_METRICS = [
   { staffActualKey: 'hr_staff_actual_enakievo', firedKey: 'hr_fired_enakievo' },
 ] as const;
 
-const TURNOVER_RATING_MULTIPLIER = 20;
-const TURNOVER_MAX_SCORE = 40;
+const TURNOVER_RATING_MULTIPLIER = 30;
+const TURNOVER_MAX_SCORE = 70;
 
 function findMetricByKey(nodes: AnalyticsHrMetricNode[], metricKey: string): AnalyticsHrMetricNode | null {
   for (const node of nodes) {
@@ -47,7 +47,7 @@ function extractBranchName(name: string, fallback: string): string {
 
   return name
     .replace('Вступившие в партию', '')
-    .replace('головная организация', 'Головная организация')
+    .replace('головная организация', 'Головная')
     .replace('филиал', '')
     .trim() || fallback;
 }
@@ -196,9 +196,9 @@ export default function AnalyticsSummary() {
         <Table.Header>
           <Table.Column isRowHeader>Филиал</Table.Column>
           <Table.Column>% вступивших в партию (больше — лучше)</Table.Column>
-          <Table.Column>1× % вступивших в партию, баллы</Table.Column>
+          <Table.Column>1 × % вступивших в партию, баллы</Table.Column>
           <Table.Column>Текучесть кадров, % (меньше — лучше)</Table.Column>
-          <Table.Column>{`${TURNOVER_MAX_SCORE} − ${TURNOVER_RATING_MULTIPLIER}×текучесть, баллы`}</Table.Column>
+          <Table.Column>{`${TURNOVER_MAX_SCORE} − ${TURNOVER_RATING_MULTIPLIER} × % текучесть, баллы`}</Table.Column>
         </Table.Header>
         <Table.Body>
           {branchRatingSummary.map((row) => (
