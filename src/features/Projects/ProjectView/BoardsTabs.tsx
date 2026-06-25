@@ -158,12 +158,12 @@ export function BoardsTabs() {
         <ButtonIcon
           label="Добавить доску"
           size="sm"
-          className="ml-3 max-h-[32px] max-w-[32px]"
-          variant="primary"
+          className="projects-board-toolbar__add-btn ml-3"
+          variant="outline"
           onPointerDown={(event) => event.stopPropagation()}
           onPress={openCreateModal}
         >
-          <Plus className="size-4" />
+          <Plus className="size-3" />
         </ButtonIcon>
         <KanbanCommand />
       </div>
