@@ -1,7 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
-import type { UserRoleItem, UsersListResponse, UsersState } from '@/types/features/users';
+import type { UserRoleItem, UsersListResponse, UsersOrder, UsersOrderBy, UsersState } from '@/types/features/users';
 
 const initialState: UsersState = {
   items: [],
@@ -10,6 +10,8 @@ const initialState: UsersState = {
   organizationId: null,
   page: DEFAULT_PAGE,
   pageSize: DEFAULT_PAGE_SIZE,
+  orderBy: 'lastname',
+  order: 'ASC',
   loading: false,
   error: null,
   rolesList: [],
@@ -33,6 +35,8 @@ const usersSlice = createSlice({
         organizationId: number | null;
         page: number;
         pageSize: number;
+        orderBy: UsersOrderBy;
+        order: UsersOrder;
       }>,
     ) => {
       state.loading = false;
@@ -42,6 +46,8 @@ const usersSlice = createSlice({
       state.organizationId = action.payload.organizationId;
       state.page = action.payload.page;
       state.pageSize = action.payload.pageSize;
+      state.orderBy = action.payload.orderBy;
+      state.order = action.payload.order;
     },
     usersListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -54,6 +60,8 @@ const usersSlice = createSlice({
         organizationId?: number | null;
         page?: number;
         pageSize?: number;
+        orderBy?: UsersOrderBy;
+        order?: UsersOrder;
       }>,
     ) => {
       if (action.payload.search !== undefined) {
@@ -68,6 +76,12 @@ const usersSlice = createSlice({
       if (action.payload.pageSize !== undefined) {
         state.pageSize = action.payload.pageSize;
       }
+      if (action.payload.orderBy !== undefined) {
+        state.orderBy = action.payload.orderBy;
+      }
+      if (action.payload.order !== undefined) {
+        state.order = action.payload.order;
+      }
     },
     resetUsersList: (state) => {
       state.items = initialState.items;
@@ -76,6 +90,8 @@ const usersSlice = createSlice({
       state.organizationId = initialState.organizationId;
       state.page = initialState.page;
       state.pageSize = initialState.pageSize;
+      state.orderBy = initialState.orderBy;
+      state.order = initialState.order;
       state.loading = initialState.loading;
       state.error = initialState.error;
     },

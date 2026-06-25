@@ -5,6 +5,10 @@ export interface UserOrganizationRef {
   fullName: string;
 }
 
+/** Параметры сортировки `GET /spa/api/users`. */
+export type UsersOrderBy = 'lastname' | 'created_at' | 'last_seen_at';
+export type UsersOrder = 'ASC' | 'DESC';
+
 /** Элемент списка `GET /spa/api/users`. */
 export interface UserListItem {
   id: number;
@@ -17,6 +21,10 @@ export interface UserListItem {
   status: string | null;
   statusLabel: string;
   organization: UserOrganizationRef | null;
+  /** ISO 8601, дата последнего входа / активности */
+  lastSeenAt: string | null;
+  /** ISO 8601, дата создания пользователя */
+  createdAt: string | null;
 }
 
 export interface UsersPagination {
@@ -56,6 +64,8 @@ export interface UsersState {
   organizationId: number | null;
   page: number;
   pageSize: number;
+  orderBy: UsersOrderBy;
+  order: UsersOrder;
   loading: boolean;
   error: string | null;
   rolesList: UserRoleItem[];

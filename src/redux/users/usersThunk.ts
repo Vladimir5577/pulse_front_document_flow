@@ -1,6 +1,6 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { apiFetch } from '@/lib/api';
-import type { UsersListResponse, UsersRolesListResponse } from '@/types/features/users';
+import type { UsersListResponse, UsersOrder, UsersOrderBy, UsersRolesListResponse } from '@/types/features/users';
 import type { AppDispatch, RootState } from '../store';
 import {
   usersListFetch,
@@ -16,6 +16,8 @@ export interface FetchUsersListParams {
   search?: string;
   pageSize?: number;
   organizationId?: number | null;
+  orderBy?: UsersOrderBy;
+  order?: UsersOrder;
 }
 
 export const fetchUsersList = (params: FetchUsersListParams = {}) =>
@@ -29,11 +31,15 @@ export const fetchUsersList = (params: FetchUsersListParams = {}) =>
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
       const organizationId =
         params.organizationId !== undefined ? params.organizationId : state.organizationId;
+      const orderBy = params.orderBy ?? state.orderBy ?? 'lastname';
+      const order = params.order ?? state.order ?? 'ASC';
       const accessToken = getState().auth.accessToken;
 
       const query = new URLSearchParams({
         page: String(page),
         page_size: String(pageSize),
+        order_by: orderBy,
+        order,
       });
 
       if (search.trim() !== '') {
@@ -60,6 +66,8 @@ export const fetchUsersList = (params: FetchUsersListParams = {}) =>
           organizationId,
           page,
           pageSize,
+          orderBy,
+          order,
         }),
       );
 

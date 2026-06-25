@@ -59,7 +59,13 @@ export function DialogAddUser({ projectId, isOpen, onOpenChange }: DialogAddUser
           </Modal.Header>
           <Modal.Body>
             <div className="relative min-h-[200px]">
-              {isOpen ? <Users isReset onUserClick={handleUserClick} /> : null}
+              {isOpen ? (
+                <Users
+                  isReset
+                  onUserClick={handleUserClick}
+                  excludeColumns={['patronymic', 'createdAt', 'lastSeenAt']}
+                />
+              ) : null}
               {isAdding ? (
                 <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
                   <Spinner size="lg" color="accent" />

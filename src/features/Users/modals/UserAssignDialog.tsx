@@ -63,7 +63,14 @@ export function UserAssignDialog({
           <Modal.Body>
             {description ? <p className="text-muted mb-3 text-sm">{description}</p> : null}
             <div className="relative min-h-[200px]">
-              {isOpen ? <Users isReset className="p-0" onUserClick={handleUserClick} /> : null}
+              {isOpen ? (
+                <Users
+                  isReset
+                  className="p-0"
+                  onUserClick={handleUserClick}
+                  excludeColumns={['patronymic', 'createdAt', 'lastSeenAt']}
+                />
+              ) : null}
               {isAssigning ? (
                 <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
                   <Spinner size="lg" color="accent" />
