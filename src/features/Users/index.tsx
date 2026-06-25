@@ -178,8 +178,8 @@ export default function Users({
                   >
                     {sortable
                       ? ({ sortDirection }) => (
-                          <UsersTableSortColumnHeader label={column.name} sortDirection={sortDirection} />
-                        )
+                        <UsersTableSortColumnHeader label={column.name} sortDirection={sortDirection} />
+                      )
                       : column.name}
                   </Table.Column>
                 );
