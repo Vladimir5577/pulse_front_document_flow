@@ -1,4 +1,4 @@
-/* Balanced light: декоративный фон и «стеклянный» chrome сайдбара/хедера */
+/* Balanced light: декоративный фон и тёмный chrome сайдбара/хедера */
 html.balanced-light,
 html[data-theme='balanced-light'] {
   color-scheme: light;
@@ -17,9 +17,15 @@ html[data-theme='balanced-light'] body {
 html.balanced-light .sidebar,
 html.balanced-light .sidebar__mobile,
 html.balanced-light .navbar,
+html.balanced-light .app-chrome-header,
+html.balanced-light .sidebar.glass-panel,
+html.balanced-light .navbar .glass-panel,
 html[data-theme='balanced-light'] .sidebar,
 html[data-theme='balanced-light'] .sidebar__mobile,
-html[data-theme='balanced-light'] .navbar {
+html[data-theme='balanced-light'] .navbar,
+html[data-theme='balanced-light'] .app-chrome-header,
+html[data-theme='balanced-light'] .sidebar.glass-panel,
+html[data-theme='balanced-light'] .navbar .glass-panel {
   background-color: var(--balanced-chrome);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -29,9 +35,11 @@ html[data-theme='balanced-light'] .navbar {
 html.balanced-light .sidebar,
 html.balanced-light .sidebar__mobile,
 html.balanced-light .navbar,
+html.balanced-light .app-chrome-header,
 html[data-theme='balanced-light'] .sidebar,
 html[data-theme='balanced-light'] .sidebar__mobile,
-html[data-theme='balanced-light'] .navbar {
+html[data-theme='balanced-light'] .navbar,
+html[data-theme='balanced-light'] .app-chrome-header {
   --foreground: var(--snow);
   --muted: oklch(70.5% 0.015 286.067);
   --default: oklch(100% 0 0 / 0.16);
@@ -84,4 +92,198 @@ html[data-theme='balanced-dark'] body {
     linear-gradient(75deg, #1a3348, #0d1824);
   background-repeat: repeat;
   background-blend-mode: soft-light;
+}
+
+html.balanced-dark .sidebar,
+html.balanced-dark .sidebar__mobile,
+html.balanced-dark .navbar,
+html.balanced-dark .app-chrome-header,
+html.balanced-dark .sidebar.glass-panel,
+html.balanced-dark .navbar .glass-panel,
+html[data-theme='balanced-dark'] .sidebar,
+html[data-theme='balanced-dark'] .sidebar__mobile,
+html[data-theme='balanced-dark'] .navbar,
+html[data-theme='balanced-dark'] .app-chrome-header,
+html[data-theme='balanced-dark'] .sidebar.glass-panel,
+html[data-theme='balanced-dark'] .navbar .glass-panel {
+  background-color: var(--balanced-chrome);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+html.balanced-dark .sidebar,
+html.balanced-dark .sidebar__mobile,
+html.balanced-dark .navbar,
+html.balanced-dark .app-chrome-header,
+html[data-theme='balanced-dark'] .sidebar,
+html[data-theme='balanced-dark'] .sidebar__mobile,
+html[data-theme='balanced-dark'] .navbar,
+html[data-theme='balanced-dark'] .app-chrome-header {
+  --foreground: var(--snow);
+  --muted: oklch(70.5% 0.015 286.067);
+  --default: oklch(100% 0 0 / 0.16);
+  --default-foreground: var(--snow);
+  --color-default: oklch(100% 0 0 / 0.16);
+  --color-default-foreground: var(--snow);
+}
+
+/* DocumentsFlow: полупрозрачный split-resizer вместо «просвечивающего» body-фона */
+html.balanced-light .documents-flow-resizable,
+html[data-theme='balanced-light'] .documents-flow-resizable {
+  --balanced-flow-chrome: lab(22.28% 0 0 / 0.1);
+  --balanced-detail-surface: lab(100% 0 0 / 0.1);
+}
+
+html.balanced-dark .documents-flow-resizable,
+html[data-theme='balanced-dark'] .documents-flow-resizable {
+  --balanced-flow-chrome: lab(22.28% 0 0 / 0.1);
+  --balanced-detail-surface: lab(22.28% 0 0 / 0.1);
+}
+
+html.balanced-light .documents-flow-resizable .resizable__handle--horizontal,
+html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal,
+html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal,
+html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--horizontal {
+  width: var(--resizable-handle-hit-area, 8px);
+  background-color: var(--balanced-flow-chrome);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+@media (hover: hover) {
+  html.balanced-light .documents-flow-resizable .resizable__handle--horizontal:hover,
+  html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal:hover,
+  html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal:hover,
+  html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--horizontal:hover,
+  html.balanced-light .documents-flow-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--horizontal[data-hovered='true'] {
+    background-color: color-mix(in oklab, var(--balanced-flow-chrome) 88%, white 12%);
+  }
+}
+
+html.balanced-light .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html.balanced-light .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'] {
+  background-color: color-mix(in oklab, var(--balanced-flow-chrome) 82%, white 18%);
+}
+
+html.balanced-light .documents-flow-resizable [data-slot='resizable-handle-indicator'],
+html[data-theme='balanced-light'] .documents-flow-resizable [data-slot='resizable-handle-indicator'],
+html.balanced-dark .documents-flow-resizable [data-slot='resizable-handle-indicator'],
+html[data-theme='balanced-dark'] .documents-flow-resizable [data-slot='resizable-handle-indicator'] {
+  background-color: oklch(100% 0 0 / 0.08);
+}
+
+html.balanced-light .documents-flow-detail-panel,
+html[data-theme='balanced-light'] .documents-flow-detail-panel,
+html.balanced-dark .documents-flow-detail-panel,
+html[data-theme='balanced-dark'] .documents-flow-detail-panel {
+  background-color: var(--balanced-detail-surface);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-left-color: oklch(100% 0 0 / 0.12);
+  box-shadow: none;
+}
+
+/* Projects: the same semi-transparent resizable treatment as DocumentsFlow */
+html.balanced-light .projects-resizable,
+html[data-theme='balanced-light'] .projects-resizable {
+  --balanced-flow-chrome: lab(22.28% 0 0 / 0.1);
+  --balanced-detail-surface: lab(100% 0 0 / 0.1);
+}
+
+html.balanced-dark .projects-resizable,
+html[data-theme='balanced-dark'] .projects-resizable {
+  --balanced-flow-chrome: lab(22.28% 0 0 / 0.1);
+  --balanced-detail-surface: lab(22.28% 0 0 / 0.1);
+}
+
+html.balanced-light .projects-resizable .resizable__handle--horizontal,
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal,
+html.balanced-dark .projects-resizable .resizable__handle--horizontal,
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal {
+  width: var(--resizable-handle-hit-area, 8px);
+  background-color: var(--balanced-flow-chrome);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-resizable .resizable__handle--horizontal:hover,
+  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal:hover,
+  html.balanced-dark .projects-resizable .resizable__handle--horizontal:hover,
+  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal:hover,
+  html.balanced-light .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-hovered='true'] {
+    background-color: color-mix(in oklab, var(--balanced-flow-chrome) 88%, white 12%);
+  }
+}
+
+html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
+html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'] {
+  background-color: color-mix(in oklab, var(--balanced-flow-chrome) 82%, white 18%);
+}
+
+html.balanced-light .projects-resizable [data-slot='resizable-handle-indicator'],
+html[data-theme='balanced-light'] .projects-resizable [data-slot='resizable-handle-indicator'],
+html.balanced-dark .projects-resizable [data-slot='resizable-handle-indicator'],
+html[data-theme='balanced-dark'] .projects-resizable [data-slot='resizable-handle-indicator'] {
+  background-color: oklch(100% 0 0 / 0.08);
+}
+
+html.balanced-light .projects-detail-panel,
+html[data-theme='balanced-light'] .projects-detail-panel,
+html.balanced-dark .projects-detail-panel,
+html[data-theme='balanced-dark'] .projects-detail-panel {
+  background-color: var(--balanced-detail-surface);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-left-color: oklch(100% 0 0 / 0.12);
+  box-shadow: none;
+}
+
+/* Projects board top toolbar (tabs + quick actions) */
+html.balanced-light .projects-board-toolbar,
+html[data-theme='balanced-light'] .projects-board-toolbar,
+html.balanced-dark .projects-board-toolbar,
+html[data-theme='balanced-dark'] .projects-board-toolbar {
+  background-color: lab(22.28% 0 0 / 0.31);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-xl, 12px);
+}
+
+html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']) {
+  color: oklch(82% 0.01 286);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
+    color: var(--snow);
+  }
+}
+
+html.balanced-light .projects-board-toolbar .tabs__indicator,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__indicator,
+html.balanced-dark .projects-board-toolbar .tabs__indicator,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
+  border-radius: var(--radius-sm, 6px);
 }

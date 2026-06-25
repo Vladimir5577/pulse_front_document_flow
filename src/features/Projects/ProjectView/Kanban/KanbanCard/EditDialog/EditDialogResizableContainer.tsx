@@ -52,7 +52,7 @@ export function EditDialogResizableContainer({ isOpen, children }: EditDialogShe
       <div className={slideClassName}>
         <Resizable
           autoSaveId="projects:kanban-card-edit"
-          className="h-full w-full"
+          className="projects-resizable h-full w-full"
           orientation="horizontal"
         >
           <Resizable.Panel id="kanban-card-edit-spacer" className="pointer-events-none min-h-0">
@@ -66,7 +66,7 @@ export function EditDialogResizableContainer({ isOpen, children }: EditDialogShe
           />
           <Resizable.Panel
             id="kanban-card-edit"
-            className={panelClassName(isOpen, true)}
+            className={`${panelClassName(isOpen, true)} projects-detail-panel`}
             defaultSize="500px"
             maxSize="50vw"
             minSize="320px"

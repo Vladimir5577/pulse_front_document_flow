@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { APP_CHROME_HEADER_CLASS } from '@/features/AppSidebar/appChromeHeader';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 import { ProjectDescriptionModal } from '@/features/Projects/modals/ProjectDescriptionModal';
 
@@ -27,7 +28,7 @@ export function ProjectsNavbar({ projectId, projectName, projectDescription }: P
 
   return (
     <>
-      <div className="flex w-full h-[4rem] gap-[1rem] items-center px-6">
+      <div className={APP_CHROME_HEADER_CLASS}>
         <AppLayout.MenuToggle />
         <Sidebar.Trigger />
         <div className="flex min-w-0 items-center gap-1">
