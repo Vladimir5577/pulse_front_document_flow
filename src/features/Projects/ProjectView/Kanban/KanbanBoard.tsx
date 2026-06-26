@@ -9,8 +9,9 @@ import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
 import { AddColumnButton } from './AddColumnButton';
 import { KanbanColumn } from './KanbanColumn';
 import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
-import { commitColumnReorder } from '../../utils/commitColumnReorder';
-import { sortByPosition } from '../../utils/fractionalPosition';
+import { useKanbanBoardRealtime } from './hooks/useKanbanBoardRealtime';
+import { commitColumnReorder } from '@/features/Projects/utils/commitColumnReorder';
+import { sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 
 const getItemKey = (item: KanbanItem) => String(item.id);
 
@@ -55,6 +56,7 @@ export function KanbanBoard({
   });
 
   useSyncKanbanFromRedux(kanban.list, items, itemsSignature);
+  useKanbanBoardRealtime(boardId);
 
   const handleMoveColumn = useCallback(
     (columnId: number, direction: 'left' | 'right') => {
