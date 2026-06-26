@@ -2,6 +2,7 @@
 @import "@heroui-pro/react/css";
 @import "../styles/themes/balanced-overrides.css";
 @import "../features/DocumentsFlow/DocumentDetail/documentStatusColors.css";
+@import "../features/Projects/ProjectView/Kanban/kanban-column.css";
 
 /* Projects board tabs: move arrows always visible with medium contrast */
 .projects-board-toolbar .board-move-buttons {

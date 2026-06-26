@@ -24,3 +24,19 @@ export function resolveColor(colorKey: string): string {
 export function columnColorMix(color: string, percent: number) {
   return `color-mix(in oklch, ${color} ${percent}%, transparent)`;
 }
+
+/** Толщина accent-полосы сверху колонки (как в YouGile TwTaskGroup). */
+export const KANBAN_COLUMN_BORDER_WIDTH_PX = 8;
+
+/** Accent (кромка, счётчик) и surface (фон всей колонки) для 6 семантических цветов. */
+export function resolveColumnAccentSurfacePair(
+  colorKey: string,
+  isDark: boolean,
+): { accent: string; surface: string } {
+  const accent = resolveColor(colorKey);
+  const surfaceMix = isDark ? 24 : 11;
+  return {
+    accent,
+    surface: `color-mix(in oklch, ${accent} ${surfaceMix}%, var(--background))`,
+  };
+}
