@@ -16,6 +16,9 @@ import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 import { EditDialogResizableContainer } from './EditDialogResizableContainer';
+// Сокет на чат временно отключён — чат работает на пуллинге (см. Comments/index.tsx).
+// Код сохранён для будущего возврата realtime-комментариев.
+// import { useCardCommentsRealtime } from '../../hooks/useCardCommentsRealtime';
 
 export function EditDialog() {
   const dispatch = useAppDispatch();
@@ -25,6 +28,10 @@ export function EditDialog() {
   const error = useAppSelector((state) => state.projects.cardView.error);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEditCard = isActionAllowed('card_edit', memberRole);
+
+  // Realtime-обновления комментариев (чата) открытой задачи.
+  // Сокет временно отключён — чат обновляется пуллингом (Comments/index.tsx).
+  // useCardCommentsRealtime(cardId);
 
   const [isMounted, setIsMounted] = useState(false);
   const [selectedTab, setSelectedTab] = useState<string>('comments');

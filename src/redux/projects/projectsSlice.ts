@@ -67,6 +67,30 @@ const initialState: ProjectsState = {
   rightsDeniedModalOpen: false,
 };
 
+/**
+ * Вставляет карточку в плоский массив items на правильное место внутри её колонки
+ * (по status + position). Порядок массива = визуальный порядок доски, поэтому
+ * любое изменение позиции должно отражаться именно перестановкой в массиве.
+ */
+function insertItemByPosition(items: KanbanItem[], item: KanbanItem): void {
+  const firstGreaterIndex = items.findIndex(
+    (it) => it.status === item.status && it.position > item.position,
+  );
+  if (firstGreaterIndex !== -1) {
+    items.splice(firstGreaterIndex, 0, item);
+    return;
+  }
+
+  const lastSameStatusIndex = [...items].reverse().findIndex((it) => it.status === item.status);
+  if (lastSameStatusIndex !== -1) {
+    const insertIndex = items.length - lastSameStatusIndex;
+    items.splice(insertIndex, 0, item);
+    return;
+  }
+
+  items.push(item);
+}
+
 const projectsSlice = createSlice({
   name: 'projects',
   initialState,
@@ -283,7 +307,7 @@ const projectsSlice = createSlice({
       if (!board) return;
       board.items = action.payload;
     },
-    /** Точечное обновление полей карточки без изменения её позиции в массиве. */
+    /** Точечное обновление полей карточки. При наличии position в патче — переставляет карточку. */
     boardCardPatched: (
       state,
       action: PayloadAction<{
@@ -300,7 +324,17 @@ const projectsSlice = createSlice({
       const index = board.items.findIndex((it) => it.id === card.id);
       if (index === -1) return;
 
-      board.items[index] = { ...board.items[index], ...card };
+      const merged = { ...board.items[index], ...card };
+
+      // position в патче шлёт только перемещение (move). Тогда карточку нужно не
+      // просто обновить на месте, а переставить в массиве по (status, position) —
+      // визуальный порядок внутри колонки определяется порядком массива items.
+      if (card.position !== undefined) {
+        board.items.splice(index, 1);
+        insertItemByPosition(board.items, merged);
+      } else {
+        board.items[index] = merged;
+      }
 
       if (state.cardView.data?.id === card.id) {
         state.cardView.data = { ...state.cardView.data, ...card };
@@ -310,25 +344,7 @@ const projectsSlice = createSlice({
     boardItemAdded: (state, action: PayloadAction<KanbanItem>) => {
       const board = state.boardView.data;
       if (!board) return;
-      const newItem = action.payload;
-      const firstGreaterIndex = board.items.findIndex(
-        (item) => item.status === newItem.status && item.position > newItem.position,
-      );
-      if (firstGreaterIndex !== -1) {
-        board.items.splice(firstGreaterIndex, 0, newItem);
-        return;
-      }
-
-      const lastSameStatusIndex = [...board.items]
-        .reverse()
-        .findIndex((item) => item.status === newItem.status);
-      if (lastSameStatusIndex !== -1) {
-        const insertIndex = board.items.length - lastSameStatusIndex;
-        board.items.splice(insertIndex, 0, newItem);
-        return;
-      }
-
-      board.items.push(newItem);
+      insertItemByPosition(board.items, action.payload);
     },
     /** Удаляет карточку из плоского списка items. */
     boardItemRemoved: (state, action: PayloadAction<number>) => {
