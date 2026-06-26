@@ -100,7 +100,7 @@ export function BoardsTabs() {
 
   return (
     <>
-      <div className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl px-3 pb-2 pt-2">
+      <div className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl pb-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
@@ -158,8 +158,8 @@ export function BoardsTabs() {
         <ButtonIcon
           label="Добавить доску"
           size="sm"
-          className="ml-3 size-[22px] min-h-[22px] min-w-[22px] p-0"
-          variant="outline"
+          className="ml-3 size-[32px] min-h-[32px] min-w-[32px] p-0"
+          variant="primary"
           onPointerDown={(event) => event.stopPropagation()}
           onPress={openCreateModal}
         >

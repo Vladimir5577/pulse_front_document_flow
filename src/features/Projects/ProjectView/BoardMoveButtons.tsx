@@ -3,10 +3,11 @@
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
-const moveButtonClassName =
-  'board-move-buttons__btn pointer-events-auto size-5 min-w-5 p-0 text-muted [&:is(:hover,[data-hovered=true])]:text-foreground [&:is(:hover,[data-hovered=true])]:ring-1 [&:is(:hover,[data-hovered=true])]:ring-inset [&:is(:hover,[data-hovered=true])]:ring-border/35';
+const moveButtonBaseClassName =
+  'board-move-buttons__btn size-5 min-w-5 p-0 text-muted [&:is(:hover,[data-hovered=true])]:text-foreground [&:is(:hover,[data-hovered=true])]:ring-1 [&:is(:hover,[data-hovered=true])]:ring-inset [&:is(:hover,[data-hovered=true])]:ring-border/35';
 
 interface Props {
   canMoveLeft: boolean;
@@ -46,10 +47,21 @@ export function BoardMoveButtons({
     return null;
   }
 
+  const moveButtonClassName = cn(
+    moveButtonBaseClassName,
+    isActiveBoard
+      ? 'pointer-events-auto'
+      : 'pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto',
+  );
+
   return (
     <div
-      className="pointer-events-none absolute inset-y-0 -inset-x-5 z-10 flex items-center justify-between opacity-58 transition-opacity duration-150 data-active:opacity-78 group-[&:is(:hover,:focus-within)]:opacity-88"
-      data-active={isActiveBoard || undefined}
+      className={cn(
+        'pointer-events-none absolute inset-y-0 -inset-x-5 z-10 flex items-center justify-between transition-opacity duration-150',
+        isActiveBoard
+          ? 'opacity-100'
+          : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+      )}
     >
       {canMoveLeft ? (
         <ButtonIcon

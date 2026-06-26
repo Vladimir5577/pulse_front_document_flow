@@ -58,6 +58,7 @@ export function DashboardSidebarGroup({
                 isIconOnly
                 aria-label={headerAction.ariaLabel}
                 size="sm"
+                className="max-h-[25px] max-w-[25px]"
                 variant="ghost"
                 onPress={handleHeaderAction}
               >

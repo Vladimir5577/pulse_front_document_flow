@@ -46,7 +46,7 @@ export function DashboardSidebarGroupProjects({
   return (
     <Sidebar.Group>
       {group.label ? (
-        <Sidebar.GroupLabel className="flex items-center justify-between pr-1">
+        <Sidebar.GroupLabel className="flex items-center justify-between py-0 pr-1">
           <span>{group.label}</span>
           <Tooltip delay={200}>
             <Button
@@ -54,6 +54,7 @@ export function DashboardSidebarGroupProjects({
               aria-label="Создать новый проект"
               size="sm"
               variant="ghost"
+              className="max-h-[25px] max-w-[25px]"
               onPress={onCreateProject}
             >
               <Plus className="size-4" />

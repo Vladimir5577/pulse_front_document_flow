@@ -312,6 +312,10 @@ html[data-theme='balanced-dark'] .projects-detail-panel {
   box-shadow: none;
 }
 
+html.balanced-light .projects-board-toolbar, html.balanced-dark .projects-board-toolbar {
+  padding: 10px 0;
+}
+
 /* Projects board top toolbar (tabs + quick actions) */
 html.balanced-light .projects-board-toolbar,
 html[data-theme='balanced-light'] .projects-board-toolbar,
@@ -322,8 +326,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar {
   backdrop-filter: blur(12px);
   border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
   margin-top: -0.5rem;
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
+  padding: 0.375rem;
   border-top: 1px solid var(--board-toolbar-border-top);
   border-bottom: 1px solid var(--board-toolbar-border-bottom);
 }
@@ -396,9 +399,9 @@ html.balanced-light .projects-board-toolbar .button--primary,
 html[data-theme='balanced-light'] .projects-board-toolbar .button--primary,
 html.balanced-dark .projects-board-toolbar .button--primary,
 html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary {
-  background-color: var(--board-accent-bg);
-  border-color: transparent;
-  color: var(--snow);
+  background-color: var(--board-control-bg);
+  border: 1px solid var(--board-control-border);
+  color: var(--board-control-text);
 }
 
 @media (hover: hover) {
@@ -406,7 +409,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary {
   html[data-theme='balanced-light'] .projects-board-toolbar .button--primary:hover,
   html.balanced-dark .projects-board-toolbar .button--primary:hover,
   html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary:hover {
-    background-color: var(--board-accent-bg-hover);
+    background-color: var(--board-control-bg-hover);
   }
 }
 
