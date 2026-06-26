@@ -68,7 +68,7 @@ export function KanbanCard({ task }: { task: BoardCard }) {
         {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-lg ${squareColor}`} />}
         <span
           className={cn(
-            'line-clamp-3 min-w-0 flex-1 overflow-hidden font-semibold leading-snug',
+            'line-clamp-3 min-w-0 flex-1 overflow-hidden leading-snug',
             isEditing ? 'underline underline-offset-2' : 'text-foreground',
           )}
         >
