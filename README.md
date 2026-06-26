@@ -14,16 +14,18 @@ npm run dev
 только к нему (один origin), а nginx маршрутизирует запросы:
 
 - `/` и страницы/статика → контейнер Next.js (`next`, порт 3000);
-- `/spa/` и `/uploads/` → бэкенд `document_flow` (контейнер `nginx_web`)
-  по внутренней docker-сети `project-net`.
+- `/spa/`, `/uploads/`, `/media/` → бэкенд `document_flow` (контейнер `nginx_web`)
+  по внутренней docker-сети `project-net`;
+- `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`.
 
 Благодаря этому фронт ходит на API относительными путями (`/spa/...`), CORS не
-нужен, а бэкенд наружу не публикуется.
+нужен, а бэкенд и Mercure наружу не публикуются.
 
 ```
 Браузер ──► nginx (analytics_nginx, :8081)
-              ├─ /            ──► next:3000        (Next.js)
-              └─ /spa/, /uploads/ ──► nginx_web    (document_flow, по project-net)
+              ├─ /                      ──► next:3000        (Next.js)
+              ├─ /spa/, /uploads/, /media/ ──► nginx_web      (document_flow)
+              └─ /.well-known/mercure   ──► mercure          (document_flow)
 ```
 
 1. Запустить бэкенд (он создаёт сеть и контейнер `nginx_web`):
