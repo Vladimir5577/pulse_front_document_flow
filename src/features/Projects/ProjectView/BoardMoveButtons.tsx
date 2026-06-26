@@ -44,17 +44,16 @@ export function BoardMoveButtons({
   }
 
   return (
-    <div className={`
-      pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between 
-      ${isActiveBoard ? 'opacity-100' : 'opacity-0'} sm:opacity-0 transition-opacity duration-150 
-      group-hover:opacity-100 group-focus-within:opacity-100
-    `}>
+    <div
+      className="board-move-buttons pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between"
+      data-active={isActiveBoard || undefined}
+    >
       {canMoveLeft ? (
         <ButtonIcon
           label="Переместить доску влево"
           size="sm"
           variant="ghost"
-          className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          className="board-move-buttons__btn pointer-events-auto h-5 w-5 min-w-5 p-0"
           onPointerDown={(event) => event.stopPropagation()}
           onPress={handleMoveLeft}
         >
@@ -69,7 +68,7 @@ export function BoardMoveButtons({
           label="Переместить доску вправо"
           size="sm"
           variant="ghost"
-          className="pointer-events-auto text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
+          className="board-move-buttons__btn pointer-events-auto h-5 w-5 min-w-5 p-0"
           onPointerDown={(event) => event.stopPropagation()}
           onPress={handleMoveRight}
         >
