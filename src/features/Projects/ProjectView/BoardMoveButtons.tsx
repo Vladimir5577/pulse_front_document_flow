@@ -5,6 +5,9 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 
+const moveButtonClassName =
+  'board-move-buttons__btn pointer-events-auto size-5 min-w-5 p-0 text-muted [&:is(:hover,[data-hovered=true])]:text-foreground [&:is(:hover,[data-hovered=true])]:ring-1 [&:is(:hover,[data-hovered=true])]:ring-inset [&:is(:hover,[data-hovered=true])]:ring-border/35';
+
 interface Props {
   canMoveLeft: boolean;
   canMoveRight: boolean;
@@ -45,7 +48,7 @@ export function BoardMoveButtons({
 
   return (
     <div
-      className="board-move-buttons pointer-events-none absolute inset-y-0 -left-5 -right-5 z-10 flex items-center justify-between"
+      className="pointer-events-none absolute inset-y-0 -inset-x-5 z-10 flex items-center justify-between opacity-58 transition-opacity duration-150 data-active:opacity-78 group-[&:is(:hover,:focus-within)]:opacity-88"
       data-active={isActiveBoard || undefined}
     >
       {canMoveLeft ? (
@@ -53,7 +56,7 @@ export function BoardMoveButtons({
           label="Переместить доску влево"
           size="sm"
           variant="ghost"
-          className="board-move-buttons__btn pointer-events-auto h-5 w-5 min-w-5 p-0"
+          className={moveButtonClassName}
           onPointerDown={(event) => event.stopPropagation()}
           onPress={handleMoveLeft}
         >
@@ -68,7 +71,7 @@ export function BoardMoveButtons({
           label="Переместить доску вправо"
           size="sm"
           variant="ghost"
-          className="board-move-buttons__btn pointer-events-auto h-5 w-5 min-w-5 p-0"
+          className={moveButtonClassName}
           onPointerDown={(event) => event.stopPropagation()}
           onPress={handleMoveRight}
         >

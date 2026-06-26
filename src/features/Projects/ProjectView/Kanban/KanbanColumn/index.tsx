@@ -8,6 +8,7 @@ import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
@@ -69,14 +70,19 @@ export function KanbanColumn({
         onMoveRight={onMoveRight}
       />
       <Kanban.Column
-        className="kanban-column h-full min-h-0 gap-0 pt-0"
+        className={cn(
+          'h-full min-h-0 gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
+          isDark
+            ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
+            : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
+        )}
         style={{
           backgroundColor: surface,
           borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,
         }}
       >
-        <Kanban.ColumnHeader className="kanban-column__header shrink-0 px-3 py-2.5">
-          <span className="kanban-column__title flex items-center gap-2">
+        <Kanban.ColumnHeader className="shrink-0 !rounded-none !bg-transparent px-3 py-2.5">
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
             {isMenuPending ? (
               <Kanban.ColumnIndicator className="flex shrink-0 items-center justify-center bg-transparent text-white">
                 <Spinner aria-label="Сохранение" className="size-full" color="current" />
@@ -88,7 +94,7 @@ export function KanbanColumn({
               {column.title}
             </Kanban.ColumnTitle>
           </span>
-          <Kanban.ColumnCount className="kanban-column__count" style={{ color: accent }}>
+          <Kanban.ColumnCount className="font-semibold opacity-85" style={{ color: accent }}>
             {items.length}
           </Kanban.ColumnCount>
           <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
@@ -104,7 +110,7 @@ export function KanbanColumn({
             </ButtonIcon>
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
-        <Kanban.ColumnBody className="kanban-column__body !min-h-0 rounded-t-none">
+        <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
           <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--foreground)_25%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/80">
             {isAdding && (
               <div className="px-2">

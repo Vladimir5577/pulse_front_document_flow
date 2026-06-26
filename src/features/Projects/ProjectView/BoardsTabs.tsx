@@ -158,7 +158,7 @@ export function BoardsTabs() {
         <ButtonIcon
           label="Добавить доску"
           size="sm"
-          className="projects-board-toolbar__add-btn ml-3"
+          className="ml-3 size-[22px] min-h-[22px] min-w-[22px] p-0"
           variant="outline"
           onPointerDown={(event) => event.stopPropagation()}
           onPress={openCreateModal}
