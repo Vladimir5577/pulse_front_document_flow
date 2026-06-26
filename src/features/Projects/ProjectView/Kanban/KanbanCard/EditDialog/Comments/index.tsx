@@ -25,7 +25,7 @@ import { AttachmentBubble } from './AttachmentBubble';
 import { CommentBubble } from './CommentBubble';
 import { buildChatTimeline } from '../../../../../utils/commentsUtils';
 
-const COMMENT_POLL_INTERVAL_MS = 1 * 60 * 1000;
+const COMMENT_POLL_INTERVAL_MS = 3 * 60 * 1000;
 
 interface EditChatProps {
   card: BoardCardDetail;
