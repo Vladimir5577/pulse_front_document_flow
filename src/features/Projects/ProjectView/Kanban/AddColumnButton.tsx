@@ -51,14 +51,14 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 w-[300px] shrink-0 flex-col justify-start px-3 pt-5">
+    <div className="mt-2 shrink-0 pt-2.5">
       <ButtonIcon
         label="Добавить колонку"
         size="sm"
         variant="ghost"
         isDisabled={isCreating}
         className={cn(
-          '-ml-[13.5px] -mt-[13.5px] size-[27px] min-h-[27px] min-w-[27px] shrink-0 rounded-full border p-0',
+          'size-[27px] min-h-[27px] min-w-[27px] rounded-full border p-0',
           isBalancedLight
             ? 'border-[var(--board-control-border)] bg-[oklch(100%_0_0/0.22)] text-[var(--board-control-text)] hover:bg-[oklch(100%_0_0/0.28)]'
             : 'border-foreground/15 bg-foreground/8 text-foreground hover:bg-foreground/12 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/15',
