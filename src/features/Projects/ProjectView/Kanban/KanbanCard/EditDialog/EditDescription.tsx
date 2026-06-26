@@ -165,7 +165,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
                 e.preventDefault();
                 cancelEdit();
               }
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
                 e.preventDefault();
                 void handleSave();
               }

@@ -27,6 +27,10 @@ import { buildChatTimeline } from '../../../../../utils/commentsUtils';
 
 const COMMENT_POLL_INTERVAL_MS = 3 * 60 * 1000;
 
+function preventInputBlur(e: React.MouseEvent) {
+  e.preventDefault();
+}
+
 interface EditChatProps {
   card: BoardCardDetail;
   cardId: number;
@@ -44,6 +48,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFocusRef = useRef(false);
 
@@ -121,7 +126,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [cardId, dispatch]);
 
-  const handleSend = async () => {
+  const handleSend = useCallback(async () => {
     const body = message.trim();
     if (!body || isSending) return;
 
@@ -154,7 +159,24 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       pendingFocusRef.current = true;
       setIsSending(false);
     }
-  };
+  }, [cardId, currentUser, dispatch, isSending, message]);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = inputContainerRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (isSending || isUploading) return;
+
+      if (message.trim()) {
+        void handleSend();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [handleSend, isSending, isUploading, message]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -231,7 +253,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       </div>
 
       <div className="">
-        <div className="flex shrink-0 items-end gap-2 p-1">
+        <div ref={inputContainerRef} className="flex shrink-0 items-end gap-2 p-1">
           <input
             ref={fileInputRef}
             accept="*/*"
@@ -265,6 +287,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
                 aria-label="Прикрепить файл"
                 isDisabled={isSending || isUploading}
                 variant="outline"
+                onMouseDown={preventInputBlur}
                 onPress={() => fileInputRef.current?.click()}
               >
                 {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
@@ -276,6 +299,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
                 aria-label="Отправить комментарий"
                 isDisabled={isSending || isUploading || message.trim().length === 0}
                 variant="primary"
+                onMouseDown={preventInputBlur}
                 onPress={() => void handleSend()}
               >
                 {isSending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
