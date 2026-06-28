@@ -22,20 +22,9 @@ export default function Dashboard() {
             </h1>
             <p className="text-md mb-8 text-center">Вы успешно авторизованы.</p>
             {canViewAnalytics ? (
-              <div className="flex flex-col items-center justify-center gap-2 p-4">
-                <Link href="/analytics-finance" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика финансов
-                </Link>
-                <Link href="/analytics-employees" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика кадров
-                </Link>
-                <Link href="/analytics-appeals" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика обращений
-                </Link>
-                <Link href="/analytics-tko" className="text-accent underline-offset-2 hover:underline">
-                  Аналитика ТКО
-                </Link>
-              </div>
+              <Link href="/analytics-summary" className="text-accent underline-offset-2 hover:underline">
+                Рейтинг филиалов
+              </Link>
             ) : null}
           </div>
         </Card.Content>

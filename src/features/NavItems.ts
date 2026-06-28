@@ -3,12 +3,12 @@ import type { ComponentType } from 'react';
 import {
   Briefcase,
   ChartColumn,
+  CopyTransparent,
   Gear,
   Person,
   Shield,
   FileArrowLeft,
-  FileArrowRightOut,
-  ChevronsCollapseUpRight
+  FileArrowRightOut
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -64,36 +64,37 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
     {
-      href: '/analytics-summary', icon: ChevronsCollapseUpRight, label: 'Рейтинг филиалов',
-      className: '[&_.sidebar-menu-label-text]:font-bold',
+      href: '/analytics-summary', icon: ChartColumn, label: 'Рейтинг филиалов',
+      className:
+        '[&_.sidebar-menu-label-text]:font-bold [&_[data-slot=sidebar-menu-icon]]:text-foreground',
       requiredRoles: ['ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-finance', icon: ChartColumn, label: 'Аналитика финансов',
+      href: '/analytics-finance', icon: CopyTransparent, label: 'Аналитика финансов',
       requiredRoles: ['ROLE_FINANCE', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-employees', icon: ChartColumn, label: 'Аналитика кадров',
+      href: '/analytics-employees', icon: CopyTransparent, label: 'Аналитика кадров',
       requiredRoles: ['ROLE_HR', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-appeals', icon: ChartColumn, label: 'Аналитика обращений',
+      href: '/analytics-appeals', icon: CopyTransparent, label: 'Аналитика обращений',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-tko', icon: ChartColumn, label: 'Аналитика ТКО',
+      href: '/analytics-tko', icon: CopyTransparent, label: 'Аналитика ТКО',
       requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-transport', icon: ChartColumn, label: 'Аналитика транспорта',
+      href: '/analytics-transport', icon: CopyTransparent, label: 'Аналитика транспорта',
       requiredRoles: ['ROLE_MECHANIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-clients-department', icon: ChartColumn, label: 'Аналитика абонотдела',
+      href: '/analytics-clients-department', icon: CopyTransparent, label: 'Аналитика абонотдела',
       requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-reports', icon: ChartColumn, label: 'Отчеты',
+      href: '/analytics-reports', icon: CopyTransparent, label: 'Отчеты',
       requiredRoles: ['ROLE_ADMIN']
     },
   ],

@@ -1,9 +1,10 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from '@gravity-ui/icons';
 import { Button, Table } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { TurnoverChart } from '@/features/Analytics/AnalyticsEmployees/EmployeesTurnover/TurnoverChart';
+import { ButtonLink } from '@/components/ButtonLink';
 import { TableCommon } from '@/components/TableCommon';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
@@ -56,6 +57,7 @@ export default function AnalyticsSummary() {
   const { dashboardData, loading } = useAppSelector((state) => state.analyticsSummary);
   const weeks = useMemo(() => dashboardData?.weeks ?? [], [dashboardData]);
   const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedWeekStart && weeks.length > 0) {
@@ -159,7 +161,7 @@ export default function AnalyticsSummary() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           {periodLabel ? (
-            <p className="text-xl font-medium tabular-nums text-muted-foreground">{periodLabel}</p>
+            <p className="text-xl font-bold tabular-nums text-muted-foreground">{periodLabel}</p>
           ) : null}
         </div>
         <div className="flex items-center gap-2">
@@ -186,56 +188,69 @@ export default function AnalyticsSummary() {
         </div>
       </div>
 
-      <h3 className="mb-3 text-base font-semibold">
+      <h3 className="mb-3 text-base font-medium">
         Сводный рейтинг филиалов по метрикам: «процент вступивших в партию» и  «процент текучести кадров»
       </h3>
       <RatingDiffChart data={branchRatingSummary} />
 
-      <h2 className="mb-3 text-lg font-semibold">Сводный рейтинг филиалов</h2>
-      <TableCommon className="mb-4" ariaLabel="Сводный рейтинг филиалов">
-        <Table.Header>
-          <Table.Column isRowHeader>Филиал</Table.Column>
-          <Table.Column>% вступивших в партию (больше — лучше)</Table.Column>
-          <Table.Column>1 × % вступивших в партию, баллы</Table.Column>
-          <Table.Column>Текучесть кадров, % (меньше — лучше)</Table.Column>
-          <Table.Column>{`${TURNOVER_MAX_SCORE} − ${TURNOVER_RATING_MULTIPLIER} × % текучесть, баллы`}</Table.Column>
-        </Table.Header>
-        <Table.Body>
-          {branchRatingSummary.map((row) => (
-            <Table.Row key={row.name} id={row.name}>
-              <Table.Cell>
-                <span className="text-sm">{row.name}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">
-                  {row.partyPercent == null ? '—' : `${row.partyPercent}%`}
-                </span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">
-                  {row.partyPercent == null ? '—' : `${row.partyPercent}`}
-                </span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">
-                  {row.turnoverPercent == null ? '—' : `${row.turnoverPercent}%`}
-                </span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">
-                  {row.turnoverRatingScore == null ? '—' : row.turnoverRatingScore}
-                </span>
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </TableCommon>
+      <ButtonLink
+        className="mb-2 text-md font-semibold underline-offset-4"
+        onPress={() => setIsDetailsOpen((prev) => !prev)}
+      >
+        <span className="inline-flex items-center gap-1">
+          {isDetailsOpen ? 'Скрыть подробные данные сводного рейтинга' : 'Подробные данные сводного рейтинга'}
+          {isDetailsOpen ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
+        </span>
+      </ButtonLink>
+      {isDetailsOpen ? (
+        <>
+          <h2 className="mb-3 text-lg font-semibold">Сводный рейтинг филиалов</h2>
+          <TableCommon className="mb-4" ariaLabel="Сводный рейтинг филиалов">
+            <Table.Header>
+              <Table.Column isRowHeader>Филиал</Table.Column>
+              <Table.Column>% вступивших в партию (больше — лучше)</Table.Column>
+              <Table.Column>1 × % вступивших в партию, баллы</Table.Column>
+              <Table.Column>Текучесть кадров, % (меньше — лучше)</Table.Column>
+              <Table.Column>{`${TURNOVER_MAX_SCORE} − ${TURNOVER_RATING_MULTIPLIER} × % текучесть, баллы`}</Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {branchRatingSummary.map((row) => (
+                <Table.Row key={row.name} id={row.name}>
+                  <Table.Cell>
+                    <span className="text-sm">{row.name}</span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span className="text-sm tabular-nums">
+                      {row.partyPercent == null ? '—' : `${row.partyPercent}%`}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span className="text-sm tabular-nums">
+                      {row.partyPercent == null ? '—' : `${row.partyPercent}`}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span className="text-sm tabular-nums">
+                      {row.turnoverPercent == null ? '—' : `${row.turnoverPercent}%`}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span className="text-sm tabular-nums">
+                      {row.turnoverRatingScore == null ? '—' : row.turnoverRatingScore}
+                    </span>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </TableCommon>
 
-      <h2 className="mb-3 text-lg font-semibold">Текучесть кадров</h2>
-      <TurnoverChart rows={branchRows} />
+          <h2 className="mb-3 text-lg font-semibold">Текучесть кадров</h2>
+          <TurnoverChart rows={branchRows} />
 
-      <h2 className="mb-3 text-lg font-semibold">Процент вступивших в партию</h2>
-      <PartyChart data={partyMembersData} />
+          <h2 className="mb-3 text-lg font-semibold">Процент вступивших в партию</h2>
+          <PartyChart data={partyMembersData} />
+        </>
+      ) : null}
     </>
   );
 }
