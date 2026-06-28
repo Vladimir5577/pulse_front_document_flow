@@ -1,6 +1,6 @@
 'use client';
 
-import { Spinner, Button } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
+import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
 
 const BOARD_SEARCH_PARAM = 'board';
@@ -27,6 +28,9 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
+  );
+  const sidebarProjectName = useAppSelector(
+    (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
   );
 
   const currentBoard =
@@ -92,9 +96,14 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center p-6">
-        <Spinner size="lg" color="accent" />
-      </div>
+      <>
+        <ProjectsNavbar
+          projectId={id}
+          projectName={sidebarProjectName ?? ''}
+          hideActions
+        />
+        <ProjectViewContentSkeleton />
+      </>
     );
   }
 

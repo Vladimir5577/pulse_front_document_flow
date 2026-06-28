@@ -16,9 +16,15 @@ interface ProjectsNavbarProps {
   projectId: number;
   projectName: string;
   projectDescription?: string | null;
+  hideActions?: boolean;
 }
 
-export function ProjectsNavbar({ projectId, projectName, projectDescription }: ProjectsNavbarProps) {
+export function ProjectsNavbar({
+  projectId,
+  projectName,
+  projectDescription,
+  hideActions = false,
+}: ProjectsNavbarProps) {
   const pathname = usePathname();
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const isEditPage = useMemo(() => {
@@ -33,7 +39,7 @@ export function ProjectsNavbar({ projectId, projectName, projectDescription }: P
         <Sidebar.Trigger />
         <div className="flex min-w-0 items-center gap-1">
           <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{projectName}</h1>
-          {!isEditPage ? (
+          {!isEditPage && !hideActions ? (
             <>
               {projectDescription ? (
                 <ButtonIcon
