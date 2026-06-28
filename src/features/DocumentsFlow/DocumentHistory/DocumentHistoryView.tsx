@@ -37,6 +37,7 @@ export function DocumentHistoryView({ direction }: DocumentHistoryViewProps) {
     return () => {
       dispatch(resetDocumentHistory());
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, direction, parsed?.documentId, parsed?.userId]);
 
   const listHref = direction === 'incoming' ? '/document-in' : '/document-out';

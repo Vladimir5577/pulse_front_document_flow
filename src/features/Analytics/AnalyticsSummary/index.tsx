@@ -187,7 +187,7 @@ export default function AnalyticsSummary() {
       </div>
 
       <h3 className="mb-3 text-base font-semibold">
-        Сводный рейтинг филиалов по метрикам: "процент вступивших в партию" и  "процент текучести кадров"
+        Сводный рейтинг филиалов по метрикам: «процент вступивших в партию» и  «процент текучести кадров»
       </h3>
       <RatingDiffChart data={branchRatingSummary} />
 
