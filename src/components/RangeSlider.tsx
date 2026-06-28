@@ -399,22 +399,22 @@ export default function RangeSlider({
 
   return (
     <Surface
-      variant="secondary"
+      variant="transparent"
       className={cn(
         'grid w-full min-w-full md:min-w-[400px] max-w-xl gap-2 bg-transparent',
         className,
       )}
     >
       <div className="grid grid-cols-[1fr_auto] items-center gap-2 mb-4">
-        <Label className="text-xl font-medium text-foreground">{label}</Label>
-        <Chip size="sm" variant="soft" className="bg-transparent text-xl" color="default">
+        <Label className="font-bold text-xl text-foreground">{label}</Label>
+        <Chip size="sm" variant="soft" className="font-bold bg-transparent text-xl" color="default">
           {formatValue(values[0])} — {formatEndValue(values[1])}
         </Chip>
       </div>
 
       <div
         ref={trackRef}
-        className="relative h-5 w-full touch-none rounded-xl border-x-[0.75rem] border-x-transparent bg-default"
+        className="relative h-5 w-full touch-none rounded-xl border-x-[0.75rem] border-x-transparent bg-border"
         onPointerDown={handleTrackPointerDown}
       >
         <div

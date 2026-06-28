@@ -182,6 +182,11 @@ html[data-theme='balanced-dark'] .app-chrome-header {
   --color-default-foreground: var(--snow);
 }
 
+html.balanced-light .analytics-layout,
+html[data-theme='balanced-light'] .analytics-layout {
+  background-color: var(--background);
+}
+
 /* DocumentsFlow: полупрозрачный split-resizer вместо «просвечивающего» body-фона */
 html.balanced-light .documents-flow-resizable,
 html[data-theme='balanced-light'] .documents-flow-resizable {

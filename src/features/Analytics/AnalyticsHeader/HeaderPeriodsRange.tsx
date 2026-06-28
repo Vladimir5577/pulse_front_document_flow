@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { Spinner } from '@heroui/react';
+import { Skeleton } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -204,15 +204,27 @@ export function HeaderPeriodsRange() {
           dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, range, reportTypeFromPath)));
         }}
         label="Период"
-        className="w-auto backdrop-blur-sm"
+        className="w-auto pt-3"
       />
     );
   }
 
   if (periodsLoading) {
     return (
-      <div className="flex min-w-[400px] items-center justify-center py-2">
-        <Spinner aria-label="Загрузка периодов" color="accent" size="sm" />
+      <div
+        className="grid w-auto min-w-full max-w-xl gap-2 pt-3 h-[108px] md:min-w-[400px]"
+        aria-busy
+        aria-label="Загрузка периодов"
+      >
+        <div className="mb-4 grid grid-cols-[1fr_auto] items-center gap-2">
+          <Skeleton className="h-7 w-20 rounded-md" />
+          <Skeleton className="h-7 w-36 rounded-md" />
+        </div>
+        <Skeleton className="h-5 w-full rounded-xl" />
+        <div className="flex justify-between">
+          <Skeleton className="h-3 w-12 rounded" />
+          <Skeleton className="h-3 w-12 rounded" />
+        </div>
       </div>
     );
   }
