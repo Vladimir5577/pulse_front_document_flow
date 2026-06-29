@@ -57,120 +57,118 @@ export function EditDialog() {
             aria-labelledby="card-dialog-title"
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="flex flex-col gap-4 px-4 py-4 max-h-full">
-                <div className="flex items-center gap-2">
-                  <ButtonIcon
-                    label="Закрыть редактор задачи"
-                    size="sm"
-                    variant="primary"
-                    onPress={handleClose}
-                  >
-                    <Xmark className="size-4" />
-                  </ButtonIcon>
-                </div>
-
-                {loading ? (
-                  <div className="flex justify-center py-8">
-                    <Spinner color="accent" size="lg" />
-                  </div>
-                ) : error ? (
-                  <p className="text-danger text-sm">{error}</p>
-                ) : (
-                  <>
-                    <div className="flex flex-col gap-1">
-                      <EditTitle card={card} cardId={cardId} />
-                      <EditStatus card={card} cardId={cardId} />
-                    </div>
-
-                    {card && (
-                      <>
-                        <Tabs
-                          className="w-full overflow-y-auto"
-                          selectedKey={selectedTab}
-                          variant="secondary"
-                          onSelectionChange={(key) => {
-                            if (key == null) return;
-                            setSelectedTab(String(key));
-                          }}
-                        >
-                          <Tabs.ListContainer>
-                            <Tabs.List aria-label="Разделы задачи" className="bg-transparent">
-                              <Tabs.Tab id="comments" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Комментарии
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                              <Tabs.Tab id="description" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Описание
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                              <Tabs.Tab id="subtasks" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Подзадачи
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                              <Tabs.Tab id="info" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Параметры
-                                <Tabs.Indicator />
-                              </Tabs.Tab>
-                            </Tabs.List>
-                          </Tabs.ListContainer>
-                          <Tabs.Panel
-                            ref={commentsPanelRef}
-                            id="comments"
-                            className="p-1 overflow-y-auto"
-                          >
-                            {selectedTab === 'comments' ? (
-                              <EditChat
-                                card={card}
-                                cardId={cardId}
-                                scrollContainerRef={commentsPanelRef}
-                              />
-                            ) : null}
-                          </Tabs.Panel>
-                          <Tabs.Panel id="description" className="relative p-1 overflow-y-auto">
-                            {selectedTab === 'description' ? (
-                              <div className="flex flex-col gap-4">
-                                <EditDescription card={card} cardId={cardId} />
-                                <EditAttachments card={card} cardId={cardId} />
-                              </div>
-                            ) : null}
-                            {!canEditCard && selectedTab === 'description' ? (
-                              <div
-                                aria-hidden
-                                className="absolute inset-0 z-10 cursor-not-allowed"
-                                onClick={() => showRightsDeniedModal(true)}
-                              />
-                            ) : null}
-                          </Tabs.Panel>
-                          <Tabs.Panel id="subtasks" className="relative p-1 overflow-y-auto">
-                            {selectedTab === 'subtasks' ? (
-                              <EditSubtasks card={card} cardId={cardId} />
-                            ) : null}
-                            {!canEditCard && selectedTab === 'subtasks' ? (
-                              <div
-                                aria-hidden
-                                className="absolute inset-0 z-10 cursor-not-allowed"
-                                onClick={() => showRightsDeniedModal(true)}
-                              />
-                            ) : null}
-                          </Tabs.Panel>
-                          <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
-                            {selectedTab === 'info' ? <EditInfo /> : null}
-                            {!canEditCard && selectedTab === 'info' ? (
-                              <div
-                                aria-hidden
-                                className="absolute inset-0 z-10 cursor-not-allowed"
-                                onClick={() => showRightsDeniedModal(true)}
-                              />
-                            ) : null}
-                          </Tabs.Panel>
-                        </Tabs>
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
+            <div className="flex shrink-0 px-4 pt-4 pb-2">
+              <ButtonIcon
+                label="Закрыть редактор задачи"
+                size="sm"
+                variant="primary"
+                onPress={handleClose}
+              >
+                <Xmark className="size-4" />
+              </ButtonIcon>
             </div>
+
+            {loading ? (
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <Spinner color="accent" size="lg" />
+              </div>
+            ) : error ? (
+              <p className="text-danger px-4 text-sm">{error}</p>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="flex flex-col gap-4 px-4 pb-4">
+                  <div className="flex flex-col gap-1">
+                    <EditTitle card={card} cardId={cardId} />
+                    <EditStatus card={card} cardId={cardId} />
+                  </div>
+
+                  {card && (
+                    <>
+                      <Tabs
+                        className="w-full overflow-y-auto"
+                        selectedKey={selectedTab}
+                        variant="secondary"
+                        onSelectionChange={(key) => {
+                          if (key == null) return;
+                          setSelectedTab(String(key));
+                        }}
+                      >
+                        <Tabs.ListContainer>
+                          <Tabs.List aria-label="Разделы задачи" className="bg-transparent">
+                            <Tabs.Tab id="comments" className="text-xs sm:text-sm px-3 sm:px-5">
+                              Комментарии
+                              <Tabs.Indicator />
+                            </Tabs.Tab>
+                            <Tabs.Tab id="description" className="text-xs sm:text-sm px-3 sm:px-5">
+                              Описание
+                              <Tabs.Indicator />
+                            </Tabs.Tab>
+                            <Tabs.Tab id="subtasks" className="text-xs sm:text-sm px-3 sm:px-5">
+                              Подзадачи
+                              <Tabs.Indicator />
+                            </Tabs.Tab>
+                            <Tabs.Tab id="info" className="text-xs sm:text-sm px-3 sm:px-5">
+                              Параметры
+                              <Tabs.Indicator />
+                            </Tabs.Tab>
+                          </Tabs.List>
+                        </Tabs.ListContainer>
+                        <Tabs.Panel
+                          ref={commentsPanelRef}
+                          id="comments"
+                          className="p-1 overflow-y-auto"
+                        >
+                          {selectedTab === 'comments' ? (
+                            <EditChat
+                              card={card}
+                              cardId={cardId}
+                              scrollContainerRef={commentsPanelRef}
+                            />
+                          ) : null}
+                        </Tabs.Panel>
+                        <Tabs.Panel id="description" className="relative p-1 overflow-y-auto">
+                          {selectedTab === 'description' ? (
+                            <div className="flex flex-col gap-4">
+                              <EditDescription card={card} cardId={cardId} />
+                              <EditAttachments card={card} cardId={cardId} />
+                            </div>
+                          ) : null}
+                          {!canEditCard && selectedTab === 'description' ? (
+                            <div
+                              aria-hidden
+                              className="absolute inset-0 z-10 cursor-not-allowed"
+                              onClick={() => showRightsDeniedModal(true)}
+                            />
+                          ) : null}
+                        </Tabs.Panel>
+                        <Tabs.Panel id="subtasks" className="relative p-1 overflow-y-auto">
+                          {selectedTab === 'subtasks' ? (
+                            <EditSubtasks card={card} cardId={cardId} />
+                          ) : null}
+                          {!canEditCard && selectedTab === 'subtasks' ? (
+                            <div
+                              aria-hidden
+                              className="absolute inset-0 z-10 cursor-not-allowed"
+                              onClick={() => showRightsDeniedModal(true)}
+                            />
+                          ) : null}
+                        </Tabs.Panel>
+                        <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
+                          {selectedTab === 'info' ? <EditInfo /> : null}
+                          {!canEditCard && selectedTab === 'info' ? (
+                            <div
+                              aria-hidden
+                              className="absolute inset-0 z-10 cursor-not-allowed"
+                              onClick={() => showRightsDeniedModal(true)}
+                            />
+                          ) : null}
+                        </Tabs.Panel>
+                      </Tabs>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </aside>
         </EditDialogResizableContainer>
       )}
