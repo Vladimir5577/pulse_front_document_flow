@@ -2,7 +2,7 @@
 html.balanced-light,
 html[data-theme='balanced-light'] {
   color-scheme: light;
-  --balanced-chrome: lab(22.28% 0 0 / 0.87);
+  --balanced-chrome: lab(22.28% 0 0 / 0.5);
   --board-toolbar-bg: lab(22.28% 0 0 / 0.5);
   --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
@@ -120,8 +120,8 @@ html[data-theme='balanced-dark'] {
   --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset;
   --field-shadow: 0 0 0 0 transparent inset;
 
-  --balanced-chrome: lab(22.28% 0 0 / 0.87);
-  --board-toolbar-bg: lab(22.28% 0 0 / 0.5);
+  --balanced-chrome: lab(22.28% 0 0 / 0.4);
+  --board-toolbar-bg: lab(22.28% 0 0 / 0.4);
   --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
   --board-tab-radius: 4px;
