@@ -111,7 +111,7 @@ export function KanbanColumn({
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
-          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--foreground)_25%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/80">
+          <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto">
             {isAdding && (
               <div className="px-2">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />

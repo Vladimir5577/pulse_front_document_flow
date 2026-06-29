@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
-import { ButtonIcon } from '@/components/ButtonIcon';
+import { Button } from '@heroui/react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
@@ -64,8 +64,9 @@ export function BoardMoveButtons({
       )}
     >
       {canMoveLeft ? (
-        <ButtonIcon
-          label="Переместить доску влево"
+        <Button
+          isIconOnly
+          aria-label="Переместить доску влево"
           size="sm"
           variant="ghost"
           className={moveButtonClassName}
@@ -73,14 +74,15 @@ export function BoardMoveButtons({
           onPress={handleMoveLeft}
         >
           <ChevronLeft className="size-3.5 stroke-[1.25]" />
-        </ButtonIcon>
+        </Button>
       ) : (
         <span className="h-5 w-5" />
       )}
 
       {canMoveRight ? (
-        <ButtonIcon
-          label="Переместить доску вправо"
+        <Button
+          isIconOnly
+          aria-label="Переместить доску вправо"
           size="sm"
           variant="ghost"
           className={moveButtonClassName}
@@ -88,7 +90,7 @@ export function BoardMoveButtons({
           onPress={handleMoveRight}
         >
           <ChevronRight className="size-3.5 stroke-[1.25]" />
-        </ButtonIcon>
+        </Button>
       ) : (
         <span className="h-5 w-5" />
       )}

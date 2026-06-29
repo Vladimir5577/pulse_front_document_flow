@@ -13,7 +13,7 @@ export function KanbanHeroUI() {
 
   if (loading) {
     return (
-      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
         <KanbanBoardSkeleton />
       </div>
     );
@@ -27,7 +27,7 @@ export function KanbanHeroUI() {
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
         <KanbanBoard
           key={boardData.id}
           projectId={projectId}

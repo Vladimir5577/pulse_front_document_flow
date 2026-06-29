@@ -30,7 +30,7 @@ export function ProjectViewContentSkeleton() {
         <Skeleton className={cn('ml-3 size-8 shrink-0 rounded-md', skeletonClassName)} />
         <Skeleton className={cn('size-8 shrink-0 rounded-md sm:w-46', skeletonClassName)} />
       </div>
-      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
         <KanbanBoardSkeleton />
       </div>
     </div>
