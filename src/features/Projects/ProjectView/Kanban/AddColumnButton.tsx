@@ -2,13 +2,10 @@
 
 import { Plus } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
-import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { usePrompt } from '@/components/Dialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { cn } from '@/lib/utils';
-import { normalizeAppTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardColumn } from '@/redux/projects/projectsThunkColumns';
 
@@ -22,8 +19,6 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const promptDialog = usePrompt();
   const [isCreating, setIsCreating] = useState(false);
-  const { resolvedTheme, theme } = useTheme();
-  const isBalancedLight = normalizeAppTheme(resolvedTheme ?? theme) === 'balanced-light';
 
   const handleAddColumn = async () => {
     if (isCreating) return;
@@ -57,12 +52,7 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
         size="sm"
         variant="ghost"
         isDisabled={isCreating}
-        className={cn(
-          'size-[27px] min-h-[27px] min-w-[27px] rounded-full border p-0',
-          isBalancedLight
-            ? 'border-[var(--board-control-border)] bg-[oklch(100%_0_0/0.22)] text-[var(--board-control-text)] hover:bg-[oklch(100%_0_0/0.28)]'
-            : 'border-foreground/15 bg-foreground/8 text-foreground hover:bg-foreground/12 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/15',
-        )}
+        className="kanban-add-column-btn size-[27px] min-h-[27px] min-w-[27px] rounded-full border border-foreground/15 bg-foreground/8 p-0 text-foreground hover:bg-foreground/12"
         onPress={() => void handleAddColumn()}
       >
         {isCreating ? (

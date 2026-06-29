@@ -81,7 +81,7 @@ export function BoardsTabs() {
           <p className="text-muted text-sm">В проекте пока нет досок.</p>
           <Button size="sm" variant="primary" onPress={openCreateModal}>
             <Plus className="size-4" />
-            
+            Добавить доску
           </Button>
         </div>
         <CreateBoardDialog
@@ -156,7 +156,7 @@ export function BoardsTabs() {
           </Tabs.ListContainer>
         </Tabs>
         <ButtonIcon
-          label=""
+          label="Добавить доску"
           size="sm"
           className="ml-3 size-[32px] min-h-[32px] min-w-[32px] p-0"
           variant="primary"

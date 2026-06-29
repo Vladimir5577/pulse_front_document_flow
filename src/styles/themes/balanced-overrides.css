@@ -453,3 +453,17 @@ html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
   }
 }
 
+/* Kanban: кнопка «Добавить колонку» (balanced-light) */
+html.balanced-light .kanban-add-column-btn,
+html[data-theme='balanced-light'] .kanban-add-column-btn {
+  background-color: oklch(100% 0 0 / 0.22);
+  border-color: var(--board-control-border);
+  color: var(--board-control-text);
+}
+
+@media (hover: hover) {
+  html.balanced-light .kanban-add-column-btn:hover,
+  html[data-theme='balanced-light'] .kanban-add-column-btn:hover {
+    background-color: oklch(100% 0 0 / 0.28);
+  }
+}
