@@ -139,9 +139,9 @@ export function KanbanCard({ task }: { task: BoardCard }) {
           )}
         </div>
       </div>
-      {task.description && (
-        <p className="text-muted line-clamp-2 text-xs">{task.description}</p>
-      )}
+      {/*{task.description && (*/}
+      {/*  <p className="text-muted line-clamp-2 text-xs">{task.description}</p>*/}
+      {/*)}*/}
     </div>
   );
 }

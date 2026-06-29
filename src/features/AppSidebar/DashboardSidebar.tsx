@@ -105,9 +105,9 @@ function SidebarContents({
           </Avatar>
           <div className="flex min-w-0 flex-col" data-sidebar="label">
             <span className="text-foreground text-sm font-medium leading-tight">{user?.respectname}</span>
-            {roleLabel ? (
-              <span className="text-muted text-xs font-medium leading-tight">{roleLabel}</span>
-            ) : null}
+            {/*{roleLabel ? (*/}
+            {/*  <span className="text-muted text-xs font-medium leading-tight">{roleLabel}</span>*/}
+            {/*) : null}*/}
           </div>
         </div>
       </Sidebar.Header>
