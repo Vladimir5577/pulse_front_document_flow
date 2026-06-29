@@ -87,6 +87,9 @@ export function KanbanStickerMenuPriority({
     <>
       {task && triggerElement ? (
         <Popover isOpen onOpenChange={(open) => !open && closePopover()}>
+          <Popover.Trigger aria-hidden className="pointer-events-none sr-only" tabIndex={-1}>
+            <span />
+          </Popover.Trigger>
           <Popover.Content
             triggerRef={triggerRef}
             className="min-w-44 rounded-xl p-1"

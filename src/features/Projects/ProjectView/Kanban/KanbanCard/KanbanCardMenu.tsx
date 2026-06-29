@@ -169,6 +169,9 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
         if (!open) closeMenu();
       }}
     >
+      <Popover.Trigger aria-hidden className="pointer-events-none sr-only" tabIndex={-1}>
+        <span />
+      </Popover.Trigger>
       <Popover.Content
         triggerRef={triggerRef}
         className="min-w-52 rounded-xl p-1"
