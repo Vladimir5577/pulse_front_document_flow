@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
-import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
 import { KanbanCard } from '../KanbanCard';
 import {
   KANBAN_COLUMN_BORDER_WIDTH_PX,
@@ -32,6 +32,8 @@ export function KanbanColumn({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
+  onOpenStickerMenu,
+  onOpenTaskUserAssignee,
 }: {
   column: BoardColumn;
   kanban: UseKanbanReturn<KanbanItem>;
@@ -39,6 +41,8 @@ export function KanbanColumn({
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
+  onOpenStickerMenu: (task: BoardCard) => void;
+  onOpenTaskUserAssignee: (task: BoardCard) => void;
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
@@ -134,7 +138,11 @@ export function KanbanColumn({
                   id={String(task.id)}
                   textValue={task.title}
                 >
-                  <KanbanCard task={task} />
+                  <KanbanCard
+                    task={task}
+                    onOpenStickerMenu={onOpenStickerMenu}
+                    onOpenTaskUserAssignee={onOpenTaskUserAssignee}
+                  />
                 </Kanban.Card>
               )}
             </Kanban.CardList>

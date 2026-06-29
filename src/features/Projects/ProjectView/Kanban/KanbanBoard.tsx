@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
-import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
@@ -38,11 +38,15 @@ export function KanbanBoard({
   boardId,
   columns,
   items,
+  onOpenStickerMenu,
+  onOpenTaskUserAssignee,
 }: {
   projectId: number;
   boardId: number;
   columns: BoardColumn[];
   items: KanbanItem[];
+  onOpenStickerMenu: (task: BoardCard) => void;
+  onOpenTaskUserAssignee: (task: BoardCard) => void;
 }) {
   const dispatch = useAppDispatch();
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
@@ -100,6 +104,8 @@ export function KanbanBoard({
             canMoveRight={index < sortedColumns.length - 1}
             onMoveLeft={() => handleMoveColumn(col.id, 'left')}
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
+            onOpenStickerMenu={onOpenStickerMenu}
+            onOpenTaskUserAssignee={onOpenTaskUserAssignee}
           />
         ))}
       </Kanban>

@@ -6,13 +6,14 @@ import type { BoardCard } from '@/types/features/projects';
 import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenu } from './KanbanCardMenu';
+import { AddStickerTrigger } from './AddStickerTrigger';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
-const DUE_DATE_WARNINNG_MS = 3 * 60 * 60 * 1000;
+const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
 
 function getDueDateClassName(iso: string): string {
   const due = new Date(iso);
@@ -20,7 +21,7 @@ function getDueDateClassName(iso: string): string {
 
   const msLeft = due.getTime() - Date.now();
   if (msLeft < 0) return 'text-danger font-bold';
-  if (msLeft <= DUE_DATE_WARNINNG_MS) return 'text-warning';
+  if (msLeft <= DUE_DATE_WARNING_MS) return 'text-warning';
   return 'text-muted';
 }
 
@@ -29,7 +30,15 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
   return CARD_BORDER_COLOR_SWATCH[borderColor];
 }
 
-export function KanbanCard({ task }: { task: BoardCard }) {
+export function KanbanCard({
+  task,
+  onOpenStickerMenu,
+  onOpenTaskUserAssignee,
+}: {
+  task: BoardCard;
+  onOpenStickerMenu: (task: BoardCard) => void;
+  onOpenTaskUserAssignee: (task: BoardCard) => void;
+}) {
   const dispatch = useAppDispatch();
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
   const isEditing = editingCardId === task.id;
@@ -48,6 +57,9 @@ export function KanbanCard({ task }: { task: BoardCard }) {
     if (
       target.closest('[data-kanban-card-menu]') ||
       target.closest('[data-kanban-card-menu-popover]') ||
+      target.closest('[data-kanban-card-assignee-trigger]') ||
+      target.closest('[data-kanban-card-sticker]') ||
+      target.closest('[data-kanban-card-sticker-popover]') ||
       target.closest('[data-slot=kanban-drag-handle]')
     ) {
       return;
@@ -56,10 +68,12 @@ export function KanbanCard({ task }: { task: BoardCard }) {
   };
 
   const borderColor = resolveCardBorderColor(task.borderColor);
+  const showStickerLabel =
+    !task.priority && task.labels.length === 0 && task.assignees.length === 0;
 
   return (
     <div
-      className="flex cursor-pointer flex-col gap-2 rounded-l-sm border-l-5 border-l-transparent p-3"
+      className="group/card flex cursor-pointer flex-col gap-1 rounded-l-sm border-l-5 border-l-transparent p-3"
       style={borderColor ? { borderLeftColor: borderColor } : undefined}
       onClick={handleOpen}
     >
@@ -76,6 +90,44 @@ export function KanbanCard({ task }: { task: BoardCard }) {
         </span>
         <KanbanCardMenu task={task} />
       </div>
+      {task.checklistTotal > 0 || task.commentsCount > 0 || task.dueDate  && (
+        <div className="flex items-center justify-between gap-2">
+          {task.checklistTotal > 0 && (
+            <div title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`} className="flex min-w-0 flex-1 items-center gap-2">
+              <ProgressBar
+                aria-label="Прогресс подзадач"
+                className="min-w-0 flex-1"
+                size="sm"
+                value={Math.round((task.checklistDone / task.checklistTotal) * 100)}
+              >
+                <ProgressBar.Track>
+                  <ProgressBar.Fill />
+                </ProgressBar.Track>
+              </ProgressBar>
+              <span className="text-muted shrink-0 text-xs">
+                {task.checklistDone}/{task.checklistTotal}
+              </span>
+            </div>
+          )}
+          <div className="flex shrink-0 items-center gap-3">
+            {task.commentsCount > 0 && (
+              <span title="Количество комментариев" className="text-muted flex items-center gap-1 text-xs">
+                <Comment className="size-3" />
+                {task.commentsCount}
+              </span>
+            )}
+            {task.dueDate && (
+              <span
+                title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
+                className={cn('flex items-center gap-1 text-xs', getDueDateClassName(task.dueDate))}
+              >
+                <Calendar className="size-3" />
+                {formatDayMonthTimeHumanized(task.dueDate)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1.5">
         {task.priority && (
           <Chip title="Приоритет"
@@ -96,48 +148,35 @@ export function KanbanCard({ task }: { task: BoardCard }) {
             {label.name}
           </Chip>
         ))}
-        {task.assignees.map((a) => (
-          <Avatar key={a.id} title={a.name} className="ring-background size-5 ring-2" size="sm">
-            {a.avatarUrl ? <Avatar.Image alt={a.name} src={a.avatarUrl} /> : null}
-            <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
-          </Avatar>
-        ))}
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        {task.checklistTotal > 0 && (
-          <div title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`} className="flex min-w-0 flex-1 items-center gap-2">
-            <ProgressBar
-              aria-label="Прогресс подзадач"
-              className="min-w-0 flex-1"
-              size="sm"
-              value={Math.round((task.checklistDone / task.checklistTotal) * 100)}
-            >
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
-            <span className="text-muted shrink-0 text-xs">
-              {task.checklistDone}/{task.checklistTotal}
-            </span>
-          </div>
-        )}
-        <div className="flex shrink-0 items-center gap-3">
-          {task.commentsCount > 0 && (
-            <span title="Количество комментариев" className="text-muted flex items-center gap-1 text-xs">
-              <Comment className="size-3" />
-              {task.commentsCount}
-            </span>
-          )}
-          {task.dueDate && (
-            <span
-              title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
-              className={cn('flex items-center gap-1 text-xs', getDueDateClassName(task.dueDate))}
-            >
-              <Calendar className="size-3" />
-              {formatDayMonthTimeHumanized(task.dueDate)}
-            </span>
-          )}
-        </div>
+        {task.assignees.length > 0 ? (
+          <span
+            id={`kanban-card-assignee-trigger-${task.id}`}
+            className="inline-flex shrink-0"
+          >
+            {task.assignees.map((a) => (
+              <span
+                key={a.id}
+                className="cursor-pointer"
+                data-kanban-card-assignee-trigger=""
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenTaskUserAssignee(task);
+                }}
+              >
+                <Avatar title={a.name} className="ring-background size-5 ring-2" size="sm">
+                  {a.avatarUrl ? <Avatar.Image alt={a.name} src={a.avatarUrl} /> : null}
+                  <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
+                </Avatar>
+              </span>
+            ))}
+          </span>
+        ) : null}
+        <AddStickerTrigger
+          task={task}
+          showStickerLabel={showStickerLabel}
+          onOpenStickerMenu={onOpenStickerMenu}
+        />
       </div>
       {/*{task.description && (*/}
       {/*  <p className="text-muted line-clamp-2 text-xs">{task.description}</p>*/}
