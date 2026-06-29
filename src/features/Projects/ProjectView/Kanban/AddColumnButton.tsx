@@ -1,10 +1,14 @@
 'use client';
 
 import { Plus } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
+import { Spinner } from '@heroui/react';
+import { useTheme } from 'next-themes';
 import { useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { usePrompt } from '@/components/Dialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { cn } from '@/lib/utils';
+import { normalizeAppTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createBoardColumn } from '@/redux/projects/projectsThunkColumns';
 
@@ -18,6 +22,8 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const promptDialog = usePrompt();
   const [isCreating, setIsCreating] = useState(false);
+  const { resolvedTheme, theme } = useTheme();
+  const isBalancedLight = normalizeAppTheme(resolvedTheme ?? theme) === 'balanced-light';
 
   const handleAddColumn = async () => {
     if (isCreating) return;
@@ -45,16 +51,26 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 w-[300px] shrink-0 flex-col justify-start pt-5">
-      <Button
-        className="px-7"
+    <div className="mt-2 shrink-0 pt-2.5">
+      <ButtonIcon
+        label="Добавить колонку"
+        size="sm"
+        variant="ghost"
         isDisabled={isCreating}
-        variant="secondary"
+        className={cn(
+          'size-[27px] min-h-[27px] min-w-[27px] rounded-full border p-0',
+          isBalancedLight
+            ? 'border-[var(--board-control-border)] bg-[oklch(100%_0_0/0.22)] text-[var(--board-control-text)] hover:bg-[oklch(100%_0_0/0.28)]'
+            : 'border-foreground/15 bg-foreground/8 text-foreground hover:bg-foreground/12 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/15',
+        )}
         onPress={() => void handleAddColumn()}
       >
-        {isCreating ? <Spinner color="current" size="sm" /> : <Plus className="size-4 shrink-0" />}
-        Добавить колонку
-      </Button>
+        {isCreating ? (
+          <Spinner aria-label="Создание колонки" color="current" size="sm" />
+        ) : (
+          <Plus className="size-[15px]" />
+        )}
+      </ButtonIcon>
     </div>
   );
 }

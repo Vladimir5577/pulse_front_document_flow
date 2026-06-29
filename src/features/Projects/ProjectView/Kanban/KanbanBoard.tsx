@@ -85,11 +85,11 @@ export function KanbanBoard({
   );
 
   return (
-    <div className="h-full w-max min-w-full pr-3">
+    <div className="flex h-full w-max min-w-full items-start gap-4">
       <Kanban
         hideScrollBar
         isEnabled={false}
-        className="h-full items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
+        className="h-full min-h-0 items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
       >
         {sortedColumns.map((col, index) => (
           <KanbanColumn
@@ -102,8 +102,8 @@ export function KanbanBoard({
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
           />
         ))}
-        <AddColumnButton boardId={boardId} projectId={projectId} />
       </Kanban>
+      <AddColumnButton boardId={boardId} projectId={projectId} />
     </div>
   );
 }
