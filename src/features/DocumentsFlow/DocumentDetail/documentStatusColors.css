@@ -7,8 +7,14 @@ html.glass-light,
 html[data-theme='glass-light'] {
   --status-completed: oklch(52% 0.22 305);
   --status-completed-foreground: var(--snow);
-  --status-completed-soft: oklch(93% 0.06 305);
-  --status-completed-soft-foreground: oklch(44% 0.2 305);
+  --status-completed-soft: color-mix(in oklab, var(--status-completed) 15%, transparent);
+  --status-completed-soft-foreground: oklch(36% 0.2 305);
+
+  --doc-status-accent-soft-fg: oklch(38% 0.18 254);
+  --doc-status-success-soft-fg: oklch(36% 0.17 151);
+  --doc-status-warning-soft-fg: oklch(40% 0.15 72);
+  --doc-status-danger-soft-fg: oklch(42% 0.2 25);
+  --doc-status-default-soft-fg: oklch(30% 0.02 286);
 }
 
 html.dark,
@@ -31,5 +37,82 @@ html[data-theme='glass-dark'] {
 
   .document-status-chip--completed.chip--soft .chip__label {
     color: var(--status-completed-soft-foreground);
+  }
+
+  html.light .document-status-chip.chip--soft.chip--accent,
+  html[data-theme='light'] .document-status-chip.chip--soft.chip--accent,
+  html.balanced-light .document-status-chip.chip--soft.chip--accent,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--accent,
+  html.glass-light .document-status-chip.chip--soft.chip--accent,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--accent {
+    --chip-fg: var(--doc-status-accent-soft-fg);
+    color: var(--doc-status-accent-soft-fg);
+  }
+
+  html.light .document-status-chip.chip--soft.chip--success,
+  html[data-theme='light'] .document-status-chip.chip--soft.chip--success,
+  html.balanced-light .document-status-chip.chip--soft.chip--success,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--success,
+  html.glass-light .document-status-chip.chip--soft.chip--success,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--success {
+    --chip-fg: var(--doc-status-success-soft-fg);
+    color: var(--doc-status-success-soft-fg);
+  }
+
+  html.light .document-status-chip.chip--soft.chip--warning,
+  html[data-theme='light'] .document-status-chip.chip--soft.chip--warning,
+  html.balanced-light .document-status-chip.chip--soft.chip--warning,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--warning,
+  html.glass-light .document-status-chip.chip--soft.chip--warning,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--warning {
+    --chip-fg: var(--doc-status-warning-soft-fg);
+    color: var(--doc-status-warning-soft-fg);
+  }
+
+  html.light .document-status-chip.chip--soft.chip--danger,
+  html[data-theme='light'] .document-status-chip.chip--soft.chip--danger,
+  html.balanced-light .document-status-chip.chip--soft.chip--danger,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--danger,
+  html.glass-light .document-status-chip.chip--soft.chip--danger,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--danger {
+    --chip-fg: var(--doc-status-danger-soft-fg);
+    color: var(--doc-status-danger-soft-fg);
+  }
+
+  html.light .document-status-chip.chip--soft.chip--default,
+  html[data-theme='light'] .document-status-chip.chip--soft.chip--default,
+  html.balanced-light .document-status-chip.chip--soft.chip--default,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--default,
+  html.glass-light .document-status-chip.chip--soft.chip--default,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--default {
+    --chip-fg: var(--doc-status-default-soft-fg);
+    color: var(--doc-status-default-soft-fg);
+  }
+
+  html.light .document-status-chip.chip--soft .chip__label,
+  html[data-theme='light'] .document-status-chip.chip--soft .chip__label,
+  html.balanced-light .document-status-chip.chip--soft .chip__label,
+  html[data-theme='balanced-light'] .document-status-chip.chip--soft .chip__label,
+  html.glass-light .document-status-chip.chip--soft .chip__label,
+  html[data-theme='glass-light'] .document-status-chip.chip--soft .chip__label {
+    color: inherit;
+  }
+
+  html.light .document-status-segment,
+  html[data-theme='light'] .document-status-segment,
+  html.balanced-light .document-status-segment,
+  html[data-theme='balanced-light'] .document-status-segment,
+  html.glass-light .document-status-segment,
+  html[data-theme='glass-light'] .document-status-segment {
+    --accent-soft-foreground: var(--doc-status-accent-soft-fg);
+    --color-accent-soft-foreground: var(--doc-status-accent-soft-fg);
+    --success-soft-foreground: var(--doc-status-success-soft-fg);
+    --color-success-soft-foreground: var(--doc-status-success-soft-fg);
+    --warning-soft-foreground: var(--doc-status-warning-soft-fg);
+    --color-warning-soft-foreground: var(--doc-status-warning-soft-fg);
+    --danger-soft-foreground: var(--doc-status-danger-soft-fg);
+    --color-danger-soft-foreground: var(--doc-status-danger-soft-fg);
+    --status-completed-soft: color-mix(in oklab, var(--status-completed) 15%, transparent);
+    --status-completed-soft-foreground: oklch(36% 0.2 305);
   }
 }

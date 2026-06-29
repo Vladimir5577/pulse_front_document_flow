@@ -61,9 +61,9 @@ export function toHeroUiChipColor(color: StatusChipColor): HeroUiChipColor {
   return color;
 }
 
-export function getDocumentStatusChipClassName(color: StatusChipColor): string | undefined {
-  if (color === 'completed') return 'document-status-chip--completed';
-  return undefined;
+export function getDocumentStatusChipClassName(color: StatusChipColor): string {
+  if (color === 'completed') return 'document-status-chip document-status-chip--completed';
+  return 'document-status-chip';
 }
 
 // Tailwind treats "_" as a space in arbitrary selectors — use data-slot, not ".segment__indicator".

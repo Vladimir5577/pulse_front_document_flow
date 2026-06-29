@@ -334,7 +334,7 @@ html[data-theme='balanced-dark'] .projects-detail-panel {
   box-shadow: none;
 }
 
-/* Card editor panel: higher contrast for muted labels on tinted glass */
+/* Detail panels on tinted glass: higher contrast for muted labels and metadata */
 html.balanced-light .projects-detail-panel,
 html[data-theme='balanced-light'] .projects-detail-panel {
   --foreground: oklch(22% 0.02 286);
@@ -353,10 +353,33 @@ html[data-theme='balanced-dark'] .projects-detail-panel {
   --border: oklch(100% 0 0 / 0.14);
 }
 
+/* Documents flow: +10% contrast vs base detail panel */
+html.balanced-light .documents-flow-detail-panel,
+html[data-theme='balanced-light'] .documents-flow-detail-panel {
+  --foreground: oklch(22% 0.02 286);
+  --muted: oklch(34% 0.018 286);
+  --field-placeholder: var(--muted);
+  --separator: oklch(0% 0 0 / 0.16);
+  --border: oklch(0% 0 0 / 0.14);
+}
+
+html.balanced-dark .documents-flow-detail-panel,
+html[data-theme='balanced-dark'] .documents-flow-detail-panel {
+  --foreground: oklch(96% 0.005 286);
+  --muted: oklch(82% 0.012 286);
+  --field-placeholder: var(--muted);
+  --separator: oklch(100% 0 0 / 0.16);
+  --border: oklch(100% 0 0 / 0.14);
+}
+
 html.balanced-light .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
 html[data-theme='balanced-light'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
 html.balanced-dark .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
-html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']) {
+html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
+html.balanced-light .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
+html[data-theme='balanced-light'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
+html.balanced-dark .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
+html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']) {
   color: var(--muted);
   opacity: 1;
 }
@@ -364,7 +387,11 @@ html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__
 html.balanced-light .projects-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
 html[data-theme='balanced-light'] .projects-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
 html.balanced-dark .projects-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
-html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab[data-selected='true'] {
+html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
+html.balanced-light .documents-flow-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
+html[data-theme='balanced-light'] .documents-flow-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
+html.balanced-dark .documents-flow-detail-panel .tabs--secondary .tabs__tab[data-selected='true'],
+html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .tabs__tab[data-selected='true'] {
   color: var(--foreground);
   opacity: 1;
 }
@@ -377,7 +404,15 @@ html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__
   html.balanced-light .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
   html[data-theme='balanced-light'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
   html.balanced-dark .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
-  html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'] {
+  html[data-theme='balanced-dark'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
+  html.balanced-light .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-light'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html.balanced-dark .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
+  html.balanced-light .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
+  html[data-theme='balanced-light'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
+  html.balanced-dark .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'],
+  html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true'])[data-hovered='true'] {
     color: var(--foreground);
     opacity: 1;
   }
