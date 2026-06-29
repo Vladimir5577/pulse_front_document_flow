@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
-import { ButtonIcon } from '@/components/ButtonIcon';
+import { Button } from '@heroui/react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 
@@ -45,28 +45,30 @@ export function ColumnMoveButtons({
       aria-hidden={!canMoveLeft && !canMoveRight}
     >
       {canMoveLeft ? (
-        <ButtonIcon
-          label="Переместить колонку влево"
+        <Button
+          isIconOnly
+          aria-label="Переместить колонку влево"
           size="sm"
           variant="ghost"
           className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
           onPress={handleMoveLeft}
         >
           <ChevronLeft className="size-3.5 stroke-[1.25]" />
-        </ButtonIcon>
+        </Button>
       ) : (
         <span className="h-5 w-5 shrink-0" />
       )}
       {canMoveRight ? (
-        <ButtonIcon
-          label="Переместить колонку вправо"
+        <Button
+          isIconOnly
+          aria-label="Переместить колонку вправо"
           size="sm"
           variant="ghost"
           className="text-muted/50 hover:text-muted/80 h-5 w-5 min-w-5 p-0"
           onPress={handleMoveRight}
         >
           <ChevronRight className="size-3.5 stroke-[1.25]" />
-        </ButtonIcon>
+        </Button>
       ) : (
         <span className="h-5 w-5 shrink-0" />
       )}
