@@ -13,6 +13,7 @@ import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenCardMenu } from '../KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
@@ -35,6 +36,7 @@ export function KanbanColumn({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
+  onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
   onOpenStickerPriority,
@@ -45,6 +47,7 @@ export function KanbanColumn({
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
+  onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerPriority: OpenStickerPriority;
@@ -145,6 +148,7 @@ export function KanbanColumn({
                 >
                   <KanbanCard
                     task={task}
+                    onOpenCardMenu={onOpenCardMenu}
                     onOpenStickerMenu={onOpenStickerMenu}
                     onOpenStickerUserAssignee={onOpenStickerUserAssignee}
                     onOpenStickerPriority={onOpenStickerPriority}

@@ -6,6 +6,7 @@ import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
+import { KanbanCardMenu, type OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import { KanbanStickerMenu, type OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import { KanbanStickerMenuPriority, type KanbanStickerPriorityTask, type OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
@@ -15,12 +16,25 @@ export function KanbanHeroUI() {
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
   const error = useAppSelector((state) => state.projects.boardView.error);
+  const [cardMenuTask, setCardMenuTask] = useState<BoardCard | null>(null);
+  const [cardMenuTriggerElement, setCardMenuTriggerElement] = useState<Element | null>(null);
   const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
   const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
   const [stickerUserAssigneeTask, setStickerUserAssigneeTask] = useState<KanbanStickerUserAssignTask | null>(null);
   const [stickerUserAssigneeTriggerElement, setStickerUserAssigneeTriggerElement] = useState<Element | null>(null);
   const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
   const [stickerPriorityTriggerElement, setStickerPriorityTriggerElement] = useState<Element | null>(null);
+
+  // Card menu
+  const openCardMenu: OpenCardMenu = (task, triggerElement) => {
+    setCardMenuTask(task);
+    setCardMenuTriggerElement(triggerElement);
+  };
+
+  const closeCardMenu = () => {
+    setCardMenuTask(null);
+    setCardMenuTriggerElement(null);
+  };
 
   // Sticker menu
   const openStickerMenu: OpenStickerMenu = (task, triggerElement) => {
@@ -78,6 +92,7 @@ export function KanbanHeroUI() {
           boardId={boardData.id}
           columns={boardData.columns}
           items={boardData.items}
+          onOpenCardMenu={openCardMenu}
           onOpenStickerMenu={openStickerMenu}
           onOpenStickerUserAssignee={openStickerUserAssignee}
           onOpenStickerPriority={openStickerPriority}
@@ -86,6 +101,13 @@ export function KanbanHeroUI() {
       <EditDialog
         onOpenStickerPriority={openStickerPriority}
         onOpenStickerUserAssignee={openStickerUserAssignee}
+      />
+      <KanbanCardMenu
+        task={cardMenuTask}
+        triggerElement={cardMenuTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeCardMenu();
+        }}
       />
       <KanbanStickerMenu
         task={stickerMenuTask}

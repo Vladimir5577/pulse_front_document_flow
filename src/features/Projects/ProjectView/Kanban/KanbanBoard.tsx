@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
@@ -41,6 +42,7 @@ export function KanbanBoard({
   boardId,
   columns,
   items,
+  onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
   onOpenStickerPriority,
@@ -49,6 +51,7 @@ export function KanbanBoard({
   boardId: number;
   columns: BoardColumn[];
   items: KanbanItem[];
+  onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerPriority: OpenStickerPriority;
@@ -109,6 +112,7 @@ export function KanbanBoard({
             canMoveRight={index < sortedColumns.length - 1}
             onMoveLeft={() => handleMoveColumn(col.id, 'left')}
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
+            onOpenCardMenu={onOpenCardMenu}
             onOpenStickerMenu={onOpenStickerMenu}
             onOpenStickerUserAssignee={onOpenStickerUserAssignee}
             onOpenStickerPriority={onOpenStickerPriority}

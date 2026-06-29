@@ -1,8 +1,8 @@
 'use client';
 
-import { Copy, EllipsisVertical, Pencil, TrashBin, Archive } from '@gravity-ui/icons';
-import { Button, Dropdown, Label, Spinner } from '@heroui/react';
-import { useState } from 'react';
+import { Archive, Copy, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Popover } from '@heroui/react';
+import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -13,57 +13,77 @@ import {
   updateBoardCardTitle,
 } from '@/redux/projects/projectsThunkCards';
 import type { BoardCard } from '@/types/features/projects';
-import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';
 import { useConfirm, usePrompt } from '@/components/Dialog';
+import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';
+
+const optionButtonClassName =
+  'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+
+export type OpenCardMenu = (task: BoardCard, triggerElement: Element) => void;
 
 interface KanbanCardMenuProps {
-  task: BoardCard;
+  task: BoardCard | null;
+  triggerElement: Element | null;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
+function clearCardMenuOpen(triggerElement: Element | null) {
+  if (triggerElement instanceof HTMLElement) {
+    triggerElement.removeAttribute('data-card-menu-open');
+  }
+}
+
+export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
 
+  const triggerRef = useMemo(
+    () => ({ current: triggerElement }) as React.RefObject<Element | null>,
+    [triggerElement],
+  );
+
+  const resolvedTask = useMemo(() => {
+    if (!task) return null;
+    return boardItems.find((item) => item.id === task.id) ?? task;
+  }, [boardItems, task]);
+
   const isDisabled = isDeleting || isArchiving || isEditing || isDuplicating || isUpdatingColor;
 
-  const handleMenuOpenChange = (open: boolean) => {
-    if (open) {
-      const canEditCard = isActionAllowed('card_edit', memberRole);
-      const canDeleteCard = isActionAllowed('card_delete', memberRole);
-      if (!canEditCard && !canDeleteCard) {
-        showRightsDeniedModal(true);
-        return;
-      }
-    }
-    setIsMenuOpen(open);
+  if (!resolvedTask || !triggerElement) return null;
+
+  const closeMenu = () => {
+    clearCardMenuOpen(triggerElement);
+    onOpenChange(false);
   };
 
   const handleEdit = async () => {
     if (isDisabled) return;
 
+    closeMenu();
+
     const title = await promptDialog({
       title: 'Переименовать задачу',
       label: 'Название задачи',
-      defaultValue: task.title,
+      defaultValue: resolvedTask.title,
       confirmLabel: 'Сохранить',
       required: true,
     });
     if (title == null) return;
 
     const trimmed = title.trim();
-    if (!trimmed || trimmed === task.title) return;
+    if (!trimmed || trimmed === resolvedTask.title) return;
 
     setIsEditing(true);
     try {
-      await dispatch(updateBoardCardTitle(task.id, trimmed));
+      await dispatch(updateBoardCardTitle(resolvedTask.id, trimmed));
     } finally {
       setIsEditing(false);
     }
@@ -72,9 +92,10 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
   const handleDuplicate = async () => {
     if (isDisabled) return;
 
+    closeMenu();
     setIsDuplicating(true);
     try {
-      await dispatch(duplicateBoardCard(task.id));
+      await dispatch(duplicateBoardCard(resolvedTask.id));
     } finally {
       setIsDuplicating(false);
     }
@@ -82,15 +103,17 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
 
   const handleColorChange = (nextColorId: string) => {
     if (isUpdatingColor) return;
-    if (normalizeCardBorderColor(task.borderColor) === nextColorId) return;
+    if (normalizeCardBorderColor(resolvedTask.borderColor) === nextColorId) {
+      closeMenu();
+      return;
+    }
 
     setIsUpdatingColor(true);
     void dispatch(
-      updateBoardCard(task.id, { borderColor: nextColorId || null }),
+      updateBoardCard(resolvedTask.id, { borderColor: nextColorId || null }),
     ).finally(() => {
       setIsUpdatingColor(false);
-      // Закрываем после завершения события клика, иначе он «пробивает» на карточку под порталом.
-      window.setTimeout(() => setIsMenuOpen(false), 0);
+      window.setTimeout(() => closeMenu(), 0);
     });
   };
 
@@ -99,12 +122,14 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
     if (isDisabled) return;
     if (!canArchiveCard) {
       showRightsDeniedModal(true);
+      closeMenu();
       return;
     }
 
+    closeMenu();
     setIsArchiving(true);
     try {
-      await dispatch(archiveBoardCard(task.id));
+      await dispatch(archiveBoardCard(resolvedTask.id));
     } finally {
       setIsArchiving(false);
     }
@@ -115,12 +140,15 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
     if (isDisabled) return;
     if (!canDeleteCard) {
       showRightsDeniedModal(true);
+      closeMenu();
       return;
     }
 
+    closeMenu();
+
     const confirmed = await confirmDialog({
       title: 'Удалить задачу?',
-      message: `Задача «${task.title}» будет удалена без возможности восстановления.`,
+      message: `Задача «${resolvedTask.title}» будет удалена без возможности восстановления.`,
       confirmLabel: 'Удалить',
       danger: true,
     });
@@ -128,83 +156,73 @@ export function KanbanCardMenu({ task }: KanbanCardMenuProps) {
 
     setIsDeleting(true);
     try {
-      await dispatch(deleteBoardCard(task.id));
+      await dispatch(deleteBoardCard(resolvedTask.id));
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <span className="shrink-0" data-kanban-card-menu="" onPointerDown={(e) => e.stopPropagation()}>
-      <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
-        <Button
-          isIconOnly
-          aria-label={`Меню задачи «${task.title}»`}
-          className="size-6 shrink-0 transition-opacity duration-150"
-          isDisabled={isDisabled}
-          size="sm"
-          variant="ghost"
-        >
-          {isDeleting || isArchiving || isEditing || isDuplicating || isUpdatingColor ? (
-            <Spinner color="current" size="sm" />
-          ) : (
-            <EllipsisVertical className="size-4" />
-          )}
-        </Button>
-        <Dropdown.Popover
-          data-kanban-card-menu-popover
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Dropdown.Menu
-            onAction={(key) => {
-              if (key === 'palette-row') return;
-              if (key === 'edit') {
-                void handleEdit();
-              }
-              if (key === 'duplicate') {
-                void handleDuplicate();
-              }
-              if (key === 'archive') {
-                void handleArchive();
-              }
-              if (key === 'delete') {
-                void handleDelete();
-              }
-            }}
+    <Popover
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) closeMenu();
+      }}
+    >
+      <Popover.Content
+        triggerRef={triggerRef}
+        className="min-w-52 rounded-xl p-1"
+        placement="bottom start"
+        data-kanban-card-menu-popover=""
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Popover.Dialog aria-label={`Меню задачи «${resolvedTask.title}»`} className="p-0">
+          <button
+            type="button"
+            disabled={isDisabled}
+            className={optionButtonClassName}
+            onClick={() => void handleEdit()}
           >
-            <Dropdown.Item id="edit" textValue="Редактировать задачу">
-              <Pencil className="size-4" />
-              <Label>Переименовать задачу</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="duplicate" textValue="Дублировать задачу">
-              <Copy className="size-4" />
-              <Label>Дублировать задачу</Label>
-            </Dropdown.Item>
-            <Dropdown.Section>
-              <Dropdown.Item
-                id="palette-row"
-                textValue="Палитра цветов"
-                className="min-h-0 p2 cursor-default bg-transparent hover:bg-transparent data-[hovered]:bg-transparent data-[pressed]:scale-100 active:scale-100"
-              >
-                <CardColorPalette
-                  activeColor={task.borderColor}
-                  disabled={isUpdatingColor}
-                  onSelect={handleColorChange}
-                />
-              </Dropdown.Item>
-            </Dropdown.Section>
-            <Dropdown.Item id="archive" textValue="Переместить в архив">
-              <Archive className="size-4" />
-              <Label>Архивировать задачу</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="delete" textValue="Удалить задачу" variant="danger">
-              <TrashBin className="size-4 text-danger" />
-              <Label>Удалить задачу</Label>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </span>
+            <Pencil className="size-4" />
+            Переименовать задачу
+          </button>
+          <button
+            type="button"
+            disabled={isDisabled}
+            className={optionButtonClassName}
+            onClick={() => void handleDuplicate()}
+          >
+            <Copy className="size-4" />
+            Дублировать задачу
+          </button>
+          <div className="border-separator my-1 border-t px-2 py-1.5">
+            <CardColorPalette
+              activeColor={resolvedTask.borderColor}
+              disabled={isUpdatingColor}
+              onSelect={handleColorChange}
+            />
+          </div>
+          <button
+            type="button"
+            disabled={isDisabled}
+            className={optionButtonClassName}
+            onClick={() => void handleArchive()}
+          >
+            <Archive className="size-4" />
+            Архивировать задачу
+          </button>
+          <button
+            type="button"
+            disabled={isDisabled}
+            className={optionButtonClassName}
+            onClick={() => void handleDelete()}
+          >
+            <TrashBin className="size-4 text-danger" />
+            <span className="text-danger">Удалить задачу</span>
+          </button>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
   );
 }

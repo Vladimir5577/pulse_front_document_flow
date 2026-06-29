@@ -3,6 +3,7 @@
 import { Calendar, Comment } from '@gravity-ui/icons';
 import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
+import type { OpenCardMenu } from './KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
@@ -12,7 +13,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
-import { KanbanCardMenu } from './KanbanCardMenu';
+import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
@@ -35,11 +36,13 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
 
 export function KanbanCard({
   task,
+  onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
   onOpenStickerPriority,
 }: {
   task: BoardCard;
+  onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerPriority: OpenStickerPriority;
@@ -94,7 +97,7 @@ export function KanbanCard({
         >
           {task.title} <span className="hidden">({task.position})</span>
         </span>
-        <KanbanCardMenu task={task} />
+        <KanbanCardMenuTrigger task={task} onOpenCardMenu={onOpenCardMenu} />
       </div>
       {(task.checklistTotal > 0 || task.commentsCount > 0 || task.dueDate) && (
         <div className="flex items-center justify-between gap-2">
