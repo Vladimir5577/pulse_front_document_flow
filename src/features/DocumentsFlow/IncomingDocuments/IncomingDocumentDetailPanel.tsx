@@ -67,8 +67,8 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
   }
 
   return (
-    <Tabs className="documents-flow-detail-tabs bg-background w-full" defaultSelectedKey="main" variant="secondary">
-      <div className="border-separator bg-background sticky top-0 z-10 border-b px-4 pt-4">
+    <Tabs className="documents-flow-detail-tabs w-full" defaultSelectedKey="main" variant="secondary">
+      <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-1 pb-3">
           <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
             {doc.name}

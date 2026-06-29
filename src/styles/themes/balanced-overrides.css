@@ -245,11 +245,28 @@ html.balanced-light .documents-flow-detail-panel,
 html[data-theme='balanced-light'] .documents-flow-detail-panel,
 html.balanced-dark .documents-flow-detail-panel,
 html[data-theme='balanced-dark'] .documents-flow-detail-panel {
+  --balanced-detail-surface: lab(100% 0 0 / 0.1);
   background-color: var(--balanced-detail-surface);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-left-color: oklch(100% 0 0 / 0.12);
   box-shadow: none;
+}
+
+html.balanced-dark .documents-flow-detail-panel,
+html[data-theme='balanced-dark'] .documents-flow-detail-panel {
+  --balanced-detail-surface: lab(22.28% 0 0 / 0.1);
+}
+
+html.balanced-light .documents-flow-detail-tabs,
+html[data-theme='balanced-light'] .documents-flow-detail-tabs,
+html.balanced-dark .documents-flow-detail-tabs,
+html[data-theme='balanced-dark'] .documents-flow-detail-tabs,
+html.balanced-light .documents-flow-detail-tabs > .border-separator,
+html[data-theme='balanced-light'] .documents-flow-detail-tabs > .border-separator,
+html.balanced-dark .documents-flow-detail-tabs > .border-separator,
+html[data-theme='balanced-dark'] .documents-flow-detail-tabs > .border-separator {
+  background-color: transparent;
 }
 
 /* Projects: the same semi-transparent resizable treatment as DocumentsFlow */
