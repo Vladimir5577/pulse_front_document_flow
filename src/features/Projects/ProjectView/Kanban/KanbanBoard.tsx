@@ -3,6 +3,9 @@
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
@@ -28,7 +31,7 @@ export function buildItemsSignature(items: KanbanItem[]): string {
   return items
     .map(
       (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.commentsCount}:${i.checklistDone}/${i.checklistTotal}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.priority ?? ''}:${i.commentsCount}:${i.checklistDone}/${i.checklistTotal}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
     )
     .join('|');
 }
@@ -39,14 +42,16 @@ export function KanbanBoard({
   columns,
   items,
   onOpenStickerMenu,
-  onOpenTaskUserAssignee,
+  onOpenStickerUserAssignee,
+  onOpenStickerPriority,
 }: {
   projectId: number;
   boardId: number;
   columns: BoardColumn[];
   items: KanbanItem[];
-  onOpenStickerMenu: (task: BoardCard) => void;
-  onOpenTaskUserAssignee: (task: BoardCard) => void;
+  onOpenStickerMenu: OpenStickerMenu;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerPriority: OpenStickerPriority;
 }) {
   const dispatch = useAppDispatch();
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
@@ -105,7 +110,8 @@ export function KanbanBoard({
             onMoveLeft={() => handleMoveColumn(col.id, 'left')}
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
             onOpenStickerMenu={onOpenStickerMenu}
-            onOpenTaskUserAssignee={onOpenTaskUserAssignee}
+            onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+            onOpenStickerPriority={onOpenStickerPriority}
           />
         ))}
       </Kanban>

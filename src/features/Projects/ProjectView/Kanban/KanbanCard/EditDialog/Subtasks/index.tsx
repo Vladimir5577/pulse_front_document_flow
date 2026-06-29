@@ -4,21 +4,20 @@ import { Plus } from '@gravity-ui/icons';
 import { Button, Label, ProgressBar, Spinner, TextArea, TextField } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
-import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
+import type { OpenStickerUserAssignee } from '../../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { SubtaskRow } from './SubtaskRow';
-import type { UserAssignMemberOption } from '../UserAssign';
 
 interface EditSubtasksProps {
   card: BoardCardDetail;
   cardId: number;
+  onOpenStickerUserAssignee?: OpenStickerUserAssignee;
 }
 
-export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
+export function EditSubtasks({ card, cardId, onOpenStickerUserAssignee }: EditSubtasksProps) {
   const dispatch = useAppDispatch();
-  const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
 
   const [newTitle, setNewTitle] = useState('');
   const [isAdding, setIsAdding] = useState(false);
@@ -31,21 +30,6 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   const total = subtasks.length;
   const done = subtasks.filter((subtask) => subtask.isCompleted).length;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-
-  const memberOptions = useMemo(
-    () =>
-      members
-        .map((member) => {
-          if (member.userId == null) return null;
-          return {
-            id: String(member.userId),
-            label: formatProjectMemberName(member),
-            avatarUrl: member.avatarUrl,
-          };
-        })
-        .filter((option): option is UserAssignMemberOption => option != null),
-    [members],
-  );
 
   const handleAdd = async () => {
     const title = newTitle.trim();
@@ -95,8 +79,8 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
               key={subtask.id}
               canEdit
               cardId={cardId}
-              memberOptions={memberOptions}
               subtask={subtask}
+              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
             />
           ))}
         </div>

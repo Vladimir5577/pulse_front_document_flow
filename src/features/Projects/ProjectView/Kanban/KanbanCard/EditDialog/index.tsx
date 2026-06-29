@@ -5,6 +5,8 @@ import { Spinner, Tabs } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type { OpenStickerPriority } from '../../KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from '../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -17,7 +19,13 @@ import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 import { EditDialogResizableContainer } from './EditDialogResizableContainer';
 
-export function EditDialog() {
+export function EditDialog({
+  onOpenStickerPriority,
+  onOpenStickerUserAssignee,
+}: {
+  onOpenStickerPriority?: OpenStickerPriority;
+  onOpenStickerUserAssignee?: OpenStickerUserAssignee;
+}) {
   const dispatch = useAppDispatch();
   const cardId = useAppSelector((state) => state.projects.cardView.cardId);
   const card = useAppSelector((state) => state.projects.cardView.data);
@@ -144,7 +152,11 @@ export function EditDialog() {
                           </Tabs.Panel>
                           <Tabs.Panel id="subtasks" className="relative p-1 overflow-y-auto">
                             {selectedTab === 'subtasks' ? (
-                              <EditSubtasks card={card} cardId={cardId} />
+                              <EditSubtasks
+                                card={card}
+                                cardId={cardId}
+                                onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                              />
                             ) : null}
                             {!canEditCard && selectedTab === 'subtasks' ? (
                               <div
@@ -155,7 +167,12 @@ export function EditDialog() {
                             ) : null}
                           </Tabs.Panel>
                           <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
-                            {selectedTab === 'info' ? <EditInfo /> : null}
+                            {selectedTab === 'info' ? (
+                              <EditInfo
+                                onOpenStickerPriority={onOpenStickerPriority}
+                                onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                              />
+                            ) : null}
                             {!canEditCard && selectedTab === 'info' ? (
                               <div
                                 aria-hidden

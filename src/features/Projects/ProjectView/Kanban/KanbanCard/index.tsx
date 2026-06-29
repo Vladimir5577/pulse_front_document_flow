@@ -3,6 +3,9 @@
 import { Calendar, Comment } from '@gravity-ui/icons';
 import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
+import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -33,11 +36,13 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
 export function KanbanCard({
   task,
   onOpenStickerMenu,
-  onOpenTaskUserAssignee,
+  onOpenStickerUserAssignee,
+  onOpenStickerPriority,
 }: {
   task: BoardCard;
-  onOpenStickerMenu: (task: BoardCard) => void;
-  onOpenTaskUserAssignee: (task: BoardCard) => void;
+  onOpenStickerMenu: OpenStickerMenu;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerPriority: OpenStickerPriority;
 }) {
   const dispatch = useAppDispatch();
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
@@ -58,6 +63,7 @@ export function KanbanCard({
       target.closest('[data-kanban-card-menu]') ||
       target.closest('[data-kanban-card-menu-popover]') ||
       target.closest('[data-kanban-card-assignee-trigger]') ||
+      target.closest('[data-kanban-card-priority-trigger]') ||
       target.closest('[data-kanban-card-sticker]') ||
       target.closest('[data-kanban-card-sticker-popover]') ||
       target.closest('[data-slot=kanban-drag-handle]')
@@ -90,7 +96,7 @@ export function KanbanCard({
         </span>
         <KanbanCardMenu task={task} />
       </div>
-      {task.checklistTotal > 0 || task.commentsCount > 0 || task.dueDate  && (
+      {(task.checklistTotal > 0 || task.commentsCount > 0 || task.dueDate) && (
         <div className="flex items-center justify-between gap-2">
           {task.checklistTotal > 0 && (
             <div title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`} className="flex min-w-0 flex-1 items-center gap-2">
@@ -129,13 +135,27 @@ export function KanbanCard({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        {task.priority && (
-          <Chip title="Приоритет"
-            color={priorityColor as 'danger' | 'warning' | 'default'}
-            size="sm" variant="soft">
-            {i18n(task.priority)}
-          </Chip>
-        )}
+        {task.priority ? (
+          <span
+            className="inline-flex shrink-0"
+            data-kanban-card-priority-trigger=""
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenStickerPriority({ id: task.id, title: task.title }, e.currentTarget);
+            }}
+          >
+            <Chip
+              title="Приоритет"
+              className="cursor-pointer"
+              color={priorityColor as 'danger' | 'warning' | 'default'}
+              size="sm"
+              variant="soft"
+            >
+              {i18n(task.priority)}
+            </Chip>
+          </span>
+        ) : null}
         {task.labels.map((label) => (
           <Chip
             key={label.id}
@@ -149,10 +169,7 @@ export function KanbanCard({
           </Chip>
         ))}
         {task.assignees.length > 0 ? (
-          <span
-            id={`kanban-card-assignee-trigger-${task.id}`}
-            className="inline-flex shrink-0"
-          >
+          <span className="inline-flex shrink-0">
             {task.assignees.map((a) => (
               <span
                 key={a.id}
@@ -161,7 +178,7 @@ export function KanbanCard({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenTaskUserAssignee(task);
+                  onOpenStickerUserAssignee({ id: task.id }, e.currentTarget);
                 }}
               >
                 <Avatar title={a.name} className="ring-background size-5 ring-2" size="sm">

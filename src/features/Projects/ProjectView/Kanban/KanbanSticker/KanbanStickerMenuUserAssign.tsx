@@ -9,58 +9,80 @@ import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
-import type { BoardCard } from '@/types/features/projects';
-import type { UserAssignMemberOption } from '../KanbanCard/EditDialog/UserAssign';
+import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 
 const optionButtonClassName =
   'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
-function getAssignTriggerElement(taskId: number): Element | null {
-  return (
-    document.getElementById(`kanban-card-assignee-trigger-${taskId}`) ??
-    document.getElementById(`kanban-card-menu-trigger-${taskId}`)
-  );
+export interface UserAssignMemberOption {
+  id: string;
+  label: string;
+  avatarUrl: string | null;
 }
 
+export interface KanbanStickerUserAssignTask {
+  id: number;
+  subtaskId?: number;
+}
+
+export type OpenStickerUserAssignee = (task: KanbanStickerUserAssignTask, triggerElement: Element) => void;
+
 interface KanbanStickerMenuUserAssignProps {
-  task: BoardCard | null;
+  task: KanbanStickerUserAssignTask | null;
+  triggerElement: Element | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export function KanbanStickerMenuUserAssign({ task, onOpenChange }: KanbanStickerMenuUserAssignProps) {
+export function KanbanStickerMenuUserAssign({
+  task,
+  triggerElement,
+  onOpenChange,
+}: KanbanStickerMenuUserAssignProps) {
   const dispatch = useAppDispatch();
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const cardView = useAppSelector((state) => state.projects.cardView.data);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [cardIdForDialog, setCardIdForDialog] = useState<number | null>(null);
+  const [dialogContext, setDialogContext] = useState<KanbanStickerUserAssignTask | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const triggerElement = useMemo(() => {
-    if (!task) return null;
-    return getAssignTriggerElement(task.id);
-  }, [task]);
 
   const triggerRef = useMemo(
     () => ({ current: triggerElement }) as React.RefObject<Element | null>,
     [triggerElement],
   );
 
-  const resolvedTask = useMemo(() => {
-    if (task) {
-      return boardItems.find((item) => item.id === task.id) ?? task;
-    }
-    if (cardIdForDialog != null) {
-      return boardItems.find((item) => item.id === cardIdForDialog) ?? null;
-    }
-    return null;
-  }, [boardItems, cardIdForDialog, task]);
+  const activeContext = useMemo(() => {
+    const cardId = task?.id ?? dialogContext?.id;
+    if (cardId == null) return null;
+    const subtaskId = task?.subtaskId ?? dialogContext?.subtaskId;
+    return { id: cardId, subtaskId };
+  }, [dialogContext, task]);
+
+  const isSubtaskMode = activeContext?.subtaskId != null;
+
+  const resolvedCard = useMemo(() => {
+    if (activeContext == null || isSubtaskMode) return null;
+    return boardItems.find((item) => item.id === activeContext.id) ?? null;
+  }, [activeContext, boardItems, isSubtaskMode]);
+
+  const resolvedSubtask = useMemo(() => {
+    if (activeContext?.subtaskId == null || cardView?.id !== activeContext.id) return null;
+    return cardView.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId) ?? null;
+  }, [activeContext, cardView]);
+
+  const assignedUserId = isSubtaskMode
+    ? resolvedSubtask?.userId
+      ? String(resolvedSubtask.userId)
+      : null
+    : resolvedCard?.assignees[0]?.id
+      ? String(resolvedCard.assignees[0].id)
+      : null;
 
   const canEdit = isActionAllowed('card_edit', memberRole);
-  const assignee = resolvedTask?.assignees[0] ?? null;
-  const assignedUserId = assignee?.id ? String(assignee.id) : null;
   const isTriggerDisabled = !canEdit || isSaving;
+  const hasResolvedTarget = isSubtaskMode ? resolvedSubtask != null : resolvedCard != null;
 
   const memberOptions = useMemo(
     () =>
@@ -85,41 +107,59 @@ export function KanbanStickerMenuUserAssign({ task, onOpenChange }: KanbanSticke
     return memberOptions.filter((option) => option.label.toLowerCase().includes(query));
   }, [memberOptions, searchQuery]);
 
+  const dialogTitle = isSubtaskMode ? 'Исполнитель подзадачи' : 'Назначить исполнителя';
+  const dialogDescription = isSubtaskMode
+    ? 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем подзадачи.'
+    : 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем.';
+
   const closePopover = () => {
     onOpenChange(false);
     setSearchQuery('');
   };
 
-  const handleAssigneeChange = async (cardId: number, userId: string | null) => {
+  const handleAssigneeChange = async (
+    cardId: number,
+    subtaskId: number | undefined,
+    userId: string | null,
+  ) => {
     if (isSaving) return;
 
     setIsSaving(true);
     try {
-      await dispatch(setBoardCardAssignee(cardId, userId ? Number(userId) : null));
+      if (subtaskId != null) {
+        await dispatch(
+          updateBoardCardSubtask(cardId, subtaskId, {
+            userId: userId ? Number(userId) : null,
+          }),
+        );
+      } else {
+        await dispatch(setBoardCardAssignee(cardId, userId ? Number(userId) : null));
+      }
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleSelectUnassigned = () => {
-    const cardId = resolvedTask?.id;
+    if (activeContext == null) return;
     closePopover();
-    if (cardId != null && assignedUserId !== null) {
-      void handleAssigneeChange(cardId, null);
+    if (assignedUserId !== null) {
+      void handleAssigneeChange(activeContext.id, activeContext.subtaskId, null);
     }
   };
 
   const handleSelectMember = async (optionId: string) => {
-    const cardId = resolvedTask?.id;
+    if (activeContext == null) return;
     closePopover();
-    if (cardId != null && optionId !== assignedUserId) {
-      await handleAssigneeChange(cardId, optionId);
+    if (optionId !== assignedUserId) {
+      await handleAssigneeChange(activeContext.id, activeContext.subtaskId, optionId);
     }
   };
 
   const handleOpenDialog = () => {
-    if (resolvedTask) {
-      setCardIdForDialog(resolvedTask.id);
+    const context = task ?? dialogContext;
+    if (context) {
+      setDialogContext({ id: context.id, subtaskId: context.subtaskId });
     }
     closePopover();
     setIsDialogOpen(true);
@@ -128,11 +168,11 @@ export function KanbanStickerMenuUserAssign({ task, onOpenChange }: KanbanSticke
   const handleDialogOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
     if (!open) {
-      setCardIdForDialog(null);
+      setDialogContext(null);
     }
   };
 
-  if (!resolvedTask && !isDialogOpen) {
+  if (!hasResolvedTarget && !isDialogOpen) {
     return null;
   }
 
@@ -216,13 +256,12 @@ export function KanbanStickerMenuUserAssign({ task, onOpenChange }: KanbanSticke
 
       {canEdit ? (
         <UserAssignDialog
-          description="Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем."
+          description={dialogDescription}
           isOpen={isDialogOpen}
-          title="Назначить исполнителя"
+          title={dialogTitle}
           onAssign={async (user) => {
-            const cardId = cardIdForDialog ?? resolvedTask?.id;
-            if (cardId == null) return;
-            await handleAssigneeChange(cardId, user.id.toString());
+            if (activeContext == null) return;
+            await handleAssigneeChange(activeContext.id, activeContext.subtaskId, user.id.toString());
           }}
           onOpenChange={handleDialogOpenChange}
         />

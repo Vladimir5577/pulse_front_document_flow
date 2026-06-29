@@ -13,6 +13,9 @@ import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { KanbanCard } from '../KanbanCard';
 import {
   KANBAN_COLUMN_BORDER_WIDTH_PX,
@@ -33,7 +36,8 @@ export function KanbanColumn({
   onMoveLeft,
   onMoveRight,
   onOpenStickerMenu,
-  onOpenTaskUserAssignee,
+  onOpenStickerUserAssignee,
+  onOpenStickerPriority,
 }: {
   column: BoardColumn;
   kanban: UseKanbanReturn<KanbanItem>;
@@ -41,8 +45,9 @@ export function KanbanColumn({
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
-  onOpenStickerMenu: (task: BoardCard) => void;
-  onOpenTaskUserAssignee: (task: BoardCard) => void;
+  onOpenStickerMenu: OpenStickerMenu;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerPriority: OpenStickerPriority;
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
@@ -141,7 +146,8 @@ export function KanbanColumn({
                   <KanbanCard
                     task={task}
                     onOpenStickerMenu={onOpenStickerMenu}
-                    onOpenTaskUserAssignee={onOpenTaskUserAssignee}
+                    onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                    onOpenStickerPriority={onOpenStickerPriority}
                   />
                 </Kanban.Card>
               )}

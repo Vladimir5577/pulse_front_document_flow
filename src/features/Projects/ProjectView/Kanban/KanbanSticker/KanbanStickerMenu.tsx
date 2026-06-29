@@ -6,28 +6,37 @@ import { useMemo } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 import type { BoardCard } from '@/types/features/projects';
+import type { OpenStickerPriority } from './KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from './KanbanStickerMenuUserAssign';
 
 const optionButtonClassName =
   'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors';
 
+export type OpenStickerMenu = (task: BoardCard, triggerElement: Element) => void;
+
 interface KanbanStickerMenuProps {
   task: BoardCard | null;
+  triggerElement: Element | null;
   onOpenChange: (open: boolean) => void;
-  onOpenTaskUserAssignee: (task: BoardCard) => void;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerPriority: OpenStickerPriority;
+}
+
+function clearStickerMenuOpen(triggerElement: Element | null) {
+  if (triggerElement instanceof HTMLElement) {
+    triggerElement.removeAttribute('data-sticker-menu-open');
+  }
 }
 
 export function KanbanStickerMenu({
   task,
+  triggerElement,
   onOpenChange,
-  onOpenTaskUserAssignee,
+  onOpenStickerUserAssignee,
+  onOpenStickerPriority,
 }: KanbanStickerMenuProps) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
-
-  const triggerElement = useMemo(() => {
-    if (!task) return null;
-    return document.getElementById(`kanban-card-menu-trigger-${task.id}`);
-  }, [task]);
 
   const triggerRef = useMemo(
     () => ({ current: triggerElement }) as React.RefObject<Element | null>,
@@ -37,21 +46,33 @@ export function KanbanStickerMenu({
   if (!task || !triggerElement) return null;
 
   const closeMenu = () => {
-    document.getElementById(`kanban-card-menu-trigger-${task.id}`)?.removeAttribute('data-sticker-menu-open');
+    clearStickerMenuOpen(triggerElement);
     onOpenChange(false);
   };
 
   const handleMenuAction = (key: 'executor' | 'due-date' | 'priority') => {
-    if (key !== 'executor') return;
+    if (key === 'executor') {
+      if (!canEdit) {
+        showRightsDeniedModal(true);
+        closeMenu();
+        return;
+      }
 
-    if (!canEdit) {
-      showRightsDeniedModal(true);
       closeMenu();
+      onOpenStickerUserAssignee({ id: task.id }, triggerElement);
       return;
     }
 
-    closeMenu();
-    onOpenTaskUserAssignee(task);
+    if (key === 'priority') {
+      if (!canEdit) {
+        showRightsDeniedModal(true);
+        closeMenu();
+        return;
+      }
+
+      closeMenu();
+      onOpenStickerPriority({ id: task.id, title: task.title }, triggerElement);
+    }
   };
 
   return (

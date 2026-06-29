@@ -6,8 +6,9 @@ import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
-import { KanbanStickerMenu } from './KanbanSticker/KanbanStickerMenu';
-import { KanbanStickerMenuUserAssign } from './KanbanSticker/KanbanStickerMenuUserAssign';
+import { KanbanStickerMenu, type OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
+import { KanbanStickerMenuPriority, type KanbanStickerPriorityTask, type OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
+import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 
 export function KanbanHeroUI() {
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
@@ -15,7 +16,44 @@ export function KanbanHeroUI() {
   const loading = useAppSelector((state) => state.projects.boardView.loading);
   const error = useAppSelector((state) => state.projects.boardView.error);
   const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
-  const [stickerUserAssigneeTask, setStickerUserAssigneeTask] = useState<BoardCard | null>(null);
+  const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
+  const [stickerUserAssigneeTask, setStickerUserAssigneeTask] = useState<KanbanStickerUserAssignTask | null>(null);
+  const [stickerUserAssigneeTriggerElement, setStickerUserAssigneeTriggerElement] = useState<Element | null>(null);
+  const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
+  const [stickerPriorityTriggerElement, setStickerPriorityTriggerElement] = useState<Element | null>(null);
+
+  // Sticker menu
+  const openStickerMenu: OpenStickerMenu = (task, triggerElement) => {
+    setStickerMenuTask(task);
+    setStickerMenuTriggerElement(triggerElement);
+  };
+
+  const closeStickerMenu = () => {
+    setStickerMenuTask(null);
+    setStickerMenuTriggerElement(null);
+  };
+
+  // Sticker priority
+  const openStickerPriority: OpenStickerPriority = (task, triggerElement) => {
+    setStickerPriorityTask({ id: task.id, title: task.title });
+    setStickerPriorityTriggerElement(triggerElement);
+  };
+
+  const closeStickerPriority = () => {
+    setStickerPriorityTask(null);
+    setStickerPriorityTriggerElement(null);
+  };
+
+  // Sticker user assignee
+  const openStickerUserAssignee: OpenStickerUserAssignee = (task, triggerElement) => {
+    setStickerUserAssigneeTask({ id: task.id, subtaskId: task.subtaskId });
+    setStickerUserAssigneeTriggerElement(triggerElement);
+  };
+
+  const closeStickerUserAssignee = () => {
+    setStickerUserAssigneeTask(null);
+    setStickerUserAssigneeTriggerElement(null);
+  };
 
   if (loading) {
     return (
@@ -40,22 +78,36 @@ export function KanbanHeroUI() {
           boardId={boardData.id}
           columns={boardData.columns}
           items={boardData.items}
-          onOpenStickerMenu={setStickerMenuTask}
-          onOpenTaskUserAssignee={setStickerUserAssigneeTask}
+          onOpenStickerMenu={openStickerMenu}
+          onOpenStickerUserAssignee={openStickerUserAssignee}
+          onOpenStickerPriority={openStickerPriority}
         />
       </div>
-      <EditDialog />
+      <EditDialog
+        onOpenStickerPriority={openStickerPriority}
+        onOpenStickerUserAssignee={openStickerUserAssignee}
+      />
       <KanbanStickerMenu
         task={stickerMenuTask}
+        triggerElement={stickerMenuTriggerElement}
         onOpenChange={(open) => {
-          if (!open) setStickerMenuTask(null);
+          if (!open) closeStickerMenu();
         }}
-        onOpenTaskUserAssignee={setStickerUserAssigneeTask}
+        onOpenStickerUserAssignee={openStickerUserAssignee}
+        onOpenStickerPriority={openStickerPriority}
+      />
+      <KanbanStickerMenuPriority
+        task={stickerPriorityTask}
+        triggerElement={stickerPriorityTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerPriority();
+        }}
       />
       <KanbanStickerMenuUserAssign
         task={stickerUserAssigneeTask}
+        triggerElement={stickerUserAssigneeTriggerElement}
         onOpenChange={(open) => {
-          if (!open) setStickerUserAssigneeTask(null);
+          if (!open) closeStickerUserAssignee();
         }}
       />
     </>
