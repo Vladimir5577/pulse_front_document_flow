@@ -23,11 +23,24 @@
 
   .documents-flow-detail-panel {
     background-color: var(--background);
+    border-radius: 10px;
+    overflow: hidden;
   }
 }
 
 .documents-flow-detail-tabs .tabs--secondary .tabs__tab {
   position: relative;
+}
+
+.documents-flow-detail-tabs {
+  margin-top: 3.55rem;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.documents-flow-detail-panel > .h-full {
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 /* Обёртка (sticky header) между .tabs--secondary и .tabs__list-container ломает
