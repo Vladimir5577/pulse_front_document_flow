@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+
 export type TUseLocalStorage<T> = [
     () => T | undefined,
     (value: T) => void,
@@ -5,16 +7,16 @@ export type TUseLocalStorage<T> = [
 ];
 
 export function useLocalStorage<T>(key: string): TUseLocalStorage<T> {
-  const setItem = (value: T): void => {
+  const setItem = useCallback((value: T): void => {
     if (typeof window === 'undefined') return undefined;
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {
       console.log(error);
     }
-  };
+  }, [key]);
 
-  const getItem = (): T | undefined => {
+  const getItem = useCallback((): T | undefined => {
     if (typeof window === 'undefined') return undefined;
     try {
       const item = window.localStorage.getItem(key);
@@ -27,16 +29,16 @@ export function useLocalStorage<T>(key: string): TUseLocalStorage<T> {
 
       return undefined;
     }
-  };
+  }, [key]);
 
-  const removeItem = (): void => {
+  const removeItem = useCallback((): void => {
     if (typeof window === 'undefined') return undefined;
     try {
       window.localStorage.removeItem(key);
     } catch (error) {
       console.log(error);
     }
-  };
+  }, [key]);
 
   return [getItem, setItem, removeItem];
 }

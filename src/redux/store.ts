@@ -14,7 +14,6 @@ import usersSlice from '@/redux/users/usersSlice';
 import projectsSlice from '@/redux/projects/projectsSlice';
 import documentsFlowSlice from '@/redux/documentsFlow/documentsFlowSlice';
 import notificationsSlice from '@/redux/notifications/notificationsSlice';
-import logger from '@/redux/middleware/logger';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
 export const store = configureStore({
@@ -36,8 +35,7 @@ export const store = configureStore({
     notifications: notificationsSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
-    .prepend(authStorageListenerMiddleware.middleware)
-    .concat(logger),
+    .prepend(authStorageListenerMiddleware.middleware),
 });
 
 export type AppStore = typeof store;

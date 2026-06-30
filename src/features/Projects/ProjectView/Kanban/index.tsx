@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAppSelector } from '@/redux/hooks';
 import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
@@ -40,10 +40,10 @@ export function KanbanHeroUI() {
   const [stickerLabelsTriggerElement, setStickerLabelsTriggerElement] = useState<Element | null>(null);
 
   // Card menu
-  const openCardMenu: OpenCardMenu = (task, triggerElement) => {
+  const openCardMenu: OpenCardMenu = useCallback((task, triggerElement) => {
     setCardMenuTask(task);
     setCardMenuTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeCardMenu = () => {
     setCardMenuTask(null);
@@ -51,10 +51,10 @@ export function KanbanHeroUI() {
   };
 
   // Sticker menu
-  const openStickerMenu: OpenStickerMenu = (task, triggerElement) => {
+  const openStickerMenu: OpenStickerMenu = useCallback((task, triggerElement) => {
     setStickerMenuTask(task);
     setStickerMenuTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeStickerMenu = () => {
     setStickerMenuTask(null);
@@ -62,10 +62,10 @@ export function KanbanHeroUI() {
   };
 
   // Sticker due date
-  const openStickerDueDate: OpenStickerDueDate = (task, triggerElement) => {
+  const openStickerDueDate: OpenStickerDueDate = useCallback((task, triggerElement) => {
     setStickerDueDateTask({ id: task.id, title: task.title });
     setStickerDueDateTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeStickerDueDate = () => {
     setStickerDueDateTask(null);
@@ -73,10 +73,10 @@ export function KanbanHeroUI() {
   };
 
   // Sticker priority
-  const openStickerPriority: OpenStickerPriority = (task, triggerElement) => {
+  const openStickerPriority: OpenStickerPriority = useCallback((task, triggerElement) => {
     setStickerPriorityTask({ id: task.id, title: task.title });
     setStickerPriorityTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeStickerPriority = () => {
     setStickerPriorityTask(null);
@@ -84,10 +84,10 @@ export function KanbanHeroUI() {
   };
 
   // Sticker labels
-  const openStickerLabels: OpenStickerLabels = (task, triggerElement) => {
+  const openStickerLabels: OpenStickerLabels = useCallback((task, triggerElement) => {
     setStickerLabelsTask({ id: task.id, title: task.title });
     setStickerLabelsTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeStickerLabels = () => {
     setStickerLabelsTask(null);
@@ -95,10 +95,10 @@ export function KanbanHeroUI() {
   };
 
   // Sticker user assignee
-  const openStickerUserAssignee: OpenStickerUserAssignee = (task, triggerElement) => {
+  const openStickerUserAssignee: OpenStickerUserAssignee = useCallback((task, triggerElement) => {
     setStickerUserAssigneeTask({ id: task.id, subtaskId: task.subtaskId });
     setStickerUserAssigneeTriggerElement(triggerElement);
-  };
+  }, []);
 
   const closeStickerUserAssignee = () => {
     setStickerUserAssigneeTask(null);

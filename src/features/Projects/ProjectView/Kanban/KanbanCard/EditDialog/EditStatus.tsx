@@ -7,6 +7,7 @@ import { toast } from '@/components/Toast';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { boardCardPatched, boardItemsReplaced } from '@/redux/projects/projectsSlice';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { BoardCardDetail } from '@/types/features/projects';
 import { computePosition, sortByPosition } from '../../../../utils/fractionalPosition';
@@ -46,7 +47,7 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMoving, setIsMoving] = useState(false);

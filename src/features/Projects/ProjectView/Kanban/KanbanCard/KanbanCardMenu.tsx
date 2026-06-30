@@ -5,6 +5,7 @@ import { Popover } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import {
   archiveBoardCard,
   deleteBoardCard,
@@ -36,7 +37,7 @@ function clearCardMenuOpen(triggerElement: Element | null) {
 export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);

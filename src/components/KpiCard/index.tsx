@@ -35,7 +35,14 @@ type IconName =
   | 'inbox'
   | 'flag';
 
-export const Icon = ({
+const iconByName: Partial<Record<IconName, React.FC>> = {
+  coin: CircleRuble,
+  users: Person,
+  bell: Bell,
+  map: ChartMixed,
+};
+
+export const Icon = React.memo(function Icon({
   name,
   size = 20,
   color = 'currentColor',
@@ -43,20 +50,14 @@ export const Icon = ({
   name: IconName;
   size?: number;
   color?: string;
-}) => {
-  const iconByName: Partial<Record<IconName, React.FC>> = {
-    coin: CircleRuble,
-    users: Person,
-    bell: Bell,
-    map: ChartMixed,
-  };
+}) {
   const IconComponent = iconByName[name] ?? CircleRuble;
   return (
     <span style={{ color }}>
       <IconComponent width={size} height={size} />
     </span>
   );
-};
+});
 
 export type KpiColor = 'success' | 'danger' | 'muted' | 'accent' | 'foreground';
 
@@ -76,13 +77,13 @@ const kpiColorValues: Record<KpiColor, string> = {
   foreground: 'var(--foreground)',
 };
 
-export const Sparkline = ({
+export const Sparkline = React.memo(function Sparkline({
   values = [4, 6, 5, 7, 6, 8, 9],
   color = 'accent',
 }: {
   values?: number[];
   color?: KpiColor;
-}) => {
+}) {
   const strokeColor = kpiColorValues[color];
   const w = 80;
   const h = 28;
@@ -112,7 +113,7 @@ export const Sparkline = ({
       />
     </svg>
   );
-};
+});
 
 const toneToColor: Record<string, 'accent' | 'success' | 'default' | 'warning' | 'danger'> = {
   primary: 'accent',
@@ -122,7 +123,7 @@ const toneToColor: Record<string, 'accent' | 'success' | 'default' | 'warning' |
   danger: 'danger',
 };
 
-export const Delta = ({
+export const Delta = React.memo(function Delta({
   value,
   dir = 'up',
   suffix = 'к периоду',
@@ -132,7 +133,7 @@ export const Delta = ({
   dir?: 'up' | 'down' | 'flat';
   suffix?: string;
   color?: KpiColor;
-}) => {
+}) {
   const sym = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '→';
   return (
     <span
@@ -151,9 +152,9 @@ export const Delta = ({
       {suffix && <span className="ml-1 font-medium text-muted-foreground">{suffix}</span>}
     </span>
   );
-};
+});
 
-export const KpiCard = ({
+export const KpiCard = React.memo(function KpiCard({
   icon,
   iconBg,
   iconColor,
@@ -187,7 +188,7 @@ export const KpiCard = ({
   sparkColor?: KpiColor;
   isHoverEffect?: boolean;
   dataNotActual?: boolean;
-}) => {
+}) {
   const resolvedIconColor = kpiColorValues[iconColor];
 
   return (
@@ -258,4 +259,4 @@ export const KpiCard = ({
       ) : null}
     </div>
   );
-};
+});

@@ -4,6 +4,7 @@ import { Popover } from '@heroui/react';
 import { useMemo } from 'react';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { KanbanStickerMenuLabelsPanel } from './KanbanStickerMenuLabelsPanel';
 
 export interface KanbanStickerLabelsTask {
@@ -26,7 +27,7 @@ export function KanbanStickerMenuLabels({
 }: KanbanStickerMenuLabelsProps) {
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardId = useAppSelector((state) => state.projects.boardView.data?.id);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
 
   const triggerRef = useMemo(

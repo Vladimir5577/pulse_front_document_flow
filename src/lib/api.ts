@@ -129,6 +129,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     return data;
 
   } catch (error) {
+    // Прерванный запрос (AbortController) — это не ошибка: не шумим тостом, пробрасываем.
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
     if (showToast) {
       if (error instanceof ApiError) {
         const description =

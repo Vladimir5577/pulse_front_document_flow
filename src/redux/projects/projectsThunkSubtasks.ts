@@ -36,28 +36,6 @@ function withSubtaskCounts(subtasks: BoardCardSubtask[]): {
   };
 }
 
-/** Загружает подзадачи — `GET /spa/api/cards/{cardId}/subtasks`. */
-export const fetchBoardCardSubtasks = (cardId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask[]> => {
-    const accessToken = getState().auth.accessToken;
-
-    const subtasks = await apiFetch<BoardCardSubtask[]>(cardSubtasksPath(cardId), {
-      credentials: 'include',
-      headers: authHeaders(accessToken),
-    });
-
-    dispatch(
-      boardCardPatched({
-        card: {
-          id: cardId,
-          ...withSubtaskCounts(subtasks),
-        },
-      }),
-    );
-
-    return subtasks;
-  };
-
 /** Создаёт подзадачу — `POST /spa/api/cards/{cardId}/subtasks`. */
 export const createBoardCardSubtask = (cardId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask | null> => {

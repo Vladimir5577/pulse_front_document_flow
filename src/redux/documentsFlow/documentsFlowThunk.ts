@@ -304,16 +304,6 @@ export const submitCreateDocument = (
     }
   };
 
-export const fetchDocumentsFlowContext = () =>
-  async (_dispatch: AppDispatch, getState: () => RootState) =>
-    fetchDocumentsFlowContextRaw(getState);
-
-export const fetchDocumentsFlowOrganizationTree = () =>
-  async (_dispatch: AppDispatch, getState: () => RootState) => {
-    const organizations = await resolveDocumentsFlowOrganizationTree(getState);
-    return { organizations };
-  };
-
 export const loadDocumentsFlowPickerData = (force = false) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const picker = getState().documentsFlow.picker;
@@ -425,7 +415,7 @@ export const searchDocumentUsers = (query: string) =>
     return { users: normalizeDocumentUsers(usersResponse.users) };
   };
 
-export const fetchOutgoingDocument = (id: number) =>
+export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(outgoingDetailFetch());
@@ -436,6 +426,7 @@ export const fetchOutgoingDocument = (id: number) =>
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          signal,
         },
       );
       syncOutgoingFromDetailResponse(
@@ -445,13 +436,15 @@ export const fetchOutgoingDocument = (id: number) =>
       );
       return data;
     } catch (e: unknown) {
+      // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(outgoingDetailFetchError(message));
       throw e;
     }
   };
 
-export const fetchIncomingDocument = (id: number) =>
+export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(incomingDetailFetch());
@@ -462,11 +455,14 @@ export const fetchIncomingDocument = (id: number) =>
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          signal,
         },
       );
       syncIncomingFromDetailResponse(dispatch, data);
       return data;
     } catch (e: unknown) {
+      // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingDetailFetchError(message));
       throw e;

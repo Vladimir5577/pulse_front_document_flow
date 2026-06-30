@@ -8,6 +8,9 @@ const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://local
 const nextConfig: NextConfig = {
   reactStrictMode: false,
   devIndicators: false,
+  experimental: {
+    optimizePackageImports: ['@gravity-ui/icons', '@heroui/react', '@heroui-pro/react'],
+  },
   async rewrites() {
     return [
       {

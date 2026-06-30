@@ -17,7 +17,7 @@ import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
@@ -37,7 +37,7 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
   return CARD_BORDER_COLOR_SWATCH[borderColor];
 }
 
-export function KanbanCard({
+export const KanbanCard = memo(function KanbanCard({
   task,
   onOpenCardMenu,
   onOpenStickerMenu,
@@ -250,4 +250,4 @@ export function KanbanCard({
       {/*)}*/}
     </div>
   );
-}
+});

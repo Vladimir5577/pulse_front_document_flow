@@ -9,6 +9,7 @@ import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 
 const optionButtonClassName =
@@ -41,7 +42,7 @@ export function KanbanStickerMenuUserAssign({
   const dispatch = useAppDispatch();
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
   const cardView = useAppSelector((state) => state.projects.cardView.data);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogContext, setDialogContext] = useState<KanbanStickerUserAssignTask | null>(null);

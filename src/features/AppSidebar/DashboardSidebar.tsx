@@ -13,6 +13,8 @@ import { DashboardSidebarGroup } from './DashboardSidebarGroup';
 import { DashboardSidebarGroupProjects } from './DashboardSidebarGroupProjects';
 import { DashboardSidebarItem } from './DashboardSidebarItem';
 
+const EMPTY_ROLES: string[] = [];
+
 function formatUserRole(user: User | null): string {
   let localizedRole = 'Пользователь';
   if (user?.roles?.includes('ROLE_ANALYTIC')) {
@@ -87,7 +89,7 @@ function SidebarContents({
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
   const roleLabel = formatUserRole(user);
-  const userRoles = user?.roles ?? [];
+  const userRoles = user?.roles ?? EMPTY_ROLES;
   const visibleGroups = NAV_GROUPS.filter(
     (group) => !group.requiredRoles || group.requiredRoles.some((role) => userRoles.includes(role)),
   );

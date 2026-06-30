@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ButtonLink';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 
 function dateToLocal(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -56,7 +57,7 @@ export function KanbanStickerMenuDueDate({
 }: KanbanStickerMenuDueDateProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
   const [dueDateInput, setDueDateInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 

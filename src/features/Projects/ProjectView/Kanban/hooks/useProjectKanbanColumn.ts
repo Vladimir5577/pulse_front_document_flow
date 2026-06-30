@@ -79,13 +79,8 @@ export function useProjectKanbanColumn(
       movedIdx < columnItems.length - 1 ? columnItems[movedIdx + 1].position : undefined,
     );
 
-    if (before) {
-      list.moveBefore(targetKey, [movedKey]);
-    } else {
-      list.moveAfter(targetKey, [movedKey]);
-    }
-    list.update(movedKey, (prev) => ({ ...prev, status: column, position: newPosition }));
-
+    // Список напрямую не мутируем: единый владелец порядка — Redux,
+    // а useSyncKanbanFromRedux синхронизирует list (тот же путь, что и realtime-обновления).
     const finalItems = reordered.map((it) =>
       String(it.id) === movedKey ? { ...it, position: newPosition } : it,
     );
@@ -110,8 +105,7 @@ export function useProjectKanbanColumn(
     const maxPos = columnItems.reduce((max, it) => Math.max(max, it.position), 0);
     const newPosition = maxPos + 1;
 
-    list.update(movedKey, (prev) => ({ ...prev, status: column, position: newPosition }));
-
+    // Список синхронизируется из Redux (см. commitDropAtTarget) — напрямую не мутируем.
     const finalItems = list.items.map((it) =>
       String(it.id) === movedKey
         ? { ...it, status: column, position: newPosition }

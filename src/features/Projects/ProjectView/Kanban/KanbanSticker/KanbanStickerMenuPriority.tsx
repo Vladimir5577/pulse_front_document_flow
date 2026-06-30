@@ -7,6 +7,7 @@ import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 
 const optionButtonClassName =
   'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
@@ -38,7 +39,7 @@ export function KanbanStickerMenuPriority({
 }: KanbanStickerMenuPriorityProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const boardItems = useAppSelector((state) => state.projects.boardView.data?.items ?? []);
+  const boardItems = useAppSelector(selectBoardItems);
   const [isSaving, setIsSaving] = useState(false);
 
   const triggerRef = useMemo(

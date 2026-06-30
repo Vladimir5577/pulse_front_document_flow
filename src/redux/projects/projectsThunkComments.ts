@@ -165,27 +165,3 @@ export const deleteBoardCardComment = (cardId: number, commentId: number) =>
     );
   };
 
-/**
- * Применяет пришедший по Mercure новый комментарий (создан другим пользователем).
- * Срабатывает, только если открыта именно эта карточка; дубликаты по id отбрасываются.
- */
-export const applyRealtimeCommentCreated = (cardId: number, comment: BoardCardComment) =>
-  (dispatch: AppDispatch, getState: () => RootState): void => {
-    const state = getState().projects;
-    if (state.cardView.cardId !== cardId) return;
-
-    const existing = currentComments(state, cardId);
-    if (existing.some((c) => c.id === comment.id)) return;
-
-    const comments = [...existing, comment];
-    const attachments = currentAttachments(state, cardId);
-
-    dispatch(
-      boardCardPatched({
-        card: {
-          id: cardId,
-          ...withChatTimelineCount(comments, attachments),
-        },
-      }),
-    );
-  };
