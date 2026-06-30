@@ -125,7 +125,7 @@ export function EditDialog({
                           <Tabs.Panel
                             ref={commentsPanelRef}
                             id="comments"
-                            className="p-1 overflow-y-auto"
+                            className="app-scrollbar p-1 overflow-y-auto"
                           >
                             {selectedTab === 'comments' ? (
                               <EditChat

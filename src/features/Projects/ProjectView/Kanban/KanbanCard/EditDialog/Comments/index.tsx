@@ -3,27 +3,20 @@
 import { ArrowUp, Paperclip } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
   getOversizedAttachmentFiles,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
 } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  deleteBoardCardAttachment,
-  uploadBoardCardAttachment,
-} from '@/redux/projects/projectsThunkAttachments';
+import { uploadBoardCardAttachment } from '@/redux/projects/projectsThunkAttachments';
 import {
   createBoardCardComment,
-  deleteBoardCardComment,
   fetchBoardCardComments,
-  updateBoardCardComment,
 } from '@/redux/projects/projectsThunkComments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
-import { AttachmentBubble } from './AttachmentBubble';
-import { CommentBubble } from './CommentBubble';
-import { buildChatTimeline } from '../../../../../utils/commentsUtils';
+import { CommentsTimeline } from './CommentsTimeline';
 
 const COMMENT_POLL_INTERVAL_MS = 3 * 60 * 1000;
 
@@ -53,40 +46,12 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [isSending, setIsSending] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
+  const [lastTimelineKey, setLastTimelineKey] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFocusRef = useRef(false);
-
-  const timeline = useMemo(() => {
-    const comments = card.comments ?? [];
-    const attachments = card.attachments ?? [];
-    const merged = buildChatTimeline(comments, attachments);
-    if (!pendingComment) return merged;
-
-    // Между await dispatch и setPendingComment(null) Redux уже содержит комментарий с сервера.
-    const alreadySaved = comments.some(
-      (comment) =>
-        comment.id > 0 &&
-        comment.body === pendingComment.body &&
-        comment.authorId === pendingComment.authorId,
-    );
-    if (alreadySaved) return merged;
-
-    return [
-      ...merged,
-      { type: 'comment' as const, data: pendingComment, time: pendingComment.createdAt ?? '' },
-    ];
-  }, [card.attachments, card.comments, pendingComment]);
-
-
-  // Scroll to bottom after new comments added
-  const lastTimelineKey = useMemo(() => {
-    const last = timeline.at(-1);
-    if (!last) return null;
-    return last.type === 'comment' ? `comment-${last.data.id}` : `attachment-${last.data.id}`;
-  }, [timeline]);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -229,7 +194,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       const item = items[i];
       if (item.kind === 'file' && item.type.startsWith('image/')) {
         const file = item.getAsFile();
-        if (file) images.push(withReadableName(file));
+        if (file) images.push(file);
       }
     }
 
@@ -240,56 +205,15 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     void uploadFiles(images);
   };
 
-  const handleUpdateComment = async (commentId: number, body: string) => {
-    await dispatch(updateBoardCardComment(cardId, commentId, body));
-  };
-
-  const handleDeleteComment = async (commentId: number) => {
-    await dispatch(deleteBoardCardComment(cardId, commentId));
-  };
-
-  const handleDeleteAttachment = async (attachmentId: number) => {
-    await dispatch(deleteBoardCardAttachment(cardId, attachmentId));
-  };
-
   return (
     <div className="flex flex-col gap-3">
-      <div className="border-separator flex flex-col gap-3 rounded-lg pt-1">
-        {timeline.length === 0 ? (
-          <div className="text-muted text-sm">Нет комментариев</div>
-        ) : (
-          timeline.map((item) => {
-            if (item.type === 'comment') {
-              const comment = item.data;
-              return (
-                <CommentBubble
-                  key={`comment-${comment.id}`}
-                  canEdit={comment.id > 0}
-                  comment={comment}
-                  isOwn={currentUser?.id === comment.authorId}
-                  onDelete={handleDeleteComment}
-                  onUpdate={handleUpdateComment}
-                />
-              );
-            }
-
-            const attachment = item.data;
-            const authorName = attachment.authorName ?? 'Пользователь';
-
-            return (
-              <AttachmentBubble
-                key={`attachment-${attachment.id}`}
-                attachment={attachment}
-                authorName={authorName}
-                canEdit
-                cardId={cardId}
-                isOwn={currentUser?.id === attachment.authorId}
-                onDelete={handleDeleteAttachment}
-              />
-            );
-          })
-        )}
-      </div>
+      <CommentsTimeline
+        card={card}
+        cardId={cardId}
+        currentUserId={currentUser?.id}
+        pendingComment={pendingComment}
+        onLastTimelineKeyChange={setLastTimelineKey}
+      />
 
       <div className="">
         <div ref={inputContainerRef} className="flex shrink-0 items-end gap-2 p-1">
