@@ -69,10 +69,16 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   const trimmedTitle = title.trim();
   const isUnchanged = card != null && trimmedTitle === card.title;
-  const canSave = cardId != null && trimmedTitle.length > 0 && !isUnchanged && !isSaving;
 
   const handleSave = useCallback(async () => {
-    if (!canSave || cardId == null) return;
+    if (cardId == null || isSaving) return;
+    if (!trimmedTitle) return;
+
+    if (isUnchanged) {
+      dirtyRef.current = false;
+      setIsEditing(false);
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -82,7 +88,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, cardId, dispatch, trimmedTitle]);
+  }, [cardId, dispatch, isSaving, isUnchanged, trimmedTitle]);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -155,7 +161,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
           </ButtonIcon>
           <ButtonIcon
             label="Сохранить"
-            isDisabled={!canSave}
+            isDisabled={isSaving}
             size="sm"
             variant="primary"
             onMouseDown={preventInputBlur}

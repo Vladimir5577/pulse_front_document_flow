@@ -72,10 +72,15 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
   }, [card]);
 
   const isUnchanged = card != null && description === (card.description ?? '');
-  const canSave = cardId != null && !isUnchanged && !isSaving;
 
   const handleSave = useCallback(async () => {
-    if (!canSave || cardId == null) return;
+    if (cardId == null || isSaving) return;
+
+    if (isUnchanged) {
+      dirtyRef.current = false;
+      setIsEditing(false);
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -89,7 +94,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, cardId, description, dispatch]);
+  }, [cardId, description, dispatch, isSaving, isUnchanged]);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -185,7 +190,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
           </ButtonIcon>
           <ButtonIcon
             label="Сохранить"
-            isDisabled={!canSave}
+            isDisabled={isSaving}
             size="sm"
             variant="primary"
             onMouseDown={preventInputBlur}

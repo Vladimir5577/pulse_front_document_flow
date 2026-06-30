@@ -72,10 +72,16 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
   }, [subtask.title]);
 
   const trimmedDraft = titleDraft.trim();
-  const canSave = trimmedDraft.length > 0 && trimmedDraft !== subtask.title && !isSaving;
+  const isUnchanged = trimmedDraft === subtask.title;
 
   const handleSave = useCallback(async () => {
-    if (!canSave) return;
+    if (isSaving) return;
+    if (!trimmedDraft) return;
+
+    if (isUnchanged) {
+      setIsEditing(false);
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -84,15 +90,16 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, cardId, dispatch, subtask.id, trimmedDraft]);
+  }, [cardId, dispatch, isSaving, isUnchanged, subtask.id, trimmedDraft]);
 
   const handleBlur = useCallback(() => {
-    if (canSave) {
-      void handleSave();
+    if (isSaving) return;
+    if (!trimmedDraft) {
+      cancelEdit();
       return;
     }
-    cancelEdit();
-  }, [canSave, cancelEdit, handleSave]);
+    void handleSave();
+  }, [cancelEdit, handleSave, isSaving, trimmedDraft]);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
@@ -140,7 +147,7 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
                   e.preventDefault();
                   cancelEdit();
                 }
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
                   e.preventDefault();
                   void handleSave();
                 }
@@ -162,7 +169,7 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
             <Button
               isIconOnly
               aria-label="Сохранить"
-              isDisabled={!canSave}
+              isDisabled={isSaving}
               size="sm"
               variant="primary"
               onMouseDown={preventInputBlur}
