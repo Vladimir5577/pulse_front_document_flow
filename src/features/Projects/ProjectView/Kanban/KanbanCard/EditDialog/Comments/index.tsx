@@ -31,6 +31,13 @@ function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
 }
 
+/** Скриншоты из буфера обмена приходят как безымянный image.png — даём осмысленное имя. */
+function withReadableName(file: File): File {
+  if (file.name && file.name !== 'image.png') return file;
+  const ext = file.type.split('/')[1] ?? 'png';
+  return new File([file], `screenshot-${Date.now()}.${ext}`, { type: file.type });
+}
+
 interface EditChatProps {
   card: BoardCardDetail;
   cardId: number;
@@ -178,27 +185,59 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [handleSend, isSending, isUploading, message]);
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+
+      const oversized = getOversizedAttachmentFiles(files);
+      if (oversized.length > 0) {
+        const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
+        toast.error('Файл слишком большой', {
+          description: `«${oversized[0].name}» больше ${maxMb} МБ. Загрузка отменена.`,
+        });
+        return;
+      }
+
+      setIsUploading(true);
+      try {
+        for (const file of files) {
+          await dispatch(uploadBoardCardAttachment(cardId, file, 'chat'));
+        }
+        scrollToBottom();
+      } finally {
+        pendingFocusRef.current = true;
+        setIsUploading(false);
+      }
+    },
+    [cardId, dispatch, scrollToBottom],
+  );
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (file) void uploadFiles([file]);
+  };
 
-    if (getOversizedAttachmentFiles([file]).length > 0) {
-      const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
-      toast.error('Файл слишком большой', {
-        description: `«${file.name}» больше ${maxMb} МБ. Загрузка отменена.`,
-      });
-      return;
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (isSending || isUploading) return;
+
+    const items = event.clipboardData?.items;
+    if (!items) return;
+
+    const images: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) images.push(withReadableName(file));
+      }
     }
 
-    setIsUploading(true);
-    try {
-      await dispatch(uploadBoardCardAttachment(cardId, file, 'chat'));
-      scrollToBottom();
-    } finally {
-      pendingFocusRef.current = true;
-      setIsUploading(false);
-    }
+    // Картинок нет — это обычная вставка текста, не мешаем стандартному поведению.
+    if (images.length === 0) return;
+
+    event.preventDefault();
+    void uploadFiles(images);
   };
 
   const handleUpdateComment = async (commentId: number, body: string) => {
@@ -272,6 +311,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               value={message}
               variant="secondary"
               onChange={(e) => setMessage(e.target.value)}
+              onPaste={handlePaste}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
