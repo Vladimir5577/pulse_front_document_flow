@@ -194,7 +194,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       const item = items[i];
       if (item.kind === 'file' && item.type.startsWith('image/')) {
         const file = item.getAsFile();
-        if (file) images.push(file);
+        if (file) images.push(withReadableName(file));
       }
     }
 
