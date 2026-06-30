@@ -5,6 +5,7 @@ import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDate';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { Kanban } from '@heroui-pro/react';
@@ -39,12 +40,14 @@ export function KanbanCard({
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
   onOpenStickerPriority,
 }: {
   task: BoardCard;
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
 }) {
   const dispatch = useAppDispatch();
@@ -66,6 +69,7 @@ export function KanbanCard({
       target.closest('[data-kanban-card-menu]') ||
       target.closest('[data-kanban-card-menu-popover]') ||
       target.closest('[data-kanban-card-assignee-trigger]') ||
+      target.closest('[data-kanban-card-due-date-trigger]') ||
       target.closest('[data-kanban-card-priority-trigger]') ||
       target.closest('[data-kanban-card-sticker]') ||
       target.closest('[data-kanban-card-sticker-popover]') ||
@@ -127,8 +131,17 @@ export function KanbanCard({
             )}
             {task.dueDate && (
               <span
+                className={cn(
+                  'inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs',
+                  getDueDateClassName(task.dueDate),
+                )}
+                data-kanban-card-due-date-trigger=""
                 title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
-                className={cn('flex items-center gap-1 text-xs', getDueDateClassName(task.dueDate))}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenStickerDueDate({ id: task.id, title: task.title }, e.currentTarget);
+                }}
               >
                 <Calendar className="size-3" />
                 {formatDayMonthTimeHumanized(task.dueDate)}

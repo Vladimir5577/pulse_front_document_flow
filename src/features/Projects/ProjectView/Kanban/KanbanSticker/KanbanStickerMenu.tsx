@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 import type { BoardCard } from '@/types/features/projects';
+import type { OpenStickerDueDate } from './KanbanStickerMenuDueDate';
 import type { OpenStickerPriority } from './KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanStickerMenuUserAssign';
 
@@ -19,6 +20,7 @@ interface KanbanStickerMenuProps {
   triggerElement: Element | null;
   onOpenChange: (open: boolean) => void;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
 }
 
@@ -33,6 +35,7 @@ export function KanbanStickerMenu({
   triggerElement,
   onOpenChange,
   onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
   onOpenStickerPriority,
 }: KanbanStickerMenuProps) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
@@ -60,6 +63,18 @@ export function KanbanStickerMenu({
 
       closeMenu();
       onOpenStickerUserAssignee({ id: task.id }, triggerElement);
+      return;
+    }
+
+    if (key === 'due-date') {
+      if (!canEdit) {
+        showRightsDeniedModal(true);
+        closeMenu();
+        return;
+      }
+
+      closeMenu();
+      onOpenStickerDueDate({ id: task.id, title: task.title }, triggerElement);
       return;
     }
 
@@ -100,7 +115,7 @@ export function KanbanStickerMenu({
           </button>
           <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('due-date')}>
             <Calendar className="size-4" />
-            Дедлайн
+            Срок выполнения
           </button>
           <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('priority')}>
             <Flag className="size-4" />

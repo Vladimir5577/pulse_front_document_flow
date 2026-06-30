@@ -15,6 +15,7 @@ import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from '../KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDate';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { KanbanCard } from '../KanbanCard';
@@ -39,6 +40,7 @@ export function KanbanColumn({
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
   onOpenStickerPriority,
 }: {
   column: BoardColumn;
@@ -50,6 +52,7 @@ export function KanbanColumn({
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
 }) {
   const [isAdding, setIsAdding] = useState(false);
@@ -151,6 +154,7 @@ export function KanbanColumn({
                     onOpenCardMenu={onOpenCardMenu}
                     onOpenStickerMenu={onOpenStickerMenu}
                     onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                    onOpenStickerDueDate={onOpenStickerDueDate}
                     onOpenStickerPriority={onOpenStickerPriority}
                   />
                 </Kanban.Card>

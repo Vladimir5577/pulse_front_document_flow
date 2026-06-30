@@ -15,6 +15,14 @@ function dateToLocal(iso: string | null | undefined): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function getDefaultDueDateLocal(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(8, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T08:00`;
+}
+
 function dateFromLocal(value: string): string | null {
   if (!value) return null;
   const date = new Date(value);
@@ -39,10 +47,10 @@ export function EditInfoDueDate() {
     setDueDateInput(dateToLocal(card?.dueDate));
   }, [card, cardId]);
 
-  const handleDueDateBlur = () => {
+  const handleDueDateBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     if (cardId == null || isSaving) return;
 
-    const nextDueDate = dateFromLocal(dueDateInput);
+    const nextDueDate = dateFromLocal(e.currentTarget.value);
     if (dueDatesEqual(card?.dueDate, nextDueDate)) return;
 
     setIsSaving(true);
@@ -57,9 +65,16 @@ export function EditInfoDueDate() {
     })();
   };
 
+  const applyDefaultDueDateForPicker = (input: HTMLInputElement) => {
+    if (card?.dueDate != null || dueDateInput) return;
+    const defaultValue = getDefaultDueDateLocal();
+    setDueDateInput(defaultValue);
+    input.value = defaultValue;
+  };
+
   return (
     <div>
-      <InfoFieldLabel>Срок</InfoFieldLabel>
+      <InfoFieldLabel>Срок выполнения</InfoFieldLabel>
       <InfoFieldRow isSaving={isSaving}>
         <TextField className="w-full" name="task-due-date">
           <Label className="sr-only">Срок выполнения</Label>
@@ -69,6 +84,8 @@ export function EditInfoDueDate() {
             value={dueDateInput}
             variant="secondary"
             onBlur={handleDueDateBlur}
+            onClick={(e) => applyDefaultDueDateForPicker(e.currentTarget)}
+            onFocus={(e) => applyDefaultDueDateForPicker(e.currentTarget)}
             onChange={(e) => setDueDateInput(e.target.value)}
           />
         </TextField>

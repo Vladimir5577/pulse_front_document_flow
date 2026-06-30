@@ -5,6 +5,7 @@ import { Kanban, useKanban } from '@heroui-pro/react';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerDueDate } from './KanbanSticker/KanbanStickerMenuDueDate';
 import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 import { useAppDispatch } from '@/redux/hooks';
@@ -45,6 +46,7 @@ export function KanbanBoard({
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
   onOpenStickerPriority,
 }: {
   projectId: number;
@@ -54,6 +56,7 @@ export function KanbanBoard({
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
 }) {
   const dispatch = useAppDispatch();
@@ -115,6 +118,7 @@ export function KanbanBoard({
             onOpenCardMenu={onOpenCardMenu}
             onOpenStickerMenu={onOpenStickerMenu}
             onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+            onOpenStickerDueDate={onOpenStickerDueDate}
             onOpenStickerPriority={onOpenStickerPriority}
           />
         ))}
