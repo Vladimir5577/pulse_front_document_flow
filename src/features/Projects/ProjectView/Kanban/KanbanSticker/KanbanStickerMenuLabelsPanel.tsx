@@ -1,11 +1,15 @@
 'use client';
 
-import { Check } from '@gravity-ui/icons';
-import { Button, Input, Spinner } from '@heroui/react';
+import { Check, TrashBin } from '@gravity-ui/icons';
+import { Button, Input, Skeleton, Spinner } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppDispatch } from '@/redux/hooks';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createBoardLabel,
+  deleteBoardLabel,
   fetchBoardLabels,
   toggleCardLabel,
 } from '@/redux/projects/projectsThunkLabels';
@@ -29,6 +33,9 @@ export function KanbanStickerMenuLabelsPanel({
   isDisabled = false,
 }: CardLabelsPickerPanelProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+
   const cardLabelIds = useMemo(
     () => new Set(cardLabels.map((label) => label.id)),
     [cardLabels],
@@ -38,6 +45,7 @@ export function KanbanStickerMenuLabelsPanel({
   const [isLoading, setIsLoading] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [deletingLabelId, setDeletingLabelId] = useState<number | null>(null);
   const [newLabelName, setNewLabelName] = useState('');
   const [newLabelColor, setNewLabelColor] = useState<string>('bg-primary');
 
@@ -66,6 +74,31 @@ export function KanbanStickerMenuLabelsPanel({
     }
   };
 
+  const handleDeleteLabel = async (label: BoardCardLabel) => {
+    if (deletingLabelId != null || isDisabled) return;
+
+    if (!isActionAllowed('label_delete', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+
+    const confirmed = await confirmDialog({
+      title: 'Удалить метку?',
+      message: `Метка «${label.name}» будет удалена со всех карточек без возможности восстановления.`,
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setDeletingLabelId(label.id);
+    try {
+      await dispatch(deleteBoardLabel(projectId, boardId, label.id));
+      setBoardLabels((prev) => prev.filter((item) => item.id !== label.id));
+    } finally {
+      setDeletingLabelId(null);
+    }
+  };
+
   const handleCreateLabel = async () => {
     const name = newLabelName.trim();
     if (!name || isCreating || isDisabled) return;
@@ -85,34 +118,58 @@ export function KanbanStickerMenuLabelsPanel({
     }
   };
 
-  const isBusy = isLoading || isToggling || isCreating;
+  const isBusy = isLoading || isToggling || isCreating || deletingLabelId != null;
 
   return (
     <>
       <div className="max-h-36 space-y-1 overflow-y-auto">
         {isLoading ? (
-          <div className="flex justify-center py-4">
-            <Spinner aria-label="Загрузка меток" color="accent" size="sm" />
+          <div aria-busy="true" aria-label="Загрузка меток" className="space-y-1">
+            {Array.from({ length: 2 }, (_, index) => (
+              <div key={index} className="flex items-center gap-1 px-1 py-0.5">
+                <Skeleton className="h-5 flex-1 rounded-[calc(var(--radius)*infinity)]" />
+                <Skeleton className="size-8 shrink-0 rounded-md" />
+              </div>
+            ))}
           </div>
         ) : boardLabels.length ? (
           boardLabels.map((label) => {
             const isActive = cardLabelIds.has(label.id);
+            const isDeleting = deletingLabelId === label.id;
             return (
-              <button
+              <div
                 key={label.id}
-                type="button"
-                disabled={isBusy || isDisabled}
-                className="hover:bg-surface-secondary flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                onClick={() => void handleToggleLabel(label)}
+                className="hover:bg-surface-secondary flex w-full items-center gap-1 rounded-lg px-1 py-0.5 transition-colors"
               >
-                <span
-                  className="text-accent-foreground inline-flex max-w-[calc(100%-1.5rem)] truncate rounded-[calc(var(--radius)*infinity)] px-2 py-0.5 text-xs font-medium"
-                  style={{ backgroundColor: resolveColor(label.color) }}
+                <button
+                  type="button"
+                  disabled={isBusy || isDisabled}
+                  className="flex min-w-0 flex-1 items-center rounded-md px-1 py-0.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => void handleToggleLabel(label)}
                 >
-                  {label.name}
-                </span>
+                  <span
+                    className="text-accent-foreground inline-flex max-w-full truncate rounded-[calc(var(--radius)*infinity)] px-2 py-0.5 text-xs font-medium"
+                    style={{ backgroundColor: resolveColor(label.color) }}
+                  >
+                    {label.name}
+                  </span>
+                </button>
+                {isDeleting ? (
+                  <Spinner aria-label="Удаление метки" color="accent" size="sm" />
+                ) : (
+                  <ButtonIcon
+                    label={`Удалить метку «${label.name}»`}
+                    className="min-w-8 shrink-0 w-[25px] h-[25px]"
+                    isDisabled={isBusy || isDisabled}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => void handleDeleteLabel(label)}
+                  >
+                    <TrashBin className="size-3.5 text-muted" />
+                  </ButtonIcon>
+                )}
                 {isActive ? <Check className="text-accent size-4 shrink-0" /> : null}
-              </button>
+              </div>
             );
           })
         ) : (

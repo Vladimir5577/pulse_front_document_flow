@@ -63,7 +63,7 @@ export function KanbanStickerMenuLabels({
           </Popover.Trigger>
           <Popover.Content
             triggerRef={triggerRef}
-            className="min-w-[280px] rounded-xl"
+            className="!z-40 min-w-[280px] rounded-xl"
             placement="bottom start"
             data-kanban-card-sticker-popover=""
             onPointerDown={(e) => e.stopPropagation()}

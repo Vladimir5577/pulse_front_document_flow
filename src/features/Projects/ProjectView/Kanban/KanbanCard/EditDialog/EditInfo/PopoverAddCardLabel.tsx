@@ -30,7 +30,10 @@ export function PopoverAddCardLabel({
           Добавить метку
         </Button>
       </Popover.Trigger>
-      <Popover.Content className="min-w-[280px] rounded-xl" placement="bottom start">
+      <Popover.Content
+        className="!z-40 min-w-[280px] rounded-xl"
+        placement="bottom start"
+      >
         <Popover.Dialog className="p-3">
           {isOpen ? (
             <KanbanStickerMenuLabelsPanel

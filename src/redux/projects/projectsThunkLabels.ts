@@ -57,9 +57,12 @@ export const createBoardLabel = (
     });
   };
 
-/** Удаляет метку с доски — `DELETE .../labels/{labelId}`. */
+/**
+ * Удаляет метку с доски — `DELETE .../labels/{labelId}`.
+ * Снимает метку со всех карточек в `boardView` / `cardView`.
+ */
 export const deleteBoardLabel = (projectId: number, boardId: number, labelId: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
 
     await apiFetch(`${boardLabelsPath(projectId, boardId)}/${labelId}`, {
@@ -67,6 +70,19 @@ export const deleteBoardLabel = (projectId: number, boardId: number, labelId: nu
       credentials: 'include',
       headers: authHeaders(accessToken),
     });
+
+    const board = getState().projects.boardView.data;
+    if (!board) return;
+
+    for (const item of board.items) {
+      if (!item.labels.some((label) => label.id === labelId)) continue;
+
+      dispatch(
+        boardCardPatched({
+          card: { id: item.id, labels: item.labels.filter((label) => label.id !== labelId) },
+        }),
+      );
+    }
   };
 
 export type ToggleCardLabelAction = 'attached' | 'detached';
