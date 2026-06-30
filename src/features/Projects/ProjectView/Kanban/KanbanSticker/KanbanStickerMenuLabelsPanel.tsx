@@ -102,11 +102,11 @@ export function KanbanStickerMenuLabelsPanel({
                 key={label.id}
                 type="button"
                 disabled={isBusy || isDisabled}
-                className="hover:bg-surface-secondary flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                className="hover:bg-surface-secondary flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => void handleToggleLabel(label)}
               >
                 <span
-                  className="text-accent-foreground inline-flex max-w-[calc(100%-1.5rem)] truncate rounded-[calc(var(--radius)*infinity)] px-2 py-0.5 text-sm font-medium"
+                  className="text-accent-foreground inline-flex max-w-[calc(100%-1.5rem)] truncate rounded-[calc(var(--radius)*infinity)] px-2 py-0.5 text-xs font-medium"
                   style={{ backgroundColor: resolveColor(label.color) }}
                 >
                   {label.name}
