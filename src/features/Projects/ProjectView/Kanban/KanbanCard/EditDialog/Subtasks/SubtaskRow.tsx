@@ -86,6 +86,14 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
     }
   }, [canSave, cardId, dispatch, subtask.id, trimmedDraft]);
 
+  const handleBlur = useCallback(() => {
+    if (canSave) {
+      void handleSave();
+      return;
+    }
+    cancelEdit();
+  }, [canSave, cancelEdit, handleSave]);
+
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
       title: 'Удалить подзадачу?',
@@ -126,6 +134,7 @@ export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee
               value={titleDraft}
               variant="secondary"
               onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={handleBlur}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault();
