@@ -12,7 +12,13 @@ import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
-import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenCardMenu } from '../KanbanCard/KanbanCardMenu';
+import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDate';
+import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels';
+import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { KanbanCard } from '../KanbanCard';
 import {
   KANBAN_COLUMN_BORDER_WIDTH_PX,
@@ -32,6 +38,13 @@ export function KanbanColumn({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
+  onOpenCardMenu,
+  onOpenStickerMenu,
+  onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
+  onOpenStickerPriority,
+  onOpenStickerLabels,
+  openLabelsCardId,
 }: {
   column: BoardColumn;
   kanban: UseKanbanReturn<KanbanItem>;
@@ -39,6 +52,13 @@ export function KanbanColumn({
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
+  onOpenCardMenu: OpenCardMenu;
+  onOpenStickerMenu: OpenStickerMenu;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
+  onOpenStickerPriority: OpenStickerPriority;
+  onOpenStickerLabels: OpenStickerLabels;
+  openLabelsCardId: number | null;
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
@@ -134,7 +154,16 @@ export function KanbanColumn({
                   id={String(task.id)}
                   textValue={task.title}
                 >
-                  <KanbanCard task={task} />
+                  <KanbanCard
+                    task={task}
+                    onOpenCardMenu={onOpenCardMenu}
+                    onOpenStickerMenu={onOpenStickerMenu}
+                    onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                    onOpenStickerDueDate={onOpenStickerDueDate}
+                    onOpenStickerPriority={onOpenStickerPriority}
+                    onOpenStickerLabels={onOpenStickerLabels}
+                    openLabelsCardId={openLabelsCardId}
+                  />
                 </Kanban.Card>
               )}
             </Kanban.CardList>

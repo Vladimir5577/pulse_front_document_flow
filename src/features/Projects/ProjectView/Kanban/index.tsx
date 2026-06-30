@@ -1,15 +1,109 @@
 'use client';
 
+import { useState } from 'react';
 import { useAppSelector } from '@/redux/hooks';
+import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
+import { KanbanCardMenu, type OpenCardMenu } from './KanbanCard/KanbanCardMenu';
+import { KanbanStickerMenu, type OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
+import {
+  KanbanStickerMenuDueDate,
+  type KanbanStickerDueDateTask,
+  type OpenStickerDueDate,
+} from './KanbanSticker/KanbanStickerMenuDueDate';
+import {
+  KanbanStickerMenuLabels,
+  type KanbanStickerLabelsTask,
+  type OpenStickerLabels,
+} from './KanbanSticker/KanbanStickerMenuLabels';
+import { KanbanStickerMenuPriority, type KanbanStickerPriorityTask, type OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
+import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 
 export function KanbanHeroUI() {
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
   const error = useAppSelector((state) => state.projects.boardView.error);
+  const [cardMenuTask, setCardMenuTask] = useState<BoardCard | null>(null);
+  const [cardMenuTriggerElement, setCardMenuTriggerElement] = useState<Element | null>(null);
+  const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
+  const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
+  const [stickerUserAssigneeTask, setStickerUserAssigneeTask] = useState<KanbanStickerUserAssignTask | null>(null);
+  const [stickerUserAssigneeTriggerElement, setStickerUserAssigneeTriggerElement] = useState<Element | null>(null);
+  const [stickerDueDateTask, setStickerDueDateTask] = useState<KanbanStickerDueDateTask | null>(null);
+  const [stickerDueDateTriggerElement, setStickerDueDateTriggerElement] = useState<Element | null>(null);
+  const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
+  const [stickerPriorityTriggerElement, setStickerPriorityTriggerElement] = useState<Element | null>(null);
+  const [stickerLabelsTask, setStickerLabelsTask] = useState<KanbanStickerLabelsTask | null>(null);
+  const [stickerLabelsTriggerElement, setStickerLabelsTriggerElement] = useState<Element | null>(null);
+
+  // Card menu
+  const openCardMenu: OpenCardMenu = (task, triggerElement) => {
+    setCardMenuTask(task);
+    setCardMenuTriggerElement(triggerElement);
+  };
+
+  const closeCardMenu = () => {
+    setCardMenuTask(null);
+    setCardMenuTriggerElement(null);
+  };
+
+  // Sticker menu
+  const openStickerMenu: OpenStickerMenu = (task, triggerElement) => {
+    setStickerMenuTask(task);
+    setStickerMenuTriggerElement(triggerElement);
+  };
+
+  const closeStickerMenu = () => {
+    setStickerMenuTask(null);
+    setStickerMenuTriggerElement(null);
+  };
+
+  // Sticker due date
+  const openStickerDueDate: OpenStickerDueDate = (task, triggerElement) => {
+    setStickerDueDateTask({ id: task.id, title: task.title });
+    setStickerDueDateTriggerElement(triggerElement);
+  };
+
+  const closeStickerDueDate = () => {
+    setStickerDueDateTask(null);
+    setStickerDueDateTriggerElement(null);
+  };
+
+  // Sticker priority
+  const openStickerPriority: OpenStickerPriority = (task, triggerElement) => {
+    setStickerPriorityTask({ id: task.id, title: task.title });
+    setStickerPriorityTriggerElement(triggerElement);
+  };
+
+  const closeStickerPriority = () => {
+    setStickerPriorityTask(null);
+    setStickerPriorityTriggerElement(null);
+  };
+
+  // Sticker labels
+  const openStickerLabels: OpenStickerLabels = (task, triggerElement) => {
+    setStickerLabelsTask({ id: task.id, title: task.title });
+    setStickerLabelsTriggerElement(triggerElement);
+  };
+
+  const closeStickerLabels = () => {
+    setStickerLabelsTask(null);
+    setStickerLabelsTriggerElement(null);
+  };
+
+  // Sticker user assignee
+  const openStickerUserAssignee: OpenStickerUserAssignee = (task, triggerElement) => {
+    setStickerUserAssigneeTask({ id: task.id, subtaskId: task.subtaskId });
+    setStickerUserAssigneeTriggerElement(triggerElement);
+  };
+
+  const closeStickerUserAssignee = () => {
+    setStickerUserAssigneeTask(null);
+    setStickerUserAssigneeTriggerElement(null);
+  };
 
   if (loading) {
     return (
@@ -34,9 +128,65 @@ export function KanbanHeroUI() {
           boardId={boardData.id}
           columns={boardData.columns}
           items={boardData.items}
+          onOpenCardMenu={openCardMenu}
+          onOpenStickerMenu={openStickerMenu}
+          onOpenStickerUserAssignee={openStickerUserAssignee}
+          onOpenStickerDueDate={openStickerDueDate}
+          onOpenStickerPriority={openStickerPriority}
+          onOpenStickerLabels={openStickerLabels}
+          openLabelsCardId={stickerLabelsTask?.id ?? null}
         />
       </div>
-      <EditDialog />
+      <EditDialog
+        onOpenStickerPriority={openStickerPriority}
+        onOpenStickerUserAssignee={openStickerUserAssignee}
+      />
+      <KanbanCardMenu
+        task={cardMenuTask}
+        triggerElement={cardMenuTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeCardMenu();
+        }}
+      />
+      <KanbanStickerMenu
+        task={stickerMenuTask}
+        triggerElement={stickerMenuTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerMenu();
+        }}
+        onOpenStickerUserAssignee={openStickerUserAssignee}
+        onOpenStickerDueDate={openStickerDueDate}
+        onOpenStickerPriority={openStickerPriority}
+        onOpenStickerLabels={openStickerLabels}
+      />
+      <KanbanStickerMenuDueDate
+        task={stickerDueDateTask}
+        triggerElement={stickerDueDateTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerDueDate();
+        }}
+      />
+      <KanbanStickerMenuPriority
+        task={stickerPriorityTask}
+        triggerElement={stickerPriorityTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerPriority();
+        }}
+      />
+      <KanbanStickerMenuLabels
+        task={stickerLabelsTask}
+        triggerElement={stickerLabelsTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerLabels();
+        }}
+      />
+      <KanbanStickerMenuUserAssign
+        task={stickerUserAssigneeTask}
+        triggerElement={stickerUserAssigneeTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerUserAssignee();
+        }}
+      />
     </>
   );
 }

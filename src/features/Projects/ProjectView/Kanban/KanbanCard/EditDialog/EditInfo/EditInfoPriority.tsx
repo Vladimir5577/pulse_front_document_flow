@@ -1,86 +1,46 @@
 'use client';
 
-import type { Key } from '@heroui/react';
-import { ListBox, Select } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { ChevronDown } from '@gravity-ui/icons';
+import { i18n } from '@/localization';
+import { cn } from '@/lib/utils';
+import { useAppSelector } from '@/redux/hooks';
+import type { OpenStickerPriority } from '../../../KanbanSticker/KanbanStickerMenuPriority';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';
 
-const PRIORITY_OPTIONS = [
-  { id: '', label: 'Не задан' },
-  { id: 'low', label: 'Низкий' },
-  { id: 'medium', label: 'Средний' },
-  { id: 'high', label: 'Высокий' },
-] as const;
-
-function normalizePriority(value: string | null | undefined): string {
-  return value ?? '';
-}
-
-export function EditInfoPriority() {
-  const dispatch = useAppDispatch();
+export function EditInfoPriority({
+  onOpenStickerPriority,
+}: {
+  onOpenStickerPriority?: OpenStickerPriority;
+}) {
   const card = useAppSelector((state) => state.projects.cardView.data);
-  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
-  const [priority, setPriority] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    setPriority(normalizePriority(card?.priority));
-  }, [card, cardId]);
-
-  const revertPriority = useCallback(() => {
-    setPriority(normalizePriority(card?.priority));
-  }, [card]);
-
-  const handlePriorityChange = (key: Key | null) => {
-    if (cardId == null || isSaving) return;
-
-    const nextPriority = key == null ? '' : String(key);
-    if (normalizePriority(card?.priority) === nextPriority) return;
-
-    setPriority(nextPriority);
-    setIsSaving(true);
-    void (async () => {
-      try {
-        await dispatch(updateBoardCard(cardId, { priority: nextPriority || null }));
-      } catch {
-        revertPriority();
-      } finally {
-        setIsSaving(false);
-      }
-    })();
-  };
 
   return (
     <div>
       <InfoFieldLabel>Приоритет</InfoFieldLabel>
-      <InfoFieldRow isSaving={isSaving}>
-        <Select
-          aria-label="Приоритет"
-          className="w-full"
-          isDisabled={isSaving}
-          placeholder="Не задан"
-          value={priority}
-          variant="secondary"
-          onChange={handlePriorityChange}
-        >
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {PRIORITY_OPTIONS.map((option) => (
-                <ListBox.Item key={option.id || 'none'} id={option.id} textValue={option.label}>
-                  {option.label}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+      <InfoFieldRow isSaving={false}>
+        <div className="select select--secondary select--full-width w-full">
+          <button
+            type="button"
+            aria-label="Приоритет"
+            aria-haspopup="listbox"
+            className="select__trigger select__trigger--full-width w-full"
+            onClick={(e) => {
+              if (card && onOpenStickerPriority) {
+                onOpenStickerPriority({ id: card.id, title: card.title }, e.currentTarget);
+              }
+            }}
+          >
+            <span
+              className={cn('select__value flex items-center gap-2', !card?.priority && 'text-field-placeholder')}
+            >
+              {card?.priority ? i18n(card.priority) : 'Не задан'}
+            </span>
+            <span aria-hidden className="select__indicator">
+              <ChevronDown className="size-4" />
+            </span>
+          </button>
+        </div>
       </InfoFieldRow>
     </div>
   );

@@ -2,7 +2,13 @@
 
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
-import type { BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
+import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
+import type { OpenStickerDueDate } from './KanbanSticker/KanbanStickerMenuDueDate';
+import type { OpenStickerLabels } from './KanbanSticker/KanbanStickerMenuLabels';
+import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
+import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
 import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
@@ -28,7 +34,7 @@ export function buildItemsSignature(items: KanbanItem[]): string {
   return items
     .map(
       (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.commentsCount}:${i.checklistDone}/${i.checklistTotal}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
+        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.priority ?? ''}:${i.commentsCount}:${i.checklistDone}/${i.checklistTotal}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
     )
     .join('|');
 }
@@ -38,11 +44,25 @@ export function KanbanBoard({
   boardId,
   columns,
   items,
+  onOpenCardMenu,
+  onOpenStickerMenu,
+  onOpenStickerUserAssignee,
+  onOpenStickerDueDate,
+  onOpenStickerPriority,
+  onOpenStickerLabels,
+  openLabelsCardId,
 }: {
   projectId: number;
   boardId: number;
   columns: BoardColumn[];
   items: KanbanItem[];
+  onOpenCardMenu: OpenCardMenu;
+  onOpenStickerMenu: OpenStickerMenu;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+  onOpenStickerDueDate: OpenStickerDueDate;
+  onOpenStickerPriority: OpenStickerPriority;
+  onOpenStickerLabels: OpenStickerLabels;
+  openLabelsCardId: number | null;
 }) {
   const dispatch = useAppDispatch();
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
@@ -100,6 +120,13 @@ export function KanbanBoard({
             canMoveRight={index < sortedColumns.length - 1}
             onMoveLeft={() => handleMoveColumn(col.id, 'left')}
             onMoveRight={() => handleMoveColumn(col.id, 'right')}
+            onOpenCardMenu={onOpenCardMenu}
+            onOpenStickerMenu={onOpenStickerMenu}
+            onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+            onOpenStickerDueDate={onOpenStickerDueDate}
+            onOpenStickerPriority={onOpenStickerPriority}
+            onOpenStickerLabels={onOpenStickerLabels}
+            openLabelsCardId={openLabelsCardId}
           />
         ))}
       </Kanban>

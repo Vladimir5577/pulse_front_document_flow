@@ -1,17 +1,18 @@
 'use client';
 
 import { Button, Checkbox, Label, Spinner, TextArea, TextField } from '@heroui/react';
-import { Check, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
+import { Check, ChevronDown, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
-import { UserAssign, type UserAssignMemberOption } from '../UserAssign';
+import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   deleteBoardCardSubtask,
   updateBoardCardSubtask,
 } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardSubtask } from '@/types/features/projects';
+import type { OpenStickerUserAssignee } from '../../../KanbanSticker/KanbanStickerMenuUserAssign';
 
 function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
@@ -20,11 +21,11 @@ function preventInputBlur(e: React.MouseEvent) {
 interface SubtaskRowProps {
   cardId: number;
   subtask: BoardCardSubtask;
-  memberOptions: UserAssignMemberOption[];
   canEdit: boolean;
+  onOpenStickerUserAssignee?: OpenStickerUserAssignee;
 }
 
-export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskRowProps) {
+export function SubtaskRow({ cardId, subtask, canEdit, onOpenStickerUserAssignee }: SubtaskRowProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
 
@@ -94,12 +95,6 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
     if (!confirmed) return;
 
     void run(() => dispatch(deleteBoardCardSubtask(cardId, subtask.id)));
-  };
-
-  const handleAssign = async (userId: string | null) => {
-    void run(() => dispatch(updateBoardCardSubtask(cardId, subtask.id, {
-      userId: userId ? Number(userId) : null
-    })));
   };
 
   return (
@@ -204,18 +199,32 @@ export function SubtaskRow({ cardId, subtask, memberOptions, canEdit }: SubtaskR
               <TrashBin className="size-3.5"/>
             </ButtonIcon>
           ) : null}
-          <UserAssign
-            className="w-32 min-w-32 max-w-32 text-xs"
-            ariaLabel="Исполнитель подзадачи"
-            canEdit={canEdit}
-            dialogDescription="Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем подзадачи."
-            dialogTitle="Исполнитель подзадачи"
-            isDisabled={isSaving}
-            memberOptions={memberOptions}
-            assignedUserId={subtask.userId ? String(subtask.userId) : null}
-            assignedUserName={subtask.userName}
-            onAssigneeChange={handleAssign}
-          />
+          <div className="select w-1/2 min-w-24 max-w-48 text-xs">
+            <button
+              type="button"
+              aria-label="Исполнитель подзадачи"
+              aria-haspopup="listbox"
+              disabled={!canEdit || isSaving}
+              className="select__trigger select__trigger--full-width w-full disabled:pointer-events-none disabled:opacity-50"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenStickerUserAssignee?.({ id: cardId, subtaskId: subtask.id }, e.currentTarget);
+              }}
+            >
+              <span
+                className={cn(
+                  'select__value truncate',
+                  !subtask.userName && 'text-field-placeholder',
+                )}
+              >
+                {subtask.userName ?? 'Не назначен'}
+              </span>
+              <span aria-hidden className="select__indicator">
+                <ChevronDown className="size-4" />
+              </span>
+            </button>
+          </div>
         </>
       )}
     </div>
