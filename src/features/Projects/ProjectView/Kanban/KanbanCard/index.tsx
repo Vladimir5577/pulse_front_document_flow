@@ -6,6 +6,7 @@ import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDate';
+import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { Kanban } from '@heroui-pro/react';
@@ -16,6 +17,7 @@ import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
+import { useRef } from 'react';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
@@ -42,6 +44,8 @@ export function KanbanCard({
   onOpenStickerUserAssignee,
   onOpenStickerDueDate,
   onOpenStickerPriority,
+  onOpenStickerLabels,
+  openLabelsCardId = null,
 }: {
   task: BoardCard;
   onOpenCardMenu: OpenCardMenu;
@@ -49,8 +53,12 @@ export function KanbanCard({
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
+  onOpenStickerLabels: OpenStickerLabels;
+  /** Пока открыт попап меток — якорь остаётся в DOM даже после снятия всех меток. */
+  openLabelsCardId?: number | null;
 }) {
   const dispatch = useAppDispatch();
+  const labelsAnchorRef = useRef<HTMLSpanElement>(null);
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
   const isEditing = editingCardId === task.id;
 
@@ -71,6 +79,7 @@ export function KanbanCard({
       target.closest('[data-kanban-card-assignee-trigger]') ||
       target.closest('[data-kanban-card-due-date-trigger]') ||
       target.closest('[data-kanban-card-priority-trigger]') ||
+      target.closest('[data-kanban-card-labels-trigger]') ||
       target.closest('[data-kanban-card-sticker]') ||
       target.closest('[data-kanban-card-sticker-popover]') ||
       target.closest('[data-slot=kanban-drag-handle]')
@@ -83,6 +92,13 @@ export function KanbanCard({
   const borderColor = resolveCardBorderColor(task.borderColor);
   const showStickerLabel =
     !task.priority && task.labels.length === 0 && task.assignees.length === 0;
+  const showLabelsAnchor = task.labels.length > 0 || openLabelsCardId === task.id;
+
+  const openLabelsPopover = () => {
+    const anchor = labelsAnchorRef.current;
+    if (!anchor) return;
+    onOpenStickerLabels({ id: task.id, title: task.title }, anchor);
+  };
 
   return (
     <div
@@ -150,7 +166,7 @@ export function KanbanCard({
           </div>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 relative">
         {task.priority ? (
           <span
             className="inline-flex shrink-0"
@@ -172,17 +188,35 @@ export function KanbanCard({
             </Chip>
           </span>
         ) : null}
+        {showLabelsAnchor ? (
+          <span
+            ref={labelsAnchorRef}
+            aria-hidden
+            className="inline-block size-px shrink-0 absolute top-0 left-0"
+            data-kanban-card-labels-anchor=""
+          />
+        ) : null}
         {task.labels.map((label) => (
-          <Chip
+          <span
             key={label.id}
-            title="Метка"
-            className="text-background border-0 font-medium"
-            size="sm"
-            variant="secondary"
-            style={{ backgroundColor: resolveColor(label.color) }}
+            className="inline-flex shrink-0"
+            data-kanban-card-labels-trigger=""
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              openLabelsPopover();
+            }}
           >
-            {label.name}
-          </Chip>
+            <Chip
+              title="Метка"
+              className="text-background cursor-pointer border-0 font-medium"
+              size="sm"
+              variant="secondary"
+              style={{ backgroundColor: resolveColor(label.color) }}
+            >
+              {label.name}
+            </Chip>
+          </span>
         ))}
         {task.assignees.length > 0 ? (
           <span className="inline-flex shrink-0">

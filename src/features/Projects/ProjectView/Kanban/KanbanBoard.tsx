@@ -6,6 +6,7 @@ import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projec
 import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerDueDate } from './KanbanSticker/KanbanStickerMenuDueDate';
+import type { OpenStickerLabels } from './KanbanSticker/KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 import { useAppDispatch } from '@/redux/hooks';
@@ -48,6 +49,8 @@ export function KanbanBoard({
   onOpenStickerUserAssignee,
   onOpenStickerDueDate,
   onOpenStickerPriority,
+  onOpenStickerLabels,
+  openLabelsCardId,
 }: {
   projectId: number;
   boardId: number;
@@ -58,6 +61,8 @@ export function KanbanBoard({
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
+  onOpenStickerLabels: OpenStickerLabels;
+  openLabelsCardId: number | null;
 }) {
   const dispatch = useAppDispatch();
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
@@ -120,6 +125,8 @@ export function KanbanBoard({
             onOpenStickerUserAssignee={onOpenStickerUserAssignee}
             onOpenStickerDueDate={onOpenStickerDueDate}
             onOpenStickerPriority={onOpenStickerPriority}
+            onOpenStickerLabels={onOpenStickerLabels}
+            openLabelsCardId={openLabelsCardId}
           />
         ))}
       </Kanban>

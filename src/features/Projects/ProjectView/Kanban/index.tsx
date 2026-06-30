@@ -13,6 +13,11 @@ import {
   type KanbanStickerDueDateTask,
   type OpenStickerDueDate,
 } from './KanbanSticker/KanbanStickerMenuDueDate';
+import {
+  KanbanStickerMenuLabels,
+  type KanbanStickerLabelsTask,
+  type OpenStickerLabels,
+} from './KanbanSticker/KanbanStickerMenuLabels';
 import { KanbanStickerMenuPriority, type KanbanStickerPriorityTask, type OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 
@@ -31,6 +36,8 @@ export function KanbanHeroUI() {
   const [stickerDueDateTriggerElement, setStickerDueDateTriggerElement] = useState<Element | null>(null);
   const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
   const [stickerPriorityTriggerElement, setStickerPriorityTriggerElement] = useState<Element | null>(null);
+  const [stickerLabelsTask, setStickerLabelsTask] = useState<KanbanStickerLabelsTask | null>(null);
+  const [stickerLabelsTriggerElement, setStickerLabelsTriggerElement] = useState<Element | null>(null);
 
   // Card menu
   const openCardMenu: OpenCardMenu = (task, triggerElement) => {
@@ -76,6 +83,17 @@ export function KanbanHeroUI() {
     setStickerPriorityTriggerElement(null);
   };
 
+  // Sticker labels
+  const openStickerLabels: OpenStickerLabels = (task, triggerElement) => {
+    setStickerLabelsTask({ id: task.id, title: task.title });
+    setStickerLabelsTriggerElement(triggerElement);
+  };
+
+  const closeStickerLabels = () => {
+    setStickerLabelsTask(null);
+    setStickerLabelsTriggerElement(null);
+  };
+
   // Sticker user assignee
   const openStickerUserAssignee: OpenStickerUserAssignee = (task, triggerElement) => {
     setStickerUserAssigneeTask({ id: task.id, subtaskId: task.subtaskId });
@@ -115,6 +133,8 @@ export function KanbanHeroUI() {
           onOpenStickerUserAssignee={openStickerUserAssignee}
           onOpenStickerDueDate={openStickerDueDate}
           onOpenStickerPriority={openStickerPriority}
+          onOpenStickerLabels={openStickerLabels}
+          openLabelsCardId={stickerLabelsTask?.id ?? null}
         />
       </div>
       <EditDialog
@@ -137,6 +157,7 @@ export function KanbanHeroUI() {
         onOpenStickerUserAssignee={openStickerUserAssignee}
         onOpenStickerDueDate={openStickerDueDate}
         onOpenStickerPriority={openStickerPriority}
+        onOpenStickerLabels={openStickerLabels}
       />
       <KanbanStickerMenuDueDate
         task={stickerDueDateTask}
@@ -150,6 +171,13 @@ export function KanbanHeroUI() {
         triggerElement={stickerPriorityTriggerElement}
         onOpenChange={(open) => {
           if (!open) closeStickerPriority();
+        }}
+      />
+      <KanbanStickerMenuLabels
+        task={stickerLabelsTask}
+        triggerElement={stickerLabelsTriggerElement}
+        onOpenChange={(open) => {
+          if (!open) closeStickerLabels();
         }}
       />
       <KanbanStickerMenuUserAssign

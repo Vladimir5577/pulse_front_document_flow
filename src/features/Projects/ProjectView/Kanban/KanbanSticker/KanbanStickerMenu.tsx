@@ -1,12 +1,13 @@
 'use client';
 
-import { Calendar, Flag, Person } from '@gravity-ui/icons';
+import { Calendar, Flag, Person, Tag } from '@gravity-ui/icons';
 import { Popover } from '@heroui/react';
 import { useMemo } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppSelector } from '@/redux/hooks';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenStickerDueDate } from './KanbanStickerMenuDueDate';
+import type { OpenStickerLabels } from './KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from './KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanStickerMenuUserAssign';
 
@@ -22,6 +23,7 @@ interface KanbanStickerMenuProps {
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
   onOpenStickerDueDate: OpenStickerDueDate;
   onOpenStickerPriority: OpenStickerPriority;
+  onOpenStickerLabels: OpenStickerLabels;
 }
 
 function clearStickerMenuOpen(triggerElement: Element | null) {
@@ -37,6 +39,7 @@ export function KanbanStickerMenu({
   onOpenStickerUserAssignee,
   onOpenStickerDueDate,
   onOpenStickerPriority,
+  onOpenStickerLabels,
 }: KanbanStickerMenuProps) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
@@ -53,7 +56,7 @@ export function KanbanStickerMenu({
     onOpenChange(false);
   };
 
-  const handleMenuAction = (key: 'executor' | 'due-date' | 'priority') => {
+  const handleMenuAction = (key: 'executor' | 'due-date' | 'priority' | 'labels') => {
     if (key === 'executor') {
       if (!canEdit) {
         showRightsDeniedModal(true);
@@ -87,6 +90,18 @@ export function KanbanStickerMenu({
 
       closeMenu();
       onOpenStickerPriority({ id: task.id, title: task.title }, triggerElement);
+      return;
+    }
+
+    if (key === 'labels') {
+      if (!canEdit) {
+        showRightsDeniedModal(true);
+        closeMenu();
+        return;
+      }
+
+      closeMenu();
+      onOpenStickerLabels({ id: task.id, title: task.title }, triggerElement);
     }
   };
 
@@ -120,6 +135,10 @@ export function KanbanStickerMenu({
           <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('priority')}>
             <Flag className="size-4" />
             Приоритет
+          </button>
+          <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('labels')}>
+            <Tag className="size-4" />
+            Метки
           </button>
         </Popover.Dialog>
       </Popover.Content>
