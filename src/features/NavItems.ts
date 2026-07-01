@@ -24,6 +24,7 @@ export type NavItem = {
 
 /** Группа в боковом меню (HeroUI `Sidebar.Group` + `Sidebar.GroupLabel`). */
 export type NavGroup = {
+  readonly id?: string;
   readonly label?: string;
   readonly items: readonly NavItem[];
   /** Группа видна, если у пользователя есть хотя бы одна из ролей */
@@ -37,6 +38,7 @@ export type NavGroup = {
 };
 /** Документооборот, Входящие документы, Исходящие документы. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
+  id: 'documents',
   label: 'Документооборот',
   headerAction: {
     href: '/documents-flow',
@@ -50,6 +52,7 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
 } as const;
 /** Организации, пользователи, роли. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
+  id: 'directory',
   label: 'Справочники',
   requiredRoles: ['ROLE_ADMIN'],
   items: [
@@ -60,6 +63,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 } as const;
 
 export const NAV_ANALYTICS_GROUP: NavGroup = {
+  id: 'analytics',
   label: 'Аналитика',
   requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [

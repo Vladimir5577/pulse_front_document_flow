@@ -6,11 +6,13 @@ import { isSortable } from '@dnd-kit/react/sortable';
 import { Sidebar } from '@heroui-pro/react';
 import { Button, Tooltip } from '@heroui/react';
 import { Plus, ChevronDown } from '@gravity-ui/icons';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { selectSortedProjectsNav } from '@/redux/auth/authSelector';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { reorderProjectNavItem } from '@/redux/auth/navProjectsThunk';
 import { DashboardSidebarSortableProjectItem } from './DashboardSidebarSortableProjectItem';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useState, useEffect } from 'react';
 
 interface DashboardSidebarGroupProjectsProps {
   basePath: string;
@@ -32,6 +34,31 @@ export function DashboardSidebarGroupProjects({
   const projects = useAppSelector(selectSortedProjectsNav);
 
   const [isExpanded, setIsExpanded] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
+  const [getSidebar, setSidebar] = useLocalStorage<Record<string, boolean>>('sidebar');
+  const key = 'isProjectsCollapsed';
+
+  useEffect(() => {
+    const state = getSidebar() || {};
+    if (typeof state[key] === 'boolean') {
+      setIsExpanded(!state[key]);
+    }
+    setIsMounted(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const toggleGroup = useCallback((e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button')) {
+      return;
+    }
+    
+    setIsExpanded((prev) => {
+      const nextExpanded = !prev;
+      const state = getSidebar() || {};
+      setSidebar({ ...state, [key]: !nextExpanded });
+      return nextExpanded;
+    });
+  }, [key, getSidebar, setSidebar]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -57,14 +84,7 @@ export function DashboardSidebarGroupProjects({
     [dispatch],
   );
 
-  const toggleGroup = useCallback((e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('button')) {
-      return;
-    }
-    setIsExpanded((prev) => !prev);
-  }, []);
-
-  if (!user) {
+  if (!user || !isMounted) {
     return null;
   }
 

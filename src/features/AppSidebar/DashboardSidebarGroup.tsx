@@ -4,12 +4,14 @@ import { Button, Tooltip } from '@heroui/react';
 import { Sidebar, useSidebar } from '@heroui-pro/react';
 import { Plus, ChevronDown } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { useAppSelector } from '@/redux/hooks';
 
 import type { NavGroup } from '../NavItems';
 import { DashboardSidebarItem } from './DashboardSidebarItem';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useState, useEffect } from 'react';
 
 interface DashboardSidebarGroupProps {
   basePath: string;
@@ -36,6 +38,35 @@ export function DashboardSidebarGroup({
   const headerAction = group.headerAction;
 
   const [isExpanded, setIsExpanded] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
+  const [getSidebar, setSidebar] = useLocalStorage<Record<string, boolean>>('sidebar');
+  const key = group.id ? `is${group.id.charAt(0).toUpperCase()}${group.id.slice(1)}Collapsed` : null;
+
+  useEffect(() => {
+    if (key) {
+      const state = getSidebar() || {};
+      if (typeof state[key] === 'boolean') {
+        setIsExpanded(!state[key]);
+      }
+    }
+    setIsMounted(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const toggleGroup = useCallback((e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button')) {
+      return;
+    }
+    
+    setIsExpanded((prev) => {
+      const nextExpanded = !prev;
+      if (key) {
+        const state = getSidebar() || {};
+        setSidebar({ ...state, [key]: !nextExpanded });
+      }
+      return nextExpanded;
+    });
+  }, [key, getSidebar, setSidebar]);
 
   const handleHeaderAction = useCallback(() => {
     if (disableNavigation || !headerAction) {
@@ -47,12 +78,9 @@ export function DashboardSidebarGroup({
     router.push(basePath + headerAction.href);
   }, [basePath, disableNavigation, headerAction, isMobile, router, setMobileOpen]);
 
-  const toggleGroup = useCallback((e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('button')) {
-      return;
-    }
-    setIsExpanded((prev) => !prev);
-  }, []);
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <Sidebar.Group>
