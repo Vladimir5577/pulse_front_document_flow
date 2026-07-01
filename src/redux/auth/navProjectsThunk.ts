@@ -22,7 +22,7 @@ interface MoveProjectResponse {
   id: number;
   folderId: number | null;
   position: number;
-  projects?: MoveProjectApiItem[];
+  rebalancedProjects: MoveProjectApiItem[] | null;
 }
 
 function mapMoveProjectsToNav(projects: MoveProjectApiItem[]): KanbanProjectNavItem[] {
@@ -63,8 +63,8 @@ export const reorderProjectNavItem = (projectId: number, newIndex: number) =>
         }),
       });
 
-      if (result.projects) {
-        dispatch(userProjectsReplaced(mapMoveProjectsToNav(result.projects)));
+      if (result.rebalancedProjects) {
+        dispatch(userProjectsReplaced(mapMoveProjectsToNav(result.rebalancedProjects)));
         return;
       }
 
