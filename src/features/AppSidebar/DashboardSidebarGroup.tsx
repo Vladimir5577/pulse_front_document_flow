@@ -2,9 +2,9 @@
 
 import { Button, Tooltip } from '@heroui/react';
 import { Sidebar, useSidebar } from '@heroui-pro/react';
-import { Plus } from '@gravity-ui/icons';
+import { Plus, ChevronDown } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useAppSelector } from '@/redux/hooks';
 
@@ -35,6 +35,8 @@ export function DashboardSidebarGroup({
   );
   const headerAction = group.headerAction;
 
+  const [isExpanded, setIsExpanded] = useState(true);
+
   const handleHeaderAction = useCallback(() => {
     if (disableNavigation || !headerAction) {
       return;
@@ -45,13 +47,26 @@ export function DashboardSidebarGroup({
     router.push(basePath + headerAction.href);
   }, [basePath, disableNavigation, headerAction, isMobile, router, setMobileOpen]);
 
+  const toggleGroup = useCallback((e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button')) {
+      return;
+    }
+    setIsExpanded((prev) => !prev);
+  }, []);
+
   return (
     <Sidebar.Group>
       {group.label ? (
         <Sidebar.GroupLabel
-          className={headerAction ? 'flex items-center justify-between pr-1' : undefined}
+          className="flex items-center justify-between pr-1 cursor-pointer select-none group/label"
+          onClick={toggleGroup}
         >
-          <span>{group.label}</span>
+          <div className="flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
+            <span className="font-medium">{group.label}</span>
+            <ChevronDown 
+              className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} 
+            />
+          </div>
           {headerAction ? (
             <Tooltip delay={200}>
               <Button
@@ -69,18 +84,25 @@ export function DashboardSidebarGroup({
           ) : null}
         </Sidebar.GroupLabel>
       ) : null}
-      <Sidebar.Menu aria-label={menuLabel}>
-        {visibleItems.map((item) => (
-          <DashboardSidebarItem
-            key={item.href}
-            basePath={basePath}
-            disableNavigation={disableNavigation}
-            idPrefix={idPrefix}
-            item={item}
-            pathname={pathname}
-          />
-        ))}
-      </Sidebar.Menu>
+      <div 
+        className="grid transition-[grid-template-rows] duration-200 ease-in-out" 
+        style={{ gridTemplateRows: isExpanded ? '1fr' : '0fr' }}
+      >
+        <div className="overflow-hidden">
+          <Sidebar.Menu aria-label={menuLabel}>
+            {visibleItems.map((item) => (
+              <DashboardSidebarItem
+                key={item.href}
+                basePath={basePath}
+                disableNavigation={disableNavigation}
+                idPrefix={idPrefix}
+                item={item}
+                pathname={pathname}
+              />
+            ))}
+          </Sidebar.Menu>
+        </div>
+      </div>
     </Sidebar.Group>
   );
 }
