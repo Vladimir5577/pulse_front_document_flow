@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { computePosition, sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 import { KanbanProjectNavItem, UserApi, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
@@ -69,6 +70,63 @@ const authSlice = createSlice({
           : project,
       );
     },
+    userProjectNavReordered: (
+      state,
+      action: PayloadAction<{ projectId: number; newIndex: number }>,
+    ) => {
+      if (!state.user) {
+        return;
+      }
+
+      const sorted = sortByPosition(
+        state.user.projects.map((project) => ({
+          ...project,
+          position: project.position ?? 0,
+        })),
+      );
+      const oldIndex = sorted.findIndex((project) => project.id === action.payload.projectId);
+      const { newIndex } = action.payload;
+
+      if (oldIndex === -1 || oldIndex === newIndex) {
+        return;
+      }
+
+      const reordered = [...sorted];
+      const [moved] = reordered.splice(oldIndex, 1);
+      reordered.splice(newIndex, 0, moved);
+
+      const newPosition = computePosition(
+        newIndex > 0 ? reordered[newIndex - 1].position : undefined,
+        newIndex < reordered.length - 1 ? reordered[newIndex + 1].position : undefined,
+      );
+
+      const project = state.user.projects.find((item) => item.id === action.payload.projectId);
+      if (project) {
+        project.position = newPosition;
+      }
+    },
+    userProjectsReplaced: (state, action: PayloadAction<KanbanProjectNavItem[]>) => {
+      if (state.user) {
+        state.user.projects = action.payload;
+      }
+    },
+    userProjectMoved: (
+      state,
+      action: PayloadAction<{ id: number; folderId: number | null; position: number }>,
+    ) => {
+      if (!state.user) {
+        return;
+      }
+      state.user.projects = state.user.projects.map((project) =>
+        project.id === action.payload.id
+          ? {
+            ...project,
+            folderId: action.payload.folderId,
+            position: action.payload.position,
+          }
+          : project,
+      );
+    },
   },
 });
 
@@ -82,6 +140,9 @@ export const {
   userProjectAdded,
   userProjectRemoved,
   userProjectUpdated,
+  userProjectNavReordered,
+  userProjectsReplaced,
+  userProjectMoved,
 } = authSlice.actions;
 
 export const { actions: authActions, reducer: authReducer } = authSlice;

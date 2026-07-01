@@ -32,6 +32,12 @@ export const createProject = (name: string) =>
       isProjectAdmin: project.isProjectAdmin,
       entryBoardId: project.entryBoardId,
       entryHref: `/projects/${project.id}`,
+      folderId: null,
+      position:
+        (getState().auth.user?.projects ?? []).reduce(
+          (max, item) => Math.max(max, item.position ?? 0),
+          0,
+        ) + 1,
     };
     dispatch(userProjectAdded(navItem));
 

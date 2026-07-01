@@ -231,7 +231,7 @@ export function KanbanStickerMenuUserAssign({
                   ) : null}
                 </button>
                 {filteredMemberOptions.length === 0 && searchQuery.trim() ? (
-                  <p className="text-muted px-2 py-4 text-center text-sm">Ничего не найдено</p>
+                  <p className="text-muted px-2 py-4 text-center text-sm">Никого не найдено</p>
                 ) : null}
                 {filteredMemberOptions.map((option) => {
                   const isActive = assignedUserId != null && assignedUserId === option.id;

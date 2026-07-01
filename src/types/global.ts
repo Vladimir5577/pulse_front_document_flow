@@ -7,6 +7,8 @@ export interface KanbanProjectNavItem {
   isProjectAdmin: boolean;
   entryBoardId: number | null;
   entryHref: string;
+  folderId?: number | null;
+  position?: number;
 }
 
 export interface User {
