@@ -168,7 +168,11 @@ export function KanbanStickerMenuLabelsPanel({
                     <TrashBin className="size-3.5 text-muted" />
                   </ButtonIcon>
                 )}
-                {isActive ? <Check className="text-accent size-4 shrink-0" /> : null}
+                {isActive ?
+                  <Check
+                    onClick={() => void handleToggleLabel(label)}
+                    className="text-accent size-4 shrink-0" /> : null
+                }
               </div>
             );
           })
