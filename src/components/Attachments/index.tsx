@@ -1,12 +1,16 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { toast } from '@/components/Toast';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { AttachmentAddZone } from './AttachmentAddZone';
+import { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
 import { AttachmentFile } from './AttachmentFile';
 import { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
+
+export { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
+export { AttachmentAddZone } from './AttachmentAddZone';
+export { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
 import {
   filterAttachmentsByContext,
   getOversizedAttachmentFiles,
@@ -95,24 +99,7 @@ export function Attachments({
 
   return (
     <>
-      {dropzoneRect
-        ? createPortal(
-          <div
-            aria-hidden
-            className="bg-default/80 pointer-events-none fixed z-50 box-border p-2.5"
-            style={{
-              top: dropzoneRect.top,
-              left: dropzoneRect.left,
-              width: dropzoneRect.width,
-              height: dropzoneRect.height,
-            }}
-          >
-            <div className="border-accent flex h-full w-full items-center justify-center border-2 border-dashed text-sm">
-              Перетащите файлы для загрузки
-            </div>
-          </div>,
-          document.body,
-        ) : null}
+      <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
 
       <div className={className} aria-label={ariaLabel}>
         <div className="flex flex-col gap-2">

@@ -1,20 +1,36 @@
 'use client';
 
 import { Spinner } from '@heroui/react';
-import { useRef, useState, type DragEvent } from 'react';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 type AttachmentAddZoneProps = {
   disabled?: boolean;
   isUploading?: boolean;
   onAttachmentAdd: (files: File[]) => void | Promise<void>;
+  /** `trigger` — только скрытый input и обёртка над children (кнопка и т.п.). */
+  variant?: 'default' | 'trigger';
+  children?: ReactNode;
 };
 
 export function AttachmentAddZone({
   disabled,
   isUploading = false,
   onAttachmentAdd,
+  variant = 'default',
+  children,
 }: AttachmentAddZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
 
   const handleFiles = (fileList: FileList | null) => {
@@ -39,6 +55,42 @@ export function AttachmentAddZone({
     setIsDragging(false);
     handleFiles(event.dataTransfer.files);
   };
+
+  if (variant === 'trigger') {
+    const child = Children.only(children);
+    const trigger =
+      isValidElement(child) ?
+        cloneElement(child as ReactElement<{ onPress?: () => void }>, {
+          onPress: () => {
+            if (!disabled) {
+              inputRef.current?.click();
+            }
+          },
+        }) : child;
+
+    return (
+      <>
+        <input
+          ref={inputRef}
+          multiple
+          accept="*/*"
+          className="sr-only"
+          disabled={disabled}
+          id={inputId}
+          type="file"
+          onChange={(event) => handleFiles(event.target.files)}
+        />
+        <span
+          className="inline-flex"
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+        >
+          {trigger}
+        </span>
+      </>
+    );
+  }
 
   return (
     <>

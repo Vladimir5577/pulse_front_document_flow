@@ -5,12 +5,15 @@ import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
+  AttachmentAddZone,
+  AttachmentDropzoneOverlay,
   getOversizedAttachmentFiles,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
-} from '@/components/Attachments/utils';
+  useAttachmentDropzone,
+} from '@/components/Attachments';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { uploadBoardCardAttachment } from '@/redux/projects/projectsThunkAttachments';
+import { uploadBoardCardAttachments } from '@/redux/projects/projectsThunkAttachments';
 import {
   createBoardCardComment,
   fetchBoardCardComments,
@@ -50,7 +53,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFocusRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
@@ -150,24 +152,26 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [handleSend, isSending, isUploading, message]);
 
-  const uploadFiles = useCallback(
+  const handleAttachmentAdd = useCallback(
     async (files: File[]) => {
       if (files.length === 0) return;
 
       const oversized = getOversizedAttachmentFiles(files);
       if (oversized.length > 0) {
+        const names = oversized.map((file) => `«${file.name}»`).join(', ');
         const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
         toast.error('Файл слишком большой', {
-          description: `«${oversized[0].name}» больше ${maxMb} МБ. Загрузка отменена.`,
+          description:
+            oversized.length === 1
+              ? `${names} больше ${maxMb} МБ. Загрузка отменена.`
+              : `${names} больше ${maxMb} МБ. Загрузка всех файлов отменена.`,
         });
         return;
       }
 
       setIsUploading(true);
       try {
-        for (const file of files) {
-          await dispatch(uploadBoardCardAttachment(cardId, file, 'chat'));
-        }
+        await dispatch(uploadBoardCardAttachments(cardId, files, 'chat'));
         scrollToBottom();
       } finally {
         pendingFocusRef.current = true;
@@ -177,11 +181,11 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     [cardId, dispatch, scrollToBottom],
   );
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (file) void uploadFiles([file]);
-  };
+  const dropzoneRect = useAttachmentDropzone(
+    'kanban-card-edit',
+    handleAttachmentAdd,
+    isSending || isUploading,
+  );
 
   const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     if (isSending || isUploading) return;
@@ -202,11 +206,12 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     if (images.length === 0) return;
 
     event.preventDefault();
-    void uploadFiles(images);
+    void handleAttachmentAdd(images);
   };
 
   return (
     <div className="flex flex-col gap-3">
+      <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <CommentsTimeline
         card={card}
         cardId={cardId}
@@ -217,13 +222,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
       <div className="">
         <div ref={inputContainerRef} className="flex shrink-0 items-end gap-2 p-1">
-          <input
-            ref={fileInputRef}
-            accept="*/*"
-            className="hidden"
-            type="file"
-            onChange={(event) => void handleFileChange(event)}
-          />
           <TextField className="min-w-0 flex-1" name="task-chat-input">
             <Label className="sr-only">Сообщение в чате</Label>
             <TextArea
@@ -245,18 +243,22 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
             />
           </TextField>
           <div className="flex shrink-0 flex-col gap-1">
-            <span className="inline-flex" title="Прикрепить файл">
+            <AttachmentAddZone
+              disabled={isSending || isUploading}
+              isUploading={isUploading}
+              variant="trigger"
+              onAttachmentAdd={handleAttachmentAdd}
+            >
               <Button
                 isIconOnly
                 aria-label="Прикрепить файл"
                 isDisabled={isSending || isUploading}
                 variant="outline"
                 onMouseDown={preventInputBlur}
-                onPress={() => fileInputRef.current?.click()}
               >
                 {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
               </Button>
-            </span>
+            </AttachmentAddZone>
             <span className="inline-flex" title="Отправить комментарий">
               <Button
                 isIconOnly
