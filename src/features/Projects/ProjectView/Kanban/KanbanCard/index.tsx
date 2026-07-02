@@ -12,13 +12,13 @@ import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenu
 import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
-import { memo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
@@ -40,6 +40,7 @@ function resolveCardBorderColor(borderColor: string | null): string | undefined 
 
 export const KanbanCard = memo(function KanbanCard({
   task,
+  canEdit,
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
@@ -49,6 +50,7 @@ export const KanbanCard = memo(function KanbanCard({
   openLabelsCardId = null,
 }: {
   task: BoardCard;
+  canEdit: boolean;
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
@@ -60,11 +62,28 @@ export const KanbanCard = memo(function KanbanCard({
 }) {
   const dispatch = useAppDispatch();
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
-  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
   const isEditing = editingCardId === task.id;
   const [isTogglingComplete, setIsTogglingComplete] = useState(false);
   const isCompleted = task.completedAt !== null;
+
+  const completeButtonTitle = useMemo(
+    () =>
+      isCompleted
+        ? `Задача выполнена, ${formatDateTimeHumanized(task.completedAt)}`
+        : 'Отметить выполненной',
+    [isCompleted, task.completedAt],
+  );
+
+  const dueDateTitle = useMemo(
+    () => (task.dueDate ? `Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}` : undefined),
+    [task.dueDate],
+  );
+
+  const dueDateLabel = useMemo(
+    () => (task.dueDate ? formatDayMonthTimeHumanized(task.dueDate) : null),
+    [task.dueDate],
+  );
 
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
@@ -108,7 +127,7 @@ export const KanbanCard = memo(function KanbanCard({
   const handleToggleComplete = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isTogglingComplete) return;
-    if (!isActionAllowed('card_edit', memberRole)) {
+    if (!canEdit) {
       showRightsDeniedModal(true);
       return;
     }
@@ -139,7 +158,7 @@ export const KanbanCard = memo(function KanbanCard({
             )}
             data-kanban-card-complete-trigger=""
             disabled={isTogglingComplete}
-            title={isCompleted ? ('Задача выполнена, ' + formatDateTimeHumanized(task.completedAt)) : 'Отметить выполненной'}
+            title={completeButtonTitle}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => void handleToggleComplete(e)}
           >
@@ -191,7 +210,7 @@ export const KanbanCard = memo(function KanbanCard({
                   getDueDateClassName(task.dueDate, isCompleted),
                 )}
                 data-kanban-card-due-date-trigger=""
-                title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
+                title={dueDateTitle}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -199,7 +218,7 @@ export const KanbanCard = memo(function KanbanCard({
                 }}
               >
                 <Calendar className="size-3" />
-                {formatDayMonthTimeHumanized(task.dueDate)}
+                {dueDateLabel}
               </span>
             )}
           </div>

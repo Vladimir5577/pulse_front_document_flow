@@ -64,8 +64,8 @@ export function Attachments({
         toast.error('Файл слишком большой', {
           description:
             oversizedFiles.length === 1
-              ? `${names} больше 10 МБ. Загрузка отменена.`
-              : `${names} больше 10 МБ. Загрузка всех файлов отменена.`,
+              ? `${names} больше 50 МБ. Загрузка отменена.`
+              : `${names} больше 50 МБ. Загрузка всех файлов отменена.`,
         });
         return;
       }

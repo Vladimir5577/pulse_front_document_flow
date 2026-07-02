@@ -6,7 +6,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
 import { useTheme } from 'next-themes';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
@@ -63,6 +63,7 @@ export function KanbanColumn({
   const [isAdding, setIsAdding] = useState(false);
   const [isMenuPending, setIsMenuPending] = useState(false);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
   const { resolvedTheme, theme } = useTheme();
   const isDark = isDarkAppTheme(normalizeAppTheme(resolvedTheme ?? theme));
   const { accent, surface } = resolveColumnAccentSurfacePair(column.headerColor, isDark);
@@ -156,6 +157,7 @@ export function KanbanColumn({
                 >
                   <KanbanCard
                     task={task}
+                    canEdit={canEdit}
                     onOpenCardMenu={onOpenCardMenu}
                     onOpenStickerMenu={onOpenStickerMenu}
                     onOpenStickerUserAssignee={onOpenStickerUserAssignee}
