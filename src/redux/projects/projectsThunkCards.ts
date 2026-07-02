@@ -126,6 +126,7 @@ export const createBoardCard = (columnId: number, title: string) =>
       checklistTotal: 0,
       checklistDone: 0,
       commentsCount: 0,
+      completedAt: null,
       updatedAt: null,
       status: String(created.columnId),
     };
@@ -409,6 +410,40 @@ interface ArchiveBoardCardResponse {
   id: number;
   isArchived: boolean;
 }
+
+interface CompleteBoardCardResponse {
+  id: number;
+  completedAt: string | null;
+  completedBy: {
+    id: number;
+    firstname: string | null;
+    lastname: string | null;
+  } | null;
+}
+
+/** Переключает выполнение карточки через `PATCH /spa/api/cards/{id}/complete`. */
+export const completeBoardCard = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<CompleteBoardCardResponse> => {
+    const accessToken = getState().auth.accessToken;
+
+    const result = await apiFetch<CompleteBoardCardResponse>(`/spa/api/cards/${cardId}/complete`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          completedAt: result.completedAt,
+          completedBy: result.completedBy,
+        },
+      }),
+    );
+
+    return result;
+  };
 
 /** Переключает архив карточки через `PATCH /spa/api/cards/{id}/archive`. */
 export const archiveBoardCard = (cardId: number) =>

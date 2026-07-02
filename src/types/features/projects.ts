@@ -40,6 +40,7 @@ export interface BoardCard {
   checklistDone: number;
   commentsCount: number;
   borderColor: string | null;
+  completedAt: string | null;
   updatedAt: string | null;
 }
 
@@ -123,6 +124,8 @@ export interface BoardCardDetail {
   columnTitle: string;
   boardId: number;
   isArchived: boolean;
+  completedAt: string | null;
+  completedBy: BoardCardCreatedBy | null;
   borderColor: string | null;
   createdAt: string | null;
   updatedAt: string | null;

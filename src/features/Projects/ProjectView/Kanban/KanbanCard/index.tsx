@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, Comment } from '@gravity-ui/icons';
+import { BarsAscendingAlignLeft, Calendar, CircleCheck, CircleCheckFill, Comment } from '@gravity-ui/icons';
 import { Avatar, Chip, ProgressBar } from '@heroui/react';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
@@ -12,19 +12,20 @@ import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenu
 import { Kanban } from '@heroui-pro/react';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
-import { memo, useRef } from 'react';
+import { memo, useRef, useState } from 'react';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
 
-function getDueDateClassName(iso: string): string {
+function getDueDateClassName(iso: string, isCompleted:boolean): string {
   const due = new Date(iso);
-  if (Number.isNaN(due.getTime())) return 'text-muted';
+  if (Number.isNaN(due.getTime()) || isCompleted) return 'text-muted';
 
   const msLeft = due.getTime() - Date.now();
   if (msLeft < 0) return 'text-danger font-bold';
@@ -59,12 +60,15 @@ export const KanbanCard = memo(function KanbanCard({
 }) {
   const dispatch = useAppDispatch();
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
   const isEditing = editingCardId === task.id;
+  const [isTogglingComplete, setIsTogglingComplete] = useState(false);
+  const isCompleted = task.completedAt !== null;
 
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
-  const squareColor =
+  const priorityBgColor =
     task.priority === 'high'
       ? 'bg-danger'
       : task.priority === 'medium'
@@ -82,6 +86,7 @@ export const KanbanCard = memo(function KanbanCard({
       target.closest('[data-kanban-card-labels-trigger]') ||
       target.closest('[data-kanban-card-sticker]') ||
       target.closest('[data-kanban-card-sticker-popover]') ||
+      target.closest('[data-kanban-card-complete-trigger]') ||
       target.closest('[data-slot=kanban-drag-handle]')
     ) {
       return;
@@ -100,19 +105,53 @@ export const KanbanCard = memo(function KanbanCard({
     onOpenStickerLabels({ id: task.id, title: task.title }, anchor);
   };
 
+  const handleToggleComplete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isTogglingComplete) return;
+    if (!isActionAllowed('card_edit', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
+
+    setIsTogglingComplete(true);
+    try {
+      await dispatch(completeBoardCard(task.id));
+    } finally {
+      setIsTogglingComplete(false);
+    }
+  };
+
   return (
     <div
-      className="group/card flex cursor-pointer flex-col gap-1 rounded-l-sm border-l-5 border-l-transparent p-3"
+      className="group/card flex cursor-pointer flex-col gap-1 rounded-l-sm border-l-5 border-l-transparent p-2"
       style={borderColor ? { borderLeftColor: borderColor } : undefined}
       onClick={handleOpen}
     >
       <Kanban.DragHandle aria-label="Переместить задачу" />
-      <div className="flex min-w-0 items-start gap-2 overflow-hidden">
-        {task.priority && <span className={`mt-1 size-2.5 shrink-0 rounded-lg ${squareColor}`} />}
+      <div className="flex min-w-0 items-start gap-2">
+        <div className="flex shrink-0 flex-col items-start gap-1 relative">
+          <button
+            type="button"
+            aria-label={isCompleted ? 'Снять отметку выполнения' : 'Отметить выполненной'}
+            className={cn(
+              'mt-0.5 rounded-md transition-opacity disabled:opacity-50 cursor-pointer',
+              isCompleted ? 'text-success' : 'text-muted hover:text-foreground',
+            )}
+            data-kanban-card-complete-trigger=""
+            disabled={isTogglingComplete}
+            title={isCompleted ? ('Задача выполнена, ' + formatDateTimeHumanized(task.completedAt)) : 'Отметить выполненной'}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => void handleToggleComplete(e)}
+          >
+            <div className="absolute z-[1] -top-[7px] -right-[7px] -bottom-[7px] -left-[7px]"></div>
+            {isCompleted ? <CircleCheckFill className="size-4.5" /> : <CircleCheck className="size-4.5" />}
+          </button>
+        </div>
         <span
           className={cn(
             'line-clamp-3 min-w-0 flex-1 overflow-hidden leading-snug',
             isEditing ? 'underline underline-offset-2' : 'text-foreground',
+            isCompleted && 'text-muted line-through',
           )}
         >
           {task.title} <span className="hidden">({task.position})</span>
@@ -149,7 +188,7 @@ export const KanbanCard = memo(function KanbanCard({
               <span
                 className={cn(
                   'inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs',
-                  getDueDateClassName(task.dueDate),
+                  getDueDateClassName(task.dueDate, isCompleted),
                 )}
                 data-kanban-card-due-date-trigger=""
                 title={`Срок выполнения: ${formatDateTimeHumanized(task.dueDate)}`}
@@ -184,6 +223,18 @@ export const KanbanCard = memo(function KanbanCard({
               size="sm"
               variant="soft"
             >
+              <span
+                className={cn(
+                  'inline-flex size-3.5 shrink-0 items-center justify-center rounded-md mr-0.5',
+                  task.priority === 'low' ? 'text-foreground' : priorityBgColor,
+                )}
+                aria-label="Приоритет"
+                title={i18n(task.priority)}
+              >
+                <BarsAscendingAlignLeft
+                  className={cn('size-2', task.priority === 'low' ? 'text-current' : 'text-white')}
+                />
+              </span>
               {i18n(task.priority)}
             </Chip>
           </span>

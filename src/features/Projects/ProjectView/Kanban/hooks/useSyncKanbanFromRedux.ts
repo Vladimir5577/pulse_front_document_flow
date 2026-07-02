@@ -21,6 +21,7 @@ function itemNeedsUpdate(current: KanbanItem, next: KanbanItem): boolean {
     current.borderColor !== next.borderColor ||
     current.priority !== next.priority ||
     current.dueDate !== next.dueDate ||
+    current.completedAt !== next.completedAt ||
     current.commentsCount !== next.commentsCount ||
     current.checklistDone !== next.checklistDone ||
     current.checklistTotal !== next.checklistTotal ||

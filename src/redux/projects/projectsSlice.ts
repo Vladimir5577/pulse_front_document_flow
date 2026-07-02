@@ -312,7 +312,18 @@ const projectsSlice = createSlice({
       state,
       action: PayloadAction<{
         card: Partial<KanbanItem> &
-          Partial<Pick<BoardCardDetail, 'columnId' | 'columnTitle' | 'comments' | 'attachments' | 'subtasks'>> & {
+          Partial<
+            Pick<
+              BoardCardDetail,
+              | 'columnId'
+              | 'columnTitle'
+              | 'comments'
+              | 'attachments'
+              | 'subtasks'
+              | 'completedAt'
+              | 'completedBy'
+            >
+          > & {
             id: number;
           };
       }>,
