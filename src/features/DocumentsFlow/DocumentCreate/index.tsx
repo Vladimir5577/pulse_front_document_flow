@@ -1,8 +1,9 @@
 'use client';
 
-import { File } from '@gravity-ui/icons';
+import { CircleQuestion, File } from '@gravity-ui/icons';
 import { ItemCard, ItemCardGroup, PressableFeedback } from '@heroui-pro/react';
-import { Chip, Separator, Spinner } from '@heroui/react';
+import { Button, Chip, Separator, Spinner, Tooltip } from '@heroui/react';
+import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -107,7 +108,23 @@ export default function DocumentCreatePage() {
         {error ? <p className="text-danger text-sm">{error}</p> : null}
         {!loading && groupedTypes.length > 0 ? (
           <div className="flex flex-col gap-4">
-            <h1 className="text-foreground text-lg font-semibold">Типы документов</h1>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="text-foreground text-lg font-semibold">Типы документов</h1>
+              <Tooltip delay={200}>
+                <Button
+                  isIconOnly
+                  aria-label="Справка по созданию документа"
+                  render={(props) => (
+                    <Link {...props} href="/documents-flow/help?topic=create-document" />
+                  )}
+                  size="sm"
+                  variant="ghost"
+                >
+                  <CircleQuestion className="size-4" />
+                </Button>
+                <Tooltip.Content>Справка</Tooltip.Content>
+              </Tooltip>
+            </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {groupedTypes.map(({ group, types: groupTypes }) => (
                 <ItemCardGroup
