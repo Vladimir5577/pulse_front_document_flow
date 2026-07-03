@@ -120,7 +120,7 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
       >
         <EllipsisVertical className="size-4" />
       </ButtonIcon>
-      <Dropdown.Popover>
+      <Dropdown.Popover className="min-w-[270px]">
         <Dropdown.Menu aria-label="Column options">
           <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>
             <Pencil className="size-4" />

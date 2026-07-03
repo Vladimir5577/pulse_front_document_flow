@@ -132,7 +132,7 @@ export function KanbanColumn({
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
-          <div className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto">
+          <div className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0">
             {isAdding && (
               <div className="pl-2.5">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
