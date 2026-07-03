@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@heroui/react';
 
-import { HelpCallout, HelpScreenshot, HelpStep } from '@/features/helpDesk/shared';
+import { HelpCallout, HelpScreenshot, HelpStep, HelpSteps } from '@/features/helpDesk/shared';
 
 import { DOCUMENTS_FLOW_HELP_ASSETS } from '../constants';
 
@@ -16,58 +16,60 @@ export function OutgoingDocumentsTopicContent() {
         </p>
       </header>
 
-      <HelpStep number={1} title="Откройте раздел «Исходящие документы»">
-        <p>
-          В боковом меню в группе <strong>Документооборот</strong> выберите{' '}
-          <strong>Исходящие документы</strong>. Откроется список ваших документов с поиском по
-          названию.
-        </p>
-        <HelpScreenshot
-          alt="Список исходящих документов"
-          caption="Шаг 1. Список исходящих документов"
-          src={`${DOCUMENTS_FLOW_HELP_ASSETS}/outgoing-01-list.png`}
-        />
-      </HelpStep>
+      <HelpSteps>
+        <HelpStep description="Переход из бокового меню" title="Исходящие">
+          <p>
+            В боковом меню в группе <strong>Документооборот</strong> выберите{' '}
+            <strong>Исходящие документы</strong>. Откроется таблица ваших документов с фильтром по
+            названию; клик по строке открывает карточку справа.
+          </p>
+          <HelpScreenshot
+            alt="Список исходящих документов"
+            caption="Шаг 1. Список исходящих документов"
+            src={`${DOCUMENTS_FLOW_HELP_ASSETS}/outgoing-01-list.png`}
+          />
+        </HelpStep>
 
-      <HelpStep number={2} title="Найдите документ в списке">
-        <p>
+        <HelpStep description="Поиск по названию" title="Поиск">
+          <p>
           Введите часть названия в поле <strong>Название</strong> — список обновится автоматически.
           Для перехода между страницами используйте пагинацию внизу таблицы.
-        </p>
-        <HelpCallout title="Совет">
+          </p>
+          <HelpCallout title="Совет">
           Черновики и отправленные документы отображаются в одном списке. Статус виден в колонке
           таблицы и в карточке документа.
-        </HelpCallout>
-      </HelpStep>
+          </HelpCallout>
+        </HelpStep>
 
-      <HelpStep number={3} title="Откройте карточку документа">
-        <p>
+        <HelpStep description="Вкладки и редактирование" title="Карточка">
+          <p>
           Выберите строку в таблице — справа откроется карточка с вкладками{' '}
-          <strong>Основное</strong>, <strong>Участники</strong> и <strong>Файлы</strong>. Для
+            <strong>Основное</strong>, <strong>Участники</strong> и <strong>Файлы</strong>. Для
           черновиков и неопубликованных документов доступно редактирование полей и участников.
-        </p>
-        <HelpScreenshot
-          alt="Карточка исходящего документа"
-          caption="Шаг 3. Карточка исходящего документа с редактированием"
-          src={`${DOCUMENTS_FLOW_HELP_ASSETS}/outgoing-02-detail.png`}
-        />
-      </HelpStep>
+          </p>
+          <HelpScreenshot
+            alt="Карточка исходящего документа"
+            caption="Шаг 3. Карточка исходящего документа с редактированием"
+            src={`${DOCUMENTS_FLOW_HELP_ASSETS}/outgoing-02-detail.png`}
+          />
+        </HelpStep>
 
-      <HelpStep number={4} title="Редактируйте и публикуйте">
-        <p>
+        <HelpStep description="Сохранение и публикация" title="Публикация">
+          <p>
           На вкладке <strong>Основное</strong> можно изменить название, описание, организацию,
           статус (черновик / новый) и срок выполнения — нажмите <strong>Сохранить</strong>. На вкладке{' '}
-          <strong>Участники</strong> — исполнителей и получателей.
-        </p>
-        <p>
+            <strong>Участники</strong> — исполнителей и получателей.
+          </p>
+          <p>
           Кнопка <strong>Опубликовать</strong> в шапке карточки отправляет документ по маршруту
           (если у вас есть права и документ ещё не опубликован).
-        </p>
-        <HelpCallout title="Важно" variant="warning">
+          </p>
+          <HelpCallout title="Важно" variant="warning">
           Для публикации нужен хотя бы один исполнитель или получатель. После публикации документ
           появится у получателей во входящих.
-        </HelpCallout>
-      </HelpStep>
+          </HelpCallout>
+        </HelpStep>
+      </HelpSteps>
 
       <section className="flex flex-col gap-3">
         <h3 className="text-foreground text-base font-semibold">Частые вопросы</h3>

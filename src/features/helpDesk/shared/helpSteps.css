@@ -1,0 +1,19 @@
+.help-guide__stepper {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.help-guide__stepper .stepper__title {
+  text-align: center;
+  line-height: 1.25;
+}
+
+.help-guide__stepper .stepper__description {
+  text-align: center;
+  line-height: 1.35;
+}
+
+.help-guide__panel {
+  min-height: 12rem;
+}

@@ -13,10 +13,10 @@ export function HelpScreenshot({ alt, caption, src }: HelpScreenshotProps) {
         <Image
           alt={alt}
           className="h-auto w-full"
-          height={720}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 900px"
+          height={900}
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1100px"
           src={src}
-          width={1280}
+          width={1440}
         />
       </div>
       <figcaption className="text-muted text-center text-xs">{caption}</figcaption>
