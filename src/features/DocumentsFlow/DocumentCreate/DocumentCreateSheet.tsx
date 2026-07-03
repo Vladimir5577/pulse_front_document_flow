@@ -1,9 +1,10 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
+import { CircleQuestion, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
@@ -13,6 +14,7 @@ import {
   Spinner,
   TextArea,
   TextField,
+  Tooltip,
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
@@ -385,6 +387,21 @@ export function DocumentCreateSheet({
                 <Sheet.Heading className="m-0 min-w-0 w-auto flex-1 truncate text-left text-base leading-snug font-semibold">
                   {sheetTitle}
                 </Sheet.Heading>
+                <Tooltip delay={200}>
+                  <Button
+                    isIconOnly
+                    aria-label="Справка по созданию документа"
+                    className="shrink-0"
+                    render={(props) => (
+                      <Link {...props} href="/documents-flow/help?topic=create-document" />
+                    )}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    <CircleQuestion className="size-4" />
+                  </Button>
+                  <Tooltip.Content>Справка</Tooltip.Content>
+                </Tooltip>
               </div>
             </Sheet.Header>
 

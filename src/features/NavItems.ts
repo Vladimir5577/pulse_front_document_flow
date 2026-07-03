@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import {
+  Book,
   Briefcase,
   ChartColumn,
   CopyTransparent,
@@ -48,6 +49,7 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
   items: [
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
+    { href: '/documents-flow/help', icon: Book, label: 'Справка' },
   ],
 } as const;
 /** Организации, пользователи, роли. */
