@@ -28,6 +28,28 @@ export const DOCUMENTS_FLOW_HELP_TREE: HelpTreeNode[] = [
       },
     ],
   },
+  {
+    id: 'incoming',
+    title: 'Входящие документы',
+    children: [
+      {
+        id: 'incoming-documents',
+        title: 'Работа с входящими',
+        topicId: 'incoming-documents',
+      },
+    ],
+  },
+  {
+    id: 'outgoing',
+    title: 'Исходящие документы',
+    children: [
+      {
+        id: 'outgoing-documents',
+        title: 'Работа с исходящими',
+        topicId: 'outgoing-documents',
+      },
+    ],
+  },
 ];
 
 export const DEFAULT_HELP_TOPIC_ID = 'create-document';

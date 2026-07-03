@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 
 import { CreateDocumentTopicContent } from './topics/CreateDocumentTopicContent';
+import { IncomingDocumentsTopicContent } from './topics/IncomingDocumentsTopicContent';
+import { OutgoingDocumentsTopicContent } from './topics/OutgoingDocumentsTopicContent';
 import { OverviewTopicContent } from './topics/OverviewTopicContent';
 
 const TOPIC_CONTENT: Record<string, () => ReactNode> = {
   overview: () => <OverviewTopicContent />,
   'create-document': () => <CreateDocumentTopicContent />,
+  'incoming-documents': () => <IncomingDocumentsTopicContent />,
+  'outgoing-documents': () => <OutgoingDocumentsTopicContent />,
 };
 
 export function HelpTopicPanel({ topicId }: { topicId: string }) {

@@ -31,6 +31,27 @@ export function OverviewTopicContent() {
       </section>
 
       <section className="flex flex-col gap-3 text-sm leading-relaxed">
+        <h3 className="text-foreground text-base font-semibold">Инструкции по разделам</h3>
+        <ul className="text-muted flex list-disc flex-col gap-2 pl-5">
+          <li>
+            <Link className="text-accent hover:underline" href="/documents-flow/help?topic=create-document">
+              Создание нового документа
+            </Link>
+          </li>
+          <li>
+            <Link className="text-accent hover:underline" href="/documents-flow/help?topic=incoming-documents">
+              Входящие документы
+            </Link>
+          </li>
+          <li>
+            <Link className="text-accent hover:underline" href="/documents-flow/help?topic=outgoing-documents">
+              Исходящие документы
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3 text-sm leading-relaxed">
         <h3 className="text-foreground text-base font-semibold">Роли участников</h3>
         <ul className="text-muted flex list-disc flex-col gap-2 pl-5">
           <li>

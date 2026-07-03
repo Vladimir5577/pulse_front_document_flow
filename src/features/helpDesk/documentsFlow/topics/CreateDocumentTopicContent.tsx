@@ -3,7 +3,7 @@ import { Button } from '@heroui/react';
 
 import { HelpCallout, HelpScreenshot, HelpStep } from '@/features/helpDesk/shared';
 
-const SCREENSHOT_BASE = '/help/documents-flow';
+import { DOCUMENTS_FLOW_HELP_ASSETS } from '../constants';
 
 export function CreateDocumentTopicContent() {
   return (
@@ -25,7 +25,7 @@ export function CreateDocumentTopicContent() {
         <HelpScreenshot
           alt="Страница выбора типа документа"
           caption="Шаг 1. Выбор типа документа на странице «Новый документ»"
-          src={`${SCREENSHOT_BASE}/create-01-types.png`}
+          src={`${DOCUMENTS_FLOW_HELP_ASSETS}/create-01-types.png`}
         />
         <HelpCallout title="Совет">
           Если у типа отображается метка «Черновик», у вас уже есть незавершённая форма этого типа —
@@ -41,7 +41,7 @@ export function CreateDocumentTopicContent() {
         <HelpScreenshot
           alt="Форма создания документа"
           caption="Шаг 2. Форма создания документа с основными полями"
-          src={`${SCREENSHOT_BASE}/create-02-form.png`}
+          src={`${DOCUMENTS_FLOW_HELP_ASSETS}/create-02-form.png`}
         />
         <div className="border-border overflow-hidden rounded-xl border">
           <table className="w-full text-left text-sm">
@@ -94,7 +94,7 @@ export function CreateDocumentTopicContent() {
         <HelpScreenshot
           alt="Выбор получателей документа"
           caption="Шаг 3. Выбор получателей по дереву организаций"
-          src={`${SCREENSHOT_BASE}/create-03-recipients.png`}
+          src={`${DOCUMENTS_FLOW_HELP_ASSETS}/create-03-recipients.png`}
         />
         <HelpCallout title="Важно" variant="warning">
           Для отправки документа нужен хотя бы один получатель. Исполнители указываются, если по
