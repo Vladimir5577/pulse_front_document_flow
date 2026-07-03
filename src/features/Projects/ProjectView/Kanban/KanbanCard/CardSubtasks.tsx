@@ -1,7 +1,8 @@
 'use client';
 
 import { Plus, Xmark, ChevronUp } from '@gravity-ui/icons';
-import { Button, Label, Skeleton, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { useIsMobile } from '@heroui/use-is-mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
@@ -30,11 +31,12 @@ function SubtaskRowSkeleton() {
   return (
     <div
       aria-hidden
-      className="border-separator flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+      className="border-separator flex min-h-[34px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
     >
-      <Skeleton className="size-4 shrink-0 rounded-sm" />
-      <Skeleton className="h-3.5 min-w-0 flex-1 rounded-md" />
-      <Skeleton className="size-5 shrink-0 rounded-full" />
+      <div className="bg-default/60 size-4 shrink-0 rounded-sm" />
+      <div className="bg-default/60 h-3.5 min-w-0 flex-1 rounded-md" />
+      <div className="bg-default/60 size-8 shrink-0 rounded-md" />
+      <div className="bg-default/60 size-5 shrink-0 rounded-full" />
     </div>
   );
 }
@@ -50,6 +52,7 @@ function SubtaskRowSkeleton() {
  */
 export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: CardSubtasksProps) {
   const dispatch = useAppDispatch();
+  const isMobile = useIsMobile();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
   const item = useAppSelector((state) =>
@@ -63,7 +66,21 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
   const [isAdding, setIsAdding] = useState(false);
 
   const isFetchingRef = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef(false);
+
+  const focusInput = useCallback(() => {
+    if (isMobile) return;
+
+    requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input || input.disabled) return;
+      input.focus();
+      const len = input.value.length;
+      input.setSelectionRange(len, len);
+    });
+  }, [isMobile]);
 
   const refresh = useCallback(async () => {
     if (isFetchingRef.current) return;
@@ -97,6 +114,9 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
     [subtasks],
   );
 
+  const showLoadingPlaceholders = subtasks == null && isLoading;
+  const placeholderCount = checklistTotal ?? 0;
+
   useEffect(() => {
     const isDrifted =
       subtasks != null &&
@@ -128,6 +148,13 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
     return () => window.removeEventListener('keydown', onKeyDownCapture, true);
   }, []);
 
+  useEffect(() => {
+    if (!isAdding && pendingFocusRef.current) {
+      pendingFocusRef.current = false;
+      focusInput();
+    }
+  }, [focusInput, isAdding]);
+
   const handleAdd = useCallback(async () => {
     const title = newTitle.trim();
     if (!title || isAdding) return;
@@ -139,6 +166,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
     } catch {
       toast.error('Не удалось добавить подзадачу');
     } finally {
+      pendingFocusRef.current = true;
       setIsAdding(false);
     }
   }, [cardId, dispatch, isAdding, newTitle]);
@@ -198,13 +226,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
         </ButtonIcon>
       </div>
 
-      {subtasks == null && isLoading ? (
-        <div aria-busy="true" aria-label="Загрузка подзадач" className="flex flex-col gap-1.5">
-          {Array.from({ length: checklistTotal ?? 0 }, (_, index) => (
-            <SubtaskRowSkeleton key={index} />
-          ))}
-        </div>
-      ) : subtasks == null && loadError ? (
+      {subtasks == null && loadError ? (
         // Ошибку показываем только когда показать больше нечего: если кэш есть,
         // неудачный фоновый рефетч не должен прятать рабочий список.
         <div className="flex flex-col items-start gap-2">
@@ -221,31 +243,47 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
             Повторить
           </Button>
         </div>
-      ) : sortedSubtasks.length === 0 ? (
-        <p className="text-muted m-0 text-sm">Нет подзадач</p>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          {sortedSubtasks.map((subtask) => (
-            <SubtaskRow
-              key={subtask.id}
-              assignVariant="avatar"
-              canEdit={canEdit}
-              cardId={cardId}
-              className="text-xs"
-              subtask={subtask}
-              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-            />
-          ))}
+        <div
+          aria-busy={showLoadingPlaceholders}
+          aria-label={showLoadingPlaceholders ? 'Загрузка подзадач' : undefined}
+          className="flex flex-col gap-1.5"
+        >
+          {showLoadingPlaceholders &&
+            (placeholderCount > 0 ? (
+              Array.from({ length: placeholderCount }, (_, index) => (
+                <SubtaskRowSkeleton key={index} />
+              ))
+            ) : (
+              <div aria-hidden className="min-h-[34px]" />
+            ))}
+          {!showLoadingPlaceholders && sortedSubtasks.length === 0 ? (
+            <p className="text-muted m-0 text-sm">Нет подзадач</p>
+          ) : null}
+          {!showLoadingPlaceholders
+            ? sortedSubtasks.map((subtask) => (
+              <SubtaskRow
+                key={subtask.id}
+                assignVariant="avatar"
+                canEdit={canEdit}
+                cardId={cardId}
+                className="text-xs"
+                subtask={subtask}
+                onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+              />
+            ))
+            : null}
         </div>
       )}
 
-      {canEdit && subtasks != null && (
+      {canEdit && (
         <div ref={inputContainerRef} className="flex items-end gap-2">
           <TextField className="min-w-0 flex-1" name={`new-subtask-${cardId}`}>
             <Label className="sr-only">Новая подзадача</Label>
             <TextArea
+              ref={inputRef}
               className="min-h-9 w-full"
-              disabled={isAdding}
+              disabled={isAdding || subtasks == null}
               placeholder="Новая подзадача..."
               rows={1}
               value={newTitle}
@@ -262,7 +300,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
           <Button
             isIconOnly
             aria-label="Добавить подзадачу"
-            isDisabled={isAdding || newTitle.trim().length === 0}
+            isDisabled={isAdding || subtasks == null || newTitle.trim().length === 0}
             size="sm"
             variant="primary"
             onPress={() => void handleAdd()}

@@ -132,15 +132,15 @@ export function KanbanColumn({
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
-          <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto">
+          <div className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto">
             {isAdding && (
-              <div className="px-2">
+              <div className="pl-2.5">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}
             <Kanban.CardList
               aria-label={column.title}
-              className="pb-2 pt-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
+              className="pb-2 pt-0 pr-0 pl-2.5 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
               dragAndDropHooks={
                 dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
               }
