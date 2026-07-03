@@ -3,13 +3,11 @@
 import { Spinner } from '@heroui/react';
 import {
   Children,
-  cloneElement,
-  isValidElement,
+  useCallback,
   useId,
   useRef,
   useState,
   type DragEvent,
-  type ReactElement,
   type ReactNode,
 } from 'react';
 
@@ -32,6 +30,11 @@ export function AttachmentAddZone({
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
+
+  const openFilePicker = useCallback(() => {
+    if (disabled) return;
+    inputRef.current?.click();
+  }, [disabled]);
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList?.length || disabled) return;
@@ -57,17 +60,6 @@ export function AttachmentAddZone({
   };
 
   if (variant === 'trigger') {
-    const child = Children.only(children);
-    const trigger =
-      isValidElement(child) ?
-        cloneElement(child as ReactElement<{ onPress?: () => void }>, {
-          onPress: () => {
-            if (!disabled) {
-              inputRef.current?.click();
-            }
-          },
-        }) : child;
-
     return (
       <>
         <input
@@ -82,11 +74,16 @@ export function AttachmentAddZone({
         />
         <span
           className="inline-flex"
+          onClickCapture={(event) => {
+            if (disabled) return;
+            event.preventDefault();
+            openFilePicker();
+          }}
           onDragLeave={handleDragLeave}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
         >
-          {trigger}
+          {Children.only(children)}
         </span>
       </>
     );
@@ -110,7 +107,7 @@ export function AttachmentAddZone({
         className={`border-accent text-foreground flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center text-sm transition-colors ${
           isDragging ? 'border-accent bg-default/30' : ''
         } ${disabled ? 'border-muted/60 text-muted cursor-not-allowed' : ''}`}
-        onClick={() => !disabled && inputRef.current?.click()}
+        onClick={openFilePicker}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
@@ -118,7 +115,7 @@ export function AttachmentAddZone({
           if (disabled) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            inputRef.current?.click();
+            openFilePicker();
           }
         }}
       >

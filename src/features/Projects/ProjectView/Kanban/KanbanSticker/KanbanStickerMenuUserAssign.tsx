@@ -69,9 +69,16 @@ export function KanbanStickerMenuUserAssign({
   }, [activeContext, boardItems, isSubtaskMode]);
 
   const resolvedSubtask = useMemo(() => {
-    if (activeContext?.subtaskId == null || cardView?.id !== activeContext.id) return null;
-    return cardView.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId) ?? null;
-  }, [activeContext, cardView]);
+    if (activeContext?.subtaskId == null) return null;
+
+    if (cardView?.id === activeContext.id) {
+      const fromCardView = cardView.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId);
+      if (fromCardView) return fromCardView;
+    }
+
+    const boardItem = boardItems.find((item) => item.id === activeContext.id);
+    return boardItem?.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId) ?? null;
+  }, [activeContext, boardItems, cardView]);
 
   const assignedUserId = isSubtaskMode
     ? resolvedSubtask?.userId

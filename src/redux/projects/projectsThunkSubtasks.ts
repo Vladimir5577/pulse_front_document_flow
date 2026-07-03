@@ -8,16 +8,30 @@ function cardSubtasksPath(cardId: number): string {
   return `/spa/api/cards/${cardId}/subtasks`;
 }
 
+/**
+ * Счётчик локальных мутаций подзадач по карточке. GET, начатый до мутации,
+ * несёт устаревший снапшот и не должен затирать её результат — при изменении
+ * счётчика за время полёта запроса fetchBoardCardSubtasks не пишет в стор.
+ */
+const subtasksMutationEpoch = new Map<number, number>();
+
+function bumpSubtasksMutationEpoch(cardId: number): void {
+  subtasksMutationEpoch.set(cardId, (subtasksMutationEpoch.get(cardId) ?? 0) + 1);
+}
+
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
 function currentSubtasks(state: RootState['projects'], cardId: number): BoardCardSubtask[] {
-  if (state.cardView.data?.id !== cardId) {
-    return [];
+  if (state.cardView.data?.id === cardId) {
+    return state.cardView.data.subtasks ?? [];
   }
 
-  return state.cardView.data.subtasks ?? [];
+  // Инлайн-редактор на карточке работает без открытого cardView — берём кэш
+  // подзадач из item доски (его наполняет fetchBoardCardSubtasks).
+  const boardItem = state.boardView.data?.items.find((item) => item.id === cardId);
+  return boardItem?.subtasks ?? [];
 }
 
 /**
@@ -36,12 +50,41 @@ function withSubtaskCounts(subtasks: BoardCardSubtask[]): {
   };
 }
 
+/** Загружает подзадачи — `GET /spa/api/cards/{cardId}/subtasks`. */
+export const fetchBoardCardSubtasks = (cardId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask[]> => {
+    const accessToken = getState().auth.accessToken;
+    const epochAtStart = subtasksMutationEpoch.get(cardId) ?? 0;
+
+    const subtasks = await apiFetch<BoardCardSubtask[]>(cardSubtasksPath(cardId), {
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+
+    if ((subtasksMutationEpoch.get(cardId) ?? 0) !== epochAtStart) {
+      // Пока GET летел, случилась локальная мутация — снапшот уже устарел.
+      return subtasks;
+    }
+
+    dispatch(
+      boardCardPatched({
+        card: {
+          id: cardId,
+          ...withSubtaskCounts(subtasks),
+        },
+      }),
+    );
+
+    return subtasks;
+  };
+
 /** Создаёт подзадачу — `POST /spa/api/cards/{cardId}/subtasks`. */
 export const createBoardCardSubtask = (cardId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask | null> => {
     const trimmed = title.trim();
     if (!trimmed) return null;
 
+    bumpSubtasksMutationEpoch(cardId);
     const accessToken = getState().auth.accessToken;
 
     const subtask = await apiFetch<BoardCardSubtask>(cardSubtasksPath(cardId), {
@@ -54,6 +97,8 @@ export const createBoardCardSubtask = (cardId: number, title: string) =>
       body: JSON.stringify({ title: trimmed }),
     });
 
+    // Повторный bump: отбрасываем и GET, стартовавшие пока летел POST.
+    bumpSubtasksMutationEpoch(cardId);
     const subtasks = [...currentSubtasks(getState().projects, cardId), subtask];
 
     dispatch(
@@ -83,6 +128,10 @@ export const updateBoardCardSubtask = (
   patch: BoardCardSubtaskPatch,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask | null> => {
+    if (patch.title !== undefined && !patch.title.trim()) return null;
+
+    bumpSubtasksMutationEpoch(cardId);
+
     // Назначение исполнителя, которого ещё нет в проекте: сначала добавляем его
     // в проект (как на карточке через setBoardCardAssignee), чтобы он сразу
     // появился в списке участников и в обычном селекте подзадачи.
@@ -122,6 +171,8 @@ export const updateBoardCardSubtask = (
       body: JSON.stringify(body),
     });
 
+    // Повторный bump: отбрасываем и GET, стартовавшие пока летел PATCH.
+    bumpSubtasksMutationEpoch(cardId);
     const subtasks = currentSubtasks(getState().projects, cardId).map((subtask) =>
       subtask.id === subtaskId ? updated : subtask,
     );
@@ -141,6 +192,7 @@ export const updateBoardCardSubtask = (
 /** Удаляет подзадачу — `DELETE /spa/api/cards/{cardId}/subtasks/{subtaskId}`. */
 export const deleteBoardCardSubtask = (cardId: number, subtaskId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    bumpSubtasksMutationEpoch(cardId);
     const accessToken = getState().auth.accessToken;
 
     await apiFetch(`${cardSubtasksPath(cardId)}/${subtaskId}`, {
@@ -149,6 +201,8 @@ export const deleteBoardCardSubtask = (cardId: number, subtaskId: number) =>
       headers: authHeaders(accessToken),
     });
 
+    // Повторный bump: отбрасываем и GET, стартовавшие пока летел DELETE.
+    bumpSubtasksMutationEpoch(cardId);
     const subtasks = currentSubtasks(getState().projects, cardId).filter(
       (subtask) => subtask.id !== subtaskId,
     );

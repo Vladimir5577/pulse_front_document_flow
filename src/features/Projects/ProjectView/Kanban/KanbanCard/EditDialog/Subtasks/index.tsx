@@ -10,6 +10,8 @@ import { createBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
 import type { OpenStickerUserAssignee } from '../../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { SubtaskRow } from './SubtaskRow';
+import { useProjectMemberOptions } from './useProjectMemberOptions';
+
 
 function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
@@ -52,6 +54,8 @@ export function EditSubtasks({ card, cardId, onOpenStickerUserAssignee }: EditSu
       input.setSelectionRange(len, len);
     });
   }, [isMobile]);
+
+  const memberOptions = useProjectMemberOptions();
 
   useEffect(() => {
     focusInput();

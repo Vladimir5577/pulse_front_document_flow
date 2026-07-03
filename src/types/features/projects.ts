@@ -139,6 +139,11 @@ export interface BoardCardDetail {
 export interface KanbanItem extends BoardCard {
   /** Идентификатор колонки строкой (id колонки). */
   status: string;
+  /**
+   * Кэш подзадач для инлайн-редактора на карточке; появляется после
+   * `fetchBoardCardSubtasks` (boardCardPatched мержит его в item доски).
+   */
+  subtasks?: BoardCardSubtask[];
 }
 
 /** Колонка доски без вложенных карточек. */
@@ -271,6 +276,8 @@ export interface ProjectsState {
     data: ProjectBoardDetail | null;
     loading: boolean;
     error: string | null;
+    /** Инлайн-редактор подзадач на карточке доски (`CardSubtasks`). */
+    openSubtasksCardId: number | null;
   };
   /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/cards/{id}`. */
   cardView: {

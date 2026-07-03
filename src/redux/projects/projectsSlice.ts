@@ -6,6 +6,7 @@ import type {
   BoardArchivePagination,
   BoardCardActivity,
   BoardCardDetail,
+  BoardCardSubtask,
   BoardColumn,
   KanbanItem,
   ProjectBoard,
@@ -56,6 +57,7 @@ const initialState: ProjectsState = {
     data: null,
     loading: false,
     error: null,
+    openSubtasksCardId: null,
   },
   cardView: {
     cardId: null,
@@ -192,6 +194,7 @@ const projectsSlice = createSlice({
     setCurrentBoardId: (state, action: PayloadAction<number | null>) => {
       if (state.view.currentBoardId !== action.payload) {
         state.cardView = initialState.cardView;
+        state.boardView.openSubtasksCardId = null;
       }
       state.view.currentBoardId = action.payload;
     },
@@ -202,6 +205,7 @@ const projectsSlice = createSlice({
     boardViewFetch: (state) => {
       state.boardView.loading = true;
       state.boardView.error = null;
+      state.boardView.openSubtasksCardId = null;
     },
     boardViewFetched: (state, action: PayloadAction<ProjectBoardDetail>) => {
       state.boardView.loading = false;
@@ -269,6 +273,9 @@ const projectsSlice = createSlice({
     resetCardActivities: (state) => {
       state.cardView.activities = { ...initialCardActivities, items: [] };
     },
+    boardOpenSubtasksCardIdSet: (state, action: PayloadAction<number | null>) => {
+      state.boardView.openSubtasksCardId = action.payload;
+    },
     /** Полная замена массива columns — порядок диктует UI. */
     boardColumnsReplaced: (state, action: PayloadAction<ProjectBoardDetail['columns']>) => {
       const board = state.boardView.data;
@@ -305,7 +312,20 @@ const projectsSlice = createSlice({
     boardItemsReplaced: (state, action: PayloadAction<KanbanItem[]>) => {
       const board = state.boardView.data;
       if (!board) return;
-      board.items = action.payload;
+
+      // Payload задаёт порядок/позиции, но кэш подзадач живёт только в Redux:
+      // при drag-and-drop сюда прилетают копии из useKanban, где subtasks
+      // отсутствуют или устарели (их не сравнивает itemNeedsUpdate). Переносим
+      // кэш из текущих items, чтобы он не терялся и не откатывался.
+      const prevSubtasksById = new Map<number, BoardCardSubtask[]>();
+      for (const item of board.items) {
+        if (item.subtasks != null) prevSubtasksById.set(item.id, item.subtasks);
+      }
+
+      board.items = action.payload.map((item) => {
+        const prevSubtasks = prevSubtasksById.get(item.id);
+        return prevSubtasks ? { ...item, subtasks: prevSubtasks } : item;
+      });
     },
     /** Точечное обновление полей карточки. При наличии position в патче — переставляет карточку. */
     boardCardPatched: (
@@ -362,6 +382,10 @@ const projectsSlice = createSlice({
       const board = state.boardView.data;
       if (!board) return;
       board.items = board.items.filter((it) => it.id !== action.payload);
+
+      if (state.boardView.openSubtasksCardId === action.payload) {
+        state.boardView.openSubtasksCardId = null;
+      }
 
       if (state.cardView.cardId === action.payload) {
         state.cardView = initialState.cardView;
@@ -448,6 +472,7 @@ export const {
   cardActivitiesFetched,
   cardActivitiesFetchError,
   resetCardActivities,
+  boardOpenSubtasksCardIdSet,
   boardColumnsReplaced,
   boardColumnPatched,
   boardColumnRemoved,

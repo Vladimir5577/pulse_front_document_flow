@@ -1,0 +1,276 @@
+'use client';
+
+import { Plus, Xmark, ChevronUp } from '@gravity-ui/icons';
+import { Button, Label, Skeleton, Spinner, TextArea, TextField } from '@heroui/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { toast } from '@/components/Toast';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  createBoardCardSubtask,
+  fetchBoardCardSubtasks,
+} from '@/redux/projects/projectsThunkSubtasks';
+import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
+import { SubtaskRow } from './EditDialog/Subtasks/SubtaskRow';
+
+interface CardSubtasksProps {
+  cardId: number;
+  onClose: () => void;
+  onOpenStickerUserAssignee: OpenStickerUserAssignee;
+}
+
+function stopPropagation(e: React.SyntheticEvent) {
+  e.stopPropagation();
+}
+
+const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+function SubtaskRowSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="border-separator flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+    >
+      <Skeleton className="size-4 shrink-0 rounded-sm" />
+      <Skeleton className="h-3.5 min-w-0 flex-1 rounded-md" />
+      <Skeleton className="size-5 shrink-0 rounded-full" />
+    </div>
+  );
+}
+
+/**
+ * Инлайн-редактор подзадач внизу карточки на доске. Монтируется только когда
+ * пользователь открыл его (пункт меню карточки или клик по прогресс-бару),
+ * поэтому загрузка и вся логика редактирования живут здесь, а не в KanbanCard.
+ *
+ * Источник данных — кэш `subtasks` на item доски в Redux (наполняется
+ * fetchBoardCardSubtasks): prop `task` карточки для этого не подходит, его
+ * синхронизация (itemNeedsUpdate) не сравнивает подзадачи.
+ */
+export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: CardSubtasksProps) {
+  const dispatch = useAppDispatch();
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canEdit = isActionAllowed('card_edit', memberRole);
+  const item = useAppSelector((state) =>
+    state.projects.boardView.data?.items.find((it) => it.id === cardId),
+  );
+  const subtasks = item?.subtasks;
+
+  const [isLoading, setIsLoading] = useState(subtasks == null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+
+  const isFetchingRef = useRef(false);
+  const inputContainerRef = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    try {
+      await dispatch(fetchBoardCardSubtasks(cardId));
+      setLoadError(null);
+    } catch {
+      setLoadError('Не удалось загрузить подзадачи');
+    } finally {
+      isFetchingRef.current = false;
+      setIsLoading(false);
+    }
+  }, [cardId, dispatch]);
+
+  // Грузим подзадачи только когда кэша нет (первое открытие, перезагрузка доски)
+  // или он разошёлся со счётчиками карточки (чужое изменение пришло по Mercure
+  // патчем счётчиков без массива). Без безусловного рефетча при открытии: он
+  // гонялся бы с быстрым добавлением подзадачи и затирал бы её ответом GET.
+  // Зависимости — сами входы дрейфа (а не свёрнутый boolean), чтобы после
+  // неудачного рефетча следующий патч счётчиков снова запускал загрузку.
+  const cachedDone = useMemo(
+    () => (subtasks ?? []).filter((subtask) => subtask.isCompleted).length,
+    [subtasks],
+  );
+  const checklistTotal = item?.checklistTotal;
+  const checklistDone = item?.checklistDone;
+
+  const sortedSubtasks = useMemo(
+    () => [...(subtasks ?? [])].sort((a, b) => a.position - b.position),
+    [subtasks],
+  );
+
+  useEffect(() => {
+    const isDrifted =
+      subtasks != null &&
+      (checklistTotal !== subtasks.length || checklistDone !== cachedDone);
+    if ((subtasks != null && !isDrifted) || isFetchingRef.current) return;
+    if (subtasks == null) setIsLoading(true); // спиннер только когда нечего показать
+    void refresh();
+  }, [subtasks, checklistTotal, checklistDone, cachedDone, refresh]);
+
+  // GridList (react-aria) перехватывает keydown на capture-фазе: GridListItem
+  // уводит фокус по стрелкам (в т.ч. на соседние карточки), а typeahead списка
+  // глотает пробел и прыгает на карточку с совпавшим названием при наборе текста.
+  // Bubble-обработчики на обёртке от этого не защищают. Гасим такие клавиши для
+  // текстовых полей редактора на window capture: React в Next.js App Router
+  // делегирует события с самого document, поэтому слушатель должен висеть выше —
+  // на window. stopPropagation (без preventDefault) сохраняет нативное поведение
+  // каретки и ввода. Поповеры/диалоги рендерятся в порталах вне
+  // [data-kanban-card-subtasks] и под фильтр не попадают.
+  useEffect(() => {
+    const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (!ARROW_KEYS.has(e.key) && e.key.length !== 1) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (!target.matches('textarea, input')) return;
+      if (!target.closest('[data-kanban-card-subtasks]')) return;
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    return () => window.removeEventListener('keydown', onKeyDownCapture, true);
+  }, []);
+
+  const handleAdd = useCallback(async () => {
+    const title = newTitle.trim();
+    if (!title || isAdding) return;
+
+    setIsAdding(true);
+    try {
+      await dispatch(createBoardCardSubtask(cardId, title));
+      setNewTitle('');
+    } catch {
+      toast.error('Не удалось добавить подзадачу');
+    } finally {
+      setIsAdding(false);
+    }
+  }, [cardId, dispatch, isAdding, newTitle]);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = inputContainerRef.current;
+      if (!container || container.contains(event.target as Node)) return;
+      if (isAdding) return;
+
+      if (newTitle.trim()) {
+        void handleAdd();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [handleAdd, isAdding, newTitle]);
+
+  return (
+    // stopPropagation по всем событиям: клики внутри редактора не должны
+    // открывать панель задачи, а клавиатура в полях — дёргать навигацию списка
+    // карточек (react-aria). Синтетические события из порталов (поповер
+    // исполнителя) всплывают по React-дереву и тоже гасятся здесь.
+    // draggable + preventDefault на dragstart: сама карточка (GridListItem)
+    // остаётся draggable, и без этого жест внутри редактора (перетаскивание
+    // выделенного текста или нажатие на не-выделяемом контенте) подхватывал бы
+    // всю карточку — браузер ищет ближайшего draggable-предка, теперь им
+    // становится обёртка, и drag отменяется.
+    <div
+      draggable
+      data-kanban-card-subtasks=""
+      className="border-separator flex cursor-default flex-col gap-2 border-t pt-2 mt-2"
+      onClick={stopPropagation}
+      onPointerDown={stopPropagation}
+      onMouseDown={stopPropagation}
+      onTouchStart={stopPropagation}
+      onKeyDown={stopPropagation}
+      onKeyUp={stopPropagation}
+      onDragStart={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h6 className="text-foreground m-0 text-xs">Подзадачи</h6>
+        <ButtonIcon
+          label="Свернуть подзадачи"
+          className="size-6 min-h-6 min-w-6"
+          size="sm"
+          variant="ghost"
+          onPress={onClose}
+        >
+          <ChevronUp className="size-3.5" />
+        </ButtonIcon>
+      </div>
+
+      {subtasks == null && isLoading ? (
+        <div aria-busy="true" aria-label="Загрузка подзадач" className="flex flex-col gap-1.5">
+          {Array.from({ length: checklistTotal ?? 0 }, (_, index) => (
+            <SubtaskRowSkeleton key={index} />
+          ))}
+        </div>
+      ) : subtasks == null && loadError ? (
+        // Ошибку показываем только когда показать больше нечего: если кэш есть,
+        // неудачный фоновый рефетч не должен прятать рабочий список.
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-danger m-0 text-xs">{loadError}</p>
+          <Button
+            size="sm"
+            variant="tertiary"
+            onPress={() => {
+              setLoadError(null);
+              setIsLoading(true);
+              void refresh();
+            }}
+          >
+            Повторить
+          </Button>
+        </div>
+      ) : sortedSubtasks.length === 0 ? (
+        <p className="text-muted m-0 text-sm">Нет подзадач</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {sortedSubtasks.map((subtask) => (
+            <SubtaskRow
+              key={subtask.id}
+              assignVariant="avatar"
+              canEdit={canEdit}
+              cardId={cardId}
+              className="text-xs"
+              subtask={subtask}
+              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+            />
+          ))}
+        </div>
+      )}
+
+      {canEdit && subtasks != null && (
+        <div ref={inputContainerRef} className="flex items-end gap-2">
+          <TextField className="min-w-0 flex-1" name={`new-subtask-${cardId}`}>
+            <Label className="sr-only">Новая подзадача</Label>
+            <TextArea
+              className="min-h-9 w-full"
+              disabled={isAdding}
+              placeholder="Новая подзадача..."
+              rows={1}
+              value={newTitle}
+              variant="secondary"
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleAdd();
+                }
+              }}
+            />
+          </TextField>
+          <Button
+            isIconOnly
+            aria-label="Добавить подзадачу"
+            isDisabled={isAdding || newTitle.trim().length === 0}
+            size="sm"
+            variant="primary"
+            onPress={() => void handleAdd()}
+          >
+            {isAdding ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

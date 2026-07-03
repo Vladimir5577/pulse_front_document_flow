@@ -1,10 +1,11 @@
 'use client';
 
-import { Calendar, Flag, Person, Tag } from '@gravity-ui/icons';
+import { Calendar, Flag, ListCheck, Person, Tag } from '@gravity-ui/icons';
 import { Popover } from '@heroui/react';
 import { useMemo } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenStickerDueDate } from './KanbanStickerMenuDueDate';
 import type { OpenStickerLabels } from './KanbanStickerMenuLabels';
@@ -26,6 +27,32 @@ interface KanbanStickerMenuProps {
   onOpenStickerLabels: OpenStickerLabels;
 }
 
+function stopMenuEvent(e: React.SyntheticEvent) {
+  e.stopPropagation();
+}
+
+function MenuOption({
+  onPress,
+  children,
+}: {
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={optionButtonClassName}
+      onPointerDown={stopMenuEvent}
+      onClick={(e) => {
+        stopMenuEvent(e);
+        onPress();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 function clearStickerMenuOpen(triggerElement: Element | null) {
   if (triggerElement instanceof HTMLElement) {
     triggerElement.removeAttribute('data-sticker-menu-open');
@@ -41,6 +68,7 @@ export function KanbanStickerMenu({
   onOpenStickerPriority,
   onOpenStickerLabels,
 }: KanbanStickerMenuProps) {
+  const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
 
@@ -56,7 +84,13 @@ export function KanbanStickerMenu({
     onOpenChange(false);
   };
 
-  const handleMenuAction = (key: 'executor' | 'due-date' | 'priority' | 'labels') => {
+  const handleMenuAction = (key: 'executor' | 'due-date' | 'priority' | 'labels' | 'subtasks') => {
+    if (key === 'subtasks') {
+      dispatch(boardOpenSubtasksCardIdSet(task.id));
+      closeMenu();
+      return;
+    }
+
     if (key === 'executor') {
       if (!canEdit) {
         showRightsDeniedModal(true);
@@ -117,29 +151,33 @@ export function KanbanStickerMenu({
       </Popover.Trigger>
       <Popover.Content
         triggerRef={triggerRef}
-        className="min-w-44 rounded-xl p-1"
-        placement="bottom start"
+        className="z-50 min-w-44 rounded-xl p-1"
+        placement="top start"
         data-kanban-card-sticker-popover=""
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <Popover.Dialog aria-label={`Стикеры задачи «${task.title}»`} className="p-0">
-          <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('executor')}>
+          <MenuOption onPress={() => handleMenuAction('executor')}>
             <Person className="size-4" />
             Исполнитель
-          </button>
-          <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('due-date')}>
+          </MenuOption>
+          <MenuOption onPress={() => handleMenuAction('due-date')}>
             <Calendar className="size-4" />
             Срок выполнения
-          </button>
-          <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('priority')}>
+          </MenuOption>
+          <MenuOption onPress={() => handleMenuAction('priority')}>
             <Flag className="size-4" />
             Приоритет
-          </button>
-          <button type="button" className={optionButtonClassName} onClick={() => handleMenuAction('labels')}>
+          </MenuOption>
+          <MenuOption onPress={() => handleMenuAction('labels')}>
             <Tag className="size-4" />
             Метки
-          </button>
+          </MenuOption>
+          <MenuOption onPress={() => handleMenuAction('subtasks')}>
+            <ListCheck className="size-4" />
+            Подзадачи
+          </MenuOption>
         </Popover.Dialog>
       </Popover.Content>
     </Popover>

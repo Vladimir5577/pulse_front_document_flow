@@ -16,9 +16,11 @@ import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
+import { CardSubtasks } from './CardSubtasks';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
+import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
@@ -61,6 +63,8 @@ export const KanbanCard = memo(function KanbanCard({
   openLabelsCardId?: number | null;
 }) {
   const dispatch = useAppDispatch();
+  const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
+  const isSubtasksOpen = openSubtasksCardId === task.id;
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
   const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
   const isEditing = editingCardId === task.id;
@@ -106,6 +110,8 @@ export const KanbanCard = memo(function KanbanCard({
       target.closest('[data-kanban-card-sticker]') ||
       target.closest('[data-kanban-card-sticker-popover]') ||
       target.closest('[data-kanban-card-complete-trigger]') ||
+      target.closest('[data-kanban-card-subtasks]') ||
+      target.closest('[data-kanban-card-subtasks-trigger]') ||
       target.closest('[data-slot=kanban-drag-handle]')
     ) {
       return;
@@ -180,7 +186,21 @@ export const KanbanCard = memo(function KanbanCard({
       {(task.checklistTotal > 0 || task.commentsCount > 0 || task.dueDate) && (
         <div className="flex items-center justify-between gap-2">
           {task.checklistTotal > 0 && (
-            <div title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`} className="flex min-w-0 flex-1 items-center gap-2">
+            <button
+              type="button"
+              title={`Подзадачи: выполнение ${task.checklistDone} из ${task.checklistTotal}`}
+              aria-expanded={isSubtasksOpen}
+              aria-label="Показать подзадачи"
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm transition-opacity hover:opacity-75"
+              data-kanban-card-subtasks-trigger=""
+              onClick={(e) => {
+                e.stopPropagation();
+                dispatch(
+                  boardOpenSubtasksCardIdSet(isSubtasksOpen ? null : task.id),
+                );
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
               <ProgressBar
                 aria-label="Прогресс подзадач"
                 className="min-w-0 flex-1"
@@ -194,7 +214,7 @@ export const KanbanCard = memo(function KanbanCard({
               <span className="text-muted shrink-0 text-xs">
                 {task.checklistDone}/{task.checklistTotal}
               </span>
-            </div>
+            </button>
           )}
           <div className="flex shrink-0 items-center gap-3">
             {task.commentsCount > 0 && (
@@ -315,6 +335,13 @@ export const KanbanCard = memo(function KanbanCard({
           onOpenStickerMenu={onOpenStickerMenu}
         />
       </div>
+      {isSubtasksOpen && (
+        <CardSubtasks
+          cardId={task.id}
+          onClose={() => dispatch(boardOpenSubtasksCardIdSet(null))}
+          onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+        />
+      )}
       {/*{task.description && (*/}
       {/*  <p className="text-muted line-clamp-2 text-xs">{task.description}</p>*/}
       {/*)}*/}
