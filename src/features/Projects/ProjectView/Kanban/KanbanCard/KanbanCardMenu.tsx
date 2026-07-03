@@ -200,12 +200,17 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
             <Copy className="size-4" />
             Дублировать задачу
           </button>
-          <div className="border-separator my-1 border-t px-2 py-1.5">
-            <CardColorPalette
-              activeColor={resolvedTask.borderColor}
-              disabled={isUpdatingColor}
-              onSelect={handleColorChange}
-            />
+          <div className="my-1 px-2 py-1.5">
+            <div className="flex flex-col">
+              <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
+                Цвет задачи
+              </span>
+              <CardColorPalette
+                activeColor={resolvedTask.borderColor}
+                disabled={isUpdatingColor}
+                onSelect={handleColorChange}
+              />
+            </div>
           </div>
           <button
             type="button"
