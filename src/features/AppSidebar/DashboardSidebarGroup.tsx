@@ -113,7 +113,7 @@ export function DashboardSidebarGroup({
                   isIconOnly
                   aria-label={headerHelpAction.ariaLabel}
                   size="sm"
-                  className="max-h-[25px] max-w-[25px]"
+                  className="text-muted max-h-[25px] max-w-[25px]"
                   variant="ghost"
                   onPress={handleHeaderHelpAction}
                 >

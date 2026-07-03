@@ -2,7 +2,7 @@
 
 import { CircleQuestion, File } from '@gravity-ui/icons';
 import { ItemCard, ItemCardGroup, PressableFeedback } from '@heroui-pro/react';
-import { Button, Chip, Separator, Spinner, Tooltip } from '@heroui/react';
+import { Chip, Separator, Spinner, Tooltip, buttonVariants } from '@heroui/react';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
@@ -111,17 +111,13 @@ export default function DocumentCreatePage() {
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-foreground text-lg font-semibold">Типы документов</h1>
               <Tooltip delay={200}>
-                <Button
-                  isIconOnly
+                <Link
                   aria-label="Справка по созданию документа"
-                  render={(props) => (
-                    <Link {...props} href="/documents-flow/help?topic=create-document" />
-                  )}
-                  size="sm"
-                  variant="ghost"
+                  className={buttonVariants({ isIconOnly: true, size: 'sm', variant: 'ghost' })}
+                  href="/documents-flow/help?topic=create-document"
                 >
                   <CircleQuestion className="size-4" />
-                </Button>
+                </Link>
                 <Tooltip.Content>Справка</Tooltip.Content>
               </Tooltip>
             </div>

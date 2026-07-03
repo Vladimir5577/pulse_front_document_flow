@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Button } from '@heroui/react';
+import { buttonVariants } from '@heroui/react';
 
 import { HelpCallout, HelpScreenshot, HelpStep, HelpSteps } from '@/features/helpDesk/shared';
 
@@ -109,15 +109,15 @@ export function IncomingDocumentsTopicContent() {
       </section>
 
       <div className="flex flex-wrap gap-2 pt-2">
-        <Button render={(props) => <Link {...props} href="/document-in" />} variant="primary">
+        <Link className={buttonVariants({ variant: 'primary' })} href="/document-in">
           Перейти во входящие
-        </Button>
-        <Button
-          render={(props) => <Link {...props} href="/documents-flow/help?topic=create-document" />}
-          variant="outline"
+        </Link>
+        <Link
+          className={buttonVariants({ variant: 'outline' })}
+          href="/documents-flow/help?topic=create-document"
         >
           Как создать документ
-        </Button>
+        </Link>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   TextArea,
   TextField,
   Tooltip,
+  buttonVariants,
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
@@ -388,18 +389,18 @@ export function DocumentCreateSheet({
                   {sheetTitle}
                 </Sheet.Heading>
                 <Tooltip delay={200}>
-                  <Button
-                    isIconOnly
+                  <Link
                     aria-label="Справка по созданию документа"
-                    className="shrink-0"
-                    render={(props) => (
-                      <Link {...props} href="/documents-flow/help?topic=create-document" />
-                    )}
-                    size="sm"
-                    variant="ghost"
+                    className={buttonVariants({
+                      className: 'shrink-0',
+                      isIconOnly: true,
+                      size: 'sm',
+                      variant: 'ghost',
+                    })}
+                    href="/documents-flow/help?topic=create-document"
                   >
                     <CircleQuestion className="size-4" />
-                  </Button>
+                  </Link>
                   <Tooltip.Content>Справка</Tooltip.Content>
                 </Tooltip>
               </div>

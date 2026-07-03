@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Button } from '@heroui/react';
+import { buttonVariants } from '@heroui/react';
 
 export function OverviewTopicContent() {
   return (
@@ -70,15 +70,15 @@ export function OverviewTopicContent() {
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <Button
-          render={(props) => <Link {...props} href="/documents-flow/help?topic=create-document" />}
-          variant="primary"
+        <Link
+          className={buttonVariants({ variant: 'primary' })}
+          href="/documents-flow/help?topic=create-document"
         >
           Как создать документ
-        </Button>
-        <Button render={(props) => <Link {...props} href="/documents-flow" />} variant="outline">
+        </Link>
+        <Link className={buttonVariants({ variant: 'outline' })} href="/documents-flow">
           Создать документ
-        </Button>
+        </Link>
       </div>
     </div>
   );
