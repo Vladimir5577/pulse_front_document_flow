@@ -2,7 +2,7 @@
 
 import { Button, Tooltip } from '@heroui/react';
 import { Sidebar, useSidebar } from '@heroui-pro/react';
-import { Plus, ChevronDown } from '@gravity-ui/icons';
+import { CircleQuestion, Plus, ChevronDown } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -36,6 +36,7 @@ export function DashboardSidebarGroup({
     (item) => !item.requiredRoles || item.requiredRoles.some((role) => userRoles.includes(role)),
   );
   const headerAction = group.headerAction;
+  const headerHelpAction = group.headerHelpAction;
 
   const [isExpanded, setIsExpanded] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
@@ -78,6 +79,16 @@ export function DashboardSidebarGroup({
     router.push(basePath + headerAction.href);
   }, [basePath, disableNavigation, headerAction, isMobile, router, setMobileOpen]);
 
+  const handleHeaderHelpAction = useCallback(() => {
+    if (disableNavigation || !headerHelpAction) {
+      return;
+    }
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+    router.push(basePath + headerHelpAction.href);
+  }, [basePath, disableNavigation, headerHelpAction, isMobile, router, setMobileOpen]);
+
   if (!isMounted) {
     return null;
   }
@@ -86,29 +97,50 @@ export function DashboardSidebarGroup({
     <Sidebar.Group>
       {group.label ? (
         <Sidebar.GroupLabel
-          className="flex items-center justify-between pr-1 cursor-pointer select-none group/label"
+          className="flex items-center pr-1 cursor-pointer select-none group/label"
           onClick={toggleGroup}
         >
-          <div className="flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
+          <div className="flex shrink-0 items-center gap-1.5 text-default-500 transition-colors hover:text-default-900">
             <span className="font-medium">{group.label}</span>
-            <ChevronDown 
-              className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} 
+            <ChevronDown
+              className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
             />
           </div>
+          {headerHelpAction ? (
+            <div className="flex flex-1 justify-center">
+              <Tooltip delay={200}>
+                <Button
+                  isIconOnly
+                  aria-label={headerHelpAction.ariaLabel}
+                  size="sm"
+                  className="max-h-[25px] max-w-[25px]"
+                  variant="ghost"
+                  onPress={handleHeaderHelpAction}
+                >
+                  <CircleQuestion className="size-4" />
+                </Button>
+                <Tooltip.Content>{headerHelpAction.tooltip}</Tooltip.Content>
+              </Tooltip>
+            </div>
+          ) : (
+            <div className="flex-1" />
+          )}
           {headerAction ? (
-            <Tooltip delay={200}>
-              <Button
-                isIconOnly
-                aria-label={headerAction.ariaLabel}
-                size="sm"
-                className="max-h-[25px] max-w-[25px]"
-                variant="ghost"
-                onPress={handleHeaderAction}
-              >
-                <Plus className="size-4" />
-              </Button>
-              <Tooltip.Content>{headerAction.tooltip}</Tooltip.Content>
-            </Tooltip>
+            <div className="shrink-0">
+              <Tooltip delay={200}>
+                <Button
+                  isIconOnly
+                  aria-label={headerAction.ariaLabel}
+                  size="sm"
+                  className="max-h-[25px] max-w-[25px]"
+                  variant="ghost"
+                  onPress={handleHeaderAction}
+                >
+                  <Plus className="size-4" />
+                </Button>
+                <Tooltip.Content>{headerAction.tooltip}</Tooltip.Content>
+              </Tooltip>
+            </div>
           ) : null}
         </Sidebar.GroupLabel>
       ) : null}
