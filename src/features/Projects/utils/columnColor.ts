@@ -1,12 +1,32 @@
 const DEFAULT_KANBAN_COLOR = 'var(--color-default)';
 
+/**
+ * Палитра колонок и меток: 2 ряда по 8, как в YouGile (верхний — приглушённые,
+ * нижний — насыщенные). Порядок ключей = порядок в сетке палитры.
+ *
+ * Исторические 6 ключей (bg-primary … bg-dark) хранятся в БД и завязаны на
+ * токены темы — их значения не меняем. Новые цвета фиксированные (не зависят
+ * от темы), значения сняты с палитры YouGile.
+ */
 export const COLOR_MAP = {
-  'bg-primary': { color: 'var(--color-accent)', label: 'Синий' },
-  'bg-info': { color: 'var(--chart-4)', label: 'Голубой' },
-  'bg-success': { color: 'var(--color-success)', label: 'Зелёный' },
-  'bg-warning': { color: 'var(--color-warning)', label: 'Жёлтый' },
-  'bg-danger': { color: 'var(--color-danger)', label: 'Красный' },
+  // Ряд 1 — приглушённые
   'bg-dark': { color: 'var(--surface-foreground)', label: 'Контрастный' },
+  'bg-coral': { color: '#DA7777', label: 'Коралловый' },
+  'bg-bronze': { color: '#C2945E', label: 'Бронзовый' },
+  'bg-lemon': { color: '#FCE258', label: 'Лимонный' },
+  'bg-olive': { color: '#6A9750', label: 'Оливковый' },
+  'bg-sea': { color: '#54A09B', label: 'Морская волна' },
+  'bg-periwinkle': { color: '#6B86CC', label: 'Васильковый' },
+  'bg-lilac': { color: '#AD71DD', label: 'Сиреневый' },
+  // Ряд 2 — насыщенные
+  'bg-gray': { color: '#667085', label: 'Серый' },
+  'bg-danger': { color: 'var(--color-danger)', label: 'Красный' },
+  'bg-orange': { color: '#D86727', label: 'Оранжевый' },
+  'bg-warning': { color: 'var(--color-warning)', label: 'Жёлтый' },
+  'bg-success': { color: 'var(--color-success)', label: 'Зелёный' },
+  'bg-info': { color: 'var(--chart-4)', label: 'Голубой' },
+  'bg-primary': { color: 'var(--color-accent)', label: 'Синий' },
+  'bg-magenta': { color: '#BF48CD', label: 'Пурпурный' },
 } as const;
 
 export type KanbanColorKey = keyof typeof COLOR_MAP;
@@ -28,7 +48,7 @@ export function columnColorMix(color: string, percent: number) {
 /** Толщина accent-полосы сверху колонки (как в YouGile TwTaskGroup). */
 export const KANBAN_COLUMN_BORDER_WIDTH_PX = 8;
 
-/** Accent (кромка, счётчик) и surface (фон всей колонки) для 6 семантических цветов. */
+/** Accent (кромка, счётчик) и surface (фон всей колонки) для цветов палитры. */
 export function resolveColumnAccentSurfacePair(
   colorKey: string,
   isDark: boolean,

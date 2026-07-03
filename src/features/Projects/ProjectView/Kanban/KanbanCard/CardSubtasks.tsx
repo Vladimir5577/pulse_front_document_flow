@@ -6,6 +6,7 @@ import { useIsMobile } from '@heroui/use-is-mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
+import { cn } from '@/lib/utils';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -26,6 +27,34 @@ function stopPropagation(e: React.SyntheticEvent) {
 }
 
 const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+/** Отступ слева под ветку и координаты ствола — геометрия гаттера YouGile. */
+const BRANCH_GUTTER_CLASS = 'pl-[18px]';
+const BRANCH_TRUNK_CLASS =
+  'bg-accent absolute -top-2 bottom-0 left-[10px] w-[1.5px]';
+
+/**
+ * Дуга-ответвление от вертикального ствола к ряду подзадачи (path из YouGile):
+ * четверть кольца толщиной 1.2px, вертикальный конец стыкуется со стволом,
+ * горизонтальный входит в ряд на ~10px ниже его верха.
+ */
+function SubtaskBranchArc() {
+  return (
+    <svg
+      aria-hidden
+      className="text-accent absolute top-[2px] left-[-9px]"
+      fill="none"
+      height="9"
+      viewBox="0 0 9 9"
+      width="9"
+    >
+      <path
+        d="M9 7.4C5.18924 7.4 2.1 4.31076 2.1 0.5H0.9C0.9 4.97351 4.52649 8.6 9 8.6V7.4Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 function SubtaskRowSkeleton() {
   return (
@@ -116,6 +145,9 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
 
   const showLoadingPlaceholders = subtasks == null && isLoading;
   const placeholderCount = checklistTotal ?? 0;
+  const showBranch = showLoadingPlaceholders
+    ? placeholderCount > 0
+    : sortedSubtasks.length > 0;
 
   useEffect(() => {
     const isDrifted =
@@ -247,12 +279,18 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
         <div
           aria-busy={showLoadingPlaceholders}
           aria-label={showLoadingPlaceholders ? 'Загрузка подзадач' : undefined}
-          className="flex flex-col gap-1.5"
+          className={cn('relative flex flex-col gap-1.5', showBranch && BRANCH_GUTTER_CLASS)}
         >
+          {/* Ствол ветки: тянется от заголовка секции до низа списка, дуги
+              ответвляются в каждый ряд — визуальное ветвление как в YouGile. */}
+          {showBranch && <span aria-hidden className={BRANCH_TRUNK_CLASS} />}
           {showLoadingPlaceholders &&
             (placeholderCount > 0 ? (
               Array.from({ length: placeholderCount }, (_, index) => (
-                <SubtaskRowSkeleton key={index} />
+                <div key={index} className="relative">
+                  <SubtaskBranchArc />
+                  <SubtaskRowSkeleton />
+                </div>
               ))
             ) : (
               <div aria-hidden className="min-h-[34px]" />
@@ -262,15 +300,17 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
           ) : null}
           {!showLoadingPlaceholders
             ? sortedSubtasks.map((subtask) => (
-              <SubtaskRow
-                key={subtask.id}
-                assignVariant="avatar"
-                canEdit={canEdit}
-                cardId={cardId}
-                className="text-xs"
-                subtask={subtask}
-                onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-              />
+              <div key={subtask.id} className="relative">
+                <SubtaskBranchArc />
+                <SubtaskRow
+                  assignVariant="avatar"
+                  canEdit={canEdit}
+                  cardId={cardId}
+                  className="text-xs"
+                  subtask={subtask}
+                  onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                />
+              </div>
             ))
             : null}
         </div>

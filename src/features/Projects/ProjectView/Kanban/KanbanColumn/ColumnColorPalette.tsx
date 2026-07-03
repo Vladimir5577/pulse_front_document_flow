@@ -12,7 +12,7 @@ interface ColumnColorPaletteProps {
 export function ColumnColorPalette({ activeColor, disabled = false, onSelect }: ColumnColorPaletteProps) {
   return (
     <div
-      className="flex items-center gap-2 overflow-x-auto p-[5px] ml-[-5px]"
+      className="grid w-fit grid-cols-8 gap-1.5 p-[5px] ml-[-5px]"
       onPointerDown={(event) => event.stopPropagation()}
     >
       {KANBAN_COLOR_OPTIONS.map((option) => {
