@@ -132,11 +132,16 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
               textValue="Палитра цветов"
               className="min-h-0 p2 cursor-default bg-transparent hover:bg-transparent data-[hovered]:bg-transparent data-[pressed]:scale-100 active:scale-100"
             >
-              <ColumnColorPalette
-                activeColor={column.headerColor}
-                disabled={isUpdatingColor}
-                onSelect={handleColorChange}
-              />
+              <div className="flex flex-col">
+                <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
+                  Цвет колонки
+                </span>
+                <ColumnColorPalette
+                  activeColor={column.headerColor}
+                  disabled={isUpdatingColor}
+                  onSelect={handleColorChange}
+                />
+              </div>
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Item id="delete" textValue="Удалить" onPress={handleDeleteColumn}>
