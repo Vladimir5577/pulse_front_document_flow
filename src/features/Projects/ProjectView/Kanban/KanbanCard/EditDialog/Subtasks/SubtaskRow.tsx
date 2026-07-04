@@ -1,6 +1,7 @@
 'use client';
 
-import { Avatar, Button, Checkbox, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Checkbox, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { Check, ChevronDown, Person, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -253,16 +254,7 @@ export function SubtaskRow({
                 }}
               >
                 {subtask.userId != null && subtask.userName ? (
-                  <Avatar
-                    title={subtask.userName}
-                    className="ring-background size-5 ring-2"
-                    size="sm"
-                  >
-                    {assignedAvatarUrl ? (
-                      <Avatar.Image alt={subtask.userName} src={assignedAvatarUrl} />
-                    ) : null}
-                    <Avatar.Fallback>{subtask.userName[0]}</Avatar.Fallback>
-                  </Avatar>
+                  <AvatarWithNameLetters name={subtask.userName} avatarUrl={assignedAvatarUrl} />
                 ) : (
                   <span
                     className="border-separator text-muted flex size-5 items-center justify-center rounded-full border border-dashed"

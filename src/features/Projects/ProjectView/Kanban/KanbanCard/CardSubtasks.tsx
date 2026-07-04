@@ -98,6 +98,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
+  const hasInitialFocusedRef = useRef(false);
 
   const focusInput = useCallback(() => {
     if (isMobile) return;
@@ -179,6 +180,12 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
     window.addEventListener('keydown', onKeyDownCapture, true);
     return () => window.removeEventListener('keydown', onKeyDownCapture, true);
   }, []);
+
+  useEffect(() => {
+    if (!canEdit || hasInitialFocusedRef.current || subtasks == null || isAdding) return;
+    hasInitialFocusedRef.current = true;
+    focusInput();
+  }, [canEdit, focusInput, isAdding, subtasks]);
 
   useEffect(() => {
     if (!isAdding && pendingFocusRef.current) {
@@ -322,7 +329,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
             <Label className="sr-only">Новая подзадача</Label>
             <TextArea
               ref={inputRef}
-              className="min-h-9 w-full"
+              className="field-sizing-content resize-none w-full"
               disabled={isAdding || subtasks == null}
               placeholder="Новая подзадача..."
               rows={1}

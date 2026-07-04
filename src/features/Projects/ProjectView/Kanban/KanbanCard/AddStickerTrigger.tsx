@@ -14,7 +14,7 @@ interface AddStickerTriggerProps {
 export function AddStickerTrigger({ task, showStickerLabel, onOpenStickerMenu }: AddStickerTriggerProps) {
   return (
     <span
-      className="relative shrink-0 opacity-0 group-hover/card:opacity-100 data-sticker-menu-open:opacity-100"
+      className="relative shrink-0 md:opacity-0 group-hover/card:opacity-100 data-sticker-menu-open:opacity-100"
       data-kanban-card-sticker=""
       onPointerDown={(e) => e.stopPropagation()}
     >

@@ -1,7 +1,8 @@
 'use client';
 
 import { Check, Plus } from '@gravity-ui/icons';
-import { Avatar, Popover, SearchField } from '@heroui/react';
+import { Popover, SearchField } from '@heroui/react';
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { useMemo, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
@@ -250,10 +251,11 @@ export function KanbanStickerMenuUserAssign({
                       className={optionButtonClassName}
                       onClick={() => void handleSelectMember(option.id)}
                     >
-                      <Avatar className="size-5 shrink-0" size="sm">
-                        {option.avatarUrl ? <Avatar.Image alt={option.label} src={option.avatarUrl} /> : null}
-                        <Avatar.Fallback>{option.label[0] ?? '?'}</Avatar.Fallback>
-                      </Avatar>
+                      <AvatarWithNameLetters
+                        name={option.label}
+                        avatarUrl={option.avatarUrl}
+                        className="shrink-0"
+                      />
                       <span className={`truncate ${isActive ? 'font-medium' : undefined}`}>{option.label}</span>
                       {isActive ? <Check className="text-foreground ms-auto size-3.5 shrink-0" /> : null}
                     </button>

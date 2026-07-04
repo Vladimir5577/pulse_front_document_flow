@@ -1,7 +1,8 @@
 'use client';
 
 import { BarsAscendingAlignLeft, Calendar, CircleCheck, CircleCheckFill, Comment } from '@gravity-ui/icons';
-import { Avatar, Chip, ProgressBar } from '@heroui/react';
+import { Chip, ProgressBar } from '@heroui/react';
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
@@ -321,10 +322,7 @@ export const KanbanCard = memo(function KanbanCard({
                   onOpenStickerUserAssignee({ id: task.id }, e.currentTarget);
                 }}
               >
-                <Avatar title={a.name} className="ring-background size-5 ring-2" size="sm">
-                  {a.avatarUrl ? <Avatar.Image alt={a.name} src={a.avatarUrl} /> : null}
-                  <Avatar.Fallback>{a.name[0]}</Avatar.Fallback>
-                </Avatar>
+                <AvatarWithNameLetters name={a.name} avatarUrl={a.avatarUrl} />
               </span>
             ))}
           </span>
