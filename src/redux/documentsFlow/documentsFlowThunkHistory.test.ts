@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { fetchDocumentRecipientHistory } from '@/redux/documentsFlow/documentsFlowThunkHistory';
+import type { AppDispatch, RootState } from '../store';
 
 const { apiFetchMock } = vi.hoisted(() => ({
   apiFetchMock: vi.fn(),
@@ -28,7 +29,7 @@ describe('fetchDocumentRecipientHistory', () => {
       items: [],
     });
 
-    await fetchDocumentRecipientHistory('incoming', 85, 1746)(dispatch, getState, undefined as never);
+    await fetchDocumentRecipientHistory('incoming', 85, 1746)(dispatch as unknown as AppDispatch, getState as unknown as () => RootState);
 
     expect(apiFetchMock).toHaveBeenCalledWith(
       documentsFlowUrl('/incoming/85/recipients/1746/history'),
@@ -51,7 +52,7 @@ describe('fetchDocumentRecipientHistory', () => {
     apiFetchMock.mockRejectedValue(new Error('access_denied'));
 
     await expect(
-      fetchDocumentRecipientHistory('outgoing', 1, 2)(dispatch, getState, undefined as never),
+      fetchDocumentRecipientHistory('outgoing', 1, 2)(dispatch as unknown as AppDispatch, getState as unknown as () => RootState),
     ).rejects.toThrow('access_denied');
 
     expect(dispatch).toHaveBeenCalledWith(

@@ -1,7 +1,7 @@
 import type { AppDispatch } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUserFetch, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
-import { UserApi, LoginApiResponse } from '@/types/global';
+import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
 export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
   try {
@@ -50,6 +50,22 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
       },
       credentials: 'include',
     });
+
+    // Fetch projects from the new Golang microservice endpoint
+    try {
+      const projects = await apiFetch<KanbanProjectNavItem[]>('/spa/api/projects/me', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        credentials: 'include',
+      });
+      responseData.projects = projects;
+    } catch (err) {
+      console.error('Failed to fetch projects from microservice:', err);
+      responseData.projects = [];
+    }
+
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
