@@ -1,7 +1,6 @@
 import { apiFetch } from '@/lib/api';
 
-export interface ProfileStatusOption {
-  value: string;
+export interface ProfileStatusOption {  value: string;
   label: string;
 }
 

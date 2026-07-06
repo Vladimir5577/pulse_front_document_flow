@@ -1,8 +1,8 @@
 'use client';
 
-import { Avatar } from '@heroui/react';
 import { Sidebar, useSidebar } from '@heroui-pro/react';
 import { useCallback, useState } from 'react';
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppSelector } from '@/redux/hooks';
 
@@ -88,6 +88,7 @@ function SidebarContents({
   pathname,
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const roleLabel = formatUserRole(user);
   const userRoles = user?.roles ?? EMPTY_ROLES;
   const visibleGroups = NAV_GROUPS.filter(
@@ -98,13 +99,13 @@ function SidebarContents({
     <>
       <Sidebar.Header>
         <div className="flex items-center gap-3 px-1 py-1">
-          <Avatar className="size-9">
-            <Avatar.Image
-              alt={user?.respectname}
-              src="https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/avatars/blue-light.jpg"
-            />
-            <Avatar.Fallback>KM</Avatar.Fallback>
-          </Avatar>
+          <AvatarWithNameLetters
+            accessToken={accessToken}
+            avatarUrl={user?.avatarUrl}
+            className="size-9 ring-0"
+            name={user?.respectname ?? 'Пользователь'}
+            size="lg"
+          />
           <div className="flex min-w-0 flex-col" data-sidebar="label">
             <span className="text-foreground text-sm font-medium leading-tight">{user?.respectname}</span>
             {/*{roleLabel ? (*/}

@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { computePosition, sortByPosition } from '@/features/Projects/utils/fractionalPosition';
+import { normalizeAvatarUrl } from '@/features/Settings/profileApi';
 import { KanbanProjectNavItem, UserApi, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
@@ -27,7 +28,13 @@ const authSlice = createSlice({
         respectname: (
           (user?.firstname || '') + (user?.patronymic ? (' ' + user?.patronymic) : '')
         ) || 'Пользователь',
+        avatarUrl: normalizeAvatarUrl(user.avatarUrl ?? user.avatar ?? null),
       };
+    },
+    userAvatarUpdated: (state, action: PayloadAction<string | null>) => {
+      if (state.user) {
+        state.user.avatarUrl = action.payload;
+      }
     },
     setTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken: string }>) => {
       state.accessToken = action.payload.accessToken;
@@ -133,6 +140,7 @@ const authSlice = createSlice({
 export const {
   userFetch,
   userFetched,
+  userAvatarUpdated,
   setTokens,
   userFetchError,
   clearUser,

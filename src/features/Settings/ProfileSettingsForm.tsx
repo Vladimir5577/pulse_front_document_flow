@@ -4,7 +4,8 @@ import { Button, Input, Label, ListBox, Select, Spinner, TextField } from '@hero
 import React, { useMemo } from 'react';
 
 import { toast } from '@/components/Toast';
-import { useAppSelector } from '@/redux/hooks';
+import { userAvatarUpdated } from '@/redux/auth/authSlice';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchProfileAvatarPreview,
   fetchProfileData,
@@ -30,6 +31,7 @@ const DEFAULT_FORM_STATE: ProfileFormState = {
 };
 
 export function ProfileSettingsForm() {
+  const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [form, setForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
   const [initialForm, setInitialForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
@@ -226,6 +228,7 @@ export function ProfileSettingsForm() {
       setAvatarFile(null);
       revokeLocalAvatarObjectUrl();
       await applyRemoteAvatar(savedProfile.avatarUrl, accessToken, true);
+      dispatch(userAvatarUpdated(savedProfile.avatarUrl));
 
       toast.success('Профиль сохранен');
     } finally {

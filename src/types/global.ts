@@ -19,10 +19,14 @@ export interface User {
   firstname: string;
   patronymic: string;
   respectname: string;
+  avatarUrl: string | null;
   projects: KanbanProjectNavItem[];
 }
 
-export type UserApi = Omit<User, 'respectname'>;
+export type UserApi = Omit<User, 'respectname'> & {
+  /** Legacy-поле ответа GET /spa/api/me. */
+  avatar?: string | null;
+};
 
 export interface AuthState {
   user: User | null;
