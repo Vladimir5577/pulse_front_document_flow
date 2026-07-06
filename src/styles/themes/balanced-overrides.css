@@ -578,6 +578,106 @@ html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
   color: oklch(88% 0.006 286);
 }
 
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']) {
+    color: var(--snow) !important;
+  }
+}
+
+html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']) {
+  color: var(--snow) !important;
+}
+
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn {
+  --button-fg: currentColor;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'] {
+    --button-fg: currentColor;
+    color: inherit;
+  }
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'] {
+    --button-fg: var(--snow);
+    --button-bg-hover: transparent;
+    color: var(--snow);
+    background-color: transparent;
+  }
+
+  html.balanced-light .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'] {
+    --button-fg: var(--eclipse);
+    --button-bg-hover: var(--snow);
+    color: var(--eclipse);
+    background-color: var(--snow);
+  }
+}
+
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'] {
+  --button-fg: var(--eclipse);
+  --button-bg: var(--snow);
+  --button-bg-hover: var(--snow);
+  --button-bg-pressed: var(--snow);
+  color: var(--eclipse);
+  background-color: var(--snow);
+}
+
 html.balanced-light .projects-board-toolbar .board-move-buttons__btn,
 html[data-theme='balanced-light'] .projects-board-toolbar .board-move-buttons__btn,
 html.balanced-dark .projects-board-toolbar .board-move-buttons__btn,
