@@ -432,10 +432,10 @@ html.balanced-light .projects-detail-panel,
 html[data-theme='balanced-light'] .projects-detail-panel,
 html.balanced-dark .projects-detail-panel,
 html[data-theme='balanced-dark'] .projects-detail-panel {
-  background-color: var(--balanced-detail-surface);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-left-color: oklch(100% 0 0 / 0.12);
+  background-color: var(--background);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-left-color: var(--separator);
   box-shadow: none;
 }
 

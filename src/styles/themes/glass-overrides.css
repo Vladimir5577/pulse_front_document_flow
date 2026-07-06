@@ -227,6 +227,16 @@ html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs_
   color: oklch(70.5% 0.015 286);
 }
 
+/* Kanban: панель редактора карточки — непрозрачный фон (без glass blur) */
+html.glass-light .projects-detail-panel,
+html[data-theme='glass-light'] .projects-detail-panel,
+html.glass-dark .projects-detail-panel,
+html[data-theme='glass-dark'] .projects-detail-panel {
+  background-color: var(--background);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Kanban: панель редактора карточки — glass surface + blur (Resizable не в теме).
    react-resizable-panels: id на внешнем div, className (bg-*) — на внутреннем. */
 html.glass-light .glass-panel,
