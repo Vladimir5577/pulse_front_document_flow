@@ -19,7 +19,7 @@ interface SettingsFieldProps {
 
 function SettingsField({ label, children, htmlFor }: SettingsFieldProps) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-x-4">
+    <div className="grid gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-x-3">
       <label className="text-sm font-medium text-foreground" htmlFor={htmlFor}>
         {label}
       </label>
