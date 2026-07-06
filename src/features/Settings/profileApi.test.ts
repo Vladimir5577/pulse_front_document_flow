@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  fetchProfileAvatarPreview,
-  fetchProfileData,
-  normalizeAvatarUrl,
-  updateProfileData,
-} from './profileApi';
+import { fetchProfileData, updateProfileData } from './profileApi';
 
 const { apiFetchMock } = vi.hoisted(() => ({
   apiFetchMock: vi.fn(),
@@ -18,20 +13,6 @@ vi.mock('@/lib/api', () => ({
 function createImageFile(): File {
   return new File([new Uint8Array([1, 2, 3])], 'avatar.png', { type: 'image/png' });
 }
-
-describe('profileApi.normalizeAvatarUrl', () => {
-  it('keeps spa api avatar path relative when backend returns absolute url', () => {
-    expect(
-      normalizeAvatarUrl('http://localhost:8080/spa/api/me/avatar?inline=1&v=123'),
-    ).toBe('/spa/api/me/avatar?inline=1&v=123');
-  });
-
-  it('keeps relative spa api path unchanged', () => {
-    expect(normalizeAvatarUrl('/spa/api/me/avatar?inline=1&v=123')).toBe(
-      '/spa/api/me/avatar?inline=1&v=123',
-    );
-  });
-});
 
 describe('profileApi.updateProfileData', () => {
   beforeEach(() => {
@@ -93,107 +74,21 @@ describe('profileApi.fetchProfileData', () => {
     apiFetchMock.mockReset();
   });
 
-  it('returns normalized avatar URL with backend base for media paths', async () => {
-    const prev = process.env.NEXT_PUBLIC_BACKEND_URL;
-    try {
-      process.env.NEXT_PUBLIC_BACKEND_URL = 'http://localhost:8080/';
-
-      apiFetchMock
-        .mockResolvedValueOnce({
-          login: 'user',
-          phone: '+7999',
-          status: 'AT_WORK',
-          avatarUrl: '/media/cache/resolve/avatar_medium/1/test.png',
-        })
-        .mockResolvedValueOnce({
-          filters: { statusChoices: { AT_WORK: 'Работа' } },
-        });
-
-      const data = await fetchProfileData('token-3');
-
-      expect(data.avatarUrl).toBe('http://localhost:8080/media/cache/resolve/avatar_medium/1/test.png');
-      expect(data.statusOptions).toEqual([{ value: 'AT_WORK', label: 'Работа' }]);
-    } finally {
-      process.env.NEXT_PUBLIC_BACKEND_URL = prev;
-    }
-  });
-
-  it('normalizes absolute spa api avatar url to relative path', async () => {
+  it('returns avatar URL from API as-is', async () => {
     apiFetchMock
       .mockResolvedValueOnce({
         login: 'user',
         phone: '+7999',
         status: 'AT_WORK',
-        avatarUrl: 'http://localhost:8080/spa/api/me/avatar?inline=1&v=123',
+        avatarUrl: '/media/cache/resolve/avatar_medium/1/test.png',
       })
       .mockResolvedValueOnce({
         filters: { statusChoices: { AT_WORK: 'Работа' } },
       });
 
-    const data = await fetchProfileData('token-4');
+    const data = await fetchProfileData('token-3');
 
-    expect(data.avatarUrl).toBe('/spa/api/me/avatar?inline=1&v=123');
-  });
-
-  it('keeps relative media path when backend env is not set', async () => {
-    const prev = process.env.NEXT_PUBLIC_BACKEND_URL;
-    try {
-      delete process.env.NEXT_PUBLIC_BACKEND_URL;
-
-      apiFetchMock
-        .mockResolvedValueOnce({
-          login: 'user',
-          phone: '+7999',
-          status: 'AT_WORK',
-          avatarUrl: '/media/cache/resolve/avatar_medium/1/fallback.png',
-        })
-        .mockResolvedValueOnce({
-          filters: { statusChoices: { AT_WORK: 'Работа' } },
-        });
-
-      const data = await fetchProfileData('token-5');
-      expect(data.avatarUrl).toBe('/media/cache/resolve/avatar_medium/1/fallback.png');
-    } finally {
-      process.env.NEXT_PUBLIC_BACKEND_URL = prev;
-    }
-  });
-});
-
-describe('profileApi.fetchProfileAvatarPreview', () => {
-  beforeEach(() => {
-    apiFetchMock.mockReset();
-  });
-
-  it('requests avatar as blob with auth header via relative spa path', async () => {
-    const originalCreateObjectURL = URL.createObjectURL;
-    const createObjectURLMock = vi.fn(() => 'blob:preview-url');
-    Object.defineProperty(URL, 'createObjectURL', {
-      value: createObjectURLMock,
-      configurable: true,
-      writable: true,
-    });
-
-    apiFetchMock.mockResolvedValue(new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }));
-
-    const previewUrl = await fetchProfileAvatarPreview(
-      'token-avatar',
-      'http://localhost:8080/spa/api/me/avatar?v=1',
-    );
-
-    expect(previewUrl).toBe('blob:preview-url');
-    expect(apiFetchMock).toHaveBeenCalledWith(
-      '/spa/api/me/avatar?v=1',
-      expect.objectContaining({
-        method: 'GET',
-        responseType: 'blob',
-        headers: { Authorization: 'Bearer token-avatar' },
-      }),
-    );
-
-    Object.defineProperty(URL, 'createObjectURL', {
-      value: originalCreateObjectURL,
-      configurable: true,
-      writable: true,
-    });
+    expect(data.avatarUrl).toBe('/media/cache/resolve/avatar_medium/1/test.png');
+    expect(data.statusOptions).toEqual([{ value: 'AT_WORK', label: 'Работа' }]);
   });
 });

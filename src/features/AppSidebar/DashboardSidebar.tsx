@@ -88,7 +88,6 @@ function SidebarContents({
   pathname,
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const roleLabel = formatUserRole(user);
   const userRoles = user?.roles ?? EMPTY_ROLES;
   const visibleGroups = NAV_GROUPS.filter(
@@ -100,7 +99,6 @@ function SidebarContents({
       <Sidebar.Header>
         <div className="flex items-center gap-3 px-1 py-1">
           <AvatarWithNameLetters
-            accessToken={accessToken}
             avatarUrl={user?.avatarUrl}
             className="size-9 ring-0"
             name={user?.respectname ?? 'Пользователь'}

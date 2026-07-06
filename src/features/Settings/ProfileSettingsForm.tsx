@@ -7,7 +7,6 @@ import { toast } from '@/components/Toast';
 import { userAvatarUpdated } from '@/redux/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
-  fetchProfileAvatarPreview,
   fetchProfileData,
   updateProfileData,
   type ProfileStatusOption,
@@ -43,8 +42,6 @@ export function ProfileSettingsForm() {
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const localAvatarObjectUrlRef = React.useRef<string | null>(null);
-  const remoteAvatarObjectUrlRef = React.useRef<string | null>(null);
-  const avatarLoadSeqRef = React.useRef(0);
 
   const revokeLocalAvatarObjectUrl = React.useCallback(() => {
     if (localAvatarObjectUrlRef.current) {
@@ -52,56 +49,6 @@ export function ProfileSettingsForm() {
       localAvatarObjectUrlRef.current = null;
     }
   }, []);
-
-  const revokeRemoteAvatarObjectUrl = React.useCallback(() => {
-    if (remoteAvatarObjectUrlRef.current) {
-      URL.revokeObjectURL(remoteAvatarObjectUrlRef.current);
-      remoteAvatarObjectUrlRef.current = null;
-    }
-  }, []);
-
-  const applyRemoteAvatar = React.useCallback(async (
-    sourceAvatarUrl: string | null,
-    token: string,
-    setAsInitial: boolean,
-  ) => {
-    avatarLoadSeqRef.current += 1;
-    const loadSeq = avatarLoadSeqRef.current;
-
-    revokeRemoteAvatarObjectUrl();
-
-    if (!sourceAvatarUrl) {
-      if (loadSeq !== avatarLoadSeqRef.current) {
-        return;
-      }
-      setAvatarUrl(null);
-      if (setAsInitial) {
-        setInitialAvatarUrl(null);
-      }
-      return;
-    }
-
-    try {
-      const previewObjectUrl = await fetchProfileAvatarPreview(token, sourceAvatarUrl);
-      if (loadSeq !== avatarLoadSeqRef.current) {
-        URL.revokeObjectURL(previewObjectUrl);
-        return;
-      }
-      remoteAvatarObjectUrlRef.current = previewObjectUrl;
-      setAvatarUrl(previewObjectUrl);
-      if (setAsInitial) {
-        setInitialAvatarUrl(previewObjectUrl);
-      }
-    } catch {
-      if (loadSeq !== avatarLoadSeqRef.current) {
-        return;
-      }
-      setAvatarUrl(null);
-      if (setAsInitial) {
-        setInitialAvatarUrl(null);
-      }
-    }
-  }, [revokeRemoteAvatarObjectUrl]);
 
   React.useEffect(() => {
     if (!accessToken) {
@@ -130,7 +77,8 @@ export function ProfileSettingsForm() {
         setStatusOptions(profile.statusOptions);
         setAvatarFile(null);
         revokeLocalAvatarObjectUrl();
-        await applyRemoteAvatar(profile.avatarUrl, accessToken, true);
+        setAvatarUrl(profile.avatarUrl);
+        setInitialAvatarUrl(profile.avatarUrl);
       } finally {
         if (mounted) {
           setIsLoading(false);
@@ -141,11 +89,9 @@ export function ProfileSettingsForm() {
     void run();
     return () => {
       mounted = false;
-      avatarLoadSeqRef.current += 1;
       revokeLocalAvatarObjectUrl();
-      revokeRemoteAvatarObjectUrl();
     };
-  }, [accessToken, applyRemoteAvatar, revokeLocalAvatarObjectUrl, revokeRemoteAvatarObjectUrl]);
+  }, [accessToken, revokeLocalAvatarObjectUrl]);
 
   const hasChanges = useMemo(() => {
     return (
@@ -227,7 +173,8 @@ export function ProfileSettingsForm() {
       setInitialForm(nextState);
       setAvatarFile(null);
       revokeLocalAvatarObjectUrl();
-      await applyRemoteAvatar(savedProfile.avatarUrl, accessToken, true);
+      setAvatarUrl(savedProfile.avatarUrl);
+      setInitialAvatarUrl(savedProfile.avatarUrl);
       dispatch(userAvatarUpdated(savedProfile.avatarUrl));
 
       toast.success('Профиль сохранен');

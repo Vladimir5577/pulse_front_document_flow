@@ -1,7 +1,6 @@
 'use client';
 
 import { Avatar } from '@heroui/react';
-import { useAvatarPreview } from '@/hooks/useAvatarPreview';
 import { cn } from '@/lib/utils';
 
 /** «Фамилия Имя …» → инициалы: первая буква фамилии + первая буква имени. */
@@ -16,8 +15,6 @@ function getNameInitials(displayName: string): string {
 interface AvatarWithNameLettersProps {
   name: string;
   avatarUrl?: string | null;
-  /** Нужен для /spa/api/me/avatar — URL с авторизацией. */
-  accessToken?: string | null;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }
@@ -25,15 +22,12 @@ interface AvatarWithNameLettersProps {
 export function AvatarWithNameLetters({
   name,
   avatarUrl,
-  accessToken,
   className,
   size = 'md',
 }: AvatarWithNameLettersProps) {
-  const previewUrl = useAvatarPreview(avatarUrl, accessToken);
-
   return (
     <Avatar title={name} className={cn('ring-background size-5 ring-2', className)} size={size}>
-      {previewUrl ? <Avatar.Image alt={name} src={previewUrl} /> : null}
+      {avatarUrl ? <Avatar.Image alt={name} src={avatarUrl} /> : null}
       <Avatar.Fallback className="text-xs">{getNameInitials(name)}</Avatar.Fallback>
     </Avatar>
   );
