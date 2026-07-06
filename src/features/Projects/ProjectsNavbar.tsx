@@ -8,7 +8,10 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { APP_CHROME_HEADER_CLASS } from '@/features/AppSidebar/appChromeHeader';
+import {
+  APP_CHROME_ACTION_ICON_BUTTON_CLASS,
+  APP_CHROME_HEADER_CLASS,
+} from '@/features/AppSidebar/appChromeHeader';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 import { ProjectDescriptionModal } from '@/features/Projects/modals/ProjectDescriptionModal';
 
@@ -56,7 +59,7 @@ export function ProjectsNavbar({
                 <Tooltip.Trigger aria-label="Редактировать проект">
                   <Link
                     href={`/projects/${projectId}/edit`}
-                    className="button button--tertiary button--sm button--icon-only shrink-0"
+                    className={APP_CHROME_ACTION_ICON_BUTTON_CLASS}
                   >
                     <Pencil className="size-4" />
                   </Link>

@@ -39,6 +39,40 @@ html[data-theme='glass-dark'] {
   --board-kbd-text: oklch(74% 0.01 286);
 }
 
+/* Chrome header: icon-кнопки в том же стиле, что board-toolbar */
+html.glass-light .app-chrome-header .button--icon-only.button--tertiary,
+html[data-theme='glass-light'] .app-chrome-header .button--icon-only.button--tertiary,
+html.glass-dark .app-chrome-header .button--icon-only.button--tertiary,
+html[data-theme='glass-dark'] .app-chrome-header .button--icon-only.button--tertiary {
+  --button-bg: var(--board-control-bg);
+  --button-bg-hover: var(--board-control-bg-hover);
+  --button-bg-pressed: var(--board-control-bg-hover);
+  --button-fg: var(--board-control-text);
+  color: var(--board-control-text);
+}
+
+html.glass-light .app-chrome-header .button--icon-only.button--ghost,
+html[data-theme='glass-light'] .app-chrome-header .button--icon-only.button--ghost,
+html.glass-dark .app-chrome-header .button--icon-only.button--ghost,
+html[data-theme='glass-dark'] .app-chrome-header .button--icon-only.button--ghost {
+  --button-fg: var(--board-control-text);
+  color: var(--board-control-text);
+}
+
+@media (hover: hover) {
+  html.glass-light .app-chrome-header .button--icon-only.button--ghost:hover,
+  html[data-theme='glass-light'] .app-chrome-header .button--icon-only.button--ghost:hover,
+  html.glass-dark .app-chrome-header .button--icon-only.button--ghost:hover,
+  html[data-theme='glass-dark'] .app-chrome-header .button--icon-only.button--ghost:hover,
+  html.glass-light .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html[data-theme='glass-light'] .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html.glass-dark .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html[data-theme='glass-dark'] .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'] {
+    background-color: var(--board-control-bg-hover);
+    color: var(--board-control-text);
+  }
+}
+
 html.glass-light,
 html[data-theme='glass-light'] {
   color-scheme: light;

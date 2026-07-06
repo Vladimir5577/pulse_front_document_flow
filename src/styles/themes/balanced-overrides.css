@@ -94,6 +94,40 @@ html[data-theme='balanced-light'] .settings-panel {
   --color-default-foreground: var(--snow);
 }
 
+/* Chrome header: icon-кнопки в том же стиле, что board-toolbar / settings-panel */
+html.balanced-light .app-chrome-header .button--icon-only.button--tertiary,
+html[data-theme='balanced-light'] .app-chrome-header .button--icon-only.button--tertiary,
+html.balanced-dark .app-chrome-header .button--icon-only.button--tertiary,
+html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--tertiary {
+  --button-bg: var(--board-control-bg);
+  --button-bg-hover: var(--board-control-bg-hover);
+  --button-bg-pressed: var(--board-control-bg-hover);
+  --button-fg: var(--board-control-text);
+  color: var(--board-control-text);
+}
+
+html.balanced-light .app-chrome-header .button--icon-only.button--ghost,
+html[data-theme='balanced-light'] .app-chrome-header .button--icon-only.button--ghost,
+html.balanced-dark .app-chrome-header .button--icon-only.button--ghost,
+html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--ghost {
+  --button-fg: var(--board-control-text);
+  color: var(--board-control-text);
+}
+
+@media (hover: hover) {
+  html.balanced-light .app-chrome-header .button--icon-only.button--ghost:hover,
+  html[data-theme='balanced-light'] .app-chrome-header .button--icon-only.button--ghost:hover,
+  html.balanced-dark .app-chrome-header .button--icon-only.button--ghost:hover,
+  html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--ghost:hover,
+  html.balanced-light .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html[data-theme='balanced-light'] .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html.balanced-dark .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'],
+  html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--ghost[data-hovered='true'] {
+    background-color: var(--board-control-bg-hover);
+    color: var(--board-control-text);
+  }
+}
+
 /* Balanced dark: тёмные токены + декоративный фон */
 html.balanced-dark,
 html[data-theme='balanced-dark'] {
