@@ -100,8 +100,8 @@ export function DashboardSidebarGroup({
           className="flex items-center pr-1 cursor-pointer select-none group/label"
           onClick={toggleGroup}
         >
-          <div className="flex shrink-0 items-center gap-1.5 text-default-500 transition-colors hover:text-default-900">
-            <span className="font-medium">{group.label}</span>
+          <div className="sidebar-group-heading flex shrink-0 items-center gap-1.5">
+            <span>{group.label}</span>
             <ChevronDown
               className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
             />
@@ -113,7 +113,7 @@ export function DashboardSidebarGroup({
                   isIconOnly
                   aria-label={headerHelpAction.ariaLabel}
                   size="sm"
-                  className="text-muted max-h-[25px] max-w-[25px]"
+                  className="sidebar-group-heading__action max-h-[25px] max-w-[25px]"
                   variant="ghost"
                   onPress={handleHeaderHelpAction}
                 >
@@ -132,7 +132,7 @@ export function DashboardSidebarGroup({
                   isIconOnly
                   aria-label={headerAction.ariaLabel}
                   size="sm"
-                  className="max-h-[25px] max-w-[25px]"
+                  className="sidebar-group-heading__action max-h-[25px] max-w-[25px]"
                   variant="ghost"
                   onPress={handleHeaderAction}
                 >

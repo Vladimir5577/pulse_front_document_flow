@@ -1,5 +1,26 @@
 /* Chrome header: единый стиль icon-only кнопок и SVG-иконок (@gravity-ui/icons). */
 
+/* Sidebar: заголовки групп навигации */
+.sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading {
+  color: var(--foreground);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 140ms ease, opacity 140ms ease;
+}
+
+.sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action {
+  --button-fg: color-mix(in oklch, var(--foreground) 82%, transparent);
+  color: color-mix(in oklch, var(--foreground) 82%, transparent);
+}
+
+@media (hover: hover) {
+  .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
+  .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action[data-hovered='true'] {
+    --button-fg: var(--foreground);
+    color: var(--foreground);
+  }
+}
+
 .app-chrome-header {
   color: var(--foreground);
 }

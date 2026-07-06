@@ -94,8 +94,8 @@ export function DashboardSidebarGroupProjects({
         className="flex items-center justify-between py-0 pr-1 cursor-pointer select-none group/label"
         onClick={toggleGroup}
       >
-        <div className="flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
-          <span className="font-medium">Проекты</span>
+        <div className="sidebar-group-heading flex items-center gap-1.5">
+          <span>Проекты</span>
           <ChevronDown 
             className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} 
           />
@@ -106,7 +106,7 @@ export function DashboardSidebarGroupProjects({
             aria-label="Создать новый проект"
             size="sm"
             variant="ghost"
-            className="max-h-[25px] max-w-[25px]"
+            className="sidebar-group-heading__action max-h-[25px] max-w-[25px]"
             onPress={onCreateProject}
           >
             <Plus className="size-4" />
