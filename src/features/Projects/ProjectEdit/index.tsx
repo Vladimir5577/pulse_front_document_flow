@@ -34,7 +34,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center p-6">
+      <div className="analytics-layout flex min-h-full min-w-0 flex-1 flex-col items-center justify-center p-6">
         <Spinner size="lg" color="accent" />
       </div>
     );
@@ -42,7 +42,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
 
   if (error || !project || project.id !== id) {
     return (
-      <div className="flex flex-col gap-4 p-2 md:p-6">
+      <div className="analytics-layout flex flex-col gap-4 p-2 md:p-6">
         <BackLink href={`/projects/${id}`} title="К проекту" />
         <p className="text-muted">{error ?? 'Проект не найден'}</p>
       </div>
@@ -54,7 +54,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
   return (
     <>
       <ProjectsNavbar projectId={project.id} projectName={project.name} />
-      <div className="flex flex-col gap-4 p-2 md:p-6">
+      <div className="analytics-layout flex flex-col gap-4 p-2 md:p-6">
         <div> 
           <BackLink href={`/projects/${project.id}`} title="К проекту" /> 
         </div>

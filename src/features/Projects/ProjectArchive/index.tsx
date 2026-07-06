@@ -2,7 +2,7 @@
 
 import { Archive, ArrowRotateLeft, TrashBin } from '@gravity-ui/icons';
 import { Chip, Spinner, Table } from '@heroui/react';
-import { EmptyState, Widget } from '@heroui-pro/react';
+import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { BackLink } from '@/components/BackLink';
@@ -174,7 +174,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   if (projectLoading && !project) {
     return (
-      <div className="flex min-h-64 items-center justify-center p-6">
+      <div className="analytics-layout flex min-h-full min-w-0 flex-1 flex-col items-center justify-center p-2 md:p-6">
         <Spinner size="lg" color="accent" />
       </div>
     );
@@ -185,13 +185,16 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   }
 
   if (!board) {
-    return <div className="p-2 md:p-6">Доска не найдена</div>;
+    return <>
+      <ProjectsNavbar projectId={project.id} projectName={project.name} />
+      <div className="analytics-layout flex min-h-[calc(100dvh-4rem)] p-2 md:p-6">Доска не найдена</div>
+    </>;
   }
 
   return (
     <>
       <ProjectsNavbar projectId={project.id} projectName={project.name} />
-      <div className="flex flex-col gap-4 p-2 md:p-6">
+      <div className="analytics-layout flex min-h-[calc(100dvh-4rem)] min-w-0 flex-1 flex-col gap-4 p-2 md:p-6">
         <div className="flex flex-col gap-2">
           <div className="pb-5">
             <BackLink title="Назад к доске" href={backHref} />
