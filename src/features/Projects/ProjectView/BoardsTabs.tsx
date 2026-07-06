@@ -1,6 +1,7 @@
 'use client';
 
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
+import type { BeforeDragStartEvent } from '@dnd-kit/abstract';
 import { Feedback } from '@dnd-kit/dom';
 import { isSortable } from '@dnd-kit/react/sortable';
 import { Button, Tabs } from '@heroui/react';
@@ -45,6 +46,7 @@ export function BoardsTabs() {
   }, [boards, currentBoardId, dispatch]);
 
   const canAddBoard = isActionAllowed('board_add', project?.memberRole);
+  const canReorderBoards = isActionAllowed('board_edit', project?.memberRole);
 
   const openCreateModal = () => {
     if (projectId == null) return;
@@ -66,6 +68,15 @@ export function BoardsTabs() {
       void dispatch(patchProjectBoardPosition(projectId, boardId, result.newPosition));
     },
     [boards, dispatch, projectId],
+  );
+
+  const handleBeforeDragStart = useCallback(
+    (event: BeforeDragStartEvent) => {
+      if (!canReorderBoards) {
+        event.preventDefault();
+      }
+    },
+    [canReorderBoards],
   );
 
   const handleDragEnd = useCallback(
@@ -178,6 +189,7 @@ export function BoardsTabs() {
                     )
                   }
                   onDragEnd={handleDragEnd}
+                  onBeforeDragStart={handleBeforeDragStart}
                 >
                   {tabsList}
                 </DragDropProvider>

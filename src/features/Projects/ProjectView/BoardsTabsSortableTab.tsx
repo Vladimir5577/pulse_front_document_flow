@@ -1,7 +1,7 @@
 'use client';
 
 import { useSortable } from '@dnd-kit/react/sortable';
-import { Tabs, Tooltip } from '@heroui/react';
+import { Tabs } from '@heroui/react';
 import type { Ref } from 'react';
 import { BoardMoveButtons } from './BoardMoveButtons';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
@@ -55,18 +55,11 @@ function BoardsTabsTabView({
         onMoveRight={() => onReorderToIndex(board.id, index + 1)}
         isActiveBoard={isSelected}
       />
-      <Tooltip delay={300} isDisabled={board.title.length < 14}>
-        <Tooltip.Trigger
-          aria-label={board.title}
-          className="min-w-0 flex-1 cursor-pointer"
-          render={(props) => (
-            <span {...props} className={cn('block min-w-0 truncate', props.className)} />
-          )}
-        >
-          {board.title}
-        </Tooltip.Trigger>
-        <Tooltip.Content placement="top">{board.title}</Tooltip.Content>
-      </Tooltip>
+      <div
+        title={board.title?.length > 14 ? board.title : ''}
+        className="min-w-0 truncate flex-1 cursor-pointer">
+        {board.title}
+      </div>
       <BoardsTabsMenu
         board={board}
         projectId={projectId}
@@ -95,7 +88,6 @@ export function BoardsTabsSortableTab(props: BoardsTabsTabProps) {
     type: 'board',
     accept: 'board',
     group: 'project-boards',
-    disabled: !canReorder,
     transition: { duration: 100 },
   });
 
