@@ -1,5 +1,6 @@
 'use client';
 
+import { useSortable } from '@dnd-kit/react/sortable';
 import { Plus } from '@gravity-ui/icons';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
@@ -32,6 +33,7 @@ export type { KanbanItem };
 
 export function KanbanColumn({
   column,
+  sortableIndex,
   kanban,
   canMoveLeft,
   canMoveRight,
@@ -46,6 +48,7 @@ export function KanbanColumn({
   openLabelsCardId,
 }: {
   column: BoardColumn;
+  sortableIndex: number;
   kanban: UseKanbanReturn<KanbanItem>;
   canMoveLeft: boolean;
   canMoveRight: boolean;
@@ -62,6 +65,16 @@ export function KanbanColumn({
   const [isAdding, setIsAdding] = useState(false);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
+  const canReorderColumn = useMemo(() => isActionAllowed('column_edit', memberRole), [memberRole]);
+  const { ref, handleRef, isDragging } = useSortable({
+    id: column.id,
+    index: sortableIndex,
+    type: 'column',
+    accept: 'column',
+    group: 'kanban-columns',
+    disabled: !canReorderColumn,
+    transition: { duration: 100 },
+  });
   const { resolvedTheme, theme } = useTheme();
   const isDark = isDarkAppTheme(normalizeAppTheme(resolvedTheme ?? theme));
   const { accent, surface } = resolveColumnAccentSurfacePair(column.headerColor, isDark);
@@ -81,12 +94,20 @@ export function KanbanColumn({
   };
 
   return (
-    <div className="group relative h-full min-h-0 min-w-0 pt-2">
+    <div
+      ref={ref}
+      className={cn(
+        'group relative h-full min-h-0 min-w-0 pt-2',
+        isDragging && 'opacity-50',
+      )}
+    >
       <ColumnMoveButtons
         canMoveLeft={canMoveLeft}
         canMoveRight={canMoveRight}
         onMoveLeft={onMoveLeft}
         onMoveRight={onMoveRight}
+        handleRef={handleRef}
+        canDrag={canReorderColumn}
       />
       <Kanban.Column
         className={cn(
