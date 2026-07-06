@@ -10,7 +10,7 @@ type EditDialogShellProps = {
 };
 
 function panelClassName(isOpen: boolean, withBorder: boolean) {
-  return `glass-panel border-separator bg-background flex min-h-0 flex-col overflow-hidden! shadow-sm${
+  return `projects-detail-panel border-separator bg-background flex min-h-0 flex-col overflow-hidden! shadow-sm${
     withBorder ? ' border-l' : ''
   }${isOpen ? ' pointer-events-auto' : ''}`;
 }
