@@ -58,6 +58,7 @@ const initialState: ProjectsState = {
     loading: false,
     error: null,
     openSubtasksCardId: null,
+    pendingTaskMenuId: null,
   },
   cardView: {
     cardId: null,
@@ -195,6 +196,7 @@ const projectsSlice = createSlice({
       if (state.view.currentBoardId !== action.payload) {
         state.cardView = initialState.cardView;
         state.boardView.openSubtasksCardId = null;
+        state.boardView.pendingTaskMenuId = null;
       }
       state.view.currentBoardId = action.payload;
     },
@@ -206,6 +208,7 @@ const projectsSlice = createSlice({
       state.boardView.loading = true;
       state.boardView.error = null;
       state.boardView.openSubtasksCardId = null;
+      state.boardView.pendingTaskMenuId = null;
     },
     boardViewFetched: (state, action: PayloadAction<ProjectBoardDetail>) => {
       state.boardView.loading = false;
@@ -275,6 +278,9 @@ const projectsSlice = createSlice({
     },
     boardOpenSubtasksCardIdSet: (state, action: PayloadAction<number | null>) => {
       state.boardView.openSubtasksCardId = action.payload;
+    },
+    boardPendingTaskMenuIdSet: (state, action: PayloadAction<number | null>) => {
+      state.boardView.pendingTaskMenuId = action.payload;
     },
     /** Полная замена массива columns — порядок диктует UI. */
     boardColumnsReplaced: (state, action: PayloadAction<ProjectBoardDetail['columns']>) => {
@@ -473,6 +479,7 @@ export const {
   cardActivitiesFetchError,
   resetCardActivities,
   boardOpenSubtasksCardIdSet,
+  boardPendingTaskMenuIdSet,
   boardColumnsReplaced,
   boardColumnPatched,
   boardColumnRemoved,

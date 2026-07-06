@@ -278,6 +278,8 @@ export interface ProjectsState {
     error: string | null;
     /** Инлайн-редактор подзадач на карточке доски (`CardSubtasks`). */
     openSubtasksCardId: number | null;
+    /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */
+    pendingTaskMenuId: number | null;
   };
   /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/cards/{id}`. */
   cardView: {

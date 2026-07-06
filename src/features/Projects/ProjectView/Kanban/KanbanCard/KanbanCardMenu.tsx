@@ -5,6 +5,7 @@ import { Popover } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { boardPendingTaskMenuIdSet } from '@/redux/projects/projectsSlice';
 import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import {
   archiveBoardCard,
@@ -83,10 +84,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
     if (!trimmed || trimmed === resolvedTask.title) return;
 
     setIsEditing(true);
+    dispatch(boardPendingTaskMenuIdSet(resolvedTask.id));
     try {
       await dispatch(updateBoardCardTitle(resolvedTask.id, trimmed));
     } finally {
       setIsEditing(false);
+      dispatch(boardPendingTaskMenuIdSet(null));
     }
   };
 
@@ -95,10 +98,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
 
     closeMenu();
     setIsDuplicating(true);
+    dispatch(boardPendingTaskMenuIdSet(resolvedTask.id));
     try {
       await dispatch(duplicateBoardCard(resolvedTask.id));
     } finally {
       setIsDuplicating(false);
+      dispatch(boardPendingTaskMenuIdSet(null));
     }
   };
 
@@ -110,10 +115,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
     }
 
     setIsUpdatingColor(true);
+    dispatch(boardPendingTaskMenuIdSet(resolvedTask.id));
     void dispatch(
       updateBoardCard(resolvedTask.id, { borderColor: nextColorId || null }),
     ).finally(() => {
       setIsUpdatingColor(false);
+      dispatch(boardPendingTaskMenuIdSet(null));
       window.setTimeout(() => closeMenu(), 0);
     });
   };
@@ -129,10 +136,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
 
     closeMenu();
     setIsArchiving(true);
+    dispatch(boardPendingTaskMenuIdSet(resolvedTask.id));
     try {
       await dispatch(archiveBoardCard(resolvedTask.id));
     } finally {
       setIsArchiving(false);
+      dispatch(boardPendingTaskMenuIdSet(null));
     }
   };
 
@@ -156,10 +165,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
     if (!confirmed) return;
 
     setIsDeleting(true);
+    dispatch(boardPendingTaskMenuIdSet(resolvedTask.id));
     try {
       await dispatch(deleteBoardCard(resolvedTask.id));
     } finally {
       setIsDeleting(false);
+      dispatch(boardPendingTaskMenuIdSet(null));
     }
   };
 
