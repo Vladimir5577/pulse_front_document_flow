@@ -1,5 +1,8 @@
 'use client';
 
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
+import { Feedback } from '@dnd-kit/dom';
+import { isSortable } from '@dnd-kit/react/sortable';
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
 import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
@@ -78,14 +81,8 @@ export function KanbanBoard({
   useSyncKanbanFromRedux(kanban.list, items, itemsSignature);
   useKanbanBoardRealtime(boardId);
 
-  const handleMoveColumn = useCallback(
-    (columnId: number, direction: 'left' | 'right') => {
-      const index = sortedColumns.findIndex((col) => col.id === columnId);
-      if (index === -1) return;
-
-      const newIndex = direction === 'left' ? index - 1 : index + 1;
-      if (newIndex < 0 || newIndex >= sortedColumns.length) return;
-
+  const reorderColumnToIndex = useCallback(
+    (columnId: number, newIndex: number) => {
       const result = commitColumnReorder(sortedColumns, columnId, newIndex);
       if (!result) return;
 
@@ -104,6 +101,43 @@ export function KanbanBoard({
     [boardId, dispatch, projectId, sortedColumns],
   );
 
+  const handleMoveColumn = useCallback(
+    (columnId: number, direction: 'left' | 'right') => {
+      const index = sortedColumns.findIndex((col) => col.id === columnId);
+      if (index === -1) return;
+
+      const newIndex = direction === 'left' ? index - 1 : index + 1;
+      if (newIndex < 0 || newIndex >= sortedColumns.length) return;
+
+      reorderColumnToIndex(columnId, newIndex);
+    },
+    [reorderColumnToIndex, sortedColumns],
+  );
+
+  const handleColumnDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      if (event.canceled) {
+        return;
+      }
+
+      const { source } = event.operation;
+      if (!source || !isSortable(source)) {
+        return;
+      }
+
+      const columnId = Number(source.id);
+      const newIndex = source.index;
+      const oldIndex = source.initialIndex;
+
+      if (Number.isNaN(columnId) || newIndex === oldIndex) {
+        return;
+      }
+
+      reorderColumnToIndex(columnId, newIndex);
+    },
+    [reorderColumnToIndex],
+  );
+
   return (
     <div className="flex h-full w-max min-w-full items-start gap-4">
       <Kanban
@@ -111,24 +145,38 @@ export function KanbanBoard({
         isEnabled={false}
         className="h-full min-h-0 items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
       >
-        {sortedColumns.map((col, index) => (
-          <KanbanColumn
-            key={col.id}
-            column={col}
-            kanban={kanban}
-            canMoveLeft={index > 0}
-            canMoveRight={index < sortedColumns.length - 1}
-            onMoveLeft={() => handleMoveColumn(col.id, 'left')}
-            onMoveRight={() => handleMoveColumn(col.id, 'right')}
-            onOpenCardMenu={onOpenCardMenu}
-            onOpenStickerMenu={onOpenStickerMenu}
-            onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-            onOpenStickerDueDate={onOpenStickerDueDate}
-            onOpenStickerPriority={onOpenStickerPriority}
-            onOpenStickerLabels={onOpenStickerLabels}
-            openLabelsCardId={openLabelsCardId}
-          />
-        ))}
+        <DragDropProvider
+          plugins={(defaults) =>
+            defaults.map((plugin) =>
+              plugin === Feedback
+                ? Feedback.configure({
+                  dropAnimation: { duration: 30 },
+                  keyboardTransition: { duration: 30 },
+                }) : plugin,
+            )
+          }
+          onDragEnd={handleColumnDragEnd}
+        >
+          {sortedColumns.map((col, index) => (
+            <KanbanColumn
+              key={col.id}
+              column={col}
+              sortableIndex={index}
+              kanban={kanban}
+              canMoveLeft={index > 0}
+              canMoveRight={index < sortedColumns.length - 1}
+              onMoveLeft={() => handleMoveColumn(col.id, 'left')}
+              onMoveRight={() => handleMoveColumn(col.id, 'right')}
+              onOpenCardMenu={onOpenCardMenu}
+              onOpenStickerMenu={onOpenStickerMenu}
+              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+              onOpenStickerDueDate={onOpenStickerDueDate}
+              onOpenStickerPriority={onOpenStickerPriority}
+              onOpenStickerLabels={onOpenStickerLabels}
+              openLabelsCardId={openLabelsCardId}
+            />
+          ))}
+        </DragDropProvider>
       </Kanban>
       <AddColumnButton boardId={boardId} projectId={projectId} />
     </div>

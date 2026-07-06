@@ -6,7 +6,7 @@ import { store } from '@/redux/store';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { AccessibilityProvider } from '@/providers/AccessibilityProvider';
 import { GlassThemeStyles } from '@/providers/themeStyles/GlassThemeStyles';
-import { APP_THEMES } from '@/lib/theme';
+import { APP_THEMES, DEFAULT_APP_THEME } from '@/lib/theme';
 import { DialogProvider } from '@/components/Dialog';
 
 export function ClientProviders({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
     <Provider store={store}>
       <ThemeProvider
         attribute="data-theme"
-        defaultTheme="light"
+        defaultTheme={DEFAULT_APP_THEME}
         enableSystem
         themes={[...APP_THEMES]}
       >

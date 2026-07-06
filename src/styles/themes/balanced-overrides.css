@@ -2,8 +2,8 @@
 html.balanced-light,
 html[data-theme='balanced-light'] {
   color-scheme: light;
-  --balanced-chrome: lab(22.28% 0 0 / 0.5);
-  --board-toolbar-bg: lab(22.28% 0 0 / 0.5);
+  --balanced-chrome: #343434B8;
+  --board-toolbar-bg: #343434B8;
   --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
   --board-tab-radius: 4px;
@@ -126,6 +126,61 @@ html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--g
     background-color: var(--board-control-bg-hover);
     color: var(--board-control-text);
   }
+}
+
+/* App chrome: заголовки групп сайдбара */
+html.balanced-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading,
+html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading,
+html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading,
+html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading {
+  color: var(--foreground);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease;
+}
+
+html.balanced-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action,
+html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action,
+html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action,
+html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action {
+  --button-fg: color-mix(in oklch, var(--foreground) 82%, transparent);
+  color: color-mix(in oklch, var(--foreground) 82%, transparent);
+}
+
+@media (hover: hover) {
+  html.balanced-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
+  html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
+  html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
+  html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
+  html.balanced-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action[data-hovered='true'],
+  html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action[data-hovered='true'],
+  html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action[data-hovered='true'],
+  html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action[data-hovered='true'] {
+    --button-fg: var(--foreground);
+    color: var(--foreground);
+  }
+}
+
+html.balanced-light .app-chrome-header,
+html[data-theme='balanced-light'] .app-chrome-header,
+html.balanced-dark .app-chrome-header,
+html[data-theme='balanced-dark'] .app-chrome-header {
+  color: var(--foreground);
+}
+
+html.balanced-light .app-chrome-header .button--icon-only svg:not([data-slot='spinner'] svg, [data-slot='link-icon'] svg),
+html[data-theme='balanced-light'] .app-chrome-header .button--icon-only svg:not([data-slot='spinner'] svg, [data-slot='link-icon'] svg),
+html.balanced-dark .app-chrome-header .button--icon-only svg:not([data-slot='spinner'] svg, [data-slot='link-icon'] svg),
+html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only svg:not([data-slot='spinner'] svg, [data-slot='link-icon'] svg) {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+  min-height: 1rem;
+  margin: 0;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 /* Balanced dark: тёмные токены + декоративный фон */
@@ -377,10 +432,10 @@ html.balanced-light .projects-detail-panel,
 html[data-theme='balanced-light'] .projects-detail-panel,
 html.balanced-dark .projects-detail-panel,
 html[data-theme='balanced-dark'] .projects-detail-panel {
-  background-color: var(--balanced-detail-surface);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-left-color: oklch(100% 0 0 / 0.12);
+  background-color: var(--background);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-left-color: var(--separator);
   box-shadow: none;
 }
 
@@ -576,6 +631,106 @@ html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
   background-color: oklch(100% 0 0 / 0.06);
   border-color: var(--board-control-border);
   color: oklch(88% 0.006 286);
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true'][data-hovered='true'],
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn:hover),
+  html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']),
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[data-hovered='true']) {
+    color: var(--snow) !important;
+  }
+}
+
+html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']),
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:has(.boards-tabs-menu__btn[aria-expanded='true']) {
+  color: var(--snow) !important;
+}
+
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn {
+  --button-fg: currentColor;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[data-hovered='true'] {
+    --button-fg: currentColor;
+    color: inherit;
+  }
+}
+
+@media (hover: hover) {
+  html.balanced-light .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'] {
+    --button-fg: var(--snow);
+    --button-bg-hover: transparent;
+    color: var(--snow);
+    background-color: transparent;
+  }
+
+  html.balanced-light .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-dark .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
+  html.balanced-light .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html.balanced-dark .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
+  html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab:not([data-selected='true']) .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'] {
+    --button-fg: var(--eclipse);
+    --button-bg-hover: var(--snow);
+    color: var(--eclipse);
+    background-color: var(--snow);
+  }
+}
+
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'],
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true']:hover,
+html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'],
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn[aria-expanded='true'][data-hovered='true'] {
+  --button-fg: var(--eclipse);
+  --button-bg: var(--snow);
+  --button-bg-hover: var(--snow);
+  --button-bg-pressed: var(--snow);
+  color: var(--eclipse);
+  background-color: var(--snow);
 }
 
 html.balanced-light .projects-board-toolbar .board-move-buttons__btn,

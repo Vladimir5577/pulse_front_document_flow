@@ -103,7 +103,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
           variant="ghost"
           aria-label={`Меню доски «${board.title}»`}
           isDisabled={isDisabled}
-          className="size-6 shrink-0"
+          className="boards-tabs-menu__btn size-6 shrink-0"
         >
           {isDeleting || isRenaming ? (
             <Spinner size="sm" color="current" />
