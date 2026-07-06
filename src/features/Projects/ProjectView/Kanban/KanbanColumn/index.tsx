@@ -1,7 +1,6 @@
 'use client';
 
 import { Plus } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
 import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
@@ -61,7 +60,6 @@ export function KanbanColumn({
   openLabelsCardId: number | null;
 }) {
   const [isAdding, setIsAdding] = useState(false);
-  const [isMenuPending, setIsMenuPending] = useState(false);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
   const { resolvedTheme, theme } = useTheme();
@@ -104,13 +102,7 @@ export function KanbanColumn({
       >
         <Kanban.ColumnHeader className="shrink-0 !rounded-none !bg-transparent px-3 py-2.5">
           <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
-            {isMenuPending ? (
-              <Kanban.ColumnIndicator className="flex shrink-0 items-center justify-center bg-transparent text-white">
-                <Spinner aria-label="Сохранение" className="size-full" color="current" />
-              </Kanban.ColumnIndicator>
-            ) : (
-              <Kanban.ColumnIndicator className="sr-only" style={{ backgroundColor: accent }} />
-            )}
+            <Kanban.ColumnIndicator className="sr-only" style={{ backgroundColor: accent }} />
             <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">
               {column.title}
             </Kanban.ColumnTitle>
@@ -119,7 +111,7 @@ export function KanbanColumn({
             {items.length}
           </Kanban.ColumnCount>
           <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
-            <ColumnMenu column={column} onPendingChange={setIsMenuPending} />
+            <ColumnMenu column={column} />
             <ButtonIcon
               label="Добавить задачу"
               size="sm"

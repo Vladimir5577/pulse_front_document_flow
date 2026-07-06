@@ -1,8 +1,8 @@
 'use client';
 
 import { EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
-import { Dropdown, Label } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { Dropdown, Label, Spinner } from '@heroui/react';
+import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -13,10 +13,9 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 
 interface ColumnMenuProps {
   column: BoardColumn;
-  onPendingChange?: (isPending: boolean) => void;
 }
 
-export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
+export function ColumnMenu({ column }: ColumnMenuProps) {
   const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.view.data?.id ?? null);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
@@ -29,10 +28,6 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const isPending = isUpdatingColor || isRenaming || isDeleting;
-
-  useEffect(() => {
-    onPendingChange?.(isPending);
-  }, [isPending, onPendingChange]);
 
   const handleMenuOpenChange = (open: boolean) => {
     if (open) {
@@ -118,7 +113,11 @@ export function ColumnMenu({ column, onPendingChange }: ColumnMenuProps) {
         className="ml-1 size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
         isDisabled={isPending}
       >
-        <EllipsisVertical className="size-4" />
+        {isPending ? (
+          <Spinner aria-label="Сохранение" color="current" size="sm" />
+        ) : (
+          <EllipsisVertical className="size-4" />
+        )}
       </ButtonIcon>
       <Dropdown.Popover className="min-w-[270px]">
         <Dropdown.Menu aria-label="Column options">
