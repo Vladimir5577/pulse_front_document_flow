@@ -2,12 +2,16 @@
 
 import { Button } from '@heroui/react';
 import { Persons } from '@gravity-ui/icons';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Widget } from '@heroui-pro/react';
 
-import { DialogAddUser } from '@/features/Projects/ProjectEdit/EditMembers/DialogAddUser';
+import { toast } from '@/components/Toast';
 import { ProjectMembersTable } from '@/features/Projects/ProjectEdit/EditMembers/ProjectMembersTable';
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
+import { useAppDispatch } from '@/redux/hooks';
+import { addProjectMember } from '@/redux/projects/projectsThunkMembers';
 import type { ProjectDetail } from '@/types/features/projects';
+import type { UserListItem } from '@/types/features/users';
 
 interface EditMembersProps {
   project: ProjectDetail;
@@ -16,7 +20,16 @@ interface EditMembersProps {
 }
 
 export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMembersProps) {
+  const dispatch = useAppDispatch();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+
+  const handleAssignMember = useCallback(
+    async (user: UserListItem) => {
+      await dispatch(addProjectMember(project.id, user.id));
+      toast.success('Участник добавлен');
+    },
+    [dispatch, project.id],
+  );
 
   return (
     <>
@@ -45,9 +58,11 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
         ) : null}
       </Widget>
 
-      <DialogAddUser
-        projectId={project.id}
+      <UserAssignDialog
+        errorMessage="Не удалось добавить участника"
         isOpen={isAddUserOpen}
+        title="Добавление участника проекта"
+        onAssign={handleAssignMember}
         onOpenChange={setIsAddUserOpen}
       />
     </>
