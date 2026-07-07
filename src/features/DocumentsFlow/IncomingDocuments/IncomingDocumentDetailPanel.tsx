@@ -67,7 +67,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
   }
 
   return (
-    <Tabs className="documents-flow-detail-tabs w-full" defaultSelectedKey="main" variant="secondary">
+    <Tabs className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col" defaultSelectedKey="main" variant="secondary">
       <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-1 pb-3">
           <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
@@ -89,7 +89,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
         </Tabs.ListContainer>
       </div>
 
-      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
+      <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
           <div className="border-border bg-default/30 rounded-xl border p-3">
             <DocumentStatusActionsBar
@@ -105,7 +105,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
         <DocumentInfoSection document={doc} />
       </Tabs.Panel>
 
-      <Tabs.Panel id="participants" className="px-4 py-3">
+      <Tabs.Panel id="participants" className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <DocumentParticipantsSection
           canViewHistory={data.permissions.canView}
           direction="incoming"
@@ -115,14 +115,17 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
         />
       </Tabs.Panel>
 
-      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 py-3">
-        <DocumentFilesSection
-          direction="incoming"
-          documentId={documentId}
-          files={data?.files ?? []}
-        />
+      <Tabs.Panel id="files" className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pt-3 pb-4">
+        <div className="shrink-0">
+          <DocumentFilesSection
+            direction="incoming"
+            documentId={documentId}
+            files={data?.files ?? []}
+          />
+        </div>
         <DocumentCommentsSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
+          className="min-h-0 flex-1"
           comments={data.comments ?? []}
           direction="incoming"
           documentId={documentId}

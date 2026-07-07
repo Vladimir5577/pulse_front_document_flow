@@ -223,7 +223,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
   const doc = data.document;
 
   return (
-    <Tabs className="documents-flow-detail-tabs w-full" defaultSelectedKey="main" variant="secondary">
+    <Tabs className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col" defaultSelectedKey="main" variant="secondary">
       <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-3 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -260,7 +260,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         </Tabs.ListContainer>
       </div>
 
-      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
+      <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         {canEdit ? (
           <div className="border-border bg-default/30 flex flex-col gap-4 rounded-xl border p-3">
             <TextField className="w-full" name="edit-name">
@@ -316,7 +316,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         )}
       </Tabs.Panel>
 
-      <Tabs.Panel id="participants" className="flex flex-col gap-3 px-4 py-3">
+      <Tabs.Panel id="participants" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         {canEdit ? (
           <>
             {orgTreeError ? (
@@ -372,15 +372,18 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         )}
       </Tabs.Panel>
 
-      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 py-3">
-        <DocumentFilesSection
-          canEdit={canEdit}
-          direction="outgoing"
-          documentId={documentId}
-          files={data?.files ?? []}
-        />
+      <Tabs.Panel id="files" className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pt-3 pb-4">
+        <div className="shrink-0">
+          <DocumentFilesSection
+            canEdit={canEdit}
+            direction="outgoing"
+            documentId={documentId}
+            files={data?.files ?? []}
+          />
+        </div>
         <DocumentCommentsSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
+          className="min-h-0 flex-1"
           comments={data.comments ?? []}
           direction="outgoing"
           documentId={documentId}

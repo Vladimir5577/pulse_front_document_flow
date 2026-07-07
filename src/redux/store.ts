@@ -14,6 +14,7 @@ import usersSlice from '@/redux/users/usersSlice';
 import projectsSlice from '@/redux/projects/projectsSlice';
 import documentsFlowSlice from '@/redux/documentsFlow/documentsFlowSlice';
 import notificationsSlice from '@/redux/notifications/notificationsSlice';
+import newsSlice from '@/redux/news/newsSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
 export const store = configureStore({
@@ -33,6 +34,7 @@ export const store = configureStore({
     projects: projectsSlice,
     documentsFlow: documentsFlowSlice,
     notifications: notificationsSlice,
+    news: newsSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware),

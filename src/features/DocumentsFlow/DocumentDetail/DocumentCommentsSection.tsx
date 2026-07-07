@@ -6,7 +6,7 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import { formatFileSize } from '@/lib/utils';
+import { formatFileSize, cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createDocumentComment,
@@ -22,6 +22,7 @@ type DocumentCommentsSectionProps = {
   comments: DocumentCommentDto[];
   canComment?: boolean;
   direction?: 'outgoing' | 'incoming';
+  className?: string;
 };
 
 export function DocumentCommentsSection({
@@ -29,6 +30,7 @@ export function DocumentCommentsSection({
   comments,
   canComment = false,
   direction = 'outgoing',
+  className,
 }: DocumentCommentsSectionProps) {
   const dispatch = useAppDispatch();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
@@ -101,13 +103,13 @@ export function DocumentCommentsSection({
   const canSubmit = trimmedBodyOrFiles(body, selectedFiles) && !isSubmitting;
 
   return (
-    <Widget className="w-full">
-      <Widget.Header>
+    <Widget className={cn('flex min-h-0 w-full flex-col', className)}>
+      <Widget.Header className="shrink-0">
         <Widget.Title>Комментарии</Widget.Title>
       </Widget.Header>
-      <Widget.Content className="flex flex-col gap-4 !overflow-visible">
+      <Widget.Content className="flex min-h-0 flex-1 flex-col gap-4 !overflow-hidden">
         {canComment ? (
-          <>
+          <div className="flex shrink-0 flex-col gap-4">
             <TextField className="w-full" name="document-comment">
               <Label className="sr-only">Комментарий</Label>
               <TextArea
@@ -182,11 +184,11 @@ export function DocumentCommentsSection({
                 {isSubmitting ? <Spinner size="sm" color="current" /> : 'Отправить'}
               </Button>
             </div>
-          </>
+          </div>
         ) : null}
 
         {comments.length > 0 ? (
-          <div className="flex flex-col gap-3">
+          <div className="app-scrollbar [scrollbar-gutter:stable] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-1">
             {comments.map((comment) => (
               <DocumentCommentItem
                 key={comment.id}
@@ -199,7 +201,7 @@ export function DocumentCommentsSection({
             ))}
           </div>
         ) : (
-          <p className="text-muted text-sm">Комментариев пока нет</p>
+          <p className="text-muted shrink-0 text-sm">Комментариев пока нет</p>
         )}
       </Widget.Content>
     </Widget>

@@ -1,0 +1,225 @@
+import { apiFetch } from '@/lib/api';
+import type {
+  NewsAcknowledgeResponse,
+  NewsComment,
+  NewsCommentsResponse,
+  NewsDetail,
+  NewsListApiResponse,
+} from '@/types/features/news';
+
+import type { AppDispatch, RootState } from '../store';
+import {
+  newsAcknowledge,
+  newsAcknowledgeError,
+  newsAcknowledged,
+  newsCommentCreate,
+  newsCommentCreateError,
+  newsCommentCreated,
+  newsCommentsFetch,
+  newsCommentsFetchError,
+  newsCommentsFetched,
+  newsCreate,
+  newsCreateError,
+  newsCreated,
+  newsDetailFetch,
+  newsDetailFetchError,
+  newsDetailFetched,
+  newsListFetch,
+  newsListFetched,
+  newsListFetchError,
+} from './newsSlice';
+
+const DEFAULT_NEWS_PAGE = 1;
+const DEFAULT_NEWS_PAGE_SIZE = 10;
+const DEFAULT_NEWS_TYPE = 'news';
+const DEFAULT_COMMENTS_LIMIT = 5;
+
+export interface FetchNewsListParams {
+  page?: number;
+  pageSize?: number;
+  type?: string;
+}
+
+export const fetchNewsList = (params: FetchNewsListParams = {}) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(newsListFetch());
+
+      const state = getState().news;
+      const page = params.page ?? state.page ?? DEFAULT_NEWS_PAGE;
+      const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_NEWS_PAGE_SIZE;
+      const type = params.type ?? state.selectedType ?? DEFAULT_NEWS_TYPE;
+      const accessToken = getState().auth.accessToken;
+
+      const query = new URLSearchParams({
+        page: String(page),
+        page_size: String(pageSize),
+        type,
+      });
+
+      const responseData = await apiFetch<NewsListApiResponse>(`/spa/api/posts?${query.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      dispatch(newsListFetched(responseData));
+
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(newsListFetchError(e.message));
+      } else {
+        dispatch(newsListFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export const fetchNewsDetail = (postId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(newsDetailFetch());
+      const accessToken = getState().auth.accessToken;
+
+      const responseData = await apiFetch<NewsDetail>(`/spa/api/posts/${postId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      dispatch(newsDetailFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      dispatch(newsDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      throw e;
+    }
+  };
+
+interface FetchNewsCommentsParams {
+  postId: number;
+  offset?: number;
+  limit?: number;
+  append?: boolean;
+}
+
+export const fetchNewsComments = ({
+  postId,
+  offset = 0,
+  limit = DEFAULT_COMMENTS_LIMIT,
+  append = false,
+}: FetchNewsCommentsParams) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(newsCommentsFetch());
+      const accessToken = getState().auth.accessToken;
+      const query = new URLSearchParams({
+        offset: String(offset),
+        limit: String(limit),
+      });
+
+      const responseData = await apiFetch<NewsCommentsResponse>(
+        `/spa/api/posts/${postId}/comments?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(newsCommentsFetched({ response: responseData, append, limit }));
+      return responseData;
+    } catch (e: unknown) {
+      dispatch(newsCommentsFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      throw e;
+    }
+  };
+
+export const createNewsComment = (postId: number, content: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<NewsComment> => {
+    dispatch(newsCommentCreate());
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<NewsComment>(`/spa/api/posts/${postId}/comments`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: content.trim() }),
+      });
+
+      dispatch(newsCommentCreated(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      dispatch(newsCommentCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      throw e;
+    }
+  };
+
+export const acknowledgeNews = (postId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(newsAcknowledge());
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<NewsAcknowledgeResponse>(`/spa/api/posts/${postId}/acknowledge`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      dispatch(newsAcknowledged(responseData));
+      return responseData;
+    } catch (e) {
+      dispatch(newsAcknowledgeError());
+      throw e;
+    }
+  };
+
+export interface CreateNewsPostPayload {
+  title: string;
+  type: string;
+  content?: string;
+  isActive: boolean;
+  isRequiredAcknowledgment: boolean;
+  coverImage?: File | null;
+  files?: File[];
+}
+
+export const createNewsPost = (payload: CreateNewsPostPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<NewsDetail> => {
+    dispatch(newsCreate());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const formData = new FormData();
+      formData.append('title', payload.title.trim());
+      formData.append('type', payload.type);
+      if ((payload.content ?? '').trim()) {
+        formData.append('content', (payload.content ?? '').trim());
+      }
+      formData.append('is_active', payload.isActive ? '1' : '0');
+      formData.append('is_required_acknowledgment', payload.isRequiredAcknowledgment ? '1' : '0');
+      if (payload.coverImage) {
+        formData.append('cover_image', payload.coverImage);
+      }
+      for (const file of payload.files ?? []) {
+        formData.append('files[]', file);
+      }
+
+      const responseData = await apiFetch<NewsDetail>('/spa/api/posts', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: formData,
+      });
+
+      dispatch(newsCreated(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      dispatch(newsCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      throw e;
+    }
+  };

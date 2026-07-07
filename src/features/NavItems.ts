@@ -115,16 +115,20 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   ],
 } as const;
 
-export const NAV_OTHER_ITEMS: readonly NavItem[] = [
-
-] as const;
+export const NAV_OTHER_GROUP: NavGroup = {
+  id: 'other',
+  label: 'Прочее',
+  items: [
+    { href: '/news', icon: CopyTransparent, label: 'Новости компании' },
+  ],
+} as const;
 
 /** Секции бокового меню (кроме footer). */
 export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
-  { items: NAV_OTHER_ITEMS },
+  NAV_OTHER_GROUP,
 ] as const;
 
 /** Плоский список для обратной совместимости. */
@@ -132,7 +136,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
-  ...NAV_OTHER_ITEMS,
+  ...NAV_OTHER_GROUP.items,
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
