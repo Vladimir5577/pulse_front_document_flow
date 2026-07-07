@@ -44,9 +44,10 @@ const TABLE_COLUMNS = [
   { id: 'lastname', name: 'Фамилия', className: 'min-w-[120px]', sortable: true },
   { id: 'firstname', name: 'Имя', className: 'min-w-[100px]' },
   { id: 'patronymic', name: 'Отчество', className: 'min-w-[100px]' },
+  { id: 'login', name: 'Логин', className: 'min-w-[100px]' },
   { id: 'phone', name: 'Телефон', className: 'min-w-[120px]' },
   { id: 'profession', name: 'Должность', className: 'min-w-[140px]' },
-  { id: 'createdAt', name: 'Регистрации', className: 'min-w-[150px]', sortable: true },
+  // { id: 'createdAt', name: 'Регистрации', className: 'min-w-[150px]', sortable: true },
   { id: 'lastSeenAt', name: 'Онлайн', className: 'min-w-[150px]', sortable: true },
   { id: 'status', name: 'Статус', className: 'min-w-[140px]' },
 ] as const;
@@ -61,12 +62,20 @@ export default function Users({
   const { items, pagination, search, organizationId, page, orderBy, order, loading, error } = useAppSelector(
     (state) => state.users,
   );
+  const canViewLogin = useAppSelector((state) => state.auth.user?.roles.includes('ROLE_MANAGER') ?? false);
 
   const excludedColumnSet = useMemo(() => new Set(excludeColumns), [excludeColumns]);
 
   const visibleColumns = useMemo(
-    () => TABLE_COLUMNS.filter((column) => !excludedColumnSet.has(column.id)),
-    [excludedColumnSet],
+    () =>
+      TABLE_COLUMNS.filter((column) => {
+        if (column.id === 'login' && !canViewLogin) {
+          return false;
+        }
+
+        return !excludedColumnSet.has(column.id);
+      }),
+    [canViewLogin, excludedColumnSet],
   );
 
   useEffect(() => {

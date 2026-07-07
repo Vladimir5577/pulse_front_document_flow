@@ -65,11 +65,11 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   id: 'directory',
   label: 'Справочники',
-  requiredRoles: ['ROLE_ADMIN'],
+  requiredRoles: ['ROLE_ADMIN', 'ROLE_MANAGER'],
   items: [
     { href: '/organizations', icon: Briefcase, label: 'Организации' },
     { href: '/users', icon: Person, label: 'Пользователи' },
-    { href: '/roles', icon: Shield, label: 'Роли' },
+    { href: '/roles', icon: Shield, label: 'Роли', requiredRoles: ['ROLE_ADMIN'] },
   ],
 } as const;
 
