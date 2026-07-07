@@ -51,6 +51,9 @@ export const spaApiErrorDictionary = {
     comment_file_not_found: 'Файл комментария не найден',
     comment_body_too_long: 'Текст комментария слишком длинный',
     comment_validation_failed: 'Некорректный комментарий',
+    vacancy_not_found: 'Вакансия не найдена',
+    vacancy_service_unavailable: 'Сервис вакансий недоступен',
+    vacancy_validation_failed: 'Ошибка валидации вакансии',
   },
   en: {
     access_denied: 'Access denied',
@@ -103,5 +106,8 @@ export const spaApiErrorDictionary = {
     comment_file_not_found: 'Comment file not found',
     comment_body_too_long: 'Comment text is too long',
     comment_validation_failed: 'Invalid comment',
+    vacancy_not_found: 'Vacancy not found',
+    vacancy_service_unavailable: 'Vacancy service is unavailable',
+    vacancy_validation_failed: 'Vacancy validation failed',
   },
 } as const;
