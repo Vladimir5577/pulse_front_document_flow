@@ -28,6 +28,7 @@ export function DashboardSidebarItem({
 }: DashboardSidebarItemProps) {
   const dispatch = useAppDispatch();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
+  const unreadDocumentsCount = useAppSelector((state) => state.notifications.unreadDocumentsCount);
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
@@ -57,6 +58,13 @@ export function DashboardSidebarItem({
 
   const isItemDisabled = Boolean(item.disabled);
 
+  const badgeText =
+    item.href === '/document-in' && unreadDocumentsCount > 0
+      ? unreadDocumentsCount >= 100
+        ? '99+'
+        : String(unreadDocumentsCount)
+      : (item.badge ?? null);
+
   return (
     <Sidebar.MenuItem
       className={item.className}
@@ -75,10 +83,10 @@ export function DashboardSidebarItem({
       <Sidebar.MenuLabel>
         <span className="sidebar-menu-label-text">{item.label}</span>
       </Sidebar.MenuLabel>
-      {item.badge ? (
+      {badgeText ? (
         <Sidebar.MenuChip>
-          <Chip color="success" size="sm" variant="soft">
-            {item.badge}
+          <Chip color="accent" size="sm" variant="primary">
+            {badgeText}
           </Chip>
         </Sidebar.MenuChip>
       ) : null}

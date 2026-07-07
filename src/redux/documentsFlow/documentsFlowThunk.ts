@@ -1,6 +1,7 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { effectiveTextFilter } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { apiFetch } from '@/lib/api';
+import { fetchNotificationsLatest } from '@/redux/notifications/notificationsThunk';
 import {
   documentsFlowUrl,
   mapOrganizationDetailToTreeNode,
@@ -219,6 +220,7 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
       );
 
       dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
+      void dispatch(fetchNotificationsLatest());
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -459,6 +461,7 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
         },
       );
       syncIncomingFromDetailResponse(dispatch, data);
+      void dispatch(fetchNotificationsLatest());
       return data;
     } catch (e: unknown) {
       // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
