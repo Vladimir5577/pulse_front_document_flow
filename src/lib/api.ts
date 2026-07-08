@@ -24,6 +24,7 @@ class ApiError extends Error {
 const API_BASE_URL = '';
 const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
+let refreshPromise: Promise<boolean> | null = null;
 
 function buildUrl(endpoint: string): string {
   if (!API_BASE_URL) {
@@ -80,6 +81,20 @@ async function tryRefreshToken(): Promise<boolean> {
   }
 }
 
+async function refreshTokenWithLock(): Promise<boolean> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = tryRefreshToken();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
+}
+
 export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): Promise<T> {
   const showToast = !options?.isCustomErrorHandler;
 
@@ -93,7 +108,7 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     let response = await fetch(url, init);
 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
-      const refreshSucceeded = await tryRefreshToken();
+      const refreshSucceeded = await refreshTokenWithLock();
       if (refreshSucceeded) {
         const newInit = { ...init, headers: {
           ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
