@@ -39,7 +39,7 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   }
 };
 
-export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => {
+export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(userFetch());
 
@@ -53,7 +53,7 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
         headers: authHeaders,
         credentials: 'include',
       }),
-      apiFetch<KanbanProjectNavItem[]>('/spa/api/kanban/my-projects', {
+      apiFetch<KanbanProjectNavItem[]>('/spa/api/kanban/projects/me', {
         method: 'GET',
         headers: authHeaders,
         credentials: 'include',
