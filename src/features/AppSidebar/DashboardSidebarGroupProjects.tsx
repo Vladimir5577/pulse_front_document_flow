@@ -1,15 +1,13 @@
 'use client';
 
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
-import { Feedback } from '@dnd-kit/dom';
-import { isSortable } from '@dnd-kit/react/sortable';
+
 import { Sidebar } from '@heroui-pro/react';
 import { Button, Tooltip } from '@heroui/react';
 import { Plus, ChevronDown } from '@gravity-ui/icons';
 import { useCallback } from 'react';
 import { selectSortedProjectsNav } from '@/redux/auth/authSelector';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { reorderProjectNavItem } from '@/redux/auth/navProjectsThunk';
+
 import { DashboardSidebarSortableProjectItem } from './DashboardSidebarSortableProjectItem';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useState, useEffect } from 'react';
@@ -60,29 +58,7 @@ export function DashboardSidebarGroupProjects({
     });
   }, [key, getSidebar, setSidebar]);
 
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      if (event.canceled) {
-        return;
-      }
 
-      const { source } = event.operation;
-      if (!source || !isSortable(source)) {
-        return;
-      }
-
-      const projectId = Number(source.id);
-      const newIndex = source.index;
-      const oldIndex = source.initialIndex;
-
-      if (Number.isNaN(projectId) || newIndex === oldIndex) {
-        return;
-      }
-
-      void dispatch(reorderProjectNavItem(projectId, newIndex));
-    },
-    [dispatch],
-  );
 
   if (!user || !isMounted) {
     return null;
@@ -125,33 +101,19 @@ export function DashboardSidebarGroupProjects({
               группы.
             </p>
           ) : (
-            <DragDropProvider
-              plugins={(defaults) =>
-                defaults.map((plugin) =>
-                  plugin === Feedback
-                    ? Feedback.configure({
-                      dropAnimation: { duration: 30 },
-                      keyboardTransition: { duration: 30 },
-                    })
-                    : plugin,
-                )
-              }
-              onDragEnd={handleDragEnd}
-            >
-              <Sidebar.Menu aria-label="Проекты">
-                {projects.map((project, index) => (
-                  <DashboardSidebarSortableProjectItem
-                    key={project.id}
-                    basePath={basePath}
-                    disableNavigation={disableNavigation}
-                    idPrefix={idPrefix}
-                    index={index}
-                    pathname={pathname}
-                    project={project}
-                  />
-                ))}
-              </Sidebar.Menu>
-            </DragDropProvider>
+            <Sidebar.Menu aria-label="Проекты">
+              {projects.map((project, index) => (
+                <DashboardSidebarSortableProjectItem
+                  key={project.id}
+                  basePath={basePath}
+                  disableNavigation={disableNavigation}
+                  idPrefix={idPrefix}
+                  index={index}
+                  pathname={pathname}
+                  project={project}
+                />
+              ))}
+            </Sidebar.Menu>
           )}
         </div>
       </div>
