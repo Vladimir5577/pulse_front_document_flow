@@ -8,7 +8,7 @@ function kanbanAttachmentDownloadPath(
   inline = false,
 ): string {
   const query = inline ? '?inline=1' : '';
-  return `/spa/api/cards/${cardId}/attachments/${attachmentId}/download${query}`;
+  return `/spa/api/kanban/cards/${cardId}/attachments/${attachmentId}/download${query}`;
 }
 
 export async function fetchKanbanAttachmentBlob(

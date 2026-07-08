@@ -50,7 +50,7 @@ export interface BoardCardCreatedBy {
   lastname: string | null;
 }
 
-/** Комментарий карточки (`GET /spa/api/cards/{id}/comments`). */
+/** Комментарий карточки (`GET /spa/api/kanban/cards/{id}/comments`). */
 export interface BoardCardComment {
   id: number;
   body: string;
@@ -60,7 +60,7 @@ export interface BoardCardComment {
   updatedAt: string | null;
 }
 
-/** Вложение карточки (`GET /spa/api/cards/{id}` → `attachments`). */
+/** Вложение карточки (`GET /spa/api/kanban/cards/{id}` → `attachments`). */
 export interface BoardCardAttachment {
   id: number;
   filename: string;
@@ -73,7 +73,7 @@ export interface BoardCardAttachment {
   authorName: string | null;
 }
 
-/** Подзадача карточки (`GET /spa/api/cards/{id}/subtasks`, а также `GET /spa/api/cards/{id}` → `subtasks`). */
+/** Подзадача карточки (`GET /spa/api/kanban/cards/{id}/subtasks`, а также `GET /spa/api/kanban/cards/{id}` → `subtasks`). */
 export interface BoardCardSubtask {
   id: number;
   title: string;
@@ -90,7 +90,7 @@ export interface BoardCardActivityUser {
   name: string;
 }
 
-/** Событие истории задачи — `GET /spa/api/cards/{id}/activities`. */
+/** Событие истории задачи — `GET /spa/api/kanban/cards/{id}/activities`. */
 export interface BoardCardActivity {
   type: string;
   label: string;
@@ -101,14 +101,14 @@ export interface BoardCardActivity {
   createdAt: string | null;
 }
 
-/** Ответ `GET /spa/api/cards/{id}/activities`. */
+/** Ответ `GET /spa/api/kanban/cards/{id}/activities`. */
 export interface BoardCardActivitiesResponse {
   items: BoardCardActivity[];
   hasMore: boolean;
   nextOffset: number;
 }
 
-/** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
+/** Ответ `GET /spa/api/kanban/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
   title: string;
@@ -281,13 +281,13 @@ export interface ProjectsState {
     /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */
     pendingTaskMenuId: number | null;
   };
-  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/cards/{id}`. */
+  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/kanban/cards/{id}`. */
   cardView: {
     cardId: number | null;
     data: BoardCardDetail | null;
     loading: boolean;
     error: string | null;
-    /** Ленивая лента активности — `GET /spa/api/cards/{id}/activities`. */
+    /** Ленивая лента активности — `GET /spa/api/kanban/cards/{id}/activities`. */
     activities: {
       items: BoardCardActivity[];
       loading: boolean;
