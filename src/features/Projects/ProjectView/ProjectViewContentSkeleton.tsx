@@ -14,10 +14,10 @@ export function ProjectViewContentSkeleton() {
   const skeletonClassName = isDark ? '!bg-foreground/35' : '!bg-foreground/12';
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1 p-2 md:px-6" aria-busy aria-label="Загрузка проекта">
+    <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1" aria-busy aria-label="Загрузка проекта">
       <div
         aria-hidden
-        className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl pb-2"
+        className="projects-board-toolbar flex shrink-0 items-center pb-2 px-2 md:px-6"
       >
         <div className="flex min-w-0 flex-1 gap-8 border-b border-border pb-px">
           {Array.from({ length: TAB_SKELETON_COUNT }, (_, index) => (
@@ -30,7 +30,7 @@ export function ProjectViewContentSkeleton() {
         <Skeleton className={cn('ml-3 size-8 shrink-0 rounded-md', skeletonClassName)} />
         <Skeleton className={cn('size-8 shrink-0 rounded-md sm:w-46', skeletonClassName)} />
       </div>
-      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
         <KanbanBoardSkeleton />
       </div>
     </div>

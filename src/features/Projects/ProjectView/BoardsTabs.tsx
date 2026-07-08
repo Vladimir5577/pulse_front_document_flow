@@ -110,7 +110,7 @@ export function BoardsTabs() {
   if (boards.length === 0) {
     return (
       <>
-        <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-3 px-2 md:px-6">
           <p className="text-muted text-sm">В проекте пока нет досок.</p>
           <Button size="sm" variant="primary" onPress={openCreateModal}>
             <Plus className="size-4" />
@@ -160,8 +160,8 @@ export function BoardsTabs() {
   );
 
   return (
-    <>
-      <div className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl pb-2">
+    <div className="projects-board-toolbar px-2 md:px-6">
+      <div className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
@@ -214,6 +214,6 @@ export function BoardsTabs() {
         isOpen={isCreateModalOpen}
         onOpenChange={setIsCreateModalOpen}
       />
-    </>
+    </div>
   );
 }

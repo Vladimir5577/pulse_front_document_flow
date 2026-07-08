@@ -529,11 +529,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar {
   background-color: var(--board-toolbar-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
-  margin-top: -0.5rem;
-  padding: 0.375rem;
-  border-top: 1px solid var(--board-toolbar-border-top);
-  border-bottom: 1px solid var(--board-toolbar-border-bottom);
+  border-radius: 0 0 0 0;
 }
 
 html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),

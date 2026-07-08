@@ -94,7 +94,7 @@ export function DashboardSidebarGroupProjects({
         className="flex items-center justify-between py-0 pr-1 cursor-pointer select-none group/label"
         onClick={toggleGroup}
       >
-        <div className="flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
+        <div className="sidebar-group-heading flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
           <span className="font-medium">Проекты</span>
           <ChevronDown
             className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}

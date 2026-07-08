@@ -139,7 +139,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
         projectName={project.name}
         projectDescription={project.description}
       />
-      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1 p-2 md:px-6">
+      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1">
 
         {project.isOwner ? (
           <Button
