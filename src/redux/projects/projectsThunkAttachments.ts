@@ -5,7 +5,7 @@ import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
 function cardAttachmentsPath(cardId: number): string {
-  return `/spa/api/cards/${cardId}/attachments`;
+  return `/spa/api/kanban/cards/${cardId}/attachments`;
 }
 
 function authHeaders(accessToken: string | null): HeadersInit {
@@ -57,7 +57,7 @@ function patchAttachmentsWithChatCount(
   };
 }
 
-/** Загружает одно вложение — `POST /spa/api/cards/{cardId}/attachments`. */
+/** Загружает одно вложение — `POST /spa/api/kanban/cards/{cardId}/attachments`. */
 export const uploadBoardCardAttachment = (
   cardId: number,
   file: File,
@@ -108,7 +108,7 @@ export const uploadBoardCardAttachments = (
     return uploaded;
   };
 
-/** Удаляет вложение — `DELETE /spa/api/cards/{cardId}/attachments/{id}`. */
+/** Удаляет вложение — `DELETE /spa/api/kanban/cards/{cardId}/attachments/{id}`. */
 export const deleteBoardCardAttachment = (cardId: number, attachmentId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;

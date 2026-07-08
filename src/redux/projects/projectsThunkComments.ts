@@ -5,7 +5,7 @@ import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
 function cardCommentsPath(cardId: number): string {
-  return `/spa/api/cards/${cardId}/comments`;
+  return `/spa/api/kanban/cards/${cardId}/comments`;
 }
 
 function authHeaders(accessToken: string | null): HeadersInit {
@@ -35,7 +35,7 @@ function withChatTimelineCount(
   return { comments, commentsCount: countChatTimelineItems(comments, attachments) };
 }
 
-/** Загружает комментарии — `GET /spa/api/cards/{cardId}/comments`. */
+/** Загружает комментарии — `GET /spa/api/kanban/cards/{cardId}/comments`. */
 export const fetchBoardCardComments = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment[] | null> => {
     if (getState().projects.cardView.cardId !== cardId) {
@@ -72,7 +72,7 @@ export const fetchBoardCardComments = (cardId: number) =>
     }
   };
 
-/** Создаёт комментарий — `POST /spa/api/cards/{cardId}/comments`. */
+/** Создаёт комментарий — `POST /spa/api/kanban/cards/{cardId}/comments`. */
 export const createBoardCardComment = (cardId: number, body: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
     const trimmed = body.trim();
@@ -106,7 +106,7 @@ export const createBoardCardComment = (cardId: number, body: string) =>
     return comment;
   };
 
-/** Редактирует комментарий — `PUT /spa/api/cards/{cardId}/comments/{commentId}`. */
+/** Редактирует комментарий — `PUT /spa/api/kanban/cards/{cardId}/comments/{commentId}`. */
 export const updateBoardCardComment = (cardId: number, commentId: number, body: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
     const trimmed = body.trim();
@@ -140,7 +140,7 @@ export const updateBoardCardComment = (cardId: number, commentId: number, body: 
     return updated;
   };
 
-/** Удаляет комментарий — `DELETE /spa/api/cards/{cardId}/comments/{commentId}`. */
+/** Удаляет комментарий — `DELETE /spa/api/kanban/cards/{cardId}/comments/{commentId}`. */
 export const deleteBoardCardComment = (cardId: number, commentId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;

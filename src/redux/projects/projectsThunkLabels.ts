@@ -4,14 +4,14 @@ import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
 function boardLabelsPath(projectId: number, boardId: number): string {
-  return `/spa/api/projects/${projectId}/boards/${boardId}/labels`;
+  return `/spa/api/kanban/projects/${projectId}/boards/${boardId}/labels`;
 }
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-/** Список меток доски — `GET /spa/api/projects/{id}/boards/{boardId}/labels`. */
+/** Список меток доски — `GET /spa/api/kanban/projects/{id}/boards/{boardId}/labels`. */
 export const fetchBoardLabels = (projectId: number, boardId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardLabel[]> => {
     const accessToken = getState().auth.accessToken;

@@ -7,7 +7,7 @@ export interface ProjectUserRef {
   patronymic: string | null;
 }
 
-/** Доска проекта `GET /spa/api/projects/{id}`. */
+/** Доска проекта `GET /spa/api/kanban/projects/{id}`. */
 export interface ProjectBoard {
   id: number;
   title: string;
@@ -159,7 +159,7 @@ export interface RawBoardColumn extends BoardColumn {
   cards: BoardCard[];
 }
 
-/** Сырой ответ `GET /spa/api/projects/{id}/boards/{boardId}`. */
+/** Сырой ответ `GET /spa/api/kanban/projects/{id}/boards/{boardId}`. */
 export interface RawProjectBoardDetail {
   id: number;
   title: string;
@@ -193,7 +193,7 @@ export interface ProjectMember {
   isOwner: boolean;
 }
 
-/** Ответ `POST /spa/api/projects`. */
+/** Ответ `POST /spa/api/kanban/projects`. */
 export interface CreatedProject {
   id: number;
   name: string;
@@ -205,7 +205,7 @@ export interface CreatedProject {
   entryBoardId: number | null;
 }
 
-/** Ответ `PATCH /spa/api/projects/{id}`. */
+/** Ответ `PATCH /spa/api/kanban/projects/{id}`. */
 export interface UpdatedProject {
   id: number;
   name: string;
@@ -213,7 +213,7 @@ export interface UpdatedProject {
   updatedAt: string | null;
 }
 
-/** Ответ `GET /spa/api/projects/{id}`. */
+/** Ответ `GET /spa/api/kanban/projects/{id}`. */
 export interface ProjectDetail {
   id: number;
   name: string;
@@ -228,7 +228,7 @@ export interface ProjectDetail {
   members: ProjectMember[];
 }
 
-/** Карточка в списке архива — `GET /spa/api/projects/{id}/boards/{boardId}/archive`. */
+/** Карточка в списке архива — `GET /spa/api/kanban/projects/{id}/boards/{boardId}/archive`. */
 export interface ArchivedBoardCard {
   id: number;
   title: string;

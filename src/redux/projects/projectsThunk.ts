@@ -14,7 +14,7 @@ export const createProject = (name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<CreatedProject | null> => {
     const accessToken = getState().auth.accessToken;
 
-    const project = await apiFetch<CreatedProject>('/spa/api/projects', {
+    const project = await apiFetch<CreatedProject>('/spa/api/kanban/projects', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -52,7 +52,7 @@ export const deleteProject = (projectId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<boolean> => {
     const accessToken = getState().auth.accessToken;
 
-    await apiFetch<DeleteProjectResponse>(`/spa/api/projects/${projectId}`, {
+    await apiFetch<DeleteProjectResponse>(`/spa/api/kanban/projects/${projectId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -80,7 +80,7 @@ export const updateProject = (projectId: number, payload: UpdateProjectPayload) 
       body.description = payload.description;
     }
 
-    const updated = await apiFetch<UpdatedProject>(`/spa/api/projects/${projectId}`, {
+    const updated = await apiFetch<UpdatedProject>(`/spa/api/kanban/projects/${projectId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -115,7 +115,7 @@ export const fetchProjectById = (id: number) =>
 
       const accessToken = getState().auth.accessToken;
 
-      const data = await apiFetch<ProjectDetail>(`/spa/api/projects/${id}`, {
+      const data = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${id}`, {
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },

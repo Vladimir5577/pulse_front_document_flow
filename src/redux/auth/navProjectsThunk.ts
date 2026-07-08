@@ -50,7 +50,7 @@ export const reorderProjectNavItem = (projectId: number, newIndex: number) =>
     const accessToken = getState().auth.accessToken;
 
     try {
-      const result = await apiFetch<MoveProjectResponse>(`/spa/api/projects/${projectId}/move`, {
+      const result = await apiFetch<MoveProjectResponse>(`/spa/api/kanban/projects/${projectId}/move`, {
         method: 'PATCH',
         credentials: 'include',
         headers: {

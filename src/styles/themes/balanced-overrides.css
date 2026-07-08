@@ -58,18 +58,14 @@ html.balanced-light .sidebar,
 html.balanced-light .sidebar__mobile,
 html.balanced-light .navbar,
 html.balanced-light .app-chrome-header,
-html.balanced-light .settings-panel,
 html.balanced-light .sidebar.glass-panel,
 html.balanced-light .navbar .glass-panel,
-html.balanced-light .settings-panel.glass-panel,
 html[data-theme='balanced-light'] .sidebar,
 html[data-theme='balanced-light'] .sidebar__mobile,
 html[data-theme='balanced-light'] .navbar,
 html[data-theme='balanced-light'] .app-chrome-header,
-html[data-theme='balanced-light'] .settings-panel,
 html[data-theme='balanced-light'] .sidebar.glass-panel,
-html[data-theme='balanced-light'] .navbar .glass-panel,
-html[data-theme='balanced-light'] .settings-panel.glass-panel {
+html[data-theme='balanced-light'] .navbar .glass-panel {
   background-color: var(--balanced-chrome);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -80,12 +76,10 @@ html.balanced-light .sidebar,
 html.balanced-light .sidebar__mobile,
 html.balanced-light .navbar,
 html.balanced-light .app-chrome-header,
-html.balanced-light .settings-panel,
 html[data-theme='balanced-light'] .sidebar,
 html[data-theme='balanced-light'] .sidebar__mobile,
 html[data-theme='balanced-light'] .navbar,
-html[data-theme='balanced-light'] .app-chrome-header,
-html[data-theme='balanced-light'] .settings-panel {
+html[data-theme='balanced-light'] .app-chrome-header {
   --foreground: var(--snow);
   --muted: oklch(70.5% 0.015 286.067);
   --default: oklch(100% 0 0 / 0.16);
@@ -780,130 +774,6 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .board-move-buttons__bt
   html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
     background-color: var(--board-tab-mobile-hover-bg);
   }
-}
-
-/* Settings: та же chrome-панель и контролы, что у сайдбара / board toolbar */
-html.balanced-light .settings-panel.glass-panel .tabs__list,
-html[data-theme='balanced-light'] .settings-panel.glass-panel .tabs__list,
-html.balanced-dark .settings-panel.glass-panel .tabs__list,
-html[data-theme='balanced-dark'] .settings-panel.glass-panel .tabs__list,
-html.balanced-light .settings-panel.glass-panel .tabs__indicator,
-html[data-theme='balanced-light'] .settings-panel.glass-panel .tabs__indicator,
-html.balanced-dark .settings-panel.glass-panel .tabs__indicator,
-html[data-theme='balanced-dark'] .settings-panel.glass-panel .tabs__indicator {
-  background-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-html.balanced-light .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
-html[data-theme='balanced-light'] .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
-html.balanced-dark .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']),
-html[data-theme='balanced-dark'] .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']) {
-  color: oklch(82% 0.01 286);
-  opacity: 1;
-}
-
-html.balanced-light .settings-panel .tabs--secondary .tabs__tab[data-selected='true'],
-html[data-theme='balanced-light'] .settings-panel .tabs--secondary .tabs__tab[data-selected='true'],
-html.balanced-dark .settings-panel .tabs--secondary .tabs__tab[data-selected='true'],
-html[data-theme='balanced-dark'] .settings-panel .tabs--secondary .tabs__tab[data-selected='true'] {
-  color: var(--snow);
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  html.balanced-light .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
-  html[data-theme='balanced-light'] .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
-  html.balanced-dark .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
-  html[data-theme='balanced-dark'] .settings-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover {
-    color: var(--snow);
-  }
-}
-
-html.balanced-light .settings-panel .tabs__indicator,
-html[data-theme='balanced-light'] .settings-panel .tabs__indicator,
-html.balanced-dark .settings-panel .tabs__indicator,
-html[data-theme='balanced-dark'] .settings-panel .tabs__indicator {
-  border-radius: 999px;
-  height: var(--board-tab-indicator-height);
-  min-height: var(--board-tab-indicator-height);
-  top: auto;
-  bottom: 0;
-  box-shadow: none;
-  background-color: var(--board-tab-indicator-color);
-}
-
-html.balanced-light .settings-panel .button--ghost,
-html[data-theme='balanced-light'] .settings-panel .button--ghost,
-html.balanced-dark .settings-panel .button--ghost,
-html[data-theme='balanced-dark'] .settings-panel .button--ghost {
-  color: oklch(82% 0.01 286);
-}
-
-@media (hover: hover) {
-  html.balanced-light .settings-panel .button--ghost:hover,
-  html[data-theme='balanced-light'] .settings-panel .button--ghost:hover,
-  html.balanced-dark .settings-panel .button--ghost:hover,
-  html[data-theme='balanced-dark'] .settings-panel .button--ghost:hover,
-  html.balanced-light .settings-panel .button--ghost[data-hovered='true'],
-  html[data-theme='balanced-light'] .settings-panel .button--ghost[data-hovered='true'],
-  html.balanced-dark .settings-panel .button--ghost[data-hovered='true'],
-  html[data-theme='balanced-dark'] .settings-panel .button--ghost[data-hovered='true'] {
-    color: var(--snow);
-    background-color: var(--board-tab-hover-bg);
-  }
-}
-
-html.balanced-light .settings-panel .button--secondary,
-html[data-theme='balanced-light'] .settings-panel .button--secondary,
-html.balanced-dark .settings-panel .button--secondary,
-html[data-theme='balanced-dark'] .settings-panel .button--secondary {
-  background-color: var(--board-control-bg);
-  border: 1px solid var(--board-control-border);
-  color: var(--board-control-text);
-}
-
-@media (hover: hover) {
-  html.balanced-light .settings-panel .button--secondary:hover,
-  html[data-theme='balanced-light'] .settings-panel .button--secondary:hover,
-  html.balanced-dark .settings-panel .button--secondary:hover,
-  html[data-theme='balanced-dark'] .settings-panel .button--secondary:hover,
-  html.balanced-light .settings-panel .button--secondary[data-hovered='true'],
-  html[data-theme='balanced-light'] .settings-panel .button--secondary[data-hovered='true'],
-  html.balanced-dark .settings-panel .button--secondary[data-hovered='true'],
-  html[data-theme='balanced-dark'] .settings-panel .button--secondary[data-hovered='true'] {
-    background-color: var(--board-control-bg-hover);
-  }
-}
-
-html.balanced-light .settings-panel .button--primary,
-html[data-theme='balanced-light'] .settings-panel .button--primary,
-html.balanced-dark .settings-panel .button--primary,
-html[data-theme='balanced-dark'] .settings-panel .button--primary {
-  background-color: var(--board-control-bg);
-  border: 1px solid var(--board-control-border);
-  color: var(--board-control-text);
-}
-
-@media (hover: hover) {
-  html.balanced-light .settings-panel .button--primary:hover,
-  html[data-theme='balanced-light'] .settings-panel .button--primary:hover,
-  html.balanced-dark .settings-panel .button--primary:hover,
-  html[data-theme='balanced-dark'] .settings-panel .button--primary:hover,
-  html.balanced-light .settings-panel .button--primary[data-hovered='true'],
-  html[data-theme='balanced-light'] .settings-panel .button--primary[data-hovered='true'],
-  html.balanced-dark .settings-panel .button--primary[data-hovered='true'],
-  html[data-theme='balanced-dark'] .settings-panel .button--primary[data-hovered='true'] {
-    background-color: var(--board-control-bg-hover);
-  }
-}
-
-html.balanced-light .settings-panel .button--tertiary,
-html[data-theme='balanced-light'] .settings-panel .button--tertiary,
-html.balanced-dark .settings-panel .button--tertiary,
-html[data-theme='balanced-dark'] .settings-panel .button--tertiary {
-  color: var(--board-control-text);
 }
 
 /* Kanban: кнопка «Добавить колонку» (balanced-light) */

@@ -45,7 +45,7 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       columnId: number;
       position: number;
       updatedAt: string | null;
-    }>(`/spa/api/cards/${cardId}/move`, {
+    }>(`/spa/api/kanban/cards/${cardId}/move`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -95,7 +95,7 @@ interface CreateBoardCardResponse {
   columnId: number;
 }
 
-/** Создаёт карточку в колонке через `POST /spa/api/cards` и добавляет её в Redux. */
+/** Создаёт карточку в колонке через `POST /spa/api/kanban/cards` и добавляет её в Redux. */
 export const createBoardCard = (columnId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
     const trimmed = title.trim();
@@ -103,7 +103,7 @@ export const createBoardCard = (columnId: number, title: string) =>
 
     const accessToken = getState().auth.accessToken;
 
-    const created = await apiFetch<CreateBoardCardResponse>('/spa/api/cards', {
+    const created = await apiFetch<CreateBoardCardResponse>('/spa/api/kanban/cards', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -141,7 +141,7 @@ interface UpdateBoardCardResponse {
   updatedAt: string | null;
 }
 
-/** Обновляет заголовок карточки через `PATCH /spa/api/cards/{id}`. */
+/** Обновляет заголовок карточки через `PATCH /spa/api/kanban/cards/{id}`. */
 export const updateBoardCardTitle = (cardId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<UpdateBoardCardResponse | null> => {
     const trimmed = title.trim();
@@ -149,7 +149,7 @@ export const updateBoardCardTitle = (cardId: number, title: string) =>
 
     const accessToken = getState().auth.accessToken;
 
-    const updated = await apiFetch<UpdateBoardCardResponse>(`/spa/api/cards/${cardId}`, {
+    const updated = await apiFetch<UpdateBoardCardResponse>(`/spa/api/kanban/cards/${cardId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -172,7 +172,7 @@ export const updateBoardCardTitle = (cardId: number, title: string) =>
     return updated;
   };
 
-/** Открывает сайдбар карточки и загружает детали `GET /spa/api/cards/{id}`. */
+/** Открывает сайдбар карточки и загружает детали `GET /spa/api/kanban/cards/{id}`. */
 export const openBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
     dispatch(openCardView(cardId));
@@ -180,7 +180,7 @@ export const openBoardCard = (cardId: number) =>
     try {
       const accessToken = getState().auth.accessToken;
 
-      const data = await apiFetch<BoardCardDetail>(`/spa/api/cards/${cardId}`, {
+      const data = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}`, {
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -218,7 +218,7 @@ interface UpdateBoardCardFullResponse {
   updatedAt: string | null;
 }
 
-/** Обновляет несколько полей карточки одним `PATCH /spa/api/cards/{id}`. */
+/** Обновляет несколько полей карточки одним `PATCH /spa/api/kanban/cards/{id}`. */
 export const updateBoardCard = (cardId: number, patch: UpdateBoardCardPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const body: Record<string, unknown> = {};
@@ -232,7 +232,7 @@ export const updateBoardCard = (cardId: number, patch: UpdateBoardCardPayload) =
 
     const accessToken = getState().auth.accessToken;
 
-    const updated = await apiFetch<UpdateBoardCardFullResponse>(`/spa/api/cards/${cardId}`, {
+    const updated = await apiFetch<UpdateBoardCardFullResponse>(`/spa/api/kanban/cards/${cardId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -287,7 +287,7 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
     const accessToken = getState().auth.accessToken;
     const userIds = userId == null ? [] : [userId];
 
-    const data = await apiFetch<SetBoardCardAssigneesResponse>(`/spa/api/cards/${cardId}/assignees`, {
+    const data = await apiFetch<SetBoardCardAssigneesResponse>(`/spa/api/kanban/cards/${cardId}/assignees`, {
       method: 'PUT',
       credentials: 'include',
       headers: {
@@ -303,7 +303,7 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
   };
 
 function cardSubtasksPath(cardId: number): string {
-  return `/spa/api/cards/${cardId}/subtasks`;
+  return `/spa/api/kanban/cards/${cardId}/subtasks`;
 }
 
 /**
@@ -319,7 +319,7 @@ export const duplicateBoardCard = (cardId: number) =>
       throw new Error('Проект не загружен');
     }
 
-    const source = await apiFetch<BoardCardDetail>(`/spa/api/cards/${cardId}`, {
+    const source = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}`, {
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -421,12 +421,12 @@ interface CompleteBoardCardResponse {
   } | null;
 }
 
-/** Переключает выполнение карточки через `PATCH /spa/api/cards/{id}/complete`. */
+/** Переключает выполнение карточки через `PATCH /spa/api/kanban/cards/{id}/complete`. */
 export const completeBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<CompleteBoardCardResponse> => {
     const accessToken = getState().auth.accessToken;
 
-    const result = await apiFetch<CompleteBoardCardResponse>(`/spa/api/cards/${cardId}/complete`, {
+    const result = await apiFetch<CompleteBoardCardResponse>(`/spa/api/kanban/cards/${cardId}/complete`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -445,12 +445,12 @@ export const completeBoardCard = (cardId: number) =>
     return result;
   };
 
-/** Переключает архив карточки через `PATCH /spa/api/cards/{id}/archive`. */
+/** Переключает архив карточки через `PATCH /spa/api/kanban/cards/{id}/archive`. */
 export const archiveBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ArchiveBoardCardResponse> => {
     const accessToken = getState().auth.accessToken;
 
-    const result = await apiFetch<ArchiveBoardCardResponse>(`/spa/api/cards/${cardId}/archive`, {
+    const result = await apiFetch<ArchiveBoardCardResponse>(`/spa/api/kanban/cards/${cardId}/archive`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -463,12 +463,12 @@ export const archiveBoardCard = (cardId: number) =>
     return result;
   };
 
-/** Удаляет карточку через `DELETE /spa/api/cards/{id}`. */
+/** Удаляет карточку через `DELETE /spa/api/kanban/cards/{id}`. */
 export const deleteBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
 
-    await apiFetch(`/spa/api/cards/${cardId}`, {
+    await apiFetch(`/spa/api/kanban/cards/${cardId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },

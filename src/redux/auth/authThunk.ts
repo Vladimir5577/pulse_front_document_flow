@@ -43,28 +43,27 @@ export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => 
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch<UserApi>('/spa/api/me', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      credentials: 'include',
-    });
+    const authHeaders = {
+      Authorization: `Bearer ${accessToken}`,
+    };
 
-    // Fetch projects from the new Golang microservice endpoint
-    try {
-      const projects = await apiFetch<KanbanProjectNavItem[]>('/spa/api/projects/me', {
+    const [responseData, projects] = await Promise.all([
+      apiFetch<UserApi>('/spa/api/me', {
         method: 'GET',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: authHeaders,
         credentials: 'include',
-      });
-      responseData.projects = projects;
-    } catch (err) {
-      console.error('Failed to fetch projects from microservice:', err);
-      responseData.projects = [];
-    }
+      }),
+      apiFetch<KanbanProjectNavItem[]>('/spa/api/kanban/my-projects', {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      }).catch((err) => {
+        console.error('Failed to fetch projects from microservice:', err);
+        return [] as KanbanProjectNavItem[];
+      }),
+    ]);
+
+    responseData.projects = projects;
 
     dispatch(userFetched(responseData));
     return responseData;
