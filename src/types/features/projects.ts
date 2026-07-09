@@ -253,6 +253,8 @@ export interface BoardArchiveFilters {
   dateTo: string;
 }
 
+export type EditDialogActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
+
 export interface ProjectsState {
   archiveView: {
     projectId: number | null;
@@ -299,4 +301,5 @@ export interface ProjectsState {
     };
   };
   rightsDeniedModalOpen: boolean;
+  editDialogActiveTab: EditDialogActiveTab;
 }

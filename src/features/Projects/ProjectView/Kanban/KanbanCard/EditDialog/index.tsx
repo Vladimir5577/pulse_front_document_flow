@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { OpenStickerPriority } from '../../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
+import { setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { EditAttachments } from './EditAttachments';
@@ -18,6 +19,13 @@ import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 import { EditDialogResizableContainer } from './EditDialogResizableContainer';
+import type { EditDialogActiveTab } from '@/types/features/projects';
+
+const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
+
+function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
+  return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
+}
 
 export function EditDialog({
   onOpenStickerPriority,
@@ -32,10 +40,10 @@ export function EditDialog({
   const loading = useAppSelector((state) => state.projects.cardView.loading);
   const error = useAppSelector((state) => state.projects.cardView.error);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const selectedTab = useAppSelector((state) => state.projects.editDialogActiveTab);
   const canEditCard = isActionAllowed('card_edit', memberRole);
 
   const [isMounted, setIsMounted] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<string>('comments');
   const commentsPanelRef = useRef<HTMLDivElement>(null);
 
   const isOpen = cardId != null;
@@ -44,9 +52,10 @@ export function EditDialog({
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    setSelectedTab('comments');
-  }, [cardId]);
+  const handleTabChange = (key: string) => {
+    if (!isEditDialogTab(key)) return;
+    dispatch(setEditDialogActiveTab(key));
+  };
 
   const handleClose = () => {
     dispatch(closeBoardCardView());
@@ -99,7 +108,7 @@ export function EditDialog({
                           variant="secondary"
                           onSelectionChange={(key) => {
                             if (key == null) return;
-                            setSelectedTab(String(key));
+                            handleTabChange(String(key));
                           }}
                         >
                           <Tabs.ListContainer>
