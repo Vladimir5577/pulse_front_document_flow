@@ -120,6 +120,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
   items: [
     { href: '/news', icon: CopyTransparent, label: 'Новости компании' },
     {
+      href: '/citizen-appeals',
+      icon: CopyTransparent,
+      label: 'Обращения граждан',
+      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    },
+    {
       href: '/vacancies',
       icon: Briefcase,
       label: 'Вакансии',
