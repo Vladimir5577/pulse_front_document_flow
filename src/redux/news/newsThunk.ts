@@ -7,6 +7,8 @@ import type {
   NewsListApiResponse,
 } from '@/types/features/news';
 
+import { normalizeNewsDetail, normalizeNewsItem } from '@/features/News/newsNormalize';
+
 import type { AppDispatch, RootState } from '../store';
 import {
   newsAcknowledge,
@@ -63,7 +65,14 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      dispatch(newsListFetched(responseData));
+      dispatch(
+        newsListFetched({
+          ...responseData,
+          items: responseData.items.map((item) =>
+            normalizeNewsItem(item as unknown as Record<string, unknown>),
+          ),
+        }),
+      );
 
       return responseData;
     } catch (e: unknown) {
@@ -88,8 +97,9 @@ export const fetchNewsDetail = (postId: number) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      dispatch(newsDetailFetched(responseData));
-      return responseData;
+      const detail = normalizeNewsDetail(responseData as unknown as Record<string, unknown>);
+      dispatch(newsDetailFetched(detail));
+      return detail;
     } catch (e: unknown) {
       dispatch(newsDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
@@ -203,7 +213,7 @@ export const createNewsPost = (payload: CreateNewsPostPayload) =>
       formData.append('is_active', payload.isActive ? '1' : '0');
       formData.append('is_required_acknowledgment', payload.isRequiredAcknowledgment ? '1' : '0');
       if (payload.coverImage) {
-        formData.append('cover_image', payload.coverImage);
+        formData.append('cover_image', payload.coverImage, payload.coverImage.name);
       }
       for (const file of payload.files ?? []) {
         formData.append('files[]', file);
@@ -216,8 +226,9 @@ export const createNewsPost = (payload: CreateNewsPostPayload) =>
         body: formData,
       });
 
-      dispatch(newsCreated(responseData));
-      return responseData;
+      const created = normalizeNewsDetail(responseData as unknown as Record<string, unknown>);
+      dispatch(newsCreated(created));
+      return created;
     } catch (e: unknown) {
       dispatch(newsCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;

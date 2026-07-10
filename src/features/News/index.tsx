@@ -14,10 +14,6 @@ import { fetchNewsList } from '@/redux/news/newsThunk';
 
 import { NewsPostCard } from './NewsPostCard';
 
-// Временно скрываем панель управления (счётчик, «Новая публикация», фильтр типа),
-// чтобы не мешала оценке нового дизайна ленты.
-const SHOW_TOOLBAR = false;
-
 export default function News() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -93,41 +89,39 @@ export default function News() {
   return (
     <div className="p-2 md:p-6">
       <Widget className="w-full">
-        {SHOW_TOOLBAR ? (
-          <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <Widget.Description className="shrink-0">Всего новостей: {total}</Widget.Description>
-              {canCreatePost ? (
-                <Button variant="primary" size="sm" onPress={() => router.push('/news/create')}>
-                  Новая публикация
-                </Button>
-              ) : null}
-            </div>
+        <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Widget.Description className="shrink-0">Всего новостей: {total}</Widget.Description>
+            {canCreatePost ? (
+              <Button variant="primary" size="sm" onPress={() => router.push('/news/create')}>
+                Новая публикация
+              </Button>
+            ) : null}
+          </div>
 
-            <Select
-              className="w-full sm:w-64"
-              value={selectedType}
-              onChange={handleTypeChange}
-              aria-label="Фильтр по типу публикаций"
-            >
-              <Label>Тип публикации</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((typeChoice) => (
-                    <ListBox.Item key={typeChoice.value} id={typeChoice.value} textValue={typeChoice.label}>
-                      {typeChoice.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </Widget.Header>
-        ) : null}
+          <Select
+            className="w-full sm:w-64"
+            value={selectedType}
+            onChange={handleTypeChange}
+            aria-label="Фильтр по типу публикаций"
+          >
+            <Label>Тип публикации</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((typeChoice) => (
+                  <ListBox.Item key={typeChoice.value} id={typeChoice.value} textValue={typeChoice.label}>
+                    {typeChoice.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </Widget.Header>
 
         {error ? (
           <div className="text-danger px-4 pb-2 text-sm" role="alert">

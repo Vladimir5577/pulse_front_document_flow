@@ -3,7 +3,7 @@
 import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -22,7 +22,24 @@ export function NewsCreate() {
   const [isActive, setIsActive] = useState(true);
   const [isRequiredAcknowledgment, setIsRequiredAcknowledgment] = useState(false);
   const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const filesInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!coverImage) {
+      setCoverPreviewUrl(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(coverImage);
+    setCoverPreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [coverImage]);
 
   useEffect(() => {
     if (typeChoices.length === 0) {
@@ -45,6 +62,13 @@ export function NewsCreate() {
 
   const onFilesChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setFiles(event.target.files ? Array.from(event.target.files) : []);
+  }, []);
+
+  const clearCover = useCallback(() => {
+    setCoverImage(null);
+    if (coverInputRef.current) {
+      coverInputRef.current.value = '';
+    }
   }, []);
 
   const handleSubmit = useCallback(async () => {
@@ -136,15 +160,62 @@ export function NewsCreate() {
             </Checkbox>
           </div>
 
-          <div className="space-y-1">
-            <Label>Обложка</Label>
-            <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={onCoverChange} />
-            {coverImage ? <p className="text-muted text-xs">{coverImage.name}</p> : null}
+          <div className="space-y-2">
+            <Label htmlFor="news-cover-input">Обложка</Label>
+            <input
+              ref={coverInputRef}
+              id="news-cover-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={onCoverChange}
+            />
+            <div
+              role="button"
+              tabIndex={0}
+              className="border-default-200 hover:bg-default-100 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed px-4 py-3 text-center text-sm transition-colors"
+              onClick={() => coverInputRef.current?.click()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  coverInputRef.current?.click();
+                }
+              }}
+            >
+              {coverPreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={coverPreviewUrl}
+                  alt="Превью обложки"
+                  className="aspect-[2/1] max-h-40 w-full rounded-lg object-cover"
+                />
+              ) : (
+                <span className="text-muted">Нажмите, чтобы выбрать изображение (JPG, PNG, WebP)</span>
+              )}
+            </div>
+            {coverImage ? (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-muted truncate text-xs">{coverImage.name}</p>
+                <Button size="sm" variant="ghost" onPress={clearCover}>
+                  Убрать
+                </Button>
+              </div>
+            ) : null}
           </div>
 
-          <div className="space-y-1">
-            <Label>Вложения</Label>
-            <Input type="file" multiple onChange={onFilesChange} />
+          <div className="space-y-2">
+            <Label htmlFor="news-files-input">Вложения</Label>
+            <input
+              ref={filesInputRef}
+              id="news-files-input"
+              type="file"
+              multiple
+              className="sr-only"
+              onChange={onFilesChange}
+            />
+            <Button variant="secondary" size="sm" onPress={() => filesInputRef.current?.click()}>
+              Выбрать файлы
+            </Button>
             {files.length > 0 ? (
               <p className="text-muted text-xs">
                 Выбрано файлов: {files.length}

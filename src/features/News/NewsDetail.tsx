@@ -10,6 +10,9 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
 
+import { NewsPostCover } from './NewsPostCover';
+import { getNewsCoverFallbackUrl, getNewsDetailCoverUrl } from './newsCover';
+
 interface NewsDetailProps {
   postId: number;
 }
@@ -76,6 +79,8 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   const files = detail?.files ?? [];
   const title = useMemo(() => detail?.title ?? 'Без заголовка', [detail?.title]);
+  const coverUrl = detail ? getNewsDetailCoverUrl(detail) : null;
+  const coverFallbackUrl = detail ? getNewsCoverFallbackUrl(detail, coverUrl) : null;
 
   if (detailLoading && detail === null) {
     return (
@@ -132,49 +137,55 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           ) : null}
         </Widget.Header>
 
-        <Widget.Content className="space-y-4">
-          {detail.coverImageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={detail.coverImageUrl} alt={title} className="max-h-[360px] w-full rounded-xl object-cover" />
+        <Widget.Content className="space-y-4 p-0">
+          {coverUrl ? (
+            <NewsPostCover
+              src={coverUrl}
+              fallbackSrc={coverFallbackUrl}
+              alt={title}
+              variant="detail"
+            />
           ) : null}
 
-          {detail.content ? <p className="whitespace-pre-wrap text-sm">{detail.content}</p> : null}
+          <div className="space-y-4 px-4 pb-4 md:px-6 md:pb-6">
+            {detail.content ? <p className="whitespace-pre-wrap text-sm">{detail.content}</p> : null}
 
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold">Вложения</h2>
-            {files.length === 0 ? (
-              <p className="text-muted text-sm">Нет вложений</p>
-            ) : (
-              <div className="space-y-2">
-                {files.map((file) => (
-                  <div key={file.id ?? `${file.title}-${file.downloadUrl}`} className="rounded-lg border p-3 text-sm">
-                    <p className="font-medium">{file.title ?? 'Файл'}</p>
-                    <p className="text-muted text-xs">{file.extension ? file.extension.toUpperCase() : 'Без расширения'}</p>
-                    <div className="mt-2 flex gap-2">
-                      {file.downloadUrl ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onPress={() => window.open(file.downloadUrl ?? '', '_blank', 'noopener,noreferrer')}
-                        >
-                          Скачать
-                        </Button>
-                      ) : null}
-                      {file.previewUrl ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => window.open(file.previewUrl ?? '', '_blank', 'noopener,noreferrer')}
-                        >
-                          Предпросмотр
-                        </Button>
-                      ) : null}
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold">Вложения</h2>
+              {files.length === 0 ? (
+                <p className="text-muted text-sm">Нет вложений</p>
+              ) : (
+                <div className="space-y-2">
+                  {files.map((file) => (
+                    <div key={file.id ?? `${file.title}-${file.downloadUrl}`} className="rounded-lg border p-3 text-sm">
+                      <p className="font-medium">{file.title ?? 'Файл'}</p>
+                      <p className="text-muted text-xs">{file.extension ? file.extension.toUpperCase() : 'Без расширения'}</p>
+                      <div className="mt-2 flex gap-2">
+                        {file.downloadUrl ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => window.open(file.downloadUrl ?? '', '_blank', 'noopener,noreferrer')}
+                          >
+                            Скачать
+                          </Button>
+                        ) : null}
+                        {file.previewUrl ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => window.open(file.previewUrl ?? '', '_blank', 'noopener,noreferrer')}
+                          >
+                            Предпросмотр
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         </Widget.Content>
       </Widget>
 

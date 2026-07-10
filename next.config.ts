@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
         source: '/media/:path*',
         destination: `${backendUrl}/media/:path*`,
       },
+      {
+        source: '/uploads/:path*',
+        destination: `${backendUrl}/uploads/:path*`,
+      },
     ];
   },
 };

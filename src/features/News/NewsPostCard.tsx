@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowDownToLine, CircleCheck, File as FileIcon, Magnifier } from '@gravity-ui/icons';
-import { Button, Chip, Disclosure, Spinner } from '@heroui/react';
+import { ArrowDownToLine, ChevronDown, CircleCheck, File as FileIcon, Magnifier } from '@gravity-ui/icons';
+import { Button, Chip, Spinner } from '@heroui/react';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { ChainOfThought } from '@/components/ChainOfThought';
 import { PromptInput } from '@/components/PromptInput';
@@ -12,6 +12,9 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import type { NewsComment, NewsCommentsResponse, NewsDetail, NewsFile, NewsItem } from '@/types/features/news';
 
+import { NewsPostCover } from './NewsPostCover';
+import { getNewsCoverFallbackUrl, getNewsFeedCoverUrl } from './newsCover';
+import { normalizeNewsCoverFields } from './newsNormalize';
 import { getNewsTypeStyle } from './newsTypeStyle';
 
 interface NewsPostCardProps {
@@ -26,6 +29,17 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const author = item.author?.name ?? 'Автор не указан';
   const dateLabel = item.createdAt ? formatDateTimeHumanized(item.createdAt) : 'Дата не указана';
   const typeStyle = getNewsTypeStyle(item.type?.value);
+  const listCover = getNewsFeedCoverUrl(item);
+  const [resolvedCover, setResolvedCover] = useState<{
+    url: string;
+    fallback: string | null;
+  } | null>(null);
+  const coverUrl = listCover ?? resolvedCover?.url ?? null;
+  const coverFallbackUrl =
+    listCover !== null
+      ? getNewsCoverFallbackUrl(item, coverUrl)
+      : (resolvedCover?.fallback ?? null);
+  const coverAlt = item.title ?? 'Обложка публикации';
 
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -47,23 +61,65 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     [accessToken],
   );
 
-  const loadFiles = useCallback(async () => {
-    if (filesLoaded || filesLoading) return;
-    setFilesLoading(true);
-    try {
-      const data = await apiFetch<NewsDetail>(`/spa/api/posts/${item.id}`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: authHeaders(),
-      });
-      setFiles(data.files ?? []);
-      setFilesLoaded(true);
-    } catch {
-      // Ошибка уже обработана apiFetch (toast)
-    } finally {
-      setFilesLoading(false);
+  useEffect(() => {
+    if (listCover) {
+      return;
     }
-  }, [authHeaders, filesLoaded, filesLoading, item.id]);
+
+    let cancelled = false;
+
+    void apiFetch<NewsDetail>(`/spa/api/posts/${item.id}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(),
+    })
+      .then((data) => {
+        if (cancelled) {
+          return;
+        }
+
+        const cover = normalizeNewsCoverFields(data as unknown as Record<string, unknown>);
+        const url = getNewsFeedCoverUrl(cover);
+        if (!url) {
+          return;
+        }
+
+        setResolvedCover({
+          url,
+          fallback: getNewsCoverFallbackUrl(cover, url),
+        });
+      })
+      .catch(() => {
+        // Ошибка уже обработана apiFetch (toast)
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authHeaders, item.id, listCover]);
+
+  const loadPostDetail = useCallback(async () => {
+    const data = await apiFetch<NewsDetail>(`/spa/api/posts/${item.id}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(),
+    });
+
+    setFiles(data.files ?? []);
+
+    if (!listCover) {
+      const cover = normalizeNewsCoverFields(data as unknown as Record<string, unknown>);
+      const url = getNewsFeedCoverUrl(cover);
+      if (url) {
+        setResolvedCover({
+          url,
+          fallback: getNewsCoverFallbackUrl(cover, url),
+        });
+      }
+    }
+
+    setFilesLoaded(true);
+  }, [authHeaders, item.id, listCover]);
 
   const loadComments = useCallback(async () => {
     if (commentsLoaded || commentsLoading) return;
@@ -87,11 +143,18 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const handleCardExpandedChange = useCallback(
     (next: boolean) => {
       setIsExpanded(next);
-      if (next) {
-        void loadFiles();
+      if (next && !filesLoaded && !filesLoading) {
+        setFilesLoading(true);
+        void loadPostDetail()
+          .catch(() => {
+            // Ошибка уже обработана apiFetch (toast)
+          })
+          .finally(() => {
+            setFilesLoading(false);
+          });
       }
     },
-    [loadFiles],
+    [filesLoaded, filesLoading, loadPostDetail],
   );
 
   const handleCommentsExpandedChange = useCallback(
@@ -145,36 +208,39 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
           </Link>
         </h3>
 
-        <Disclosure
-          className="border-default-200 bg-default-100 rounded-xl border"
-          isExpanded={isExpanded}
-          onExpandedChange={handleCardExpandedChange}
-        >
-          <Disclosure.Heading>
-            <Disclosure.Trigger className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm">
-              <CircleCheck className="size-4 shrink-0" style={{ color: typeStyle.iconColor }} />
-              <span className="text-muted min-w-0 flex-1 truncate text-left">
-                {author} · {dateLabel}
-              </span>
-              <Disclosure.Indicator />
-            </Disclosure.Trigger>
-          </Disclosure.Heading>
-          <Disclosure.Content>
-            <Disclosure.Body className="space-y-4 px-3 pb-3">
+        <div className="border-default-200 bg-default-100 overflow-hidden rounded-xl border">
+          <button
+            type="button"
+            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm"
+            aria-expanded={isExpanded}
+            onClick={() => handleCardExpandedChange(!isExpanded)}
+          >
+            <CircleCheck className="size-4 shrink-0" style={{ color: typeStyle.iconColor }} />
+            <span className="text-muted min-w-0 flex-1 truncate">
+              {author} · {dateLabel}
+            </span>
+            <ChevronDown
+              className={`text-muted size-4 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {coverUrl ? (
+            <NewsPostCover
+              src={coverUrl}
+              fallbackSrc={coverFallbackUrl}
+              alt={coverAlt}
+              variant="feed"
+              showDivider={isExpanded}
+            />
+          ) : null}
+
+          {isExpanded ? (
+            <div className="space-y-4 px-3 pb-3 pt-3">
               {item.content ? (
                 <p className="text-muted text-sm whitespace-pre-line">{item.content}</p>
               ) : (
                 <p className="text-muted text-sm italic">Текст публикации отсутствует.</p>
               )}
-
-              {item.coverThumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={item.coverThumbnailUrl}
-                  alt={item.title ?? 'Обложка публикации'}
-                  className="h-40 w-full rounded-lg object-cover"
-                />
-              ) : null}
 
               <section className="space-y-1.5">
                 <p className="text-muted text-xs font-medium">Вложения</p>
@@ -278,9 +344,9 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                   </div>
                 </ChainOfThought.Content>
               </ChainOfThought>
-            </Disclosure.Body>
-          </Disclosure.Content>
-        </Disclosure>
+            </div>
+          ) : null}
+        </div>
       </div>
     </article>
   );
