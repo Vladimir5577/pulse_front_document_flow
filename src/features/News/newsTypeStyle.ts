@@ -1,4 +1,4 @@
-export type NewsChipColor = 'accent' | 'success' | 'warning' | 'danger';
+export type NewsChipColor = 'accent' | 'success' | 'warning' | 'danger' | 'default';
 
 export interface NewsTypeStyle {
   chipColor: NewsChipColor;
@@ -6,16 +6,30 @@ export interface NewsTypeStyle {
   iconColor: string;
 }
 
-const PALETTE: NewsTypeStyle[] = [
-  { chipColor: 'accent', iconColor: 'var(--accent-soft-foreground)' },
-  { chipColor: 'success', iconColor: 'var(--success-soft-foreground)' },
-  { chipColor: 'warning', iconColor: 'var(--warning-soft-foreground)' },
-  { chipColor: 'danger', iconColor: 'var(--danger-soft-foreground)' },
-];
-
-const KNOWN_TYPE_STYLES: Record<string, NewsTypeStyle> = {
-  news: PALETTE[0],
+const STYLE_BY_COLOR: Record<NewsChipColor, NewsTypeStyle> = {
+  accent: { chipColor: 'accent', iconColor: 'var(--accent-soft-foreground)' },
+  success: { chipColor: 'success', iconColor: 'var(--success-soft-foreground)' },
+  warning: { chipColor: 'warning', iconColor: 'var(--warning-soft-foreground)' },
+  danger: { chipColor: 'danger', iconColor: 'var(--danger-soft-foreground)' },
+  default: { chipColor: 'default', iconColor: 'var(--default-foreground)' },
 };
+
+// Значения типов совпадают с App\Enum\Post\PostType на бэкенде.
+const KNOWN_TYPE_STYLES: Record<string, NewsTypeStyle> = {
+  news: STYLE_BY_COLOR.accent, // Новость
+  order: STYLE_BY_COLOR.danger, // Приказ
+  disposition: STYLE_BY_COLOR.warning, // Распоряжение
+  instruction: STYLE_BY_COLOR.success, // Инструкция
+  regulation: STYLE_BY_COLOR.default, // Положение
+};
+
+const FALLBACK_PALETTE: NewsTypeStyle[] = [
+  STYLE_BY_COLOR.accent,
+  STYLE_BY_COLOR.success,
+  STYLE_BY_COLOR.warning,
+  STYLE_BY_COLOR.danger,
+  STYLE_BY_COLOR.default,
+];
 
 /**
  * Возвращает цвет пилюли и совпадающий с ней цвет иконки для типа публикации.
@@ -33,5 +47,5 @@ export function getNewsTypeStyle(typeValue: string | null | undefined): NewsType
     hash = (hash * 31 + key.charCodeAt(index)) >>> 0;
   }
 
-  return PALETTE[hash % PALETTE.length];
+  return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
 }

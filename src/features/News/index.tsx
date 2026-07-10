@@ -82,7 +82,7 @@ export default function News() {
     }
 
     return (
-      <div className="divide-divider divide-y">
+      <div className="flex flex-col gap-3 p-3">
         {items.map((item) => (
           <NewsPostCard key={item.id} item={item} />
         ))}
