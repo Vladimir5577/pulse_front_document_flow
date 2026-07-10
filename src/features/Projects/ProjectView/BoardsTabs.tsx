@@ -21,6 +21,7 @@ import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/util
 import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
 const BOARD_SEARCH_PARAM = 'board';
+const TASK_SEARCH_PARAM = 'task';
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
@@ -179,6 +180,7 @@ export function BoardsTabs() {
             dispatch(setCurrentBoardId(boardId));
 
             const params = new URLSearchParams(searchParams.toString());
+            params.delete(TASK_SEARCH_PARAM);
             const firstBoardId = boards[0]?.id;
             if (boardId === firstBoardId) {
               params.delete(BOARD_SEARCH_PARAM);

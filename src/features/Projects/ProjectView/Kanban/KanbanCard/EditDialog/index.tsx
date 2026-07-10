@@ -2,6 +2,7 @@
 
 import { Xmark } from '@gravity-ui/icons';
 import { Spinner, Tabs } from '@heroui/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -21,6 +22,8 @@ import { EditSubtasks } from './Subtasks';
 import { EditDialogResizableContainer } from './EditDialogResizableContainer';
 import type { EditDialogActiveTab } from '@/types/features/projects';
 
+const TASK_SEARCH_PARAM = 'task';
+
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
 
 function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
@@ -35,6 +38,9 @@ export function EditDialog({
   onOpenStickerUserAssignee?: OpenStickerUserAssignee;
 }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const cardId = useAppSelector((state) => state.projects.cardView.cardId);
   const card = useAppSelector((state) => state.projects.cardView.data);
   const loading = useAppSelector((state) => state.projects.cardView.loading);
@@ -59,6 +65,12 @@ export function EditDialog({
 
   const handleClose = () => {
     dispatch(closeBoardCardView());
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (!params.has(TASK_SEARCH_PARAM)) return;
+    params.delete(TASK_SEARCH_PARAM);
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
 
   if (!isMounted) {

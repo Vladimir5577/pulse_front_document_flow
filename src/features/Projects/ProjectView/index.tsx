@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
+import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
@@ -14,6 +15,7 @@ import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
 
 const BOARD_SEARCH_PARAM = 'board';
+const TASK_SEARCH_PARAM = 'task';
 
 interface ProjectItemProps {
   id: number;
@@ -28,6 +30,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
   );
+  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
   const sidebarProjectName = useAppSelector(
     (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
   );
@@ -42,10 +45,15 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     project.boards.some((b) => b.id === currentBoardId);
 
   const currentBoardIdRef = useRef(currentBoardId);
+  const cardIdRef = useRef(cardId);
 
   useEffect(() => {
     currentBoardIdRef.current = currentBoardId;
   }, [currentBoardId]);
+
+  useEffect(() => {
+    cardIdRef.current = cardId;
+  }, [cardId]);
 
   useEffect(() => {
     dispatch(resetBoardView());
@@ -72,6 +80,27 @@ export default function ProjectItem({ id }: ProjectItemProps) {
       dispatch(setCurrentBoardId(boardIdFromUrl));
     }
   }, [dispatch, id, project, searchParams]);
+
+  useEffect(() => {
+    if (!isProjectLoaded || !boardBelongsToProject) {
+      return;
+    }
+
+    const taskParam = searchParams.get(TASK_SEARCH_PARAM);
+    const parsed = taskParam != null ? Number.parseInt(taskParam, 10) : NaN;
+    const taskIdFromUrl = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+
+    if (taskIdFromUrl != null) {
+      if (taskIdFromUrl !== cardIdRef.current) {
+        void dispatch(openBoardCard(taskIdFromUrl));
+      }
+      return;
+    }
+
+    if (cardIdRef.current != null) {
+      dispatch(closeBoardCardView());
+    }
+  }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams]);
 
   useEffect(() => {
     if (!isProjectLoaded) {

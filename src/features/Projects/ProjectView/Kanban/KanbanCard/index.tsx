@@ -11,6 +11,7 @@ import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { Kanban } from '@heroui-pro/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -23,6 +24,8 @@ import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
 import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
 import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
+
+const TASK_SEARCH_PARAM = 'task';
 
 const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
 
@@ -64,6 +67,9 @@ export const KanbanCard = memo(function KanbanCard({
   openLabelsCardId?: number | null;
 }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
   const isSubtasksOpen = openSubtasksCardId === task.id;
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
@@ -118,6 +124,10 @@ export const KanbanCard = memo(function KanbanCard({
       return;
     }
     void dispatch(openBoardCard(task.id));
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.set(TASK_SEARCH_PARAM, String(task.id));
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const borderColor = resolveCardBorderColor(task.borderColor);
