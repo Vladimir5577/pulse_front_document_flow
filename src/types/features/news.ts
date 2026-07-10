@@ -89,6 +89,7 @@ export interface NewsState {
   detailError: string | null;
   comments: NewsComment[];
   commentsTotal: number;
+  commentsPage: number;
   commentsOffset: number;
   commentsLimit: number;
   commentsHasMore: boolean;

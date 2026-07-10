@@ -2,7 +2,6 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
   NewsAcknowledgeResponse,
-  NewsComment,
   NewsCommentsResponse,
   NewsDetail,
   NewsListApiResponse,
@@ -12,7 +11,7 @@ import type {
 const DEFAULT_NEWS_PAGE = 1;
 const DEFAULT_NEWS_PAGE_SIZE = 10;
 const DEFAULT_NEWS_TYPE = 'news';
-const DEFAULT_COMMENTS_LIMIT = 5;
+const DEFAULT_COMMENTS_LIMIT = 10;
 
 const initialState: NewsState = {
   items: [],
@@ -28,6 +27,7 @@ const initialState: NewsState = {
   detailError: null,
   comments: [],
   commentsTotal: 0,
+  commentsPage: 1,
   commentsOffset: 0,
   commentsLimit: DEFAULT_COMMENTS_LIMIT,
   commentsHasMore: false,
@@ -81,13 +81,12 @@ const newsSlice = createSlice({
     },
     newsCommentsFetched: (
       state,
-      action: PayloadAction<{ response: NewsCommentsResponse; append: boolean; limit: number }>,
+      action: PayloadAction<{ response: NewsCommentsResponse; page: number; limit: number }>,
     ) => {
       state.commentsLoading = false;
-      state.comments = action.payload.append
-        ? [...state.comments, ...action.payload.response.items]
-        : action.payload.response.items;
+      state.comments = action.payload.response.items;
       state.commentsTotal = action.payload.response.total;
+      state.commentsPage = action.payload.page;
       state.commentsOffset = action.payload.response.nextOffset;
       state.commentsHasMore = action.payload.response.hasMore;
       state.commentsLimit = action.payload.limit;
@@ -100,11 +99,9 @@ const newsSlice = createSlice({
       state.commentSubmitting = true;
       state.commentsError = null;
     },
-    newsCommentCreated: (state, action: PayloadAction<NewsComment>) => {
+    newsCommentCreated: (state) => {
       state.commentSubmitting = false;
-      state.comments = [...state.comments, action.payload];
       state.commentsTotal += 1;
-      state.commentsOffset += 1;
       if (state.detail) {
         state.detail.commentCount += 1;
       }

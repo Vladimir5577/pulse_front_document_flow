@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ChainOfThought } from '@/components/ChainOfThought';
+import { Pagination } from '@/components/Pagination';
 import { PromptInput } from '@/components/PromptInput';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
@@ -21,7 +22,7 @@ interface NewsPostCardProps {
   item: NewsItem;
 }
 
-const COMMENTS_PAGE_LIMIT = 20;
+const COMMENTS_PAGE_SIZE = 10;
 
 export function NewsPostCard({ item }: NewsPostCardProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
@@ -51,6 +52,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const [comments, setComments] = useState<NewsComment[]>([]);
   const [commentsLoaded, setCommentsLoaded] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsPage, setCommentsPage] = useState(1);
   const [commentCount, setCommentCount] = useState(item.commentCount);
 
   const [commentText, setCommentText] = useState('');
@@ -121,24 +123,35 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     setFilesLoaded(true);
   }, [authHeaders, item.id, listCover]);
 
-  const loadComments = useCallback(async () => {
-    if (commentsLoaded || commentsLoading) return;
-    setCommentsLoading(true);
-    try {
-      const query = new URLSearchParams({ offset: '0', limit: String(COMMENTS_PAGE_LIMIT) });
-      const data = await apiFetch<NewsCommentsResponse>(
-        `/spa/api/posts/${item.id}/comments?${query.toString()}`,
-        { method: 'GET', credentials: 'include', headers: authHeaders() },
-      );
-      setComments(data.items);
-      setCommentCount(data.total);
-      setCommentsLoaded(true);
-    } catch {
-      // Ошибка уже обработана apiFetch (toast)
-    } finally {
-      setCommentsLoading(false);
-    }
-  }, [authHeaders, commentsLoaded, commentsLoading, item.id]);
+  const loadComments = useCallback(
+    async (page: number) => {
+      if (commentsLoading) {
+        return;
+      }
+
+      setCommentsLoading(true);
+      try {
+        const offset = (page - 1) * COMMENTS_PAGE_SIZE;
+        const query = new URLSearchParams({
+          offset: String(offset),
+          limit: String(COMMENTS_PAGE_SIZE),
+        });
+        const data = await apiFetch<NewsCommentsResponse>(
+          `/spa/api/posts/${item.id}/comments?${query.toString()}`,
+          { method: 'GET', credentials: 'include', headers: authHeaders() },
+        );
+        setComments(data.items);
+        setCommentCount(data.total);
+        setCommentsPage(page);
+        setCommentsLoaded(true);
+      } catch {
+        // Ошибка уже обработана apiFetch (toast)
+      } finally {
+        setCommentsLoading(false);
+      }
+    },
+    [authHeaders, commentsLoading, item.id],
+  );
 
   const handleCardExpandedChange = useCallback(
     (next: boolean) => {
@@ -160,9 +173,16 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const handleCommentsExpandedChange = useCallback(
     (next: boolean) => {
       setCommentsExpanded(next);
-      if (next) {
-        void loadComments();
+      if (next && !commentsLoaded) {
+        void loadComments(1);
       }
+    },
+    [commentsLoaded, loadComments],
+  );
+
+  const handleCommentsPageChange = useCallback(
+    (page: number) => {
+      void loadComments(page);
     },
     [loadComments],
   );
@@ -172,21 +192,23 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     if (!trimmed || submitting) return;
     setSubmitting(true);
     try {
-      const created = await apiFetch<NewsComment>(`/spa/api/posts/${item.id}/comments`, {
+      await apiFetch<NewsComment>(`/spa/api/posts/${item.id}/comments`, {
         method: 'POST',
         credentials: 'include',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: trimmed }),
       });
-      setComments((prev) => [created, ...prev]);
       setCommentCount((prev) => prev + 1);
       setCommentText('');
+      void loadComments(1);
     } catch {
       // Ошибка уже обработана apiFetch (toast)
     } finally {
       setSubmitting(false);
     }
-  }, [authHeaders, commentText, item.id, submitting]);
+  }, [authHeaders, commentText, item.id, loadComments, submitting]);
+
+  const commentsTotalPages = Math.max(1, Math.ceil(commentCount / COMMENTS_PAGE_SIZE));
 
   return (
     <article className="border-default-200 bg-surface flex gap-3 rounded-2xl border p-4 shadow-sm">
@@ -309,28 +331,48 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                         <Spinner size="sm" color="accent" />
                       </div>
                     ) : comments.length > 0 ? (
-                      <ChainOfThought.Steps>
-                        {comments.map((comment) => (
-                          <ChainOfThought.Step
-                            key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
-                            label={
-                              <span className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-foreground font-medium">
-                                  {comment.author?.name ?? 'Пользователь'}
+                      <div
+                        className={
+                          commentsLoading ? 'pointer-events-none space-y-3 opacity-60' : 'space-y-3'
+                        }
+                      >
+                        <ChainOfThought.Steps>
+                          {comments.map((comment) => (
+                            <ChainOfThought.Step
+                              key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
+                              label={
+                                <span className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-foreground font-medium">
+                                    {comment.author?.name ?? 'Пользователь'}
+                                  </span>
+                                  <span>·</span>
+                                  <span>
+                                    {comment.createdAt
+                                      ? formatDateTimeHumanized(comment.createdAt)
+                                      : 'Дата не указана'}
+                                  </span>
                                 </span>
-                                <span>·</span>
-                                <span>
-                                  {comment.createdAt
-                                    ? formatDateTimeHumanized(comment.createdAt)
-                                    : 'Дата не указана'}
-                                </span>
-                              </span>
-                            }
-                          >
-                            <p className="whitespace-pre-line">{comment.content ?? ''}</p>
-                          </ChainOfThought.Step>
-                        ))}
-                      </ChainOfThought.Steps>
+                              }
+                            >
+                              <p className="whitespace-pre-line">{comment.content ?? ''}</p>
+                            </ChainOfThought.Step>
+                          ))}
+                        </ChainOfThought.Steps>
+
+                        {commentCount > COMMENTS_PAGE_SIZE ? (
+                          <div className="border-default-200 border-t pt-3">
+                            <Pagination
+                              className="w-full"
+                              currentPage={commentsPage}
+                              totalPages={commentsTotalPages}
+                              totalItems={commentCount}
+                              itemsPerPage={COMMENTS_PAGE_SIZE}
+                              isLoading={commentsLoading}
+                              onPageChange={handleCommentsPageChange}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
                     ) : (
                       <p className="text-muted text-sm">Комментариев пока нет.</p>
                     )}

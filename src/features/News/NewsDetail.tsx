@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { Pagination } from '@/components/Pagination';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
@@ -18,6 +19,7 @@ interface NewsDetailProps {
 }
 
 const ACKNOWLEDGED_STATUS_VALUE = 1;
+const COMMENTS_PAGE_SIZE = 10;
 
 export function NewsDetail({ postId }: NewsDetailProps) {
   const dispatch = useAppDispatch();
@@ -28,8 +30,8 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     detailError,
     comments,
     commentsLoading,
-    commentsHasMore,
-    commentsOffset,
+    commentsTotal,
+    commentsPage,
     commentsLimit,
     commentsError,
     commentSubmitting,
@@ -39,7 +41,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   useEffect(() => {
     void dispatch(fetchNewsDetail(postId));
-    void dispatch(fetchNewsComments({ postId, offset: 0, limit: 5, append: false }));
+    void dispatch(fetchNewsComments({ postId, page: 1, limit: COMMENTS_PAGE_SIZE }));
   }, [dispatch, postId]);
 
   const isAcknowledged = detail?.userStatus?.value === ACKNOWLEDGED_STATUS_VALUE;
@@ -68,14 +70,14 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     }
   }, [commentSubmitting, commentText, dispatch, postId]);
 
-  const handleLoadMore = useCallback(() => {
-    void dispatch(fetchNewsComments({
-      postId,
-      offset: commentsOffset,
-      limit: commentsLimit,
-      append: true,
-    }));
-  }, [commentsLimit, commentsOffset, dispatch, postId]);
+  const handleCommentsPageChange = useCallback(
+    (page: number) => {
+      void dispatch(fetchNewsComments({ postId, page, limit: commentsLimit }));
+    },
+    [commentsLimit, dispatch, postId],
+  );
+
+  const commentsTotalPages = Math.max(1, Math.ceil(commentsTotal / Math.max(1, commentsLimit)));
 
   const files = detail?.files ?? [];
   const title = useMemo(() => detail?.title ?? 'Без заголовка', [detail?.title]);
@@ -191,7 +193,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
       <Widget className="mt-4 w-full">
         <Widget.Header>
-          <h2 className="text-base font-semibold">Комментарии ({comments.length})</h2>
+          <h2 className="text-base font-semibold">Комментарии ({commentsTotal})</h2>
         </Widget.Header>
         <Widget.Content className="space-y-3">
           {commentsError ? <p className="text-sm text-danger">{commentsError}</p> : null}
@@ -214,10 +216,18 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             </article>
           ))}
 
-          {commentsHasMore ? (
-            <Button size="sm" variant="secondary" isDisabled={commentsLoading} onPress={handleLoadMore}>
-              {commentsLoading ? 'Загрузка...' : 'Показать еще'}
-            </Button>
+          {commentsTotal > COMMENTS_PAGE_SIZE ? (
+            <div className="border-default-200 border-t pt-3">
+              <Pagination
+                className="w-full"
+                currentPage={commentsPage}
+                totalPages={commentsTotalPages}
+                totalItems={commentsTotal}
+                itemsPerPage={commentsLimit}
+                isLoading={commentsLoading}
+                onPageChange={handleCommentsPageChange}
+              />
+            </div>
           ) : null}
 
           <div className="space-y-2 border-t pt-3">

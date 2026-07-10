@@ -34,7 +34,7 @@ import {
 const DEFAULT_NEWS_PAGE = 1;
 const DEFAULT_NEWS_PAGE_SIZE = 10;
 const DEFAULT_NEWS_TYPE = 'news';
-const DEFAULT_COMMENTS_LIMIT = 5;
+const DEFAULT_COMMENTS_LIMIT = 10;
 
 export interface FetchNewsListParams {
   page?: number;
@@ -108,21 +108,20 @@ export const fetchNewsDetail = (postId: number) =>
 
 interface FetchNewsCommentsParams {
   postId: number;
-  offset?: number;
+  page?: number;
   limit?: number;
-  append?: boolean;
 }
 
 export const fetchNewsComments = ({
   postId,
-  offset = 0,
+  page = 1,
   limit = DEFAULT_COMMENTS_LIMIT,
-  append = false,
 }: FetchNewsCommentsParams) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(newsCommentsFetch());
       const accessToken = getState().auth.accessToken;
+      const offset = (page - 1) * limit;
       const query = new URLSearchParams({
         offset: String(offset),
         limit: String(limit),
@@ -137,7 +136,7 @@ export const fetchNewsComments = ({
         },
       );
 
-      dispatch(newsCommentsFetched({ response: responseData, append, limit }));
+      dispatch(newsCommentsFetched({ response: responseData, page, limit }));
       return responseData;
     } catch (e: unknown) {
       dispatch(newsCommentsFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
@@ -161,7 +160,8 @@ export const createNewsComment = (postId: number, content: string) =>
         body: JSON.stringify({ content: content.trim() }),
       });
 
-      dispatch(newsCommentCreated(responseData));
+      dispatch(newsCommentCreated());
+      await dispatch(fetchNewsComments({ postId, page: 1 }));
       return responseData;
     } catch (e: unknown) {
       dispatch(newsCommentCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
