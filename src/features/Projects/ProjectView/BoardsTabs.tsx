@@ -7,6 +7,7 @@ import { isSortable } from '@dnd-kit/react/sortable';
 import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { Plus } from '@gravity-ui/icons';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/projectsSlice';
@@ -19,8 +20,13 @@ import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
+const BOARD_SEARCH_PARAM = 'board';
+
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isMobile = useIsMobile();
   const project = useAppSelector((state) => state.projects.view.data);
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
@@ -169,7 +175,18 @@ export function BoardsTabs() {
           variant="secondary"
           onSelectionChange={(key) => {
             if (key === null || key === undefined || key === 'add-board') return;
-            dispatch(setCurrentBoardId(Number(key)));
+            const boardId = Number(key);
+            dispatch(setCurrentBoardId(boardId));
+
+            const params = new URLSearchParams(searchParams.toString());
+            const firstBoardId = boards[0]?.id;
+            if (boardId === firstBoardId) {
+              params.delete(BOARD_SEARCH_PARAM);
+            } else {
+              params.set(BOARD_SEARCH_PARAM, String(boardId));
+            }
+            const query = params.toString();
+            router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
           }}
         >
           <Tabs.ListContainer className="min-w-0">
