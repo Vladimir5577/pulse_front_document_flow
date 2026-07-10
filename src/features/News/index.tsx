@@ -5,22 +5,44 @@ import type { Key } from '@heroui/react';
 import { Button, Label, ListBox, Select, Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { newsTypeChanged } from '@/redux/news/newsSlice';
+import { newsListFilterChanged } from '@/redux/news/newsSlice';
 import { fetchNewsList } from '@/redux/news/newsThunk';
 
+import {
+  getNewsListFilterValue,
+  NEWS_FILTER_ALL,
+  NEWS_FILTER_UNACKNOWLEDGED,
+  parseNewsListFilterValue,
+} from './newsListFilter';
 import { NewsPostCard } from './NewsPostCard';
 
 export default function News() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { items, typeChoices, page, pageSize, total, selectedType, loading, error } =
+  const { items, typeChoices, page, pageSize, total, selectedType, unacknowledgedOnly, unacknowledgedCount, loading, error } =
     useAppSelector((state) => state.news);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canCreatePost = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
+
+  const filterValue = getNewsListFilterValue(selectedType, unacknowledgedOnly);
+
+  const filterOptions = useMemo(() => {
+    const types = typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }];
+    const unacknowledgedLabel =
+      unacknowledgedCount > 0
+        ? `Требуют ознакомления (${unacknowledgedCount})`
+        : 'Требуют ознакомления';
+
+    return [
+      { value: NEWS_FILTER_ALL, label: 'Все типы' },
+      { value: NEWS_FILTER_UNACKNOWLEDGED, label: unacknowledgedLabel },
+      ...types,
+    ];
+  }, [typeChoices, unacknowledgedCount]);
 
   useEffect(() => {
     void dispatch(fetchNewsList());
@@ -35,21 +57,28 @@ export default function News() {
     [dispatch],
   );
 
-  const handleTypeChange = useCallback(
+  const handleFilterChange = useCallback(
     (value: Key | null) => {
       if (value === null) {
         return;
       }
 
-      const nextType = String(value);
-      if (selectedType === nextType) {
+      const nextFilter = String(value);
+      if (nextFilter === filterValue) {
         return;
       }
 
-      dispatch(newsTypeChanged(nextType));
-      void dispatch(fetchNewsList({ page: 1, type: nextType }));
+      const parsed = parseNewsListFilterValue(nextFilter);
+      dispatch(newsListFilterChanged(parsed));
+      void dispatch(
+        fetchNewsList({
+          page: 1,
+          type: parsed.selectedType,
+          unacknowledgedOnly: parsed.unacknowledgedOnly,
+        }),
+      );
     },
-    [dispatch, selectedType],
+    [dispatch, filterValue],
   );
 
   const renderContent = () => {
@@ -68,9 +97,13 @@ export default function News() {
             <EmptyState.Media variant="icon">
               <CopyTransparent className="size-6" />
             </EmptyState.Media>
-            <EmptyState.Title>Новостей пока нет</EmptyState.Title>
+            <EmptyState.Title>
+              {unacknowledgedOnly ? 'Нет публикаций, требующих ознакомления' : 'Публикаций пока нет'}
+            </EmptyState.Title>
             <EmptyState.Description>
-              По текущему фильтру не найдено активных публикаций.
+              {unacknowledgedOnly
+                ? 'Все обязательные публикации уже ознакомлены.'
+                : 'По выбранному фильтру не найдено активных публикаций.'}
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>
@@ -91,7 +124,9 @@ export default function News() {
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <Widget.Description className="shrink-0">Всего новостей: {total}</Widget.Description>
+            <Widget.Description className="shrink-0">
+              {unacknowledgedOnly ? `Требуют ознакомления: ${total}` : `Всего публикаций: ${total}`}
+            </Widget.Description>
             {canCreatePost ? (
               <Button variant="primary" size="sm" onPress={() => router.push('/news/create')}>
                 Новая публикация
@@ -101,9 +136,9 @@ export default function News() {
 
           <Select
             className="w-full sm:w-64"
-            value={selectedType}
-            onChange={handleTypeChange}
-            aria-label="Фильтр по типу публикаций"
+            value={filterValue}
+            onChange={handleFilterChange}
+            aria-label="Фильтр публикаций"
           >
             <Label>Тип публикации</Label>
             <Select.Trigger>
@@ -112,9 +147,9 @@ export default function News() {
             </Select.Trigger>
             <Select.Popover>
               <ListBox>
-                {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((typeChoice) => (
-                  <ListBox.Item key={typeChoice.value} id={typeChoice.value} textValue={typeChoice.label}>
-                    {typeChoice.label}
+                {filterOptions.map((option) => (
+                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                    {option.label}
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                 ))}

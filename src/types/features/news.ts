@@ -41,6 +41,7 @@ export interface NewsListApiResponse {
   filters: {
     typeChoices: NewsTypeChoice[];
   };
+  unacknowledgedCount: number;
 }
 
 export interface NewsFile {
@@ -75,6 +76,11 @@ export interface NewsAcknowledgeResponse {
   userStatus: NewsUserStatus;
 }
 
+export interface NewsAcknowledgedPayload {
+  postId: number;
+  response: NewsAcknowledgeResponse;
+}
+
 export interface NewsState {
   items: NewsItem[];
   typeChoices: NewsTypeChoice[];
@@ -82,6 +88,8 @@ export interface NewsState {
   pageSize: number;
   total: number;
   selectedType: string;
+  unacknowledgedOnly: boolean;
+  unacknowledgedCount: number;
   loading: boolean;
   error: string | null;
   detail: NewsDetail | null;
@@ -96,7 +104,7 @@ export interface NewsState {
   commentsLoading: boolean;
   commentsError: string | null;
   commentSubmitting: boolean;
-  acknowledgeLoading: boolean;
+  acknowledgingPostId: number | null;
   createLoading: boolean;
   createError: string | null;
 }

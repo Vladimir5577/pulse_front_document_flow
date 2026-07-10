@@ -1,7 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
-  NewsAcknowledgeResponse,
+  NewsAcknowledgedPayload,
   NewsCommentsResponse,
   NewsDetail,
   NewsListApiResponse,
@@ -10,7 +10,6 @@ import type {
 
 const DEFAULT_NEWS_PAGE = 1;
 const DEFAULT_NEWS_PAGE_SIZE = 10;
-const DEFAULT_NEWS_TYPE = 'news';
 const DEFAULT_COMMENTS_LIMIT = 10;
 
 const initialState: NewsState = {
@@ -19,7 +18,9 @@ const initialState: NewsState = {
   page: DEFAULT_NEWS_PAGE,
   pageSize: DEFAULT_NEWS_PAGE_SIZE,
   total: 0,
-  selectedType: DEFAULT_NEWS_TYPE,
+  selectedType: '',
+  unacknowledgedOnly: false,
+  unacknowledgedCount: 0,
   loading: false,
   error: null,
   detail: null,
@@ -34,7 +35,7 @@ const initialState: NewsState = {
   commentsLoading: false,
   commentsError: null,
   commentSubmitting: false,
-  acknowledgeLoading: false,
+  acknowledgingPostId: null,
   createLoading: false,
   createError: null,
 };
@@ -54,6 +55,7 @@ const newsSlice = createSlice({
       state.pageSize = action.payload.pagination.items_per_page;
       state.total = action.payload.pagination.total_items;
       state.typeChoices = action.payload.filters.typeChoices;
+      state.unacknowledgedCount = action.payload.unacknowledgedCount;
     },
     newsListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -61,6 +63,22 @@ const newsSlice = createSlice({
     },
     newsTypeChanged: (state, action: PayloadAction<string>) => {
       state.selectedType = action.payload;
+      state.unacknowledgedOnly = false;
+      state.page = DEFAULT_NEWS_PAGE;
+    },
+    newsUnacknowledgedFilterChanged: (state, action: PayloadAction<boolean>) => {
+      state.unacknowledgedOnly = action.payload;
+      if (action.payload) {
+        state.selectedType = '';
+      }
+      state.page = DEFAULT_NEWS_PAGE;
+    },
+    newsListFilterChanged: (
+      state,
+      action: PayloadAction<{ selectedType: string; unacknowledgedOnly: boolean }>,
+    ) => {
+      state.selectedType = action.payload.selectedType;
+      state.unacknowledgedOnly = action.payload.unacknowledgedOnly;
       state.page = DEFAULT_NEWS_PAGE;
     },
     newsDetailFetch: (state) => {
@@ -113,20 +131,31 @@ const newsSlice = createSlice({
       state.commentSubmitting = false;
       state.commentsError = action.payload;
     },
-    newsAcknowledge: (state) => {
-      state.acknowledgeLoading = true;
+    newsAcknowledge: (state, action: PayloadAction<number>) => {
+      state.acknowledgingPostId = action.payload;
     },
-    newsAcknowledged: (state, action: PayloadAction<NewsAcknowledgeResponse>) => {
-      state.acknowledgeLoading = false;
-      if (state.detail) {
-        state.detail.userStatus = action.payload.userStatus;
+    newsAcknowledged: (state, action: PayloadAction<NewsAcknowledgedPayload>) => {
+      const { postId, response } = action.payload;
+      state.acknowledgingPostId = null;
+
+      if (state.detail?.id === postId) {
+        state.detail.userStatus = response.userStatus;
       }
+
+      if (state.unacknowledgedOnly) {
+        state.items = state.items.filter((item) => item.id !== postId);
+        state.total = Math.max(0, state.total - 1);
+        state.unacknowledgedCount = Math.max(0, state.unacknowledgedCount - 1);
+        return;
+      }
+
       state.items = state.items.map((item) =>
-        state.detail && item.id === state.detail.id ? { ...item, userStatus: action.payload.userStatus } : item,
+        item.id === postId ? { ...item, userStatus: response.userStatus } : item,
       );
+      state.unacknowledgedCount = Math.max(0, state.unacknowledgedCount - 1);
     },
     newsAcknowledgeError: (state) => {
-      state.acknowledgeLoading = false;
+      state.acknowledgingPostId = null;
     },
     newsCreate: (state) => {
       state.createLoading = true;
@@ -149,6 +178,8 @@ export const {
   newsListFetched,
   newsListFetchError,
   newsTypeChanged,
+  newsUnacknowledgedFilterChanged,
+  newsListFilterChanged,
   newsDetailFetch,
   newsDetailFetched,
   newsDetailFetchError,

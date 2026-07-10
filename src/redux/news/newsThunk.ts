@@ -33,13 +33,13 @@ import {
 
 const DEFAULT_NEWS_PAGE = 1;
 const DEFAULT_NEWS_PAGE_SIZE = 10;
-const DEFAULT_NEWS_TYPE = 'news';
 const DEFAULT_COMMENTS_LIMIT = 10;
 
 export interface FetchNewsListParams {
   page?: number;
   pageSize?: number;
   type?: string;
+  unacknowledgedOnly?: boolean;
 }
 
 export const fetchNewsList = (params: FetchNewsListParams = {}) =>
@@ -50,14 +50,24 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
       const state = getState().news;
       const page = params.page ?? state.page ?? DEFAULT_NEWS_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_NEWS_PAGE_SIZE;
-      const type = params.type ?? state.selectedType ?? DEFAULT_NEWS_TYPE;
+      const unacknowledgedOnly = params.unacknowledgedOnly ?? state.unacknowledgedOnly;
       const accessToken = getState().auth.accessToken;
 
       const query = new URLSearchParams({
         page: String(page),
         page_size: String(pageSize),
-        type,
       });
+
+      if (!unacknowledgedOnly) {
+        const type = params.type ?? state.selectedType;
+        if (type) {
+          query.set('type', type);
+        }
+      }
+
+      if (unacknowledgedOnly) {
+        query.set('unacknowledged_only', '1');
+      }
 
       const responseData = await apiFetch<NewsListApiResponse>(`/spa/api/posts?${query.toString()}`, {
         method: 'GET',
@@ -68,6 +78,7 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
       dispatch(
         newsListFetched({
           ...responseData,
+          unacknowledgedCount: responseData.unacknowledgedCount ?? 0,
           items: responseData.items.map((item) =>
             normalizeNewsItem(item as unknown as Record<string, unknown>),
           ),
@@ -171,7 +182,7 @@ export const createNewsComment = (postId: number, content: string) =>
 
 export const acknowledgeNews = (postId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(newsAcknowledge());
+    dispatch(newsAcknowledge(postId));
 
     try {
       const accessToken = getState().auth.accessToken;
@@ -181,7 +192,7 @@ export const acknowledgeNews = (postId: number) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      dispatch(newsAcknowledged(responseData));
+      dispatch(newsAcknowledged({ postId, response: responseData }));
       return responseData;
     } catch (e) {
       dispatch(newsAcknowledgeError());

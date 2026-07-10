@@ -11,6 +11,10 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
 
+import {
+  isNewsAcknowledged,
+  needsNewsAcknowledgment,
+} from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
 import { getNewsCoverFallbackUrl, getNewsDetailCoverUrl } from './newsCover';
 
@@ -18,7 +22,6 @@ interface NewsDetailProps {
   postId: number;
 }
 
-const ACKNOWLEDGED_STATUS_VALUE = 1;
 const COMMENTS_PAGE_SIZE = 10;
 
 export function NewsDetail({ postId }: NewsDetailProps) {
@@ -35,7 +38,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     commentsLimit,
     commentsError,
     commentSubmitting,
-    acknowledgeLoading,
+    acknowledgingPostId,
   } = useAppSelector((state) => state.news);
   const [commentText, setCommentText] = useState('');
 
@@ -44,8 +47,9 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     void dispatch(fetchNewsComments({ postId, page: 1, limit: COMMENTS_PAGE_SIZE }));
   }, [dispatch, postId]);
 
-  const isAcknowledged = detail?.userStatus?.value === ACKNOWLEDGED_STATUS_VALUE;
-  const canAcknowledge = Boolean(detail?.isRequiredAcknowledgment) && !isAcknowledged;
+  const isAcknowledged = detail ? isNewsAcknowledged(detail) : false;
+  const canAcknowledge = detail ? needsNewsAcknowledgment(detail) : false;
+  const isAcknowledging = acknowledgingPostId === postId;
 
   const handleAcknowledge = useCallback(async () => {
     try {
@@ -131,10 +135,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
               className="w-fit"
               size="sm"
               variant="primary"
-              isDisabled={acknowledgeLoading}
+              isDisabled={isAcknowledging}
               onPress={handleAcknowledge}
             >
-              {acknowledgeLoading ? 'Сохраняем...' : 'Ознакомлен'}
+              {isAcknowledging ? 'Сохраняем...' : 'Ознакомлен'}
             </Button>
           ) : null}
         </Widget.Header>
