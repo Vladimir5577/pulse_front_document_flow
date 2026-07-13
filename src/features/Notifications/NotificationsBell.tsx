@@ -3,10 +3,19 @@
 import { Bell } from '@gravity-ui/icons';
 import { Dropdown, Spinner } from '@heroui/react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
+import {
+  BROWSER_NOTIFICATIONS_STORAGE_KEY,
+  isBrowserNotificationsActive,
+  isPageInactive,
+  markNotificationIdsAsSeen,
+  shouldShowBrowserNotification,
+  showBrowserNotification,
+} from '@/features/Notifications/utils/notificationUtils';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchNotificationsLatest,
@@ -14,7 +23,7 @@ import {
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
 
-const POLL_INTERVAL_MS = 3 * 60 * 1000;
+const POLL_INTERVAL_MS = 15 * 1000;
 
 function formatNotificationTime(createdAt: string): string {
   const date = new Date(createdAt);
@@ -30,10 +39,12 @@ function formatNotificationTime(createdAt: string): string {
 
 export function NotificationsBell() {
   const dispatch = useAppDispatch();
+  const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount, latestLoading } = useAppSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
+  const hasInitializedSeenIdsRef = useRef(false);
 
   useEffect(() => {
     void dispatch(fetchNotificationsLatest());
@@ -46,6 +57,41 @@ export function NotificationsBell() {
       window.clearInterval(intervalId);
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!hasInitializedSeenIdsRef.current) {
+      markNotificationIdsAsSeen(latest.map((notification) => notification.id));
+      hasInitializedSeenIdsRef.current = true;
+      return;
+    }
+
+    if (!isBrowserNotificationsActive(getBrowserNotificationsEnabled)) {
+      markNotificationIdsAsSeen(latest.map((notification) => notification.id));
+      return;
+    }
+
+    for (const notification of latest) {
+      const notificationId = notification.id;
+      if (notificationId == null || !shouldShowBrowserNotification(notificationId)) {
+        continue;
+      }
+
+      if (!isPageInactive()) {
+        continue;
+      }
+
+      showBrowserNotification({
+        title: notification.title,
+        body: notification.message,
+        tag: String(notificationId),
+        link: notification.link,
+        onClick: () => {
+          void dispatch(markNotificationAsRead(notificationId))
+            .then(() => dispatch(fetchNotificationsLatest()));
+        },
+      });
+    }
+  }, [dispatch, getBrowserNotificationsEnabled, latest]);
 
   const badgeText = useMemo(() => {
     if (unreadCount <= 0) {
