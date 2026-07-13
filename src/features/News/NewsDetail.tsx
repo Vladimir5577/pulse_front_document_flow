@@ -140,7 +140,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           size="sm"
           variant="ghost"
           className="font-semibold text-muted-foreground hover:text-foreground"
-          onPress={() => router.push('/news')}
+          onPress={() => router.push('/')}
         >
           <ArrowLeft className="size-4" />
           <span>К списку публикаций</span>

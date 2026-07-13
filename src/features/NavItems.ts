@@ -118,19 +118,19 @@ export const NAV_OTHER_GROUP: NavGroup = {
   id: 'other',
   label: 'Прочее',
   items: [
-    { href: '/news', icon: CopyTransparent, label: 'Новости компании' },
-    {
-      href: '/citizen-appeals',
-      icon: CopyTransparent,
-      label: 'Обращения граждан',
-      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
-    },
-    {
-      href: '/vacancies',
-      icon: Briefcase,
-      label: 'Вакансии',
-      requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
-    },
+    { href: '/', icon: CopyTransparent, label: 'Новости компании' },
+    // {
+    //   href: '/citizen-appeals',
+    //   icon: CopyTransparent,
+    //   label: 'Обращения граждан',
+    //   requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    // },
+    // {
+    //   href: '/vacancies',
+    //   icon: Briefcase,
+    //   label: 'Вакансии',
+    //   requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    // },
   ],
 } as const;
 
