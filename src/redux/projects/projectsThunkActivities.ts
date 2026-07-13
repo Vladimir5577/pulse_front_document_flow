@@ -9,14 +9,14 @@ import {
 
 function cardActivitiesPath(cardId: number, offset: number): string {
   const params = offset > 0 ? `?offset=${offset}` : '';
-  return `/spa/api/cards/${cardId}/activities${params}`;
+  return `/spa/api/kanban/cards/${cardId}/activities${params}`;
 }
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-/** Загружает историю задачи — `GET /spa/api/cards/{cardId}/activities`. */
+/** Загружает историю задачи — `GET /spa/api/kanban/cards/{cardId}/activities`. */
 export const fetchBoardCardActivities = (cardId: number, options?: { append?: boolean }) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardActivitiesResponse> => {
     const append = options?.append ?? false;

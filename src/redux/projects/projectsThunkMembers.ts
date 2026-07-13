@@ -7,23 +7,23 @@ import {
   projectMemberUpdated,
 } from './projectsSlice';
 
-/** Элемент тела `PUT /spa/api/projects/{id}/members`. */
+/** Элемент тела `PUT /spa/api/kanban/projects/{id}/members`. */
 interface ProjectMemberInput {
   userId: number;
   role: string;
 }
 
-/** Ответ `PUT /spa/api/projects/{id}/members`. */
+/** Ответ `PUT /spa/api/kanban/projects/{id}/members`. */
 interface ReplaceProjectMembersResponse {
   members: ProjectMember[];
 }
 
-/** Ответ `DELETE /spa/api/projects/{id}/members/{userId}`. */
+/** Ответ `DELETE /spa/api/kanban/projects/{id}/members/{userId}`. */
 interface RemoveProjectMemberResponse {
   success: boolean;
 }
 
-/** Ответ `PATCH /spa/api/projects/{id}/members/{userId}`. */
+/** Ответ `PATCH /spa/api/kanban/projects/{id}/members/{userId}`. */
 interface UpdateProjectMemberRoleResponse {
   member: ProjectMember;
 }
@@ -44,7 +44,7 @@ export const replaceProjectMembers = (projectId: number, members: ProjectMemberI
     const accessToken = getState().auth.accessToken;
 
     const response = await apiFetch<ReplaceProjectMembersResponse>(
-      `/spa/api/projects/${projectId}/members`,
+      `/spa/api/kanban/projects/${projectId}/members`,
       {
         method: 'PUT',
         credentials: 'include',
@@ -91,7 +91,7 @@ export const updateProjectMemberRole = (projectId: number, userId: number, role:
     const accessToken = getState().auth.accessToken;
 
     const response = await apiFetch<UpdateProjectMemberRoleResponse>(
-      `/spa/api/projects/${projectId}/members/${userId}`,
+      `/spa/api/kanban/projects/${projectId}/members/${userId}`,
       {
         method: 'PATCH',
         credentials: 'include',
@@ -113,7 +113,7 @@ export const removeProjectMember = (projectId: number, userId: number) =>
     const accessToken = getState().auth.accessToken;
 
     const response = await apiFetch<RemoveProjectMemberResponse>(
-      `/spa/api/projects/${projectId}/members/${userId}`,
+      `/spa/api/kanban/projects/${projectId}/members/${userId}`,
       {
         method: 'DELETE',
         credentials: 'include',

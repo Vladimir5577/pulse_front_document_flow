@@ -51,7 +51,7 @@ export function DashboardSidebarGroupProjects({
     if ((e.target as HTMLElement).closest('button')) {
       return;
     }
-    
+
     setIsExpanded((prev) => {
       const nextExpanded = !prev;
       const state = getSidebar() || {};
@@ -90,14 +90,14 @@ export function DashboardSidebarGroupProjects({
 
   return (
     <Sidebar.Group>
-      <Sidebar.GroupLabel 
+      <Sidebar.GroupLabel
         className="flex items-center justify-between py-0 pr-1 cursor-pointer select-none group/label"
         onClick={toggleGroup}
       >
-        <div className="sidebar-group-heading flex items-center gap-1.5">
-          <span>Проекты</span>
-          <ChevronDown 
-            className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} 
+        <div className="sidebar-group-heading flex items-center gap-1.5 text-default-500 hover:text-default-900 transition-colors">
+          <span className="font-medium">Проекты</span>
+          <ChevronDown
+            className={`size-3.5 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
           />
         </div>
         <Tooltip delay={200}>
@@ -106,7 +106,7 @@ export function DashboardSidebarGroupProjects({
             aria-label="Создать новый проект"
             size="sm"
             variant="ghost"
-            className="sidebar-group-heading__action max-h-[25px] max-w-[25px]"
+            className="max-h-[25px] max-w-[25px]"
             onPress={onCreateProject}
           >
             <Plus className="size-4" />
@@ -114,8 +114,8 @@ export function DashboardSidebarGroupProjects({
           <Tooltip.Content>Создать новый проект</Tooltip.Content>
         </Tooltip>
       </Sidebar.GroupLabel>
-      <div 
-        className="grid transition-[grid-template-rows] duration-200 ease-in-out" 
+      <div
+        className="grid transition-[grid-template-rows] duration-200 ease-in-out"
         style={{ gridTemplateRows: isExpanded ? '1fr' : '0fr' }}
       >
         <div className="overflow-hidden">

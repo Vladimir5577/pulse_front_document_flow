@@ -10,7 +10,7 @@ interface CreateBoardColumnResponse {
   position: number;
 }
 
-/** Создаёт колонку — `POST /spa/api/projects/{projectId}/boards/{boardId}/columns`. */
+/** Создаёт колонку — `POST /spa/api/kanban/projects/{projectId}/boards/{boardId}/columns`. */
 export const createBoardColumn = (projectId: number, boardId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardColumn | null> => {
     const trimmed = title.trim();
@@ -19,7 +19,7 @@ export const createBoardColumn = (projectId: number, boardId: number, title: str
     const accessToken = getState().auth.accessToken;
 
     const created = await apiFetch<CreateBoardColumnResponse>(
-      `/spa/api/projects/${projectId}/boards/${boardId}/columns`,
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}/columns`,
       {
         method: 'POST',
         credentials: 'include',
@@ -59,7 +59,7 @@ interface UpdateBoardColumnResponse {
 
 /**
  * Синхронизирует порядок колонки с сервером.
- * `PATCH /spa/api/projects/{projectId}/boards/{boardId}/columns/{columnId}`.
+ * `PATCH /spa/api/kanban/projects/{projectId}/boards/{boardId}/columns/{columnId}`.
  */
 export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardColumn | null> => {
@@ -72,7 +72,7 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
     const accessToken = getState().auth.accessToken;
 
     const updated = await apiFetch<UpdateBoardColumnResponse>(
-      `/spa/api/projects/${payload.projectId}/boards/${payload.boardId}/columns/${columnId}`,
+      `/spa/api/kanban/projects/${payload.projectId}/boards/${payload.boardId}/columns/${columnId}`,
       {
         method: 'PATCH',
         credentials: 'include',
@@ -115,7 +115,7 @@ export const deleteBoardColumn = (projectId: number, boardId: number, columnId: 
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
 
-    await apiFetch(`/spa/api/projects/${projectId}/boards/${boardId}/columns/${columnId}`, {
+    await apiFetch(`/spa/api/kanban/projects/${projectId}/boards/${boardId}/columns/${columnId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },

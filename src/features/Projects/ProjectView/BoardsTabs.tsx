@@ -7,6 +7,7 @@ import { isSortable } from '@dnd-kit/react/sortable';
 import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { Plus } from '@gravity-ui/icons';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/projectsSlice';
@@ -19,8 +20,14 @@ import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
+const BOARD_SEARCH_PARAM = 'board';
+const TASK_SEARCH_PARAM = 'task';
+
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isMobile = useIsMobile();
   const project = useAppSelector((state) => state.projects.view.data);
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
@@ -110,7 +117,7 @@ export function BoardsTabs() {
   if (boards.length === 0) {
     return (
       <>
-        <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-3 px-2 md:px-6">
           <p className="text-muted text-sm">В проекте пока нет досок.</p>
           <Button size="sm" variant="primary" onPress={openCreateModal}>
             <Plus className="size-4" />
@@ -160,8 +167,8 @@ export function BoardsTabs() {
   );
 
   return (
-    <>
-      <div className="projects-board-toolbar flex shrink-0 items-center gap-2 rounded-xl pb-2">
+    <div className="projects-board-toolbar px-2 md:px-6">
+      <div className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
         <Tabs
           className="min-w-0 flex-1"
           orientation="horizontal"
@@ -169,7 +176,19 @@ export function BoardsTabs() {
           variant="secondary"
           onSelectionChange={(key) => {
             if (key === null || key === undefined || key === 'add-board') return;
-            dispatch(setCurrentBoardId(Number(key)));
+            const boardId = Number(key);
+            dispatch(setCurrentBoardId(boardId));
+
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete(TASK_SEARCH_PARAM);
+            const firstBoardId = boards[0]?.id;
+            if (boardId === firstBoardId) {
+              params.delete(BOARD_SEARCH_PARAM);
+            } else {
+              params.set(BOARD_SEARCH_PARAM, String(boardId));
+            }
+            const query = params.toString();
+            router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
           }}
         >
           <Tabs.ListContainer className="min-w-0">
@@ -214,6 +233,6 @@ export function BoardsTabs() {
         isOpen={isCreateModalOpen}
         onOpenChange={setIsCreateModalOpen}
       />
-    </>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { AppDispatch } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUserFetch, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
-import { UserApi, LoginApiResponse } from '@/types/global';
+import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
 export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
   try {
@@ -39,17 +39,32 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   }
 };
 
-export const fetchMe = (accessToken:string) => async (dispatch: AppDispatch) => {
+export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch<UserApi>('/spa/api/me', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      credentials: 'include',
-    });
+    const authHeaders = {
+      Authorization: `Bearer ${accessToken}`,
+    };
+
+    const [responseData, projects] = await Promise.all([
+      apiFetch<UserApi>('/spa/api/me', {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      }),
+      apiFetch<KanbanProjectNavItem[]>('/spa/api/kanban/projects/me', {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      }).catch((err) => {
+        console.error('Failed to fetch projects from microservice:', err);
+        return [] as KanbanProjectNavItem[];
+      }),
+    ]);
+
+    responseData.projects = projects;
+
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {

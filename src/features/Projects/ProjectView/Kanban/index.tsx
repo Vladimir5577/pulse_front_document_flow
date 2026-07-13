@@ -107,21 +107,21 @@ export function KanbanHeroUI() {
 
   if (loading) {
     return (
-      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
         <KanbanBoardSkeleton />
       </div>
     );
   }
 
   if (error) {
-    return <p className="text-muted p-4 text-sm">{error}</p>;
+    return <p className="text-muted p-4 text-sm p-2 md:px-6">{error}</p>;
   }
 
   if (!boardData || projectId == null) return null;
 
   return (
     <>
-      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
         <KanbanBoard
           key={boardData.id}
           projectId={projectId}

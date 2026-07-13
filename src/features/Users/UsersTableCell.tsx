@@ -10,6 +10,7 @@ export type UsersTableColumnId =
   | 'lastname'
   | 'firstname'
   | 'patronymic'
+  | 'login'
   | 'phone'
   | 'profession'
   | 'createdAt'
@@ -61,6 +62,14 @@ export function UsersTableCell({ columnId, user }: UsersTableCellProps) {
           className={`text-sm ${isEmptyCellValue(user.patronymic) ? 'text-muted/50' : 'text-muted'}`}
         >
           {formatCellValue(user.patronymic)}
+        </span>
+      );
+    case 'login':
+      return (
+        <span
+          className={`text-sm ${isEmptyCellValue(user.patronymic) ? 'text-muted/50' : 'text-muted'}`}
+        >
+          {formatCellValue(user.login)}
         </span>
       );
     case 'phone':

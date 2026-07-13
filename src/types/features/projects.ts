@@ -7,7 +7,7 @@ export interface ProjectUserRef {
   patronymic: string | null;
 }
 
-/** Доска проекта `GET /spa/api/projects/{id}`. */
+/** Доска проекта `GET /spa/api/kanban/projects/{id}`. */
 export interface ProjectBoard {
   id: number;
   title: string;
@@ -50,7 +50,7 @@ export interface BoardCardCreatedBy {
   lastname: string | null;
 }
 
-/** Комментарий карточки (`GET /spa/api/cards/{id}/comments`). */
+/** Комментарий карточки (`GET /spa/api/kanban/cards/{id}/comments`). */
 export interface BoardCardComment {
   id: number;
   body: string;
@@ -60,7 +60,7 @@ export interface BoardCardComment {
   updatedAt: string | null;
 }
 
-/** Вложение карточки (`GET /spa/api/cards/{id}` → `attachments`). */
+/** Вложение карточки (`GET /spa/api/kanban/cards/{id}` → `attachments`). */
 export interface BoardCardAttachment {
   id: number;
   filename: string;
@@ -73,7 +73,7 @@ export interface BoardCardAttachment {
   authorName: string | null;
 }
 
-/** Подзадача карточки (`GET /spa/api/cards/{id}/subtasks`, а также `GET /spa/api/cards/{id}` → `subtasks`). */
+/** Подзадача карточки (`GET /spa/api/kanban/cards/{id}/subtasks`, а также `GET /spa/api/kanban/cards/{id}` → `subtasks`). */
 export interface BoardCardSubtask {
   id: number;
   title: string;
@@ -90,7 +90,7 @@ export interface BoardCardActivityUser {
   name: string;
 }
 
-/** Событие истории задачи — `GET /spa/api/cards/{id}/activities`. */
+/** Событие истории задачи — `GET /spa/api/kanban/cards/{id}/activities`. */
 export interface BoardCardActivity {
   type: string;
   label: string;
@@ -101,14 +101,14 @@ export interface BoardCardActivity {
   createdAt: string | null;
 }
 
-/** Ответ `GET /spa/api/cards/{id}/activities`. */
+/** Ответ `GET /spa/api/kanban/cards/{id}/activities`. */
 export interface BoardCardActivitiesResponse {
   items: BoardCardActivity[];
   hasMore: boolean;
   nextOffset: number;
 }
 
-/** Ответ `GET /spa/api/cards/{id}` (детали задачи для сайдбара). */
+/** Ответ `GET /spa/api/kanban/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
   title: string;
@@ -159,7 +159,7 @@ export interface RawBoardColumn extends BoardColumn {
   cards: BoardCard[];
 }
 
-/** Сырой ответ `GET /spa/api/projects/{id}/boards/{boardId}`. */
+/** Сырой ответ `GET /spa/api/kanban/projects/{id}/boards/{boardId}`. */
 export interface RawProjectBoardDetail {
   id: number;
   title: string;
@@ -193,7 +193,7 @@ export interface ProjectMember {
   isOwner: boolean;
 }
 
-/** Ответ `POST /spa/api/projects`. */
+/** Ответ `POST /spa/api/kanban/projects`. */
 export interface CreatedProject {
   id: number;
   name: string;
@@ -205,7 +205,7 @@ export interface CreatedProject {
   entryBoardId: number | null;
 }
 
-/** Ответ `PATCH /spa/api/projects/{id}`. */
+/** Ответ `PATCH /spa/api/kanban/projects/{id}`. */
 export interface UpdatedProject {
   id: number;
   name: string;
@@ -213,7 +213,7 @@ export interface UpdatedProject {
   updatedAt: string | null;
 }
 
-/** Ответ `GET /spa/api/projects/{id}`. */
+/** Ответ `GET /spa/api/kanban/projects/{id}`. */
 export interface ProjectDetail {
   id: number;
   name: string;
@@ -228,7 +228,7 @@ export interface ProjectDetail {
   members: ProjectMember[];
 }
 
-/** Карточка в списке архива — `GET /spa/api/projects/{id}/boards/{boardId}/archive`. */
+/** Карточка в списке архива — `GET /spa/api/kanban/projects/{id}/boards/{boardId}/archive`. */
 export interface ArchivedBoardCard {
   id: number;
   title: string;
@@ -252,6 +252,8 @@ export interface BoardArchiveFilters {
   dateFrom: string;
   dateTo: string;
 }
+
+export type EditDialogActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
 
 export interface ProjectsState {
   archiveView: {
@@ -281,13 +283,13 @@ export interface ProjectsState {
     /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */
     pendingTaskMenuId: number | null;
   };
-  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/cards/{id}`. */
+  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/kanban/cards/{id}`. */
   cardView: {
     cardId: number | null;
     data: BoardCardDetail | null;
     loading: boolean;
     error: string | null;
-    /** Ленивая лента активности — `GET /spa/api/cards/{id}/activities`. */
+    /** Ленивая лента активности — `GET /spa/api/kanban/cards/{id}/activities`. */
     activities: {
       items: BoardCardActivity[];
       loading: boolean;
@@ -299,4 +301,5 @@ export interface ProjectsState {
     };
   };
   rightsDeniedModalOpen: boolean;
+  editDialogActiveTab: EditDialogActiveTab;
 }

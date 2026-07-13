@@ -1,10 +1,11 @@
 'use client';
 
 import { Button } from '@heroui/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
+import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
@@ -14,6 +15,7 @@ import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
 
 const BOARD_SEARCH_PARAM = 'board';
+const TASK_SEARCH_PARAM = 'task';
 
 interface ProjectItemProps {
   id: number;
@@ -21,7 +23,6 @@ interface ProjectItemProps {
 
 export default function ProjectItem({ id }: ProjectItemProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -29,6 +30,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
   );
+  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
   const sidebarProjectName = useAppSelector(
     (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
   );
@@ -42,17 +44,63 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     currentBoardId != null &&
     project.boards.some((b) => b.id === currentBoardId);
 
+  const currentBoardIdRef = useRef(currentBoardId);
+  const cardIdRef = useRef(cardId);
+
   useEffect(() => {
-    const boardParam = searchParams.get(BOARD_SEARCH_PARAM);
-    const parsed = boardParam != null ? Number(boardParam) : NaN;
-    dispatch(setCurrentBoardId(Number.isFinite(parsed) ? parsed : null));
+    currentBoardIdRef.current = currentBoardId;
+  }, [currentBoardId]);
+
+  useEffect(() => {
+    cardIdRef.current = cardId;
+  }, [cardId]);
+
+  useEffect(() => {
     dispatch(resetBoardView());
     void dispatch(fetchProjectById(id));
     return () => {
       dispatch(resetProjectView());
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, id]);
+
+  useEffect(() => {
+    if (!project || project.id !== id || project.boards.length === 0) {
+      return;
+    }
+
+    const boardParam = searchParams.get(BOARD_SEARCH_PARAM);
+    const parsed = boardParam != null ? Number(boardParam) : NaN;
+    const firstBoardId = project.boards[0].id;
+    const boardIdFromUrl =
+      Number.isFinite(parsed) && project.boards.some((board) => board.id === parsed)
+        ? parsed
+        : firstBoardId;
+
+    if (boardIdFromUrl !== currentBoardIdRef.current) {
+      dispatch(setCurrentBoardId(boardIdFromUrl));
+    }
+  }, [dispatch, id, project, searchParams]);
+
+  useEffect(() => {
+    if (!isProjectLoaded || !boardBelongsToProject) {
+      return;
+    }
+
+    const taskParam = searchParams.get(TASK_SEARCH_PARAM);
+    const parsed = taskParam != null ? Number.parseInt(taskParam, 10) : NaN;
+    const taskIdFromUrl = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+
+    if (taskIdFromUrl != null) {
+      if (taskIdFromUrl !== cardIdRef.current) {
+        void dispatch(openBoardCard(taskIdFromUrl));
+      }
+      return;
+    }
+
+    if (cardIdRef.current != null) {
+      dispatch(closeBoardCardView());
+    }
+  }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams]);
 
   useEffect(() => {
     if (!isProjectLoaded) {
@@ -67,32 +115,6 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     }
     void dispatch(fetchProjectBoard(id, currentBoardId));
   }, [dispatch, id, currentBoardId, isProjectLoaded, boardBelongsToProject]);
-
-  useEffect(() => {
-    if (!project || project.id !== id) {
-      return;
-    }
-    const params = new URLSearchParams(searchParams.toString());
-    const currentParam = params.get(BOARD_SEARCH_PARAM);
-    const firstBoardId = project.boards[0]?.id ?? null;
-    const isFirstBoard = currentBoardId != null && currentBoardId === firstBoardId;
-    const shouldHaveParam = currentBoardId != null && !isFirstBoard;
-
-    if (!shouldHaveParam) {
-      if (currentParam != null) {
-        params.delete(BOARD_SEARCH_PARAM);
-        const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-      }
-      return;
-    }
-
-    const nextParam = String(currentBoardId);
-    if (currentParam !== nextParam) {
-      params.set(BOARD_SEARCH_PARAM, nextParam);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    }
-  }, [currentBoardId, id, pathname, project, router, searchParams]);
 
   if (loading) {
     return (
@@ -139,7 +161,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
         projectName={project.name}
         projectDescription={project.description}
       />
-      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1 p-2 md:px-6">
+      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1">
 
         {project.isOwner ? (
           <Button

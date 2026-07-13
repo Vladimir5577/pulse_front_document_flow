@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 
-const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://localhost:8080').replace(
+const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://localhost:8081').replace(
   /\/+$/,
   '',
 );

@@ -9,6 +9,7 @@ import type {
   BoardCardSubtask,
   BoardColumn,
   KanbanItem,
+  EditDialogActiveTab,
   ProjectBoard,
   ProjectBoardDetail,
   ProjectDetail,
@@ -68,6 +69,7 @@ const initialState: ProjectsState = {
     activities: initialCardActivities,
   },
   rightsDeniedModalOpen: false,
+  editDialogActiveTab: 'comments',
 };
 
 /**
@@ -400,6 +402,9 @@ const projectsSlice = createSlice({
     setRightsDeniedModalOpen: (state, action: PayloadAction<boolean>) => {
       state.rightsDeniedModalOpen = action.payload;
     },
+    setEditDialogActiveTab: (state, action: PayloadAction<EditDialogActiveTab>) => {
+      state.editDialogActiveTab = action.payload;
+    },
     archiveViewFetch: (
       state,
       action: PayloadAction<{ projectId: number; boardId: number }>,
@@ -489,6 +494,7 @@ export const {
   boardItemAdded,
   boardItemRemoved,
   setRightsDeniedModalOpen,
+  setEditDialogActiveTab,
   archiveViewFetch,
   archiveViewFetched,
   archiveViewFetchError,

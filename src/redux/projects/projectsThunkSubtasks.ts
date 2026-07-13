@@ -5,7 +5,7 @@ import { addProjectMember } from './projectsThunkMembers';
 import { boardCardPatched } from './projectsSlice';
 
 function cardSubtasksPath(cardId: number): string {
-  return `/spa/api/cards/${cardId}/subtasks`;
+  return `/spa/api/kanban/cards/${cardId}/subtasks`;
 }
 
 /**
@@ -50,7 +50,7 @@ function withSubtaskCounts(subtasks: BoardCardSubtask[]): {
   };
 }
 
-/** Загружает подзадачи — `GET /spa/api/cards/{cardId}/subtasks`. */
+/** Загружает подзадачи — `GET /spa/api/kanban/cards/{cardId}/subtasks`. */
 export const fetchBoardCardSubtasks = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask[]> => {
     const accessToken = getState().auth.accessToken;
@@ -78,7 +78,7 @@ export const fetchBoardCardSubtasks = (cardId: number) =>
     return subtasks;
   };
 
-/** Создаёт подзадачу — `POST /spa/api/cards/{cardId}/subtasks`. */
+/** Создаёт подзадачу — `POST /spa/api/kanban/cards/{cardId}/subtasks`. */
 export const createBoardCardSubtask = (cardId: number, title: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardSubtask | null> => {
     const trimmed = title.trim();
@@ -121,7 +121,7 @@ export interface BoardCardSubtaskPatch {
   userId?: number | null;
 }
 
-/** Изменяет подзадачу — `PATCH /spa/api/cards/{cardId}/subtasks/{subtaskId}`. */
+/** Изменяет подзадачу — `PATCH /spa/api/kanban/cards/{cardId}/subtasks/{subtaskId}`. */
 export const updateBoardCardSubtask = (
   cardId: number,
   subtaskId: number,
@@ -189,7 +189,7 @@ export const updateBoardCardSubtask = (
     return updated;
   };
 
-/** Удаляет подзадачу — `DELETE /spa/api/cards/{cardId}/subtasks/{subtaskId}`. */
+/** Удаляет подзадачу — `DELETE /spa/api/kanban/cards/{cardId}/subtasks/{subtaskId}`. */
 export const deleteBoardCardSubtask = (cardId: number, subtaskId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     bumpSubtasksMutationEpoch(cardId);

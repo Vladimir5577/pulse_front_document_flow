@@ -49,7 +49,7 @@ function buildArchiveQuery(
   return params.toString();
 }
 
-/** Загружает архивные карточки доски `GET /spa/api/projects/{id}/boards/{boardId}/archive`. */
+/** Загружает архивные карточки доски `GET /spa/api/kanban/projects/{id}/boards/{boardId}/archive`. */
 export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardArchiveResponse> => {
     const { projectId, boardId } = params;
@@ -67,7 +67,7 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
       const query = buildArchiveQuery(page, filters);
 
       const data = await apiFetch<BoardArchiveResponse>(
-        `/spa/api/projects/${projectId}/boards/${boardId}/archive?${query}`,
+        `/spa/api/kanban/projects/${projectId}/boards/${boardId}/archive?${query}`,
         {
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },

@@ -49,7 +49,7 @@ export const createProjectBoard = (
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
     const accessToken = getState().auth.accessToken;
 
-    const board = await apiFetch<ProjectBoard>(`/spa/api/projects/${projectId}/boards`, {
+    const board = await apiFetch<ProjectBoard>(`/spa/api/kanban/projects/${projectId}/boards`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -71,7 +71,7 @@ export const renameProjectBoard = (projectId: number, boardId: number, title: st
     const accessToken = getState().auth.accessToken;
 
     const board = await apiFetch<ProjectBoard>(
-      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
       {
         method: 'PATCH',
         credentials: 'include',
@@ -96,7 +96,7 @@ export const patchProjectBoardPosition = (
     const accessToken = getState().auth.accessToken;
 
     const board = await apiFetch<ProjectBoard>(
-      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
       {
         method: 'PATCH',
         credentials: 'include',
@@ -133,7 +133,7 @@ export const deleteProjectBoard = (projectId: number, boardId: number) =>
     const accessToken = getState().auth.accessToken;
 
     const data = await apiFetch<DeleteProjectBoardResponse>(
-      `/spa/api/projects/${projectId}/boards/${boardId}`,
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
       {
         method: 'DELETE',
         credentials: 'include',
@@ -153,7 +153,7 @@ export const fetchProjectBoard = (projectId: number, boardId: number) =>
       const accessToken = getState().auth.accessToken;
 
       const raw = await apiFetch<RawProjectBoardDetail>(
-        `/spa/api/projects/${projectId}/boards/${boardId}`,
+        `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
         {
           method: 'GET',
           credentials: 'include',

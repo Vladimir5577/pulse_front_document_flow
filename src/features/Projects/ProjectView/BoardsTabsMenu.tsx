@@ -111,7 +111,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
             <EllipsisVertical className="size-4" />
           )}
         </Button>
-        <Dropdown.Popover>
+        <Dropdown.Popover className="rounded-xl">
           <Dropdown.Menu
             onAction={(key) => {
               if (key === 'rename') {
