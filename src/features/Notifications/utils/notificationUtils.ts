@@ -20,7 +20,10 @@ export function markNotificationIdsAsSeen(ids: Iterable<number | null | undefine
 }
 
 export function isPageInactive(): boolean {
-  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  if (typeof document === 'undefined') {
+    return true;
+  }
+  return document.visibilityState === 'hidden' || !document.hasFocus();
 }
 
 export function shouldShowBrowserNotification(id: number): boolean {
