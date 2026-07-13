@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
         source: '/media/:path*',
         destination: `${backendUrl}/media/:path*`,
       },
+      {
+        // local mercury with dev server
+        source: '/.well-known/:path*',
+        destination: 'http://31.133.49.124:8077/.well-known/:path*'
+      },
     ];
   },
 };
