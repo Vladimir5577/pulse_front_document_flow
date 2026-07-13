@@ -8,9 +8,11 @@ import { ArrowLeft, Clock, Person, Comment, Check, File, ArrowDownToLine } from 
 
 import { toast } from '@/components/Toast';
 import { Pagination } from '@/components/Pagination';
+import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
+import type { NewsFile } from '@/types/features/news';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { getNewsTypeStyle } from './newsTypeStyle';
 
@@ -41,6 +43,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     acknowledgingPostId,
   } = useAppSelector((state) => state.news);
   const [commentText, setCommentText] = useState('');
+  const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
 
   useEffect(() => {
     void dispatch(fetchNewsDetail(postId));
@@ -81,6 +84,21 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     },
     [commentsLimit, dispatch, postId],
   );
+
+  const handleDownloadFile = useCallback(async (file: NewsFile) => {
+    if (!file.downloadUrl || file.id === null) {
+      return;
+    }
+    const filename = `${file.title ?? 'file'}${file.extension ? `.${file.extension}` : ''}`;
+    setDownloadingFileId(file.id);
+    try {
+      await downloadAuthedFile(file.downloadUrl, filename);
+    } catch {
+      // Ошибка уже обработана в apiFetch (toast)
+    } finally {
+      setDownloadingFileId(null);
+    }
+  }, []);
 
   const commentsTotalPages = Math.max(1, Math.ceil(commentsTotal / Math.max(1, commentsLimit)));
 
@@ -240,9 +258,23 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                     key={file.id ?? `${file.title}-${file.downloadUrl}`}
                     className="flex flex-row items-center gap-3 p-3 border border-default-100 hover:border-accent/30 transition-all duration-200"
                   >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                      <File className="size-5" />
-                    </div>
+                    {file.previewUrl ? (
+                      <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-default-100 bg-default-50">
+                        {/* Публичное превью LiipImagine (/media/cache) — без JWT. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={file.previewUrl}
+                          alt={file.title ?? 'Вложение'}
+                          className="size-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                        <File className="size-5" />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <h4 className="text-xs font-bold text-foreground truncate" title={file.title ?? 'Файл'}>
                         {file.title ?? 'Файл'}
@@ -257,9 +289,14 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                           size="sm"
                           variant="ghost"
                           className="h-8 w-8 min-w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground"
-                          onPress={() => window.open(file.downloadUrl ?? '', '_blank', 'noopener,noreferrer')}
+                          isDisabled={downloadingFileId === file.id}
+                          onPress={() => void handleDownloadFile(file)}
                         >
-                          <ArrowDownToLine className="size-4" />
+                          {downloadingFileId === file.id ? (
+                            <Spinner size="sm" color="accent" />
+                          ) : (
+                            <ArrowDownToLine className="size-4" />
+                          )}
                         </Button>
                       )}
                     </div>

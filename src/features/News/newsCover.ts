@@ -8,9 +8,13 @@ export function getNewsFeedCoverUrl(item: NewsCoverSource): string | null {
   return item.coverThumbnailUrl ?? item.coverImageUrl;
 }
 
-/** URL обложки для детальной страницы: оригинал, при отсутствии — превью. */
+/**
+ * URL обложки для детальной страницы: публичное превью (`/media/cache`).
+ * Оригинал (`coverImageUrl` → `/uploads/...`) недоступен JWT-клиенту (за stateful-firewall),
+ * поэтому в `<img>` он не годится и остаётся лишь дегенеративным фолбэком.
+ */
 export function getNewsDetailCoverUrl(item: NewsCoverSource): string | null {
-  return item.coverImageUrl ?? item.coverThumbnailUrl;
+  return item.coverThumbnailUrl ?? item.coverImageUrl;
 }
 
 /** Запасной URL, если основной не загрузился. */

@@ -1,5 +1,4 @@
-import { apiFetch } from '@/lib/api';
-import { store } from '@/redux/store';
+import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
 function kanbanAttachmentDownloadPath(
@@ -16,13 +15,7 @@ export async function fetchKanbanAttachmentBlob(
   attachmentId: number,
   inline = false,
 ): Promise<Blob> {
-  const accessToken = store.getState().auth.accessToken;
-
-  return apiFetch<Blob>(kanbanAttachmentDownloadPath(cardId, attachmentId, inline), {
-    credentials: 'include',
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-    responseType: 'blob',
-  });
+  return fetchAuthedBlob(kanbanAttachmentDownloadPath(cardId, attachmentId, inline));
 }
 
 export async function downloadKanbanAttachment(
@@ -30,24 +23,7 @@ export async function downloadKanbanAttachment(
   attachmentId: number,
   filename: string,
 ): Promise<void> {
-  const blob = await fetchKanbanAttachmentBlob(cardId, attachmentId, false);
-  triggerBrowserDownload(blob, filename);
-}
-
-function triggerBrowserDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  try {
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.rel = 'noopener';
-    anchor.style.display = 'none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  return downloadAuthedFile(kanbanAttachmentDownloadPath(cardId, attachmentId, false), filename);
 }
 
 /** Лимит размера одного вложения (50 МБ), как на бэкенде SPA API. */
