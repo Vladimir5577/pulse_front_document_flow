@@ -71,6 +71,13 @@ export const AuthProvider = ({ children }: Props) => {
         return;
       }
 
+      // Тихий refresh: пользователь уже в сторе, повторный fetchMe не нужен.
+      if (meUser) {
+        lastFetchedTokenRef.current = accessToken;
+        setReady(true);
+        return;
+      }
+
       isFetchingMeRef.current = true;
       lastFetchedTokenRef.current = accessToken;
       setReady(false);
@@ -89,7 +96,7 @@ export const AuthProvider = ({ children }: Props) => {
     lastFetchedTokenRef.current = null;
     isFetchingMeRef.current = false;
     setReady(true);
-  }, [accessToken, dispatch, hydrated, refreshToken, pathname]);
+  }, [accessToken, dispatch, hydrated, meUser, refreshToken, pathname]);
 
   return (
     <>
