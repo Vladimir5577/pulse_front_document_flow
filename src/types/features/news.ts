@@ -66,8 +66,6 @@ export interface NewsComment {
 
 export interface NewsCommentsResponse {
   items: NewsComment[];
-  hasMore: boolean;
-  nextOffset: number;
   total: number;
 }
 
@@ -98,13 +96,10 @@ export interface NewsState {
   comments: NewsComment[];
   commentsTotal: number;
   commentsPage: number;
-  commentsOffset: number;
   commentsLimit: number;
-  commentsHasMore: boolean;
   commentsLoading: boolean;
   commentsError: string | null;
   commentSubmitting: boolean;
   acknowledgingPostId: number | null;
   createLoading: boolean;
-  createError: string | null;
 }

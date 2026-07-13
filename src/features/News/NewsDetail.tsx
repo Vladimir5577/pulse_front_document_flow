@@ -3,7 +3,7 @@
 import { Button, Spinner, TextArea } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { Pagination } from '@/components/Pagination';
@@ -11,10 +11,7 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
 
-import {
-  isNewsAcknowledged,
-  needsNewsAcknowledgment,
-} from './newsAcknowledgment';
+import { needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
 import { getNewsCoverFallbackUrl, getNewsDetailCoverUrl } from './newsCover';
 
@@ -47,7 +44,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     void dispatch(fetchNewsComments({ postId, page: 1, limit: COMMENTS_PAGE_SIZE }));
   }, [dispatch, postId]);
 
-  const isAcknowledged = detail ? isNewsAcknowledged(detail) : false;
   const canAcknowledge = detail ? needsNewsAcknowledgment(detail) : false;
   const isAcknowledging = acknowledgingPostId === postId;
 
@@ -84,7 +80,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   const commentsTotalPages = Math.max(1, Math.ceil(commentsTotal / Math.max(1, commentsLimit)));
 
   const files = detail?.files ?? [];
-  const title = useMemo(() => detail?.title ?? 'Без заголовка', [detail?.title]);
+  const title = detail?.title ?? 'Без заголовка';
   const coverUrl = detail ? getNewsDetailCoverUrl(detail) : null;
   const coverFallbackUrl = detail ? getNewsCoverFallbackUrl(detail, coverUrl) : null;
 

@@ -22,17 +22,17 @@ export function normalizeNewsItem(raw: Record<string, unknown>): NewsItem {
     type:
       raw.type && typeof raw.type === 'object'
         ? {
-            value: String((raw.type as Record<string, unknown>).value ?? ''),
-            label: String((raw.type as Record<string, unknown>).label ?? ''),
-          }
+          value: String((raw.type as Record<string, unknown>).value ?? ''),
+          label: String((raw.type as Record<string, unknown>).label ?? ''),
+        }
         : null,
     content: readNullableString(raw.content),
     author:
       raw.author && typeof raw.author === 'object'
         ? {
-            id: (raw.author as Record<string, unknown>).id as number | null,
-            name: String((raw.author as Record<string, unknown>).name ?? ''),
-          }
+          id: (raw.author as Record<string, unknown>).id as number | null,
+          name: String((raw.author as Record<string, unknown>).name ?? ''),
+        }
         : null,
     isActive: Boolean(raw.isActive ?? raw.is_active),
     isRequiredAcknowledgment: Boolean(
@@ -44,14 +44,14 @@ export function normalizeNewsItem(raw: Record<string, unknown>): NewsItem {
     userStatus:
       raw.userStatus && typeof raw.userStatus === 'object'
         ? {
-            value: Number((raw.userStatus as Record<string, unknown>).value),
-            label: String((raw.userStatus as Record<string, unknown>).label ?? ''),
-          }
+          value: Number((raw.userStatus as Record<string, unknown>).value),
+          label: String((raw.userStatus as Record<string, unknown>).label ?? ''),
+        }
         : raw.user_status && typeof raw.user_status === 'object'
           ? {
-              value: Number((raw.user_status as Record<string, unknown>).value),
-              label: String((raw.user_status as Record<string, unknown>).label ?? ''),
-            }
+            value: Number((raw.user_status as Record<string, unknown>).value),
+            label: String((raw.user_status as Record<string, unknown>).label ?? ''),
+          }
           : null,
   };
 }

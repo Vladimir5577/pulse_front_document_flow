@@ -241,7 +241,7 @@ export const createNewsPost = (payload: CreateNewsPostPayload) =>
       dispatch(newsCreated(created));
       return created;
     } catch (e: unknown) {
-      dispatch(newsCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      dispatch(newsCreateError());
       throw e;
     }
   };
