@@ -1,9 +1,10 @@
 'use client';
 
-import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField, Card } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, File, Paperclip, Check, TrashBin, Plus, CopyTransparent } from '@gravity-ui/icons';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -26,6 +27,9 @@ export function NewsCreate() {
   const [files, setFiles] = useState<File[]>([]);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const filesInputRef = useRef<HTMLInputElement>(null);
+
+  // Для эффекта перетаскивания (Drag and Drop)
+  const [isDragOver, setIsDragOver] = useState(false);
 
   useEffect(() => {
     if (!coverImage) {
@@ -61,7 +65,31 @@ export function NewsCreate() {
   }, []);
 
   const onFilesChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setFiles(event.target.files ? Array.from(event.target.files) : []);
+    if (event.target.files) {
+      const selectedFiles = Array.from(event.target.files);
+      setFiles((prev) => [...prev, ...selectedFiles]);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback(() => {
+    setIsDragOver(false);
+  }, []);
+
+  const handleDrop = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    
+    const file = event.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      setCoverImage(file);
+    } else {
+      toast.error('Ошибка формата', { description: 'Пожалуйста, выберите файл изображения (JPG, PNG, WebP).' });
+    }
   }, []);
 
   const clearCover = useCallback(() => {
@@ -69,6 +97,10 @@ export function NewsCreate() {
     if (coverInputRef.current) {
       coverInputRef.current.value = '';
     }
+  }, []);
+
+  const removeAttachedFile = useCallback((indexToRemove: number) => {
+    setFiles((prev) => prev.filter((_, index) => index !== indexToRemove));
   }, []);
 
   const handleSubmit = useCallback(async () => {
@@ -89,79 +121,133 @@ export function NewsCreate() {
       toast.success('Публикация создана');
       router.push(`/news/${created.id}`);
     } catch {
-      // Ошибка уже показывается apiFetch
+      // Ошибка показывается в apiFetch
     }
   }, [canSubmit, content, coverImage, dispatch, files, isActive, isRequiredAcknowledgment, router, title, type]);
 
   if (!canCreatePost) {
     return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для создания публикаций.
+      <div className="mx-auto max-w-2xl px-2 py-8 text-center space-y-4">
+        <CopyTransparent className="size-16 text-danger mx-auto" />
+        <h2 className="text-xl font-bold text-foreground">Доступ ограничен</h2>
+        <p className="text-sm text-muted-foreground">Недостаточно прав для создания публикаций в ленте новостей.</p>
+        <Button size="sm" variant="secondary" onPress={() => router.push('/news')}>
+          Вернуться назад
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="p-2 md:p-6">
-      <Widget className="w-full max-w-3xl">
-        <Widget.Header>
-          <h1 className="text-xl font-semibold">Новая публикация</h1>
-        </Widget.Header>
-        <Widget.Content className="space-y-4">
-          <TextField isRequired name="news-title">
-            <Label>Заголовок</Label>
+    <div className="mx-auto max-w-3xl px-2 py-4 md:p-6 space-y-6">
+      
+      {/* Back button */}
+      <div className="flex items-center">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="font-semibold text-muted-foreground hover:text-foreground"
+          onPress={() => router.push('/news')}
+        >
+          <ArrowLeft className="size-4" />
+          <span>Назад к ленте</span>
+        </Button>
+      </div>
+
+      <Card className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
+        <div className="p-6 md:p-8 border-b border-default-100">
+          <h1 className="text-xl md:text-2xl font-extrabold text-foreground">Создание новой публикации</h1>
+          <p className="text-xs text-muted-foreground mt-1">Опубликуйте важную новость, приказ или распоряжение в ленте компании</p>
+        </div>
+
+        <div className="p-6 md:p-8 space-y-6">
+          {/* Title input */}
+          <TextField isRequired name="news-title" className="w-full">
+            <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Заголовок публикации</Label>
             <Input
               value={title}
               maxLength={255}
-              placeholder="Введите заголовок"
+              placeholder="Пример: Обновление регламента отпусков на 2026 год"
               variant="secondary"
+              className="w-full rounded-xl h-11"
               onChange={(event) => setTitle(event.target.value)}
             />
           </TextField>
 
-          <Select value={type} aria-label="Тип публикации" onChange={(value) => setType(value ? String(value) : '')}>
-            <Label>Тип публикации</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((option) => (
-                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                    {option.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          {/* Grid for Category and acknowledgement settings */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Publication Type */}
+            <Select
+              value={type}
+              aria-label="Тип публикации"
+              onChange={(value) => setType(value ? String(value) : '')}
+              className="w-full"
+            >
+              <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Тип публикации</Label>
+              <Select.Trigger className="rounded-xl h-11">
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
 
-          <TextField name="news-content">
-            <Label>Текст публикации</Label>
+            {/* Quick settings switches (Status & Acknowledge) */}
+            <div className="flex flex-col justify-end space-y-3.5 pb-2.5">
+              <Label className="text-xs font-bold text-muted uppercase tracking-wider block">Параметры</Label>
+              <div className="flex flex-wrap gap-4 items-center">
+                <Checkbox
+                  isSelected={isActive}
+                  onChange={(value) => setIsActive(Boolean(value))}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-foreground/90 cursor-pointer"
+                >
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <Checkbox.Content className="flex items-center select-none">
+                    Активна сразу после создания
+                  </Checkbox.Content>
+                </Checkbox>
+                <Checkbox
+                  isSelected={isRequiredAcknowledgment}
+                  onChange={(value) => setIsRequiredAcknowledgment(Boolean(value))}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-foreground/90 cursor-pointer"
+                >
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <Checkbox.Content className="flex items-center select-none">
+                    Требует обязательного ознакомления
+                  </Checkbox.Content>
+                </Checkbox>
+              </div>
+            </div>
+          </div>
+
+          {/* Rich Content body */}
+          <TextField name="news-content" className="w-full">
+            <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Текст публикации</Label>
             <TextArea
               value={content}
               rows={8}
-              placeholder="Введите текст публикации"
+              placeholder="Подробно опишите новость для ваших коллег..."
               variant="secondary"
+              className="w-full rounded-2xl"
               onChange={(event) => setContent(event.target.value)}
             />
           </TextField>
 
-          <div className="flex flex-wrap gap-4">
-            <Checkbox isSelected={isActive} onChange={(value) => setIsActive(Boolean(value))}>
-              Активна
-            </Checkbox>
-            <Checkbox
-              isSelected={isRequiredAcknowledgment}
-              onChange={(value) => setIsRequiredAcknowledgment(Boolean(value))}
-            >
-              Требует ознакомления
-            </Checkbox>
-          </div>
-
+          {/* Elegant Drag and Drop Cover Select */}
           <div className="space-y-2">
-            <Label htmlFor="news-cover-input">Обложка</Label>
+            <Label htmlFor="news-cover-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Обложка публикации</Label>
             <input
               ref={coverInputRef}
               id="news-cover-input"
@@ -170,10 +256,13 @@ export function NewsCreate() {
               className="sr-only"
               onChange={onCoverChange}
             />
+            
             <div
               role="button"
               tabIndex={0}
-              className="border-default-200 hover:bg-default-100 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed px-4 py-3 text-center text-sm transition-colors"
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
               onClick={() => coverInputRef.current?.click()}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -181,30 +270,45 @@ export function NewsCreate() {
                   coverInputRef.current?.click();
                 }
               }}
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center text-sm transition-all duration-200 ${
+                isDragOver 
+                  ? 'border-accent bg-accent/5 scale-[0.99]' 
+                  : coverPreviewUrl 
+                    ? 'border-default-200 bg-surface' 
+                    : 'border-default-200 hover:bg-default-100 hover:border-accent/40'
+              }`}
             >
               {coverPreviewUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={coverPreviewUrl}
-                  alt="Превью обложки"
-                  className="aspect-[2/1] max-h-40 w-full rounded-lg object-cover"
-                />
+                <div className="relative w-full group overflow-hidden rounded-xl border border-default-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverPreviewUrl}
+                    alt="Превью обложки"
+                    className="aspect-[21/9] w-full rounded-xl object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
+                    <span className="text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5" onClick={(e) => {
+                      e.stopPropagation();
+                      clearCover();
+                    }}>
+                      <TrashBin className="size-4" />
+                      Удалить обложку
+                    </span>
+                  </div>
+                </div>
               ) : (
-                <span className="text-muted">Нажмите, чтобы выбрать изображение (JPG, PNG, WebP)</span>
+                <div className="flex flex-col items-center py-2">
+                  <Paperclip className="size-8 text-accent mb-2" />
+                  <p className="font-bold text-foreground">Загрузите или перетащите изображение обложки</p>
+                  <p className="text-xs text-muted-foreground mt-1 font-medium">Рекомендуемый размер: 1200x500px (JPG, PNG, WebP)</p>
+                </div>
               )}
             </div>
-            {coverImage ? (
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-muted truncate text-xs">{coverImage.name}</p>
-                <Button size="sm" variant="ghost" onPress={clearCover}>
-                  Убрать
-                </Button>
-              </div>
-            ) : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="news-files-input">Вложения</Label>
+          {/* Files attachment section */}
+          <div className="space-y-3">
+            <Label htmlFor="news-files-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Вложения к публикации</Label>
             <input
               ref={filesInputRef}
               id="news-files-input"
@@ -213,33 +317,84 @@ export function NewsCreate() {
               className="sr-only"
               onChange={onFilesChange}
             />
-            <Button variant="secondary" size="sm" onPress={() => filesInputRef.current?.click()}>
-              Выбрать файлы
-            </Button>
-            {files.length > 0 ? (
-              <p className="text-muted text-xs">
-                Выбрано файлов: {files.length}
-              </p>
-            ) : null}
+            
+            <div className="flex items-center gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="font-bold rounded-xl h-9 px-4"
+                onPress={() => filesInputRef.current?.click()}
+              >
+                <Plus className="size-4" />
+                Выбрать файлы
+              </Button>
+              {files.length > 0 && (
+                <span className="text-xs text-muted-foreground font-semibold">
+                  Выбрано файлов: {files.length}
+                </span>
+              )}
+            </div>
+
+            {/* Render selected files listing */}
+            {files.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                {files.map((file, index) => (
+                  <div
+                    key={`${file.name}-${index}`}
+                    className="flex items-center gap-3 rounded-xl border border-default-100 bg-default-50/40 p-2.5"
+                  >
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-default-200 text-default-600">
+                      <File className="size-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-foreground truncate" title={file.name}>
+                        {file.name}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 font-medium">
+                        {(file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 min-w-7 p-0 rounded-lg text-danger hover:bg-danger/10"
+                      onPress={() => removeAttachedFile(index)}
+                    >
+                      <TrashBin className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="flex gap-2">
-            <Button variant="secondary" onPress={() => router.push('/news')}>
+          {/* Form Actions footer */}
+          <div className="flex gap-3 justify-end border-t border-default-100 pt-5">
+            <Button
+              variant="secondary"
+              className="font-semibold rounded-xl h-10 px-5"
+              onPress={() => router.push('/news')}
+            >
               Отмена
             </Button>
-            <Button variant="primary" isDisabled={!canSubmit} onPress={handleSubmit}>
+            <Button
+              variant="primary"
+              className="font-bold rounded-xl h-10 px-5"
+              isDisabled={!canSubmit}
+              onPress={handleSubmit}
+            >
               {createLoading ? (
                 <span className="inline-flex items-center gap-2">
                   <Spinner size="sm" color="current" />
-                  <span>Создание...</span>
+                  <span>Создание публикации...</span>
                 </span>
               ) : (
-                'Создать'
+                'Опубликовать'
               )}
             </Button>
           </div>
-        </Widget.Content>
-      </Widget>
+        </div>
+      </Card>
     </div>
   );
 }

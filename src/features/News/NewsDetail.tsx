@@ -1,15 +1,18 @@
 'use client';
 
-import { Button, Spinner, TextArea } from '@heroui/react';
+import { Button, Spinner, TextArea, Chip, Card } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Clock, Person, Comment, Check, File, ArrowDownToLine } from '@gravity-ui/icons';
 
 import { toast } from '@/components/Toast';
 import { Pagination } from '@/components/Pagination';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
+import { getNewsTypeStyle } from './newsTypeStyle';
 
 import { needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
@@ -45,6 +48,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   }, [dispatch, postId]);
 
   const canAcknowledge = detail ? needsNewsAcknowledgment(detail) : false;
+  const isAcknowledged = detail ? !needsNewsAcknowledgment(detail) && detail.isRequiredAcknowledgment : false;
   const isAcknowledging = acknowledgingPostId === postId;
 
   const handleAcknowledge = useCallback(async () => {
@@ -52,7 +56,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       await dispatch(acknowledgeNews(postId));
       toast.success('Статус обновлен', { description: 'Публикация отмечена как ознакомленная.' });
     } catch {
-      // Ошибка уже обрабатывается apiFetch
+      // Ошибка обрабатывается в apiFetch
     }
   }, [dispatch, postId]);
 
@@ -65,8 +69,9 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     try {
       await dispatch(createNewsComment(postId, trimmed));
       setCommentText('');
+      toast.success('Комментарий отправлен');
     } catch {
-      // Ошибка уже обрабатывается apiFetch
+      // Ошибка обрабатывается в apiFetch
     }
   }, [commentSubmitting, commentText, dispatch, postId]);
 
@@ -83,6 +88,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   const title = detail?.title ?? 'Без заголовка';
   const coverUrl = detail ? getNewsDetailCoverUrl(detail) : null;
   const coverFallbackUrl = detail ? getNewsCoverFallbackUrl(detail, coverUrl) : null;
+  const typeStyle = detail ? getNewsTypeStyle(detail.type?.value) : null;
+
+  // Рассчет примерного времени чтения
+  const readingTime = Math.max(1, Math.ceil((detail?.content ?? '').split(/\s+/).length / 150));
 
   if (detailLoading && detail === null) {
     return (
@@ -94,7 +103,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   if (detailError && detail === null) {
     return (
-      <div className="p-4 text-sm text-danger" role="alert">
+      <div className="mx-auto max-w-4xl p-4 text-sm text-danger" role="alert">
         {detailError}
       </div>
     );
@@ -105,150 +114,269 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   }
 
   return (
-    <div className="p-2 md:p-6">
-      <Widget className="w-full">
-        <Widget.Header className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <Widget.Description>{detail.type?.label ?? 'Публикация'}</Widget.Description>
-            <Button size="sm" variant="secondary" onPress={() => router.push('/news')}>
-              К списку
-            </Button>
-          </div>
-          <h1 className="text-xl font-semibold">{title}</h1>
-          <div className="text-muted flex flex-wrap items-center gap-2 text-sm">
-            <span>{detail.author?.name ?? 'Автор не указан'}</span>
-            <span>•</span>
-            <span>{detail.createdAt ? formatDateTimeHumanized(detail.createdAt) : 'Дата не указана'}</span>
-            {detail.userStatus ? (
-              <>
-                <span>•</span>
-                <span>{detail.userStatus.label}</span>
-              </>
-            ) : null}
-          </div>
-          {canAcknowledge ? (
-            <Button
-              className="w-fit"
-              size="sm"
-              variant="primary"
-              isDisabled={isAcknowledging}
-              onPress={handleAcknowledge}
-            >
-              {isAcknowledging ? 'Сохраняем...' : 'Ознакомлен'}
-            </Button>
-          ) : null}
-        </Widget.Header>
+    <div className="mx-auto max-w-4xl px-2 py-4 md:p-6 space-y-6">
+      
+      {/* Back button link */}
+      <div className="flex items-center justify-between">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="font-semibold text-muted-foreground hover:text-foreground"
+          onPress={() => router.push('/news')}
+        >
+          <ArrowLeft className="size-4" />
+          <span>К списку публикаций</span>
+        </Button>
+      </div>
 
-        <Widget.Content className="space-y-4 p-0">
-          {coverUrl ? (
+      {/* Main Article Container */}
+      <article className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
+        
+        {/* Big Beautiful Title & Meta in Header */}
+        <div className="p-6 md:p-8 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {typeStyle && (
+              <Chip size="sm" color={typeStyle.chipColor} variant="soft" className="font-bold">
+                {detail.type?.label ?? 'Публикация'}
+              </Chip>
+            )}
+            {detail.isRequiredAcknowledgment && (
+              <Chip size="sm" color="warning" variant="soft" className="font-bold">
+                Требует ознакомления
+              </Chip>
+            )}
+            {isAcknowledged && (
+              <Chip size="sm" color="success" variant="soft" className="font-bold">
+                Ознакомлен
+              </Chip>
+            )}
+          </div>
+
+          <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight leading-tight text-foreground">
+            {title}
+          </h1>
+
+          {/* Author info card style */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-default-100 pt-4">
+            <div className="flex items-center gap-3">
+              <AvatarWithNameLetters
+                name={detail.author?.name ?? 'Автор'}
+                className="size-10 border border-default-100"
+              />
+              <div>
+                <span className="block text-sm font-bold text-foreground leading-tight">
+                  {detail.author?.name ?? 'Автор не указан'}
+                </span>
+                <span className="block text-xs text-muted-foreground mt-0.5 font-medium">
+                  {detail.createdAt ? formatDateTimeHumanized(detail.createdAt) : 'Дата не указана'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
+              {detail.userStatus && (
+                <Chip size="sm" color="default" variant="soft" className="font-medium text-xs">
+                  {detail.userStatus.label}
+                </Chip>
+              )}
+            </div>
+          </div>
+
+          {/* Acknowledge Button if required */}
+          {canAcknowledge && (
+            <div className="flex rounded-2xl bg-warning/5 border border-warning/20 p-4 items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <span className="block text-sm font-bold text-warning-soft-foreground">Обязательное ознакомление</span>
+                <span className="block text-xs text-muted-foreground">Пожалуйста, прочтите текст и подтвердите прочтение</span>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                className="font-bold px-4"
+                isDisabled={isAcknowledging}
+                onPress={handleAcknowledge}
+              >
+                {isAcknowledging ? 'Подтверждение...' : 'Подтвердить прочтение'}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Big gorgeous Cover Image */}
+        {coverUrl && (
+          <div className="relative border-y border-default-100 bg-default-50 overflow-hidden aspect-[21/9]">
             <NewsPostCover
               src={coverUrl}
               fallbackSrc={coverFallbackUrl}
               alt={title}
               variant="detail"
+              showDivider={false}
             />
-          ) : null}
+          </div>
+        )}
 
-          <div className="space-y-4 px-4 pb-4 md:px-6 md:pb-6">
-            {detail.content ? <p className="whitespace-pre-wrap text-sm">{detail.content}</p> : null}
+        {/* Article Body */}
+        <div className="p-6 md:p-8 space-y-6">
+          {detail.content ? (
+            <div className="prose dark:prose-invert max-w-none text-foreground leading-relaxed text-base whitespace-pre-wrap font-normal">
+              {detail.content}
+            </div>
+          ) : (
+            <p className="text-center py-8 text-sm text-muted-foreground italic">Текст отсутствует.</p>
+          )}
 
-            <section className="space-y-2">
-              <h2 className="text-sm font-semibold">Вложения</h2>
-              {files.length === 0 ? (
-                <p className="text-muted text-sm">Нет вложений</p>
-              ) : (
-                <div className="space-y-2">
-                  {files.map((file) => (
-                    <div key={file.id ?? `${file.title}-${file.downloadUrl}`} className="rounded-lg border p-3 text-sm">
-                      <p className="font-medium">{file.title ?? 'Файл'}</p>
-                      <p className="text-muted text-xs">{file.extension ? file.extension.toUpperCase() : 'Без расширения'}</p>
-                      <div className="mt-2 flex gap-2">
-                        {file.downloadUrl ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => window.open(file.downloadUrl ?? '', '_blank', 'noopener,noreferrer')}
-                          >
-                            Скачать
-                          </Button>
-                        ) : null}
-                        {file.previewUrl ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onPress={() => window.open(file.previewUrl ?? '', '_blank', 'noopener,noreferrer')}
-                          >
-                            Предпросмотр
-                          </Button>
-                        ) : null}
-                      </div>
+          {/* Attachments Section */}
+          <div className="border-t border-default-100 pt-6 space-y-4">
+            <h3 className="text-sm font-bold text-muted uppercase tracking-wider">
+              Вложенные файлы ({files.length})
+            </h3>
+            
+            {files.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Вложений нет.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {files.map((file) => (
+                  <Card
+                    key={file.id ?? `${file.title}-${file.downloadUrl}`}
+                    className="flex flex-row items-center gap-3 p-3 border border-default-100 hover:border-accent/30 transition-all duration-200"
+                  >
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                      <File className="size-5" />
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        </Widget.Content>
-      </Widget>
-
-      <Widget className="mt-4 w-full">
-        <Widget.Header>
-          <h2 className="text-base font-semibold">Комментарии ({commentsTotal})</h2>
-        </Widget.Header>
-        <Widget.Content className="space-y-3">
-          {commentsError ? <p className="text-sm text-danger">{commentsError}</p> : null}
-          {commentsLoading && comments.length === 0 ? (
-            <div className="flex justify-center py-8">
-              <Spinner size="md" color="accent" />
-            </div>
-          ) : null}
-          {!commentsLoading && comments.length === 0 ? (
-            <p className="text-muted text-sm">Комментариев пока нет.</p>
-          ) : null}
-          {comments.map((comment) => (
-            <article key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`} className="rounded-lg border p-3">
-              <div className="text-muted mb-1 flex flex-wrap items-center gap-2 text-xs">
-                <span>{comment.author?.name ?? 'Пользователь'}</span>
-                <span>•</span>
-                <span>{comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : 'Дата не указана'}</span>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-xs font-bold text-foreground truncate" title={file.title ?? 'Файл'}>
+                        {file.title ?? 'Файл'}
+                      </h4>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase">
+                        {file.extension ?? 'BIN'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {file.downloadUrl && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 w-8 min-w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+                          onPress={() => window.open(file.downloadUrl ?? '', '_blank', 'noopener,noreferrer')}
+                        >
+                          <ArrowDownToLine className="size-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
               </div>
-              <p className="whitespace-pre-wrap text-sm">{comment.content ?? ''}</p>
-            </article>
-          ))}
+            )}
+          </div>
+        </div>
+      </article>
 
-          {commentsTotal > COMMENTS_PAGE_SIZE ? (
-            <div className="border-default-200 border-t pt-3">
-              <Pagination
-                className="w-full"
-                currentPage={commentsPage}
-                totalPages={commentsTotalPages}
-                totalItems={commentsTotal}
-                itemsPerPage={commentsLimit}
-                isLoading={commentsLoading}
-                onPageChange={handleCommentsPageChange}
-              />
-            </div>
-          ) : null}
+      {/* Discussion stream below article */}
+      <Widget className="w-full rounded-3xl border border-default-200 bg-surface shadow-sm">
+        <Widget.Header className="flex items-center justify-between border-b border-default-100 pb-3 p-6">
+          <div className="flex items-center gap-2">
+            <Comment className="size-5 text-accent" />
+            <h2 className="text-base font-bold text-foreground">Обсуждение публикации</h2>
+          </div>
+          <Chip size="sm" color="default" className="font-bold">
+            {commentsTotal}
+          </Chip>
+        </Widget.Header>
 
-          <div className="space-y-2 border-t pt-3">
-            <TextArea
-              value={commentText}
-              placeholder="Добавить комментарий..."
-              rows={3}
-              variant="secondary"
-              onChange={(event) => setCommentText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  void handleCommentSubmit();
-                }
-              }}
+        <Widget.Content className="p-6 space-y-4">
+          {commentsError && (
+            <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger border border-danger/20" role="alert">
+              {commentsError}
+            </p>
+          )}
+
+          {/* New Comment Text Area */}
+          <div className="flex gap-3">
+            <AvatarWithNameLetters
+              name="Вы"
+              className="size-10 shrink-0 border border-default-100"
             />
-            <Button size="sm" variant="primary" isDisabled={commentSubmitting || !commentText.trim()} onPress={handleCommentSubmit}>
-              {commentSubmitting ? 'Отправка...' : 'Отправить комментарий'}
-            </Button>
+            <div className="flex-1 space-y-2">
+              <TextArea
+                value={commentText}
+                placeholder="Оставьте свой комментарий..."
+                rows={3}
+                variant="secondary"
+                className="w-full rounded-2xl"
+                onChange={(event) => setCommentText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    void handleCommentSubmit();
+                  }
+                }}
+              />
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="font-bold px-4 h-8"
+                  isDisabled={commentSubmitting || !commentText.trim()}
+                  onPress={handleCommentSubmit}
+                >
+                  {commentSubmitting ? 'Отправка...' : 'Прокомментировать'}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Comments list stream */}
+          <div className="space-y-4 pt-4 border-t border-default-100">
+            {commentsLoading && comments.length === 0 ? (
+              <div className="flex justify-center py-8">
+                <Spinner size="md" color="accent" />
+              </div>
+            ) : comments.length === 0 ? (
+              <p className="text-center py-6 text-sm text-muted-foreground">Комментариев пока нет. Напишите первый комментарий!</p>
+            ) : (
+              <div className="space-y-3.5">
+                {comments.map((comment) => (
+                  <article
+                    key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
+                    className="flex gap-3 p-3.5 rounded-2xl border border-default-100/80 bg-default-50/40"
+                  >
+                    <AvatarWithNameLetters
+                      name={comment.author?.name ?? 'Пользователь'}
+                      className="size-8 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">
+                          {comment.author?.name ?? 'Пользователь'}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground font-medium">
+                          {comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : ''}
+                        </span>
+                      </div>
+                      <p className="text-sm text-foreground/90 whitespace-pre-wrap mt-1.5 leading-relaxed font-normal">
+                        {comment.content ?? ''}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </Widget.Content>
+
+        {commentsTotal > COMMENTS_PAGE_SIZE && (
+          <Widget.Footer className="border-t border-default-100/80 p-4">
+            <Pagination
+              className="w-full"
+              currentPage={commentsPage}
+              totalPages={commentsTotalPages}
+              totalItems={commentsTotal}
+              itemsPerPage={commentsLimit}
+              isLoading={commentsLoading}
+              onPageChange={handleCommentsPageChange}
+            />
+          </Widget.Footer>
+        )}
       </Widget>
     </div>
   );

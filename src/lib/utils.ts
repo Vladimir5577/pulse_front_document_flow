@@ -113,3 +113,14 @@ export function formatDayMonthTimeHumanized(iso: string | null | undefined): str
     })
     .replace(/,\s*/, ' ');
 }
+
+export function formatUserRole(user: { roles?: string[] } | null | undefined): string {
+  let localizedRole = 'Пользователь';
+  if (user?.roles?.includes('ROLE_ANALYTIC')) {
+    localizedRole = 'Аналитик';
+  }
+  if (user?.roles?.includes('ROLE_ADMIN')) {
+    localizedRole = 'Администратор';
+  }
+  return localizedRole;
+}

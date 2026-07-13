@@ -11,8 +11,8 @@ interface NewsPostCoverProps {
 }
 
 const VARIANT_CLASS: Record<NonNullable<NewsPostCoverProps['variant']>, string> = {
-  feed: 'aspect-[2/1] max-h-[220px] sm:max-h-[260px]',
-  detail: 'aspect-[2/1] max-h-[280px] sm:max-h-[360px]',
+  feed: 'aspect-video max-h-[220px] sm:max-h-[280px]',
+  detail: 'aspect-[21/9] max-h-[280px] sm:max-h-[360px]',
 };
 
 export function NewsPostCover({
