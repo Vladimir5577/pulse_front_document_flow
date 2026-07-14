@@ -68,7 +68,7 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
         parts.push(`добавлено: ${addedCount}`);
       }
       if (removedCount > 0) {
-        parts.push(`удалено: ${removedCount}`);
+        parts.push(`исключено: ${removedCount}`);
       }
 
       toast.success(`Состав участников обновлён (${parts.join(', ')})`);

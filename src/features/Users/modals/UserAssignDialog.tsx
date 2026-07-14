@@ -178,7 +178,7 @@ export function UserAssignDialog(props: UserAssignDialogProps) {
                       >
                         <Chip.Label className="truncate">{displayName}</Chip.Label>
                         <ButtonIcon
-                          label={`Убрать ${displayName}`}
+                          label={`Исключить ${displayName}`}
                           className="text-inherit min-h-4 min-w-4 max-h-4 max-w-4 shrink-0 hover:bg-transparent"
                           isDisabled={isAssigning}
                           size="sm"
