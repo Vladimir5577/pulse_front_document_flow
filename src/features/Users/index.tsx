@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { Person } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
+import { Checkbox, Spinner, Table, type Key, type Selection } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
@@ -18,11 +18,19 @@ import { resetUsersList, setUsersQuery } from '@/redux/users/usersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { UserListItem, UsersOrder, UsersOrderBy } from '@/types/features/users';
 
+const SELECTION_COLUMN_ID = '__selection';
+
 interface UsersProps {
   onUserClick?: (user: UserListItem) => void;
   isReset?: boolean;
   className?: string;
   excludeColumns?: UsersTableColumnId[];
+  /** При `multiple` показывается колонка чекбоксов для мультивыбора. */
+  selectionMode?: 'none' | 'multiple';
+  /** Идентификаторы выбранных пользователей (могут находиться на других страницах). */
+  selectedUserIds?: ReadonlySet<number>;
+  /** Вызывается при отметке/снятии отметки с отдельного пользователя. */
+  onToggleUser?: (user: UserListItem, isSelected: boolean) => void;
 }
 
 type SortableColumnId = 'lastname' | 'createdAt' | 'lastSeenAt';
@@ -39,7 +47,14 @@ const COLUMN_TO_ORDER_BY: Record<SortableColumnId, UsersOrderBy> = {
   lastSeenAt: 'last_seen_at',
 };
 
-const TABLE_COLUMNS = [
+interface TableColumnDef {
+  id: string;
+  name: string;
+  className: string;
+  sortable?: boolean;
+}
+
+const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'id', name: 'ID', className: 'w-[72px]' },
   { id: 'lastname', name: 'Фамилия', className: 'min-w-[120px]', sortable: true },
   { id: 'firstname', name: 'Имя', className: 'min-w-[100px]' },
@@ -50,13 +65,16 @@ const TABLE_COLUMNS = [
   // { id: 'createdAt', name: 'Регистрации', className: 'min-w-[150px]', sortable: true },
   { id: 'lastSeenAt', name: 'Онлайн', className: 'min-w-[150px]', sortable: true },
   { id: 'status', name: 'Статус', className: 'min-w-[140px]' },
-] as const;
+];
 
 export default function Users({
   onUserClick,
   isReset,
   className,
   excludeColumns = [],
+  selectionMode = 'none',
+  selectedUserIds,
+  onToggleUser,
 }: UsersProps = {}) {
   const dispatch = useAppDispatch();
   const { items, pagination, search, organizationId, page, orderBy, order, loading, error } = useAppSelector(
@@ -64,18 +82,75 @@ export default function Users({
   );
   const canViewLogin = useAppSelector((state) => state.auth.user?.roles.includes('ROLE_MANAGER') ?? false);
 
+  const isSelectable = selectionMode === 'multiple';
+
   const excludedColumnSet = useMemo(() => new Set(excludeColumns), [excludeColumns]);
 
-  const visibleColumns = useMemo(
-    () =>
-      TABLE_COLUMNS.filter((column) => {
-        if (column.id === 'login' && !canViewLogin) {
-          return false;
-        }
+  const visibleColumns = useMemo<TableColumnDef[]>(() => {
+    const base = TABLE_COLUMNS.filter((column) => {
+      if (column.id === 'login' && !canViewLogin) {
+        return false;
+      }
 
-        return !excludedColumnSet.has(column.id);
-      }),
-    [canViewLogin, excludedColumnSet],
+      return !excludedColumnSet.has(column.id as UsersTableColumnId);
+    });
+
+    if (isSelectable) {
+      return [{ id: SELECTION_COLUMN_ID, name: '', className: 'w-10 pr-0' }, ...base];
+    }
+
+    return base;
+  }, [canViewLogin, excludedColumnSet, isSelectable]);
+
+  const visibleUserIds = useMemo(() => new Set(items.map((user) => user.id)), [items]);
+
+  const tableSelection = useMemo<Selection>(() => {
+    if (!isSelectable) {
+      return new Set<Key>();
+    }
+
+    const keys = new Set<Key>();
+    if (selectedUserIds) {
+      for (const id of selectedUserIds) {
+        if (visibleUserIds.has(id)) {
+          keys.add(String(id));
+        }
+      }
+    }
+
+    return keys;
+  }, [isSelectable, selectedUserIds, visibleUserIds]);
+
+  const handleTableSelectionChange = useCallback(
+    (nextSelection: Selection) => {
+      if (!isSelectable || !onToggleUser) {
+        return;
+      }
+
+      const nextIds =
+        nextSelection === 'all'
+          ? new Set(items.map((user) => user.id))
+          : new Set(Array.from(nextSelection as Iterable<Key>).map((key) => Number(key)));
+
+      const prevVisibleIds = new Set<number>();
+      if (selectedUserIds) {
+        for (const id of selectedUserIds) {
+          if (visibleUserIds.has(id)) {
+            prevVisibleIds.add(id);
+          }
+        }
+      }
+
+      for (const user of items) {
+        const wasSelected = prevVisibleIds.has(user.id);
+        const isSelected = nextIds.has(user.id);
+
+        if (wasSelected !== isSelected) {
+          onToggleUser(user, isSelected);
+        }
+      }
+    },
+    [isSelectable, items, onToggleUser, selectedUserIds, visibleUserIds],
   );
 
   useEffect(() => {
@@ -113,7 +188,7 @@ export default function Users({
     const column = ORDER_BY_TO_COLUMN[orderBy];
     const direction = order === 'DESC' ? 'descending' : 'ascending';
 
-    if (excludedColumnSet.has(column)) {
+    if (excludedColumnSet.has(column as UsersTableColumnId)) {
       return { column: 'lastname', direction };
     }
 
@@ -173,10 +248,31 @@ export default function Users({
             className={visibleColumns.length <= 6 ? 'min-w-[800px]' : 'min-w-[1200px]'}
             sortDescriptor={sortDescriptor}
             onSortChange={handleSortChange}
+            {...(isSelectable
+              ? {
+                selectionMode: 'multiple' as const,
+                selectedKeys: tableSelection,
+                onSelectionChange: handleTableSelectionChange,
+              }
+              : {})}
           >
-            <Table.Header columns={[...visibleColumns]}>
+            <Table.Header columns={visibleColumns}>
               {(column) => {
-                const sortable = 'sortable' in column;
+                if (column.id === SELECTION_COLUMN_ID) {
+                  return (
+                    <Table.Column id={SELECTION_COLUMN_ID} className={column.className}>
+                      <Checkbox aria-label="Выбрать всех на странице" slot="selection" variant="secondary">
+                        <Checkbox.Content>
+                          <Checkbox.Control>
+                            <Checkbox.Indicator />
+                          </Checkbox.Control>
+                        </Checkbox.Content>
+                      </Checkbox>
+                    </Table.Column>
+                  );
+                }
+
+                const sortable = column.sortable === true;
 
                 return (
                   <Table.Column
@@ -195,20 +291,49 @@ export default function Users({
               }}
             </Table.Header>
             <Table.Body>
-              {items.map((user, index) => (
-                <Table.Row
-                  key={user.id}
-                  id={String(user.id)}
-                  className={`${onUserClick ? 'cursor-pointer' : ''}${index === items.length - 1 ? ' [&_td]:border-b-0' : ''}`}
-                  onAction={onUserClick ? () => onUserClick(user) : undefined}
-                >
-                  {visibleColumns.map((column) => (
-                    <Table.Cell key={column.id}>
-                      <UsersTableCell columnId={column.id} user={user} />
-                    </Table.Cell>
-                  ))}
-                </Table.Row>
-              ))}
+              {items.map((user, index) => {
+                const rowClassName = [
+                  onUserClick && !isSelectable ? 'cursor-pointer' : '',
+                  index === items.length - 1 ? '[&_td]:border-b-0' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+
+                return (
+                  <Table.Row
+                    key={user.id}
+                    id={String(user.id)}
+                    className={rowClassName || undefined}
+                    onAction={onUserClick && !isSelectable ? () => onUserClick(user) : undefined}
+                  >
+                    {visibleColumns.map((column) => {
+                      if (column.id === SELECTION_COLUMN_ID) {
+                        return (
+                          <Table.Cell key={column.id} className="pr-0">
+                            <Checkbox
+                              aria-label={`Выбрать ${user.lastname} ${user.firstname}`.trim()}
+                              slot="selection"
+                              variant="secondary"
+                            >
+                              <Checkbox.Content>
+                                <Checkbox.Control>
+                                  <Checkbox.Indicator />
+                                </Checkbox.Control>
+                              </Checkbox.Content>
+                            </Checkbox>
+                          </Table.Cell>
+                        );
+                      }
+
+                      return (
+                        <Table.Cell key={column.id}>
+                          <UsersTableCell columnId={column.id as UsersTableColumnId} user={user} />
+                        </Table.Cell>
+                      );
+                    })}
+                  </Table.Row>
+                );
+              })}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
