@@ -86,6 +86,64 @@ export const addProjectMember = (
     );
   };
 
+/**
+ * Синхронизирует состав участников проекта с переданным набором `userIds`.
+ * — Пользователи из `userIds`, отсутствующие в проекте, добавляются с ролью `role`.
+ * — Участники, которых нет в `userIds`, удаляются.
+ * — Владелец проекта всегда сохраняется, даже если его нет в `userIds`.
+ * — Существующим участникам сохраняются их текущие роли.
+ * Возвращает счётчики добавленных и удалённых участников.
+ */
+export const syncProjectMembers = (
+  projectId: number,
+  userIds: number[],
+  role: string = 'KANBAN_EDITOR',
+) =>
+  async (
+    dispatch: AppDispatch,
+    getState: () => RootState,
+  ): Promise<{ addedCount: number; removedCount: number }> => {
+    const project = getState().projects.view.data;
+
+    if (!project || project.id !== projectId) {
+      throw new Error('Проект не загружен');
+    }
+
+    const currentMembers = project.members
+      .map(toMemberInput)
+      .filter((member): member is ProjectMemberInput => member != null);
+
+    const currentById = new Map(currentMembers.map((member) => [member.userId, member]));
+    const ownerMember = project.members.find((member) => member.isOwner);
+    const ownerId = ownerMember?.userId ?? null;
+
+    const targetIds = new Set<number>(userIds);
+    if (ownerId != null) {
+      targetIds.add(ownerId);
+    }
+
+    const nextMembers: ProjectMemberInput[] = Array.from(targetIds).map((userId) => {
+      const existing = currentById.get(userId);
+      if (existing) {
+        return existing;
+      }
+
+      return { userId, role };
+    });
+
+    const currentIds = new Set(currentMembers.map((member) => member.userId));
+    const addedCount = Array.from(targetIds).filter((id) => !currentIds.has(id)).length;
+    const removedCount = currentMembers.filter((member) => !targetIds.has(member.userId)).length;
+
+    if (addedCount === 0 && removedCount === 0) {
+      return { addedCount: 0, removedCount: 0 };
+    }
+
+    await dispatch(replaceProjectMembers(projectId, nextMembers));
+
+    return { addedCount, removedCount };
+  };
+
 export const updateProjectMemberRole = (projectId: number, userId: number, role: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<UpdateProjectMemberRoleResponse> => {
     const accessToken = getState().auth.accessToken;
