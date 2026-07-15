@@ -255,6 +255,10 @@ export interface BoardArchiveFilters {
 
 export type EditDialogActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
 
+export interface BoardViewFilters {
+  onlyMyTasks: boolean;
+}
+
 export interface ProjectsState {
   archiveView: {
     projectId: number | null;
@@ -278,6 +282,7 @@ export interface ProjectsState {
     data: ProjectBoardDetail | null;
     loading: boolean;
     error: string | null;
+    filters: BoardViewFilters;
     /** Инлайн-редактор подзадач на карточке доски (`CardSubtasks`). */
     openSubtasksCardId: number | null;
     /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */

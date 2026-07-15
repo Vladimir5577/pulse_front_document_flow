@@ -11,6 +11,7 @@ import type {
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { boardItemsReplaced } from '@/redux/projects/projectsSlice';
+import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
 import type { KanbanItem } from '@/types/features/projects';
 
@@ -56,6 +57,7 @@ export function useProjectKanbanColumn(
 ): UseKanbanColumnReturn<KanbanItem> {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const boardItems = useAppSelector(selectBoardItems);
   const canEditCard = isActionAllowed('card_edit', memberRole);
   const { dragType, getColumn, list } = kanban;
   const columnId = Number(column);
@@ -69,7 +71,7 @@ export function useProjectKanbanColumn(
   const commitDropAtTarget = (movedKey: string, targetKey: string, before: boolean) => {
     if (!list.getItem(movedKey)) return;
 
-    const reordered = reorderItems(list.items, movedKey, targetKey, before, {
+    const reordered = reorderItems(boardItems, movedKey, targetKey, before, {
       status: column,
     });
     const columnItems = reordered.filter((it) => it.status === column);
@@ -101,12 +103,11 @@ export function useProjectKanbanColumn(
     const moved = list.getItem(movedKey);
     if (!moved) return;
 
-    const columnItems = list.items.filter((it) => getColumn(it) === column);
+    const columnItems = boardItems.filter((it) => getColumn(it) === column);
     const maxPos = columnItems.reduce((max, it) => Math.max(max, it.position), 0);
     const newPosition = maxPos + 1;
 
-    // Список синхронизируется из Redux (см. commitDropAtTarget) — напрямую не мутируем.
-    const finalItems = list.items.map((it) =>
+    const finalItems = boardItems.map((it) =>
       String(it.id) === movedKey
         ? { ...it, status: column, position: newPosition }
         : it,

@@ -4,6 +4,7 @@ import type {
   ArchivedBoardCard,
   BoardArchiveFilters,
   BoardArchivePagination,
+  BoardViewFilters,
   BoardCardActivity,
   BoardCardDetail,
   BoardCardSubtask,
@@ -22,6 +23,10 @@ const initialArchiveFilters: BoardArchiveFilters = {
   description: '',
   dateFrom: '',
   dateTo: '',
+};
+
+const initialBoardViewFilters: BoardViewFilters = {
+  onlyMyTasks: false,
 };
 
 const initialArchiveView: ProjectsState['archiveView'] = {
@@ -58,6 +63,7 @@ const initialState: ProjectsState = {
     data: null,
     loading: false,
     error: null,
+    filters: initialBoardViewFilters,
     openSubtasksCardId: null,
     pendingTaskMenuId: null,
   },
@@ -223,6 +229,9 @@ const projectsSlice = createSlice({
     resetBoardView: (state) => {
       state.boardView = initialState.boardView;
       state.cardView = initialState.cardView;
+    },
+    boardViewFiltersChanged: (state, action: PayloadAction<Partial<BoardViewFilters>>) => {
+      state.boardView.filters = { ...state.boardView.filters, ...action.payload };
     },
     openCardView: (state, action: PayloadAction<number>) => {
       state.cardView.cardId = action.payload;
@@ -475,6 +484,7 @@ export const {
   boardViewFetched,
   boardViewFetchError,
   resetBoardView,
+  boardViewFiltersChanged,
   openCardView,
   cardViewFetched,
   cardViewFetchError,

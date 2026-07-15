@@ -1,6 +1,6 @@
 'use client';
 
-import { Tooltip } from '@heroui/react';
+import { Checkbox, Separator, Tooltip } from '@heroui/react';
 import { CircleInfo, Pencil } from '@gravity-ui/icons';
 import { AppLayout, Sidebar } from '@heroui-pro/react';
 import Link from 'next/link';
@@ -8,6 +8,8 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { boardViewFiltersChanged } from '@/redux/projects/projectsSlice';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   APP_CHROME_ACTION_ICON_BUTTON_CLASS,
   APP_CHROME_HEADER_CLASS,
@@ -28,8 +30,10 @@ export function ProjectsNavbar({
   projectDescription,
   hideActions = false,
 }: ProjectsNavbarProps) {
+  const dispatch = useAppDispatch();
   const pathname = usePathname();
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const onlyMyTasks = useAppSelector((state) => state.projects.boardView.filters.onlyMyTasks);
   const isEditPage = useMemo(() => {
     const editPrefix = `/projects/${projectId}/edit`;
     return pathname === editPrefix || pathname.startsWith(`${editPrefix}/`);
@@ -66,6 +70,22 @@ export function ProjectsNavbar({
                 </Tooltip.Trigger>
                 <Tooltip.Content>Редактировать проект</Tooltip.Content>
               </Tooltip>
+              <div className="ml-4 flex shrink-0 items-center gap-4">
+                <Separator orientation="vertical" className="h-5" />
+                <Checkbox
+                  isSelected={onlyMyTasks}
+                  onChange={(value) => dispatch(boardViewFiltersChanged({ onlyMyTasks: value }))}
+                  variant="secondary"
+                  className="flex items-center gap-2 text-sm text-foreground/90"
+                >
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <Checkbox.Content className="flex select-none items-center">
+                    Мои задачи
+                  </Checkbox.Content>
+                </Checkbox>
+              </div>
             </>
           ) : null}
         </div>

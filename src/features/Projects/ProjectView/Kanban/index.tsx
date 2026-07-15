@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAppSelector } from '@/redux/hooks';
 import type { BoardCard } from '@/types/features/projects';
+import { filterKanbanItems } from '@/features/Projects/utils/filterKanbanItems';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
@@ -26,6 +27,12 @@ export function KanbanHeroUI() {
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
   const error = useAppSelector((state) => state.projects.boardView.error);
+  const onlyMyTasks = useAppSelector((state) => state.projects.boardView.filters.onlyMyTasks);
+  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const visibleItems = useMemo(
+    () => filterKanbanItems(boardData?.items ?? [], onlyMyTasks, currentUserId),
+    [boardData?.items, currentUserId, onlyMyTasks],
+  );
   const [cardMenuTask, setCardMenuTask] = useState<BoardCard | null>(null);
   const [cardMenuTriggerElement, setCardMenuTriggerElement] = useState<Element | null>(null);
   const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
@@ -127,7 +134,7 @@ export function KanbanHeroUI() {
           projectId={projectId}
           boardId={boardData.id}
           columns={boardData.columns}
-          items={boardData.items}
+          items={visibleItems}
           onOpenCardMenu={openCardMenu}
           onOpenStickerMenu={openStickerMenu}
           onOpenStickerUserAssignee={openStickerUserAssignee}
