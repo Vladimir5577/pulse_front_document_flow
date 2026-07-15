@@ -3,15 +3,12 @@
 import { Check, Plus } from '@gravity-ui/icons';
 import { Popover, SearchField } from '@heroui/react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
-import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
-import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
+import { useAppSelector } from '@/redux/hooks';
 
 const optionButtonClassName =
   'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
@@ -25,6 +22,7 @@ export interface UserAssignMemberOption {
 export interface KanbanStickerUserAssignTask {
   id: number;
   subtaskId?: number;
+  selectedUserId: string | null;
 }
 
 export type OpenStickerUserAssignee = (task: KanbanStickerUserAssignTask, triggerElement: Element) => void;
@@ -32,66 +30,36 @@ export type OpenStickerUserAssignee = (task: KanbanStickerUserAssignTask, trigge
 interface KanbanStickerMenuUserAssignProps {
   task: KanbanStickerUserAssignTask | null;
   triggerElement: Element | null;
+  selectedUserId: string | null;
+  onAssigneeChange: (userId: string | null) => Promise<void>;
   onOpenChange: (open: boolean) => void;
+  onSessionEnd: () => void;
 }
 
 export function KanbanStickerMenuUserAssign({
   task,
   triggerElement,
+  selectedUserId,
+  onAssigneeChange,
   onOpenChange,
+  onSessionEnd,
 }: KanbanStickerMenuUserAssignProps) {
-  const dispatch = useAppDispatch();
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const boardItems = useAppSelector(selectBoardItems);
-  const cardView = useAppSelector((state) => state.projects.cardView.data);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogContext, setDialogContext] = useState<KanbanStickerUserAssignTask | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const isOpeningDialogRef = useRef(false);
 
   const triggerRef = useMemo(
     () => ({ current: triggerElement }) as React.RefObject<Element | null>,
     [triggerElement],
   );
 
-  const activeContext = useMemo(() => {
-    const cardId = task?.id ?? dialogContext?.id;
-    if (cardId == null) return null;
-    const subtaskId = task?.subtaskId ?? dialogContext?.subtaskId;
-    return { id: cardId, subtaskId };
-  }, [dialogContext, task]);
-
-  const isSubtaskMode = activeContext?.subtaskId != null;
-
-  const resolvedCard = useMemo(() => {
-    if (activeContext == null || isSubtaskMode) return null;
-    return boardItems.find((item) => item.id === activeContext.id) ?? null;
-  }, [activeContext, boardItems, isSubtaskMode]);
-
-  const resolvedSubtask = useMemo(() => {
-    if (activeContext?.subtaskId == null) return null;
-
-    if (cardView?.id === activeContext.id) {
-      const fromCardView = cardView.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId);
-      if (fromCardView) return fromCardView;
-    }
-
-    const boardItem = boardItems.find((item) => item.id === activeContext.id);
-    return boardItem?.subtasks?.find((subtask) => subtask.id === activeContext.subtaskId) ?? null;
-  }, [activeContext, boardItems, cardView]);
-
-  const assignedUserId = isSubtaskMode
-    ? resolvedSubtask?.userId
-      ? String(resolvedSubtask.userId)
-      : null
-    : resolvedCard?.assignees[0]?.id
-      ? String(resolvedCard.assignees[0].id)
-      : null;
+  const isSubtaskMode = task?.subtaskId != null;
 
   const canEdit = isActionAllowed('card_edit', memberRole);
   const isTriggerDisabled = !canEdit || isSaving;
-  const hasResolvedTarget = isSubtaskMode ? resolvedSubtask != null : resolvedCard != null;
 
   const memberOptions = useMemo(
     () =>
@@ -126,69 +94,70 @@ export function KanbanStickerMenuUserAssign({
     setSearchQuery('');
   };
 
-  const handleAssigneeChange = async (
-    cardId: number,
-    subtaskId: number | undefined,
-    userId: string | null,
-  ) => {
+  const handlePopoverOpenChange = (open: boolean) => {
+    if (!open) {
+      closePopover();
+      if (!isOpeningDialogRef.current) {
+        onSessionEnd();
+      }
+    }
+  };
+
+  const handleAssigneeChange = async (userId: string | null) => {
     if (isSaving) return;
 
     setIsSaving(true);
     try {
-      if (subtaskId != null) {
-        await dispatch(
-          updateBoardCardSubtask(cardId, subtaskId, {
-            userId: userId ? Number(userId) : null,
-          }),
-        );
-      } else {
-        await dispatch(setBoardCardAssignee(cardId, userId ? Number(userId) : null));
-      }
+      await onAssigneeChange(userId);
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleSelectUnassigned = () => {
-    if (activeContext == null) return;
     closePopover();
-    if (assignedUserId !== null) {
-      void handleAssigneeChange(activeContext.id, activeContext.subtaskId, null);
+    if (selectedUserId !== null) {
+      void handleAssigneeChange(null).finally(onSessionEnd);
+      return;
     }
+    onSessionEnd();
   };
 
   const handleSelectMember = async (optionId: string) => {
-    if (activeContext == null) return;
     closePopover();
-    if (optionId !== assignedUserId) {
-      await handleAssigneeChange(activeContext.id, activeContext.subtaskId, optionId);
+    try {
+      if (optionId !== selectedUserId) {
+        await handleAssigneeChange(optionId);
+      }
+    } finally {
+      onSessionEnd();
     }
   };
 
   const handleOpenDialog = () => {
-    const context = task ?? dialogContext;
-    if (context) {
-      setDialogContext({ id: context.id, subtaskId: context.subtaskId });
-    }
-    closePopover();
+    isOpeningDialogRef.current = true;
     setIsDialogOpen(true);
+    closePopover();
+    queueMicrotask(() => {
+      isOpeningDialogRef.current = false;
+    });
   };
 
   const handleDialogOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
     if (!open) {
-      setDialogContext(null);
+      onSessionEnd();
     }
   };
 
-  if (!hasResolvedTarget && !isDialogOpen) {
+  if (!task && !isDialogOpen) {
     return null;
   }
 
   return (
     <>
       {task && triggerElement ? (
-        <Popover isOpen onOpenChange={(open) => !open && closePopover()}>
+        <Popover isOpen onOpenChange={handlePopoverOpenChange}>
           <Popover.Trigger aria-hidden className="pointer-events-none sr-only" tabIndex={-1}>
             <span />
           </Popover.Trigger>
@@ -233,8 +202,8 @@ export function KanbanStickerMenuUserAssign({
                   className={optionButtonClassName}
                   onClick={handleSelectUnassigned}
                 >
-                  <span className={assignedUserId === null ? 'font-medium' : undefined}>Не назначен</span>
-                  {assignedUserId === null ? (
+                  <span className={selectedUserId === null ? 'font-medium' : undefined}>Не назначен</span>
+                  {selectedUserId === null ? (
                     <Check className="text-accent ms-auto size-3.5 shrink-0" />
                   ) : null}
                 </button>
@@ -242,7 +211,7 @@ export function KanbanStickerMenuUserAssign({
                   <p className="text-muted px-2 py-4 text-center text-sm">Никого не найдено</p>
                 ) : null}
                 {filteredMemberOptions.map((option) => {
-                  const isActive = assignedUserId != null && assignedUserId === option.id;
+                  const isActive = selectedUserId != null && selectedUserId === option.id;
                   return (
                     <button
                       key={option.id}
@@ -273,8 +242,7 @@ export function KanbanStickerMenuUserAssign({
           isOpen={isDialogOpen}
           title={dialogTitle}
           onAssign={async (user) => {
-            if (activeContext == null) return;
-            await handleAssigneeChange(activeContext.id, activeContext.subtaskId, user.id.toString());
+            await handleAssigneeChange(user.id.toString());
           }}
           onOpenChange={handleDialogOpenChange}
         />

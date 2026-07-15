@@ -28,7 +28,13 @@ export function EditInfoExecutor({
             className="select__trigger select__trigger--full-width w-full"
             onClick={(e) => {
               if (card && onOpenStickerUserAssignee) {
-                onOpenStickerUserAssignee({ id: card.id }, e.currentTarget);
+                onOpenStickerUserAssignee(
+                  {
+                    id: card.id,
+                    selectedUserId: assignee?.id != null ? String(assignee.id) : null,
+                  },
+                  e.currentTarget,
+                );
               }
             }}
           >

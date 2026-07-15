@@ -23,3 +23,29 @@
     background: color-mix(in oklch, var(--foreground) 90%, transparent);
   }
 }
+
+/* BOLD */
+.app-scrollbar-bold {
+  scrollbar-width: auto;
+  scrollbar-color: color-mix(in oklch, var(--foreground) 75%, transparent) transparent;
+}
+
+.app-scrollbar-bold::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.app-scrollbar-bold::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-scrollbar-bold::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--foreground);
+}
+
+@media (hover: hover) {
+  .app-scrollbar-bold::-webkit-scrollbar-thumb:hover {
+    background: var(--foreground);
+  }
+}

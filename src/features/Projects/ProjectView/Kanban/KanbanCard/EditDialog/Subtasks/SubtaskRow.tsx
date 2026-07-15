@@ -42,7 +42,7 @@ export function SubtaskRow({
   const memberOptions = useProjectMemberOptions();
 
   const assignedAvatarUrl =
-    assignVariant === 'avatar' && subtask.userId != null
+    subtask.userId != null
       ? (memberOptions.find((option) => option.id === String(subtask.userId))?.avatarUrl ?? null)
       : null;
 
@@ -250,7 +250,14 @@ export function SubtaskRow({
                 onClick={(e) => {
                   e.stopPropagation();
                   if (!canEdit || isSaving) return;
-                  onOpenStickerUserAssignee?.({ id: cardId, subtaskId: subtask.id }, e.currentTarget);
+                  onOpenStickerUserAssignee?.(
+                    {
+                      id: cardId,
+                      subtaskId: subtask.id,
+                      selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                    },
+                    e.currentTarget,
+                  );
                 }}
               >
                 {subtask.userId != null && subtask.userName ? (
@@ -276,16 +283,34 @@ export function SubtaskRow({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenStickerUserAssignee?.({ id: cardId, subtaskId: subtask.id }, e.currentTarget);
+                  onOpenStickerUserAssignee?.(
+                    {
+                      id: cardId,
+                      subtaskId: subtask.id,
+                      selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                    },
+                    e.currentTarget,
+                  );
                 }}
               >
                 <span
                   className={cn(
-                    'select__value truncate',
+                    'select__value flex min-w-0 items-center gap-2',
                     !subtask.userName && 'text-field-placeholder',
                   )}
                 >
-                  {subtask.userName ?? 'Не назначен'}
+                  {subtask.userId != null &&subtask.userName ? (
+                    <>
+                      <AvatarWithNameLetters
+                        name={subtask.userName}
+                        avatarUrl={assignedAvatarUrl}
+                        className="shrink-0"
+                      />
+                      <span className="truncate">{subtask.userName}</span>
+                    </>
+                  ) : (
+                    'Не назначен'
+                  )}
                 </span>
                 <span aria-hidden className="select__indicator">
                   <ChevronDown className="size-4" />

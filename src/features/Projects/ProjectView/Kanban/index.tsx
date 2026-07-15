@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCard } from '@/types/features/projects';
 import { filterKanbanItems } from '@/features/Projects/utils/filterKanbanItems';
 import { KanbanBoard } from './KanbanBoard';
@@ -23,6 +25,7 @@ import { KanbanStickerMenuPriority, type KanbanStickerPriorityTask, type OpenSti
 import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 
 export function KanbanHeroUI() {
+  const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
@@ -37,8 +40,8 @@ export function KanbanHeroUI() {
   const [cardMenuTriggerElement, setCardMenuTriggerElement] = useState<Element | null>(null);
   const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
   const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
-  const [stickerUserAssigneeTask, setStickerUserAssigneeTask] = useState<KanbanStickerUserAssignTask | null>(null);
-  const [stickerUserAssigneeTriggerElement, setStickerUserAssigneeTriggerElement] = useState<Element | null>(null);
+  const [userAssignSession, setUserAssignSession] = useState<KanbanStickerUserAssignTask | null>(null);
+  const [userAssignTriggerElement, setUserAssignTriggerElement] = useState<Element | null>(null);
   const [stickerDueDateTask, setStickerDueDateTask] = useState<KanbanStickerDueDateTask | null>(null);
   const [stickerDueDateTriggerElement, setStickerDueDateTriggerElement] = useState<Element | null>(null);
   const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
@@ -102,14 +105,33 @@ export function KanbanHeroUI() {
   };
 
   // Sticker user assignee
+  const onAssigneeChange = useCallback(async (userId: string | null) => {
+    if (!userAssignSession) return;
+
+    if (userAssignSession.subtaskId != null) {
+      await dispatch(
+        updateBoardCardSubtask(userAssignSession.id, userAssignSession.subtaskId, {
+          userId: userId ? Number(userId) : null,
+        }),
+      );
+      return;
+    }
+
+    await dispatch(setBoardCardAssignee(userAssignSession.id, userId ? Number(userId) : null));
+  }, [dispatch, userAssignSession]);
+
   const openStickerUserAssignee: OpenStickerUserAssignee = useCallback((task, triggerElement) => {
-    setStickerUserAssigneeTask({ id: task.id, subtaskId: task.subtaskId });
-    setStickerUserAssigneeTriggerElement(triggerElement);
+    setUserAssignSession(task);
+    setUserAssignTriggerElement(triggerElement);
   }, []);
 
-  const closeStickerUserAssignee = () => {
-    setStickerUserAssigneeTask(null);
-    setStickerUserAssigneeTriggerElement(null);
+  const closeUserAssignPopover = () => {
+    setUserAssignTriggerElement(null);
+  };
+
+  const endUserAssignSession = () => {
+    setUserAssignSession(null);
+    setUserAssignTriggerElement(null);
   };
 
   if (loading) {
@@ -128,7 +150,7 @@ export function KanbanHeroUI() {
 
   return (
     <>
-      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
+      <div className="app-scrollbar-bold min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
         <KanbanBoard
           key={boardData.id}
           projectId={projectId}
@@ -188,11 +210,14 @@ export function KanbanHeroUI() {
         }}
       />
       <KanbanStickerMenuUserAssign
-        task={stickerUserAssigneeTask}
-        triggerElement={stickerUserAssigneeTriggerElement}
+        task={userAssignSession}
+        triggerElement={userAssignTriggerElement}
+        selectedUserId={userAssignSession?.selectedUserId ?? null}
+        onAssigneeChange={onAssigneeChange}
         onOpenChange={(open) => {
-          if (!open) closeStickerUserAssignee();
+          if (!open) closeUserAssignPopover();
         }}
+        onSessionEnd={endUserAssignSession}
       />
     </>
   );

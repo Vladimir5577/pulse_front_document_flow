@@ -329,7 +329,13 @@ export const KanbanCard = memo(function KanbanCard({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenStickerUserAssignee({ id: task.id }, e.currentTarget);
+                  onOpenStickerUserAssignee(
+                    {
+                      id: task.id,
+                      selectedUserId: a.id != null ? String(a.id) : null,
+                    },
+                    e.currentTarget,
+                  );
                 }}
               >
                 <AvatarWithNameLetters name={a.name} avatarUrl={a.avatarUrl} />

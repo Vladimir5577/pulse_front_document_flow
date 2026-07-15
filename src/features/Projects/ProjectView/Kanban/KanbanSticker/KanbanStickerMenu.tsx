@@ -99,7 +99,10 @@ export function KanbanStickerMenu({
       }
 
       closeMenu();
-      onOpenStickerUserAssignee({ id: task.id }, triggerElement);
+      onOpenStickerUserAssignee({
+        id: task.id,
+        selectedUserId: !!task.assignees[0]?.id ? String(task.assignees[0].id) : null
+      }, triggerElement);
       return;
     }
 
