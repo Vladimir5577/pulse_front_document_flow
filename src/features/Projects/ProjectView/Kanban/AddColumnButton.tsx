@@ -46,7 +46,7 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
   };
 
   return (
-    <div className="mt-2 shrink-0 pt-2.5">
+    <div className="mt-2 shrink-0 pt-2.5" id="tour-kanban-add-column">
       <ButtonIcon
         label="Добавить колонку"
         size="sm"

@@ -63,6 +63,7 @@ export function KanbanColumn({
   openLabelsCardId: number | null;
 }) {
   const [isAdding, setIsAdding] = useState(false);
+  const isTourAnchorColumn = sortableIndex === 0;
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
   const canReorderColumn = useMemo(() => isActionAllowed('column_edit', memberRole), [memberRole]);
@@ -100,6 +101,7 @@ export function KanbanColumn({
         'group relative h-full min-h-0 min-w-0 pt-2',
         isDragging && 'opacity-50',
       )}
+      id={isTourAnchorColumn ? 'tour-kanban-column' : undefined}
     >
       <ColumnMoveButtons
         canMoveLeft={canMoveLeft}
@@ -134,6 +136,7 @@ export function KanbanColumn({
           <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
             <ColumnMenu column={column} />
             <ButtonIcon
+              id={isTourAnchorColumn ? 'tour-kanban-add-card' : undefined}
               label="Добавить задачу"
               size="sm"
               variant="ghost"
@@ -145,9 +148,12 @@ export function KanbanColumn({
           </Kanban.ColumnActions>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
-          <div className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0">
+          <div
+            className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
+            id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
+          >
             {isAdding && (
-              <div className="pl-2.5">
+              <div className="pl-2.5" id="tour-kanban-add-card-form">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}

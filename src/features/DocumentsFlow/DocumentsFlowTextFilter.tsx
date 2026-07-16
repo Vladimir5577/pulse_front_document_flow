@@ -3,6 +3,7 @@
 import { SearchField } from '@heroui/react';
 
 type DocumentsFlowTextFilterProps = {
+  id?: string;
   'aria-label': string;
   placeholder: string;
   value: string;
@@ -10,6 +11,7 @@ type DocumentsFlowTextFilterProps = {
 };
 
 export function DocumentsFlowTextFilter({
+  id,
   'aria-label': ariaLabel,
   placeholder,
   value,
@@ -17,6 +19,7 @@ export function DocumentsFlowTextFilter({
 }: DocumentsFlowTextFilterProps) {
   return (
     <SearchField
+      id={id}
       aria-label={ariaLabel}
       variant="primary"
       className="w-full"

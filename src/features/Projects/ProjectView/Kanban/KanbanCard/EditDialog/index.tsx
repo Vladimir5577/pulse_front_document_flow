@@ -90,6 +90,7 @@ export function EditDialog({
               <div className="flex flex-col gap-4 px-4 py-4 max-h-full">
                 <div className="flex items-center gap-2">
                   <ButtonIcon
+                    id="tour-kanban-edit-close"
                     label="Закрыть редактор задачи"
                     size="sm"
                     variant="primary"
@@ -107,7 +108,7 @@ export function EditDialog({
                   <p className="text-danger text-sm">{error}</p>
                 ) : (
                   <>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1" id="tour-kanban-edit-title">
                       <EditTitle card={card} cardId={cardId} />
                       <EditStatus card={card} cardId={cardId} />
                     </div>
@@ -115,6 +116,7 @@ export function EditDialog({
                     {card && (
                       <>
                         <Tabs
+                          id="tour-kanban-edit-tabs"
                           className="w-full overflow-y-auto"
                           selectedKey={selectedTab}
                           variant="secondary"

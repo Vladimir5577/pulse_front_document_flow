@@ -67,7 +67,12 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
   }
 
   return (
-    <Tabs className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col" defaultSelectedKey="main" variant="secondary">
+    <Tabs
+      id="tour-incoming-detail"
+      className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
+      defaultSelectedKey="main"
+      variant="secondary"
+    >
       <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-1 pb-3">
           <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
@@ -91,7 +96,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
 
       <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
-          <div className="border-border bg-default/30 rounded-xl border p-3">
+          <div id="tour-incoming-status-bar" className="border-border bg-default/30 rounded-xl border p-3">
             <DocumentStatusActionsBar
               allowedStatuses={data.allowedRecipientStatuses}
               currentStatus={currentStatus}

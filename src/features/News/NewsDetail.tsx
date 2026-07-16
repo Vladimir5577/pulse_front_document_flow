@@ -151,7 +151,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       <article className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
         
         {/* Big Beautiful Title & Meta in Header */}
-        <div className="p-6 md:p-8 space-y-4">
+        <div id="tour-news-detail-header" className="p-6 md:p-8 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {typeStyle && (
               <Chip size="sm" color={typeStyle.chipColor} variant="soft" className="font-bold">
@@ -202,7 +202,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
           {/* Acknowledge Button if required */}
           {canAcknowledge && (
-            <div className="flex rounded-2xl bg-warning/5 border border-warning/20 p-4 items-center justify-between gap-4">
+            <div
+              id="tour-news-detail-ack"
+              className="flex rounded-2xl bg-warning/5 border border-warning/20 p-4 items-center justify-between gap-4"
+            >
               <div className="space-y-0.5">
                 <span className="block text-sm font-bold text-warning-soft-foreground">Обязательное ознакомление</span>
                 <span className="block text-xs text-muted-foreground">Пожалуйста, прочтите текст и подтвердите прочтение</span>
@@ -244,7 +247,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           )}
 
           {/* Attachments Section */}
-          <div className="border-t border-default-100 pt-6 space-y-4">
+          <div id="tour-news-detail-files" className="border-t border-default-100 pt-6 space-y-4">
             <h3 className="text-sm font-bold text-muted uppercase tracking-wider">
               Вложенные файлы ({files.length})
             </h3>
@@ -309,7 +312,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       </article>
 
       {/* Discussion stream below article */}
-      <Widget className="w-full rounded-3xl border border-default-200 bg-surface shadow-sm">
+      <Widget
+        id="tour-news-detail-comments"
+        className="w-full rounded-3xl border border-default-200 bg-surface shadow-sm"
+      >
         <Widget.Header className="flex items-center justify-between border-b border-default-100 pb-3 p-6">
           <div className="flex items-center gap-2">
             <Comment className="size-5 text-accent" />
@@ -335,6 +341,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             />
             <div className="flex-1 space-y-2">
               <TextArea
+                id="tour-news-detail-comment-input"
                 value={commentText}
                 placeholder="Оставьте свой комментарий..."
                 rows={3}

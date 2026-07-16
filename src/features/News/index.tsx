@@ -147,7 +147,10 @@ export default function News() {
         <div className="col-span-12 space-y-4 lg:col-span-3">
           {/* User Profile Card */}
           {user && (
-            <div className="overflow-hidden rounded-2xl border border-default-200 bg-surface shadow-sm">
+            <div
+              id="tour-news-profile"
+              className="overflow-hidden rounded-2xl border border-default-200 bg-surface shadow-sm"
+            >
               <div className="h-16 w-full bg-gradient-to-r from-accent/80 to-accent" />
               <div className="flex flex-col items-center px-4 pb-4">
                 <AvatarWithNameLetters
@@ -180,7 +183,10 @@ export default function News() {
           )}
 
           {/* Navigation/Filters Sidebar Card */}
-          <div className="rounded-2xl border border-default-200 bg-surface p-3 shadow-sm">
+          <div
+            id="tour-news-categories"
+            className="rounded-2xl border border-default-200 bg-surface p-3 shadow-sm"
+          >
             <h4 className="px-3 py-1.5 text-xs font-bold text-muted uppercase tracking-wider">
               Категории
             </h4>
@@ -295,7 +301,7 @@ export default function News() {
           )}
 
           {/* News Feed list */}
-          {renderContent()}
+          <div id="tour-news-feed">{renderContent()}</div>
 
           {/* Pagination bar */}
           {totalPages > 1 && (
@@ -314,7 +320,10 @@ export default function News() {
 
         {/* RIGHT COLUMN: Mandatory / High-priority notifications widget */}
         <div className="hidden xl:block xl:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-default-200 bg-surface p-4 shadow-sm space-y-3">
+          <div
+            id="tour-news-mandatory"
+            className="rounded-2xl border border-default-200 bg-surface p-4 shadow-sm space-y-3"
+          >
             <div className="flex items-center justify-between border-b border-default-100 pb-2">
               <h4 className="text-xs font-bold text-muted uppercase tracking-wider">
                 К ознакомлению

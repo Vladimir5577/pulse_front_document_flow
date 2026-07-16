@@ -20,9 +20,6 @@ const ROUTE_LABELS = new Map<string, string>([
   ...FOOTER_ITEMS.map((item) => [item.href, item.label] as const),
   ...NAV_GROUPS.flatMap((group) => [
     ...(group.headerAction ? [[group.headerAction.href, group.headerAction.tooltip] as const] : []),
-    ...(group.headerHelpAction
-      ? [[group.headerHelpAction.href, group.headerHelpAction.tooltip] as const]
-      : []),
   ]),
 ]);
 
@@ -50,7 +47,6 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
     if (relative === '/' || relative === '') return HOME_GREETING;
     if (relative.startsWith('/notifications')) return 'Уведомления';
     if (relative.startsWith('/my-space')) return 'Мои задачи';
-    if (relative.startsWith('/documents-flow/help')) return 'Справка';
 
     const mainRoutePath = '/' + relative.split('/')[1];
 

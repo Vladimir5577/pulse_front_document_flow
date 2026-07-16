@@ -88,8 +88,12 @@ export function IncomingDocumentsList({
         <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
       ) : null}
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div
+          id="tour-incoming-filters"
+          className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4"
+        >
           <DocumentsFlowTextFilter
+            id="tour-incoming-filter-name"
             aria-label="Поиск по названию"
             placeholder="Название"
             value={nameDraft}
@@ -113,7 +117,7 @@ export function IncomingDocumentsList({
           />
         </div>
 
-        <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
+        <div id="tour-incoming-table" className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex h-full min-h-48 items-center justify-center">
               <Spinner color="accent" size="lg" />

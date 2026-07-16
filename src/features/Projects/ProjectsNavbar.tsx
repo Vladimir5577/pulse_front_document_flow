@@ -14,6 +14,7 @@ import {
   APP_CHROME_ACTION_ICON_BUTTON_CLASS,
   APP_CHROME_HEADER_CLASS,
 } from '@/features/AppSidebar/appChromeHeader';
+import { GlobalTourChromeButton } from '@/features/HelpDesk';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 import { ProjectDescriptionModal } from '@/features/Projects/modals/ProjectDescriptionModal';
 
@@ -92,6 +93,7 @@ export function ProjectsNavbar({
         </div>
         <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
         <div className="flex items-center gap-2">
+          <GlobalTourChromeButton />
           <NotificationsBell />
         </div>
       </div>

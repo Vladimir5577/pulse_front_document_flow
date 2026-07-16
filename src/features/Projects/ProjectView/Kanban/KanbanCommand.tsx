@@ -38,6 +38,7 @@ export function KanbanCommand() {
   return (
     <>
       <Button
+        id="tour-kanban-search"
         size="sm"
         variant="outline"
         onPress={() => setOpen(true)}

@@ -223,7 +223,12 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
   const doc = data.document;
 
   return (
-    <Tabs className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col" defaultSelectedKey="main" variant="secondary">
+    <Tabs
+      id="tour-outgoing-detail"
+      className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
+      defaultSelectedKey="main"
+      variant="secondary"
+    >
       <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex flex-col gap-3 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -239,6 +244,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
             </div>
             {canPublish ? (
               <Button
+                id="tour-outgoing-publish-btn"
                 isDisabled={publishing}
                 size="sm"
                 variant="primary"

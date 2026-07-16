@@ -34,12 +34,6 @@ export type NavGroup = {
     readonly ariaLabel: string;
     readonly tooltip: string;
   };
-  /** Кнопка «?» в заголовке группы — справка. */
-  readonly headerHelpAction?: {
-    readonly href: string;
-    readonly ariaLabel: string;
-    readonly tooltip: string;
-  };
 };
 /** Документооборот, Входящие документы, Исходящие документы. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
@@ -49,11 +43,6 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     href: '/documents-flow',
     ariaLabel: 'Новый документ',
     tooltip: 'Новый документ',
-  },
-  headerHelpAction: {
-    href: '/documents-flow/help',
-    ariaLabel: 'Справка по документообороту',
-    tooltip: 'Справка',
   },
   items: [
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },

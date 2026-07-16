@@ -139,7 +139,7 @@ export function KanbanBoard({
   );
 
   return (
-    <div className="flex h-full w-max min-w-full items-start gap-4">
+    <div className="flex h-full w-max min-w-full items-start gap-4" id="tour-kanban-columns">
       <Kanban
         hideScrollBar
         isEnabled={false}

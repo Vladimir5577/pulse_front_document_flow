@@ -1,10 +1,9 @@
 'use client';
 
-import { CircleQuestion, Xmark } from '@gravity-ui/icons';
+import { Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
@@ -14,8 +13,6 @@ import {
   Spinner,
   TextArea,
   TextField,
-  Tooltip,
-  buttonVariants,
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
@@ -388,29 +385,18 @@ export function DocumentCreateSheet({
                 <Sheet.Heading className="m-0 min-w-0 w-auto flex-1 truncate text-left text-base leading-snug font-semibold">
                   {sheetTitle}
                 </Sheet.Heading>
-                <Tooltip delay={200}>
-                  <Link
-                    aria-label="Справка по созданию документа"
-                    className={buttonVariants({
-                      className: 'shrink-0',
-                      isIconOnly: true,
-                      size: 'sm',
-                      variant: 'ghost',
-                    })}
-                    href="/documents-flow/help?topic=create-document"
-                  >
-                    <CircleQuestion className="size-4" />
-                  </Link>
-                  <Tooltip.Content>Справка</Tooltip.Content>
-                </Tooltip>
               </div>
             </Sheet.Header>
 
             <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-              <form className="flex w-full flex-col gap-4" id="document-create-form">
+              <form
+                className="flex w-full flex-col gap-4"
+                id="tour-create-form-main"
+              >
                 <TextField isRequired className="w-full" name="document-title">
                   <Label>Название документа</Label>
                   <Input
+                    id="tour-create-title"
                     placeholder="Введите название документа"
                     value={title}
                     variant="secondary"
@@ -448,6 +434,7 @@ export function DocumentCreateSheet({
                 />
 
                 <DisclosureGroup
+                  id="tour-create-participants"
                   expandedKeys={expandedPickerKeys}
                   onExpandedChange={setExpandedPickerKeys}
                 >
@@ -510,7 +497,10 @@ export function DocumentCreateSheet({
                 Черновик не отправляется и виден только вам. «Создать и отправить» — документ сразу
                 пойдёт по маршруту обработки.
               </p>
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+              <div
+                id="tour-create-actions"
+                className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end"
+              >
                 <Button
                   className="w-full sm:w-auto"
                   isDisabled={submitting}

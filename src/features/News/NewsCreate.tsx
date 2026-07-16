@@ -162,20 +162,23 @@ export function NewsCreate() {
 
         <div className="p-6 md:p-8 space-y-6">
           {/* Title input */}
-          <TextField isRequired name="news-title" className="w-full">
-            <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Заголовок публикации</Label>
-            <Input
-              value={title}
-              maxLength={255}
-              placeholder="Пример: Обновление регламента отпусков на 2026 год"
-              variant="secondary"
-              className="w-full rounded-xl h-11"
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </TextField>
+          <div id="tour-news-create-title">
+            <TextField isRequired name="news-title" className="w-full">
+              <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Заголовок публикации</Label>
+              <Input
+                id="tour-news-create-title-input"
+                value={title}
+                maxLength={255}
+                placeholder="Пример: Обновление регламента отпусков на 2026 год"
+                variant="secondary"
+                className="w-full rounded-xl h-11"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </TextField>
+          </div>
 
           {/* Grid for Category and acknowledgement settings */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div id="tour-news-create-settings" className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Publication Type */}
             <Select
               value={type}
@@ -233,20 +236,22 @@ export function NewsCreate() {
           </div>
 
           {/* Rich Content body */}
-          <TextField name="news-content" className="w-full">
-            <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Текст публикации</Label>
-            <TextArea
-              value={content}
-              rows={8}
-              placeholder="Подробно опишите новость для ваших коллег..."
-              variant="secondary"
-              className="w-full rounded-2xl"
-              onChange={(event) => setContent(event.target.value)}
-            />
-          </TextField>
+          <div id="tour-news-create-content">
+            <TextField name="news-content" className="w-full">
+              <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Текст публикации</Label>
+              <TextArea
+                value={content}
+                rows={8}
+                placeholder="Подробно опишите новость для ваших коллег..."
+                variant="secondary"
+                className="w-full rounded-2xl"
+                onChange={(event) => setContent(event.target.value)}
+              />
+            </TextField>
+          </div>
 
           {/* Elegant Drag and Drop Cover Select */}
-          <div className="space-y-2">
+          <div id="tour-news-create-cover" className="space-y-2">
             <Label htmlFor="news-cover-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Обложка публикации</Label>
             <input
               ref={coverInputRef}
@@ -307,7 +312,7 @@ export function NewsCreate() {
           </div>
 
           {/* Files attachment section */}
-          <div className="space-y-3">
+          <div id="tour-news-create-files" className="space-y-3">
             <Label htmlFor="news-files-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Вложения к публикации</Label>
             <input
               ref={filesInputRef}
@@ -369,7 +374,7 @@ export function NewsCreate() {
           </div>
 
           {/* Form Actions footer */}
-          <div className="flex gap-3 justify-end border-t border-default-100 pt-5">
+          <div id="tour-news-create-submit" className="flex gap-3 justify-end border-t border-default-100 pt-5">
             <Button
               variant="secondary"
               className="font-semibold rounded-xl h-10 px-5"

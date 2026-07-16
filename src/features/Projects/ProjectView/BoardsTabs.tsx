@@ -170,6 +170,7 @@ export function BoardsTabs() {
     <div className="projects-board-toolbar px-2 md:px-6">
       <div className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
         <Tabs
+          id="tour-kanban-boards"
           className="min-w-0 flex-1"
           orientation="horizontal"
           selectedKey={String(selectedBoardId)}
@@ -217,6 +218,7 @@ export function BoardsTabs() {
           </Tabs.ListContainer>
         </Tabs>
         <ButtonIcon
+          id="tour-kanban-add-board"
           label="Добавить доску"
           size="sm"
           className="ml-3 size-[32px] min-h-[32px] min-w-[32px] p-0"
