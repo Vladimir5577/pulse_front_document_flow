@@ -100,7 +100,7 @@ function SidebarContents({
               <span className="text-foreground text-sm font-medium leading-tight">
                 {user?.respectname}
               </span>
-              <span className="text-xs font-normal leading-tight text-white underline underline-offset-2">
+              <span className="text-foreground text-xs font-normal leading-tight underline underline-offset-2">
                 Мои задачи
               </span>
             </div>
@@ -122,7 +122,7 @@ function SidebarContents({
               <span className="text-foreground text-sm font-medium leading-tight">
                 {user?.respectname}
               </span>
-              <span className="text-xs font-normal leading-tight text-white underline underline-offset-2">
+              <span className="text-foreground text-xs font-normal leading-tight underline underline-offset-2">
                 Мои задачи
               </span>
             </div>

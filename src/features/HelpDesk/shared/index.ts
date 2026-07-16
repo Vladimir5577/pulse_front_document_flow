@@ -1,1 +1,1 @@
-export * from './interactiveTour';
+export * from './InteractiveTour';

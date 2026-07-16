@@ -1,4 +1,4 @@
-import type { TourLesson } from '@/features/HelpDesk/shared/interactiveTour/types';
+import type { TourLesson } from '@/features/HelpDesk/shared/InteractiveTour/types';
 
 export type NewsTourLessonId = 'feed' | 'detail' | 'create';
 

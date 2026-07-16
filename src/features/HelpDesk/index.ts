@@ -4,4 +4,4 @@ export {
   HelpDeskTourRoot,
   getHelpDeskTourDomainForPath,
   getTourCatalogForPath,
-} from './shared/interactiveTour';
+} from './shared/InteractiveTour';

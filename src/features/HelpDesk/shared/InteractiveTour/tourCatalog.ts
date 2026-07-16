@@ -4,21 +4,21 @@ import {
   DOCUMENTS_FLOW_TOUR_PAGE_WELCOME_TEXT,
   getDocumentsFlowTourLessonIdForPath,
   getDocumentsFlowTourLessonsForPath,
-} from '@/features/HelpDesk/DocumentsFlow/interactiveTour/constants';
+} from '@/features/HelpDesk/DocumentsFlow/InteractiveTour/constants';
 import {
   getKanbanTourLessonsForPath,
   isKanbanTourPath,
   KANBAN_TOUR_LESSONS,
   KANBAN_TOUR_NO_LESSON_TEXT,
   KANBAN_TOUR_PAGE_WELCOME_TEXT,
-} from '@/features/HelpDesk/Kanban/interactiveTour/constants';
+} from '@/features/HelpDesk/Kanban/InteractiveTour/constants';
 import {
   getNewsTourLessonIdForPath,
   getNewsTourLessonsForPath,
   NEWS_TOUR_LESSONS,
   NEWS_TOUR_NO_LESSON_TEXT,
   NEWS_TOUR_PAGE_WELCOME_TEXT,
-} from '@/features/HelpDesk/News/interactiveTour/constants';
+} from '@/features/HelpDesk/News/InteractiveTour/constants';
 import type { HelpDeskTourDomain, TourLesson } from '@/types/features/helpDeskTour';
 
 export type TourCatalogEntry = {

@@ -33,37 +33,52 @@ UI на русском языке.
 
 ### Backend API
 
-- Symfony backend: [`symfony_documents_flow`](../symfony_documents_flow) (отдельный репозиторий, PHP — переделывается).
-- REST под префиксом **`/spa/api/*`**.
-- В dev Next.js **проксирует** запросы на `http://localhost:8080` (`next.config.ts` → `rewrites`).
+Бэкенд — **микросервисы на Go** (+ инфраструктура). Общий контракт для SPA: REST под префиксом **`/spa/api/*`**.
+
+| Сервис / репо | Роль | API (примеры) |
+|---------------|------|----------------|
+| [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Kanban / проекты / задачи (Go) | `/spa/api/kanban/*` |
+| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy + nginx-кэш превью | `/media/preview/…` (через nginx) |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, … |
+
+- В dev Next.js **проксирует** `/spa/api/*`, `/media/*`, `/uploads/*` на `NEXT_PUBLIC_BACKEND_URL` (по умолчанию `http://localhost:8081`, см. `next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
+- Сервисы общаются в Docker-сети **`project-net`**.
+
+## Именование (обязательно)
+
+- Папки фич и UI-модулей — **PascalCase**: `src/features/HelpDesk/`, `src/features/MyTasks/`, `…/InteractiveTour/`.
+- React-компоненты и их файлы — **PascalCase**: `MyTasksTable.tsx`, `EditDialog/`.
+- **Не** использовать camelCase для папок фич/компонентов (`helpDesk`, `interactiveTour` и т.п.).
+- Регистр в git **должен совпадать** с импортами (`@/features/HelpDesk/...`). На Windows FS регистр часто «невидим», а в Linux/Docker (Turbopack) — ломает сборку. Смена только регистра: двухшаговый `git mv` (через временное имя) или `git mv` по файлам.
+
+Допустимо camelCase для утилит/хелперов без UI-папки компонента: `buildMyTasksTableItems.ts`, `api.ts`, `utils.ts`.
 
 ## Реализация фич
 
 Порядок работы при добавлении или доработке функциональности (бэкенд → фронтенд):
 
-### 1. Изучить legacy-бэкенд
+### 1. Определить сервис и изучить API
 
-Репозиторий [`symfony_documents_flow`](../symfony_documents_flow). Сначала смотрим **существующую** реализацию вне Spa API:
+Смотрим соседние репозитории в [`../`](../):
 
-- контроллеры: `src/Controller/` (например `Kanban/Api/`, `Notification/`, `Document/`, `Analytics/`);
-- сущности, репозитории, сервисы — чтобы понять доменную модель, форматы ответов и бизнес-логику.
+- **Kanban / проекты / карточки** → [`go_kanban_service_document_flow`](../go_kanban_service_document_flow): handlers (`internal/handler/`), DTO (`internal/dto/`), router (`internal/app/router.go`), при необходимости SQL (`internal/repository/`).
+- **Остальные домены** (пока на PHP) → [`symfony_documents_flow`](../symfony_documents_flow): `src/Controller/SpaApi/` и legacy в `src/Controller/`.
+- **Файлы / превью** → [`document_flow_file_storage`](../document_flow_file_storage).
 
-Цель — не дублировать логику с нуля, а опереться на уже работающий код.
+Цель — опереться на уже работающий контракт и доменную модель, не дублировать логику с нуля.
 
-### 2. Проверить Spa API
+### 2. Проверить, есть ли нужный эндпоинт
 
-Смотрим готовые эндпоинты в [`src/Controller/SpaApi/`](../symfony_documents_flow/src/Controller/SpaApi/) — префикс маршрутов `/spa/api/*`.
+- Go Kanban: маршруты `/spa/api/kanban/...` в router.
+- Symfony Spa API: [`src/Controller/SpaApi/`](../symfony_documents_flow/src/Controller/SpaApi/).
 
-Если нужный API уже есть и покрывает задачу — переходим к фронтенду (шаги 4–5).
+Если API уже покрывает задачу — к фронтенду (шаги 4–5).
 
-### 3. Доработать Spa API (только при необходимости)
+### 3. Доработать API (только при необходимости)
 
-Если эндпоинта нет или он **недостаточен** — дорабатываем **только** в `src/Controller/SpaApi/` (если нужно внести правики в  `src/Service/SpaApi/`, спросить пользователя).
-
-- **Не** менять legacy-контроллеры ради SPA — Spa API адаптирует legacy под фронт.
-- Переиспользовать репозитории, сервисы и сущности из legacy-слоя.
-- Следовать существующим паттернам (`SpaApiError`, формат JSON, атрибуты `#[Route]`, `#[CurrentUser]`).
+- **Kanban** — дорабатывать в Go-сервисе (`go_kanban_service_document_flow`), по существующим паттернам handler → service → repository → dto.
+- **Домены на Symfony** — дорабатывать **только** в `src/Controller/SpaApi/` (правки в `src/Service/SpaApi/` — спросить пользователя). Не менять legacy-контроллеры ради SPA.
 - После добавления эндпоинта — убедиться, что маршрут доступен через прокси Next.js (`/spa/api/...`).
 
 ### 4. Redux на фронтенде
@@ -87,7 +102,7 @@ src/types/features/{feature}.ts
 
 ### 5. UI на фронтенде
 
-- Фича: `src/features/{Feature}/` (+ страница в `src/app/(dashboard)/` при необходимости).
+- Фича: `src/features/{Feature}/` (**PascalCase**) + страница в `src/app/(dashboard)/` при необходимости.
 - UI: **HeroUI** (`onPress`, compound API), тексты на **русском**.
 - HTTP только через `apiFetch()` из `src/lib/api.ts`.
 - Переиспользовать существующие `components/`, паттерны навигации (`AppSidebar`, navbar фич).
@@ -107,7 +122,7 @@ npm run lintfix  # ESLint --fix
 ```
 src/
   app/              # Next.js App Router, (dashboard) layout
-  features/         # фичи UI
+  features/         # фичи UI (PascalCase: HelpDesk, MyTasks, Projects, …)
   components/       # переиспользуемые UI (charts, pagination)
   redux/            # store, slices, thunks, middleware
   types/features/   # доменные TypeScript-типы
@@ -124,10 +139,13 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 - Не использовать Tailwind v3-синтаксис / `@heroui/react` v2 patterns.
 - Не создавать README/доки без явного запроса пользователя.
 - Не создавать тесты без явного запроса пользователя.
+- Не создавать папки фич/компонентов в camelCase.
 
 ## Связанные репозитории
 
 | Репо | Роль |
 |------|------|
 | `frontend_analytics_platform` (этот) | Next.js SPA |
-| [`symfony_documents_flow`](../symfony_documents_flow) | Backend API (PHP), Kanban entities, `/spa/api/cards` и др. |
+| [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Go-микросервис Kanban (`/spa/api/kanban/*`) |
+| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (файлы/превью для Kanban) |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go) |
