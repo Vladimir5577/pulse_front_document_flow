@@ -1,12 +1,11 @@
 'use client';
 
 import { Sidebar, useSidebar } from '@heroui-pro/react';
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppSelector } from '@/redux/hooks';
-
-import type { User } from '@/types/global';
 
 import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
@@ -14,17 +13,6 @@ import { DashboardSidebarGroupProjects } from './DashboardSidebarGroupProjects';
 import { DashboardSidebarItem } from './DashboardSidebarItem';
 
 const EMPTY_ROLES: string[] = [];
-
-function formatUserRole(user: User | null): string {
-  let localizedRole = 'Пользователь';
-  if (user?.roles?.includes('ROLE_ANALYTIC')) {
-    localizedRole = 'Аналитик';
-  }
-  if (user?.roles?.includes('ROLE_ADMIN')) {
-    localizedRole = 'Администратор';
-  }
-  return localizedRole;
-}
 
 interface DashboardSidebarProps {
   pathname: string;
@@ -88,29 +76,58 @@ function SidebarContents({
   pathname,
 }: SidebarContentsProps) {
   const user = useAppSelector((state) => state.auth.user);
-  const roleLabel = formatUserRole(user);
   const userRoles = user?.roles ?? EMPTY_ROLES;
   const visibleGroups = NAV_GROUPS.filter(
     (group) => !group.requiredRoles || group.requiredRoles.some((role) => userRoles.includes(role)),
   );
 
+  const myTasksHref = `${basePath}/my`;
+  const isMyTasksCurrent =
+    pathname === myTasksHref || pathname.startsWith(`${myTasksHref}/`);
+
   return (
     <>
       <Sidebar.Header>
-        <div className="flex items-center gap-3 px-1 py-1">
-          <AvatarWithNameLetters
-            avatarUrl={user?.avatarUrl}
-            className="size-9 ring-0"
-            name={user?.respectname ?? 'Пользователь'}
-            size="lg"
-          />
-          <div className="flex min-w-0 flex-col" data-sidebar="label">
-            <span className="text-foreground text-sm font-medium leading-tight">{user?.respectname}</span>
-            {/*{roleLabel ? (*/}
-            {/*  <span className="text-muted text-xs font-medium leading-tight">{roleLabel}</span>*/}
-            {/*) : null}*/}
+        {disableNavigation ? (
+          <div className="flex items-center gap-3 px-1 py-1">
+            <AvatarWithNameLetters
+              avatarUrl={user?.avatarUrl}
+              className="size-9 ring-0"
+              name={user?.respectname ?? 'Пользователь'}
+              size="lg"
+            />
+            <div className="flex min-w-0 flex-col" data-sidebar="label">
+              <span className="text-foreground text-sm font-medium leading-tight">
+                {user?.respectname}
+              </span>
+              <span className="text-xs font-normal leading-tight text-white underline underline-offset-2">
+                Мои задачи
+              </span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <Link
+            href={myTasksHref}
+            className="flex items-center gap-3 rounded-md px-1 py-1 transition-opacity hover:opacity-80"
+            aria-current={isMyTasksCurrent ? 'page' : undefined}
+            aria-label="Мои задачи"
+          >
+            <AvatarWithNameLetters
+              avatarUrl={user?.avatarUrl}
+              className="size-9 ring-0"
+              name={user?.respectname ?? 'Пользователь'}
+              size="lg"
+            />
+            <div className="flex min-w-0 flex-col" data-sidebar="label">
+              <span className="text-foreground text-sm font-medium leading-tight">
+                {user?.respectname}
+              </span>
+              <span className="text-xs font-normal leading-tight text-white underline underline-offset-2">
+                Мои задачи
+              </span>
+            </div>
+          </Link>
+        )}
       </Sidebar.Header>
       <Sidebar.Content>
         <DashboardSidebarGroupProjects

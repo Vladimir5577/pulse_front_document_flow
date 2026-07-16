@@ -17,6 +17,7 @@ import notificationsSlice from '@/redux/notifications/notificationsSlice';
 import newsSlice from '@/redux/news/newsSlice';
 import vacancySlice from '@/redux/vacancies/vacancySlice';
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
+import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
 export const store = configureStore({
@@ -39,6 +40,7 @@ export const store = configureStore({
     news: newsSlice,
     vacancies: vacancySlice,
     citizenAppeals: citizenAppealsSlice,
+    myTasks: myTasksSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware),
