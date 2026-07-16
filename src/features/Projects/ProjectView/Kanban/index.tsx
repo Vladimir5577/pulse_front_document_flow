@@ -1,15 +1,17 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
 import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
 import type { BoardCard } from '@/types/features/projects';
 import { filterKanbanItems } from '@/features/Projects/utils/filterKanbanItems';
+import { cn } from '@/lib/utils';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
 import { KanbanCardMenu, type OpenCardMenu } from './KanbanCard/KanbanCardMenu';
+import { useHorizontalDragToScroll } from './hooks/useHorizontalDragToScroll';
 import { KanbanStickerMenu, type OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import {
   KanbanStickerMenuDueDate,
@@ -26,6 +28,9 @@ import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type Ope
 
 export function KanbanHeroUI() {
   const dispatch = useAppDispatch();
+  const boardScrollRef = useRef<HTMLDivElement>(null);
+  const { isDragging: isBoardDragScrolling, onPointerDown: onBoardDragScrollPointerDown } =
+    useHorizontalDragToScroll(boardScrollRef);
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
@@ -150,7 +155,14 @@ export function KanbanHeroUI() {
 
   return (
     <>
-      <div className="app-scrollbar-bold min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
+      <div
+        ref={boardScrollRef}
+        onPointerDown={onBoardDragScrollPointerDown}
+        className={cn(
+          'app-scrollbar-bold min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6',
+          isBoardDragScrolling ? 'cursor-grabbing select-none' : '',
+        )}
+      >
         <KanbanBoard
           key={boardData.id}
           projectId={projectId}

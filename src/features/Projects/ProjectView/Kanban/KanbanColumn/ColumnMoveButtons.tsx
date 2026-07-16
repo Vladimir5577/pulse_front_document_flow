@@ -63,6 +63,7 @@ export function ColumnMoveButtons({
       {canDrag ? (
         <div
           ref={handleRef}
+          data-kanban-column-drag-handle=""
           aria-label="Переместить колонку"
           className="h-5 min-w-0 flex-1 touch-none cursor-grab active:cursor-grabbing"
         />

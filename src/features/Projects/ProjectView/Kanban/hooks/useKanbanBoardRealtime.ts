@@ -8,7 +8,7 @@ import {
   boardItemRemoved,
 } from '@/redux/projects/projectsSlice';
 import type { KanbanItem } from '@/types/features/projects';
-import { resolveMercureUrl } from './mercureUrl';
+import { resolveMercureUrl } from '../../../utils/mercureUrl';
 
 /**
  * Полезная нагрузка частичного обновления карточки (бэкенд: card_updated).
