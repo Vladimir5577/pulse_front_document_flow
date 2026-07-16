@@ -46,7 +46,7 @@ export function ProjectsNavbar({
         {/* mobile: расширяем hit-area до края экрана (px-6) и зеркально вправо */}
         <AppLayout.MenuToggle className="relative z-10 shrink-0 min-h-9 min-w-9 before:absolute before:content-[''] before:top-1/2 before:-translate-y-1/2 before:-left-6 before:-right-6 before:h-16 md:before:hidden" />
         <Sidebar.Trigger />
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{projectName}</h1>
           {!isEditPage && !hideActions ? (
             <>
@@ -72,7 +72,7 @@ export function ProjectsNavbar({
                 </Tooltip.Trigger>
                 <Tooltip.Content>Редактировать проект</Tooltip.Content>
               </Tooltip>
-              <div className="ml-4 flex shrink-0 items-center gap-4">
+              <div className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4">
                 <Separator orientation="vertical" className="h-5" />
                 <Checkbox
                   isSelected={onlyMyTasks}

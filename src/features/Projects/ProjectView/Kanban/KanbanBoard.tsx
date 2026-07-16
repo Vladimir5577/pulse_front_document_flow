@@ -5,7 +5,7 @@ import { Feedback } from '@dnd-kit/dom';
 import { isSortable } from '@dnd-kit/react/sortable';
 import { useCallback, useMemo } from 'react';
 import { Kanban, useKanban } from '@heroui-pro/react';
-import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerDueDate } from './KanbanSticker/KanbanStickerMenuDueDate';

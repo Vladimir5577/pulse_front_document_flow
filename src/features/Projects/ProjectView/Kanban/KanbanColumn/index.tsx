@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
-import type { BoardCard, BoardColumn, KanbanItem } from '@/types/features/projects';
+import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from '../KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
 import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDate';

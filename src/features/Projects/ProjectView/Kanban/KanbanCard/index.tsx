@@ -23,11 +23,14 @@ import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
 import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
-import { formatDayMonthTimeHumanized, formatDateTimeHumanized, cn } from '@/lib/utils';
+import {
+  formatDayMonthTimeHumanized,
+  formatDateTimeHumanized,
+  cn,
+  DUE_DATE_WARNING_MS,
+} from '@/lib/utils';
 
 const TASK_SEARCH_PARAM = 'task';
-
-const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
 
 function getDueDateClassName(iso: string, isCompleted:boolean): string {
   const due = new Date(iso);

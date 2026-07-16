@@ -37,6 +37,8 @@ export function formatValueMillionsFull(
 }
 
 // DATES
+export const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
+
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
