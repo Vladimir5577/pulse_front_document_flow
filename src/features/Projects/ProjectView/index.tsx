@@ -3,7 +3,7 @@
 import { Button } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/projectsSlice';
+import { resetBoardView, resetProjectView, setCurrentBoardId, setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
@@ -13,9 +13,17 @@ import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
+import type { EditDialogActiveTab } from '@/types/features/projects';
 
 const BOARD_SEARCH_PARAM = 'board';
 const TASK_SEARCH_PARAM = 'task';
+const TAB_SEARCH_PARAM = 'tab';
+
+const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
+
+function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
+  return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
+}
 
 interface ProjectItemProps {
   id: number;
@@ -91,8 +99,16 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     const taskIdFromUrl = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 
     if (taskIdFromUrl != null) {
-      if (taskIdFromUrl !== cardIdRef.current) {
+      const isNewCard = taskIdFromUrl !== cardIdRef.current;
+      if (isNewCard) {
         void dispatch(openBoardCard(taskIdFromUrl));
+      }
+
+      const tabParam = searchParams.get(TAB_SEARCH_PARAM);
+      if (isEditDialogTab(tabParam)) {
+        dispatch(setEditDialogActiveTab(tabParam));
+      } else if (isNewCard) {
+        dispatch(setEditDialogActiveTab('comments'));
       }
       return;
     }

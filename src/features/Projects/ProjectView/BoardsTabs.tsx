@@ -22,6 +22,7 @@ import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
 const BOARD_SEARCH_PARAM = 'board';
 const TASK_SEARCH_PARAM = 'task';
+const TAB_SEARCH_PARAM = 'tab';
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
@@ -182,6 +183,7 @@ export function BoardsTabs() {
 
             const params = new URLSearchParams(searchParams.toString());
             params.delete(TASK_SEARCH_PARAM);
+            params.delete(TAB_SEARCH_PARAM);
             const firstBoardId = boards[0]?.id;
             if (boardId === firstBoardId) {
               params.delete(BOARD_SEARCH_PARAM);
