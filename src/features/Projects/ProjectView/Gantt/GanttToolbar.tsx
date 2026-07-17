@@ -37,7 +37,7 @@ export function GanttToolbar({
       </p>
 
       <div className="flex items-center gap-1.5">
-        <div className="border-border flex items-center overflow-hidden rounded-lg border">
+        <div className="border-border bg-surface flex items-center overflow-hidden rounded-lg border shadow-sm">
           {GANTT_ZOOM_ORDER.map((key) => (
             <button
               key={key}
@@ -47,7 +47,7 @@ export function GanttToolbar({
                 'px-2.5 py-1 text-xs transition-colors',
                 key === zoom
                   ? 'bg-accent font-medium text-white'
-                  : 'text-muted hover:bg-default/40',
+                  : 'text-foreground/70 hover:bg-default/60 hover:text-foreground',
               )}
             >
               {GANTT_ZOOMS[key].label}
@@ -57,7 +57,7 @@ export function GanttToolbar({
 
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           isIconOnly
           aria-label="Уменьшить масштаб"
           isDisabled={zoomIndex >= GANTT_ZOOM_ORDER.length - 1}
@@ -65,12 +65,12 @@ export function GanttToolbar({
         >
           <Minus className="size-3.5" />
         </Button>
-        <Button size="sm" variant="outline" onPress={onScrollToToday}>
+        <Button size="sm" variant="secondary" onPress={onScrollToToday}>
           Сегодня
         </Button>
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           isIconOnly
           aria-label="Увеличить масштаб"
           isDisabled={zoomIndex <= 0}
