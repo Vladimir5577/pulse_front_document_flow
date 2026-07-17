@@ -174,7 +174,7 @@ export default function News() {
                   </div>
                 ) : (
                   <div className="mt-4 flex w-full items-center justify-between rounded-xl bg-success/10 p-2.5 border border-success/20">
-                    <span className="text-xs font-semibold text-success-soft-foreground">С публикациями ознакомлен!</span>
+                    <span className="text-xs font-semibold text-success-soft-foreground">С публикациями ознакомлен(а)!</span>
                     <Check className="size-4 text-success" />
                   </div>
                 )}
