@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 
 import { MyTasksTableCell } from '@/features/MyTasks/MyTasksTableCell';
 import type { MyTasksTableColumnId, MyTasksTableItem } from '@/types/features/myTasks';
+import type { EditDialogActiveTab } from '@/types/features/projects';
 
 interface TableColumnDef {
   id: MyTasksTableColumnId;
@@ -23,8 +24,20 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'type', name: 'Тип', className: 'min-w-[110px]' },
 ];
 
-function taskHref(projectId: number, boardId: number, cardId: number): string {
-  return `/projects/${projectId}?board=${boardId}&task=${cardId}`;
+function taskHref(
+  projectId: number,
+  boardId: number,
+  cardId: number,
+  tab?: EditDialogActiveTab,
+): string {
+  const params = new URLSearchParams({
+    board: String(boardId),
+    task: String(cardId),
+  });
+  if (tab) {
+    params.set('tab', tab);
+  }
+  return `/projects/${projectId}?${params.toString()}`;
 }
 
 export interface MyTasksTableProps {
@@ -81,7 +94,12 @@ export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
           </Table.Header>
           <Table.Body>
             {items.map((item, index) => {
-              const href = taskHref(item.projectId, item.boardId, item.cardId);
+              const href = taskHref(
+                item.projectId,
+                item.boardId,
+                item.cardId,
+                item.kind === 'subtask' ? 'subtasks' : undefined,
+              );
               const rowClassName = [
                 'group cursor-pointer',
                 index === items.length - 1 ? '[&_td]:border-b-0' : '',

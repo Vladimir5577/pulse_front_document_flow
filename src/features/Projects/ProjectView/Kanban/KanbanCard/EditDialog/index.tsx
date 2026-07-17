@@ -14,6 +14,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { EditAttachments } from './EditAttachments';
 import { EditChat } from './Comments';
+import { EditCompletion } from './EditCompletion';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
 import { EditStatus } from './EditStatus';
@@ -23,6 +24,7 @@ import { EditDialogResizableContainer } from './EditDialogResizableContainer';
 import type { EditDialogActiveTab } from '@/types/features/projects';
 
 const TASK_SEARCH_PARAM = 'task';
+const TAB_SEARCH_PARAM = 'tab';
 
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
 
@@ -69,6 +71,7 @@ export function EditDialog({
     const params = new URLSearchParams(searchParams.toString());
     if (!params.has(TASK_SEARCH_PARAM)) return;
     params.delete(TASK_SEARCH_PARAM);
+    params.delete(TAB_SEARCH_PARAM);
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
@@ -108,9 +111,12 @@ export function EditDialog({
                   <p className="text-danger text-sm">{error}</p>
                 ) : (
                   <>
-                    <div className="flex flex-col gap-1" id="tour-kanban-edit-title">
-                      <EditTitle card={card} cardId={cardId} />
-                      <EditStatus card={card} cardId={cardId} />
+                    <div className="flex min-w-0 items-start gap-2" id="tour-kanban-edit-title">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <EditTitle card={card} cardId={cardId} />
+                        <EditStatus card={card} cardId={cardId} />
+                      </div>
+                      <EditCompletion card={card} cardId={cardId} />
                     </div>
 
                     {card && (
