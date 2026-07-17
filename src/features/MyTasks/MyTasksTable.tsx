@@ -15,7 +15,7 @@ interface TableColumnDef {
 }
 
 const TABLE_COLUMNS: readonly TableColumnDef[] = [
-  { id: 'title', name: 'Задача', className: 'min-w-[220px]' },
+  { id: 'title', name: 'Название задачи', className: 'min-w-[220px]' },
   { id: 'priority', name: 'Приоритет', className: 'min-w-[120px]' },
   { id: 'project', name: 'Проект', className: 'min-w-[140px]' },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]' },
@@ -57,7 +57,7 @@ export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
           <EmptyState.Description>
             {isClosed
               ? 'Выполненные задачи и подзадачи, где вы исполнитель, появятся здесь.'
-              : 'Когда вас назначат исполнителем на доске, задачи появятся в этом списке.'}
+              : 'Когда вас назначат исполнителем задачи на одном из проектов, задачи появятся в этом списке.'}
           </EmptyState.Description>
         </EmptyState.Header>
       </EmptyState>
@@ -83,7 +83,7 @@ export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
             {items.map((item, index) => {
               const href = taskHref(item.projectId, item.boardId, item.cardId);
               const rowClassName = [
-                'cursor-pointer',
+                'group cursor-pointer',
                 index === items.length - 1 ? '[&_td]:border-b-0' : '',
               ]
                 .filter(Boolean)

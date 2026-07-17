@@ -8,7 +8,6 @@ import type { KanbanProjectNavItem } from '@/types/global';
 
 interface DashboardSidebarSortableProjectItemProps {
   basePath: string;
-  disableNavigation: boolean;
   idPrefix: string;
   index: number;
   pathname: string;
@@ -17,7 +16,6 @@ interface DashboardSidebarSortableProjectItemProps {
 
 export function DashboardSidebarSortableProjectItem({
   basePath,
-  disableNavigation,
   idPrefix,
   index,
   pathname,
@@ -42,7 +40,7 @@ export function DashboardSidebarSortableProjectItem({
         'touch-none active:cursor-grabbing',
         isDragging && 'opacity-50',
       )}
-      href={disableNavigation ? undefined : fullHref}
+      href={fullHref}
       id={`${idPrefix}/projects/${project.id}`}
       isCurrent={isCurrent}
       textValue={project.name}

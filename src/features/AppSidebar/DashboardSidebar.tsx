@@ -17,12 +17,10 @@ const EMPTY_ROLES: string[] = [];
 interface DashboardSidebarProps {
   pathname: string;
   basePath: string;
-  disableNavigation?: boolean;
 }
 
 export function DashboardSidebar({
   basePath,
-  disableNavigation = false,
   pathname,
 }: DashboardSidebarProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -40,7 +38,6 @@ export function DashboardSidebar({
       <Sidebar className="glass-panel bg-background">
         <SidebarContents
           basePath={basePath}
-          disableNavigation={disableNavigation}
           onCreateProject={handleCreateProject}
           pathname={pathname}
         />
@@ -48,7 +45,6 @@ export function DashboardSidebar({
       <Sidebar.Mobile>
         <SidebarContents
           basePath={basePath}
-          disableNavigation={disableNavigation}
           idPrefix="mobile-"
           onCreateProject={handleCreateProject}
           pathname={pathname}
@@ -62,7 +58,6 @@ export function DashboardSidebar({
 
 interface SidebarContentsProps {
   basePath: string;
-  disableNavigation: boolean;
   onCreateProject: () => void;
   pathname: string;
   idPrefix?: string;
@@ -70,11 +65,11 @@ interface SidebarContentsProps {
 
 function SidebarContents({
   basePath,
-  disableNavigation,
   idPrefix = '',
   onCreateProject,
   pathname,
 }: SidebarContentsProps) {
+  const { isMobile, setMobileOpen } = useSidebar();
   const user = useAppSelector((state) => state.auth.user);
   const userRoles = user?.roles ?? EMPTY_ROLES;
   const visibleGroups = NAV_GROUPS.filter(
@@ -85,54 +80,41 @@ function SidebarContents({
   const isMyTasksCurrent =
     pathname === myTasksHref || pathname.startsWith(`${myTasksHref}/`);
 
+  const handleMyTasksClick = useCallback(() => {
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+  }, [isMobile, setMobileOpen]);
+
   return (
     <>
       <Sidebar.Header>
-        {disableNavigation ? (
-          <div className="flex items-center gap-3 px-1 py-1">
-            <AvatarWithNameLetters
-              avatarUrl={user?.avatarUrl}
-              className="size-9 ring-0"
-              name={user?.respectname ?? 'Пользователь'}
-              size="lg"
-            />
-            <div className="flex min-w-0 flex-col" data-sidebar="label">
-              <span className="text-foreground text-sm font-medium leading-tight">
-                {user?.respectname}
-              </span>
-              <span className="text-foreground text-xs font-normal leading-tight underline underline-offset-2">
-                Мои задачи
-              </span>
-            </div>
+        <Link
+          href={myTasksHref}
+          className="group flex items-center gap-3 rounded-md px-1 py-1"
+          aria-current={isMyTasksCurrent ? 'page' : undefined}
+          aria-label="Мои задачи"
+          onClick={handleMyTasksClick}
+        >
+          <AvatarWithNameLetters
+            avatarUrl={user?.avatarUrl}
+            className="size-9 ring-0"
+            name={user?.respectname ?? 'Пользователь'}
+            size="lg"
+          />
+          <div className="flex min-w-0 flex-col" data-sidebar="label">
+            <span className="text-foreground text-sm font-medium leading-tight">
+              {user?.respectname}
+            </span>
+            <span className="text-foreground text-xs font-normal leading-tight group-hover:underline underline-offset-2">
+              Мои задачи →
+            </span>
           </div>
-        ) : (
-          <Link
-            href={myTasksHref}
-            className="flex items-center gap-3 rounded-md px-1 py-1 transition-opacity hover:opacity-80"
-            aria-current={isMyTasksCurrent ? 'page' : undefined}
-            aria-label="Мои задачи"
-          >
-            <AvatarWithNameLetters
-              avatarUrl={user?.avatarUrl}
-              className="size-9 ring-0"
-              name={user?.respectname ?? 'Пользователь'}
-              size="lg"
-            />
-            <div className="flex min-w-0 flex-col" data-sidebar="label">
-              <span className="text-foreground text-sm font-medium leading-tight">
-                {user?.respectname}
-              </span>
-              <span className="text-foreground text-xs font-normal leading-tight underline underline-offset-2">
-                Мои задачи
-              </span>
-            </div>
-          </Link>
-        )}
+        </Link>
       </Sidebar.Header>
       <Sidebar.Content>
         <DashboardSidebarGroupProjects
           basePath={basePath}
-          disableNavigation={disableNavigation}
           idPrefix={idPrefix}
           onCreateProject={onCreateProject}
           pathname={pathname}
@@ -141,7 +123,6 @@ function SidebarContents({
           <DashboardSidebarGroup
             key={group.label ?? 'main'}
             basePath={basePath}
-            disableNavigation={disableNavigation}
             group={group}
             idPrefix={idPrefix}
             pathname={pathname}
@@ -154,7 +135,6 @@ function SidebarContents({
             <DashboardSidebarItem
               key={item.href}
               basePath={basePath}
-              disableNavigation={disableNavigation}
               idPrefix={idPrefix}
               item={item}
               pathname={pathname}

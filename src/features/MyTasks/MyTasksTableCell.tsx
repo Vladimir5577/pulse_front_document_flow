@@ -1,8 +1,9 @@
 'use client';
 
-import { BarsAscendingAlignLeft, CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
+import { BarsAscendingAlignLeft } from '@gravity-ui/icons';
 import { Chip } from '@heroui/react';
 
+import { MyTasksCompleteToggle } from '@/features/MyTasks/MyTasksCompleteToggle';
 import { formatDayMonthHumanized, cn, DUE_DATE_WARNING_MS } from '@/lib/utils';
 import { i18n } from '@/localization';
 import type { MyTasksTableColumnId, MyTasksTableItem } from '@/types/features/myTasks';
@@ -57,22 +58,12 @@ export function MyTasksTableCell({ columnId, item, isClosed }: MyTasksTableCellP
   switch (columnId) {
     case 'title':
       return (
-        <div className="flex min-w-0 items-start gap-2">
-          {isClosed ? (
-            <CircleCheckFill
-              className="mt-0.5 size-4.5 shrink-0 text-success"
-              aria-label="Выполнено"
-            />
-          ) : (
-            <CircleCheck
-              className="mt-0.5 size-4.5 shrink-0 text-muted"
-              aria-hidden
-            />
-          )}
+        <div className="flex min-w-0 items-center gap-2">
+          <MyTasksCompleteToggle item={item} isClosed={isClosed} />
           <div className="min-w-0">
             <span
               className={cn(
-                'text-sm font-medium',
+                'text-sm font-medium group-hover:underline group-hover:underline-offset-2',
                 isClosed ? 'text-muted line-through' : 'text-foreground',
               )}
             >

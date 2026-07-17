@@ -15,7 +15,6 @@ import { useState, useEffect } from 'react';
 
 interface DashboardSidebarGroupProps {
   basePath: string;
-  disableNavigation: boolean;
   group: NavGroup;
   idPrefix: string;
   pathname: string;
@@ -23,7 +22,6 @@ interface DashboardSidebarGroupProps {
 
 export function DashboardSidebarGroup({
   basePath,
-  disableNavigation,
   group,
   idPrefix,
   pathname,
@@ -69,14 +67,14 @@ export function DashboardSidebarGroup({
   }, [key, getSidebar, setSidebar]);
 
   const handleHeaderAction = useCallback(() => {
-    if (disableNavigation || !headerAction) {
+    if (!headerAction) {
       return;
     }
     if (isMobile) {
       setMobileOpen(false);
     }
     router.push(basePath + headerAction.href);
-  }, [basePath, disableNavigation, headerAction, isMobile, router, setMobileOpen]);
+  }, [basePath, headerAction, isMobile, router, setMobileOpen]);
 
   if (!isMounted) {
     return null;
@@ -126,7 +124,6 @@ export function DashboardSidebarGroup({
               <DashboardSidebarItem
                 key={item.href}
                 basePath={basePath}
-                disableNavigation={disableNavigation}
                 idPrefix={idPrefix}
                 item={item}
                 pathname={pathname}

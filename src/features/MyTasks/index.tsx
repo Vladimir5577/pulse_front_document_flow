@@ -69,7 +69,7 @@ export default function MyTasks() {
                 <Select.Value>{filterLabel}</Select.Value>
                 <Select.Indicator />
               </Select.Trigger>
-              <Select.Popover>
+              <Select.Popover className="rounded-xl">
                 <ListBox>
                   {FILTER_OPTIONS.map((option) => (
                     <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
