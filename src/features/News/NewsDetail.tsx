@@ -179,6 +179,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             <div className="flex items-center gap-3">
               <AvatarWithNameLetters
                 name={detail.author?.name ?? 'Автор'}
+                avatarUrl={detail.author?.avatarUrl}
                 className="size-10 border border-default-100"
               />
               <div>

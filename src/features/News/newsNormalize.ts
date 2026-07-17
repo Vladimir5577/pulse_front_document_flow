@@ -32,6 +32,9 @@ export function normalizeNewsItem(raw: Record<string, unknown>): NewsItem {
         ? {
           id: (raw.author as Record<string, unknown>).id as number | null,
           name: String((raw.author as Record<string, unknown>).name ?? ''),
+          avatarUrl:
+            readNullableString((raw.author as Record<string, unknown>).avatarUrl) ??
+            readNullableString((raw.author as Record<string, unknown>).avatar_url),
         }
         : null,
     isActive: Boolean(raw.isActive ?? raw.is_active),

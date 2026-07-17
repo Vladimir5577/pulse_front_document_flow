@@ -187,6 +187,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         <div className="flex items-center gap-3">
           <AvatarWithNameLetters
             name={author}
+            avatarUrl={item.author?.avatarUrl}
             className="size-10 border border-default-100"
           />
           <div>
@@ -371,10 +372,11 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                   key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
                   className="flex items-start gap-2.5 rounded-xl bg-default-50/50 p-2.5 border border-default-100/60"
                 >
-                  <AvatarWithNameLetters
-                    name={comment.author?.name ?? 'Пользователь'}
-                    className="size-7 shrink-0"
-                  />
+            <AvatarWithNameLetters
+              name={comment.author?.name ?? 'Пользователь'}
+              avatarUrl={comment.author?.avatarUrl}
+              className="size-7 shrink-0"
+            />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-foreground truncate">

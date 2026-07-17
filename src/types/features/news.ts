@@ -6,6 +6,7 @@ export interface NewsTypeChoice {
 export interface NewsAuthor {
   id: number | null;
   name: string;
+  avatarUrl: string | null;
 }
 
 export interface NewsUserStatus {
