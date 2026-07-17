@@ -214,7 +214,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
       {/* 2. Post Title & Description */}
       <div className="mt-3.5 space-y-2">
         <h3 className="text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
-          <Link href={detailHref} className="hover:underline leading-snug">
+          <Link href={detailHref} className="text-accent hover:underline underline-offset-2 leading-snug">
             {item.title ?? 'Без заголовка'}
           </Link>
         </h3>

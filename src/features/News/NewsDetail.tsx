@@ -139,7 +139,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         <Button
           size="sm"
           variant="ghost"
-          className="font-semibold text-muted-foreground hover:text-foreground"
+          className="rounded-xl bg-surface/60 font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
           onPress={() => router.push('/')}
         >
           <ArrowLeft className="size-4" />
