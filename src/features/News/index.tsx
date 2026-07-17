@@ -111,7 +111,7 @@ export default function News() {
 
     if (!loading && items.length === 0) {
       return (
-        <EmptyState className="py-12">
+        <EmptyState className="rounded-2xl border border-default-200 bg-surface p-6 py-12 shadow-sm">
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <CopyTransparent className="size-8 text-muted" />
