@@ -30,8 +30,8 @@ export function GanttToolbar({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-      <p className="text-muted text-xs">
-        Диаграмма Ганта · {scheduledCount}{' '}
+      <p className="border-border bg-surface text-foreground/80 rounded-lg border px-2.5 py-1 text-xs shadow-sm">
+        Диаграмма · {scheduledCount}{' '}
         {scheduledCount === 1 ? 'задача' : scheduledCount >= 2 && scheduledCount <= 4 ? 'задачи' : 'задач'}
         {unscheduledCount > 0 ? ` · без срока: ${unscheduledCount}` : ''}
       </p>
