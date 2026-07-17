@@ -13,7 +13,6 @@ import type { NavItem } from '../NavItems';
 
 interface DashboardSidebarItemProps {
   basePath: string;
-  disableNavigation: boolean;
   idPrefix: string;
   item: NavItem;
   pathname: string;
@@ -21,7 +20,6 @@ interface DashboardSidebarItemProps {
 
 export function DashboardSidebarItem({
   basePath,
-  disableNavigation,
   idPrefix,
   item,
   pathname,
@@ -60,9 +58,7 @@ export function DashboardSidebarItem({
   return (
     <Sidebar.MenuItem
       className={item.className}
-      href={
-        disableNavigation || isLogoutItem || isItemDisabled ? undefined : fullHref
-      }
+      href={isLogoutItem || isItemDisabled ? undefined : fullHref}
       id={`${idPrefix}${item.href}`}
       isCurrent={isCurrent}
       isDisabled={isLogoutLoading || isItemDisabled}

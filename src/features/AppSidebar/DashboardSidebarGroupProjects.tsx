@@ -16,7 +16,6 @@ import { useState, useEffect } from 'react';
 
 interface DashboardSidebarGroupProjectsProps {
   basePath: string;
-  disableNavigation: boolean;
   idPrefix: string;
   onCreateProject: () => void;
   pathname: string;
@@ -24,7 +23,6 @@ interface DashboardSidebarGroupProjectsProps {
 
 export function DashboardSidebarGroupProjects({
   basePath,
-  disableNavigation,
   idPrefix,
   onCreateProject,
   pathname,
@@ -143,7 +141,6 @@ export function DashboardSidebarGroupProjects({
                   <DashboardSidebarSortableProjectItem
                     key={project.id}
                     basePath={basePath}
-                    disableNavigation={disableNavigation}
                     idPrefix={idPrefix}
                     index={index}
                     pathname={pathname}
