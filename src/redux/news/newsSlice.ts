@@ -145,8 +145,12 @@ const newsSlice = createSlice({
     },
     newsCreated: (state, action: PayloadAction<NewsDetail>) => {
       state.createLoading = false;
-      state.items = [action.payload, ...state.items];
-      state.total += 1;
+      // Неактивные публикации не попадают в ленту (бэкенд фильтрует по isActive),
+      // поэтому не добавляем их в локальный список.
+      if (action.payload.isActive) {
+        state.items = [action.payload, ...state.items];
+        state.total += 1;
+      }
     },
     newsCreateError: (state) => {
       state.createLoading = false;
