@@ -1,0 +1,84 @@
+'use client';
+
+import { Button } from '@heroui/react';
+import { Minus, Plus } from '@gravity-ui/icons';
+import { cn } from '@/lib/utils';
+import { GANTT_ZOOM_ORDER, GANTT_ZOOMS, type GanttZoom } from './ganttModel';
+
+interface GanttToolbarProps {
+  zoom: GanttZoom;
+  scheduledCount: number;
+  unscheduledCount: number;
+  onZoomChange: (zoom: GanttZoom) => void;
+  onScrollToToday: () => void;
+}
+
+/** Панель управления диаграммой: масштаб, «Сегодня», зум −/+. */
+export function GanttToolbar({
+  zoom,
+  scheduledCount,
+  unscheduledCount,
+  onZoomChange,
+  onScrollToToday,
+}: GanttToolbarProps) {
+  const zoomIndex = GANTT_ZOOM_ORDER.indexOf(zoom);
+
+  const stepZoom = (delta: number) => {
+    const next = GANTT_ZOOM_ORDER[zoomIndex + delta];
+    if (next) onZoomChange(next);
+  };
+
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+      <p className="text-muted text-xs">
+        Диаграмма Ганта · {scheduledCount}{' '}
+        {scheduledCount === 1 ? 'задача' : scheduledCount >= 2 && scheduledCount <= 4 ? 'задачи' : 'задач'}
+        {unscheduledCount > 0 ? ` · без срока: ${unscheduledCount}` : ''}
+      </p>
+
+      <div className="flex items-center gap-1.5">
+        <div className="border-border flex items-center overflow-hidden rounded-lg border">
+          {GANTT_ZOOM_ORDER.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onZoomChange(key)}
+              className={cn(
+                'px-2.5 py-1 text-xs transition-colors',
+                key === zoom
+                  ? 'bg-accent font-medium text-white'
+                  : 'text-muted hover:bg-default/40',
+              )}
+            >
+              {GANTT_ZOOMS[key].label}
+            </button>
+          ))}
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          isIconOnly
+          aria-label="Уменьшить масштаб"
+          isDisabled={zoomIndex >= GANTT_ZOOM_ORDER.length - 1}
+          onPress={() => stepZoom(1)}
+        >
+          <Minus className="size-3.5" />
+        </Button>
+        <Button size="sm" variant="outline" onPress={onScrollToToday}>
+          Сегодня
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          isIconOnly
+          aria-label="Увеличить масштаб"
+          isDisabled={zoomIndex <= 0}
+          onPress={() => stepZoom(-1)}
+        >
+          <Plus className="size-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+}

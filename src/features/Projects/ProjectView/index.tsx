@@ -1,7 +1,7 @@
 'use client';
 
-import { Button } from '@heroui/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Button, Tabs } from '@heroui/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId, setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
 import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
@@ -10,6 +10,7 @@ import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { BoardsTabs } from './BoardsTabs';
+import { GanttView } from './Gantt';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
@@ -18,6 +19,9 @@ import type { EditDialogActiveTab } from '@/types/features/projects';
 const BOARD_SEARCH_PARAM = 'board';
 const TASK_SEARCH_PARAM = 'task';
 const TAB_SEARCH_PARAM = 'tab';
+const VIEW_SEARCH_PARAM = 'view';
+
+type ProjectViewMode = 'board' | 'gantt';
 
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
 
@@ -31,9 +35,25 @@ interface ProjectItemProps {
 
 export default function ProjectItem({ id }: ProjectItemProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const viewMode: ProjectViewMode =
+    searchParams.get(VIEW_SEARCH_PARAM) === 'gantt' ? 'gantt' : 'board';
+
+  const handleViewModeChange = (key: React.Key | null) => {
+    if (key !== 'board' && key !== 'gantt') return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (key === 'board') {
+      params.delete(VIEW_SEARCH_PARAM);
+    } else {
+      params.set(VIEW_SEARCH_PARAM, key);
+    }
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
@@ -192,7 +212,31 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
         <BoardsTabs />
 
-        {currentBoard ? <KanbanHeroUI /> : null}
+        {currentBoard ? (
+          <>
+            <div className="flex shrink-0 items-center px-2 md:px-6">
+              <Tabs
+                aria-label="Режим просмотра проекта"
+                selectedKey={viewMode}
+                variant="secondary"
+                onSelectionChange={handleViewModeChange}
+              >
+                <Tabs.List>
+                  <Tabs.Tab id="board">
+                    Доска
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                  <Tabs.Tab id="gantt">
+                    Гант
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                </Tabs.List>
+              </Tabs>
+            </div>
+
+            {viewMode === 'gantt' ? <GanttView /> : <KanbanHeroUI />}
+          </>
+        ) : null}
       </div>
     </>
   );
