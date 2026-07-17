@@ -28,12 +28,16 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const dispatch = useAppDispatch();
   const acknowledgingPostId = useAppSelector((state) => state.news.acknowledgingPostId);
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const currentUser = useAppSelector((state) => state.auth.user);
 
   const needsAcknowledgment = needsNewsAcknowledgment(item);
   const isAcknowledged = isNewsAcknowledged(item);
   const isAcknowledging = acknowledgingPostId === item.id;
 
   const author = item.author?.name ?? 'Автор не указан';
+  const authorAvatarUrl =
+    item.author?.avatarUrl ??
+    (item.author?.id && item.author.id === currentUser?.id ? currentUser.avatarUrl : null);
   const dateLabel = item.createdAt ? formatDateTimeHumanized(item.createdAt) : 'Дата не указана';
   const typeStyle = getNewsTypeStyle(item.type?.value);
   const detailHref = `/news/${item.id}`;
@@ -187,7 +191,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         <div className="flex items-center gap-3">
           <AvatarWithNameLetters
             name={author}
-            avatarUrl={item.author?.avatarUrl}
+            avatarUrl={authorAvatarUrl}
             className="size-10 border border-default-100"
           />
           <div>
@@ -324,7 +328,8 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
           {/* Quick inline comment write form */}
           <div className="flex items-start gap-2.5">
             <AvatarWithNameLetters
-              name="Вы"
+              name={currentUser?.respectname ?? 'Вы'}
+              avatarUrl={currentUser?.avatarUrl}
               className="size-8 shrink-0 border border-default-100"
             />
             <div className="flex-1 space-y-2">
@@ -372,11 +377,16 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                   key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
                   className="flex items-start gap-2.5 rounded-xl bg-default-50/50 p-2.5 border border-default-100/60"
                 >
-            <AvatarWithNameLetters
-              name={comment.author?.name ?? 'Пользователь'}
-              avatarUrl={comment.author?.avatarUrl}
-              className="size-7 shrink-0"
-            />
+                  <AvatarWithNameLetters
+                    name={comment.author?.name ?? 'Пользователь'}
+                    avatarUrl={
+                      comment.author?.avatarUrl ??
+                      (comment.author?.id && comment.author.id === currentUser?.id
+                        ? currentUser.avatarUrl
+                        : null)
+                    }
+                    className="size-7 shrink-0"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-foreground truncate">

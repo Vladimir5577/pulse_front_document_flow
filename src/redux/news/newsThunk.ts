@@ -7,7 +7,7 @@ import type {
   NewsListApiResponse,
 } from '@/types/features/news';
 
-import { normalizeNewsDetail, normalizeNewsItem } from '@/features/News/newsNormalize';
+import { normalizeNewsComment, normalizeNewsDetail, normalizeNewsItem } from '@/features/News/newsNormalize';
 
 import type { AppDispatch, RootState } from '../store';
 import {
@@ -147,7 +147,18 @@ export const fetchNewsComments = ({
         },
       );
 
-      dispatch(newsCommentsFetched({ response: responseData, page, limit }));
+      dispatch(
+        newsCommentsFetched({
+          response: {
+            ...responseData,
+            items: responseData.items.map((item) =>
+              normalizeNewsComment(item as unknown as Record<string, unknown>),
+            ),
+          },
+          page,
+          limit,
+        }),
+      );
       return responseData;
     } catch (e: unknown) {
       dispatch(newsCommentsFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
@@ -173,7 +184,7 @@ export const createNewsComment = (postId: number, content: string) =>
 
       dispatch(newsCommentCreated());
       await dispatch(fetchNewsComments({ postId, page: 1 }));
-      return responseData;
+      return normalizeNewsComment(responseData as unknown as Record<string, unknown>);
     } catch (e: unknown) {
       dispatch(newsCommentCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;

@@ -42,6 +42,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     commentSubmitting,
     acknowledgingPostId,
   } = useAppSelector((state) => state.news);
+  const currentUser = useAppSelector((state) => state.auth.user);
   const [commentText, setCommentText] = useState('');
   const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
 
@@ -179,7 +180,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             <div className="flex items-center gap-3">
               <AvatarWithNameLetters
                 name={detail.author?.name ?? 'Автор'}
-                avatarUrl={detail.author?.avatarUrl}
+                avatarUrl={
+                  detail.author?.avatarUrl ??
+                  (detail.author?.id && detail.author.id === currentUser?.id ? currentUser.avatarUrl : null)
+                }
                 className="size-10 border border-default-100"
               />
               <div>
@@ -337,7 +341,8 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           {/* New Comment Text Area */}
           <div className="flex gap-3">
             <AvatarWithNameLetters
-              name="Вы"
+              name={currentUser?.respectname ?? 'Вы'}
+              avatarUrl={currentUser?.avatarUrl}
               className="size-10 shrink-0 border border-default-100"
             />
             <div className="flex-1 space-y-2">
@@ -387,6 +392,10 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                   >
                     <AvatarWithNameLetters
                       name={comment.author?.name ?? 'Пользователь'}
+                      avatarUrl={
+                        comment.author?.avatarUrl ??
+                        (comment.author?.id && comment.author.id === currentUser?.id ? currentUser.avatarUrl : null)
+                      }
                       className="size-8 shrink-0"
                     />
                     <div className="flex-1 min-w-0">

@@ -1,7 +1,18 @@
-import type { NewsDetail, NewsItem } from '@/types/features/news';
+import type { NewsComment, NewsDetail, NewsItem } from '@/types/features/news';
 
 function readNullableString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+/** Ищет первое непустое строковое поле из списка возможных ключей. */
+function readFirstNullableString(raw: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = readNullableString(raw[key]);
+    if (value !== null) {
+      return value;
+    }
+  }
+  return null;
 }
 
 /** Нормализует поля обложки (camelCase / snake_case). */
@@ -32,9 +43,16 @@ export function normalizeNewsItem(raw: Record<string, unknown>): NewsItem {
         ? {
           id: (raw.author as Record<string, unknown>).id as number | null,
           name: String((raw.author as Record<string, unknown>).name ?? ''),
-          avatarUrl:
-            readNullableString((raw.author as Record<string, unknown>).avatarUrl) ??
-            readNullableString((raw.author as Record<string, unknown>).avatar_url),
+          avatarUrl: readFirstNullableString(raw.author as Record<string, unknown>, [
+            'avatarUrl',
+            'avatar_url',
+            'avatar',
+            'picture',
+            'imageUrl',
+            'image_url',
+            'photoUrl',
+            'photo_url',
+          ]),
         }
         : null,
     isActive: Boolean(raw.isActive ?? raw.is_active),
@@ -66,5 +84,33 @@ export function normalizeNewsDetail(raw: Record<string, unknown>): NewsDetail {
   return {
     ...item,
     files: files as NewsDetail['files'],
+  };
+}
+
+export function normalizeNewsComment(raw: Record<string, unknown>): NewsComment {
+  const author =
+    raw.author && typeof raw.author === 'object'
+      ? {
+        id: (raw.author as Record<string, unknown>).id as number | null,
+        name: String((raw.author as Record<string, unknown>).name ?? ''),
+        avatarUrl: readFirstNullableString(raw.author as Record<string, unknown>, [
+          'avatarUrl',
+          'avatar_url',
+          'avatar',
+          'picture',
+          'imageUrl',
+          'image_url',
+          'photoUrl',
+          'photo_url',
+        ]),
+      }
+      : null;
+
+  return {
+    id: (raw.id as number | null) ?? null,
+    content: readNullableString(raw.content),
+    author,
+    createdAt: readNullableString(raw.createdAt) ?? readNullableString(raw.created_at),
+    updatedAt: readNullableString(raw.updatedAt) ?? readNullableString(raw.updated_at),
   };
 }
