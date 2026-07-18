@@ -13,11 +13,13 @@ import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk
 export function useIncomingDocumentsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.documentsFlow.inDocuments.filters);
+  const pagination = useAppSelector((state) => state.documentsFlow.inDocuments.pagination);
 
   const [nameDraft, setNameDraft] = useState(filters.name);
   const [creatorDraft, setCreatorDraft] = useState(filters.creator);
 
   const isInitialMount = useRef(true);
+  const hasCachedListRef = useRef(pagination !== null);
 
   useEffect(() => {
     setNameDraft(filters.name);
@@ -28,6 +30,8 @@ export function useIncomingDocumentsAutoFilter() {
   }, [filters.creator]);
 
   useEffect(() => {
+    // Список уже загружен раньше (например, вернулись со страницы документа) — берём из стора.
+    if (hasCachedListRef.current) return;
     void dispatch(fetchIncomingDocuments());
   }, [dispatch]);
 

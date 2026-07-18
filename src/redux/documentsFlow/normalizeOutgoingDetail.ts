@@ -61,6 +61,9 @@ export function prepareOutgoingDetailResponse(
 
   return {
     ...rest,
+    // Ответы PATCH/PUT могут не включать файлы и комментарии — не затираем их.
+    files: rest.files ?? currentDetail?.files ?? [],
+    comments: rest.comments ?? currentDetail?.comments ?? [],
     allowedDocumentStatuses,
   };
 }

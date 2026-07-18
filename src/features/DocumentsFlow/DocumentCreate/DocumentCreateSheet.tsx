@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
-  DisclosureGroup,
   Input,
   Label,
   Spinner,
@@ -20,7 +19,8 @@ import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
-import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
+import { DocumentUserPickerField } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerField';
+import { DocumentUserPickerModal } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerModal';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
@@ -41,12 +41,7 @@ const SHEET_CONTENT_CLASS =
   'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
 const ORGANIZATIONS_PAGE_SIZE = 100;
 
-const EXECUTORS_HINT =
-  'Разверните блок, чтобы выбрать исполнителей по организациям';
-const RECIPIENTS_HINT =
-  'Разверните блок, чтобы выбрать получателей по организациям';
-const PICKER_INSTRUCTION =
-  'Выберите подразделение в дереве и отметьте сотрудников. Поиск по фамилии работает по всем пользователям (от 2 символов).';
+type PickerRole = 'executors' | 'recipients';
 
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
@@ -80,7 +75,7 @@ export function DocumentCreateSheet({
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [recipientsError, setRecipientsError] = useState<string | null>(null);
-  const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
+  const [pickerRole, setPickerRole] = useState<PickerRole | null>(null);
   const {
     context,
     contextOrgId,
@@ -103,7 +98,7 @@ export function DocumentCreateSheet({
     setAttachmentFiles([]);
     setTitleError(null);
     setRecipientsError(null);
-    setExpandedPickerKeys(new Set());
+    setPickerRole(null);
   }, []);
 
   const applyDraft = useCallback((draft: DocumentCreateDraft) => {
@@ -118,7 +113,7 @@ export function DocumentCreateSheet({
     setAttachmentFiles([]);
     setTitleError(null);
     setRecipientsError(null);
-    setExpandedPickerKeys(new Set(draft.expandedPickerKeys));
+    setPickerRole(null);
   }, []);
 
   const buildDraftSnapshot = useCallback((): DocumentCreateDraft | null => {
@@ -136,14 +131,12 @@ export function DocumentCreateSheet({
       dueDate,
       executors,
       recipients,
-      expandedPickerKeys: [...expandedPickerKeys].map(String),
     };
   }, [
     description,
     documentType,
     dueDate,
     executors,
-    expandedPickerKeys,
     organizationId,
     recipients,
     selectedOrgKey,
@@ -295,7 +288,6 @@ export function DocumentCreateSheet({
 
     if (mode === 'send' && recipients.length === 0) {
       setRecipientsError('Укажите хотя бы одного получателя');
-      setExpandedPickerKeys(new Set(['recipients']));
       return;
     }
     setRecipientsError(null);
@@ -433,44 +425,19 @@ export function DocumentCreateSheet({
                   onOrganizationChange={handleOrganizationChange}
                 />
 
-                <DisclosureGroup
-                  id="tour-create-participants"
-                  expandedKeys={expandedPickerKeys}
-                  onExpandedChange={setExpandedPickerKeys}
-                >
-                  <DocumentUserPickerSection
-                    defaultOrgId={contextOrgId}
-                    hint={EXECUTORS_HINT}
-                    id="executors"
-                    instruction={PICKER_INSTRUCTION}
-                    isExpanded={expandedPickerKeys.has('executors')}
-                    label="Пользователи исполнители"
-                    loadingOrgTree={loadingOrgTree}
-                    orgTreeError={orgTreeError}
-                    orgTreeItems={orgTreeItems}
+                <div className="flex flex-col gap-3" id="tour-create-participants">
+                  <DocumentUserPickerField
+                    label="Исполнители"
                     users={executors}
-                    onChange={setExecutors}
+                    onOpen={() => setPickerRole('executors')}
                   />
-                  <DocumentUserPickerSection
-                    defaultOrgId={contextOrgId}
+                  <DocumentUserPickerField
                     error={recipientsError}
-                    hint={RECIPIENTS_HINT}
-                    id="recipients"
-                    instruction={PICKER_INSTRUCTION}
-                    isExpanded={expandedPickerKeys.has('recipients')}
-                    label="Пользователи получатели"
-                    loadingOrgTree={loadingOrgTree}
-                    orgTreeError={orgTreeError}
-                    orgTreeItems={orgTreeItems}
+                    label="Получатели"
                     users={recipients}
-                    onChange={(users) => {
-                      setRecipients(users);
-                      if (recipientsError && users.length > 0) {
-                        setRecipientsError(null);
-                      }
-                    }}
+                    onOpen={() => setPickerRole('recipients')}
                   />
-                </DisclosureGroup>
+                </div>
 
                 <TextField className="w-full" name="document-due-date">
                   <Label>Срок выполнения</Label>
@@ -530,6 +497,29 @@ export function DocumentCreateSheet({
                 </Button>
               </div>
             </Sheet.Footer>
+
+            <DocumentUserPickerModal
+              defaultOrgId={contextOrgId}
+              isOpen={pickerRole !== null}
+              loadingOrgTree={loadingOrgTree}
+              orgTreeError={orgTreeError}
+              orgTreeItems={orgTreeItems}
+              title={pickerRole === 'executors' ? 'Исполнители документа' : 'Получатели документа'}
+              users={pickerRole === 'executors' ? executors : recipients}
+              onApply={(nextUsers) => {
+                if (pickerRole === 'executors') {
+                  setExecutors(nextUsers);
+                } else {
+                  setRecipients(nextUsers);
+                  if (recipientsError && nextUsers.length > 0) {
+                    setRecipientsError(null);
+                  }
+                }
+              }}
+              onOpenChange={(open) => {
+                if (!open) setPickerRole(null);
+              }}
+            />
           </Sheet.Dialog>
         </Sheet.Content>
       </Sheet.Backdrop>

@@ -4,12 +4,14 @@ import { Xmark } from '@gravity-ui/icons';
 import { Button } from '@heroui/react';
 
 type DocumentsFlowDateFilterProps = {
+  id?: string;
   'aria-label': string;
   value: string;
   onChange: (value: string) => void;
 };
 
 export function DocumentsFlowDateFilter({
+  id,
   'aria-label': ariaLabel,
   value,
   onChange,
@@ -17,6 +19,7 @@ export function DocumentsFlowDateFilter({
   return (
     <div className="relative w-full">
       <input
+        id={id}
         aria-label={ariaLabel}
         className="border-border w-full rounded-lg border px-3 py-2 pe-9 text-sm"
         type="date"

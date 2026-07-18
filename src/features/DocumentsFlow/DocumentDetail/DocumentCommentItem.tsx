@@ -20,6 +20,12 @@ type DocumentCommentItemProps = {
   onDelete: (commentId: number) => Promise<void>;
 };
 
+function getAuthorInitials(name: string): string {
+  const parts = name.split(/\s+/).filter(Boolean);
+  const initials = `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();
+  return initials || '?';
+}
+
 export function DocumentCommentItem({
   comment,
   documentId,
@@ -78,12 +84,20 @@ export function DocumentCommentItem({
   return (
     <article className="border-border rounded-xl border p-3">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-foreground text-sm font-medium">{authorName}</p>
-          <p className="text-muted text-xs">
-            {formatDocumentCommentDate(comment.createdAt)}
-            {isDocumentCommentEdited(comment) ? <span className="ms-1 italic">(ред.)</span> : null}
-          </p>
+        <div className="flex min-w-0 items-center gap-2">
+          <div
+            aria-hidden
+            className="bg-accent/15 text-accent flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+          >
+            {getAuthorInitials(authorName)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-foreground truncate text-sm font-medium">{authorName}</p>
+            <p className="text-muted text-xs">
+              {formatDocumentCommentDate(comment.createdAt)}
+              {isDocumentCommentEdited(comment) ? <span className="ms-1 italic">(изменён)</span> : null}
+            </p>
+          </div>
         </div>
 
         {canManage ? (

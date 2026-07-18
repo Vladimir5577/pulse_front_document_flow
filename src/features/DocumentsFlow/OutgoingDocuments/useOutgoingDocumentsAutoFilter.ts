@@ -13,15 +13,19 @@ import { fetchOutgoingDocuments } from '@/redux/documentsFlow/documentsFlowThunk
 export function useOutgoingDocumentsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.documentsFlow.outDocuments.filters);
+  const pagination = useAppSelector((state) => state.documentsFlow.outDocuments.pagination);
 
   const [nameDraft, setNameDraft] = useState(filters.name);
   const isInitialMount = useRef(true);
+  const hasCachedListRef = useRef(pagination !== null);
 
   useEffect(() => {
     setNameDraft(filters.name);
   }, [filters.name]);
 
   useEffect(() => {
+    // Список уже загружен раньше (например, вернулись со страницы документа) — берём из стора.
+    if (hasCachedListRef.current) return;
     void dispatch(fetchOutgoingDocuments());
   }, [dispatch]);
 

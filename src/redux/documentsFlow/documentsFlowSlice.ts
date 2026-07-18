@@ -45,7 +45,8 @@ const initialState: DocumentsFlowState = {
     page: DEFAULT_PAGE,
     pageSize: DEFAULT_PAGE_SIZE,
     filters: { ...DEFAULT_INCOMING_FILTERS },
-    selectedDocumentId: null,
+    statusChoices: null,
+    typeChoices: null,
   },
   outDocuments: {
     loading: false,
@@ -55,7 +56,7 @@ const initialState: DocumentsFlowState = {
     page: DEFAULT_PAGE,
     pageSize: DEFAULT_PAGE_SIZE,
     filters: { ...DEFAULT_OUTGOING_FILTERS },
-    selectedDocumentId: null,
+    typeChoices: null,
   },
   incomingDetail: {
     loading: false,
@@ -147,6 +148,12 @@ const documentsFlowSlice = createSlice({
       state.inDocuments.page = action.payload.page;
       state.inDocuments.pageSize = action.payload.pageSize;
       state.inDocuments.filters = action.payload.filters;
+      if (action.payload.response.filters?.statusChoices) {
+        state.inDocuments.statusChoices = action.payload.response.filters.statusChoices;
+      }
+      if (action.payload.response.filters?.types) {
+        state.inDocuments.typeChoices = action.payload.response.filters.types;
+      }
     },
     incomingListFetchError: (state, action: PayloadAction<string>) => {
       state.inDocuments.loading = false;
@@ -157,9 +164,6 @@ const documentsFlowSlice = createSlice({
     },
     setIncomingPage: (state, action: PayloadAction<number>) => {
       state.inDocuments.page = action.payload;
-    },
-    setIncomingSelectedDocument: (state, action: PayloadAction<number | null>) => {
-      state.inDocuments.selectedDocumentId = action.payload;
     },
     patchIncomingListRecipientStatus: (
       state,
@@ -206,6 +210,9 @@ const documentsFlowSlice = createSlice({
       state.outDocuments.page = action.payload.page;
       state.outDocuments.pageSize = action.payload.pageSize;
       state.outDocuments.filters = action.payload.filters;
+      if (action.payload.response.filters?.types) {
+        state.outDocuments.typeChoices = action.payload.response.filters.types;
+      }
     },
     outgoingListFetchError: (state, action: PayloadAction<string>) => {
       state.outDocuments.loading = false;
@@ -216,9 +223,6 @@ const documentsFlowSlice = createSlice({
     },
     setOutgoingPage: (state, action: PayloadAction<number>) => {
       state.outDocuments.page = action.payload;
-    },
-    setOutgoingSelectedDocument: (state, action: PayloadAction<number | null>) => {
-      state.outDocuments.selectedDocumentId = action.payload;
     },
     patchOutgoingListDocument: (state, action: PayloadAction<{ document: DocumentListItemDto }>) => {
       const { document } = action.payload;
@@ -297,14 +301,12 @@ export const {
   incomingListFetchError,
   setIncomingFilters,
   setIncomingPage,
-  setIncomingSelectedDocument,
   patchIncomingListRecipientStatus,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,
   setOutgoingFilters,
   setOutgoingPage,
-  setOutgoingSelectedDocument,
   patchOutgoingListDocument,
   incomingDetailFetch,
   incomingDetailFetched,

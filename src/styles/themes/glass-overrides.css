@@ -216,17 +216,6 @@ html[data-theme='glass-dark'] .pagination__link[data-active='true'] {
   color: var(--eclipse);
 }
 
-/* Документооборот: вкладки свойств документа — контраст в тёмном стекле */
-html.glass-dark .documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'],
-html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'] {
-  color: var(--snow);
-}
-
-html.glass-dark .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']),
-html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']) {
-  color: oklch(70.5% 0.015 286);
-}
-
 /* Kanban: панель редактора карточки — непрозрачный фон (без glass blur) */
 html.glass-light .projects-detail-panel,
 html[data-theme='glass-light'] .projects-detail-panel,

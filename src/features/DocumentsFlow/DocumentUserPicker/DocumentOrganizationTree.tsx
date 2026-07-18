@@ -15,6 +15,8 @@ type DocumentOrganizationTreeProps = {
   onSelectedOrgKeyChange: (key: Key | null) => void;
   loading?: boolean;
   loadError?: string | null;
+  /** Классы контейнера списка; по умолчанию — компактное окно с внутренним скроллом. */
+  listClassName?: string;
 };
 
 function orgIcon(node: OrgTreeItem) {
@@ -33,6 +35,7 @@ export function DocumentOrganizationTree({
   onSelectedOrgKeyChange,
   loading = false,
   loadError = null,
+  listClassName = 'max-h-[220px] min-h-[160px]',
 }: DocumentOrganizationTreeProps) {
   const [orgSearch, setOrgSearch] = useState('');
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set());
@@ -84,7 +87,7 @@ export function DocumentOrganizationTree({
         </SearchField.Group>
       </SearchField>
 
-      <div className="border-border max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
+      <div className={`border-border overflow-y-auto rounded-xl border p-1 ${listClassName}`}>
         {loading ? (
           <p className="text-muted px-2 py-4 text-sm">Загрузка организаций…</p>
         ) : filteredItems.length === 0 ? (

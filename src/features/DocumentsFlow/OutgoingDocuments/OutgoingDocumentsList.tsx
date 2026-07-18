@@ -1,36 +1,32 @@
 'use client';
 
 import { File } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
+import { Button, Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import { setOutgoingFilters, setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import { DEFAULT_OUTGOING_FILTERS } from '@/types/features/documentsFlow';
 import { fetchOutgoingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
 
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { OUTGOING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/outgoingDocumentsGridColumns';
 import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
+import { DocumentsFlowFilterField } from '../DocumentsFlowFilterField';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
+import { DocumentsFlowTypeFilter } from '../DocumentsFlowTypeFilter';
 import { useOutgoingDocumentsAutoFilter } from './useOutgoingDocumentsAutoFilter';
 
 type OutgoingDocumentsListProps = {
-  detailPanelToggle?: ReactNode;
-  selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
 
-export function OutgoingDocumentsList({
-  detailPanelToggle,
-  selectedDocumentId,
-  onSelectDocument,
-}: OutgoingDocumentsListProps) {
+export function OutgoingDocumentsList({ onSelectDocument }: OutgoingDocumentsListProps) {
   const dispatch = useAppDispatch();
-  const { items, pagination, loading, error, page } = useAppSelector(
+  const { items, pagination, loading, error, page, filters, typeChoices } = useAppSelector(
     (state) => state.documentsFlow.outDocuments,
   );
 
@@ -44,10 +40,21 @@ export function OutgoingDocumentsList({
     [dispatch],
   );
 
-  const selectedRowKeys = useMemo(() => {
-    if (selectedDocumentId == null) return new Set<string | number>();
-    return new Set([selectedDocumentId]);
-  }, [selectedDocumentId]);
+  const handleTypeChange = useCallback(
+    (typeId: string) => {
+      if (typeId === filters.typeId) return;
+      dispatch(setOutgoingFilters({ typeId }));
+      dispatch(setOutgoingPage(1));
+      void dispatch(fetchOutgoingDocuments({ page: 1 }));
+    },
+    [dispatch, filters.typeId],
+  );
+
+  const handleResetFilters = useCallback(() => {
+    dispatch(setOutgoingFilters({ ...DEFAULT_OUTGOING_FILTERS }));
+    dispatch(setOutgoingPage(1));
+    void dispatch(fetchOutgoingDocuments({ page: 1 }));
+  }, [dispatch]);
 
   const handleRowSelect = useCallback(
     (key: string | number) => {
@@ -66,19 +73,37 @@ export function OutgoingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      {detailPanelToggle ? (
-        <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
-      ) : null}
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4">
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div id="tour-outgoing-filters" className="shrink-0">
-          <DocumentsFlowTextFilter
-            id="tour-outgoing-filter-name"
-            aria-label="Поиск по названию"
-            placeholder="Название"
-            value={nameDraft}
-            onChange={setNameDraft}
-          />
+        <div
+          id="tour-outgoing-filters"
+          className="grid shrink-0 grid-cols-1 items-end gap-3 md:grid-cols-3"
+        >
+          <DocumentsFlowFilterField label="Название">
+            <DocumentsFlowTextFilter
+              id="tour-outgoing-filter-name"
+              aria-label="Поиск по названию"
+              placeholder="Название"
+              value={nameDraft}
+              onChange={setNameDraft}
+            />
+          </DocumentsFlowFilterField>
+          <DocumentsFlowFilterField label="Тип документа">
+            <DocumentsFlowTypeFilter
+              aria-label="Фильтр по типу документа"
+              types={typeChoices ?? []}
+              value={filters.typeId}
+              onChange={handleTypeChange}
+            />
+          </DocumentsFlowFilterField>
+          <Button
+            className="w-full md:w-auto md:justify-self-start"
+            size="sm"
+            variant="outline"
+            onPress={handleResetFilters}
+          >
+            Сбросить
+          </Button>
         </div>
 
         <div id="tour-outgoing-table" className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
@@ -110,7 +135,6 @@ export function OutgoingDocumentsList({
               columns={columns}
               data={items}
               getRowId={(row) => row.id}
-              selectedRowKeys={selectedRowKeys}
               onRowSelect={handleRowSelect}
             />
           ) : null}

@@ -1,6 +1,12 @@
+import { TriangleExclamation } from '@gravity-ui/icons';
+
 import { TruncatedTextTooltip } from '@/components/TruncatedTextTooltip';
 
 import { DocumentStatusChip } from '../DocumentDetail/DocumentStatusChip';
+import {
+  formatDocumentDeadline,
+  isDocumentOverdue,
+} from '../DocumentDetail/documentDetailUtils';
 import { DocumentTypeIcon } from '../DocumentTypeIcon';
 
 type DocumentNameCellProps = {
@@ -39,6 +45,31 @@ export function DocumentStatusCell({ status, statusLabel }: DocumentStatusCellPr
       <DocumentStatusChip status={status} statusLabel={statusLabel} />
     </div>
   );
+}
+
+type DocumentDeadlineCellProps = {
+  deadline?: string | null;
+  status?: string | null;
+};
+
+export function DocumentDeadlineCell({ deadline, status }: DocumentDeadlineCellProps) {
+  if (!deadline) {
+    return <span className="text-muted text-sm">—</span>;
+  }
+
+  if (isDocumentOverdue(deadline, status)) {
+    return (
+      <span
+        className="text-danger inline-flex items-center gap-1 text-sm font-medium"
+        title="Срок выполнения истёк"
+      >
+        <TriangleExclamation className="size-3.5 shrink-0" />
+        {formatDocumentDeadline(deadline)}
+      </span>
+    );
+  }
+
+  return <span className="text-foreground text-sm">{formatDocumentDeadline(deadline)}</span>;
 }
 
 type DocumentOrganizationCellProps = {

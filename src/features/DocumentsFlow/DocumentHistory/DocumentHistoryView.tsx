@@ -42,7 +42,7 @@ export function DocumentHistoryView({ direction }: DocumentHistoryViewProps) {
 
   const listHref = direction === 'incoming' ? '/document-in' : '/document-out';
   const documentHref = parsed
-    ? `${listHref}?doc=${parsed.documentId}`
+    ? `${listHref}/${parsed.documentId}`
     : listHref;
 
   if (!parsed) {

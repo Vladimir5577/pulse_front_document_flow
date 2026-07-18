@@ -115,4 +115,9 @@ html[data-theme='glass-dark'] {
     --status-completed-soft: color-mix(in oklab, var(--status-completed) 15%, transparent);
     --status-completed-soft-foreground: oklch(36% 0.2 305);
   }
+
+  /* Библиотека жёстко задаёт .segment__item{width:100%} — для компактных пилюль сбрасываем. */
+  .document-status-segment--compact .segment__item {
+    width: auto;
+  }
 }

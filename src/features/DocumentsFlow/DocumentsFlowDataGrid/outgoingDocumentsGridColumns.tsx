@@ -1,11 +1,11 @@
 import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import {
+  DocumentDeadlineCell,
   DocumentNameCell,
   DocumentStatusCell,
 } from './DocumentsFlowDataGridCells';
 import {
-  compareBooleans,
   compareDates,
   compareNumbers,
   compareStrings,
@@ -57,16 +57,14 @@ export const OUTGOING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<DocumentLi
     cell: (row) => <DocumentStatusCell status={row.status} statusLabel={row.statusLabel} />,
   },
   {
-    id: 'published',
-    header: 'Опубликован',
+    id: 'deadline',
+    header: 'Срок',
     align: 'center',
     allowsSorting: true,
-    minWidth: 100,
-    visibility: { sm: true },
-    sortFn: (a, b) => compareBooleans(a.isPublished, b.isPublished),
-    cell: (row) => (
-      <span className="text-foreground text-sm">{row.isPublished ? 'Да' : 'Нет'}</span>
-    ),
+    minWidth: 110,
+    cellClassName: 'whitespace-nowrap',
+    sortFn: (a, b) => compareDates(a.deadline, b.deadline),
+    cell: (row) => <DocumentDeadlineCell deadline={row.deadline} status={row.status} />,
   },
   {
     id: 'createdAt',

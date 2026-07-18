@@ -43,6 +43,42 @@ export async function downloadOutgoingDocumentAttachment(
   }
 }
 
+export type AttachmentPreviewKind = 'pdf' | 'image';
+
+/** Какие вложения умеем показывать без скачивания. */
+export function getAttachmentPreviewKind(
+  attachment: DocumentAttachmentDto,
+): AttachmentPreviewKind | null {
+  const name = attachment.filename.toLowerCase();
+  const contentType = attachment.contentType?.toLowerCase() ?? '';
+
+  if (contentType === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
+  if (contentType.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/.test(name)) {
+    return 'image';
+  }
+
+  return null;
+}
+
+/** Возвращает object URL содержимого вложения; вызывающий обязан сделать revokeObjectURL. */
+export async function fetchOutgoingDocumentAttachmentObjectUrl(
+  documentId: number,
+  attachment: DocumentAttachmentDto,
+): Promise<string> {
+  const accessToken = store.getState().auth.accessToken;
+
+  const blob = await apiFetch<Blob>(
+    outgoingAttachmentDownloadPath(documentId, attachment.id, true),
+    {
+      credentials: 'include',
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      responseType: 'blob',
+    },
+  );
+
+  return URL.createObjectURL(blob);
+}
+
 export async function deleteOutgoingDocumentAttachment(
   documentId: number,
   attachmentId: number,

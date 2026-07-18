@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowDownToLine, File as FileIcon, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, File as FileIcon, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
@@ -11,7 +11,13 @@ import { toast } from '@/components/Toast';
 import {
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
+  fetchOutgoingDocumentAttachmentObjectUrl,
+  getAttachmentPreviewKind,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
+import {
+  DocumentFilePreviewModal,
+  type DocumentFilePreview,
+} from './DocumentFilePreviewModal';
 import { formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
@@ -38,6 +44,19 @@ export function DocumentFilesSection({
   const [isBusy, setIsBusy] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [previewingId, setPreviewingId] = useState<number | null>(null);
+  const [preview, setPreview] = useState<DocumentFilePreview | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  const closePreview = useCallback(() => {
+    setPreview(null);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => closePreview, [closePreview]);
 
   const refreshFiles = useCallback(async () => {
     if (direction === 'incoming') {
@@ -87,6 +106,23 @@ export function DocumentFilesSection({
     }
   };
 
+  const handlePreview = async (attachment: DocumentAttachmentDto) => {
+    const kind = getAttachmentPreviewKind(attachment);
+    if (!kind) return;
+
+    setPreviewingId(attachment.id);
+    try {
+      const url = await fetchOutgoingDocumentAttachmentObjectUrl(documentId, attachment);
+      closePreview();
+      previewUrlRef.current = url;
+      setPreview({ filename: attachment.filename, kind, url });
+    } catch {
+      toast.error('Не удалось открыть файл');
+    } finally {
+      setPreviewingId(null);
+    }
+  };
+
   const handleDelete = async (attachment: DocumentAttachmentDto) => {
     if (!canEdit) return;
 
@@ -111,7 +147,9 @@ export function DocumentFilesSection({
             {files.map((file) => {
               const isDownloading = downloadingId === file.id;
               const isDeleting = deletingId === file.id;
-              const actionsDisabled = isBusy || isDownloading || isDeleting;
+              const isPreviewing = previewingId === file.id;
+              const actionsDisabled = isBusy || isDownloading || isDeleting || isPreviewing;
+              const previewKind = getAttachmentPreviewKind(file);
 
               return (
                 <li
@@ -128,6 +166,22 @@ export function DocumentFilesSection({
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
+                    {previewKind ? (
+                      <Button
+                        isIconOnly
+                        aria-label={`Просмотреть ${file.filename}`}
+                        isDisabled={actionsDisabled}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => void handlePreview(file)}
+                      >
+                        {isPreviewing ? (
+                          <Spinner size="sm" color="accent" />
+                        ) : (
+                          <Eye className="size-3" />
+                        )}
+                      </Button>
+                    ) : null}
                     <Button
                       isIconOnly
                       aria-label={`Скачать ${file.filename}`}
@@ -170,6 +224,8 @@ export function DocumentFilesSection({
             <p className="text-muted text-xs">PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ</p>
           </div>
         ) : null}
+
+        <DocumentFilePreviewModal preview={preview} onClose={closePreview} />
       </Widget.Content>
     </Widget>
   );

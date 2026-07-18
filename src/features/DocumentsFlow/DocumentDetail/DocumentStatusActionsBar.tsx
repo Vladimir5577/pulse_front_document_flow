@@ -9,6 +9,7 @@ import type { DocumentStatusChoiceDto } from '@/types/features/documentsFlow';
 
 import {
   getDocumentStatusSegmentItemClass,
+  getDocumentStatusSegmentItemMutedClass,
   resolveDocumentStatusChipColor,
 } from './documentStatusColors';
 
@@ -19,6 +20,10 @@ type DocumentStatusActionsBarProps = {
   disabled?: boolean;
   label?: string;
   saving?: boolean;
+  /** Невыбранные сегменты гасить (цвет только на выбранном). Для бинарного выбора статуса. */
+  mutedUnselected?: boolean;
+  /** Кнопки по ширине содержимого, а не во всю строку. */
+  compact?: boolean;
   onSelectStatus: (status: string) => void;
 };
 
@@ -29,6 +34,8 @@ export function DocumentStatusActionsBar({
   disabled,
   label = 'Изменить ваш статус',
   saving,
+  mutedUnselected = false,
+  compact = false,
   onSelectStatus,
 }: DocumentStatusActionsBarProps) {
   if (allowedStatuses.length === 0) return null;
@@ -41,11 +48,14 @@ export function DocumentStatusActionsBar({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn('flex flex-col gap-2', compact ? 'items-start' : undefined)}>
       <Label>{label}</Label>
       <Segment
         aria-label={ariaLabel ?? label}
-        className="document-status-segment w-full flex-wrap gap-4"
+        className={cn(
+          'document-status-segment flex-wrap',
+          compact ? 'document-status-segment--compact gap-1' : 'w-full gap-4',
+        )}
         isDisabled={disabled || saving}
         selectedKey={currentStatus}
         size="sm"
@@ -54,11 +64,14 @@ export function DocumentStatusActionsBar({
       >
         {allowedStatuses.map((item) => {
           const color = resolveDocumentStatusChipColor(item.value, item.label);
+          const itemClass = mutedUnselected
+            ? getDocumentStatusSegmentItemMutedClass(color)
+            : getDocumentStatusSegmentItemClass(color);
 
           return (
             <Segment.Item
               key={item.value}
-              className={cn('min-w-fit flex-1', getDocumentStatusSegmentItemClass(color))}
+              className={cn(compact ? 'min-w-fit' : 'min-w-fit flex-1', itemClass)}
               id={item.value}
             >
               {item.label}

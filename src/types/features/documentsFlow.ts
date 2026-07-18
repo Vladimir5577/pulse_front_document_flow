@@ -261,8 +261,10 @@ export type DocumentsFlowInDocumentsState = {
   page: number;
   pageSize: number;
   filters: IncomingDocumentsFilters;
-  /** Открытый документ в master-detail (правая панель). */
-  selectedDocumentId: number | null;
+  /** Доступные статусы получателя для быстрого фильтра (из ответа списка). */
+  statusChoices: Record<string, string> | null;
+  /** Доступные типы документов для фильтра (из ответа списка). */
+  typeChoices: DocumentTypeDto[] | null;
 };
 
 export type DocumentsFlowOutDocumentsState = {
@@ -273,8 +275,8 @@ export type DocumentsFlowOutDocumentsState = {
   page: number;
   pageSize: number;
   filters: OutgoingDocumentsFilters;
-  /** Открытый документ в master-detail (правая панель). */
-  selectedDocumentId: number | null;
+  /** Доступные типы документов для фильтра (из ответа списка). */
+  typeChoices: DocumentTypeDto[] | null;
 };
 
 export type DocumentsFlowDocumentTypesState = {

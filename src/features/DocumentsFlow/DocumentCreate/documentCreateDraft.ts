@@ -13,7 +13,8 @@ export type DocumentCreateDraft = {
   dueDate: string;
   executors: DocumentUserBriefDto[];
   recipients: DocumentUserBriefDto[];
-  expandedPickerKeys: string[];
+  /** Legacy: раскрытые блоки старого пикера; сохраняем для совместимости черновиков. */
+  expandedPickerKeys?: string[];
 };
 
 export function getDocumentCreateDraftKey(userId: number, documentTypeId: number): string {

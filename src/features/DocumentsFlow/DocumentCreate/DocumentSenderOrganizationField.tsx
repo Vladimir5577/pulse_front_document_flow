@@ -30,7 +30,7 @@ export function DocumentSenderOrganizationField({
         aria-label="Организация отправитель"
         className="w-full"
         isDisabled={loading || disabled}
-        placeholder="Организация отправитель"
+        placeholder="Выберите организацию"
         value={selectedOrgKey}
         onChange={onOrganizationChange}
       >

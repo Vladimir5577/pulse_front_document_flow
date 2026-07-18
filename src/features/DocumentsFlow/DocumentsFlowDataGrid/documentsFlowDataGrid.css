@@ -16,4 +16,15 @@
   .documents-flow-data-grid .table__column-resizer {
     z-index: 10;
   }
+
+  /* Строка ведёт на страницу документа. */
+  .documents-flow-data-grid tbody tr,
+  .documents-flow-data-grid [role='rowgroup']:not(:first-of-type) [role='row'] {
+    cursor: pointer;
+  }
+
+  .documents-flow-data-grid tbody tr[data-disabled='true'],
+  .documents-flow-data-grid [role='row'][data-disabled='true'] {
+    cursor: default;
+  }
 }
