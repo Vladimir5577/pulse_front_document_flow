@@ -8,11 +8,11 @@ import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { Plus } from '@gravity-ui/icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ButtonIcon } from '@/components/ButtonIcon';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchProjectBoardPosition } from '@/redux/projects/projectsThunkBoards';
+import { ButtonAddBoard } from '../components/ButtonAddBoard';
 import { CreateBoardDialog } from '../modals/CreateBoardDialog';
 import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
@@ -24,6 +24,11 @@ const BOARD_SEARCH_PARAM = 'board';
 const TASK_SEARCH_PARAM = 'task';
 const TAB_SEARCH_PARAM = 'tab';
 
+/** Inline-кнопка «Добавить доску». */
+const ADD_BOARD_BTN_WIDTH = 24;
+/** gap-2 между flex-детьми тулбара. */
+const TOOLBAR_GAP = 8;
+
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -34,6 +39,10 @@ export function BoardsTabs() {
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  /** Помещаются ли вкладки + кнопка — тогда «+» сразу за последней вкладкой. */
+  const [tabsFit, setTabsFit] = useState(true);
+
+  const toolbarRef = useRef<HTMLDivElement>(null);
 
   const projectId = project?.id ?? null;
   const boards = useMemo(
@@ -52,6 +61,32 @@ export function BoardsTabs() {
       dispatch(setCurrentBoardId(boards[0].id));
     }
   }, [boards, currentBoardId, dispatch]);
+
+  // Порог: ширина тулбара минус кнопка «Поиск» — не зависит от позиции «+».
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return;
+
+    const check = () => {
+      const tabsList = toolbar.querySelector<HTMLElement>('[data-slot="tabs-list"]');
+      const searchBtn = toolbar.querySelector<HTMLElement>('#tour-kanban-search');
+      if (!tabsList || !searchBtn) return;
+
+      const available = toolbar.clientWidth - searchBtn.offsetWidth - TOOLBAR_GAP;
+      const fits = tabsList.offsetWidth + ADD_BOARD_BTN_WIDTH <= available + 1;
+      setTabsFit((prev) => (prev === fits ? prev : fits));
+    };
+
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(toolbar);
+    const tabsList = toolbar.querySelector<HTMLElement>('[data-slot="tabs-list"]');
+    const searchBtn = toolbar.querySelector<HTMLElement>('#tour-kanban-search');
+    if (tabsList) ro.observe(tabsList);
+    if (searchBtn) ro.observe(searchBtn);
+
+    return () => ro.disconnect();
+  }, [boards.length]);
 
   const canAddBoard = isActionAllowed('board_add', project?.memberRole);
   const canReorderBoards = isActionAllowed('board_edit', project?.memberRole);
@@ -119,7 +154,7 @@ export function BoardsTabs() {
     return (
       <>
         <div className="flex flex-col items-start gap-3 px-2 md:px-6">
-          <p className="text-muted text-sm">В проекте пока нет досок.</p>
+          <p className="text-sm mt-6">В проекте пока нет досок.</p>
           <Button size="sm" variant="primary" onPress={openCreateModal}>
             <Plus className="size-4" />
             Добавить доску
@@ -142,7 +177,7 @@ export function BoardsTabs() {
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
-      'w-max min-w-full flex-row flex-nowrap gap-8 rounded-none border-b border-border !overflow-x-visible !overflow-y-visible !bg-transparent !p-0',
+      'w-max flex-row flex-nowrap gap-8 rounded-none !overflow-x-visible !overflow-y-visible !bg-transparent !p-0',
   } as const;
 
   const tabsList = (
@@ -169,7 +204,7 @@ export function BoardsTabs() {
 
   return (
     <div className="projects-board-toolbar px-2 md:px-6">
-      <div className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
+      <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
         <Tabs
           id="tour-kanban-boards"
           className="min-w-0 flex-1"
@@ -196,40 +231,42 @@ export function BoardsTabs() {
         >
           <Tabs.ListContainer className="min-w-0">
             <BoardTabsScrollShadow contentKey={boards.length}>
-              {isMobile ? (
-                tabsList
-              ) : (
-                <DragDropProvider
-                  plugins={(defaults) =>
-                    defaults.map((plugin) =>
-                      plugin === Feedback
-                        ? Feedback.configure({
-                          dropAnimation: { duration: 30 },
-                          keyboardTransition: { duration: 30 },
-                        })
-                        : plugin,
-                    )
-                  }
-                  onDragEnd={handleDragEnd}
-                  onBeforeDragStart={handleBeforeDragStart}
-                >
-                  {tabsList}
-                </DragDropProvider>
-              )}
+              <div className="flex w-max min-w-full items-stretch border-b border-border">
+                {isMobile ? (
+                  tabsList
+                ) : (
+                  <DragDropProvider
+                    plugins={(defaults) =>
+                      defaults.map((plugin) =>
+                        plugin === Feedback
+                          ? Feedback.configure({
+                            dropAnimation: { duration: 30 },
+                            keyboardTransition: { duration: 30 },
+                          })
+                          : plugin,
+                      )
+                    }
+                    onDragEnd={handleDragEnd}
+                    onBeforeDragStart={handleBeforeDragStart}
+                  >
+                    {tabsList}
+                  </DragDropProvider>
+                )}
+                {tabsFit && (
+                  <div className="flex shrink-0 items-center justify-center">
+                    <ButtonAddBoard className="ml-2" onPress={openCreateModal} />
+                  </div>
+                )}
+              </div>
             </BoardTabsScrollShadow>
           </Tabs.ListContainer>
         </Tabs>
-        <ButtonIcon
-          id="tour-kanban-add-board"
-          label="Добавить доску"
-          size="sm"
-          className="ml-3 size-[32px] min-h-[32px] min-w-[32px] p-0"
-          variant="primary"
-          onPointerDown={(event) => event.stopPropagation()}
-          onPress={openCreateModal}
-        >
-          <Plus className="size-3" />
-        </ButtonIcon>
+        {!tabsFit && (
+          <ButtonAddBoard
+            className="ml-3 size-[32px] min-h-[32px] min-w-[32px]"
+            onPress={openCreateModal}
+          />
+        )}
         <KanbanCommand />
       </div>
       <CreateBoardDialog
