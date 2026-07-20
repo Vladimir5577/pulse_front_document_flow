@@ -84,52 +84,56 @@ export default function Purchases() {
     }
 
     return (
-      <Table aria-label="Список заявок на закупку">
-        <Table.Header>
-          <Table.Column isRowHeader>№</Table.Column>
-          <Table.Column>Название</Table.Column>
-          <Table.Column>Департамент</Table.Column>
-          <Table.Column>Статус</Table.Column>
-          <Table.Column>Сумма</Table.Column>
-          <Table.Column>Срок</Table.Column>
-          <Table.Column>Исполнитель</Table.Column>
-        </Table.Header>
-        <Table.Body>
-          {items.map((item) => {
-            const overdue = isPurchaseOverdue(item.dueDate, item.status.value);
-            return (
-              <Table.Row
-                key={item.id}
-                id={String(item.id)}
-                className="cursor-pointer"
-                onAction={() => router.push(`/purchases/${item.id}`)}
-              >
-                <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
-                <Table.Cell className="font-medium">
-                  <span className="flex items-center gap-2">
-                    {item.title}
-                    {item.priority.value === 'URGENT' ? (
-                      <Chip size="sm" color="danger" variant="soft">
-                        Срочно
+      <Table>
+        <Table.ScrollContainer>
+          <Table.Content aria-label="Список заявок на закупку">
+            <Table.Header>
+              <Table.Column isRowHeader>№</Table.Column>
+              <Table.Column>Название</Table.Column>
+              <Table.Column>Департамент</Table.Column>
+              <Table.Column>Статус</Table.Column>
+              <Table.Column>Сумма</Table.Column>
+              <Table.Column>Срок</Table.Column>
+              <Table.Column>Исполнитель</Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {items.map((item) => {
+                const overdue = isPurchaseOverdue(item.dueDate, item.status.value);
+                return (
+                  <Table.Row
+                    key={item.id}
+                    id={String(item.id)}
+                    className="cursor-pointer"
+                    onAction={() => router.push(`/purchases/${item.id}`)}
+                  >
+                    <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
+                    <Table.Cell className="font-medium">
+                      <span className="flex items-center gap-2">
+                        {item.title}
+                        {item.priority.value === 'URGENT' ? (
+                          <Chip size="sm" color="danger" variant="soft">
+                            Срочно
+                          </Chip>
+                        ) : null}
+                      </span>
+                    </Table.Cell>
+                    <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
+                    <Table.Cell>
+                      <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft">
+                        {item.status.label}
                       </Chip>
-                    ) : null}
-                  </span>
-                </Table.Cell>
-                <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
-                <Table.Cell>
-                  <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft">
-                    {item.status.label}
-                  </Chip>
-                </Table.Cell>
-                <Table.Cell className="text-sm">{formatPurchaseAmount(item.totalAmount)}</Table.Cell>
-                <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
-                  {item.dueDate ? formatDate(item.dueDate) : '—'}
-                </Table.Cell>
-                <Table.Cell className="text-muted text-sm">{item.executor?.name ?? '—'}</Table.Cell>
-              </Table.Row>
-            );
-          })}
-        </Table.Body>
+                    </Table.Cell>
+                    <Table.Cell className="text-sm">{formatPurchaseAmount(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
+                      {item.dueDate ? formatDate(item.dueDate) : '—'}
+                    </Table.Cell>
+                    <Table.Cell className="text-muted text-sm">{item.executor?.name ?? '—'}</Table.Cell>
+                  </Table.Row>
+                );
+              })}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
       </Table>
     );
   }, [items, loading, router, canCreate]);
@@ -159,6 +163,7 @@ export default function Purchases() {
             <TextField>
               <Label>Поиск</Label>
               <Input
+                aria-label="Поиск"
                 value={draftFilters.search}
                 onChange={(event) => setDraftFilters((prev) => ({ ...prev, search: event.target.value }))}
                 placeholder="Номер или название"
@@ -178,7 +183,7 @@ export default function Purchases() {
                 <Select.Indicator />
               </Select.Trigger>
               <Select.Popover>
-                <ListBox>
+                <ListBox aria-label="Список статусов">
                   <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
                     {ALL_OPTION.label}
                     <ListBox.ItemIndicator />
