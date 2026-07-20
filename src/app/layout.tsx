@@ -13,8 +13,14 @@ const notoSans = Noto_Sans({ subsets: ['latin'], variable: '--font-sans' });
 export const metadata: Metadata = {
   title: 'Корпоративный портал',
   description: 'Информационные системы и цифровые сервисы ГУП ДНР «Донснабкомплект»',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'Корпоративный портал',
+  },
   icons: {
-    icon: '/logo.svg',
+    icon: '/logo/logo.svg',
+    apple: '/logo/apple-touch-icon.png',
   },
 };
 

@@ -53,7 +53,7 @@ export function showBrowserNotification({
   const browserNotification = new Notification(title, {
     body: body ?? undefined,
     tag,
-    icon: '/logo.svg',
+    icon: '/logo/logo.svg',
   });
 
   browserNotification.onclick = () => {
