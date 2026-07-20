@@ -1,6 +1,6 @@
 {
   "name": "Корпоративный портал",
-  "short_name": "Портал",
+  "short_name": "Донснаб",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
