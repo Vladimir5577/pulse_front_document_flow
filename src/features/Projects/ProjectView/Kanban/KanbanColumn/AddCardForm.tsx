@@ -33,30 +33,39 @@ export function AddCardForm({ columnId, onClose }: Props) {
   }, []);
 
   useEffect(() => {
-    const handlePointerDown = (event: PointerEvent) => {
+    let cancelled = false;
+
+    // click (не pointerdown): иначе sync-unmount в capture съедает клик по стикеру и т.п.
+    const handleOutsideClick = (event: MouseEvent) => {
       const container = containerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isSubmitting) return;
 
-      const trimmed = title.trim();
-      if (trimmed) {
-        speechRef.current?.stop();
-        void dispatch(createBoardCard(columnId, trimmed));
+      // capture + defer: цель успевает обработать click (в т.ч. со stopPropagation)
+      window.setTimeout(() => {
+        if (cancelled) return;
+
+        const trimmed = title.trim();
+        if (trimmed) {
+          speechRef.current?.stop();
+          void dispatch(createBoardCard(columnId, trimmed));
+          onClose();
+          return;
+        }
+
+        if (isListening) {
+          speechRef.current?.stop();
+          return;
+        }
+
         onClose();
-        return;
-      }
-
-      if (isListening) {
-        speechRef.current?.stop();
-        return;
-      }
-
-      onClose();
+      }, 0);
     };
 
-    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('click', handleOutsideClick, true);
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
+      cancelled = true;
+      document.removeEventListener('click', handleOutsideClick, true);
     };
   }, [title, isSubmitting, isListening, onClose, columnId, dispatch]);
 
