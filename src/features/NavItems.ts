@@ -108,12 +108,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
-    // {
-    //   href: '/citizen-appeals',
-    //   icon: CopyTransparent,
-    //   label: 'Обращения граждан',
-    //   requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
-    // },
+    {
+      href: '/citizen-appeals',
+      icon: CopyTransparent,
+      label: 'Обращения граждан',
+      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    },
     // {
     //   href: '/vacancies',
     //   icon: Briefcase,

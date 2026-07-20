@@ -54,6 +54,9 @@ export const spaApiErrorDictionary = {
     vacancy_not_found: 'Вакансия не найдена',
     vacancy_service_unavailable: 'Сервис вакансий недоступен',
     vacancy_validation_failed: 'Ошибка валидации вакансии',
+    citizen_appeal_not_found: 'Обращение не найдено',
+    citizen_appeal_file_not_found: 'Файл обращения не найден',
+    citizen_appeal_service_unavailable: 'Сервис обращений недоступен',
   },
   en: {
     access_denied: 'Access denied',
@@ -109,5 +112,8 @@ export const spaApiErrorDictionary = {
     vacancy_not_found: 'Vacancy not found',
     vacancy_service_unavailable: 'Vacancy service is unavailable',
     vacancy_validation_failed: 'Vacancy validation failed',
+    citizen_appeal_not_found: 'Citizen appeal not found',
+    citizen_appeal_file_not_found: 'Citizen appeal file not found',
+    citizen_appeal_service_unavailable: 'Citizen appeal service is unavailable',
   },
 } as const;

@@ -25,6 +25,16 @@ import { getCitizenAppealStatusColor } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
+const TABLE_COLUMNS = [
+  { id: 'publicId', name: '№' },
+  { id: 'fio', name: 'ФИО' },
+  { id: 'phone', name: 'Телефон' },
+  { id: 'appealType', name: 'Тип' },
+  { id: 'city', name: 'Город' },
+  { id: 'status', name: 'Статус' },
+  { id: 'createdAt', name: 'Дата подачи' },
+] as const;
+
 export default function CitizenAppeals() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -135,40 +145,42 @@ export default function CitizenAppeals() {
     }
 
     return (
-      <Table aria-label="Список обращений граждан">
-        <Table.Header>
-          <Table.Column isRowHeader>№</Table.Column>
-          <Table.Column>ФИО</Table.Column>
-          <Table.Column>Телефон</Table.Column>
-          <Table.Column>Тип</Table.Column>
-          <Table.Column>Город</Table.Column>
-          <Table.Column>Статус</Table.Column>
-          <Table.Column>Дата подачи</Table.Column>
-        </Table.Header>
-        <Table.Body>
-          {items.map((item) => (
-            <Table.Row
-              key={item.id}
-              id={String(item.id)}
-              className="cursor-pointer"
-              onAction={() => router.push(`/citizen-appeals/${item.id}`)}
-            >
-              <Table.Cell className="text-muted text-xs">{item.publicId}</Table.Cell>
-              <Table.Cell className="font-medium">{item.fio}</Table.Cell>
-              <Table.Cell className="text-muted text-sm">{item.phone ?? '—'}</Table.Cell>
-              <Table.Cell className="text-muted text-sm">{item.appealType.label}</Table.Cell>
-              <Table.Cell>{item.city.label}</Table.Cell>
-              <Table.Cell>
-                <Chip size="sm" color={getCitizenAppealStatusColor(item.status.value)} variant="soft">
-                  {item.status.label}
-                </Chip>
-              </Table.Cell>
-              <Table.Cell className="text-muted text-xs">
-                {formatDateTimeHumanized(item.createdAt)}
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
+      <Table variant="primary">
+        <Table.ScrollContainer>
+          <Table.Content aria-label="Список обращений граждан">
+            <Table.Header columns={[...TABLE_COLUMNS]}>
+              {(column) => (
+                <Table.Column id={column.id} isRowHeader={column.id === 'publicId'}>
+                  {column.name}
+                </Table.Column>
+              )}
+            </Table.Header>
+            <Table.Body>
+              {items.map((item) => (
+                <Table.Row
+                  key={item.id}
+                  id={String(item.id)}
+                  className="cursor-pointer"
+                  onAction={() => router.push(`/citizen-appeals/${item.id}`)}
+                >
+                  <Table.Cell className="text-muted text-xs">{item.publicId}</Table.Cell>
+                  <Table.Cell className="font-medium">{item.fio}</Table.Cell>
+                  <Table.Cell className="text-muted text-sm">{item.phone ?? '—'}</Table.Cell>
+                  <Table.Cell className="text-muted text-sm">{item.appealType.label}</Table.Cell>
+                  <Table.Cell>{item.city.label}</Table.Cell>
+                  <Table.Cell>
+                    <Chip size="sm" color={getCitizenAppealStatusColor(item.status.value)} variant="soft">
+                      {item.status.label}
+                    </Chip>
+                  </Table.Cell>
+                  <Table.Cell className="text-muted text-xs">
+                    {formatDateTimeHumanized(item.createdAt)}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
       </Table>
     );
   }, [items, loading, router]);
