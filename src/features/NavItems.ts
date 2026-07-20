@@ -108,6 +108,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
+    {
+      href: '/purchases',
+      icon: Briefcase,
+      label: 'Закупки',
+      requiredRoles: ['ROLE_MANAGER', 'ROLE_PURCHASE_DIRECTOR', 'ROLE_PURCHASE_DEPARTMENT', 'ROLE_ADMIN'],
+    },
     // {
     //   href: '/citizen-appeals',
     //   icon: CopyTransparent,
