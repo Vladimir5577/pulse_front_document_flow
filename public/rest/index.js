@@ -1,10 +1,10 @@
 (() => {
   var __defProp = Object.defineProperty;
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== 'symbol' ? key + '' : key, value);
   const OneFrameTime = 17;
   const createDiv = (classList, children = []) => {
-    const div = document.createElement("div");
+    const div = document.createElement('div');
     div.classList.add(...classList);
     children.forEach((ele) => {
       div.appendChild(ele);
@@ -12,7 +12,7 @@
     return div;
   };
   const createElementNS = (name, attr) => {
-    const xmlns = "http://www.w3.org/2000/svg";
+    const xmlns = 'http://www.w3.org/2000/svg';
     const elementNS = document.createElementNS(xmlns, name);
     Object.keys(attr).forEach((key) => {
       elementNS.setAttributeNS(null, key, attr[key]);
@@ -20,13 +20,13 @@
     return elementNS;
   };
   const _Marble = class _Marble {
-    constructor({ color = `#ff2244` }) {
-      __publicField(this, "ID", `${(~~(Math.random() * 1e9)).toString(16).toLocaleUpperCase()}`);
-      __publicField(this, "DOM", createDiv(["marble"]));
-      __publicField(this, "Color");
-      __publicField(this, "parent");
-      __publicField(this, "x");
-      __publicField(this, "y");
+    constructor({ color = '#ff2244' }) {
+      __publicField(this, 'ID', `${(~~(Math.random() * 1e9)).toString(16).toLocaleUpperCase()}`);
+      __publicField(this, 'DOM', createDiv(['marble']));
+      __publicField(this, 'Color');
+      __publicField(this, 'parent');
+      __publicField(this, 'x');
+      __publicField(this, 'y');
       this.Color = color;
       this.DOM.style.backgroundColor = this.Color;
       this.DOM.style.width = `${_Marble.Size}px`;
@@ -58,26 +58,26 @@
       return r;
     }
   };
-  __publicField(_Marble, "Size", 60);
+  __publicField(_Marble, 'Size', 60);
   let Marble = _Marble;
   class Player {
     constructor({ x = 0, y = 0 }) {
-      __publicField(this, "Marble", createDiv(["marble-1"]));
-      __publicField(this, "NextMarbleList", [
-        createDiv(["marble-2"]),
-        createDiv(["marble-2"]),
-        createDiv(["marble-2"])
+      __publicField(this, 'Marble', createDiv(['marble-1']));
+      __publicField(this, 'NextMarbleList', [
+        createDiv(['marble-2']),
+        createDiv(['marble-2']),
+        createDiv(['marble-2'])
       ]);
-      __publicField(this, "DOM", createDiv(
-        ["player"],
+      __publicField(this, 'DOM', createDiv(
+        ['player'],
         [this.Marble, ...this.NextMarbleList]
       ));
-      __publicField(this, "X");
-      __publicField(this, "Y");
-      __publicField(this, "parent");
-      __publicField(this, "lookX");
-      __publicField(this, "lookY");
-      __publicField(this, "rotate");
+      __publicField(this, 'X');
+      __publicField(this, 'Y');
+      __publicField(this, 'parent');
+      __publicField(this, 'lookX');
+      __publicField(this, 'lookY');
+      __publicField(this, 'rotate');
       this.X = x;
       this.Y = y;
       this.DOM.style.transform = `translate(calc(${this.X}px - 50%), calc(${this.Y}px - 50%)) rotate(0deg)`;
@@ -120,61 +120,61 @@
   }
   const _Zuma = class _Zuma {
     constructor(data) {
-      __publicField(this, "updateScore");
-      __publicField(this, "updateFinal");
-      __publicField(this, "width");
-      __publicField(this, "height");
-      __publicField(this, "AllMarbleLength", 100);
-      __publicField(this, "InitMarbleLength", 20);
-      __publicField(this, "Container", createDiv(
-        ["container"],
+      __publicField(this, 'updateScore');
+      __publicField(this, 'updateFinal');
+      __publicField(this, 'width');
+      __publicField(this, 'height');
+      __publicField(this, 'AllMarbleLength', 100);
+      __publicField(this, 'InitMarbleLength', 20);
+      __publicField(this, 'Container', createDiv(
+        ['container'],
         [
-          createDiv(["leaf", "leaf-01"]),
-          createDiv(["leaf", "leaf-02"]),
-          createDiv(["leaf", "leaf-03"]),
-          createDiv(["leaf", "leaf-04"]),
-          createDiv(["leaf", "leaf-05"]),
-          createDiv(["leaf", "leaf-06"])
+          createDiv(['leaf', 'leaf-01']),
+          createDiv(['leaf', 'leaf-02']),
+          createDiv(['leaf', 'leaf-03']),
+          createDiv(['leaf', 'leaf-04']),
+          createDiv(['leaf', 'leaf-05']),
+          createDiv(['leaf', 'leaf-06'])
         ]
       ));
-      __publicField(this, "Path", createElementNS("path", {}));
-      __publicField(this, "PathLength");
-      __publicField(this, "parent");
-      __publicField(this, "moveSpeed", 4);
-      __publicField(this, "autoAddMarbleCount", 0);
-      __publicField(this, "marbleDataList", []);
-      __publicField(this, "marbleBoomList", []);
-      __publicField(this, "marbleColorCount", {});
-      __publicField(this, "time");
-      __publicField(this, "moveTimes", 0);
-      __publicField(this, "colorList");
-      __publicField(this, "isStart", false);
-      __publicField(this, "_isInit", false);
-      __publicField(this, "_isFinal", false);
-      __publicField(this, "windowEventList", []);
-      __publicField(this, "checkDeleteAfterTouchData", {});
-      __publicField(this, "Player");
-      __publicField(this, "playerMarble", {
+      __publicField(this, 'Path', createElementNS('path', {}));
+      __publicField(this, 'PathLength');
+      __publicField(this, 'parent');
+      __publicField(this, 'moveSpeed', 4);
+      __publicField(this, 'autoAddMarbleCount', 0);
+      __publicField(this, 'marbleDataList', []);
+      __publicField(this, 'marbleBoomList', []);
+      __publicField(this, 'marbleColorCount', {});
+      __publicField(this, 'time');
+      __publicField(this, 'moveTimes', 0);
+      __publicField(this, 'colorList');
+      __publicField(this, 'isStart', false);
+      __publicField(this, '_isInit', false);
+      __publicField(this, '_isFinal', false);
+      __publicField(this, 'windowEventList', []);
+      __publicField(this, 'checkDeleteAfterTouchData', {});
+      __publicField(this, 'Player');
+      __publicField(this, 'playerMarble', {
         now: null,
         next: null
       });
-      __publicField(this, "_score", 0);
+      __publicField(this, '_score', 0);
       this.width = data.width;
       this.height = data.height;
-      const svg = createElementNS("svg", {
-        x: "0px",
-        y: "0px",
+      const svg = createElementNS('svg', {
+        x: '0px',
+        y: '0px',
         width: `${data.width}px`,
         height: `${data.height}px`,
         viewBox: `0 0 ${data.width} ${data.height}`
       });
       svg.appendChild(this.Path);
-      this.Path.setAttributeNS(null, "d", data.path);
+      this.Path.setAttributeNS(null, 'd', data.path);
       this.PathLength = this.Path.getTotalLength();
       const startHolePos = this.Path.getPointAtLength(0);
       const finalHolePos = this.Path.getPointAtLength(this.PathLength);
-      const startHole = createDiv(["start-hole"]);
-      const finalHole = createDiv(["final-hole"]);
+      const startHole = createDiv(['start-hole']);
+      const finalHole = createDiv(['final-hole']);
       startHole.style.left = `${startHolePos.x}px`;
       startHole.style.top = `${startHolePos.y}px`;
       finalHole.style.left = `${finalHolePos.x}px`;
@@ -198,14 +198,14 @@
     }
     set isFinal(isFinal) {
       this._isFinal = isFinal;
-      this.updateFinal && this.updateFinal(this._isFinal);
+      if (this.updateFinal) this.updateFinal(this._isFinal);
     }
     get isFinal() {
       return this._isFinal;
     }
     set score(score) {
       this._score = score;
-      this.updateScore && this.updateScore(this._score);
+      if (this.updateScore) this.updateScore(this._score);
     }
     get score() {
       return this._score;
@@ -238,7 +238,7 @@
       this.checkDeleteAfterTouchData = {};
       this.playerMarble.now = null;
       this.playerMarble.next = null;
-      this.Player.setMarbleColor("").setNextMarbleColor("");
+      this.Player.setMarbleColor('').setNextMarbleColor('');
       Object.keys(this.marbleColorCount).forEach((color) => {
         this.marbleColorCount[color] = 0;
       });
@@ -525,7 +525,7 @@
         if (!this.isStart || this.isFinal || !this.isInit) {
           return;
         }
-        if (e.code === "Space") {
+        if (e.code === 'Space') {
           e.preventDefault();
           if (this.Player && this.playerMarble.now && this.playerMarble.next) {
             [this.playerMarble.now, this.playerMarble.next] = [
@@ -538,38 +538,95 @@
           }
         }
       };
-      window.addEventListener("mousemove", mousemove);
-      window.addEventListener("click", click);
-      window.addEventListener("keydown", keydown);
+      window.addEventListener('mousemove', mousemove);
+      window.addEventListener('click', click);
+      window.addEventListener('keydown', keydown);
       this.windowEventList.push(
-        { name: "mousemove", fn: mousemove },
-        { name: "click", fn: click },
-        { name: "keydown", fn: keydown }
+        { name: 'mousemove', fn: mousemove },
+        { name: 'click', fn: click },
+        { name: 'keydown', fn: keydown }
       );
     }
   };
-  __publicField(_Zuma, "DefaultColorList", [
-    "#0C3406",
-    "#077187",
-    "#74A57F",
-    "#ABD8CE",
-    "#E4C5AF"
+  __publicField(_Zuma, 'DefaultColorList', [
+    '#0C3406',
+    '#077187',
+    '#74A57F',
+    '#ABD8CE',
+    '#E4C5AF'
   ]);
   let Zuma = _Zuma;
+  const getAccessToken = () => {
+    try {
+      return JSON.parse(localStorage.getItem('accessToken') || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\'': '&#39;'
+  })[c]);
+  const renderLeaderboard = (items) => {
+    const list = document.getElementById('leaderboard-list');
+    if (!list) return;
+    list.innerHTML = (items || []).slice(0, 10).map((row, i) => `
+      <li>
+        <span class="rank">${i + 1}.</span>
+        <span class="name">${escapeHtml(row.name || '—')}</span>
+        <span class="pts">${Number(row.score) || 0}</span>
+      </li>
+    `).join('');
+  };
+  const fetchLeaderboard = async () => {
+    const token = getAccessToken();
+    if (!token) return;
+    try {
+      const res = await fetch('/spa/api/rest/leaderboard', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      renderLeaderboard(data.items);
+    } catch {
+    }
+  };
+  const submitScore = async (score) => {
+    const token = getAccessToken();
+    if (!token) return;
+    try {
+      const res = await fetch('/spa/api/rest/leaderboard', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ score })
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      renderLeaderboard(data.items);
+    } catch {
+    }
+  };
   window.onload = () => {
     const scoreDOM = document.body.querySelector(
-      "#score .num"
+      '#score .num'
     );
     const startPopup = document.body.querySelector(
-      "#start"
+      '#start'
     );
     const stopPopup = document.body.querySelector(
-      "#stop"
+      '#stop'
     );
     const finalPopup = document.body.querySelector(
-      "#final"
+      '#final'
     );
-    const finalNum = finalPopup.querySelector(".num");
+    const finalNum = finalPopup.querySelector('.num');
+    fetchLeaderboard();
     const zumaGame = new Zuma({
       width: 1200,
       height: 800,
@@ -583,52 +640,54 @@
       },
       updateFinal: (isFinal) => {
         if (isFinal) {
-          finalPopup.classList.add("active");
+          finalPopup.classList.add('active');
           finalNum.innerHTML = `${zumaGame.score}`;
+          submitScore(zumaGame.score);
         }
       }
     });
     zumaGame.appendTo(document.body);
-    startPopup.querySelector(".button").addEventListener(
-      "click",
+    startPopup.querySelector('.button').addEventListener(
+      'click',
       () => {
-        startPopup.classList.remove("active");
+        startPopup.classList.remove('active');
         zumaGame.start();
       }
     );
-    stopPopup.querySelector("#start-btn").addEventListener(
-      "click",
+    stopPopup.querySelector('#start-btn').addEventListener(
+      'click',
       () => {
-        stopPopup.classList.remove("active");
+        stopPopup.classList.remove('active');
         setTimeout(() => {
           zumaGame.start();
         }, 100);
       }
     );
-    stopPopup.querySelector("#reset-btn").addEventListener(
-      "click",
+    stopPopup.querySelector('#reset-btn').addEventListener(
+      'click',
       () => {
-        stopPopup.classList.remove("active");
+        stopPopup.classList.remove('active');
         zumaGame.reset().start();
       }
     );
-    finalPopup.querySelector(".button").addEventListener(
-      "click",
+    finalPopup.querySelector('.button').addEventListener(
+      'click',
       () => {
-        finalPopup.classList.remove("active");
+        finalPopup.classList.remove('active');
         zumaGame.reset().start();
       }
     );
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Escape" && zumaGame.isInit) {
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && zumaGame.isInit) {
         zumaGame.stop();
-        stopPopup.classList.add("active");
+        stopPopup.classList.add('active');
+        // submitScore(zumaGame.score);
       }
     });
-    window.addEventListener("blur", function(e) {
+    window.addEventListener('blur', function (e) {
       if (zumaGame.isInit && !zumaGame.isFinal) {
         zumaGame.stop();
-        stopPopup.classList.add("active");
+        stopPopup.classList.add('active');
       }
     });
   };

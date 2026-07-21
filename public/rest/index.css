@@ -261,6 +261,49 @@ body {
   text-decoration: none;
 }
 
+.leaderboard {
+  position: absolute;
+  top: 24px;
+  right: 40px;
+  color: #fff;
+  text-align: right;
+  z-index: 21;
+  min-width: 180px;
+  pointer-events: none;
+}
+.leaderboard .title {
+  font-size: 16px;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.leaderboard ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.leaderboard li {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  opacity: 0.9;
+}
+.leaderboard .rank {
+  opacity: 0.55;
+  min-width: 1.2em;
+}
+.leaderboard .name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leaderboard .pts {
+  font-weight: 700;
+  min-width: 2.5em;
+}
+
 .score {
   position: absolute;
   bottom: 40px;
