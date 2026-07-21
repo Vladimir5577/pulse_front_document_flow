@@ -55,14 +55,14 @@ body {
 
 .container {
   position: relative;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/bg.svg");
+  background-image: url("img/bg.svg");
 }
 .container::before {
   content: "";
   display: block;
   width: 1287.709px;
   height: 1004.262px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/bg-leaf.svg");
+  background-image: url("img/bg-leaf.svg");
   position: absolute;
   top: -55px;
   left: -80px;
@@ -74,56 +74,50 @@ body {
 .container .leaf-01 {
   width: 290.296px;
   height: 197.981px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-01.svg");
+  background-image: url("img/leaf-01.svg");
   transform-origin: top left;
   top: -10px;
   left: -50px;
-  animation: leaf 8s -2s infinite;
 }
 .container .leaf-02 {
   width: 130.828px;
   height: 131.056px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-02.svg");
+  background-image: url("img/leaf-02.svg");
   transform-origin: top right;
   top: -60px;
   right: 325px;
-  animation: leaf 10s -3s infinite;
 }
 .container .leaf-03 {
   width: 214.618px;
   height: 225.252px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-03.svg");
+  background-image: url("img/leaf-03.svg");
   transform-origin: top right;
   top: 60px;
   right: -60px;
-  animation: leaf 5s -2s infinite;
 }
 .container .leaf-04 {
   width: 303.2px;
   height: 356.908px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-04.svg");
+  background-image: url("img/leaf-04.svg");
   transform-origin: bottom left;
   bottom: -60px;
   left: 0px;
-  animation: leaf 7s -1s infinite;
 }
 .container .leaf-05 {
   width: 253.153px;
   height: 292.861px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-05.svg");
+  background-image: url("img/leaf-05.svg");
   transform-origin: bottom right;
   bottom: -110px;
   right: 660px;
-  animation: leaf 9s -3s infinite;
 }
 .container .leaf-06 {
   width: 269.787px;
   height: 346.454px;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/leaf-06.svg");
+  background-image: url("img/leaf-06.svg");
   transform-origin: bottom right;
   bottom: -75px;
   right: -40px;
-  animation: leaf 15s -5s infinite;
 }
 .container svg {
   opacity: 0;
@@ -136,6 +130,10 @@ body {
   top: 0;
   left: 0;
   z-index: 11;
+  background-image: url("img/frog.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 }
 .container .player::before {
   content: "";
@@ -152,12 +150,18 @@ body {
 .container .player::after {
   content: "";
   display: block;
-  width: 100%;
-  height: 100%;
-  position: relative;
+  width: 28px;
+  height: 28px;
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  background-image: url("/logo/logo.svg");
+  background-repeat: no-repeat;
+  background-position: center;
   background-size: contain;
-  background-image: url("https://lin-ting-yu.github.io/Zuma/image/frog.svg");
   z-index: 2;
+  pointer-events: none;
 }
 .container .player .marble-1,
 .container .player .marble-2 {
@@ -417,16 +421,4 @@ body {
   opacity: 0;
   transition: 0.5s;
   pointer-events: none;
-}
-
-@keyframes leaf {
-  0% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
 }
