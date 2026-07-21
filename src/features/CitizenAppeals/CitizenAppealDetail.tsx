@@ -168,7 +168,7 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
               <>
                 <dt className="text-muted text-sm">Текст обращения</dt>
                 <dd>
-                  <div className="bg-muted rounded-lg border p-3 text-sm whitespace-pre-wrap">
+                  <div className="rounded-lg border border-border bg-default-50 p-3 text-sm text-foreground whitespace-pre-wrap dark:bg-default-100/40">
                     {detail.message}
                   </div>
                 </dd>
@@ -179,7 +179,7 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
               <>
                 <dt className="text-muted text-sm">Комментарий администратора</dt>
                 <dd>
-                  <div className="bg-muted rounded-lg border p-3 text-sm whitespace-pre-wrap">
+                  <div className="rounded-lg border border-border bg-default-50 p-3 text-sm text-foreground whitespace-pre-wrap dark:bg-default-100/40">
                     {detail.adminComment}
                   </div>
                 </dd>
