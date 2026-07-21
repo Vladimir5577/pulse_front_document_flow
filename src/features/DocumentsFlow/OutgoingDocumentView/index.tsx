@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentCommentsSection';
 import { DocumentDescriptionSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentDescriptionSection';
+import { DocumentDetailTabs } from '@/features/DocumentsFlow/DocumentDetail/DocumentDetailTabs';
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
@@ -44,6 +45,8 @@ type PickerRole = 'executors' | 'recipients';
 
 type OutgoingDocumentViewProps = {
   id: number;
+  /** 'panel' — рендер во всплывающей правой панели (вкладки вместо страницы). */
+  variant?: 'page' | 'panel';
 };
 
 function recipientsToUsers(
@@ -55,7 +58,7 @@ function recipientsToUsers(
 }
 
 /** Страница исходящего документа: /document-out/[id]. */
-export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) {
+export default function OutgoingDocumentView({ id, variant = 'page' }: OutgoingDocumentViewProps) {
   const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data, error } = useAppSelector((state) => state.documentsFlow.outgoingDetail);
@@ -249,16 +252,22 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
   }
 
   const doc = data.document;
+  const isPanel = variant === 'panel';
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6"
+      className={
+        isPanel
+          ? 'flex w-full flex-col gap-4'
+          : 'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6'
+      }
       id="tour-outgoing-detail"
     >
       <DocumentViewHeader
         backHref="/document-out"
         backLabel="Исходящие документы"
         document={doc}
+        hideBack={isPanel}
         titleId="outgoing-document-title"
       />
 
@@ -412,6 +421,18 @@ export default function OutgoingDocumentView({ id }: OutgoingDocumentViewProps) 
             documentId={id}
           />
         </div>
+      ) : isPanel ? (
+        <DocumentDetailTabs
+          canComment={data.permissions.canComment ?? data.permissions.canView}
+          canViewHistory={data.permissions.canViewRecipientHistory ?? data.permissions.canEdit}
+          comments={data.comments ?? []}
+          direction="outgoing"
+          doc={doc}
+          documentId={id}
+          executors={data.executors}
+          files={data?.files ?? []}
+          recipients={data.recipients}
+        />
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">

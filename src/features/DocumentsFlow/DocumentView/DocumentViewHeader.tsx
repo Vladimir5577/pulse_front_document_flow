@@ -24,6 +24,8 @@ type DocumentViewHeaderProps = {
   actions?: ReactNode;
   /** Дополнительные чипы после статуса документа (например, «Ваш статус»). */
   extraChips?: ReactNode;
+  /** Скрыть ссылку «Назад» — во всплывающей панели закрытие делает Sheet. */
+  hideBack?: boolean;
   titleId?: string;
 };
 
@@ -33,6 +35,7 @@ export function DocumentViewHeader({
   document,
   actions,
   extraChips,
+  hideBack = false,
   titleId,
 }: DocumentViewHeaderProps) {
   const overdue = isDocumentOverdue(document.deadline, document.status);
@@ -46,15 +49,17 @@ export function DocumentViewHeader({
 
   return (
     <Widget className="flex w-full flex-col gap-3 p-4">
-      <div>
-        <Link
-          className="text-muted hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-          href={backHref}
-        >
-          <ArrowLeft className="size-4" />
-          {backLabel}
-        </Link>
-      </div>
+      {hideBack ? null : (
+        <div>
+          <Link
+            className="text-muted hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            href={backHref}
+          >
+            <ArrowLeft className="size-4" />
+            {backLabel}
+          </Link>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
