@@ -111,7 +111,7 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{file.originalName}</p>
-                <p className="text-muted text-xs">{file.fileSizeFormatted}</p>
+                <p className="text-muted text-xs">{file.sizeLabel}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {canPreview ? (

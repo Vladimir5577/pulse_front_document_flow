@@ -20,15 +20,15 @@ import type { CitizenAppealFilters } from '@/types/features/citizenAppeals';
 import {
   CITIZEN_APPEAL_CITY_CHOICES,
   CITIZEN_APPEAL_STATUS_CHOICES,
+  CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
-import { getCitizenAppealStatusColor } from './utils';
+import { getCitizenAppealCityLabel, getCitizenAppealStatusColor } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
 const TABLE_COLUMNS = [
   { id: 'publicId', name: '№' },
   { id: 'fio', name: 'ФИО' },
-  { id: 'phone', name: 'Телефон' },
   { id: 'appealType', name: 'Тип' },
   { id: 'city', name: 'Город' },
   { id: 'status', name: 'Статус' },
@@ -165,12 +165,11 @@ export default function CitizenAppeals() {
                 >
                   <Table.Cell className="text-muted text-xs">{item.publicId}</Table.Cell>
                   <Table.Cell className="font-medium">{item.fio}</Table.Cell>
-                  <Table.Cell className="text-muted text-sm">{item.phone ?? '—'}</Table.Cell>
-                  <Table.Cell className="text-muted text-sm">{item.appealType.label}</Table.Cell>
-                  <Table.Cell>{item.city.label}</Table.Cell>
+                  <Table.Cell className="text-muted text-sm">{item.appealTypeLabel}</Table.Cell>
+                  <Table.Cell>{getCitizenAppealCityLabel(item.city)}</Table.Cell>
                   <Table.Cell>
-                    <Chip size="sm" color={getCitizenAppealStatusColor(item.status.value)} variant="soft">
-                      {item.status.label}
+                    <Chip size="sm" color={getCitizenAppealStatusColor(item.status)} variant="soft">
+                      {item.statusLabel}
                     </Chip>
                   </Table.Cell>
                   <Table.Cell className="text-muted text-xs">
@@ -206,7 +205,7 @@ export default function CitizenAppeals() {
               <Widget.Title>Фильтры</Widget.Title>
             </Widget.Header>
             <Widget.Content className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <TextField>
                   <Label>Поиск</Label>
                   <Input
@@ -221,6 +220,12 @@ export default function CitizenAppeals() {
                   draftFilters.status,
                   (value) => handleDraftFilterChange({ status: value }),
                   CITIZEN_APPEAL_STATUS_CHOICES,
+                )}
+                {renderFilterSelect(
+                  'Тип обращения',
+                  draftFilters.appealType,
+                  (value) => handleDraftFilterChange({ appealType: value }),
+                  CITIZEN_APPEAL_TYPE_CHOICES,
                 )}
                 {renderFilterSelect(
                   'Город',

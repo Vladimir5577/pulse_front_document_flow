@@ -12,8 +12,11 @@ import { fetchCitizenAppealDetail, updateCitizenAppeal } from '@/redux/citizenAp
 
 import { CitizenAppealFiles } from './CitizenAppealFiles';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from './constants';
-import { downloadCitizenAppealPdf } from './citizenAppealFileUtils';
-import { buildCitizenAppealCopyText, getCitizenAppealStatusColor } from './utils';
+import {
+  buildCitizenAppealCopyText,
+  getCitizenAppealCityLabel,
+  getCitizenAppealStatusColor,
+} from './utils';
 
 interface CitizenAppealDetailProps {
   appealId: number;
@@ -28,7 +31,6 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
 
   const [adminComment, setAdminComment] = useState('');
   const [copyPending, setCopyPending] = useState(false);
-  const [pdfPending, setPdfPending] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchCitizenAppealDetail(appealId));
@@ -74,21 +76,6 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
     }
   }, [detail]);
 
-  const handleDownloadPdf = useCallback(async () => {
-    if (!detail) {
-      return;
-    }
-
-    setPdfPending(true);
-    try {
-      await downloadCitizenAppealPdf(detail.id, detail.publicId);
-    } catch {
-      // apiFetch показывает toast
-    } finally {
-      setPdfPending(false);
-    }
-  }, [detail]);
-
   if (!canViewAppeals) {
     return (
       <div className="p-4 text-sm text-danger">
@@ -130,9 +117,6 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
         <Button size="sm" variant="secondary" isPending={copyPending} onPress={() => void handleCopy()}>
           Скопировать содержимое
         </Button>
-        <Button size="sm" variant="primary" isPending={pdfPending} onPress={() => void handleDownloadPdf()}>
-          Скачать PDF
-        </Button>
       </div>
 
       <h1 className="text-xl font-semibold">Обращение {detail.publicId}</h1>
@@ -163,16 +147,16 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
           <dl className="grid gap-3 sm:grid-cols-[180px_1fr]">
             <dt className="text-muted text-sm">Статус</dt>
             <dd>
-              <Chip size="sm" color={getCitizenAppealStatusColor(detail.status.value)} variant="soft">
-                {detail.status.label}
+              <Chip size="sm" color={getCitizenAppealStatusColor(detail.status)} variant="soft">
+                {detail.statusLabel}
               </Chip>
             </dd>
 
             <dt className="text-muted text-sm">Тип обращения</dt>
-            <dd>{detail.appealType.label}</dd>
+            <dd>{detail.appealTypeLabel}</dd>
 
             <dt className="text-muted text-sm">Город</dt>
-            <dd>{detail.city.label}</dd>
+            <dd>{getCitizenAppealCityLabel(detail.city)}</dd>
 
             <dt className="text-muted text-sm">Адрес</dt>
             <dd>{detail.address}</dd>
@@ -226,7 +210,7 @@ export function CitizenAppealDetail({ appealId }: CitizenAppealDetailProps) {
               <Button
                 key={choice.value}
                 size="sm"
-                variant={detail.status.value === choice.value ? 'primary' : 'secondary'}
+                variant={detail.status === choice.value ? 'primary' : 'secondary'}
                 isPending={updateLoading}
                 onPress={() => void handleStatusChange(choice.value)}
               >

@@ -1,12 +1,10 @@
-import type { CitizenAppealChoice } from '@/types/features/citizenAppeals';
-
-export const CITIZEN_APPEAL_STATUS_CHOICES: readonly CitizenAppealChoice[] = [
+export const CITIZEN_APPEAL_STATUS_CHOICES = [
   { value: 'new', label: 'Новое' },
   { value: 'in_progress', label: 'В работе' },
   { value: 'done', label: 'Обработано' },
 ] as const;
 
-export const CITIZEN_APPEAL_CITY_CHOICES: readonly CitizenAppealChoice[] = [
+export const CITIZEN_APPEAL_CITY_CHOICES = [
   { value: 'donetsk', label: 'Донецк' },
   { value: 'makeyevka', label: 'Макеевка' },
   { value: 'mariupol', label: 'Мариуполь' },
@@ -18,7 +16,7 @@ export const CITIZEN_APPEAL_CITY_CHOICES: readonly CitizenAppealChoice[] = [
   { value: 'yasinovataya', label: 'Ясиноватая' },
 ] as const;
 
-export const CITIZEN_APPEAL_TYPE_CHOICES: readonly CitizenAppealChoice[] = [
+export const CITIZEN_APPEAL_TYPE_CHOICES = [
   { value: 'individual_contract', label: 'Договор (физ. лицо)' },
   { value: 'legal_contract', label: 'Договор (юр. лицо)' },
   { value: 'receipt_data_correction', label: 'Корректировка квитанции' },

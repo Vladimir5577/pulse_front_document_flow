@@ -1,16 +1,12 @@
-export interface CitizenAppealChoice {
-  value: string;
-  label: string;
-}
-
 export interface CitizenAppealListItem {
   id: number;
   publicId: string;
   fio: string;
-  phone: string | null;
-  appealType: CitizenAppealChoice;
-  city: CitizenAppealChoice;
-  status: CitizenAppealChoice;
+  appealType: string;
+  appealTypeLabel: string;
+  city: string;
+  status: string;
+  statusLabel: string;
   createdAt: string;
 }
 
@@ -19,12 +15,12 @@ export interface CitizenAppealFile {
   originalName: string;
   mimeType: string;
   fileSize: number;
-  fileSizeFormatted: string;
-  viewUrl: string;
-  downloadUrl: string;
+  sizeLabel: string;
+  url: string;
 }
 
 export interface CitizenAppealDetail extends CitizenAppealListItem {
+  phone: string | null;
   email: string | null;
   address: string;
   message: string | null;
@@ -35,15 +31,19 @@ export interface CitizenAppealDetail extends CitizenAppealListItem {
 }
 
 export interface CitizenAppealPagination {
-  current_page: number;
-  total_pages: number;
-  total_items: number;
-  items_per_page: number;
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
 }
 
 export interface CitizenAppealListApiResponse {
   items: CitizenAppealListItem[];
   pagination: CitizenAppealPagination;
+}
+
+export interface CitizenAppealDetailApiResponse {
+  data: CitizenAppealDetail;
 }
 
 export interface CitizenAppealFilters {

@@ -43,9 +43,9 @@ const citizenAppealsSlice = createSlice({
     citizenAppealListFetched: (state, action: PayloadAction<CitizenAppealListApiResponse>) => {
       state.loading = false;
       state.items = action.payload.items;
-      state.page = action.payload.pagination.current_page;
-      state.pageSize = action.payload.pagination.items_per_page;
-      state.total = action.payload.pagination.total_items;
+      state.page = action.payload.pagination.page;
+      state.pageSize = action.payload.pagination.limit;
+      state.total = action.payload.pagination.total;
     },
     citizenAppealListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
