@@ -4,12 +4,15 @@ import {
   Briefcase,
   ChartColumn,
   CopyTransparent,
+  FaceSmile,
   Gear,
   Person,
   Shield,
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
+import { PURCHASE_ROLES } from '@/features/Purchases/constants';
+
 export type NavItem = {
   readonly href: string;
   readonly label: string;
@@ -108,6 +111,13 @@ export const NAV_OTHER_GROUP: NavGroup = {
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
+    {
+      href: '/purchases',
+      icon: Briefcase,
+      label: 'Закупки',
+      requiredRoles: PURCHASE_ROLES,
+    },
+    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
     {
       href: '/citizen-appeals',
       icon: CopyTransparent,

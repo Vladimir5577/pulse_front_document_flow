@@ -1,9 +1,10 @@
 'use client';
 
 import { CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
+import { Spinner } from '@heroui/react';
 import { useState } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchMyTasks } from '@/redux/myTasks/myTasksThunk';
@@ -38,13 +39,16 @@ export function MyTasksCompleteToggle({ item, isClosed }: MyTasksCompleteToggleP
     }
   };
 
+  const label = isClosed ? 'Снять отметку выполнения' : 'Отметить выполненной';
+  const tooltip = isClosed ? 'Задача выполнена' : 'Отметить выполненной';
+
   return (
-    <Button
-      isIconOnly
+    <ButtonIcon
+      label={label}
+      tooltip={tooltip}
       variant="ghost"
       size="md"
       isPending={isToggling}
-      aria-label={isClosed ? 'Снять отметку выполнения' : 'Отметить выполненной'}
       className={cn(
         'shrink-0',
         isClosed ? 'text-success' : 'text-muted hover:text-foreground',
@@ -53,15 +57,13 @@ export function MyTasksCompleteToggle({ item, isClosed }: MyTasksCompleteToggleP
       onPointerDown={(e) => e.stopPropagation()}
       onPress={() => void handleToggleComplete()}
     >
-      {({ isPending }) =>
-        isPending ? (
-          <Spinner aria-label="Сохранение" color="accent" size="md" />
-        ) : isClosed ? (
-          <CircleCheckFill />
-        ) : (
-          <CircleCheck aria-hidden />
-        )
-      }
-    </Button>
+      {isToggling ? (
+        <Spinner aria-label="Сохранение" color="accent" size="md" />
+      ) : isClosed ? (
+        <CircleCheckFill />
+      ) : (
+        <CircleCheck aria-hidden />
+      )}
+    </ButtonIcon>
   );
 }
