@@ -75,10 +75,11 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
+      const raw = responseData as NewsListApiResponse & { unacknowledged_count?: number };
       dispatch(
         newsListFetched({
           ...responseData,
-          unacknowledgedCount: responseData.unacknowledgedCount ?? 0,
+          unacknowledgedCount: raw.unacknowledgedCount ?? raw.unacknowledged_count ?? 0,
           items: responseData.items.map((item) =>
             normalizeNewsItem(item as unknown as Record<string, unknown>),
           ),
