@@ -4,6 +4,7 @@ import {
   Briefcase,
   ChartColumn,
   CopyTransparent,
+  FaceSmile,
   Gear,
   Person,
   Shield,
@@ -116,6 +117,7 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Закупки',
       requiredRoles: PURCHASE_ROLES,
     },
+    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
     // {
     //   href: '/citizen-appeals',
     //   icon: CopyTransparent,
