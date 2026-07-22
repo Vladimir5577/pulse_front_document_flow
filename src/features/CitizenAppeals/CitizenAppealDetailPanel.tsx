@@ -149,7 +149,7 @@ export function CitizenAppealDetailPanel({
       )}
       defaultSelectedKey="main"
     >
-      <div className="border-separator sticky top-0 z-10 min-w-0 border-b px-4 pt-4">
+      <div className="sticky top-0 z-10 min-w-0 px-4 pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
           <div className="min-w-0 flex-1 flex flex-col gap-1">
             <h1 className="text-foreground truncate text-lg font-semibold">
