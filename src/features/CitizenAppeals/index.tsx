@@ -65,6 +65,9 @@ export default function CitizenAppeals() {
     (appealId: number) => {
       dispatch(setSelectedCitizenAppeal(appealId));
       syncUrl(appealId);
+      if (detailPanelRef.current?.isCollapsed()) {
+        detailPanelRef.current.expand();
+      }
     },
     [dispatch, syncUrl],
   );
