@@ -128,7 +128,7 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
       className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
       defaultSelectedKey="main"
     >
-      <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
+      <div className="border-separator sticky top-0 z-10 min-w-0 border-b px-4 pt-4">
         <div className="flex items-start justify-between gap-3 pb-3">
           <div className="min-w-0 flex flex-col gap-1">
             <h1 className="text-foreground text-lg font-semibold">
@@ -153,17 +153,20 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
           </Button>
         </div>
 
-        <Tabs.ListContainer className="px-0">
-          <Tabs.List aria-label="Разделы обращения">
-            <Tabs.Tab id="main">
+        <Tabs.ListContainer className="min-w-0 max-w-full px-0">
+          <Tabs.List
+            aria-label="Разделы обращения"
+            className="max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <Tabs.Tab id="main" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
               Основное
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="applicant">
+            <Tabs.Tab id="applicant" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
               Заявитель
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="files">
+            <Tabs.Tab id="files" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
               Файлы
               <Tabs.Indicator />
             </Tabs.Tab>
