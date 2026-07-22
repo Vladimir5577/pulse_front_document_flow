@@ -218,16 +218,16 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
 
       {/* 2. Post Title & Description */}
       <div className="mt-3.5 space-y-2">
-        <h3 className="text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
-          <Link href={detailHref} className="text-accent hover:underline underline-offset-2 leading-snug">
+        <h3 className="min-w-0 break-words text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
+          <Link href={detailHref} className="text-accent hover:underline underline-offset-2 leading-snug break-words">
             {item.title ?? 'Без заголовка'}
           </Link>
         </h3>
 
         {/* Expandable text body */}
         {item.content && (
-          <div className="text-sm text-foreground whitespace-pre-line leading-relaxed font-normal">
-            <p>{displayedContent}</p>
+          <div className="min-w-0 text-sm text-foreground whitespace-pre-line break-words leading-relaxed font-normal">
+            <p className="break-words">{displayedContent}</p>
             {isLongText && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
@@ -396,7 +396,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                         {comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : ''}
                       </span>
                     </div>
-                    <p className="text-xs text-foreground/90 whitespace-pre-wrap mt-1 leading-normal">
+                    <p className="min-w-0 break-words text-xs text-foreground/90 whitespace-pre-wrap mt-1 leading-normal">
                       {comment.content ?? ''}
                     </p>
                   </div>

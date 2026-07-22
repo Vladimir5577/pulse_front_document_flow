@@ -3,14 +3,14 @@
 import { CopyTransparent, Plus, FileText, Check, Clock, Person, Briefcase, Comment } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Label, ListBox, Select, Spinner, Chip } from '@heroui/react';
-import { EmptyState, Widget } from '@heroui-pro/react';
+import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { newsListFilterChanged } from '@/redux/news/newsSlice';
+import { newsListFilterChanged, newsActiveOnlyChanged } from '@/redux/news/newsSlice';
 import { fetchNewsList, acknowledgeNews } from '@/redux/news/newsThunk';
 import { formatUserRole } from '@/lib/utils';
 import { isNewsAcknowledged } from './newsAcknowledgment';
@@ -28,8 +28,20 @@ import { NewsPostCard } from './NewsPostCard';
 export default function News() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { items, typeChoices, page, pageSize, total, selectedType, unacknowledgedOnly, unacknowledgedCount, loading, error, acknowledgingPostId } =
-    useAppSelector((state) => state.news);
+  const {
+    items,
+    typeChoices,
+    page,
+    pageSize,
+    total,
+    selectedType,
+    unacknowledgedOnly,
+    activeOnly,
+    unacknowledgedCount,
+    loading,
+    error,
+    acknowledgingPostId,
+  } = useAppSelector((state) => state.news);
   const user = useAppSelector((state) => state.auth.user);
   const userRoles = user?.roles ?? [];
   const canCreatePost = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
@@ -81,10 +93,22 @@ export default function News() {
           page: 1,
           type: parsed.selectedType,
           unacknowledgedOnly: parsed.unacknowledgedOnly,
+          activeOnly: true,
         }),
       );
     },
     [dispatch, filterValue],
+  );
+
+  const handleActiveOnlyChange = useCallback(
+    (nextActiveOnly: boolean) => {
+      if (nextActiveOnly === activeOnly) {
+        return;
+      }
+      dispatch(newsActiveOnlyChanged(nextActiveOnly));
+      void dispatch(fetchNewsList({ page: 1, activeOnly: nextActiveOnly }));
+    },
+    [activeOnly, dispatch],
   );
 
   const handleQuickAcknowledge = useCallback(async (postId: number) => {
@@ -117,12 +141,18 @@ export default function News() {
               <CopyTransparent className="size-8 text-muted" />
             </EmptyState.Media>
             <EmptyState.Title>
-              {unacknowledgedOnly ? 'Нет публикаций, требующих ознакомления' : 'Публикаций пока нет'}
+              {unacknowledgedOnly
+                ? 'Нет публикаций, требующих ознакомления'
+                : activeOnly
+                  ? 'Публикаций пока нет'
+                  : 'Нет неопубликованных'}
             </EmptyState.Title>
             <EmptyState.Description>
               {unacknowledgedOnly
                 ? 'Все обязательные публикации уже вами ознакомлены.'
-                : 'По выбранному фильтру не найдено активных публикаций.'}
+                : activeOnly
+                  ? 'По выбранному фильтру не найдено активных публикаций.'
+                  : 'Черновиков и скрытых публикаций пока нет.'}
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>
@@ -298,6 +328,23 @@ export default function News() {
             <div className="rounded-xl bg-danger/10 border border-danger/20 p-3 text-danger text-sm" role="alert">
               {error}
             </div>
+          )}
+
+          {canCreatePost && (
+              <Segment
+              size="sm"
+              className="w-full"
+              selectedKey={activeOnly ? 'published' : 'unpublished'}
+              aria-label="Фильтр публикации"
+              onSelectionChange={(key) => handleActiveOnlyChange(String(key) === 'published')}
+            >
+              <Segment.Item id="published" className="flex-1 font-semibold">
+                Опубликованные
+              </Segment.Item>
+              <Segment.Item id="unpublished" className="flex-1 font-semibold">
+                Неопубликованные
+              </Segment.Item>
+            </Segment>
           )}
 
           {/* News Feed list */}

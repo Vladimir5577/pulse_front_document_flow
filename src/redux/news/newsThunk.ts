@@ -23,6 +23,8 @@ import {
   newsCreate,
   newsCreateError,
   newsCreated,
+  newsDeleted,
+  newsActiveUpdated,
   newsDetailFetch,
   newsDetailFetchError,
   newsDetailFetched,
@@ -40,6 +42,7 @@ export interface FetchNewsListParams {
   pageSize?: number;
   type?: string;
   unacknowledgedOnly?: boolean;
+  activeOnly?: boolean;
 }
 
 export const fetchNewsList = (params: FetchNewsListParams = {}) =>
@@ -51,6 +54,7 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
       const page = params.page ?? state.page ?? DEFAULT_NEWS_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_NEWS_PAGE_SIZE;
       const unacknowledgedOnly = params.unacknowledgedOnly ?? state.unacknowledgedOnly;
+      const activeOnly = params.activeOnly ?? state.activeOnly;
       const accessToken = getState().auth.accessToken;
 
       const query = new URLSearchParams({
@@ -68,6 +72,8 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
       if (unacknowledgedOnly) {
         query.set('unacknowledged_only', '1');
       }
+
+      query.set('is_active', activeOnly ? '1' : '0');
 
       const responseData = await apiFetch<NewsListApiResponse>(`/spa/api/posts?${query.toString()}`, {
         method: 'GET',
@@ -256,4 +262,30 @@ export const createNewsPost = (payload: CreateNewsPostPayload) =>
       dispatch(newsCreateError());
       throw e;
     }
+  };
+
+export const deleteNewsPost = (postId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean }>(`/spa/api/posts/${postId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    dispatch(newsDeleted(postId));
+  };
+
+export const setNewsPostActive = (postId: number, isActive: boolean) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean; isActive: boolean }>(`/spa/api/posts/${postId}/active`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    });
+    dispatch(newsActiveUpdated({ postId, isActive }));
   };
