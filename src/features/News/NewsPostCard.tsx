@@ -3,21 +3,20 @@
 import { Button, Chip, TextArea, Spinner } from '@heroui/react';
 import { Card } from '@heroui/react';
 import Link from 'next/link';
-import { useCallback, useEffect, useState, useRef } from 'react';
-import { Comment, Check, Copy, Paperclip, ArrowDownToLine } from '@gravity-ui/icons';
+import { useCallback, useEffect, useState } from 'react';
+import { Comment, Check, Copy } from '@gravity-ui/icons';
 
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews } from '@/redux/news/newsThunk';
-import type { NewsDetail, NewsItem, NewsComment, NewsCommentsResponse } from '@/types/features/news';
+import type { NewsItem, NewsComment, NewsCommentsResponse } from '@/types/features/news';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 
 import { isNewsAcknowledged, needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
 import { getNewsCoverFallbackUrl, getNewsFeedCoverUrl } from './newsCover';
-import { normalizeNewsDetail } from './newsNormalize';
 import { getNewsTypeStyle } from './newsTypeStyle';
 
 interface NewsPostCardProps {
@@ -49,12 +48,8 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     ? `${item.content?.substring(0, 280)}...` 
     : item.content;
 
-  // Обложка берётся из ленты; если её там нет — один раз подгружаем из деталей.
-  const listCover = getNewsFeedCoverUrl(item);
-  const [fallbackCover, setFallbackCover] = useState<NewsDetail | null>(null);
-  const coverSource = listCover ? item : fallbackCover;
-  const coverUrl = coverSource ? getNewsFeedCoverUrl(coverSource) : null;
-  const coverFallbackUrl = coverSource ? getNewsCoverFallbackUrl(coverSource, coverUrl) : null;
+  const coverUrl = getNewsFeedCoverUrl(item);
+  const coverFallbackUrl = getNewsCoverFallbackUrl(item, coverUrl);
   const coverAlt = item.title ?? 'Обложка публикации';
 
   // Локальное состояние комментариев для инлайн-просмотра в ленте
@@ -69,32 +64,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     () => ({ Authorization: `Bearer ${accessToken}` }),
     [accessToken],
   );
-
-  useEffect(() => {
-    if (listCover) {
-      return;
-    }
-
-    let active = true;
-
-    void apiFetch<NewsDetail>(`/spa/api/posts/${item.id}`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: authHeaders(),
-    })
-      .then((data) => {
-        if (active) {
-          setFallbackCover(normalizeNewsDetail(data as unknown as Record<string, unknown>));
-        }
-      })
-      .catch(() => {
-        // Ошибка уже обработана apiFetch (toast)
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [authHeaders, item.id, listCover]);
 
   // Загрузка комментариев при раскрытии блока
   useEffect(() => {
