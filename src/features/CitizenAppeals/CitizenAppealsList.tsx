@@ -1,28 +1,40 @@
 'use client';
 
-import { FileText, FunnelXmark } from '@gravity-ui/icons';
+import {
+  ArrowRotateRight,
+  FileText,
+  Funnel,
+  FunnelXmark,
+  Xmark,
+} from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
   Button,
+  Chip,
+  Label,
   ListBox,
   Select,
   Skeleton,
   Table,
 } from '@heroui/react';
-import { EmptyState, Widget } from '@heroui-pro/react';
+import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
-import { formatDateTimeHumanized } from '@/lib/utils';
+import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { citizenAppealFiltersReset } from '@/redux/citizenAppeals/citizenAppealsSlice';
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
-import type { CitizenAppealFilters, CitizenAppealListItem } from '@/types/features/citizenAppeals';
+import type {
+  CitizenAppealFilters,
+  CitizenAppealListItem,
+} from '@/types/features/citizenAppeals';
 
 import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
 import {
@@ -42,9 +54,33 @@ const EMPTY_FILTERS: CitizenAppealFilters = {
   dateTo: '',
 };
 
-const ALL_OPTION = { value: '', label: 'Все' };
+const ADVANCED_EMPTY: Pick<
+  CitizenAppealFilters,
+  'appealType' | 'city' | 'dateFrom' | 'dateTo'
+> = {
+  appealType: '',
+  city: '',
+  dateFrom: '',
+  dateTo: '',
+};
 
-type ColumnId = 'publicId' | 'applicant' | 'appealType' | 'city' | 'status' | 'createdAt';
+const STATUS_ALL_KEY = 'all';
+
+const STATUS_TABS = [
+  { value: STATUS_ALL_KEY, label: 'Все' },
+  ...CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => ({
+    value: choice.value,
+    label: choice.label,
+  })),
+] as const;
+
+type ColumnId =
+  | 'publicId'
+  | 'applicant'
+  | 'appealType'
+  | 'city'
+  | 'status'
+  | 'createdAt';
 
 type TableColumn = {
   id: ColumnId;
@@ -69,6 +105,11 @@ type CitizenAppealsListProps = {
   onSelectAppeal: (appealId: number) => void;
 };
 
+type FilterChip = {
+  key: keyof typeof ADVANCED_EMPTY;
+  label: string;
+};
+
 function FilterSelect({
   label,
   value,
@@ -83,23 +124,24 @@ function FilterSelect({
   return (
     <Select
       className="w-full"
-      placeholder={label}
+      placeholder="Выберите элемент"
       value={value || null}
       onChange={(next: Key | null) => onChange(next ? String(next) : '')}
       aria-label={label}
     >
+      <Label>{label}</Label>
       <Select.Trigger>
         <Select.Value />
         <Select.Indicator />
       </Select.Trigger>
       <Select.Popover>
         <ListBox>
-          <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
-            {ALL_OPTION.label}
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
           {choices.map((choice) => (
-            <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+            <ListBox.Item
+              key={choice.value}
+              id={choice.value}
+              textValue={choice.label}
+            >
               {choice.label}
               <ListBox.ItemIndicator />
             </ListBox.Item>
@@ -130,12 +172,16 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
   switch (columnId) {
     case 'publicId':
-      return <span className="text-muted font-mono text-xs">{item.publicId}</span>;
+      return (
+        <span className="text-muted font-mono text-xs">{item.publicId}</span>
+      );
     case 'applicant':
       return (
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar size="sm" className="shrink-0">
-            <Avatar.Fallback>{getCitizenAppealInitials(item.fio)}</Avatar.Fallback>
+            <Avatar.Fallback>
+              {getCitizenAppealInitials(item.fio)}
+            </Avatar.Fallback>
           </Avatar>
           <span className="truncate font-medium">{item.fio}</span>
         </div>
@@ -143,14 +189,56 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
     case 'appealType':
       return <span className="text-sm">{item.appealTypeLabel}</span>;
     case 'city':
-      return <span className="text-muted text-sm">{getCitizenAppealCityLabel(item.city)}</span>;
+      return (
+        <span className="text-muted text-sm">
+          {getCitizenAppealCityLabel(item.city)}
+        </span>
+      );
     case 'status':
-      return <CitizenAppealStatusChip status={item.status} statusLabel={item.statusLabel} />;
+      return (
+        <CitizenAppealStatusChip
+          status={item.status}
+          statusLabel={item.statusLabel}
+        />
+      );
     case 'createdAt':
       return (
-        <span className="text-muted text-xs">{formatDateTimeHumanized(item.createdAt)}</span>
+        <span className="text-muted text-xs">
+          {formatDateTimeHumanized(item.createdAt)}
+        </span>
       );
   }
+}
+
+function buildFilterChips(filters: CitizenAppealFilters): FilterChip[] {
+  const chips: FilterChip[] = [];
+
+  if (filters.appealType) {
+    const typeLabel =
+      CITIZEN_APPEAL_TYPE_CHOICES.find((c) => c.value === filters.appealType)
+        ?.label ?? filters.appealType;
+    chips.push({ key: 'appealType', label: `Тип: ${typeLabel}` });
+  }
+  if (filters.city) {
+    chips.push({
+      key: 'city',
+      label: `Город: ${getCitizenAppealCityLabel(filters.city)}`,
+    });
+  }
+  if (filters.dateFrom) {
+    chips.push({
+      key: 'dateFrom',
+      label: `Дата от: ${formatDate(filters.dateFrom)}`,
+    });
+  }
+  if (filters.dateTo) {
+    chips.push({
+      key: 'dateTo',
+      label: `Дата до: ${formatDate(filters.dateTo)}`,
+    });
+  }
+
+  return chips;
 }
 
 export function CitizenAppealsList({
@@ -162,8 +250,10 @@ export function CitizenAppealsList({
   const { items, page, pageSize, total, loading, error } = useAppSelector(
     (state) => state.citizenAppeals,
   );
-  const { searchDraft, setSearchDraft, filters, applyFilterPatch } = useCitizenAppealsAutoFilter();
+  const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
+    useCitizenAppealsAutoFilter();
   const breakpoints = useDocumentsFlowBreakpoints();
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const columns = useMemo(
     () =>
@@ -178,7 +268,12 @@ export function CitizenAppealsList({
   );
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
-  const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
+  const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
+  const advancedCount = filterChips.length;
+  const hasAppliedFilters = Object.values(filters).some(
+    (value) => value.trim() !== '',
+  );
+  const statusTabKey = filters.status || STATUS_ALL_KEY;
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -187,10 +282,29 @@ export function CitizenAppealsList({
     [dispatch],
   );
 
-  const handleResetFilters = useCallback(() => {
-    dispatch(citizenAppealFiltersReset());
-    void dispatch(fetchCitizenAppealList({ page: 1, filters: EMPTY_FILTERS }));
+  const handleRefresh = useCallback(() => {
+    void dispatch(fetchCitizenAppealList());
   }, [dispatch]);
+
+  const handleStatusChange = useCallback(
+    (key: Key) => {
+      const next = String(key) === STATUS_ALL_KEY ? '' : String(key);
+      if (next !== filters.status) applyFilterPatch({ status: next });
+    },
+    [applyFilterPatch, filters.status],
+  );
+
+  const handleResetAdvanced = useCallback(() => {
+    applyFilterPatch(ADVANCED_EMPTY);
+  }, [applyFilterPatch]);
+
+  const handleResetAll = useCallback(() => {
+    setSearchDraft('');
+    dispatch(citizenAppealFiltersReset());
+    void dispatch(
+      fetchCitizenAppealList({ page: 1, filters: EMPTY_FILTERS }),
+    );
+  }, [dispatch, setSearchDraft]);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -207,11 +321,16 @@ export function CitizenAppealsList({
               </EmptyState.Media>
               <EmptyState.Title>Ничего не найдено</EmptyState.Title>
               <EmptyState.Description>
-                По текущим фильтрам обращения отсутствуют. Попробуйте изменить условия поиска.
+                По текущим фильтрам обращения отсутствуют. Попробуйте изменить
+                условия поиска.
               </EmptyState.Description>
             </EmptyState.Header>
             <EmptyState.Content>
-              <Button variant="secondary" size="sm" onPress={handleResetFilters}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onPress={handleResetAll}
+              >
                 Сбросить фильтры
               </Button>
             </EmptyState.Content>
@@ -227,7 +346,8 @@ export function CitizenAppealsList({
             </EmptyState.Media>
             <EmptyState.Title>Обращений пока нет</EmptyState.Title>
             <EmptyState.Description>
-              Новые обращения граждан появятся здесь автоматически после подачи.
+              Новые обращения граждан появятся здесь автоматически после
+              подачи.
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>
@@ -237,7 +357,10 @@ export function CitizenAppealsList({
     return (
       <Table variant="primary">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Список обращений граждан" className="w-full min-w-0">
+          <Table.Content
+            aria-label="Список обращений граждан"
+            className="w-full min-w-0"
+          >
             <Table.Header columns={columns}>
               {(column) => (
                 <Table.Column
@@ -278,51 +401,144 @@ export function CitizenAppealsList({
         </Table.ScrollContainer>
       </Table>
     );
-  }, [columns, hasAppliedFilters, handleResetFilters, items, loading, onSelectAppeal, selectedAppealId]);
+  }, [
+    columns,
+    hasAppliedFilters,
+    handleResetAll,
+    items,
+    loading,
+    onSelectAppeal,
+    selectedAppealId,
+  ]);
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      {detailPanelToggle ? (
-        <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
-      ) : null}
-
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        {/* Viewport ≠ list panel width under split — keep max 2 cols. */}
-        <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2">
-          <DocumentsFlowTextFilter
-            aria-label="Поиск по обращениям"
-            placeholder="ФИО, адрес или текст"
-            value={searchDraft}
-            onChange={setSearchDraft}
-          />
-          <FilterSelect
-            label="Тип обращения"
-            value={filters.appealType}
-            choices={CITIZEN_APPEAL_TYPE_CHOICES}
-            onChange={(appealType) => applyFilterPatch({ appealType })}
-          />
-          <FilterSelect
-            label="Город"
-            value={filters.city}
-            choices={CITIZEN_APPEAL_CITY_CHOICES}
-            onChange={(city) => applyFilterPatch({ city })}
-          />
-          <FilterSelect
-            label="Статус"
-            value={filters.status}
-            choices={CITIZEN_APPEAL_STATUS_CHOICES}
-            onChange={(status) => applyFilterPatch({ status })}
-          />
-          <DocumentsFlowDateFilter
-            aria-label="Дата от"
-            value={filters.dateFrom}
-            onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
-          />
-          <DocumentsFlowDateFilter
-            aria-label="Дата до"
-            value={filters.dateTo}
-            onChange={(dateTo) => applyFilterPatch({ dateTo })}
-          />
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-foreground text-lg font-semibold">
+              Обращения граждан
+            </h1>
+            <p className="text-muted text-sm">Всего: {total}</p>
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
+            <div className="w-full min-w-0 sm:w-64">
+              <DocumentsFlowTextFilter
+                aria-label="Поиск по обращениям"
+                placeholder="ФИО, адрес или текст"
+                value={searchDraft}
+                onChange={setSearchDraft}
+              />
+            </div>
+            <Button
+              isIconOnly
+              aria-label="Обновить список"
+              size="md"
+              variant="secondary"
+              isPending={loading}
+              onPress={handleRefresh}
+            >
+              <ArrowRotateRight className="size-4" />
+            </Button>
+            {detailPanelToggle}
+          </div>
+        </div>
+
+        <Segment
+          aria-label="Фильтр по статусу"
+          className="w-full shrink-0"
+          selectedKey={statusTabKey}
+          size="sm"
+          onSelectionChange={handleStatusChange}
+        >
+          {STATUS_TABS.map((tab) => (
+            <Segment.Item
+              key={tab.value}
+              className="min-w-fit flex-1"
+              id={tab.value}
+            >
+              {tab.label}
+            </Segment.Item>
+          ))}
+        </Segment>
+
+        <div className="flex shrink-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={filtersOpen ? 'secondary' : 'ghost'}
+              className="relative"
+              onPress={() => setFiltersOpen((open) => !open)}
+            >
+              <Funnel className="text-accent size-4" />
+              Фильтры
+              {advancedCount > 0 ? (
+                <span className="bg-accent text-accent-foreground ms-1 inline-flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                  {advancedCount}
+                </span>
+              ) : null}
+            </Button>
+
+            {filterChips.map((chip) => (
+              <Chip
+                key={chip.key}
+                color="accent"
+                size="sm"
+                variant="soft"
+                className="max-w-full pe-1"
+              >
+                <Chip.Label className="truncate">{chip.label}</Chip.Label>
+                <ButtonIcon
+                  label={`Убрать фильтр: ${chip.label}`}
+                  className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => applyFilterPatch({ [chip.key]: '' })}
+                >
+                  <Xmark className="size-3" />
+                </ButtonIcon>
+              </Chip>
+            ))}
+
+            {advancedCount > 0 ? (
+              <Button size="sm" variant="ghost" onPress={handleResetAdvanced}>
+                Сбросить всё
+              </Button>
+            ) : null}
+          </div>
+
+          {filtersOpen ? (
+            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
+              <FilterSelect
+                label="Тип обращения"
+                value={filters.appealType}
+                choices={CITIZEN_APPEAL_TYPE_CHOICES}
+                onChange={(appealType) => applyFilterPatch({ appealType })}
+              />
+              <FilterSelect
+                label="Город"
+                value={filters.city}
+                choices={CITIZEN_APPEAL_CITY_CHOICES}
+                onChange={(city) => applyFilterPatch({ city })}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата от</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата от"
+                  value={filters.dateFrom}
+                  onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата до</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата до"
+                  value={filters.dateTo}
+                  onChange={(dateTo) => applyFilterPatch({ dateTo })}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {error ? (
@@ -331,7 +547,9 @@ export function CitizenAppealsList({
           </p>
         ) : null}
 
-        <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">{tableBody}</div>
+        <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
+          {tableBody}
+        </div>
 
         {!loading && items.length > 0 ? (
           <Pagination

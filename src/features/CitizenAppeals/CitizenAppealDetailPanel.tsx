@@ -48,13 +48,14 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+/** Default Segment (как Tabs): трек + raised pill; цвет индикатора = статус. */
 const STATUS_SEGMENT_CLASS: Record<"accent" | "warning" | "success", string> = {
   accent:
-    "bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent",
+    "[&_[data-slot=segment-indicator]]:bg-accent [&_[data-selected=true]]:text-accent-foreground",
   warning:
-    "bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning",
+    "[&_[data-slot=segment-indicator]]:bg-warning [&_[data-selected=true]]:text-warning-foreground",
   success:
-    "bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success",
+    "[&_[data-slot=segment-indicator]]:bg-success [&_[data-selected=true]]:text-success-foreground",
 };
 
 export function CitizenAppealDetailPanel({
@@ -221,31 +222,29 @@ export function CitizenAppealDetailPanel({
             <Label>Изменить статус</Label>
             <Segment
               aria-label="Изменить статус обращения"
-              className="w-full flex-wrap gap-3"
+              className={cn(
+                "w-full",
+                STATUS_SEGMENT_CLASS[
+                  getCitizenAppealStatusColor(detail.status)
+                ],
+              )}
               isDisabled={updateLoading}
               selectedKey={detail.status}
               size="sm"
-              variant="ghost"
               onSelectionChange={(key: Key) => {
                 const next = String(key);
                 if (next !== detail.status) void handleStatusChange(next);
               }}
             >
-              {CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => {
-                const color = getCitizenAppealStatusColor(choice.value);
-                return (
-                  <Segment.Item
-                    key={choice.value}
-                    className={cn(
-                      "min-w-fit flex-1",
-                      STATUS_SEGMENT_CLASS[color],
-                    )}
-                    id={choice.value}
-                  >
-                    {choice.label}
-                  </Segment.Item>
-                );
-              })}
+              {CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => (
+                <Segment.Item
+                  key={choice.value}
+                  className="min-w-fit flex-1"
+                  id={choice.value}
+                >
+                  {choice.label}
+                </Segment.Item>
+              ))}
             </Segment>
           </div>
         </div>
