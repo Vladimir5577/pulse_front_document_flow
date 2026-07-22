@@ -97,10 +97,11 @@ export default function CitizenAppeals() {
   }
 
   // Below lg: one pane at a time — list or full-screen detail (no cramped split).
+  // List: natural page scroll (no fixed viewport shell). Detail: keep fill-height + internal scroll.
   if (!isLg) {
-    return (
-      <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
-        {selectedAppealId ? (
+    if (selectedAppealId) {
+      return (
+        <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
           <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="border-separator flex shrink-0 items-center gap-2 border-b px-3 py-2">
               <Button size="sm" variant="secondary" onPress={handleBackToList}>
@@ -110,13 +111,15 @@ export default function CitizenAppeals() {
             </div>
             <CitizenAppealDetailPanel appealId={selectedAppealId} flushTop />
           </div>
-        ) : (
-          <CitizenAppealsList
-            selectedAppealId={selectedAppealId}
-            onSelectAppeal={handleSelectAppeal}
-          />
-        )}
-      </div>
+        </div>
+      );
+    }
+
+    return (
+      <CitizenAppealsList
+        selectedAppealId={selectedAppealId}
+        onSelectAppeal={handleSelectAppeal}
+      />
     );
   }
 

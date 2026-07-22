@@ -110,6 +110,8 @@ type FilterChip = {
   label: string;
 };
 
+const FILTER_CLEAR_OPTION = { value: '', label: '— Все —' };
+
 function FilterSelect({
   label,
   value,
@@ -136,6 +138,13 @@ function FilterSelect({
       </Select.Trigger>
       <Select.Popover>
         <ListBox>
+          <ListBox.Item
+            id={FILTER_CLEAR_OPTION.value}
+            textValue={FILTER_CLEAR_OPTION.label}
+          >
+            {FILTER_CLEAR_OPTION.label}
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
           {choices.map((choice) => (
             <ListBox.Item
               key={choice.value}
@@ -412,13 +421,10 @@ export function CitizenAppealsList({
   ]);
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
+    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-foreground text-lg font-semibold">
-              Обращения граждан
-            </h1>
+          <div className="hidden min-w-0 lg:block">
             <p className="text-muted text-sm">Всего: {total}</p>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
@@ -430,19 +436,97 @@ export function CitizenAppealsList({
                 onChange={setSearchDraft}
               />
             </div>
-            <Button
-              isIconOnly
-              aria-label="Обновить список"
+            <div className="relative shrink-0">
+              <ButtonIcon
+                label="Фильтры"
+                size="md"
+                variant={filtersOpen ? 'secondary' : 'ghost'}
+                onPress={() => setFiltersOpen((open) => !open)}
+              >
+                <Funnel className="text-accent size-4" />
+              </ButtonIcon>
+              {advancedCount > 0 ? (
+                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                  {advancedCount}
+                </span>
+              ) : null}
+            </div>
+            <ButtonIcon
+              label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
               size="md"
               variant="secondary"
               isPending={loading}
-              onPress={handleRefresh}
+              onPress={
+                advancedCount > 0 ? handleResetAdvanced : handleRefresh
+              }
             >
               <ArrowRotateRight className="size-4" />
-            </Button>
+            </ButtonIcon>
             {detailPanelToggle}
           </div>
         </div>
+
+        {filtersOpen || advancedCount > 0 ? (
+          <div className="flex shrink-0 flex-col gap-3">
+            {filtersOpen ? (
+              <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
+                <FilterSelect
+                  label="Тип обращения"
+                  value={filters.appealType}
+                  choices={CITIZEN_APPEAL_TYPE_CHOICES}
+                  onChange={(appealType) => applyFilterPatch({ appealType })}
+                />
+                <FilterSelect
+                  label="Город"
+                  value={filters.city}
+                  choices={CITIZEN_APPEAL_CITY_CHOICES}
+                  onChange={(city) => applyFilterPatch({ city })}
+                />
+                <div className="flex flex-col gap-1.5">
+                  <Label>Дата от</Label>
+                  <DocumentsFlowDateFilter
+                    aria-label="Дата от"
+                    value={filters.dateFrom}
+                    onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Дата до</Label>
+                  <DocumentsFlowDateFilter
+                    aria-label="Дата до"
+                    value={filters.dateTo}
+                    onChange={(dateTo) => applyFilterPatch({ dateTo })}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {advancedCount > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {filterChips.map((chip) => (
+                  <Chip
+                    key={chip.key}
+                    color="accent"
+                    size="sm"
+                    variant="soft"
+                    className="max-w-full pe-1"
+                  >
+                    <Chip.Label className="truncate">{chip.label}</Chip.Label>
+                    <ButtonIcon
+                      label={`Убрать фильтр: ${chip.label}`}
+                      className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => applyFilterPatch({ [chip.key]: '' })}
+                    >
+                      <Xmark className="size-3" />
+                    </ButtonIcon>
+                  </Chip>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <Segment
           aria-label="Фильтр по статусу"
@@ -462,92 +546,13 @@ export function CitizenAppealsList({
           ))}
         </Segment>
 
-        <div className="flex shrink-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant={filtersOpen ? 'secondary' : 'ghost'}
-              className="relative"
-              onPress={() => setFiltersOpen((open) => !open)}
-            >
-              <Funnel className="text-accent size-4" />
-              Фильтры
-              {advancedCount > 0 ? (
-                <span className="bg-accent text-accent-foreground ms-1 inline-flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
-                  {advancedCount}
-                </span>
-              ) : null}
-            </Button>
-
-            {filterChips.map((chip) => (
-              <Chip
-                key={chip.key}
-                color="accent"
-                size="sm"
-                variant="soft"
-                className="max-w-full pe-1"
-              >
-                <Chip.Label className="truncate">{chip.label}</Chip.Label>
-                <ButtonIcon
-                  label={`Убрать фильтр: ${chip.label}`}
-                  className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => applyFilterPatch({ [chip.key]: '' })}
-                >
-                  <Xmark className="size-3" />
-                </ButtonIcon>
-              </Chip>
-            ))}
-
-            {advancedCount > 0 ? (
-              <Button size="sm" variant="ghost" onPress={handleResetAdvanced}>
-                Сбросить всё
-              </Button>
-            ) : null}
-          </div>
-
-          {filtersOpen ? (
-            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
-              <FilterSelect
-                label="Тип обращения"
-                value={filters.appealType}
-                choices={CITIZEN_APPEAL_TYPE_CHOICES}
-                onChange={(appealType) => applyFilterPatch({ appealType })}
-              />
-              <FilterSelect
-                label="Город"
-                value={filters.city}
-                choices={CITIZEN_APPEAL_CITY_CHOICES}
-                onChange={(city) => applyFilterPatch({ city })}
-              />
-              <div className="flex flex-col gap-1.5">
-                <Label>Дата от</Label>
-                <DocumentsFlowDateFilter
-                  aria-label="Дата от"
-                  value={filters.dateFrom}
-                  onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Дата до</Label>
-                <DocumentsFlowDateFilter
-                  aria-label="Дата до"
-                  value={filters.dateTo}
-                  onChange={(dateTo) => applyFilterPatch({ dateTo })}
-                />
-              </div>
-            </div>
-          ) : null}
-        </div>
-
         {error ? (
           <p className="text-danger shrink-0 text-sm" role="alert">
             {error}
           </p>
         ) : null}
 
-        <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
+        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {tableBody}
         </div>
 
