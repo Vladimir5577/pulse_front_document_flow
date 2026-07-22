@@ -127,7 +127,6 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
     <Tabs
       className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
       defaultSelectedKey="main"
-      variant="secondary"
     >
       <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
         <div className="flex items-start justify-between gap-3 pb-3">
@@ -156,9 +155,18 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
 
         <Tabs.ListContainer className="px-0">
           <Tabs.List aria-label="Разделы обращения">
-            <Tabs.Tab id="main">Основное</Tabs.Tab>
-            <Tabs.Tab id="applicant">Заявитель</Tabs.Tab>
-            <Tabs.Tab id="files">Файлы</Tabs.Tab>
+            <Tabs.Tab id="main">
+              Основное
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="applicant">
+              Заявитель
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="files">
+              Файлы
+              <Tabs.Indicator />
+            </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
       </div>
