@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Envelope, Handset, MapPin } from "@gravity-ui/icons";
+import { Envelope, Handset, MapPin } from "@gravity-ui/icons";
 import type { Key } from "@heroui/react";
 import {
   Avatar,
@@ -14,6 +14,7 @@ import {
 import { Segment, Widget } from "@heroui-pro/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { ButtonCopy } from "@/components/ButtonCopy";
 import { toast } from "@/components/Toast";
 import { cn, formatDateTimeHumanized } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
@@ -68,7 +69,6 @@ export function CitizenAppealDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState("");
-  const [copyPending, setCopyPending] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchCitizenAppealDetail(appealId));
@@ -107,19 +107,6 @@ export function CitizenAppealDetailPanel({
       // apiFetch toast
     }
   }, [adminComment, appealId, dispatch]);
-
-  const handleCopy = useCallback(async () => {
-    if (!detail) return;
-    setCopyPending(true);
-    try {
-      await navigator.clipboard.writeText(buildCitizenAppealCopyText(detail));
-      toast.success("Содержимое обращения скопировано");
-    } catch {
-      toast.error("Не удалось скопировать");
-    } finally {
-      setCopyPending(false);
-    }
-  }, [detail]);
 
   if (detailLoading && !detail) {
     return (
@@ -163,17 +150,11 @@ export function CitizenAppealDetailPanel({
               {formatDateTimeHumanized(detail.createdAt)}
             </p>
           </div>
-          <Button
-            size="sm"
-            variant="secondary"
+          <ButtonCopy
             className="shrink-0"
-            aria-label="Копировать"
-            isPending={copyPending}
-            onPress={() => void handleCopy()}
-          >
-            <Copy className="size-4" />
-            <span className="hidden sm:inline">Копировать</span>
-          </Button>
+            textToCopy={buildCitizenAppealCopyText(detail)}
+            successMessage="Содержимое обращения скопировано"
+          />
         </div>
 
         <Tabs.ListContainer className="min-w-0 max-w-full px-0">
