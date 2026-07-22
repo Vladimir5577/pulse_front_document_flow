@@ -1,29 +1,37 @@
-'use client';
+"use client";
 
-import { Copy, Envelope, Handset, MapPin } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Avatar, Button, Label, Spinner, Tabs, TextArea, TextField } from '@heroui/react';
-import { Segment, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Copy, Envelope, Handset, MapPin } from "@gravity-ui/icons";
+import type { Key } from "@heroui/react";
+import {
+  Avatar,
+  Button,
+  Label,
+  Spinner,
+  Tabs,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { Segment, Widget } from "@heroui-pro/react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { toast } from '@/components/Toast';
-import { cn, formatDateTimeHumanized } from '@/lib/utils';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetCitizenAppealDetail } from '@/redux/citizenAppeals/citizenAppealsSlice';
+import { toast } from "@/components/Toast";
+import { cn, formatDateTimeHumanized } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { resetCitizenAppealDetail } from "@/redux/citizenAppeals/citizenAppealsSlice";
 import {
   fetchCitizenAppealDetail,
   updateCitizenAppeal,
-} from '@/redux/citizenAppeals/citizenAppealsThunk';
+} from "@/redux/citizenAppeals/citizenAppealsThunk";
 
-import { CitizenAppealFiles } from './CitizenAppealFiles';
-import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
-import { CITIZEN_APPEAL_STATUS_CHOICES } from './constants';
+import { CitizenAppealFiles } from "./CitizenAppealFiles";
+import { CitizenAppealStatusChip } from "./CitizenAppealStatusChip";
+import { CITIZEN_APPEAL_STATUS_CHOICES } from "./constants";
 import {
   buildCitizenAppealCopyText,
   getCitizenAppealCityLabel,
   getCitizenAppealInitials,
   getCitizenAppealStatusColor,
-} from './utils';
+} from "./utils";
 
 type CitizenAppealDetailPanelProps = {
   appealId: number;
@@ -40,22 +48,25 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-const STATUS_SEGMENT_CLASS: Record<'accent' | 'warning' | 'success', string> = {
+const STATUS_SEGMENT_CLASS: Record<"accent" | "warning" | "success", string> = {
   accent:
-    'bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent',
+    "bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent",
   warning:
-    'bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
+    "bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning",
   success:
-    'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
+    "bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success",
 };
 
-export function CitizenAppealDetailPanel({ appealId, flushTop = false }: CitizenAppealDetailPanelProps) {
+export function CitizenAppealDetailPanel({
+  appealId,
+  flushTop = false,
+}: CitizenAppealDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { detail, detailLoading, detailError, updateLoading } = useAppSelector(
     (state) => state.citizenAppeals,
   );
 
-  const [adminComment, setAdminComment] = useState('');
+  const [adminComment, setAdminComment] = useState("");
   const [copyPending, setCopyPending] = useState(false);
 
   useEffect(() => {
@@ -67,7 +78,7 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
 
   useEffect(() => {
     if (detail) {
-      setAdminComment(detail.adminComment ?? '');
+      setAdminComment(detail.adminComment ?? "");
     }
   }, [detail]);
 
@@ -75,7 +86,7 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
     async (status: string) => {
       try {
         await dispatch(updateCitizenAppeal(appealId, { status }));
-        toast.success('Статус обновлён');
+        toast.success("Статус обновлён");
       } catch {
         // apiFetch toast
       }
@@ -85,8 +96,12 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
 
   const handleSaveComment = useCallback(async () => {
     try {
-      await dispatch(updateCitizenAppeal(appealId, { adminComment: adminComment.trim() || null }));
-      toast.success('Комментарий сохранён');
+      await dispatch(
+        updateCitizenAppeal(appealId, {
+          adminComment: adminComment.trim() || null,
+        }),
+      );
+      toast.success("Комментарий сохранён");
     } catch {
       // apiFetch toast
     }
@@ -97,9 +112,9 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
     setCopyPending(true);
     try {
       await navigator.clipboard.writeText(buildCitizenAppealCopyText(detail));
-      toast.success('Содержимое обращения скопировано');
+      toast.success("Содержимое обращения скопировано");
     } catch {
-      toast.error('Не удалось скопировать');
+      toast.error("Не удалось скопировать");
     } finally {
       setCopyPending(false);
     }
@@ -128,8 +143,8 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
   return (
     <Tabs
       className={cn(
-        'documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col',
-        flushTop && 'documents-flow-detail-tabs--flush',
+        "documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col",
+        flushTop && "documents-flow-detail-tabs--flush",
       )}
       defaultSelectedKey="main"
     >
@@ -141,9 +156,9 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
             </h1>
             <p className="text-muted text-sm break-words">
               {detail.appealTypeLabel}
-              {' · '}
+              {" · "}
               {getCitizenAppealCityLabel(detail.city)}
-              {' · '}
+              {" · "}
               {formatDateTimeHumanized(detail.createdAt)}
             </p>
           </div>
@@ -163,21 +178,33 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
         <Tabs.ListContainer className="min-w-0 max-w-full px-0">
           <Tabs.List
             aria-label="Разделы обращения"
-            className="max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="justify-around max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <Tabs.Tab id="main" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
+            <Tabs.Tab
+              id="main"
+              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+            >
               Основное
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="applicant" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
+            <Tabs.Tab
+              id="applicant"
+              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+            >
               Заявитель
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="comment" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
+            <Tabs.Tab
+              id="comment"
+              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+            >
               Комментарий
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="files" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
+            <Tabs.Tab
+              id="files"
+              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+            >
               Файлы
               <Tabs.Indicator />
             </Tabs.Tab>
@@ -185,7 +212,10 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
         </Tabs.ListContainer>
       </div>
 
-      <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+      <Tabs.Panel
+        id="main"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+      >
         <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
           <div className="flex flex-col gap-2">
             <Label>Изменить статус</Label>
@@ -206,7 +236,10 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
                 return (
                   <Segment.Item
                     key={choice.value}
-                    className={cn('min-w-fit flex-1', STATUS_SEGMENT_CLASS[color])}
+                    className={cn(
+                      "min-w-fit flex-1",
+                      STATUS_SEGMENT_CLASS[color],
+                    )}
                     id={choice.value}
                   >
                     {choice.label}
@@ -224,20 +257,32 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
           <Widget.Content className="!overflow-visible">
             <InfoRow label="№" value={detail.publicId} />
             <InfoRow label="Тип обращения" value={detail.appealTypeLabel} />
-            <InfoRow label="Город" value={getCitizenAppealCityLabel(detail.city)} />
+            <InfoRow
+              label="Город"
+              value={getCitizenAppealCityLabel(detail.city)}
+            />
             <InfoRow
               label="Статус"
               value={
-                <CitizenAppealStatusChip status={detail.status} statusLabel={detail.statusLabel} />
+                <CitizenAppealStatusChip
+                  status={detail.status}
+                  statusLabel={detail.statusLabel}
+                />
               }
             />
-            <InfoRow label="Дата подачи" value={formatDateTimeHumanized(detail.createdAt)} />
-            <InfoRow label="Обновлено" value={formatDateTimeHumanized(detail.updatedAt)} />
+            <InfoRow
+              label="Дата подачи"
+              value={formatDateTimeHumanized(detail.createdAt)}
+            />
+            <InfoRow
+              label="Обновлено"
+              value={formatDateTimeHumanized(detail.updatedAt)}
+            />
             <InfoRow
               label="Текст"
               value={
                 <span className="whitespace-pre-wrap break-words">
-                  {detail.message ?? 'Текст обращения отсутствует.'}
+                  {detail.message ?? "Текст обращения отсутствует."}
                 </span>
               }
             />
@@ -245,7 +290,10 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
         </Widget>
       </Tabs.Panel>
 
-      <Tabs.Panel id="applicant" className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <Tabs.Panel
+        id="applicant"
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+      >
         <Widget className="w-full">
           <Widget.Header>
             <Widget.Title>Заявитель</Widget.Title>
@@ -253,7 +301,9 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
           <Widget.Content className="space-y-4">
             <div className="flex items-center gap-3">
               <Avatar size="lg">
-                <Avatar.Fallback>{getCitizenAppealInitials(detail.fio)}</Avatar.Fallback>
+                <Avatar.Fallback>
+                  {getCitizenAppealInitials(detail.fio)}
+                </Avatar.Fallback>
               </Avatar>
               <div className="min-w-0">
                 <p className="truncate font-medium">{detail.fio}</p>
@@ -265,7 +315,10 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
               <li className="flex items-center gap-2.5">
                 <Handset className="text-muted size-4 shrink-0" />
                 {detail.phone ? (
-                  <a className="hover:text-accent hover:underline" href={`tel:${detail.phone}`}>
+                  <a
+                    className="hover:text-accent hover:underline"
+                    href={`tel:${detail.phone}`}
+                  >
                     {detail.phone}
                   </a>
                 ) : (
@@ -296,7 +349,10 @@ export function CitizenAppealDetailPanel({ appealId, flushTop = false }: Citizen
         </Widget>
       </Tabs.Panel>
 
-      <Tabs.Panel id="comment" className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <Tabs.Panel
+        id="comment"
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+      >
         <Widget className="w-full">
           <Widget.Header>
             <Widget.Title>Комментарий администратора</Widget.Title>
