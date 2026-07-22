@@ -68,6 +68,7 @@ export interface CitizenAppealsState {
   filters: CitizenAppealFilters;
   loading: boolean;
   error: string | null;
+  selectedAppealId: number | null;
   detail: CitizenAppealDetail | null;
   detailLoading: boolean;
   detailError: string | null;

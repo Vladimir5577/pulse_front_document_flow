@@ -25,6 +25,7 @@ const initialState: CitizenAppealsState = {
   filters: DEFAULT_FILTERS,
   loading: false,
   error: null,
+  selectedAppealId: null,
   detail: null,
   detailLoading: false,
   detailError: null,
@@ -59,6 +60,9 @@ const citizenAppealsSlice = createSlice({
       state.filters = DEFAULT_FILTERS;
       state.page = 1;
     },
+    setSelectedCitizenAppeal: (state, action: PayloadAction<number | null>) => {
+      state.selectedAppealId = action.payload;
+    },
     citizenAppealDetailFetch: (state) => {
       state.detailLoading = true;
       state.detailError = null;
@@ -71,6 +75,11 @@ const citizenAppealsSlice = createSlice({
       state.detailLoading = false;
       state.detailError = action.payload;
     },
+    resetCitizenAppealDetail: (state) => {
+      state.detail = null;
+      state.detailLoading = false;
+      state.detailError = null;
+    },
     citizenAppealUpdate: (state) => {
       state.updateLoading = true;
       state.updateError = null;
@@ -81,9 +90,10 @@ const citizenAppealsSlice = createSlice({
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {
-            ...item,
-            status: action.payload.status,
-          }
+              ...item,
+              status: action.payload.status,
+              statusLabel: action.payload.statusLabel,
+            }
           : item,
       );
     },
@@ -100,9 +110,11 @@ export const {
   citizenAppealListFetchError,
   citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
+  setSelectedCitizenAppeal,
   citizenAppealDetailFetch,
   citizenAppealDetailFetched,
   citizenAppealDetailFetchError,
+  resetCitizenAppealDetail,
   citizenAppealUpdate,
   citizenAppealUpdated,
   citizenAppealUpdateError,

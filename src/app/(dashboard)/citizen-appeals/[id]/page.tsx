@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 
-import { CitizenAppealDetail } from '@/features/CitizenAppeals/CitizenAppealDetail';
+import { CitizenAppealRedirect } from '@/features/CitizenAppeals/CitizenAppealRedirect';
 
 export default function CitizenAppealDetailPage({
   params,
@@ -16,5 +16,5 @@ export default function CitizenAppealDetailPage({
     return <p className="p-4 text-sm">Некорректный идентификатор обращения</p>;
   }
 
-  return <CitizenAppealDetail appealId={appealId} />;
+  return <CitizenAppealRedirect appealId={appealId} />;
 }
