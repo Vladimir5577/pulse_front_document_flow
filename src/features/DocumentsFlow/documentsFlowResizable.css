@@ -42,8 +42,14 @@
   min-height: 0;
 }
 
+.documents-flow-detail-tabs--flush {
+  margin-top: 0;
+  height: 100%;
+}
+
 .documents-flow-detail-tabs > .border-separator {
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .documents-flow-detail-tabs .tabs__panel[data-orientation='horizontal'] {

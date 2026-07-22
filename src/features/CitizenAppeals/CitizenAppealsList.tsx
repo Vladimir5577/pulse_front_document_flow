@@ -17,11 +17,12 @@ import { useCallback, useMemo } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { citizenAppealFiltersReset } from '@/redux/citizenAppeals/citizenAppealsSlice';
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
-import type { CitizenAppealFilters } from '@/types/features/citizenAppeals';
+import type { CitizenAppealFilters, CitizenAppealListItem } from '@/types/features/citizenAppeals';
 
 import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
 import {
@@ -43,14 +44,24 @@ const EMPTY_FILTERS: CitizenAppealFilters = {
 
 const ALL_OPTION = { value: '', label: 'Все' };
 
-const TABLE_COLUMNS = [
-  { id: 'publicId', name: '№', className: 'w-[90px]' },
-  { id: 'applicant', name: 'Заявитель', className: 'min-w-[200px]' },
-  { id: 'appealType', name: 'Тип', className: 'min-w-[140px]' },
-  { id: 'city', name: 'Город', className: 'min-w-[110px]' },
-  { id: 'status', name: 'Статус', className: 'min-w-[130px]' },
-  { id: 'createdAt', name: 'Подано', className: 'min-w-[140px]' },
-] as const;
+type ColumnId = 'publicId' | 'applicant' | 'appealType' | 'city' | 'status' | 'createdAt';
+
+type TableColumn = {
+  id: ColumnId;
+  name: string;
+  className: string;
+  /** Show only when this breakpoint matches (viewport). */
+  min?: 'sm' | 'md' | 'lg' | 'xl';
+};
+
+const TABLE_COLUMNS: TableColumn[] = [
+  { id: 'publicId', name: '№', className: 'w-[72px]' },
+  { id: 'applicant', name: 'Заявитель', className: 'min-w-0' },
+  { id: 'status', name: 'Статус', className: 'w-[130px]', min: 'sm' },
+  { id: 'appealType', name: 'Тип', className: 'min-w-[140px]', min: 'md' },
+  { id: 'city', name: 'Город', className: 'min-w-[110px]', min: 'lg' },
+  { id: 'createdAt', name: 'Подано', className: 'min-w-[140px]', min: 'xl' },
+];
 
 type CitizenAppealsListProps = {
   detailPanelToggle?: ReactNode;
@@ -105,18 +116,41 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="flex items-center gap-4 py-2.5">
           <Skeleton className="h-4 w-12 rounded" />
-          <div className="flex min-w-[180px] items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Skeleton className="size-8 shrink-0 rounded-full" />
-            <Skeleton className="h-4 w-36 rounded" />
+            <Skeleton className="h-4 w-36 max-w-full rounded" />
           </div>
-          <Skeleton className="h-4 w-28 rounded" />
-          <Skeleton className="h-4 w-20 rounded" />
-          <Skeleton className="h-6 w-24 rounded-full" />
-          <Skeleton className="h-4 w-24 rounded" />
+          <Skeleton className="hidden h-6 w-24 rounded-full sm:block" />
         </div>
       ))}
     </div>
   );
+}
+
+function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
+  switch (columnId) {
+    case 'publicId':
+      return <span className="text-muted font-mono text-xs">{item.publicId}</span>;
+    case 'applicant':
+      return (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar size="sm" className="shrink-0">
+            <Avatar.Fallback>{getCitizenAppealInitials(item.fio)}</Avatar.Fallback>
+          </Avatar>
+          <span className="truncate font-medium">{item.fio}</span>
+        </div>
+      );
+    case 'appealType':
+      return <span className="text-sm">{item.appealTypeLabel}</span>;
+    case 'city':
+      return <span className="text-muted text-sm">{getCitizenAppealCityLabel(item.city)}</span>;
+    case 'status':
+      return <CitizenAppealStatusChip status={item.status} statusLabel={item.statusLabel} />;
+    case 'createdAt':
+      return (
+        <span className="text-muted text-xs">{formatDateTimeHumanized(item.createdAt)}</span>
+      );
+  }
 }
 
 export function CitizenAppealsList({
@@ -129,6 +163,19 @@ export function CitizenAppealsList({
     (state) => state.citizenAppeals,
   );
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } = useCitizenAppealsAutoFilter();
+  const breakpoints = useDocumentsFlowBreakpoints();
+
+  const columns = useMemo(
+    () =>
+      TABLE_COLUMNS.filter((column) => {
+        if (!column.min) return true;
+        if (column.min === 'sm') return breakpoints.isSm;
+        if (column.min === 'md') return breakpoints.isMd;
+        if (column.min === 'lg') return breakpoints.isLg;
+        return breakpoints.isXl;
+      }),
+    [breakpoints.isLg, breakpoints.isMd, breakpoints.isSm, breakpoints.isXl],
+  );
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
@@ -190,8 +237,8 @@ export function CitizenAppealsList({
     return (
       <Table variant="primary">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Список обращений граждан" className="min-w-[900px]">
-            <Table.Header columns={[...TABLE_COLUMNS]}>
+          <Table.Content aria-label="Список обращений граждан" className="w-full min-w-0">
+            <Table.Header columns={columns}>
               {(column) => (
                 <Table.Column
                   id={column.id}
@@ -218,27 +265,11 @@ export function CitizenAppealsList({
                       .join(' ')}
                     onAction={() => onSelectAppeal(item.id)}
                   >
-                    <Table.Cell>
-                      <span className="text-muted font-mono text-xs">{item.publicId}</span>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <div className="flex items-center gap-2.5">
-                        <Avatar size="sm">
-                          <Avatar.Fallback>{getCitizenAppealInitials(item.fio)}</Avatar.Fallback>
-                        </Avatar>
-                        <span className="font-medium">{item.fio}</span>
-                      </div>
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">{item.appealTypeLabel}</Table.Cell>
-                    <Table.Cell className="text-muted text-sm">
-                      {getCitizenAppealCityLabel(item.city)}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <CitizenAppealStatusChip status={item.status} statusLabel={item.statusLabel} />
-                    </Table.Cell>
-                    <Table.Cell className="text-muted text-xs">
-                      {formatDateTimeHumanized(item.createdAt)}
-                    </Table.Cell>
+                    {columns.map((column) => (
+                      <Table.Cell key={column.id} className={column.className}>
+                        {renderCell(column.id, item)}
+                      </Table.Cell>
+                    ))}
                   </Table.Row>
                 );
               })}
@@ -247,7 +278,7 @@ export function CitizenAppealsList({
         </Table.ScrollContainer>
       </Table>
     );
-  }, [hasAppliedFilters, handleResetFilters, items, loading, onSelectAppeal, selectedAppealId]);
+  }, [columns, hasAppliedFilters, handleResetFilters, items, loading, onSelectAppeal, selectedAppealId]);
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
@@ -256,7 +287,8 @@ export function CitizenAppealsList({
       ) : null}
 
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        {/* Viewport ≠ list panel width under split — keep max 2 cols. */}
+        <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <DocumentsFlowTextFilter
             aria-label="Поиск по обращениям"
             placeholder="ФИО, адрес или текст"

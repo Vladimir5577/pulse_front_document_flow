@@ -27,11 +27,13 @@ import {
 
 type CitizenAppealDetailPanelProps = {
   appealId: number;
+  /** Skip desktop offset reserved for the list-panel toggle. */
+  flushTop?: boolean;
 };
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(120px,160px)_1fr] gap-x-3 border-b border-default/20 py-2 text-sm last:border-b-0">
+    <div className="grid grid-cols-1 gap-y-0.5 border-b border-default/20 py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(100px,140px)_1fr] sm:gap-x-3">
       <span className="text-muted font-medium">{label}</span>
       <span className="text-foreground break-words">{value}</span>
     </div>
@@ -47,7 +49,7 @@ const STATUS_SEGMENT_CLASS: Record<'accent' | 'warning' | 'success', string> = {
     'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
 };
 
-export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelProps) {
+export function CitizenAppealDetailPanel({ appealId, flushTop = false }: CitizenAppealDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { detail, detailLoading, detailError, updateLoading } = useAppSelector(
     (state) => state.citizenAppeals,
@@ -125,16 +127,19 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
 
   return (
     <Tabs
-      className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
+      className={cn(
+        'documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col',
+        flushTop && 'documents-flow-detail-tabs--flush',
+      )}
       defaultSelectedKey="main"
     >
       <div className="border-separator sticky top-0 z-10 min-w-0 border-b px-4 pt-4">
-        <div className="flex items-start justify-between gap-3 pb-3">
-          <div className="min-w-0 flex flex-col gap-1">
-            <h1 className="text-foreground text-lg font-semibold">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
+          <div className="min-w-0 flex-1 flex flex-col gap-1">
+            <h1 className="text-foreground truncate text-lg font-semibold">
               Обращение {detail.publicId}
             </h1>
-            <p className="text-muted text-sm">
+            <p className="text-muted text-sm break-words">
               {detail.appealTypeLabel}
               {' · '}
               {getCitizenAppealCityLabel(detail.city)}
@@ -145,11 +150,13 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
           <Button
             size="sm"
             variant="secondary"
+            className="shrink-0"
+            aria-label="Копировать"
             isPending={copyPending}
             onPress={() => void handleCopy()}
           >
             <Copy className="size-4" />
-            Копировать
+            <span className="hidden sm:inline">Копировать</span>
           </Button>
         </div>
 
@@ -166,6 +173,10 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
               Заявитель
               <Tabs.Indicator />
             </Tabs.Tab>
+            <Tabs.Tab id="comment" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
+              Комментарий
+              <Tabs.Indicator />
+            </Tabs.Tab>
             <Tabs.Tab id="files" className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm">
               Файлы
               <Tabs.Indicator />
@@ -175,7 +186,7 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
       </div>
 
       <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
-        <div className="border-border bg-default/30 rounded-xl border p-3">
+        <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
           <div className="flex flex-col gap-2">
             <Label>Изменить статус</Label>
             <Segment
@@ -206,7 +217,7 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
           </div>
         </div>
 
-        <Widget className="w-full">
+        <Widget className="w-full shrink-0 !overflow-visible">
           <Widget.Header>
             <Widget.Title>Основной</Widget.Title>
           </Widget.Header>
@@ -224,35 +235,12 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
             <InfoRow label="Обновлено" value={formatDateTimeHumanized(detail.updatedAt)} />
             <InfoRow
               label="Текст"
-              value={detail.message ?? 'Текст обращения отсутствует.'}
+              value={
+                <span className="whitespace-pre-wrap break-words">
+                  {detail.message ?? 'Текст обращения отсутствует.'}
+                </span>
+              }
             />
-          </Widget.Content>
-        </Widget>
-
-        <Widget className="w-full">
-          <Widget.Header>
-            <Widget.Title>Комментарий администратора</Widget.Title>
-          </Widget.Header>
-          <Widget.Content className="space-y-3">
-            <TextField>
-              <TextArea
-                rows={4}
-                value={adminComment}
-                onChange={(event) => setAdminComment(event.target.value)}
-                placeholder="Комментарий администратора"
-                aria-label="Комментарий администратора"
-              />
-            </TextField>
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                size="sm"
-                isPending={updateLoading}
-                onPress={() => void handleSaveComment()}
-              >
-                Сохранить комментарий
-              </Button>
-            </div>
           </Widget.Content>
         </Widget>
       </Tabs.Panel>
@@ -304,6 +292,35 @@ export function CitizenAppealDetailPanel({ appealId }: CitizenAppealDetailPanelP
                 </span>
               </li>
             </ul>
+          </Widget.Content>
+        </Widget>
+      </Tabs.Panel>
+
+      <Tabs.Panel id="comment" className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <Widget className="w-full">
+          <Widget.Header>
+            <Widget.Title>Комментарий администратора</Widget.Title>
+          </Widget.Header>
+          <Widget.Content className="space-y-3">
+            <TextField>
+              <TextArea
+                rows={6}
+                value={adminComment}
+                onChange={(event) => setAdminComment(event.target.value)}
+                placeholder="Комментарий администратора"
+                aria-label="Комментарий администратора"
+              />
+            </TextField>
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                size="sm"
+                isPending={updateLoading}
+                onPress={() => void handleSaveComment()}
+              >
+                Сохранить комментарий
+              </Button>
+            </div>
           </Widget.Content>
         </Widget>
       </Tabs.Panel>

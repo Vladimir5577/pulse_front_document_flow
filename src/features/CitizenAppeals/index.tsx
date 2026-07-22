@@ -1,5 +1,7 @@
 'use client';
 
+import { ArrowLeft } from '@gravity-ui/icons';
+import { Button } from '@heroui/react';
 import { Resizable } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -67,6 +69,10 @@ export default function CitizenAppeals() {
     [dispatch, syncUrl],
   );
 
+  const handleBackToList = useCallback(() => {
+    syncUrl(null);
+  }, [syncUrl]);
+
   useEffect(() => {
     const appealFromUrl = parseAppealId(searchParams.get('appeal'));
     if (appealFromUrl === selectedAppealId) return;
@@ -90,6 +96,30 @@ export default function CitizenAppeals() {
     );
   }
 
+  // Below lg: one pane at a time — list or full-screen detail (no cramped split).
+  if (!isLg) {
+    return (
+      <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
+        {selectedAppealId ? (
+          <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="border-separator flex shrink-0 items-center gap-2 border-b px-3 py-2">
+              <Button size="sm" variant="secondary" onPress={handleBackToList}>
+                <ArrowLeft className="size-4" />
+                К списку
+              </Button>
+            </div>
+            <CitizenAppealDetailPanel appealId={selectedAppealId} flushTop />
+          </div>
+        ) : (
+          <CitizenAppealsList
+            selectedAppealId={selectedAppealId}
+            onSelectAppeal={handleSelectAppeal}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
       <Resizable
@@ -105,14 +135,12 @@ export default function CitizenAppeals() {
         >
           <CitizenAppealsList
             detailPanelToggle={
-              isLg ? (
-                <DocumentDetailPanelToggle
-                  collapseLabel="Скрыть панель обращения"
-                  expandLabel="Показать панель обращения"
-                  isCollapsed={isDetailCollapsed}
-                  panelRef={detailPanelRef}
-                />
-              ) : null
+              <DocumentDetailPanelToggle
+                collapseLabel="Скрыть панель обращения"
+                expandLabel="Показать панель обращения"
+                isCollapsed={isDetailCollapsed}
+                panelRef={detailPanelRef}
+              />
             }
             selectedAppealId={selectedAppealId}
             onSelectAppeal={handleSelectAppeal}
@@ -121,7 +149,7 @@ export default function CitizenAppeals() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели обращения"
-          className={isDetailCollapsed ? 'hidden' : 'hidden lg:flex'}
+          className={isDetailCollapsed ? 'hidden' : undefined}
           type="line"
           withIndicator
         />
