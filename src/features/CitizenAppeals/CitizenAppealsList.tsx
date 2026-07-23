@@ -9,7 +9,6 @@ import {
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
-  Avatar,
   Button,
   Chip,
   Label,
@@ -43,7 +42,7 @@ import {
   CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
 import { useCitizenAppealsAutoFilter } from './useCitizenAppealsAutoFilter';
-import { getCitizenAppealCityLabel, getCitizenAppealInitials } from './utils';
+import { getCitizenAppealCityLabel } from './utils';
 
 const EMPTY_FILTERS: CitizenAppealFilters = {
   search: '',
@@ -185,16 +184,7 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
         <span className="text-muted font-mono text-xs">{item.publicId}</span>
       );
     case 'applicant':
-      return (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar size="sm" className="shrink-0">
-            <Avatar.Fallback>
-              {getCitizenAppealInitials(item.fio)}
-            </Avatar.Fallback>
-          </Avatar>
-          <span className="truncate font-medium">{item.fio}</span>
-        </div>
-      );
+      return <span className="truncate font-medium">{item.fio}</span>;
     case 'appealType':
       return <span className="text-sm">{item.appealTypeLabel}</span>;
     case 'city':
