@@ -7,8 +7,6 @@ import type {
   NewsListApiResponse,
 } from '@/types/features/news';
 
-import { normalizeNewsComment, normalizeNewsDetail, normalizeNewsItem } from '@/features/News/newsNormalize';
-
 import type { AppDispatch, RootState } from '../store';
 import {
   newsAcknowledge,
@@ -23,6 +21,8 @@ import {
   newsCreate,
   newsCreateError,
   newsCreated,
+  newsDeleted,
+  newsActiveUpdated,
   newsDetailFetch,
   newsDetailFetchError,
   newsDetailFetched,
@@ -40,6 +40,7 @@ export interface FetchNewsListParams {
   pageSize?: number;
   type?: string;
   unacknowledgedOnly?: boolean;
+  activeOnly?: boolean;
 }
 
 export const fetchNewsList = (params: FetchNewsListParams = {}) =>
@@ -51,6 +52,7 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
       const page = params.page ?? state.page ?? DEFAULT_NEWS_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_NEWS_PAGE_SIZE;
       const unacknowledgedOnly = params.unacknowledgedOnly ?? state.unacknowledgedOnly;
+      const activeOnly = params.activeOnly ?? state.activeOnly;
       const accessToken = getState().auth.accessToken;
 
       const query = new URLSearchParams({
@@ -69,23 +71,15 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
         query.set('unacknowledged_only', '1');
       }
 
+      query.set('is_active', activeOnly ? '1' : '0');
+
       const responseData = await apiFetch<NewsListApiResponse>(`/spa/api/posts?${query.toString()}`, {
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      const raw = responseData as NewsListApiResponse & { unacknowledged_count?: number };
-      dispatch(
-        newsListFetched({
-          ...responseData,
-          unacknowledgedCount: raw.unacknowledgedCount ?? raw.unacknowledged_count ?? 0,
-          items: responseData.items.map((item) =>
-            normalizeNewsItem(item as unknown as Record<string, unknown>),
-          ),
-        }),
-      );
-
+      dispatch(newsListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
       if (e instanceof Error) {
@@ -109,9 +103,8 @@ export const fetchNewsDetail = (postId: number) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      const detail = normalizeNewsDetail(responseData as unknown as Record<string, unknown>);
-      dispatch(newsDetailFetched(detail));
-      return detail;
+      dispatch(newsDetailFetched(responseData));
+      return responseData;
     } catch (e: unknown) {
       dispatch(newsDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
@@ -150,12 +143,7 @@ export const fetchNewsComments = ({
 
       dispatch(
         newsCommentsFetched({
-          response: {
-            ...responseData,
-            items: responseData.items.map((item) =>
-              normalizeNewsComment(item as unknown as Record<string, unknown>),
-            ),
-          },
+          response: responseData,
           page,
           limit,
         }),
@@ -185,7 +173,7 @@ export const createNewsComment = (postId: number, content: string) =>
 
       dispatch(newsCommentCreated());
       await dispatch(fetchNewsComments({ postId, page: 1 }));
-      return normalizeNewsComment(responseData as unknown as Record<string, unknown>);
+      return responseData;
     } catch (e: unknown) {
       dispatch(newsCommentCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
@@ -249,11 +237,36 @@ export const createNewsPost = (payload: CreateNewsPostPayload) =>
         body: formData,
       });
 
-      const created = normalizeNewsDetail(responseData as unknown as Record<string, unknown>);
-      dispatch(newsCreated(created));
-      return created;
+      dispatch(newsCreated(responseData));
+      return responseData;
     } catch (e: unknown) {
       dispatch(newsCreateError());
       throw e;
     }
+  };
+
+export const deleteNewsPost = (postId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean }>(`/spa/api/posts/${postId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    dispatch(newsDeleted(postId));
+  };
+
+export const setNewsPostActive = (postId: number, isActive: boolean) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean; isActive: boolean }>(`/spa/api/posts/${postId}/active`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    });
+    dispatch(newsActiveUpdated({ postId, isActive }));
   };

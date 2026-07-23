@@ -3,6 +3,8 @@
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== 'symbol' ? key + '' : key, value);
   const OneFrameTime = 17;
+  // 3→5, 4+→5^(n-2)
+  const burnScore = (n) => n < 3 ? 0 : 5 ** Math.min(3, n - 2) + n;
   const createDiv = (classList, children = []) => {
     const div = document.createElement('div');
     div.classList.add(...classList);
@@ -197,6 +199,7 @@
       return this._isInit;
     }
     set isFinal(isFinal) {
+      if (this._isFinal === isFinal) return;
       this._isFinal = isFinal;
       if (this.updateFinal) this.updateFinal(this._isFinal);
     }
@@ -326,6 +329,7 @@
             if (marbleData.marble.Color === prevMarble.marble.Color) {
               const list = this.getNeerSameMarble(marbleData.marble);
               if (list.length >= 3) {
+                this.score += burnScore(list.length);
                 deleteList.push(...list);
               }
             }
@@ -347,7 +351,6 @@
         prevMarble = marbleData;
       }
       deleteList.forEach((marble) => {
-        this.score += 3;
         this.removeMarbleFromDataList(marble);
       });
     }
@@ -369,7 +372,7 @@
             if (data.marble.Color === marbleData.marble.Color) {
               const sameList = this.getNeerSameMarble(marbleData.marble);
               if (sameList.length >= 2) {
-                this.score += sameList.length;
+                this.score += burnScore(sameList.length + 1);
                 sameList.forEach((marble) => {
                   this.removeMarbleFromDataList(marble);
                 });
@@ -581,11 +584,12 @@
       </li>
     `).join('');
   };
+  const GAME = 'zuma';
   const fetchLeaderboard = async () => {
     const token = getAccessToken();
     if (!token) return;
     try {
-      const res = await fetch('/spa/api/rest/leaderboard', {
+      const res = await fetch(`/spa/api/rest/leaderboard?game=${GAME}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) return;
@@ -594,7 +598,7 @@
     } catch {
     }
   };
-  const submitScore = async (score) => {
+  const submitScore = async (score, popup) => {
     const token = getAccessToken();
     if (!token) return;
     try {
@@ -604,11 +608,13 @@
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ score })
+        body: JSON.stringify({ score, game: GAME })
       });
       if (!res.ok) return;
       const data = await res.json();
       renderLeaderboard(data.items);
+      const recordEl = popup?.querySelector('.record');
+      if (recordEl) recordEl.hidden = !data.newRecord;
     } catch {
     }
   };
@@ -640,9 +646,10 @@
       },
       updateFinal: (isFinal) => {
         if (isFinal) {
+          finalPopup.querySelector('.record').hidden = true;
           finalPopup.classList.add('active');
           finalNum.innerHTML = `${zumaGame.score}`;
-          submitScore(zumaGame.score);
+          submitScore(zumaGame.score, finalPopup);
         }
       }
     });
@@ -658,6 +665,7 @@
       'click',
       () => {
         stopPopup.classList.remove('active');
+        stopPopup.querySelector('.record').hidden = true;
         setTimeout(() => {
           zumaGame.start();
         }, 100);
@@ -667,6 +675,7 @@
       'click',
       () => {
         stopPopup.classList.remove('active');
+        stopPopup.querySelector('.record').hidden = true;
         zumaGame.reset().start();
       }
     );
@@ -674,14 +683,15 @@
       'click',
       () => {
         finalPopup.classList.remove('active');
+        finalPopup.querySelector('.record').hidden = true;
         zumaGame.reset().start();
       }
     );
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && zumaGame.isInit) {
         zumaGame.stop();
+        stopPopup.querySelector('.record').hidden = true;
         stopPopup.classList.add('active');
-        // submitScore(zumaGame.score);
       }
     });
     window.addEventListener('blur', function (e) {

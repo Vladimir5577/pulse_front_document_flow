@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="index.css" />
   </head>
   <body>
-    <div class="shadow"></div>
     <div id="leaderboard" class="leaderboard">
       <div class="title">ТОП 10</div>
       <ol id="leaderboard-list"></ol>
@@ -24,10 +23,13 @@
     </div>
     <div class="popup-container">
       <div id="start" class="popup active">
-        <div class="title">ПРИВЕТ!</div>
+        <div class="title">ИГРА ЛЯГУШ</div>
         <div class="info">
           <ul>
-            <li>ЛКМ — выстрел шариком</li>
+            <li>Цель игры — получить больше очков</li>
+            <li>Более чем 2 шарика подряд — исчезают и дают очки</li>
+            <li>Пропущенный шарик — отнимает очки</li>
+            <li>Левая кнопка мышы — выстрел шариком</li>
             <li>ПРОБЕЛ — сменить цвет шарика</li>
             <li>ESC — пауза</li>
           </ul>
@@ -37,16 +39,18 @@
         </div>
       </div>
       <div id="stop" class="popup">
-        <div class="title">ПРИВЕТ!</div>
-        <div class="info">ТЕБЕ ПРОСТО НУЖЕН ПЕРЕРЫВ!</div>
+        <div class="title">ПАУЗА</div>
+        <div class="info">ПРОДОЛЖАЙ СОВЕРШЕНСТВОВАТЬСЯ!</div>
+        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
         <div class="button-container">
-          <div id="start-btn" class="button">СТАРТ</div>
+          <div id="start-btn" class="button">ПРОДОЛЖИТЬ</div>
           <div id="reset-btn" class="button button-2">ЗАНОВО</div>
         </div>
       </div>
       <div id="final" class="popup">
-        <div class="title">ПРИВЕТ!</div>
+        <div class="title">КЛАСС!</div>
         <div class="info">У ТЕБЯ <span class="num"></span> ОЧКОВ!</div>
+        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
         <div class="button-container">
           <div class="button">ЗАНОВО</div>
         </div>
