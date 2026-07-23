@@ -112,18 +112,18 @@ export const NAV_OTHER_GROUP: NavGroup = {
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     {
-      href: '/purchases',
-      icon: Briefcase,
-      label: 'Закупки',
-      requiredRoles: PURCHASE_ROLES,
-    },
-    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
-    {
       href: '/citizen-appeals',
       icon: CopyTransparent,
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
+    // {
+    //   href: '/purchases',
+    //   icon: Briefcase,
+    //   label: 'Закупки',
+    //   requiredRoles: PURCHASE_ROLES,
+    // },
+    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
     // {
     //   href: '/vacancies',
     //   icon: Briefcase,
