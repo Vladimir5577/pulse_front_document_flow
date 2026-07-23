@@ -16,7 +16,6 @@ import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 
 import { isNewsAcknowledged, needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
-import { getNewsCoverFallbackUrl, getNewsFeedCoverUrl } from './newsCover';
 import { getNewsTypeStyle } from './newsTypeStyle';
 
 interface NewsPostCardProps {
@@ -34,9 +33,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const isAcknowledging = acknowledgingPostId === item.id;
 
   const author = item.author?.name ?? 'Автор не указан';
-  const authorAvatarUrl =
-    item.author?.avatarUrl ??
-    (item.author?.id && item.author.id === currentUser?.id ? currentUser.avatarUrl : null);
   const dateLabel = item.createdAt ? formatDateTimeHumanized(item.createdAt) : 'Дата не указана';
   const typeStyle = getNewsTypeStyle(item.type?.value);
   const detailHref = `/news/${item.id}`;
@@ -48,8 +44,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
     ? `${item.content?.substring(0, 280)}...` 
     : item.content;
 
-  const coverUrl = getNewsFeedCoverUrl(item);
-  const coverFallbackUrl = getNewsCoverFallbackUrl(item, coverUrl);
+  const coverUrl = item.coverThumbnailUrl;
   const coverAlt = item.title ?? 'Обложка публикации';
 
   // Локальное состояние комментариев для инлайн-просмотра в ленте
@@ -155,52 +150,42 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         needsAcknowledgment ? 'border-warning/35 bg-[color-mix(in_oklab,var(--warning)_8%,var(--surface))] ring-1 ring-warning/10' : ''
       }`}
     >
-      {/* 1. Header with Author and Status */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <AvatarWithNameLetters
-            name={author}
-            avatarUrl={authorAvatarUrl}
-            className="size-10 border border-default-100"
-          />
-          <div>
-            <span className="block text-sm font-bold text-foreground leading-tight">
-              {author}
-            </span>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 font-medium">
-              <span>{dateLabel}</span>
-            </div>
+      {/* 1. Title, meta, body */}
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-3 mb-0">
+          <h3 className="min-w-0 break-words text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
+            <Link
+              href={detailHref}
+              className="cursor-pointer text-accent hover:underline underline-offset-2 leading-snug break-words"
+            >
+              {item.title ?? 'Без заголовка'}
+            </Link>
+          </h3>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Chip size="sm" color={typeStyle.chipColor} variant="soft" className="font-bold scale-95">
+              {item.type?.label ?? 'Публикация'}
+            </Chip>
+            {item.isRequiredAcknowledgment && (
+              <Chip size="sm" color="warning" variant="soft" className="font-bold scale-95">
+                Обязательно
+              </Chip>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Chip size="sm" color={typeStyle.chipColor} variant="soft" className="font-bold scale-95">
-            {item.type?.label ?? 'Публикация'}
-          </Chip>
-          {item.isRequiredAcknowledgment && (
-            <Chip size="sm" color="warning" variant="soft" className="font-bold scale-95">
-              Обязательно
-            </Chip>
-          )}
-        </div>
-      </div>
+        <p className="text-xs text-muted font-medium mb-5">
+          {author}
+          <span className="mx-1.5 text-default-300">·</span>
+          {dateLabel}
+        </p>
 
-      {/* 2. Post Title & Description */}
-      <div className="mt-3.5 space-y-2">
-        <h3 className="min-w-0 break-words text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
-          <Link href={detailHref} className="cursor-pointer text-accent hover:underline underline-offset-2 leading-snug break-words">
-            {item.title ?? 'Без заголовка'}
-          </Link>
-        </h3>
-
-        {/* Expandable text body */}
         {item.content && (
           <div className="min-w-0 text-sm text-foreground whitespace-pre-line break-words leading-relaxed font-normal">
             <p className="break-words">{displayedContent}</p>
             {isLongText && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="mt-1 text-xs font-bold text-accent hover:underline focus:outline-none"
+                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline focus:outline-none"
               >
                 {isExpanded ? 'Свернуть' : 'Читать полностью'}
               </button>
@@ -215,7 +200,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
           <Link href={detailHref} className="block cursor-pointer group">
             <NewsPostCover
               src={coverUrl}
-              fallbackSrc={coverFallbackUrl}
               alt={coverAlt}
               variant="feed"
               showDivider={false}

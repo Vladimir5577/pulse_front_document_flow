@@ -24,7 +24,6 @@ export function CategoriesBlock() {
   const filterValue = getNewsListFilterValue(selectedType, unacknowledgedOnly);
 
   const filterOptions = useMemo(() => {
-    const types = typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }];
     const unacknowledgedLabel =
       unacknowledgedCount > 0
         ? `Требуют ознакомления (${unacknowledgedCount})`
@@ -33,7 +32,7 @@ export function CategoriesBlock() {
     return [
       { value: NEWS_FILTER_ALL, label: 'Все публикации' },
       { value: NEWS_FILTER_UNACKNOWLEDGED, label: unacknowledgedLabel },
-      ...types,
+      ...typeChoices,
     ];
   }, [typeChoices, unacknowledgedCount]);
 

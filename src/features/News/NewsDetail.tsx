@@ -26,7 +26,6 @@ import { getNewsTypeStyle } from './newsTypeStyle';
 
 import { needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
-import { getNewsCoverFallbackUrl, getNewsDetailCoverUrl } from './newsCover';
 
 interface NewsDetailProps {
   postId: number;
@@ -160,8 +159,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   const files = detail?.files ?? [];
   const title = detail?.title ?? 'Без заголовка';
-  const coverUrl = detail ? getNewsDetailCoverUrl(detail) : null;
-  const coverFallbackUrl = detail ? getNewsCoverFallbackUrl(detail, coverUrl) : null;
+  const coverUrl = detail?.coverThumbnailUrl ?? null;
   const typeStyle = detail ? getNewsTypeStyle(detail.type?.value) : null;
 
   // Рассчет примерного времени чтения
@@ -321,7 +319,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           <div className="relative border-y border-default-100 bg-default-50 overflow-hidden aspect-[21/9]">
             <NewsPostCover
               src={coverUrl}
-              fallbackSrc={coverFallbackUrl}
               alt={title}
               variant="detail"
               showDivider={false}

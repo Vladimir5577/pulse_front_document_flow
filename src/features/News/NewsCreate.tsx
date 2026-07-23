@@ -19,7 +19,7 @@ export function NewsCreate() {
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [type, setType] = useState(selectedType || 'news');
+  const [type, setType] = useState(selectedType);
   const [isActive, setIsActive] = useState(true);
   const [isRequiredAcknowledgment, setIsRequiredAcknowledgment] = useState(false);
   const [coverImage, setCoverImage] = useState<File | null>(null);
@@ -193,7 +193,7 @@ export function NewsCreate() {
               </Select.Trigger>
               <Select.Popover>
                 <ListBox>
-                  {(typeChoices.length > 0 ? typeChoices : [{ value: 'news', label: 'Новость' }]).map((option) => (
+                  {typeChoices.map((option) => (
                     <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
                       {option.label}
                       <ListBox.ItemIndicator />
