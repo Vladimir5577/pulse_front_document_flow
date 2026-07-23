@@ -1,7 +1,5 @@
 'use client';
 
-import { ArrowLeft } from '@gravity-ui/icons';
-import { Button } from '@heroui/react';
 import { Resizable } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -106,13 +104,11 @@ export default function CitizenAppeals() {
       return (
         <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
           <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="border-separator flex shrink-0 items-center gap-2 border-b px-3 py-2">
-              <Button size="sm" variant="secondary" onPress={handleBackToList}>
-                <ArrowLeft className="size-4" />
-                К списку
-              </Button>
-            </div>
-            <CitizenAppealDetailPanel appealId={selectedAppealId} flushTop />
+            <CitizenAppealDetailPanel
+              appealId={selectedAppealId}
+              flushTop
+              onBack={handleBackToList}
+            />
           </div>
         </div>
       );
@@ -120,6 +116,7 @@ export default function CitizenAppeals() {
 
     return (
       <CitizenAppealsList
+        forceAllColumns
         selectedAppealId={selectedAppealId}
         onSelectAppeal={handleSelectAppeal}
       />

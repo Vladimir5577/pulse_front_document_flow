@@ -1,6 +1,6 @@
 'use client';
 
-import { Envelope, Handset, MapPin } from '@gravity-ui/icons';
+import { ArrowLeft, Envelope, Handset, MapPin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
@@ -15,6 +15,7 @@ import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -39,6 +40,8 @@ type CitizenAppealDetailPanelProps = {
   appealId: number;
   /** Skip desktop offset reserved for the list-panel toggle. */
   flushTop?: boolean;
+  /** Показать стрелку возврата к списку (мобильный режим). */
+  onBack?: () => void;
 };
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
@@ -47,6 +50,21 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
       <span className="text-muted font-medium">{label}</span>
       <span className="text-foreground break-words">{value}</span>
     </div>
+  );
+}
+
+/** Компактная стрелка «к списку» для мобильной шапки панели. */
+function BackButton({ onBack }: { onBack: () => void }) {
+  return (
+    <ButtonIcon
+      className="-ml-2 mt-0.5 shrink-0"
+      label="Вернуться к списку"
+      size="sm"
+      variant="ghost"
+      onPress={onBack}
+    >
+      <ArrowLeft className="size-5" />
+    </ButtonIcon>
   );
 }
 
@@ -63,6 +81,7 @@ const STATUS_SEGMENT_CLASS: Record<'accent' | 'warning' | 'success', string> = {
 export function CitizenAppealDetailPanel({
   appealId,
   flushTop = false,
+  onBack,
 }: CitizenAppealDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { detail, detailLoading, detailError, updateLoading } = useAppSelector(
@@ -111,7 +130,12 @@ export function CitizenAppealDetailPanel({
 
   if (detailLoading && !detail) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className="relative flex h-full items-center justify-center p-6">
+        {onBack ? (
+          <div className="absolute left-4 top-4">
+            <BackButton onBack={onBack} />
+          </div>
+        ) : null}
         <Spinner color="accent" size="lg" />
       </div>
     );
@@ -119,9 +143,12 @@ export function CitizenAppealDetailPanel({
 
   if (detailError && !detail) {
     return (
-      <p className="text-danger px-4 py-6 text-sm" role="alert">
-        {detailError}
-      </p>
+      <div className="flex flex-col items-start gap-3 px-4 py-6">
+        {onBack ? <BackButton onBack={onBack} /> : null}
+        <p className="text-danger text-sm" role="alert">
+          {detailError}
+        </p>
+      </div>
     );
   }
 
@@ -139,17 +166,20 @@ export function CitizenAppealDetailPanel({
     >
       <div className="sticky top-0 z-10 min-w-0 px-4 pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
-          <div className="min-w-0 flex-1 flex flex-col gap-1">
-            <h1 className="text-foreground truncate text-lg font-semibold">
-              Обращение {detail.publicId}
-            </h1>
-            <p className="text-muted text-sm break-words">
-              {getCitizenAppealTypeLabel(detail)}
-              {' · '}
-              {getCitizenAppealCityLabel(detail.city)}
-              {' · '}
-              {formatDateTimeHumanized(detail.createdAt)}
-            </p>
+          <div className="flex min-w-0 flex-1 items-start gap-1">
+            {onBack ? <BackButton onBack={onBack} /> : null}
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
+              <h1 className="text-foreground truncate text-lg font-semibold">
+                Обращение {detail.publicId}
+              </h1>
+              <p className="text-muted text-sm break-words">
+                {getCitizenAppealTypeLabel(detail)}
+                {' · '}
+                {getCitizenAppealCityLabel(detail.city)}
+                {' · '}
+                {formatDateTimeHumanized(detail.createdAt)}
+              </p>
+            </div>
           </div>
           <ButtonCopy
             className="shrink-0"

@@ -30,6 +30,7 @@ import { Pagination } from '@/components/Pagination';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import {
+  cn,
   formatDate,
   formatDateTimeCompact,
   formatDateTimeHumanized,
@@ -157,6 +158,8 @@ type SortDescriptorLike = {
 
 type CitizenAppealsListProps = {
   detailPanelToggle?: ReactNode;
+  /** Показать все колонки независимо от ширины (мобильный режим, таблица скроллится горизонтально). */
+  forceAllColumns?: boolean;
   selectedAppealId: number | null;
   onSelectAppeal: (appealId: number) => void;
 };
@@ -353,6 +356,7 @@ function buildFilterChips(filters: CitizenAppealFilters): FilterChip[] {
 
 export function CitizenAppealsList({
   detailPanelToggle,
+  forceAllColumns = false,
   selectedAppealId,
   onSelectAppeal,
 }: CitizenAppealsListProps) {
@@ -388,6 +392,7 @@ export function CitizenAppealsList({
         if (column.requiresData === 'media' && !hasMediaCounters) {
           return false;
         }
+        if (forceAllColumns) return true;
         if (!column.min) return true;
         if (column.min === 'sm') return breakpoints.isSm;
         if (column.min === 'md') return breakpoints.isMd;
@@ -399,6 +404,7 @@ export function CitizenAppealsList({
       breakpoints.isMd,
       breakpoints.isSm,
       breakpoints.isXl,
+      forceAllColumns,
       hasMediaCounters,
       hasMessagePreview,
     ],
@@ -529,10 +535,15 @@ export function CitizenAppealsList({
         variant="primary"
         className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
       >
-        <Table.ScrollContainer className="lg:max-h-full lg:overflow-y-auto">
+        <Table.ScrollContainer
+          className={cn(
+            'lg:max-h-full lg:overflow-y-auto',
+            forceAllColumns && 'overflow-x-auto',
+          )}
+        >
           <Table.Content
             aria-label="Список обращений граждан"
-            className="w-full min-w-0"
+            className={cn('w-full', forceAllColumns ? 'min-w-[960px]' : 'min-w-0')}
             sortDescriptor={sortDescriptor}
             onSortChange={handleSortChange}
           >
@@ -598,6 +609,7 @@ export function CitizenAppealsList({
     );
   }, [
     columns,
+    forceAllColumns,
     hasAppliedFilters,
     handleResetAll,
     handleSortChange,
