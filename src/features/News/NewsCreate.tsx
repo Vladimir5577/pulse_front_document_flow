@@ -131,7 +131,7 @@ export function NewsCreate() {
         <CopyTransparent className="size-16 text-danger mx-auto" />
         <h2 className="text-xl font-bold text-foreground">Доступ ограничен</h2>
         <p className="text-sm text-muted-foreground">Недостаточно прав для создания публикаций в ленте новостей.</p>
-        <Button size="sm" variant="secondary" onPress={() => router.push('/news')}>
+        <Button size="sm" variant="secondary" onPress={() => router.push('/')}>
           Вернуться назад
         </Button>
       </div>
@@ -146,11 +146,11 @@ export function NewsCreate() {
         <Button
           size="sm"
           variant="ghost"
-          className="font-semibold text-muted-foreground hover:text-foreground"
-          onPress={() => router.push('/news')}
+          className="rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
+          onPress={() => router.push('/')}
         >
           <ArrowLeft className="size-4" />
-          <span>Назад к ленте</span>
+          <span>К списку публикаций</span>
         </Button>
       </div>
 
@@ -378,7 +378,7 @@ export function NewsCreate() {
             <Button
               variant="secondary"
               className="font-semibold rounded-xl h-10 px-5"
-              onPress={() => router.push('/news')}
+              onPress={() => router.push('/')}
             >
               Отмена
             </Button>

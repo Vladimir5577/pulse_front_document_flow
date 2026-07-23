@@ -95,7 +95,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     try {
       await dispatch(deleteNewsPost(postId));
       toast.success('Публикация удалена');
-      router.push('/news');
+      router.push('/');
     } catch {
       // Ошибка обрабатывается в apiFetch
     } finally {
@@ -195,7 +195,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         <Button
           size="sm"
           variant="ghost"
-          className="rounded-xl bg-surface/60 font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
+          className="rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
           onPress={() => router.push('/')}
         >
           <ArrowLeft className="size-4" />

@@ -188,7 +188,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
       {/* 2. Post Title & Description */}
       <div className="mt-3.5 space-y-2">
         <h3 className="min-w-0 break-words text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
-          <Link href={detailHref} className="text-accent hover:underline underline-offset-2 leading-snug break-words">
+          <Link href={detailHref} className="cursor-pointer text-accent hover:underline underline-offset-2 leading-snug break-words">
             {item.title ?? 'Без заголовка'}
           </Link>
         </h3>
@@ -212,7 +212,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
       {/* 3. Cover image */}
       {coverUrl && (
         <div className="mt-3 overflow-hidden rounded-xl border border-default-100 bg-default-50">
-          <Link href={detailHref} className="block group">
+          <Link href={detailHref} className="block cursor-pointer group">
             <NewsPostCover
               src={coverUrl}
               fallbackSrc={coverFallbackUrl}
