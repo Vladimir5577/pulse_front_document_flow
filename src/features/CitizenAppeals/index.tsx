@@ -173,7 +173,7 @@ export default function CitizenAppeals() {
         >
           <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
             {selectedAppealId ? (
-              <CitizenAppealDetailPanel appealId={selectedAppealId} />
+              <CitizenAppealDetailPanel appealId={selectedAppealId} flushTop />
             ) : (
               <div className="text-muted flex h-full items-center justify-center gap-4 p-6 text-center text-sm">
                 Выберите обращение для просмотра
