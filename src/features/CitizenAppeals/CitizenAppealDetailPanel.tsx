@@ -160,32 +160,32 @@ export function CitizenAppealDetailPanel({
         <Tabs.ListContainer className="min-w-0 max-w-full px-0">
           <Tabs.List
             aria-label="Разделы обращения"
-            className="justify-around max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Tabs.Tab
               id="main"
-              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
             >
               Основное
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab
               id="applicant"
-              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
             >
               Заявитель
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab
               id="comment"
-              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
             >
               Комментарий
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab
               id="files"
-              className="w-auto shrink-0 px-3 text-xs sm:px-5 sm:text-sm"
+              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
             >
               Файлы
               <Tabs.Indicator />
