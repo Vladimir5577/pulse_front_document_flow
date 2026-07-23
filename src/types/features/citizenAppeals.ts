@@ -8,6 +8,24 @@ export interface CitizenAppealListItem {
   status: string;
   statusLabel: string;
   createdAt: string;
+  /** Превью текста обращения (опционально, зависит от бэкенда). */
+  messagePreview?: string | null;
+  /** Полный текст, если бэкенд отдаёт его в списке (fallback для превью). */
+  message?: string | null;
+  /** Количество приложенных файлов (опционально, зависит от бэкенда). */
+  filesCount?: number;
+  /** Количество комментариев (опционально, зависит от бэкенда). */
+  commentsCount?: number;
+}
+
+/** Поля, по которым список можно сортировать на бэкенде. */
+export type CitizenAppealSortField = 'id' | 'city' | 'status';
+
+export type CitizenAppealSortOrder = 'asc' | 'desc';
+
+export interface CitizenAppealSort {
+  field: CitizenAppealSortField;
+  order: CitizenAppealSortOrder;
 }
 
 export interface CitizenAppealFile {
@@ -66,6 +84,7 @@ export interface CitizenAppealsState {
   pageSize: number;
   total: number;
   filters: CitizenAppealFilters;
+  sort: CitizenAppealSort;
   loading: boolean;
   error: string | null;
   selectedAppealId: number | null;

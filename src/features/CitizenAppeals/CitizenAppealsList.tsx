@@ -1,10 +1,14 @@
 'use client';
 
 import {
+  ArrowDown,
   ArrowRotateRight,
+  ArrowUp,
+  Comment,
   FileText,
   Funnel,
   FunnelXmark,
+  Paperclip,
   Xmark,
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
@@ -25,14 +29,21 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
-import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
-import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
+import {
+  formatDate,
+  formatDateTimeCompact,
+  formatDateTimeHumanized,
+} from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { citizenAppealFiltersReset } from '@/redux/citizenAppeals/citizenAppealsSlice';
+import {
+  citizenAppealFiltersReset,
+  citizenAppealSortChanged,
+} from '@/redux/citizenAppeals/citizenAppealsSlice';
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
 import type {
   CitizenAppealFilters,
   CitizenAppealListItem,
+  CitizenAppealSortField,
 } from '@/types/features/citizenAppeals';
 
 import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
@@ -42,7 +53,8 @@ import {
   CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
 import { useCitizenAppealsAutoFilter } from './useCitizenAppealsAutoFilter';
-import { getCitizenAppealCityLabel } from './utils';
+import { useCitizenAppealsTableBreakpoints } from './useCitizenAppealsTableBreakpoints';
+import { getCitizenAppealCityLabel, getCitizenAppealTypeLabel } from './utils';
 
 const EMPTY_FILTERS: CitizenAppealFilters = {
   search: '',
@@ -76,27 +88,72 @@ const STATUS_TABS = [
 type ColumnId =
   | 'publicId'
   | 'applicant'
+  | 'messagePreview'
+  | 'media'
+  | 'status'
   | 'appealType'
   | 'city'
-  | 'status'
   | 'createdAt';
 
 type TableColumn = {
   id: ColumnId;
   name: string;
   className: string;
-  /** Show only when this breakpoint matches (viewport). */
+  /** Show only when this breakpoint matches (ширина контейнера таблицы). */
   min?: 'sm' | 'md' | 'lg' | 'xl';
+  /** API-поле сортировки; колонка становится сортируемой. */
+  sortField?: CitizenAppealSortField;
+  /**
+   * Колонка отображается, только если бэкенд отдаёт соответствующие данные
+   * (preview — текст обращения, media — счётчики файлов/комментариев).
+   */
+  requiresData?: 'preview' | 'media';
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'publicId', name: '№', className: 'w-[72px]' },
-  { id: 'applicant', name: 'Заявитель', className: 'min-w-0' },
-  { id: 'status', name: 'Статус', className: 'w-[130px]', min: 'sm' },
-  { id: 'appealType', name: 'Тип', className: 'min-w-[140px]', min: 'md' },
-  { id: 'city', name: 'Город', className: 'min-w-[110px]', min: 'lg' },
-  { id: 'createdAt', name: 'Подано', className: 'min-w-[140px]', min: 'xl' },
+  { id: 'publicId', name: '№', className: 'w-[56px]' },
+  { id: 'applicant', name: 'Заявитель', className: 'w-[220px]' },
+  {
+    id: 'messagePreview',
+    name: 'Текст',
+    className: 'min-w-0',
+    requiresData: 'preview',
+  },
+  {
+    id: 'media',
+    name: '',
+    className: 'w-[72px]',
+    min: 'md',
+    requiresData: 'media',
+  },
+  {
+    id: 'status',
+    name: 'Статус',
+    className: 'w-[148px]',
+    min: 'sm',
+    sortField: 'status',
+  },
+  { id: 'appealType', name: 'Тип', className: 'w-[180px]', min: 'md' },
+  {
+    id: 'city',
+    name: 'Город',
+    className: 'w-[110px]',
+    min: 'lg',
+    sortField: 'city',
+  },
+  {
+    id: 'createdAt',
+    name: 'Подано',
+    className: 'w-[120px]',
+    min: 'xl',
+    sortField: 'id',
+  },
 ];
+
+type SortDescriptorLike = {
+  column: Key;
+  direction: 'ascending' | 'descending';
+};
 
 type CitizenAppealsListProps = {
   detailPanelToggle?: ReactNode;
@@ -177,6 +234,10 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
+function getAppealMessagePreview(item: CitizenAppealListItem): string {
+  return (item.messagePreview ?? item.message ?? '').trim();
+}
+
 function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
   switch (columnId) {
     case 'publicId':
@@ -184,9 +245,56 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
         <span className="text-muted font-mono text-xs">{item.publicId}</span>
       );
     case 'applicant':
-      return <span className="truncate font-medium">{item.fio}</span>;
-    case 'appealType':
-      return <span className="text-sm">{item.appealTypeLabel}</span>;
+      return (
+        <span className="block truncate font-medium" title={item.fio}>
+          {item.fio}
+        </span>
+      );
+    case 'messagePreview': {
+      const preview = getAppealMessagePreview(item);
+      return (
+        <span
+          className="text-muted block truncate text-sm"
+          title={preview || undefined}
+        >
+          {preview}
+        </span>
+      );
+    }
+    case 'media': {
+      const filesCount = item.filesCount ?? 0;
+      const commentsCount = item.commentsCount ?? 0;
+      return (
+        <span className="text-muted flex items-center gap-2 text-xs">
+          {filesCount > 0 ? (
+            <span
+              className="flex items-center gap-0.5"
+              title={`Файлы: ${filesCount}`}
+            >
+              <Paperclip className="size-3.5" />
+              {filesCount}
+            </span>
+          ) : null}
+          {commentsCount > 0 ? (
+            <span
+              className="flex items-center gap-0.5"
+              title={`Комментарии: ${commentsCount}`}
+            >
+              <Comment className="size-3.5" />
+              {commentsCount}
+            </span>
+          ) : null}
+        </span>
+      );
+    }
+    case 'appealType': {
+      const typeLabel = getCitizenAppealTypeLabel(item);
+      return (
+        <span className="block truncate text-sm" title={typeLabel}>
+          {typeLabel}
+        </span>
+      );
+    }
     case 'city':
       return (
         <span className="text-muted text-sm">
@@ -202,8 +310,11 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
       );
     case 'createdAt':
       return (
-        <span className="text-muted text-xs">
-          {formatDateTimeHumanized(item.createdAt)}
+        <span
+          className="text-muted whitespace-nowrap text-xs"
+          title={formatDateTimeHumanized(item.createdAt)}
+        >
+          {formatDateTimeCompact(item.createdAt)}
         </span>
       );
   }
@@ -246,24 +357,51 @@ export function CitizenAppealsList({
   onSelectAppeal,
 }: CitizenAppealsListProps) {
   const dispatch = useAppDispatch();
-  const { items, page, pageSize, total, loading, error } = useAppSelector(
+  const { items, page, pageSize, total, sort, loading, error } = useAppSelector(
     (state) => state.citizenAppeals,
   );
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
-  const breakpoints = useDocumentsFlowBreakpoints();
+  const { ref: containerRef, ...breakpoints } =
+    useCitizenAppealsTableBreakpoints<HTMLDivElement>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const hasMessagePreview = useMemo(
+    () => items.some((item) => getAppealMessagePreview(item).length > 0),
+    [items],
+  );
+  const hasMediaCounters = useMemo(
+    () =>
+      items.some(
+        (item) =>
+          (item.filesCount ?? 0) > 0 || (item.commentsCount ?? 0) > 0,
+      ),
+    [items],
+  );
 
   const columns = useMemo(
     () =>
       TABLE_COLUMNS.filter((column) => {
+        if (column.requiresData === 'preview' && !hasMessagePreview) {
+          return false;
+        }
+        if (column.requiresData === 'media' && !hasMediaCounters) {
+          return false;
+        }
         if (!column.min) return true;
         if (column.min === 'sm') return breakpoints.isSm;
         if (column.min === 'md') return breakpoints.isMd;
         if (column.min === 'lg') return breakpoints.isLg;
         return breakpoints.isXl;
       }),
-    [breakpoints.isLg, breakpoints.isMd, breakpoints.isSm, breakpoints.isXl],
+    [
+      breakpoints.isLg,
+      breakpoints.isMd,
+      breakpoints.isSm,
+      breakpoints.isXl,
+      hasMediaCounters,
+      hasMessagePreview,
+    ],
   );
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
@@ -273,6 +411,24 @@ export function CitizenAppealsList({
     (value) => value.trim() !== '',
   );
   const statusTabKey = filters.status || STATUS_ALL_KEY;
+
+  const sortedColumnId = useMemo(
+    () => columns.find((column) => column.sortField === sort.field)?.id ?? null,
+    [columns, sort.field],
+  );
+  const sortDescriptor = useMemo(
+    () =>
+      sortedColumnId
+        ? {
+          column: sortedColumnId,
+          direction:
+              sort.order === 'asc'
+                ? ('ascending' as const)
+                : ('descending' as const),
+        }
+        : undefined,
+    [sortedColumnId, sort.order],
+  );
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -284,6 +440,21 @@ export function CitizenAppealsList({
   const handleRefresh = useCallback(() => {
     void dispatch(fetchCitizenAppealList());
   }, [dispatch]);
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptorLike) => {
+      const column = TABLE_COLUMNS.find((c) => c.id === descriptor.column);
+      if (!column?.sortField) return;
+      dispatch(
+        citizenAppealSortChanged({
+          field: column.sortField,
+          order: descriptor.direction === 'ascending' ? 'asc' : 'desc',
+        }),
+      );
+      void dispatch(fetchCitizenAppealList({ page: 1 }));
+    },
+    [dispatch],
+  );
 
   const handleStatusChange = useCallback(
     (key: Key) => {
@@ -354,20 +525,45 @@ export function CitizenAppealsList({
     }
 
     return (
-      <Table variant="primary">
-        <Table.ScrollContainer>
+      <Table
+        variant="primary"
+        className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
+      >
+        <Table.ScrollContainer className="lg:max-h-full lg:overflow-y-auto">
           <Table.Content
             aria-label="Список обращений граждан"
             className="w-full min-w-0"
+            sortDescriptor={sortDescriptor}
+            onSortChange={handleSortChange}
           >
-            <Table.Header columns={columns}>
+            <Table.Header
+              className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
+              columns={columns}
+            >
               {(column) => (
                 <Table.Column
                   id={column.id}
                   className={column.className}
                   isRowHeader={column.id === 'publicId'}
+                  allowsSorting={Boolean(column.sortField)}
+                  aria-label={
+                    column.id === 'media' ? 'Файлы и комментарии' : undefined
+                  }
                 >
-                  {column.name}
+                  {column.sortField ? (
+                    <span className="inline-flex items-center gap-1">
+                      {column.name}
+                      {sortedColumnId === column.id ? (
+                        sort.order === 'asc' ? (
+                          <ArrowUp className="size-3" />
+                        ) : (
+                          <ArrowDown className="size-3" />
+                        )
+                      ) : null}
+                    </span>
+                  ) : (
+                    column.name
+                  )}
                 </Table.Column>
               )}
             </Table.Header>
@@ -404,14 +600,21 @@ export function CitizenAppealsList({
     columns,
     hasAppliedFilters,
     handleResetAll,
+    handleSortChange,
     items,
     loading,
     onSelectAppeal,
     selectedAppealId,
+    sort.order,
+    sortDescriptor,
+    sortedColumnId,
   ]);
 
   return (
-    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+    <div
+      ref={containerRef}
+      className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0"
+    >
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
           <div className="hidden min-w-0 lg:block">

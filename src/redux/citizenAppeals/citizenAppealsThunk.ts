@@ -4,6 +4,7 @@ import type {
   CitizenAppealDetailApiResponse,
   CitizenAppealFilters,
   CitizenAppealListApiResponse,
+  CitizenAppealSort,
   CitizenAppealUpdatePayload,
 } from '@/types/features/citizenAppeals';
 
@@ -28,11 +29,12 @@ export interface FetchCitizenAppealListParams {
 const buildCitizenAppealListQuery = (
   page: number,
   filters: CitizenAppealFilters,
+  sort: CitizenAppealSort,
 ): string => {
   const query = new URLSearchParams({
     page: String(page),
-    sort: 'id',
-    order: 'desc',
+    sort: sort.field,
+    order: sort.order,
   });
 
   if (filters.search.trim()) {
@@ -65,10 +67,11 @@ export const fetchCitizenAppealList = (params: FetchCitizenAppealListParams = {}
       const state = getState().citizenAppeals;
       const page = params.page ?? state.page ?? 1;
       const filters = { ...state.filters, ...params.filters };
+      const sort = state.sort;
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<CitizenAppealListApiResponse>(
-        `/spa/api/citizen-appeals?${buildCitizenAppealListQuery(page, filters)}`,
+        `/spa/api/citizen-appeals?${buildCitizenAppealListQuery(page, filters, sort)}`,
         {
           method: 'GET',
           credentials: 'include',

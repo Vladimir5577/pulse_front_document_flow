@@ -17,6 +17,7 @@ export const CITIZEN_APPEAL_CITY_CHOICES = [
 ] as const;
 
 export const CITIZEN_APPEAL_TYPE_CHOICES = [
+  { value: 'complaint', label: 'Жалоба' },
   { value: 'individual_contract', label: 'Договор (физ. лицо)' },
   { value: 'legal_contract', label: 'Договор (юр. лицо)' },
   { value: 'receipt_data_correction', label: 'Корректировка квитанции' },

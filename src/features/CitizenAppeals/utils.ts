@@ -1,6 +1,6 @@
 import type { CitizenAppealDetail } from '@/types/features/citizenAppeals';
 
-import { CITIZEN_APPEAL_CITY_CHOICES } from './constants';
+import { CITIZEN_APPEAL_CITY_CHOICES, CITIZEN_APPEAL_TYPE_CHOICES } from './constants';
 
 export function getCitizenAppealStatusColor(status: string): 'accent' | 'warning' | 'success' {
   switch (status) {
@@ -32,6 +32,21 @@ export function getCitizenAppealCityLabel(city: string): string {
   return CITIZEN_APPEAL_CITY_CHOICES.find((c) => c.value === city)?.label ?? city;
 }
 
+/**
+ * Лейбл типа обращения. Бэкенд для части типов отдаёт сырой код
+ * (например, «complaint»), поэтому сначала ищем русский лейбл по коду,
+ * и только если кода нет в справочнике — показываем label из API.
+ */
+export function getCitizenAppealTypeLabel(appeal: {
+  appealType: string;
+  appealTypeLabel: string;
+}): string {
+  return (
+    CITIZEN_APPEAL_TYPE_CHOICES.find((c) => c.value === appeal.appealType)
+      ?.label ?? appeal.appealTypeLabel
+  );
+}
+
 export function buildCitizenAppealCopyText(appeal: CitizenAppealDetail): string {
   const lines = [
     `Обращение ${appeal.publicId}`,
@@ -39,7 +54,7 @@ export function buildCitizenAppealCopyText(appeal: CitizenAppealDetail): string 
     `ФИО: ${appeal.fio}`,
     `Телефон: ${appeal.phone ?? '—'}`,
     `Email: ${appeal.email ?? '—'}`,
-    `Тип: ${appeal.appealTypeLabel}`,
+    `Тип: ${getCitizenAppealTypeLabel(appeal)}`,
     `Город: ${getCitizenAppealCityLabel(appeal.city)}`,
     `Адрес: ${appeal.address}`,
     `Дата подачи: ${new Date(appeal.createdAt).toLocaleString('ru-RU')}`,

@@ -5,6 +5,7 @@ import type {
   CitizenAppealDetail,
   CitizenAppealFilters,
   CitizenAppealListApiResponse,
+  CitizenAppealSort,
   CitizenAppealsState,
 } from '@/types/features/citizenAppeals';
 
@@ -17,12 +18,15 @@ const DEFAULT_FILTERS: CitizenAppealFilters = {
   dateTo: '',
 };
 
+const DEFAULT_SORT: CitizenAppealSort = { field: 'id', order: 'desc' };
+
 const initialState: CitizenAppealsState = {
   items: [],
   page: 1,
   pageSize: DEFAULT_CITIZEN_APPEAL_PAGE_SIZE,
   total: 0,
   filters: DEFAULT_FILTERS,
+  sort: DEFAULT_SORT,
   loading: false,
   error: null,
   selectedAppealId: null,
@@ -58,6 +62,14 @@ const citizenAppealsSlice = createSlice({
     },
     citizenAppealFiltersReset: (state) => {
       state.filters = DEFAULT_FILTERS;
+      state.sort = DEFAULT_SORT;
+      state.page = 1;
+    },
+    citizenAppealSortChanged: (
+      state,
+      action: PayloadAction<CitizenAppealSort>,
+    ) => {
+      state.sort = action.payload;
       state.page = 1;
     },
     setSelectedCitizenAppeal: (state, action: PayloadAction<number | null>) => {
@@ -90,10 +102,10 @@ const citizenAppealsSlice = createSlice({
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {
-              ...item,
-              status: action.payload.status,
-              statusLabel: action.payload.statusLabel,
-            }
+            ...item,
+            status: action.payload.status,
+            statusLabel: action.payload.statusLabel,
+          }
           : item,
       );
     },
@@ -110,6 +122,7 @@ export const {
   citizenAppealListFetchError,
   citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
+  citizenAppealSortChanged,
   setSelectedCitizenAppeal,
   citizenAppealDetailFetch,
   citizenAppealDetailFetched,

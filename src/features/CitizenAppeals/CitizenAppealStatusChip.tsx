@@ -25,9 +25,14 @@ export function CitizenAppealStatusChip({
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
 
   return (
-    <Chip size={size} color={getCitizenAppealStatusColor(status)} variant="soft">
-      <StatusIcon className="size-3.5" />
-      <Chip.Label>{statusLabel}</Chip.Label>
+    <Chip
+      size={size}
+      color={getCitizenAppealStatusColor(status)}
+      variant="soft"
+      className="max-w-full shrink-0 flex-nowrap whitespace-nowrap"
+    >
+      <StatusIcon className="size-3.5 shrink-0" />
+      <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
     </Chip>
   );
 }
