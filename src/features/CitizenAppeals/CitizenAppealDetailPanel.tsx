@@ -92,16 +92,20 @@ export function CitizenAppealDetailPanel({
 
   useEffect(() => {
     void dispatch(fetchCitizenAppealDetail(appealId));
+  }, [appealId, dispatch]);
+
+  // Reset only on unmount — resetting on every appealId change wiped loading mid-switch.
+  useEffect(() => {
     return () => {
       dispatch(resetCitizenAppealDetail());
     };
-  }, [appealId, dispatch]);
+  }, [dispatch]);
 
   useEffect(() => {
-    if (detail) {
+    if (detail?.id === appealId) {
       setAdminComment(detail.adminComment ?? '');
     }
-  }, [detail]);
+  }, [appealId, detail]);
 
   const handleStatusChange = useCallback(
     async (status: string) => {
@@ -128,7 +132,9 @@ export function CitizenAppealDetailPanel({
     }
   }, [adminComment, appealId, dispatch]);
 
-  if (detailLoading && !detail) {
+  const detailMatches = detail?.id === appealId;
+
+  if (!detailMatches && (detailLoading || !detailError)) {
     return (
       <div className="relative flex h-full items-center justify-center p-6">
         {onBack ? (
@@ -141,7 +147,7 @@ export function CitizenAppealDetailPanel({
     );
   }
 
-  if (detailError && !detail) {
+  if (!detailMatches && detailError) {
     return (
       <div className="flex flex-col items-start gap-3 px-4 py-6">
         {onBack ? <BackButton onBack={onBack} /> : null}

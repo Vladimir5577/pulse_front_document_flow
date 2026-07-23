@@ -9,10 +9,7 @@ import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetai
 import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  resetCitizenAppealDetail,
-  setSelectedCitizenAppeal,
-} from '@/redux/citizenAppeals/citizenAppealsSlice';
+import { setSelectedCitizenAppeal } from '@/redux/citizenAppeals/citizenAppealsSlice';
 
 import { CitizenAppealDetailPanel } from './CitizenAppealDetailPanel';
 import { CitizenAppealsList } from './CitizenAppealsList';
@@ -85,7 +82,6 @@ export default function CitizenAppeals() {
 
     if (selectedAppealId != null) {
       dispatch(setSelectedCitizenAppeal(null));
-      dispatch(resetCitizenAppealDetail());
     }
   }, [dispatch, searchParams, selectedAppealId]);
 

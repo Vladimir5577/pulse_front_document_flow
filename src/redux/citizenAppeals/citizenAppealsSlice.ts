@@ -73,13 +73,29 @@ const citizenAppealsSlice = createSlice({
       state.page = 1;
     },
     setSelectedCitizenAppeal: (state, action: PayloadAction<number | null>) => {
-      state.selectedAppealId = action.payload;
+      const next = action.payload;
+      state.selectedAppealId = next;
+      // Drop stale detail synchronously on select, otherwise the panel paints the previous appeal.
+      if (next == null) {
+        state.detail = null;
+        state.detailLoading = false;
+        state.detailError = null;
+        return;
+      }
+      if (state.detail?.id !== next) {
+        state.detail = null;
+        state.detailLoading = true;
+        state.detailError = null;
+      }
     },
     citizenAppealDetailFetch: (state) => {
       state.detailLoading = true;
       state.detailError = null;
+      state.detail = null;
     },
     citizenAppealDetailFetched: (state, action: PayloadAction<CitizenAppealDetail>) => {
+      // Ignore late responses after the user already switched selection.
+      if (state.selectedAppealId !== action.payload.id) return;
       state.detailLoading = false;
       state.detail = action.payload;
     },
