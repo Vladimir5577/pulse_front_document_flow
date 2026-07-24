@@ -73,25 +73,44 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
       defaultSelectedKey="main"
       variant="secondary"
     >
-      <div className="border-separator sticky top-0 z-10 border-b px-4 pt-4">
-        <div className="flex flex-col gap-1 pb-3">
-          <h1 className="text-foreground text-lg font-semibold" id="incoming-document-title">
-            {doc.name}
-          </h1>
-          <p className="text-muted text-sm">
-            Статус документа: {doc.statusLabel ?? '—'}
-            {data.userRecipient?.statusLabel ? ` · Ваш статус: ${data.userRecipient.statusLabel}` : ''}
-            {doc.organization?.path ? ` · ${doc.organization.path}` : ''}
-          </p>
-        </div>
+      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="border-border bg-default/30 rounded-xl border p-3">
+          <div className="flex min-w-0 flex-col gap-0.5 pb-3">
+            <h1
+              className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"
+              id="incoming-document-title"
+            >
+              {doc.name}
+            </h1>
+            <p className="text-muted text-xs leading-snug break-words sm:text-sm">
+              Статус документа: {doc.statusLabel ?? '—'}
+              {data.userRecipient?.statusLabel
+                ? ` · Ваш статус: ${data.userRecipient.statusLabel}`
+                : ''}
+              {doc.organization?.path ? ` · ${doc.organization.path}` : ''}
+            </p>
+          </div>
 
-        <Tabs.ListContainer className="px-0">
-          <Tabs.List aria-label="Разделы документа">
-            <Tabs.Tab id="main">Основное</Tabs.Tab>
-            <Tabs.Tab id="participants">Участники</Tabs.Tab>
-            <Tabs.Tab id="files">Файлы</Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
+          <Tabs.ListContainer className="min-w-0 px-0">
+            <Tabs.List
+              aria-label="Разделы документа"
+              className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <Tabs.Tab id="main" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+                Основное
+              </Tabs.Tab>
+              <Tabs.Tab
+                id="participants"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                Участники
+              </Tabs.Tab>
+              <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+                Файлы
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </div>
       </div>
 
       <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
