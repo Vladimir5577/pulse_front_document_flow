@@ -218,14 +218,18 @@ export function CitizenAppealDetailPanel({
                 id="comment"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                Комментарий
+                {detail.adminComment?.trim()
+                  ? <span>Комментарий&nbsp;(1)</span>
+                  : 'Комментарий'}
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
                 id="files"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                Файлы
+                {detail.files.length > 0
+                  ? <span>Файлы&nbsp;({detail.files.length})</span>
+                  : 'Файлы'}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
