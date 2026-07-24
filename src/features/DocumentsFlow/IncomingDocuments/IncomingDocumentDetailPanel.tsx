@@ -71,7 +71,6 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
       id="tour-incoming-detail"
       className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
       defaultSelectedKey="main"
-      variant="secondary"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
         <div className="border-border bg-default/30 rounded-xl border p-3">
@@ -98,15 +97,18 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
             >
               <Tabs.Tab id="main" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
                 Основное
+                <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
                 id="participants"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
                 Участники
+                <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
                 Файлы
+                <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
