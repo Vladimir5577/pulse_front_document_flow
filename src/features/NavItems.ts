@@ -129,6 +129,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Вакансии',
       requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
     },
+    {
+      href: '/vacancies-feedback',
+      icon: Briefcase,
+      label: 'Отклики на вакансии',
+      requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    },
     { href: '/rest', icon: FaceSmile, label: 'Отдых' },
   ],
 } as const;
