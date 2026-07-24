@@ -30,13 +30,6 @@ export async function downloadCitizenAppealFile(file: CitizenAppealFile): Promis
   }
 }
 
-export async function openCitizenAppealFileInNewTab(file: CitizenAppealFile): Promise<void> {
-  const blob = await fetchCitizenAppealFileBlob(file.url);
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank', 'noopener,noreferrer');
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 export async function loadCitizenAppealImageBlobUrl(file: CitizenAppealFile): Promise<string> {
   const blob = await fetchCitizenAppealFileBlob(file.url);
   return URL.createObjectURL(blob);

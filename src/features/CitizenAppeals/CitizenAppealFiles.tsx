@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File, Xmark } from '@gravity-ui/icons';
-import { Button, Modal, Skeleton, Spinner, Tooltip } from '@heroui/react';
+import { ArrowDownToLine, Eye, File as FileIcon, Xmark } from '@gravity-ui/icons';
+import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -12,7 +12,6 @@ import { CITIZEN_APPEAL_IMAGE_EXTENSIONS } from './constants';
 import {
   downloadCitizenAppealFile,
   loadCitizenAppealImageBlobUrl,
-  openCitizenAppealFileInNewTab,
 } from './citizenAppealFileUtils';
 import { getFileExtension } from './utils';
 
@@ -20,75 +19,8 @@ interface CitizenAppealFilesProps {
   files: CitizenAppealFile[];
 }
 
-interface CitizenAppealImageThumbProps {
-  file: CitizenAppealFile;
-  onPreview: (file: CitizenAppealFile) => void;
-}
-
-function CitizenAppealImageThumb({ file, onPreview }: CitizenAppealImageThumbProps) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    let objectUrl: string | null = null;
-
-    void loadCitizenAppealImageBlobUrl(file)
-      .then((url) => {
-        if (cancelled) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        objectUrl = url;
-        setBlobUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFailed(true);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-  }, [file]);
-
-  if (failed) {
-    return (
-      <div className="border-border bg-muted flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border p-2">
-        <File className="text-muted size-5" />
-        <span className="text-muted w-full truncate text-center text-[11px]">{file.originalName}</span>
-      </div>
-    );
-  }
-
-  if (!blobUrl) {
-    return <Skeleton className="aspect-square rounded-lg" />;
-  }
-
-  return (
-    <button
-      type="button"
-      className="group border-border focus-visible:ring-accent relative aspect-square overflow-hidden rounded-lg border outline-none focus-visible:ring-2"
-      onClick={() => onPreview(file)}
-      aria-label={`Открыть ${file.originalName}`}
-    >
-      <Image
-        fill
-        unoptimized
-        alt={file.originalName}
-        className="object-cover transition-transform group-hover:scale-105"
-        sizes="(max-width: 640px) 33vw, 160px"
-        src={blobUrl}
-      />
-      <span className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/30">
-        <Eye className="size-5 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-      </span>
-    </button>
-  );
+function isImageFile(file: CitizenAppealFile): boolean {
+  return CITIZEN_APPEAL_IMAGE_EXTENSIONS.has(getFileExtension(file.originalName));
 }
 
 export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
@@ -96,6 +28,9 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [busy, setBusy] = useState<{ id: number; action: 'preview' | 'download' } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!previewFile) {
@@ -129,6 +64,7 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
       .finally(() => {
         if (!cancelled) {
           setPreviewLoading(false);
+          setBusy(null);
         }
       });
 
@@ -141,105 +77,97 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
   }, [previewFile]);
 
   const handleDownload = useCallback(async (file: CitizenAppealFile) => {
+    setBusy({ id: file.id, action: 'download' });
     try {
       await downloadCitizenAppealFile(file);
     } catch {
-      // apiFetch показывает toast
+      // apiFetch toast
+    } finally {
+      setBusy(null);
     }
   }, []);
 
-  const handleView = useCallback(async (file: CitizenAppealFile) => {
-    const ext = getFileExtension(file.originalName);
-    if (CITIZEN_APPEAL_IMAGE_EXTENSIONS.has(ext)) {
-      setPreviewFile(file);
-      return;
-    }
-
-    try {
-      await openCitizenAppealFileInNewTab(file);
-    } catch {
-      // apiFetch показывает toast
-    }
+  const handlePreview = useCallback((file: CitizenAppealFile) => {
+    setBusy({ id: file.id, action: 'preview' });
+    setPreviewFile(file);
   }, []);
 
   if (files.length === 0) {
     return null;
   }
 
-  const isImage = (file: CitizenAppealFile) =>
-    CITIZEN_APPEAL_IMAGE_EXTENSIONS.has(getFileExtension(file.originalName));
-
-  const imageFiles = files.filter(isImage);
-  const otherFiles = files.filter((file) => !isImage(file));
-
   return (
-    <div className="space-y-4">
-      {imageFiles.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-          {imageFiles.map((file) => (
-            <CitizenAppealImageThumb key={file.id} file={file} onPreview={setPreviewFile} />
-          ))}
-        </div>
-      ) : null}
+    <>
+      <ul className="border-border flex flex-col gap-1 rounded-xl border p-2 bg-default">
+        {files.map((file) => {
+          const canPreview = isImageFile(file);
+          const rowBusy = busy?.id === file.id;
 
-      {otherFiles.length > 0 ? (
-        <ul className="divide-border divide-y rounded-lg border">
-          {otherFiles.map((file) => {
-            const ext = getFileExtension(file.originalName);
-            const canPreview = ext === 'pdf';
-
-            return (
-              <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-md">
-                  <File className="text-muted size-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{file.originalName}</p>
+          return (
+            <li
+              key={file.id}
+              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <FileIcon className="text-muted size-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-foreground truncate text-sm">{file.originalName}</p>
                   <p className="text-muted text-xs">{file.sizeLabel}</p>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {canPreview ? (
-                    <Tooltip delay={300}>
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="tertiary"
-                        aria-label={`Открыть ${file.originalName}`}
-                        onPress={() => void handleView(file)}
-                      >
-                        <Eye className="size-4" />
-                      </Button>
-                      <Tooltip.Content>
-                        <p>Просмотр</p>
-                      </Tooltip.Content>
-                    </Tooltip>
-                  ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {canPreview ? (
                   <Tooltip delay={300}>
                     <Button
                       isIconOnly
+                      aria-label={`Открыть ${file.originalName}`}
+                      isDisabled={rowBusy}
                       size="sm"
-                      variant="tertiary"
-                      aria-label={`Скачать ${file.originalName}`}
-                      onPress={() => void handleDownload(file)}
+                      variant="ghost"
+                      onPress={() => handlePreview(file)}
                     >
-                      <ArrowDownToLine className="size-4" />
+                      {busy?.id === file.id && busy.action === 'preview' ? (
+                        <Spinner color="accent" size="sm" />
+                      ) : (
+                        <Eye className="size-3" />
+                      )}
                     </Button>
                     <Tooltip.Content>
-                      <p>Скачать</p>
+                      <p>Просмотр</p>
                     </Tooltip.Content>
                   </Tooltip>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+                ) : null}
+                <Tooltip delay={300}>
+                  <Button
+                    isIconOnly
+                    aria-label={`Скачать ${file.originalName}`}
+                    isDisabled={rowBusy}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => void handleDownload(file)}
+                  >
+                    {busy?.id === file.id && busy.action === 'download' ? (
+                      <Spinner color="accent" size="sm" />
+                    ) : (
+                      <ArrowDownToLine className="size-3" />
+                    )}
+                  </Button>
+                  <Tooltip.Content>
+                    <p>Скачать</p>
+                  </Tooltip.Content>
+                </Tooltip>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       <Modal.Backdrop
         isOpen={previewFile !== null}
         onOpenChange={(open) => {
           if (!open) {
             setPreviewFile(null);
+            setBusy(null);
           }
         }}
       >
@@ -250,8 +178,18 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
                 <Xmark className="size-4" />
               </ButtonIcon>
             </div>
-            <Modal.Header>
-              <Modal.Heading className="truncate">{previewFile?.originalName}</Modal.Heading>
+            <Modal.Header className="gap-2 pe-10">
+              <Modal.Heading className="min-w-0 truncate">{previewFile?.originalName}</Modal.Heading>
+              {previewFile ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onPress={() => void handleDownload(previewFile)}
+                >
+                  <ArrowDownToLine className="size-4" />
+                  Скачать
+                </Button>
+              ) : null}
             </Modal.Header>
             <Modal.Body className="flex min-h-[240px] items-center justify-center">
               {previewLoading ? (
@@ -274,6 +212,6 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
-    </div>
+    </>
   );
 }
