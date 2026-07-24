@@ -579,7 +579,9 @@ export function CitizenAppealsList({
                     id={String(item.id)}
                     className={[
                       'cursor-pointer',
-                      isSelected ? 'bg-accent/10' : '',
+                      isSelected
+                        ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                        : '',
                       index === items.length - 1 ? '[&_td]:border-b-0' : '',
                     ]
                       .filter(Boolean)
