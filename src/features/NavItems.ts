@@ -117,12 +117,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
-    // {
-    //   href: '/purchases',
-    //   icon: Briefcase,
-    //   label: 'Закупки',
-    //   requiredRoles: PURCHASE_ROLES,
-    // },
+    {
+      href: '/purchases',
+      icon: Briefcase,
+      label: 'Закупки',
+      requiredRoles: PURCHASE_ROLES,
+    },
     {
       href: '/vacancies',
       icon: Briefcase,

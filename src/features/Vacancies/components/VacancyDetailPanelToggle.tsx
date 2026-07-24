@@ -1,46 +1,29 @@
 'use client';
 
-import { Button, IconChevronLeft, IconChevronRight } from '@heroui/react';
-import type { RefObject } from 'react';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
+import { Button, IconChevronRight } from '@heroui/react';
 
 type VacancyDetailPanelToggleProps = {
-  isCollapsed: boolean;
-  panelRef: RefObject<PanelImperativeHandle | null>;
   className?: string;
-  expandLabel?: string;
   collapseLabel?: string;
+  onClose: () => void;
 };
 
 export function VacancyDetailPanelToggle({
-  isCollapsed,
-  panelRef,
   className,
-  expandLabel = 'Показать панель вакансии',
   collapseLabel = 'Скрыть панель вакансии',
+  onClose,
 }: VacancyDetailPanelToggleProps) {
-  const label = isCollapsed ? expandLabel : collapseLabel;
-
   return (
     <Button
       isIconOnly
-      aria-label={label}
+      aria-label={collapseLabel}
       className={className}
       size="sm"
       type="button"
       variant="tertiary"
-      onPress={() => {
-        const panel = panelRef.current;
-        if (!panel) return;
-        if (panel.isCollapsed()) panel.expand();
-        else panel.collapse();
-      }}
+      onPress={onClose}
     >
-      {isCollapsed ? (
-        <IconChevronLeft className="size-4" />
-      ) : (
-        <IconChevronRight className="size-4" />
-      )}
+      <IconChevronRight className="size-4" />
     </Button>
   );
 }
