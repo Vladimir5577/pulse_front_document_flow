@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button, Spinner } from '@heroui/react';
+import { Widget } from '@heroui-pro/react';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetDocumentHistory } from '@/redux/documentsFlow/documentsFlowSlice';
@@ -80,24 +81,43 @@ export function DocumentHistoryView({ direction }: DocumentHistoryViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-foreground text-2xl font-semibold">История документа</h1>
-          <p className="text-foreground text-base font-medium">{data.document.name}</p>
-          <p className="text-muted text-sm">
-            История для пользователя: {data.historyUser.fullName}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onPress={() => router.push(documentHref)}>
-            К документу
-          </Button>
-          <Button size="sm" variant="outline" onPress={() => router.push(listHref)}>
-            {direction === 'incoming' ? 'Входящие' : 'Исходящие'}
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 sm:p-6">
+      <Widget className="w-full min-w-0">
+        <Widget.Content className="flex flex-col gap-4 !overflow-visible">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="text-foreground text-xl font-semibold sm:text-2xl">
+                История документа
+              </h1>
+              <p className="text-foreground text-base font-medium break-words">
+                {data.document.name}
+              </p>
+              <p className="text-foreground/70 text-sm break-words">
+                История для пользователя:{' '}
+                <span className="text-foreground font-medium">{data.historyUser.fullName}</span>
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+              <Button
+                className="w-full sm:w-auto"
+                size="sm"
+                variant="outline"
+                onPress={() => router.push(documentHref)}
+              >
+                К документу
+              </Button>
+              <Button
+                className="w-full sm:w-auto"
+                size="sm"
+                variant="outline"
+                onPress={() => router.push(listHref)}
+              >
+                {direction === 'incoming' ? 'Входящие' : 'Исходящие'}
+              </Button>
+            </div>
+          </div>
+        </Widget.Content>
+      </Widget>
 
       <DocumentHistoryTable items={data.items} />
     </div>

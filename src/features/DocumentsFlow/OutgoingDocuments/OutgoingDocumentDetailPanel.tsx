@@ -21,6 +21,7 @@ import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDe
 import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
+import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { apiFetch } from '@/lib/api';
@@ -39,6 +40,7 @@ const ORGANIZATIONS_PAGE_SIZE = 100;
 
 type OutgoingDocumentDetailPanelProps = {
   documentId: number;
+  onBack?: () => void;
 };
 
 function recipientsToUsers(
@@ -49,7 +51,10 @@ function recipientsToUsers(
     .filter((user): user is DocumentUserBriefDto => user !== null);
 }
 
-export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDetailPanelProps) {
+export function OutgoingDocumentDetailPanel({
+  documentId,
+  onBack,
+}: OutgoingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data, loading, error } = useAppSelector((state) => state.documentsFlow.outgoingDetail);
@@ -225,24 +230,29 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
   return (
     <Tabs
       id="tour-outgoing-detail"
-      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex min-h-0 w-full flex-1 flex-col"
+      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex w-full flex-col"
       defaultSelectedKey="main"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
         <div className="border-border bg-default/30 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h1
-                className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"
-                id="outgoing-document-title"
-              >
-                {doc.name}
-              </h1>
-              <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                Статус: {doc.statusLabel ?? doc.status ?? '—'} · Опубликован:{' '}
-                {doc.isPublished ? 'Да' : 'Нет'}
-                {doc.organization?.path ? ` · ${doc.organization.path}` : ''}
-              </p>
+            <div className="flex min-w-0 flex-1 items-start gap-1">
+              {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h1
+                  className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"
+                  id="outgoing-document-title"
+                >
+                  {doc.name}
+                </h1>
+                <p className="text-muted text-xs leading-snug break-words sm:text-sm">
+                  Статус: {doc.statusLabel ?? doc.status ?? '—'} · Опубликован:{' '}
+                  {doc.isPublished ? 'Да' : 'Нет'}
+                  {doc.organization?.name ? (
+                    <span className="hidden sm:inline">{` · ${doc.organization.name}`}</span>
+                  ) : null}
+                </p>
+              </div>
             </div>
             {canPublish ? (
               <Button
@@ -284,7 +294,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         </div>
       </div>
 
-      <Tabs.Panel id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
           <div className="border-border bg-default/30 flex flex-col gap-4 rounded-xl border p-3">
             <TextField className="w-full" name="edit-name">
@@ -340,7 +350,7 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         )}
       </Tabs.Panel>
 
-      <Tabs.Panel id="participants" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+      <Tabs.Panel id="participants" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
           <>
             {orgTreeError ? (
@@ -396,18 +406,15 @@ export function OutgoingDocumentDetailPanel({ documentId }: OutgoingDocumentDeta
         )}
       </Tabs.Panel>
 
-      <Tabs.Panel id="files" className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pt-3 pb-4">
-        <div className="shrink-0">
-          <DocumentFilesSection
-            canEdit={canEdit}
-            direction="outgoing"
-            documentId={documentId}
-            files={data?.files ?? []}
-          />
-        </div>
+      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
+        <DocumentFilesSection
+          canEdit={canEdit}
+          direction="outgoing"
+          documentId={documentId}
+          files={data?.files ?? []}
+        />
         <DocumentCommentsSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
-          className="min-h-0 flex-1"
           comments={data.comments ?? []}
           direction="outgoing"
           documentId={documentId}

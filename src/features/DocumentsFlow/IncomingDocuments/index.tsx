@@ -70,6 +70,10 @@ export default function IncomingDocuments() {
     [dispatch, syncUrl],
   );
 
+  const handleBackToList = useCallback(() => {
+    syncUrl(null);
+  }, [syncUrl]);
+
   useEffect(() => {
     const docFromUrl = parseDocumentId(searchParams.get('doc'));
     if (docFromUrl === selectedDocumentId) return;
@@ -84,6 +88,29 @@ export default function IncomingDocuments() {
       dispatch(resetIncomingDetail());
     }
   }, [dispatch, searchParams, selectedDocumentId]);
+
+  // Below lg: list or full-screen detail (no cramped split).
+  if (!isLg) {
+    if (selectedDocumentId) {
+      return (
+        <div className="h-[calc(100dvh-4rem)] overflow-y-auto">
+          <div className="documents-flow-detail-panel rounded-none">
+            <IncomingDocumentDetailPanel
+              documentId={selectedDocumentId}
+              onBack={handleBackToList}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <IncomingDocumentsList
+        selectedDocumentId={selectedDocumentId}
+        onSelectDocument={handleSelectDocument}
+      />
+    );
+  }
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
@@ -100,12 +127,10 @@ export default function IncomingDocuments() {
         >
           <IncomingDocumentsList
             detailPanelToggle={
-              isLg ? (
-                <DocumentDetailPanelToggle
-                  isCollapsed={isDetailCollapsed}
-                  panelRef={detailPanelRef}
-                />
-              ) : null
+              <DocumentDetailPanelToggle
+                isCollapsed={isDetailCollapsed}
+                panelRef={detailPanelRef}
+              />
             }
             selectedDocumentId={selectedDocumentId}
             onSelectDocument={handleSelectDocument}
@@ -114,13 +139,13 @@ export default function IncomingDocuments() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели документа"
-          className={isDetailCollapsed ? 'hidden' : 'hidden lg:flex'}
+          className={isDetailCollapsed ? 'hidden' : undefined}
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id={INCOMING_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
+          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-y-auto border-l shadow-sm"
           collapsible
           collapsedSize={0}
           defaultSize={detailDefaultSize}

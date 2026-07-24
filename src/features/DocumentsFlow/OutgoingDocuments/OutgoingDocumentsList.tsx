@@ -66,8 +66,8 @@ export function OutgoingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
+    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 items-start gap-2">
           <div id="tour-outgoing-filters" className="min-w-0 flex-1">
             <DocumentsFlowTextFilter
@@ -81,7 +81,10 @@ export function OutgoingDocumentsList({
           {detailPanelToggle}
         </div>
 
-        <div id="tour-outgoing-table" className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
+        <div
+          id="tour-outgoing-table"
+          className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+        >
           {loading ? (
             <div className="flex h-full min-h-48 items-center justify-center">
               <Spinner color="accent" size="lg" />

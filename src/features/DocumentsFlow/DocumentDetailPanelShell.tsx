@@ -24,7 +24,7 @@ export function DocumentDetailPanelShell({ isCollapsed, children }: DocumentDeta
         opacity: isCollapsed ? 0 : 1,
         x: isCollapsed ? 20 : 0,
       }}
-      className="flex h-full min-h-0 flex-col"
+      className="flex flex-col"
       initial={false}
       transition={shouldReduceMotion ? { duration: 0 } : PANEL_TRANSITION}
     >
