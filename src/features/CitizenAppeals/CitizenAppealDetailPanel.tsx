@@ -170,65 +170,67 @@ export function CitizenAppealDetailPanel({
       )}
       defaultSelectedKey="main"
     >
-      <div className="sticky top-0 z-10 min-w-0 px-4 pt-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
-          <div className="flex min-w-0 flex-1 items-start gap-1">
-            {onBack ? <BackButton onBack={onBack} /> : null}
-            <div className="min-w-0 flex-1 flex flex-col gap-1">
-              <h1 className="text-foreground truncate text-lg font-semibold">
-                Обращение {detail.publicId}
-              </h1>
-              <p className="text-muted text-sm break-words">
-                {getCitizenAppealTypeLabel(detail)}
-                {' · '}
-                {getCitizenAppealCityLabel(detail.city)}
-                {' · '}
-                {formatDateTimeHumanized(detail.createdAt)}
-              </p>
+      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="border-border bg-default/30 rounded-xl border p-3">
+          <div className="flex items-start justify-between gap-2 pb-3">
+            <div className="flex min-w-0 flex-1 items-start gap-1">
+              {onBack ? <BackButton onBack={onBack} /> : null}
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
+                  Обращение {detail.publicId}
+                </h1>
+                <p className="text-muted text-xs leading-snug break-words sm:text-sm">
+                  {getCitizenAppealTypeLabel(detail)}
+                  {' · '}
+                  {getCitizenAppealCityLabel(detail.city)}
+                  {' · '}
+                  {formatDateTimeHumanized(detail.createdAt)}
+                </p>
+              </div>
             </div>
+            <ButtonCopy
+              className="shrink-0"
+              textToCopy={buildCitizenAppealCopyText(detail)}
+              successMessage="Содержимое обращения скопировано"
+            />
           </div>
-          <ButtonCopy
-            className="shrink-0"
-            textToCopy={buildCitizenAppealCopyText(detail)}
-            successMessage="Содержимое обращения скопировано"
-          />
-        </div>
 
-        <Tabs.ListContainer className="min-w-0 max-w-full px-0">
-          <Tabs.List
-            aria-label="Разделы обращения"
-            className="max-w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <Tabs.Tab
-              id="main"
-              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
+          <Tabs.ListContainer className="min-w-0 px-0">
+            <Tabs.List
+              aria-label="Разделы обращения"
+              className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              Основное
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab
-              id="applicant"
-              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
-            >
-              Заявитель
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab
-              id="comment"
-              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
-            >
-              Комментарий
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab
-              id="files"
-              className="min-w-fit flex-1 px-3 text-xs sm:px-5 sm:text-sm"
-            >
-              Файлы
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
+              <Tabs.Tab
+                id="main"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                Основное
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab
+                id="applicant"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                Заявитель
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab
+                id="comment"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                Комментарий
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab
+                id="files"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                Файлы
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </div>
       </div>
 
       <Tabs.Panel

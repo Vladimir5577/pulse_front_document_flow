@@ -3,6 +3,8 @@
 import { CircleCheck, CircleDashed, Clock } from '@gravity-ui/icons';
 import { Chip } from '@heroui/react';
 
+import { cn } from '@/lib/utils';
+
 import { getCitizenAppealStatusColor } from './utils';
 
 const STATUS_ICON: Record<string, typeof CircleDashed> = {
@@ -15,12 +17,15 @@ interface CitizenAppealStatusChipProps {
   status: string;
   statusLabel: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Только иконка в soft-чипе (для колонки №). */
+  iconOnly?: boolean;
 }
 
 export function CitizenAppealStatusChip({
   status,
   statusLabel,
   size = 'sm',
+  iconOnly = false,
 }: CitizenAppealStatusChipProps) {
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
 
@@ -29,10 +34,21 @@ export function CitizenAppealStatusChip({
       size={size}
       color={getCitizenAppealStatusColor(status)}
       variant="soft"
-      className="max-w-full shrink-0 flex-nowrap whitespace-nowrap"
+      title={statusLabel}
+      aria-label={statusLabel}
+      className={cn(
+        'shrink-0 flex-nowrap',
+        iconOnly
+          ? '!size-5 !min-w-5 !max-w-5 items-center justify-center gap-0 !rounded-full !p-0 leading-none'
+          : 'max-w-full whitespace-nowrap',
+      )}
     >
-      <StatusIcon className="size-3.5 shrink-0" />
-      <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
+      <StatusIcon
+        className={cn('shrink-0', iconOnly ? 'size-3' : 'size-3.5')}
+      />
+      {iconOnly ? null : (
+        <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
+      )}
     </Chip>
   );
 }

@@ -91,7 +91,6 @@ type ColumnId =
   | 'applicant'
   | 'messagePreview'
   | 'media'
-  | 'status'
   | 'appealType'
   | 'city'
   | 'createdAt';
@@ -112,7 +111,7 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'publicId', name: '№', className: 'w-[56px]' },
+  { id: 'publicId', name: '№', className: 'w-[96px]' },
   { id: 'applicant', name: 'Заявитель', className: 'w-[220px]' },
   {
     id: 'messagePreview',
@@ -127,27 +126,20 @@ const TABLE_COLUMNS: TableColumn[] = [
     min: 'md',
     requiresData: 'media',
   },
-  {
-    id: 'status',
-    name: 'Статус',
-    className: 'w-[148px]',
-    min: 'sm',
-    sortField: 'status',
-  },
   { id: 'appealType', name: 'Тип', className: 'w-[180px]', min: 'md' },
-  {
-    id: 'city',
-    name: 'Город',
-    className: 'w-[110px]',
-    min: 'lg',
-    sortField: 'city',
-  },
   {
     id: 'createdAt',
     name: 'Подано',
     className: 'w-[120px]',
-    min: 'xl',
+    min: 'lg',
     sortField: 'id',
+  },
+  {
+    id: 'city',
+    name: 'Город',
+    className: 'w-[110px]',
+    min: 'xl',
+    sortField: 'city',
   },
 ];
 
@@ -245,7 +237,14 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
   switch (columnId) {
     case 'publicId':
       return (
-        <span className="text-muted font-mono text-xs">{item.publicId}</span>
+        <span className="flex items-center gap-1.5">
+          <CitizenAppealStatusChip
+            status={item.status}
+            statusLabel={item.statusLabel}
+            iconOnly
+          />
+          <span className="text-muted font-mono text-xs">{item.publicId}</span>
+        </span>
       );
     case 'applicant':
       return (
@@ -303,13 +302,6 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
         <span className="text-muted text-sm">
           {getCitizenAppealCityLabel(item.city)}
         </span>
-      );
-    case 'status':
-      return (
-        <CitizenAppealStatusChip
-          status={item.status}
-          statusLabel={item.statusLabel}
-        />
       );
     case 'createdAt':
       return (
@@ -674,7 +666,7 @@ export function CitizenAppealsList({
         {filtersOpen || advancedCount > 0 ? (
           <div className="flex shrink-0 flex-col gap-3">
             {filtersOpen ? (
-              <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <FilterSelect
                   label="Тип обращения"
                   value={filters.appealType}

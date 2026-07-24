@@ -18,7 +18,7 @@ export function DocumentsFlowDateFilter({
     <div className="relative w-full">
       <input
         aria-label={ariaLabel}
-        className="border-border w-full rounded-lg border px-3 py-2 pe-9 text-sm"
+        className="border-border bg-field w-full rounded-lg border px-3 py-2 pe-9 text-sm"
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
