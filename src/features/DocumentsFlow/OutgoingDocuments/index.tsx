@@ -3,6 +3,7 @@
 import { Resizable } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
 import { DocumentDetailPanelShell } from '../DocumentDetailPanelShell';
@@ -61,7 +62,9 @@ export default function OutgoingDocuments() {
 
   const handleSelectDocument = useCallback(
     (documentId: number) => {
-      dispatch(setOutgoingSelectedDocument(documentId));
+      flushSync(() => {
+        dispatch(setOutgoingSelectedDocument(documentId));
+      });
       syncUrl(documentId);
       if (detailPanelRef.current?.isCollapsed()) {
         detailPanelRef.current.expand();
@@ -156,7 +159,7 @@ export default function OutgoingDocuments() {
           onExpand={() => setDetailCollapsed(false)}
         >
           <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
-            {selectedDocumentId ? (
+            {isDetailCollapsed ? null : selectedDocumentId ? (
               <OutgoingDocumentDetailPanel documentId={selectedDocumentId} />
             ) : (
               <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
