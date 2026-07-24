@@ -1,15 +1,16 @@
 'use client';
 
 import { Widget } from '@heroui-pro/react';
+import type { ReactNode } from 'react';
 
 import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import { DocumentStatusChip } from './DocumentStatusChip';
 import { fmt, formatDateTime, formatDocumentDeadline } from './documentDetailUtils';
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(140px,180px)_1fr] gap-x-3 border-b border-default/20 py-2 text-sm last:border-b-0">
+    <div className="grid grid-cols-1 gap-y-0.5 border-b border-default/20 py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(100px,140px)_1fr] sm:gap-x-3">
       <span className="text-muted font-medium">{label}</span>
       <span className="text-foreground break-words">{value}</span>
     </div>
@@ -33,12 +34,12 @@ export function DocumentInfoSection({ document }: DocumentInfoSectionProps) {
           label="Организация"
           value={fmt(document.organization?.path ?? document.organization?.name)}
         />
-        <div className="grid grid-cols-[minmax(140px,180px)_1fr] gap-x-3 border-b border-default/20 py-2 text-sm last:border-b-0">
-          <span className="text-muted font-medium">Статус</span>
-          <span>
+        <InfoRow
+          label="Статус"
+          value={
             <DocumentStatusChip status={document.status} statusLabel={document.statusLabel} />
-          </span>
-        </div>
+          }
+        />
         <InfoRow label="Дата создания" value={formatDateTime(document.createdAt)} />
         <InfoRow label="Дата обновления" value={formatDateTime(document.updatedAt)} />
         <InfoRow label="Срок выполнения" value={formatDocumentDeadline(document.deadline)} />

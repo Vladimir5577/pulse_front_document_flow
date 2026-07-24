@@ -177,7 +177,7 @@ function FilterSelect({
   return (
     <Select
       className="w-full"
-      placeholder="Выберите элемент"
+      placeholder="Выберите"
       value={value || null}
       onChange={(next: Key | null) => onChange(next ? String(next) : '')}
       aria-label={label}
@@ -579,7 +579,9 @@ export function CitizenAppealsList({
                     id={String(item.id)}
                     className={[
                       'cursor-pointer',
-                      isSelected ? 'bg-accent/10' : '',
+                      isSelected
+                        ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                        : '',
                       index === items.length - 1 ? '[&_td]:border-b-0' : '',
                     ]
                       .filter(Boolean)
@@ -668,7 +670,7 @@ export function CitizenAppealsList({
             {filtersOpen ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <FilterSelect
-                  label="Тип обращения"
+                  label="Тип"
                   value={filters.appealType}
                   choices={CITIZEN_APPEAL_TYPE_CHOICES}
                   onChange={(appealType) => applyFilterPatch({ appealType })}
