@@ -95,7 +95,7 @@ export function VacancyDetailPanel({
 
   if (!detailMatches && detailError) {
     return (
-      <div className="flex flex-col items-start gap-3 px-4 py-6">
+      <div className="flex flex-col items-start gap-3 px-2 py-6 md:px-6">
         {onBack ? <BackButton onBack={onBack} /> : null}
         <p className="text-danger text-sm" role="alert">
           {detailError}
@@ -115,7 +115,7 @@ export function VacancyDetailPanel({
         flushTop && 'pt-0',
       )}
     >
-      <div className="sticky top-0 z-10 min-w-0 px-4 pt-4 pb-3">
+      <div className="sticky top-0 z-10 min-w-0 px-2 pt-4 pb-3 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-1">
             {onBack ? <BackButton onBack={onBack} /> : null}
@@ -159,7 +159,7 @@ export function VacancyDetailPanel({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 md:px-6">
         <Widget className="w-full shrink-0 !overflow-visible">
           <Widget.Header>
             <Widget.Title>Основная информация</Widget.Title>

@@ -1,6 +1,8 @@
 'use client';
 
-import { Button, IconChevronRight } from '@heroui/react';
+import { IconChevronRight } from '@heroui/react';
+
+import { ButtonIcon } from '@/components/ButtonIcon';
 
 type VacancyFeedbackDetailPanelToggleProps = {
   className?: string;
@@ -14,16 +16,14 @@ export function VacancyFeedbackDetailPanelToggle({
   onClose,
 }: VacancyFeedbackDetailPanelToggleProps) {
   return (
-    <Button
-      isIconOnly
-      aria-label={collapseLabel}
+    <ButtonIcon
+      label={collapseLabel}
       className={className}
       size="sm"
-      type="button"
       variant="tertiary"
       onPress={onClose}
     >
       <IconChevronRight className="size-4" />
-    </Button>
+    </ButtonIcon>
   );
 }

@@ -7,6 +7,7 @@ import {
   FaceSmile,
   Gear,
   Person,
+  Persons,
   Shield,
   FileArrowLeft,
   FileArrowRightOut
@@ -117,21 +118,21 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
-    {
-      href: '/purchases',
-      icon: Briefcase,
-      label: 'Закупки',
-      requiredRoles: PURCHASE_ROLES,
-    },
+    // {
+    //   href: '/purchases',
+    //   icon: Briefcase,
+    //   label: 'Закупки',
+    //   requiredRoles: PURCHASE_ROLES,
+    // },
     {
       href: '/vacancies',
-      icon: Briefcase,
+      icon: Persons,
       label: 'Вакансии',
       requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
     },
     {
       href: '/vacancies-feedback',
-      icon: Briefcase,
+      icon: Persons,
       label: 'Отклики на вакансии',
       requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
     },
