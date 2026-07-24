@@ -666,7 +666,7 @@ export function CitizenAppealsList({
         {filtersOpen || advancedCount > 0 ? (
           <div className="flex shrink-0 flex-col gap-3">
             {filtersOpen ? (
-              <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <FilterSelect
                   label="Тип обращения"
                   value={filters.appealType}
