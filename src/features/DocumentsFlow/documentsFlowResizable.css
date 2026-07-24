@@ -28,6 +28,12 @@
   }
 }
 
+/* Sticky-шапка панели деталей: непрозрачный фон, чтобы прокручиваемый контент
+   (комментарии, файлы) не просвечивал сквозь заголовок и вкладки. */
+.documents-flow-detail-sticky {
+  background-color: var(--background);
+}
+
 .documents-flow-detail-tabs .tabs--secondary .tabs__tab {
   position: relative;
 }
