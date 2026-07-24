@@ -123,13 +123,13 @@ export const NAV_OTHER_GROUP: NavGroup = {
     //   label: 'Закупки',
     //   requiredRoles: PURCHASE_ROLES,
     // },
+    {
+      href: '/vacancies',
+      icon: Briefcase,
+      label: 'Вакансии',
+      requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    },
     { href: '/rest', icon: FaceSmile, label: 'Отдых' },
-    // {
-    //   href: '/vacancies',
-    //   icon: Briefcase,
-    //   label: 'Вакансии',
-    //   requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
-    // },
   ],
 } as const;
 

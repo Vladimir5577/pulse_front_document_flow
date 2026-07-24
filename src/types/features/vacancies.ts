@@ -3,14 +3,15 @@ export interface VacancyChoice {
   label: string;
 }
 
+/** Краткий объект из GET /spa/api/vacancies */
 export interface VacancyListItem {
   id: number;
+  slug: string;
   title: string;
   salary: string | null;
   city: VacancyChoice;
-  employmentType: VacancyChoice;
-  experience: VacancyChoice;
   isPublished: boolean;
+  sortOrder: number;
   createdAt: string;
 }
 
@@ -19,22 +20,23 @@ export interface VacancyBodyBlock {
   items: string[];
 }
 
+/** Полный объект из GET /spa/api/vacancies/{id} */
 export interface VacancyDetail extends VacancyListItem {
-  slug: string;
+  employmentType: VacancyChoice;
   schedule: VacancyChoice;
+  experience: VacancyChoice;
   shortDescription: string | null;
   bodyBlocks: VacancyBodyBlock[];
   contactEmail: string | null;
   contactPhone: string | null;
-  sortOrder: number;
   updatedAt: string;
 }
 
 export interface VacancyPagination {
-  current_page: number;
-  total_pages: number;
-  total_items: number;
-  items_per_page: number;
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
 }
 
 export interface VacancyListApiResponse {
@@ -42,11 +44,16 @@ export interface VacancyListApiResponse {
   pagination: VacancyPagination;
 }
 
+export interface VacancyDetailApiResponse {
+  data: VacancyDetail;
+}
+
 export interface VacancyFilters {
   search: string;
   city: string;
   employmentType: string;
   experience: string;
+  /** '' | '1' | '0' — табы статуса публикации */
   isPublished: string;
 }
 
@@ -78,12 +85,11 @@ export interface VacanciesState {
   filters: VacancyFilters;
   loading: boolean;
   error: string | null;
+  selectedVacancyId: number | null;
   detail: VacancyDetail | null;
   detailLoading: boolean;
   detailError: string | null;
-  createLoading: boolean;
-  createError: string | null;
-  updateLoading: boolean;
-  updateError: string | null;
   publishLoading: boolean;
+  saveLoading: boolean;
+  saveError: string | null;
 }
