@@ -159,7 +159,7 @@ export default function OutgoingDocuments() {
             {selectedDocumentId ? (
               <OutgoingDocumentDetailPanel documentId={selectedDocumentId} />
             ) : (
-              <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
+              <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
                 Выберете документ для просмотра
               </div>
             )}

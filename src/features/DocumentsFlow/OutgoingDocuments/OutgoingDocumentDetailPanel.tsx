@@ -84,14 +84,22 @@ export function OutgoingDocumentDetailPanel({
   } = useDocumentOrgTree(canEdit);
 
   useEffect(() => {
-    void dispatch(fetchOutgoingDocument(documentId));
+    const controller = new AbortController();
+    void dispatch(fetchOutgoingDocument(documentId, controller.signal));
     return () => {
-      dispatch(resetOutgoingDetail());
+      controller.abort();
     };
   }, [dispatch, documentId]);
 
+  // Reset only on unmount — resetting on every documentId change caused spinner → stale → new flash.
   useEffect(() => {
-    if (!data) return;
+    return () => {
+      dispatch(resetOutgoingDetail());
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!data || data.document.id !== documentId) return;
     const doc = data.document;
     setName(doc.name);
     setDescription(doc.description ?? '');
@@ -209,23 +217,24 @@ export function OutgoingDocumentDetailPanel({
     }
   };
 
-  if (loading && !data) {
+  const doc = data?.document;
+  const detailMatches = doc?.id === documentId;
+
+  if (!detailMatches && (loading || !error)) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className="flex min-h-full flex-1 items-center justify-center p-6">
         <Spinner color="accent" size="lg" />
       </div>
     );
   }
 
-  if (error && !data) {
+  if (!detailMatches && error) {
     return <p className="text-danger px-4 py-6 text-sm">{error}</p>;
   }
 
-  if (!data) {
+  if (!data || !doc) {
     return null;
   }
-
-  const doc = data.document;
 
   return (
     <Tabs

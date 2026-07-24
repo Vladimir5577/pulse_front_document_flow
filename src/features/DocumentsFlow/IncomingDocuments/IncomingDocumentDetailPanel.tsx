@@ -31,11 +31,19 @@ export function IncomingDocumentDetailPanel({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    void dispatch(fetchIncomingDocument(documentId));
+    const controller = new AbortController();
+    void dispatch(fetchIncomingDocument(documentId, controller.signal));
+    return () => {
+      controller.abort();
+    };
+  }, [dispatch, documentId]);
+
+  // Reset only on unmount — resetting on every documentId change caused spinner → stale → new flash.
+  useEffect(() => {
     return () => {
       dispatch(resetIncomingDetail());
     };
-  }, [dispatch, documentId]);
+  }, [dispatch]);
 
   const canChangeStatus = data?.permissions.canChangeRecipientStatus ?? false;
   const currentStatus = data?.userRecipient?.status ?? null;
@@ -54,16 +62,17 @@ export function IncomingDocumentDetailPanel({
   };
 
   const doc = data?.document;
+  const detailMatches = doc?.id === documentId;
 
-  if (loading && !data) {
+  if (!detailMatches && (loading || !error)) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className="flex min-h-full flex-1 items-center justify-center p-6">
         <Spinner color="accent" size="lg" />
       </div>
     );
   }
 
-  if (error && !data) {
+  if (!detailMatches && error) {
     return <p className="text-danger px-4 py-6 text-sm">{error}</p>;
   }
 
