@@ -84,37 +84,37 @@ export function IncomingDocumentsList({
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      {detailPanelToggle ? (
-        <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
-      ) : null}
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div
-          id="tour-incoming-filters"
-          className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4"
-        >
-          <DocumentsFlowTextFilter
-            id="tour-incoming-filter-name"
-            aria-label="Поиск по названию"
-            placeholder="Название"
-            value={nameDraft}
-            onChange={setNameDraft}
-          />
-          <DocumentsFlowTextFilter
-            aria-label="Поиск по создателю"
-            placeholder="Создатель (ФИО)"
-            value={creatorDraft}
-            onChange={setCreatorDraft}
-          />
-          <DocumentsFlowDateFilter
-            aria-label="Дата создания с"
-            value={createdFrom}
-            onChange={handleCreatedFromChange}
-          />
-          <DocumentsFlowDateFilter
-            aria-label="Дата создания по"
-            value={createdTo}
-            onChange={handleCreatedToChange}
-          />
+        <div className="flex shrink-0 items-start gap-2">
+          <div
+            id="tour-incoming-filters"
+            className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4"
+          >
+            <DocumentsFlowTextFilter
+              id="tour-incoming-filter-name"
+              aria-label="Поиск по названию"
+              placeholder="Название"
+              value={nameDraft}
+              onChange={setNameDraft}
+            />
+            <DocumentsFlowTextFilter
+              aria-label="Поиск по автору"
+              placeholder="Автор (ФИО)"
+              value={creatorDraft}
+              onChange={setCreatorDraft}
+            />
+            <DocumentsFlowDateFilter
+              aria-label="Дата создания с"
+              value={createdFrom}
+              onChange={handleCreatedFromChange}
+            />
+            <DocumentsFlowDateFilter
+              aria-label="Дата создания по"
+              value={createdTo}
+              onChange={handleCreatedToChange}
+            />
+          </div>
+          {detailPanelToggle}
         </div>
 
         <div id="tour-incoming-table" className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">

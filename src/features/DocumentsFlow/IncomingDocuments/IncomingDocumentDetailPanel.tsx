@@ -69,7 +69,7 @@ export function IncomingDocumentDetailPanel({ documentId }: IncomingDocumentDeta
   return (
     <Tabs
       id="tour-incoming-detail"
-      className="documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col"
+      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex min-h-0 w-full flex-1 flex-col"
       defaultSelectedKey="main"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">

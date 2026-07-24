@@ -63,6 +63,9 @@ export default function OutgoingDocuments() {
     (documentId: number) => {
       dispatch(setOutgoingSelectedDocument(documentId));
       syncUrl(documentId);
+      if (detailPanelRef.current?.isCollapsed()) {
+        detailPanelRef.current.expand();
+      }
     },
     [dispatch, syncUrl],
   );
@@ -83,7 +86,7 @@ export default function OutgoingDocuments() {
   }, [dispatch, searchParams, selectedDocumentId]);
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
       <Resizable
         autoSaveId={OUTGOING_RESIZABLE_AUTO_SAVE_ID}
         className="documents-flow-resizable h-full min-h-0"
@@ -117,7 +120,7 @@ export default function OutgoingDocuments() {
         />
         <Resizable.Panel
           id={OUTGOING_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
+          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
           collapsible
           collapsedSize={0}
           defaultSize={detailDefaultSize}

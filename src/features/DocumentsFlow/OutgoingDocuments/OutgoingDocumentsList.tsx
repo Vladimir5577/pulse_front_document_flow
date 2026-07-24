@@ -67,18 +67,18 @@ export function OutgoingDocumentsList({
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-4 lg:pe-0">
-      {detailPanelToggle ? (
-        <div className="relative z-20 mb-2 flex shrink-0 justify-end">{detailPanelToggle}</div>
-      ) : null}
       <Widget className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div id="tour-outgoing-filters" className="shrink-0">
-          <DocumentsFlowTextFilter
-            id="tour-outgoing-filter-name"
-            aria-label="Поиск по названию"
-            placeholder="Название"
-            value={nameDraft}
-            onChange={setNameDraft}
-          />
+        <div className="flex shrink-0 items-start gap-2">
+          <div id="tour-outgoing-filters" className="min-w-0 flex-1">
+            <DocumentsFlowTextFilter
+              id="tour-outgoing-filter-name"
+              aria-label="Поиск по названию"
+              placeholder="Название"
+              value={nameDraft}
+              onChange={setNameDraft}
+            />
+          </div>
+          {detailPanelToggle}
         </div>
 
         <div id="tour-outgoing-table" className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
