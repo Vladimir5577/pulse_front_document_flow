@@ -1,29 +1,46 @@
 'use client';
 
-import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, TrashBin } from '@gravity-ui/icons';
-import { Button, Chip, Spinner, TextArea, TextField } from '@heroui/react';
+import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, Plus, TrashBin } from '@gravity-ui/icons';
+import type { Key } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { apiFetch } from '@/lib/api';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchPurchaseCategories } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
 import {
   addPurchaseComment,
+  classifyPurchase,
+  confirmPurchaseApproval,
   deletePurchase,
   deletePurchaseFile,
   fetchPurchaseDetail,
+  invitePurchaseApprover,
+  removePurchaseApprover,
   transitionPurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
 
 import { PurchaseStepper } from './PurchaseStepper';
-import { PURCHASE_ROLES } from './constants';
+import {
+  PURCHASE_FILE_TYPE_CHOICES,
+  PURCHASE_LAW_CHOICES,
+  PURCHASE_METHOD_CHOICES,
+} from './constants';
 import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+
+interface UserSearchResult {
+  id: number;
+  fullName: string;
+  profession: string | null;
+}
 
 interface PurchaseDetailProps {
   purchaseId: number;
@@ -70,16 +87,50 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const { detail, detailLoading, detailError, actionLoading } = useAppSelector((state) => state.purchases);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canView = PURCHASE_ROLES.some((role) => userRoles.includes(role));
+
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const categories = useAppSelector((state) => state.purchaseCategories.items);
+  const categoriesLoaded = useAppSelector((state) => state.purchaseCategories.loaded);
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
+  const [uploadType, setUploadType] = useState('OTHER');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Классификация (правит отдел закупок на рассмотрении)
+  const [classifyDraft, setClassifyDraft] = useState({ categoryId: '', law: '', method: '' });
+  const [classifySaving, setClassifySaving] = useState(false);
+
+  // Приглашение согласантов
+  const [approverQuery, setApproverQuery] = useState('');
+  const [approverResults, setApproverResults] = useState<UserSearchResult[]>([]);
+  const [approverSearching, setApproverSearching] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
   }, [dispatch, purchaseId]);
+
+  useEffect(() => {
+    if (!categoriesLoaded) {
+      void dispatch(fetchPurchaseCategories());
+    }
+  }, [categoriesLoaded, dispatch]);
+
+  useEffect(() => {
+    if (detail && detail.id === purchaseId) {
+      setClassifyDraft({
+        categoryId: detail.category ? String(detail.category.id) : '',
+        law: detail.law?.value ?? '',
+        method: detail.method?.value ?? '',
+      });
+    }
+  }, [detail, purchaseId]);
+
+  const myApprover = useMemo(
+    () => detail?.approvers.find((approver) => approver.user?.id === currentUserId) ?? null,
+    [currentUserId, detail],
+  );
 
   const feed = useMemo(() => (detail ? buildActivityFeed(detail) : []), [detail]);
 
@@ -107,13 +158,100 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
   const handleSubmit = useCallback(async () => {
     const ok = await confirmDialog({
-      title: 'Отправить заявку на согласование?',
+      title: 'Отправить заявку в отдел закупок?',
       confirmLabel: 'Отправить',
     });
     if (ok) {
-      await runTransition('submit', undefined, 'Заявка отправлена на согласование');
+      await runTransition('submit', undefined, 'Заявка отправлена в отдел закупок');
     }
   }, [confirmDialog, runTransition]);
+
+  const handleSendToDirector = useCallback(async () => {
+    const ok = await confirmDialog({
+      title: 'Направить заявку директору на согласование?',
+      confirmLabel: 'Направить',
+    });
+    if (ok) {
+      await runTransition('send-to-director', undefined, 'Заявка направлена директору');
+    }
+  }, [confirmDialog, runTransition]);
+
+  const handleClassifySave = useCallback(async () => {
+    setClassifySaving(true);
+    try {
+      await dispatch(classifyPurchase(purchaseId, {
+        categoryId: classifyDraft.categoryId ? Number(classifyDraft.categoryId) : null,
+        law: classifyDraft.law || null,
+        method: classifyDraft.method || null,
+      }));
+      toast.success('Классификация сохранена');
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setClassifySaving(false);
+    }
+  }, [classifyDraft, dispatch, purchaseId]);
+
+  const handleSearchApprovers = useCallback(async () => {
+    const query = approverQuery.trim();
+    if (query.length < 2) {
+      setApproverResults([]);
+      return;
+    }
+    setApproverSearching(true);
+    try {
+      const data = await apiFetch<{ users: UserSearchResult[] }>(
+        `/spa/api/documents-flow/users/search?query=${encodeURIComponent(query)}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+      setApproverResults(data.users);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setApproverSearching(false);
+    }
+  }, [accessToken, approverQuery]);
+
+  const handleInviteApprover = useCallback(async (userId: number) => {
+    try {
+      await dispatch(invitePurchaseApprover(purchaseId, userId));
+      setApproverQuery('');
+      setApproverResults([]);
+      toast.success('Согласант приглашён');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, purchaseId]);
+
+  const handleRemoveApprover = useCallback(async (userId: number, name: string) => {
+    const ok = await confirmDialog({
+      title: `Убрать согласанта «${name}»?`,
+      confirmLabel: 'Убрать',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    try {
+      await dispatch(removePurchaseApprover(purchaseId, userId));
+      toast.success('Согласант убран');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, dispatch, purchaseId]);
+
+  const handleConfirmApprovalToggle = useCallback(async (confirmed: boolean) => {
+    try {
+      await dispatch(confirmPurchaseApproval(purchaseId, confirmed));
+      toast.success(confirmed ? 'Вы подтвердили согласование' : 'Подтверждение снято');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, purchaseId]);
 
   const handleApprove = useCallback(async () => {
     const ok = await confirmDialog({
@@ -198,7 +336,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
     setUploadPending(true);
     try {
-      await dispatch(uploadPurchaseFile(purchaseId, file));
+      await dispatch(uploadPurchaseFile(purchaseId, file, uploadType));
       toast.success('Файл загружен');
     } catch {
       // apiFetch показывает toast
@@ -208,7 +346,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         fileInputRef.current.value = '';
       }
     }
-  }, [dispatch, purchaseId]);
+  }, [dispatch, purchaseId, uploadType]);
 
   const handleDeleteFile = useCallback(async (fileId: number) => {
     const ok = await confirmDialog({
@@ -227,14 +365,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, dispatch, purchaseId]);
 
-  if (!canView) {
-    return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для просмотра закупок.
-      </div>
-    );
-  }
-
+  // Ролевого гейта нет: приглашённый согласант может не иметь закупочных ролей,
+  // право на просмотр решает бэкенд (voter) — при отказе придёт detailError.
   if (detailLoading && detail === null) {
     return (
       <div className="flex justify-center py-16">
@@ -329,18 +461,140 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             <dt className="text-muted text-sm">Сумма</dt>
             <dd className="text-base font-semibold">{formatPurchaseAmount(detail.totalAmount)}</dd>
 
+            <dt className="text-muted text-sm">Категория</dt>
+            <dd>{detail.category?.name ?? '—'}</dd>
+
+            <dt className="text-muted text-sm">Закон</dt>
+            <dd>{detail.law?.label ?? '—'}</dd>
+
+            <dt className="text-muted text-sm">Категория закупки</dt>
+            <dd>{detail.method?.label ?? '—'}</dd>
+
             {detail.description ? (
               <>
                 <dt className="text-muted text-sm">Описание</dt>
                 <dd className="whitespace-pre-wrap">{detail.description}</dd>
               </>
             ) : null}
+
+            {detail.technicalSpec ? (
+              <>
+                <dt className="text-muted text-sm">Техническое задание</dt>
+                <dd className="whitespace-pre-wrap">{detail.technicalSpec}</dd>
+              </>
+            ) : null}
+
+            {detail.justification ? (
+              <>
+                <dt className="text-muted text-sm">Пояснительная записка</dt>
+                <dd className="whitespace-pre-wrap">{detail.justification}</dd>
+              </>
+            ) : null}
           </dl>
+
+          {actions.canClassify ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="text-sm font-medium">Классификация (заполняет отдел закупок)</div>
+              <div className="grid gap-3 md:grid-cols-3">
+                <Select
+                  className="w-full"
+                  value={classifyDraft.categoryId || null}
+                  onChange={(next: Key | null) =>
+                    setClassifyDraft((prev) => ({ ...prev, categoryId: next ? String(next) : '' }))}
+                  aria-label="Категория"
+                >
+                  <Label>Категория</Label>
+                  <Select.Trigger>
+                    <Select.Value />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Категории">
+                      <ListBox.Item id="" textValue="— Не выбрана —">
+                        — Не выбрана —
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                      {categories.map((category) => (
+                        <ListBox.Item key={category.id} id={String(category.id)} textValue={category.name}>
+                          {category.name}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+
+                <Select
+                  className="w-full"
+                  value={classifyDraft.law || null}
+                  onChange={(next: Key | null) =>
+                    setClassifyDraft((prev) => ({ ...prev, law: next ? String(next) : '' }))}
+                  aria-label="Закон"
+                >
+                  <Label>Закон</Label>
+                  <Select.Trigger>
+                    <Select.Value />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Законы">
+                      <ListBox.Item id="" textValue="— Не выбран —">
+                        — Не выбран —
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                      {PURCHASE_LAW_CHOICES.map((choice) => (
+                        <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                          {choice.label}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+
+                <Select
+                  className="w-full"
+                  value={classifyDraft.method || null}
+                  onChange={(next: Key | null) =>
+                    setClassifyDraft((prev) => ({ ...prev, method: next ? String(next) : '' }))}
+                  aria-label="Категория закупки"
+                >
+                  <Label>Категория закупки</Label>
+                  <Select.Trigger>
+                    <Select.Value />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Категории закупки">
+                      <ListBox.Item id="" textValue="— Не выбрана —">
+                        — Не выбрана —
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                      {PURCHASE_METHOD_CHOICES.map((choice) => (
+                        <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                          {choice.label}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+              </div>
+              <Button size="sm" variant="secondary" isPending={classifySaving} onPress={() => void handleClassifySave()}>
+                Сохранить классификацию
+              </Button>
+            </div>
+          ) : null}
 
           <div className="flex flex-wrap gap-2 border-t pt-4">
             {actions.canSubmit ? (
               <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSubmit()}>
-                Отправить на согласование
+                Отправить в отдел закупок
+              </Button>
+            ) : null}
+            {actions.canSendToDirector ? (
+              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSendToDirector()}>
+                Направить директору
               </Button>
             ) : null}
             {actions.canApprove ? (
@@ -437,11 +691,141 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         </Widget.Content>
       </Widget>
 
+      {detail.approvers.length > 0 || actions.canInvite ? (
+        <Widget className="w-full">
+          <Widget.Header>
+            <Widget.Title>Согласанты ({detail.approvers.length})</Widget.Title>
+          </Widget.Header>
+          <Widget.Content className="space-y-4">
+            {myApprover ? (
+              <div className="flex items-center gap-3 rounded-lg border p-3">
+                <Switch
+                  aria-label="Согласовано"
+                  isDisabled={!actions.canConfirmApproval}
+                  isSelected={myApprover.confirmedAt !== null}
+                  onChange={(next) => void handleConfirmApprovalToggle(next)}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
+                </Switch>
+                <span className="text-sm">
+                  {myApprover.confirmedAt !== null
+                    ? 'Вы подтвердили согласование'
+                    : 'Вас пригласили согласовать заявку — подтвердите тогглом'}
+                </span>
+              </div>
+            ) : null}
+
+            {detail.approvers.length > 0 ? (
+              <ul className="space-y-2">
+                {detail.approvers.map((approver) => (
+                  <li key={approver.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{approver.user?.name ?? '—'}</span>
+                    <Chip
+                      size="sm"
+                      color={approver.confirmedAt !== null ? 'success' : 'default'}
+                      variant="soft"
+                    >
+                      {approver.confirmedAt !== null ? 'Согласовано' : 'Ожидает'}
+                    </Chip>
+                    <span className="text-muted text-xs">
+                      пригласил(а) {approver.invitedBy?.name ?? '—'}
+                    </span>
+                    {actions.canInvite && approver.user?.id != null ? (
+                      <button
+                        type="button"
+                        aria-label="Убрать согласанта"
+                        className="text-muted hover:text-danger"
+                        onClick={() =>
+                          void handleRemoveApprover(approver.user!.id!, approver.user?.name ?? '')}
+                      >
+                        <TrashBin className="size-4" />
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="text-muted text-sm">Согласанты не приглашены.</div>
+            )}
+
+            {actions.canInvite ? (
+              <div className="space-y-2 border-t pt-3">
+                <div className="flex gap-2">
+                  <TextField className="flex-1">
+                    <Input
+                      aria-label="Поиск сотрудника"
+                      value={approverQuery}
+                      onChange={(event) => setApproverQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          void handleSearchApprovers();
+                        }
+                      }}
+                      placeholder="Пригласить: фамилия или имя сотрудника"
+                    />
+                  </TextField>
+                  <Button size="sm" variant="secondary" isPending={approverSearching}
+                    onPress={() => void handleSearchApprovers()}>
+                    Найти
+                  </Button>
+                </div>
+                {approverResults.length > 0 ? (
+                  <ul className="space-y-1">
+                    {approverResults
+                      .filter((user) => !detail.approvers.some((a) => a.user?.id === user.id))
+                      .map((user) => (
+                        <li key={user.id}>
+                          <button
+                            type="button"
+                            className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-default-100"
+                            onClick={() => void handleInviteApprover(user.id)}
+                          >
+                            <Plus className="size-3.5" />
+                            <span>{user.fullName}</span>
+                            {user.profession ? (
+                              <span className="text-muted text-xs">{user.profession}</span>
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </Widget.Content>
+        </Widget>
+      ) : null}
+
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
           <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
           {actions.canComment ? (
-            <div>
+            <div className="flex items-center gap-2">
+              <Select
+                className="w-56"
+                value={uploadType}
+                onChange={(next: Key | null) => setUploadType(next ? String(next) : 'OTHER')}
+                aria-label="Тип файла"
+              >
+                <Select.Trigger>
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox aria-label="Типы файлов">
+                    {PURCHASE_FILE_TYPE_CHOICES.map((choice) => (
+                      <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                        {choice.label}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -470,6 +854,11 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <ArrowDownToLine className="size-4" />
                     {file.originalName}
                   </button>
+                  {file.type.value !== 'OTHER' ? (
+                    <Chip size="sm" color="accent" variant="soft">
+                      {file.type.label}
+                    </Chip>
+                  ) : null}
                   <span className="text-muted text-xs">
                     {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
                   </span>

@@ -2,7 +2,7 @@
 
 import { FileText } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Table, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { purchaseFiltersChanged, purchaseFiltersReset } from '@/redux/purchases/
 import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFilters } from '@/types/features/purchases';
 
+import { PurchaseDirectorView } from './PurchaseDirectorView';
 import { PURCHASE_ROLES, PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
@@ -26,6 +27,7 @@ export default function Purchases() {
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canView = PURCHASE_ROLES.some((role) => userRoles.includes(role));
   const canCreate = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
+  const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
 
   const [draftFilters, setDraftFilters] = useState<PurchaseFilters>(filters);
 
@@ -53,7 +55,7 @@ export default function Purchases() {
 
   const handleResetFilters = useCallback(() => {
     dispatch(purchaseFiltersReset());
-    void dispatch(fetchPurchaseList({ page: 1, filters: { search: '', status: '' } }));
+    void dispatch(fetchPurchaseList({ page: 1, filters: { search: '', status: '', asApprover: false } }));
   }, [dispatch]);
 
   const tableContent = useMemo(() => {
@@ -146,6 +148,11 @@ export default function Purchases() {
     );
   }
 
+  // Директору — сплит-вид со всплывающей панелью и тогглами согласования
+  if (isDirector) {
+    return <PurchaseDirectorView />;
+  }
+
   return (
     <div className="p-2 md:p-6">
       <Widget className="w-full">
@@ -199,6 +206,25 @@ export default function Purchases() {
             </Select>
 
             <div className="flex items-end gap-2 md:col-span-2 xl:col-span-2 xl:justify-end">
+              <label className="mr-auto flex items-center gap-2 pb-2 text-sm xl:mr-0">
+                <Switch
+                  aria-label="Я согласант"
+                  isSelected={draftFilters.asApprover}
+                  onChange={(next) => {
+                    const nextFilters = { ...draftFilters, asApprover: next };
+                    setDraftFilters(nextFilters);
+                    dispatch(purchaseFiltersChanged(nextFilters));
+                    void dispatch(fetchPurchaseList({ page: 1, filters: nextFilters }));
+                  }}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
+                </Switch>
+                <span>Я согласант</span>
+              </label>
               <Button variant="secondary" size="sm" onPress={handleResetFilters}>
                 Сбросить
               </Button>

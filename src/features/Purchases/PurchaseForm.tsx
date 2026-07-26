@@ -1,22 +1,70 @@
 'use client';
 
 import { Plus, TrashBin } from '@gravity-ui/icons';
-import { Button, Input, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchPurchaseCategories } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
 import {
   createPurchase,
   fetchPurchaseDetail,
   transitionPurchase,
   updatePurchase,
 } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseSavePayload } from '@/types/features/purchases';
+import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purchases';
 
+import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from './constants';
 import { formatPurchaseAmount } from './utils';
+
+const ITEM_NAMES_DATALIST_ID = 'purchase-item-names';
+const NONE_OPTION = { value: '', label: '— Не выбрано —' };
+
+/** Селект по фиксированному списку опций (закон, способ) или справочнику. */
+function ChoiceSelect({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  choices: readonly PurchaseChoice[];
+  onChange: (next: string) => void;
+}) {
+  return (
+    <Select
+      className="w-full"
+      value={value || null}
+      onChange={(next: Key | null) => onChange(next ? String(next) : '')}
+      aria-label={label}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox aria-label={label}>
+          <ListBox.Item id={NONE_OPTION.value} textValue={NONE_OPTION.label}>
+            {NONE_OPTION.label}
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          {choices.map((choice) => (
+            <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+              {choice.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
 
 interface PurchaseFormProps {
   /** Без id — создание новой заявки. */
@@ -52,9 +100,24 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [justification, setJustification] = useState('');
+  const [technicalSpec, setTechnicalSpec] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [law, setLaw] = useState('');
+  const [method, setMethod] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [items, setItems] = useState<ItemDraft[]>([emptyItem()]);
   const [prefilled, setPrefilled] = useState(false);
+
+  const categories = useAppSelector((state) => state.purchaseCategories.items);
+  const categoriesLoaded = useAppSelector((state) => state.purchaseCategories.loaded);
+
+  useEffect(() => {
+    if (!categoriesLoaded) {
+      void dispatch(fetchPurchaseCategories());
+    }
+  }, [categoriesLoaded, dispatch]);
 
   useEffect(() => {
     if (isEdit && purchaseId) {
@@ -66,6 +129,11 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
     if (isEdit && detail && detail.id === purchaseId && !prefilled) {
       setTitle(detail.title);
       setDescription(detail.description ?? '');
+      setJustification(detail.justification ?? '');
+      setTechnicalSpec(detail.technicalSpec ?? '');
+      setCategoryId(detail.category ? String(detail.category.id) : '');
+      setLaw(detail.law?.value ?? '');
+      setMethod(detail.method?.value ?? '');
       setDueDate(detail.dueDate ?? '');
       setItems(
         detail.items.length > 0
@@ -81,6 +149,17 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
       setPrefilled(true);
     }
   }, [detail, isEdit, purchaseId, prefilled]);
+
+  const categoryChoices = useMemo<PurchaseChoice[]>(
+    () => categories.map((category) => ({ value: String(category.id), label: category.name })),
+    [categories],
+  );
+
+  /** Номенклатура выбранной категории — подсказки для наименований позиций. */
+  const itemNameSuggestions = useMemo(() => {
+    const category = categories.find((c) => String(c.id) === categoryId);
+    return category ? category.items.map((item) => item.name) : [];
+  }, [categories, categoryId]);
 
   const totalAmount = useMemo(
     () =>
@@ -122,6 +201,11 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
     return {
       title: title.trim(),
       description: description.trim() || null,
+      justification: justification.trim() || null,
+      technicalSpec: technicalSpec.trim() || null,
+      categoryId: categoryId ? Number(categoryId) : null,
+      law: law || null,
+      method: method || null,
       dueDate: dueDate || null,
       items: filledItems.map((item) => ({
         name: item.name.trim(),
@@ -130,7 +214,7 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
         estimatedPrice: Number(item.estimatedPrice),
       })),
     };
-  }, [description, dueDate, items, title]);
+  }, [categoryId, description, dueDate, items, justification, law, method, technicalSpec, title]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -142,6 +226,14 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
         toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
       }
+      if (submitAfterSave && !confirmed) {
+        toast.error('Подтвердите пояснительную записку перед подачей');
+        return;
+      }
+      if (submitAfterSave && !payload.justification && !isEdit) {
+        toast.error('Заполните пояснительную записку (или сохраните черновик и приложите её файлом)');
+        return;
+      }
 
       try {
         const saved = isEdit && purchaseId
@@ -150,7 +242,7 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
 
         if (submitAfterSave) {
           await dispatch(transitionPurchase(saved.id, 'submit'));
-          toast.success('Заявка отправлена на согласование');
+          toast.success('Заявка отправлена в отдел закупок');
         } else {
           toast.success(isEdit ? 'Заявка сохранена' : 'Черновик создан');
         }
@@ -160,7 +252,7 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
         // apiFetch показывает toast
       }
     },
-    [buildPayload, dispatch, isEdit, purchaseId, router],
+    [buildPayload, confirmed, dispatch, isEdit, purchaseId, router],
   );
 
   if (!canCreate) {
@@ -218,13 +310,49 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
                 rows={3}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Обоснование и детали закупки"
+                placeholder="Что нужно закупить и зачем"
               />
             </TextField>
+
+            <ChoiceSelect
+              label="Категория"
+              value={categoryId}
+              choices={categoryChoices}
+              onChange={setCategoryId}
+            />
 
             <TextField>
               <Label>Желаемый срок поставки</Label>
               <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+            </TextField>
+
+            <ChoiceSelect label="Закон" value={law} choices={PURCHASE_LAW_CHOICES} onChange={setLaw} />
+
+            <ChoiceSelect
+              label="Категория закупки"
+              value={method}
+              choices={PURCHASE_METHOD_CHOICES}
+              onChange={setMethod}
+            />
+
+            <TextField className="md:col-span-2">
+              <Label>Техническое задание</Label>
+              <TextArea
+                rows={4}
+                value={technicalSpec}
+                onChange={(event) => setTechnicalSpec(event.target.value)}
+                placeholder="Требования к закупаемому: характеристики, объёмы, условия. Можно приложить файлом в карточке заявки."
+              />
+            </TextField>
+
+            <TextField className="md:col-span-2">
+              <Label>Пояснительная записка</Label>
+              <TextArea
+                rows={4}
+                value={justification}
+                onChange={(event) => setJustification(event.target.value)}
+                placeholder="Обоснование: почему закупка необходима. Можно приложить файлом в карточке заявки."
+              />
             </TextField>
           </div>
         </Widget.Content>
@@ -246,6 +374,7 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
                   value={item.name}
                   onChange={(event) => updateItem(item.key, { name: event.target.value })}
                   placeholder="Наименование"
+                  list={itemNameSuggestions.length > 0 ? ITEM_NAMES_DATALIST_ID : undefined}
                 />
               </TextField>
               <TextField>
@@ -294,12 +423,38 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
         </Widget.Content>
       </Widget>
 
+      {/* Нативный автокомплит наименований по номенклатуре выбранной категории */}
+      {itemNameSuggestions.length > 0 ? (
+        <datalist id={ITEM_NAMES_DATALIST_ID}>
+          {itemNameSuggestions.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+      ) : null}
+
+      <label className="flex cursor-pointer items-center gap-2 text-sm">
+        <Checkbox
+          aria-label="Подтверждение пояснительной записки"
+          isSelected={confirmed}
+          onChange={setConfirmed}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+          </Checkbox.Content>
+        </Checkbox>
+        <span>
+          Подтверждаю пояснительную записку: закупка необходима, сведения в заявке достоверны
+        </span>
+      </label>
+
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" isPending={saveLoading} onPress={() => void handleSave(false)}>
           {isEdit ? 'Сохранить' : 'Сохранить черновик'}
         </Button>
         <Button variant="primary" isPending={saveLoading} onPress={() => void handleSave(true)}>
-          {isEdit ? 'Сохранить и подать' : 'Создать и подать на согласование'}
+          {isEdit ? 'Сохранить и подать' : 'Создать и подать в отдел закупок'}
         </Button>
       </div>
     </div>

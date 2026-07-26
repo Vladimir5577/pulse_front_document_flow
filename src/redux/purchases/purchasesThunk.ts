@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  PurchaseClassificationPayload,
   PurchaseComment,
   PurchaseDetail,
   PurchaseFile,
@@ -44,6 +45,9 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   }
   if (filters.status) {
     query.set('status', filters.status);
+  }
+  if (filters.asApprover) {
+    query.set('as_approver', '1');
   }
 
   return query.toString();
@@ -205,11 +209,80 @@ export const addPurchaseComment = (purchaseId: number, text: string) =>
     return responseData;
   };
 
-export const uploadPurchaseFile = (purchaseId: number, file: File) =>
+/** Категория/закон/способ — правит отдел закупок на этапе рассмотрения. */
+export const classifyPurchase = (purchaseId: number, payload: PurchaseClassificationPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/classification`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    dispatch(purchaseDetailFetched(responseData));
+    return responseData;
+  };
+
+export const invitePurchaseApprover = (purchaseId: number, userId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ userId }),
+    });
+
+    dispatch(purchaseDetailFetched(responseData));
+    return responseData;
+  };
+
+export const removePurchaseApprover = (purchaseId: number, userId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers/${userId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    dispatch(purchaseDetailFetched(responseData));
+    return responseData;
+  };
+
+/** Тоггл согласанта «Согласовано / не согласовано». */
+export const confirmPurchaseApproval = (purchaseId: number, confirmed: boolean) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers/confirm`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ confirmed }),
+    });
+
+    dispatch(purchaseDetailFetched(responseData));
+    return responseData;
+  };
+
+export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
     const accessToken = getState().auth.accessToken;
     const formData = new FormData();
     formData.append('file', file);
+    if (type) {
+      formData.append('type', type);
+    }
 
     const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files`, {
       method: 'POST',

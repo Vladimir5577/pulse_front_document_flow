@@ -8,12 +8,22 @@ export interface PurchaseUserRef {
   name: string;
 }
 
+export interface PurchaseCategoryRef {
+  id: number;
+  name: string | null;
+}
+
 export interface PurchaseListItem {
   id: number;
   title: string;
   status: PurchaseChoice;
   priority: PurchaseChoice;
   organization: { id: number | null; name: string | null };
+  category: PurchaseCategoryRef | null;
+  law: PurchaseChoice | null;
+  method: PurchaseChoice | null;
+  /** Пояснительная записка — показывается директору в ховере по строке. */
+  justification: string | null;
   createdBy: PurchaseUserRef | null;
   executor: PurchaseUserRef | null;
   totalAmount: number;
@@ -51,9 +61,19 @@ export interface PurchaseHistoryEntry {
 export interface PurchaseFile {
   id: number;
   originalName: string;
+  type: PurchaseChoice;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   downloadUrl: string;
+}
+
+/** Приглашённый согласант; confirmedAt = null — ещё не подтвердил. */
+export interface PurchaseApprover {
+  id: number;
+  user: PurchaseUserRef | null;
+  invitedBy: PurchaseUserRef | null;
+  confirmedAt: string | null;
+  createdAt: string | null;
 }
 
 /** Доступные текущему пользователю действия — считает бэкенд (Voter). */
@@ -61,6 +81,10 @@ export interface PurchaseActions {
   canEdit: boolean;
   canDelete: boolean;
   canSubmit: boolean;
+  canSendToDirector: boolean;
+  canClassify: boolean;
+  canInvite: boolean;
+  canConfirmApproval: boolean;
   canApprove: boolean;
   canReject: boolean;
   canTake: boolean;
@@ -74,6 +98,8 @@ export interface PurchaseActions {
 
 export interface PurchaseDetail extends PurchaseListItem {
   description: string | null;
+  technicalSpec: string | null;
+  approvers: PurchaseApprover[];
   items: PurchaseItem[];
   comments: PurchaseComment[];
   history: PurchaseHistoryEntry[];
@@ -96,6 +122,8 @@ export interface PurchaseListApiResponse {
 export interface PurchaseFilters {
   search: string;
   status: string;
+  /** Таб «Я согласант»: только заявки, куда пользователя пригласили. */
+  asApprover: boolean;
 }
 
 export interface PurchaseItemPayload {
@@ -108,12 +136,24 @@ export interface PurchaseItemPayload {
 export interface PurchaseSavePayload {
   title: string;
   description?: string | null;
+  justification?: string | null;
+  technicalSpec?: string | null;
+  categoryId?: number | null;
+  law?: string | null;
+  method?: string | null;
   dueDate?: string | null;
   items: PurchaseItemPayload[];
 }
 
+export interface PurchaseClassificationPayload {
+  categoryId?: number | null;
+  law?: string | null;
+  method?: string | null;
+}
+
 export type PurchaseTransitionAction =
   | 'submit'
+  | 'send-to-director'
   | 'approve'
   | 'reject'
   | 'take'

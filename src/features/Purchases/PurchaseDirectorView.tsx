@@ -1,0 +1,560 @@
+'use client';
+
+import type { Key } from '@heroui/react';
+import { Button, Chip, Label, ListBox, Select, Spinner, Switch, Table, Tooltip } from '@heroui/react';
+import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { PanelImperativeHandle } from 'react-resizable-panels';
+
+import { useConfirm, usePrompt } from '@/components/Dialog';
+import { Pagination } from '@/components/Pagination';
+import { toast } from '@/components/Toast';
+import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
+import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
+import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
+import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
+import type { PurchaseListItem } from '@/types/features/purchases';
+
+import { PURCHASE_STATUS_CHOICES } from './constants';
+import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+
+/** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
+const APPROVED_ON_STATUSES = new Set(['APPROVED', 'IN_PROGRESS', 'AWAITING_PAYMENT', 'PAID', 'DELIVERED', 'DONE']);
+
+const DETAIL_MIN_SIZE = 32;
+const DETAIL_DEFAULT_SIZE = 42;
+const DETAIL_MAX_SIZE = 72;
+
+const STATUS_ALL = '';
+
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 gap-y-0.5 border-b border-default/20 py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(110px,150px)_1fr] sm:gap-x-3">
+      <span className="text-muted font-medium">{label}</span>
+      <span className="text-foreground break-words">{value}</span>
+    </div>
+  );
+}
+
+/**
+ * Вид директора закупок: сплит по паттерну «Обращений граждан».
+ * Слева таблица (№, название, цена, департамент, срок, согласование-тоггл),
+ * справа — всплывающая панель с краткими сведениями. Ховер по названию —
+ * тултип «кто создал + обоснование».
+ */
+export function PurchaseDirectorView() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
+  const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading } =
+    useAppSelector((state) => state.purchases);
+
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [isLg, setIsLg] = useState(false);
+  const detailPanelRef = useRef<PanelImperativeHandle>(null);
+  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
+  const [searchDraft, setSearchDraft] = useState(filters.search);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    void dispatch(fetchPurchaseList());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (selectedId !== null) {
+      void dispatch(fetchPurchaseDetail(selectedId));
+    } else {
+      dispatch(purchaseDetailCleared());
+    }
+  }, [dispatch, selectedId]);
+
+  // Debounce поиска, как в обращениях (автоприменение).
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      if (searchDraft !== filters.search) {
+        dispatch(purchaseFiltersChanged({ search: searchDraft }));
+        void dispatch(fetchPurchaseList({ page: 1, filters: { search: searchDraft } }));
+      }
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [dispatch, filters.search, searchDraft]);
+
+  const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+
+  const handleSelect = useCallback(
+    (purchaseId: number) => {
+      if (!isLg) {
+        router.push(`/purchases/${purchaseId}`);
+        return;
+      }
+      setSelectedId(purchaseId);
+      if (detailPanelRef.current?.isCollapsed()) {
+        detailPanelRef.current.expand();
+      }
+    },
+    [isLg, router],
+  );
+
+  const handleStatusFilter = useCallback(
+    (next: Key | null) => {
+      const status = next ? String(next) : '';
+      dispatch(purchaseFiltersChanged({ status }));
+      void dispatch(fetchPurchaseList({ page: 1, filters: { status } }));
+    },
+    [dispatch],
+  );
+
+  const handleApprove = useCallback(async (item: PurchaseListItem) => {
+    const ok = await confirmDialog({
+      title: `Согласовать заявку №${item.id}?`,
+      message: `«${item.title}» на ${formatPurchaseAmount(item.totalAmount)}`,
+      confirmLabel: 'Согласовать',
+    });
+    if (!ok) {
+      return;
+    }
+    try {
+      await dispatch(transitionPurchase(item.id, 'approve'));
+      toast.success('Заявка согласована');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, dispatch]);
+
+  const handleReject = useCallback(async (item: PurchaseListItem) => {
+    const comment = await promptDialog({
+      title: `Вернуть заявку №${item.id} на доработку`,
+      label: 'Комментарий для автора (обязательно)',
+      placeholder: 'Что нужно исправить?',
+      confirmLabel: 'Вернуть',
+      required: true,
+    });
+    if (!comment) {
+      return;
+    }
+    try {
+      await dispatch(transitionPurchase(item.id, 'reject', { comment }));
+      toast.success('Заявка возвращена на доработку');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, promptDialog]);
+
+  /** Тоггл «Согласование»: вкл = approve (из PENDING_APPROVAL), выкл = reject с комментарием (из APPROVED). */
+  const handleApprovalToggle = useCallback((item: PurchaseListItem, next: boolean) => {
+    if (next && item.status.value === 'PENDING_APPROVAL') {
+      void handleApprove(item);
+    } else if (!next && item.status.value === 'APPROVED') {
+      void handleReject(item);
+    }
+  }, [handleApprove, handleReject]);
+
+  const renderApprovalToggle = useCallback((item: PurchaseListItem) => {
+    const isOn = APPROVED_ON_STATUSES.has(item.status.value);
+    const isInteractive = item.status.value === 'PENDING_APPROVAL' || item.status.value === 'APPROVED';
+
+    return (
+      <span
+        className="inline-flex"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <Switch
+          aria-label={isOn ? 'Согласовано' : 'Не согласовано'}
+          isDisabled={!isInteractive || actionLoading}
+          isSelected={isOn}
+          onChange={(next) => handleApprovalToggle(item, next)}
+        >
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
+        </Switch>
+      </span>
+    );
+  }, [actionLoading, handleApprovalToggle]);
+
+  const tableBody = useMemo(() => {
+    if (loading && items.length === 0) {
+      return (
+        <div className="flex justify-center py-16">
+          <Spinner size="lg" color="accent" />
+        </div>
+      );
+    }
+
+    if (!loading && items.length === 0) {
+      return (
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Title>Заявок нет</EmptyState.Title>
+            <EmptyState.Description>По текущим фильтрам заявки отсутствуют.</EmptyState.Description>
+          </EmptyState.Header>
+        </EmptyState>
+      );
+    }
+
+    return (
+      <Table
+        variant="primary"
+        className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
+      >
+        <Table.ScrollContainer className="lg:max-h-full lg:overflow-y-auto">
+          <Table.Content aria-label="Заявки на закупку — согласование" className="w-full min-w-0">
+            <Table.Header className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10">
+              <Table.Column isRowHeader className="w-[64px]">№</Table.Column>
+              <Table.Column className="min-w-0">Название</Table.Column>
+              <Table.Column className="w-[130px]">Цена</Table.Column>
+              <Table.Column className="w-[160px]">Департамент</Table.Column>
+              <Table.Column className="w-[110px]">Срок</Table.Column>
+              <Table.Column className="w-[130px]">Согласование</Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {items.map((item, index) => {
+                const overdue = isPurchaseOverdue(item.dueDate, item.status.value);
+                const isSelected = item.id === selectedId;
+                return (
+                  <Table.Row
+                    key={item.id}
+                    id={String(item.id)}
+                    className={cn(
+                      'cursor-pointer',
+                      isSelected && '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20',
+                      index === items.length - 1 && '[&_td]:border-b-0',
+                    )}
+                    onAction={() => handleSelect(item.id)}
+                  >
+                    <Table.Cell className="text-muted font-mono text-xs">{item.id}</Table.Cell>
+                    <Table.Cell className="min-w-0 font-medium">
+                      {/* Ховер: кто создал + обоснование */}
+                      <Tooltip delay={300}>
+                        <Tooltip.Trigger className="block min-w-0 max-w-full cursor-pointer text-left">
+                          <span className="flex items-center gap-2">
+                            <span className="min-w-0 truncate">{item.title}</span>
+                            {item.priority.value === 'URGENT' ? (
+                              <Chip size="sm" color="danger" variant="soft" className="shrink-0">Срочно</Chip>
+                            ) : null}
+                          </span>
+                        </Tooltip.Trigger>
+                        <Tooltip.Content className="max-w-sm" placement="top">
+                          <div className="space-y-1 text-xs">
+                            <div>
+                              <span className="opacity-70">Создал(а): </span>
+                              {item.createdBy?.name ?? '—'}
+                            </div>
+                            <div>
+                              <span className="opacity-70">Обоснование: </span>
+                              <span className="break-words whitespace-pre-wrap">
+                                {item.justification?.trim() || '—'}
+                              </span>
+                            </div>
+                          </div>
+                        </Tooltip.Content>
+                      </Tooltip>
+                    </Table.Cell>
+                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseAmount(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className="text-muted text-sm">
+                      <span className="block truncate" title={item.organization.name ?? undefined}>
+                        {item.organization.name ?? '—'}
+                      </span>
+                    </Table.Cell>
+                    <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
+                      {item.dueDate ? formatDate(item.dueDate) : '—'}
+                    </Table.Cell>
+                    <Table.Cell>{renderApprovalToggle(item)}</Table.Cell>
+                  </Table.Row>
+                );
+              })}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+    );
+  }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
+
+  const listPane = (
+    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <p className="text-muted hidden text-sm lg:block">Всего: {total}</p>
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:flex-initial">
+            <div className="w-full min-w-0 sm:w-56">
+              <DocumentsFlowTextFilter
+                aria-label="Поиск по заявкам"
+                placeholder="Номер или название"
+                value={searchDraft}
+                onChange={setSearchDraft}
+              />
+            </div>
+            <Select
+              className="w-44 shrink-0"
+              value={filters.status || null}
+              onChange={handleStatusFilter}
+              aria-label="Статус"
+            >
+              <Select.Trigger>
+                <Select.Value>{filters.status ? undefined : 'Все статусы'}</Select.Value>
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox aria-label="Статусы">
+                  <ListBox.Item id={STATUS_ALL} textValue="Все статусы">
+                    Все статусы
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {PURCHASE_STATUS_CHOICES.map((choice) => (
+                    <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                      {choice.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            {isLg ? (
+              <DocumentDetailPanelToggle
+                collapseLabel="Скрыть панель заявки"
+                expandLabel="Показать панель заявки"
+                isCollapsed={isDetailCollapsed}
+                panelRef={detailPanelRef}
+              />
+            ) : null}
+          </div>
+        </div>
+
+        {error ? (
+          <p className="text-danger shrink-0 text-sm" role="alert">{error}</p>
+        ) : null}
+
+        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {tableBody}
+        </div>
+
+        {!loading && items.length > 0 ? (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={total}
+            itemsPerPage={pageSize}
+            isLoading={loading}
+            onPageChange={(nextPage) => void dispatch(fetchPurchaseList({ page: nextPage }))}
+          />
+        ) : null}
+      </Widget>
+    </div>
+  );
+
+  const selectedDetail = detail && detail.id === selectedId ? detail : null;
+  const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
+
+  const detailBody = () => {
+    if (selectedId === null) {
+      return (
+        <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
+          Выберите заявку для просмотра
+        </div>
+      );
+    }
+    if (detailLoading && !selectedDetail) {
+      return (
+        <div className="flex h-full items-center justify-center py-16">
+          <Spinner size="lg" color="accent" />
+        </div>
+      );
+    }
+    if (!selectedDetail) {
+      return <div className="text-muted p-6 text-sm">Заявка недоступна.</div>;
+    }
+
+    const meta = [
+      selectedDetail.category?.name,
+      selectedDetail.law?.label,
+      selectedDetail.method?.label,
+      selectedDetail.createdAt ? formatDate(selectedDetail.createdAt) : null,
+    ].filter(Boolean).join(' · ');
+
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {/* Липкая шапка-карточка */}
+        <div className="documents-flow-detail-sticky sticky top-0 z-10 shrink-0 px-4 pt-4">
+          <div className="border-border bg-default/30 rounded-xl border p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
+                  Заявка №{selectedDetail.id}
+                </h1>
+                {meta ? (
+                  <p className="text-muted text-xs leading-snug break-words sm:text-sm">{meta}</p>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {selectedDetail.priority.value === 'URGENT' ? (
+                  <Chip size="sm" color="danger" variant="soft">Срочно</Chip>
+                ) : null}
+                <Chip size="sm" color={getPurchaseStatusColor(selectedDetail.status.value)} variant="soft">
+                  {selectedDetail.status.label}
+                </Chip>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 py-3">
+          {/* Карточка согласования */}
+          <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <Label>Согласование</Label>
+                <p className="text-muted text-xs">
+                  {currentRow && currentRow.status.value === 'PENDING_APPROVAL'
+                    ? 'Включите тоггл, чтобы согласовать заявку.'
+                    : currentRow && currentRow.status.value === 'APPROVED'
+                      ? 'Выключите, чтобы вернуть на доработку.'
+                      : 'Согласование доступно на этапе директора.'}
+                </p>
+              </div>
+              {currentRow ? renderApprovalToggle(currentRow) : null}
+            </div>
+            {(selectedDetail.actions.canApprove || selectedDetail.actions.canReject) && currentRow ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedDetail.actions.canApprove ? (
+                  <Button size="sm" variant="primary" isPending={actionLoading}
+                    onPress={() => void handleApprove(currentRow)}>
+                    Согласовать
+                  </Button>
+                ) : null}
+                {selectedDetail.actions.canReject ? (
+                  <Button size="sm" variant="secondary" isPending={actionLoading}
+                    onPress={() => void handleReject(currentRow)}>
+                    Вернуть на доработку
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Сведения */}
+          <Widget className="w-full shrink-0 !overflow-visible">
+            <Widget.Header>
+              <Widget.Title>Заявка</Widget.Title>
+            </Widget.Header>
+            <Widget.Content className="!overflow-visible">
+              <InfoRow label="Цена" value={<span className="font-semibold">{formatPurchaseAmount(selectedDetail.totalAmount)}</span>} />
+              <InfoRow label="Департамент" value={selectedDetail.organization.name ?? '—'} />
+              <InfoRow label="Автор" value={selectedDetail.createdBy?.name ?? '—'} />
+              <InfoRow
+                label="Срок"
+                value={selectedDetail.dueDate ? formatDate(selectedDetail.dueDate) : '—'}
+              />
+              <InfoRow label="Категория" value={selectedDetail.category?.name ?? '—'} />
+              <InfoRow label="Закон" value={selectedDetail.law?.label ?? '—'} />
+              <InfoRow label="Способ закупки" value={selectedDetail.method?.label ?? '—'} />
+              <InfoRow label="Позиций" value={selectedDetail.itemsCount} />
+              <InfoRow
+                label="Обоснование"
+                value={
+                  <span className="whitespace-pre-wrap break-words">
+                    {selectedDetail.justification?.trim() || '—'}
+                  </span>
+                }
+              />
+            </Widget.Content>
+          </Widget>
+
+          {/* Согласанты отдела закупок */}
+          {selectedDetail.approvers.length > 0 ? (
+            <Widget className="w-full shrink-0">
+              <Widget.Header>
+                <Widget.Title>Согласанты ({selectedDetail.approvers.length})</Widget.Title>
+              </Widget.Header>
+              <Widget.Content>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedDetail.approvers.map((approver) => (
+                    <Chip
+                      key={approver.id}
+                      size="sm"
+                      color={approver.confirmedAt !== null ? 'success' : 'default'}
+                      variant="soft"
+                    >
+                      {approver.user?.name ?? '—'}
+                      {approver.confirmedAt !== null ? ' ✓' : ''}
+                    </Chip>
+                  ))}
+                </div>
+              </Widget.Content>
+            </Widget>
+          ) : null}
+
+          <Button
+            className="shrink-0 self-start"
+            size="sm"
+            variant="secondary"
+            onPress={() => router.push(`/purchases/${selectedDetail.id}`)}
+          >
+            Открыть полностью
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  if (!isLg) {
+    return <div className="w-full">{listPane}</div>;
+  }
+
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+      <Resizable
+        autoSaveId="purchases:director-detail"
+        className="documents-flow-resizable h-full min-h-0"
+        orientation="horizontal"
+      >
+        <Resizable.Panel
+          id="purchases-director-list"
+          className="flex min-h-0 min-w-0 flex-col"
+          defaultSize={100 - DETAIL_DEFAULT_SIZE}
+          minSize={100 - DETAIL_MAX_SIZE}
+        >
+          {listPane}
+        </Resizable.Panel>
+
+        <Resizable.Handle
+          aria-label="Изменить ширину панели заявки"
+          className={isDetailCollapsed ? 'hidden' : undefined}
+          type="line"
+          withIndicator
+        />
+        <Resizable.Panel
+          id="purchases-director-detail"
+          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
+          collapsible
+          collapsedSize={0}
+          defaultSize={DETAIL_DEFAULT_SIZE}
+          handleRef={detailPanelRef}
+          maxSize={DETAIL_MAX_SIZE}
+          minSize={DETAIL_MIN_SIZE}
+          onCollapse={() => setDetailCollapsed(true)}
+          onExpand={() => setDetailCollapsed(false)}
+        >
+          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
+            {detailBody()}
+          </DocumentDetailPanelShell>
+        </Resizable.Panel>
+      </Resizable>
+    </div>
+  );
+}

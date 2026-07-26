@@ -53,15 +53,21 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
   ],
 } as const;
-/** Организации, пользователи, роли. */
+/** Организации, пользователи, роли, категории закупок. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   id: 'directory',
   label: 'Справочники',
-  requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'],
+  requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC', 'ROLE_PURCHASE_DEPARTMENT'],
   items: [
-    { href: '/organizations', icon: Briefcase, label: 'Организации' },
-    { href: '/users', icon: Person, label: 'Пользователи' },
+    { href: '/organizations', icon: Briefcase, label: 'Организации', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
+    { href: '/users', icon: Person, label: 'Пользователи', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
     { href: '/roles', icon: Shield, label: 'Роли', requiredRoles: ['ROLE_ADMIN'] },
+    {
+      href: '/purchase-categories',
+      icon: Briefcase,
+      label: 'Категории закупок',
+      requiredRoles: ['ROLE_PURCHASE_DEPARTMENT', 'ROLE_ADMIN'],
+    },
   ],
 } as const;
 
@@ -118,12 +124,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
-    // {
-    //   href: '/purchases',
-    //   icon: Briefcase,
-    //   label: 'Закупки',
-    //   requiredRoles: PURCHASE_ROLES,
-    // },
+    {
+      href: '/purchases',
+      icon: Briefcase,
+      label: 'Закупки',
+      requiredRoles: PURCHASE_ROLES,
+    },
     {
       href: '/vacancies',
       icon: Persons,
