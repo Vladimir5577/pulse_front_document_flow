@@ -19,11 +19,16 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   }
 }
 
-/** Сумма в рублях: 618 000 ₽. Все пробелы — NBSP, иначе сумма переносится по строкам в узкой колонке. */
-export function formatPurchaseAmount(value: number): string {
-  return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
+/** Число без символа валюты: «618 000». Все пробелы — NBSP, иначе сумма переносится по строкам в узкой колонке. */
+export function formatPurchaseNumber(value: number): string {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
     .format(value)
-    .replace(/\s/g, '\u00A0')}\u00A0₽`;
+    .replace(/\s/g, '\u00A0');
+}
+
+/** Сумма в рублях: «618 000 ₽». Для таблиц, где «₽» вынесен в шапку колонки, — formatPurchaseNumber. */
+export function formatPurchaseAmount(value: number): string {
+  return `${formatPurchaseNumber(value)}\u00A0₽`;
 }
 
 const FINAL_STATUSES = new Set(['DONE', 'CANCELLED']);

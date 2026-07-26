@@ -23,6 +23,9 @@ import { formatPurchaseAmount } from './utils';
 
 const NONE_OPTION = { value: '', label: '— Не выбрано —' };
 
+/** Потолок быстрой заявки; крупнее — только через обычную форму. */
+const QUICK_MAX_AMOUNT = 15000;
+
 /** Селект по фиксированному списку опций (закон, способ) или справочнику. */
 function ChoiceSelect({
   label,
@@ -239,6 +242,10 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
       }
+      if (submitAfterSave && quick && totalAmount > QUICK_MAX_AMOUNT) {
+        toast.error(`Быстрая заявка — до ${formatPurchaseAmount(QUICK_MAX_AMOUNT)}. Оформите обычную заявку.`);
+        return;
+      }
       if (submitAfterSave && !confirmed) {
         toast.error('Подтвердите пояснительную записку перед подачей');
         return;
@@ -265,7 +272,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         // apiFetch показывает toast
       }
     },
-    [buildPayload, confirmed, dispatch, isEdit, purchaseId, router],
+    [buildPayload, confirmed, dispatch, isEdit, purchaseId, quick, router, totalAmount],
   );
 
   if (!canCreate) {
@@ -308,6 +315,11 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             ? 'Быстрая заявка на закупку'
             : 'Новая заявка на закупку'}
       </h1>
+      {quick ? (
+        <p className="text-muted -mt-2 text-sm">
+          Для закупок до {formatPurchaseAmount(QUICK_MAX_AMOUNT)}. Крупнее — через обычную заявку.
+        </p>
+      ) : null}
 
       <Widget className="w-full">
         <Widget.Header className="py-3">
@@ -477,6 +489,11 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
           <div className="border-t pt-3 text-right text-sm">
             Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
+            {quick && totalAmount > QUICK_MAX_AMOUNT ? (
+              <p className="text-danger mt-1 text-xs" role="alert">
+                Сумма превышает {formatPurchaseAmount(QUICK_MAX_AMOUNT)} — быстрая заявка недоступна, оформите обычную.
+              </p>
+            ) : null}
           </div>
         </Widget.Content>
       </Widget>

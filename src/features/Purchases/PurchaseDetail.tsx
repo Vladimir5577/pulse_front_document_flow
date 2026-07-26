@@ -34,7 +34,7 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 interface UserSearchResult {
   id: number;
@@ -664,8 +664,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                   <th className="py-2 font-normal">Наименование</th>
                   <th className="py-2 text-right font-normal">Кол-во</th>
                   <th className="py-2 text-right font-normal">Ед.</th>
-                  <th className="py-2 text-right font-normal">Цена</th>
-                  <th className="py-2 text-right font-normal">Итого</th>
+                  <th className="py-2 text-right font-normal">Цена, ₽</th>
+                  <th className="py-2 text-right font-normal">Итого, ₽</th>
                 </tr>
               </thead>
               <tbody>
@@ -674,16 +674,16 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <td className="py-2">{item.name}</td>
                     <td className="py-2 text-right">{Number(item.quantity)}</td>
                     <td className="py-2 text-right">{item.unit}</td>
-                    <td className="py-2 text-right">{formatPurchaseAmount(Number(item.estimatedPrice))}</td>
-                    <td className="py-2 text-right">
-                      {formatPurchaseAmount(Number(item.quantity) * Number(item.estimatedPrice))}
+                    <td className="py-2 text-right tabular-nums">{formatPurchaseNumber(Number(item.estimatedPrice))}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {formatPurchaseNumber(Number(item.quantity) * Number(item.estimatedPrice))}
                     </td>
                   </tr>
                 ))}
                 <tr>
                   <td className="py-2 font-medium">Итого</td>
                   <td colSpan={3} />
-                  <td className="py-2 text-right font-medium">{formatPurchaseAmount(detail.totalAmount)}</td>
+                  <td className="py-2 text-right font-medium tabular-nums">{formatPurchaseNumber(detail.totalAmount)}</td>
                 </tr>
               </tbody>
             </table>

@@ -16,7 +16,7 @@ import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
 import { PURCHASE_ROLES, PURCHASE_STATUS_CHOICES } from './constants';
-import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
@@ -28,6 +28,8 @@ export default function Purchases() {
   const canView = PURCHASE_ROLES.some((role) => userRoles.includes(role));
   const canCreate = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
   const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
+  /* Менеджер видит только свои заявки — колонка «Департамент» для него шум. */
+  const showOrgColumn = userRoles.includes('ROLE_PURCHASE_DEPARTMENT');
 
   const [draftFilters, setDraftFilters] = useState<PurchaseFilters>(filters);
 
@@ -92,9 +94,9 @@ export default function Purchases() {
             <Table.Header>
               <Table.Column isRowHeader>№</Table.Column>
               <Table.Column>Название</Table.Column>
-              <Table.Column>Департамент</Table.Column>
+              {showOrgColumn ? <Table.Column>Департамент</Table.Column> : null}
               <Table.Column>Статус</Table.Column>
-              <Table.Column>Сумма</Table.Column>
+              <Table.Column>Сумма, ₽</Table.Column>
               <Table.Column>Срок</Table.Column>
               <Table.Column>Исполнитель</Table.Column>
             </Table.Header>
@@ -119,13 +121,15 @@ export default function Purchases() {
                         ) : null}
                       </span>
                     </Table.Cell>
-                    <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
+                    {showOrgColumn ? (
+                      <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
+                    ) : null}
                     <Table.Cell>
                       <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft">
                         {item.status.label}
                       </Chip>
                     </Table.Cell>
-                    <Table.Cell className="text-sm">{formatPurchaseAmount(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                     </Table.Cell>
@@ -138,7 +142,7 @@ export default function Purchases() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [items, loading, router, canCreate]);
+  }, [items, loading, router, canCreate, showOrgColumn]);
 
   if (!canView) {
     return (

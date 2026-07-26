@@ -22,7 +22,7 @@ import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/re
 import type { PurchaseListItem } from '@/types/features/purchases';
 
 import { PURCHASE_STATUS_CHOICES } from './constants';
-import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
 const APPROVED_ON_STATUSES = new Set(['APPROVED', 'IN_PROGRESS', 'AWAITING_PAYMENT', 'PAID', 'DELIVERED', 'DONE']);
@@ -222,7 +222,7 @@ export function PurchaseDirectorView() {
             <Table.Header className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10">
               <Table.Column isRowHeader className="w-[64px]">№</Table.Column>
               <Table.Column className="min-w-0">Название</Table.Column>
-              <Table.Column className="w-[130px]">Цена</Table.Column>
+              <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
               <Table.Column className="w-[160px]">Департамент</Table.Column>
               <Table.Column className="w-[110px]">Срок</Table.Column>
               <Table.Column className="w-[130px]">Согласование</Table.Column>
@@ -311,10 +311,11 @@ export function PurchaseDirectorView() {
                         </Tooltip.Content>
                       </Tooltip>
                     </Table.Cell>
-                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseAmount(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className="text-muted text-sm">
-                      <span className="block truncate" title={item.organization.name ?? undefined}>
-                        {item.organization.name ?? '—'}
+                      {/* Полный путь «Организация / Филиал / Департамент», как во входящих документах */}
+                      <span className="block truncate" title={item.organization.path ?? item.organization.name ?? undefined}>
+                        {item.organization.path ?? item.organization.name ?? '—'}
                       </span>
                     </Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
@@ -499,7 +500,7 @@ export function PurchaseDirectorView() {
             </Widget.Header>
             <Widget.Content className="!overflow-visible">
               <InfoRow label="Цена" value={<span className="font-semibold">{formatPurchaseAmount(selectedDetail.totalAmount)}</span>} />
-              <InfoRow label="Департамент" value={selectedDetail.organization.name ?? '—'} />
+              <InfoRow label="Департамент" value={selectedDetail.organization.path ?? selectedDetail.organization.name ?? '—'} />
               <InfoRow label="Автор" value={selectedDetail.createdBy?.name ?? '—'} />
               <InfoRow
                 label="Срок"

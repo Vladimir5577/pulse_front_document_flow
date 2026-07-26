@@ -20,7 +20,12 @@ export interface PurchaseListItem {
   title: string;
   status: PurchaseChoice;
   priority: PurchaseChoice;
-  organization: { id: number | null; name: string | null };
+  organization: {
+    id: number | null;
+    name: string | null;
+    /** Полный путь «Организация / Филиал / Департамент» — показывается директору. */
+    path?: string | null;
+  };
   category: PurchaseCategoryRef | null;
   law: PurchaseChoice | null;
   method: PurchaseChoice | null;
