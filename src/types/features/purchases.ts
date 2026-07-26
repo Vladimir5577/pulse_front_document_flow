@@ -6,6 +6,8 @@ export interface PurchaseChoice {
 export interface PurchaseUserRef {
   id: number | null;
   name: string;
+  /** Должность (Worker.profession); null, если у пользователя нет карточки работника. */
+  position?: string | null;
 }
 
 export interface PurchaseCategoryRef {

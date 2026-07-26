@@ -1,5 +1,6 @@
 'use client';
 
+import { Calendar, ListUl, Person } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select, Spinner, Switch, Table, Tooltip } from '@heroui/react';
 import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
@@ -25,6 +26,9 @@ import { formatPurchaseAmount, getPurchaseStatusColor, isPurchaseOverdue } from 
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
 const APPROVED_ON_STATUSES = new Set(['APPROVED', 'IN_PROGRESS', 'AWAITING_PAYMENT', 'PAID', 'DELIVERED', 'DONE']);
+
+/** Директор может согласовать и с рассмотрения, не дожидаясь направления отделом закупок. */
+const APPROVABLE_STATUSES = new Set(['PENDING_REVIEW', 'PENDING_APPROVAL']);
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -153,9 +157,9 @@ export function PurchaseDirectorView() {
     }
   }, [dispatch, promptDialog]);
 
-  /** Тоггл «Согласование»: вкл = approve (из PENDING_APPROVAL), выкл = reject с комментарием (из APPROVED). */
+  /** Тоггл «Согласование»: вкл = approve (из PENDING_REVIEW/PENDING_APPROVAL), выкл = reject с комментарием (из APPROVED). */
   const handleApprovalToggle = useCallback((item: PurchaseListItem, next: boolean) => {
-    if (next && item.status.value === 'PENDING_APPROVAL') {
+    if (next && APPROVABLE_STATUSES.has(item.status.value)) {
       void handleApprove(item);
     } else if (!next && item.status.value === 'APPROVED') {
       void handleReject(item);
@@ -164,7 +168,7 @@ export function PurchaseDirectorView() {
 
   const renderApprovalToggle = useCallback((item: PurchaseListItem) => {
     const isOn = APPROVED_ON_STATUSES.has(item.status.value);
-    const isInteractive = item.status.value === 'PENDING_APPROVAL' || item.status.value === 'APPROVED';
+    const isInteractive = APPROVABLE_STATUSES.has(item.status.value) || item.status.value === 'APPROVED';
 
     return (
       <span
@@ -250,17 +254,58 @@ export function PurchaseDirectorView() {
                             ) : null}
                           </span>
                         </Tooltip.Trigger>
-                        <Tooltip.Content className="max-w-sm" placement="top">
-                          <div className="space-y-1 text-xs">
+                        <Tooltip.Content className="max-w-[95vw]" placement="top">
+                          <div className="w-96 max-w-full space-y-2.5 p-1.5">
+                            {/* Шапка: полное название (в колонке обрезается) + классификация */}
                             <div>
-                              <span className="opacity-70">Создал(а): </span>
-                              {item.createdBy?.name ?? '—'}
+                              <div className="text-sm font-semibold leading-snug break-words">{item.title}</div>
+                              <div className="mt-0.5 text-xs opacity-60">
+                                {[
+                                  `№${item.id}`,
+                                  item.category?.name,
+                                  item.law?.label,
+                                  item.method?.label,
+                                ].filter(Boolean).join(' · ')}
+                              </div>
                             </div>
-                            <div>
-                              <span className="opacity-70">Обоснование: </span>
-                              <span className="break-words whitespace-pre-wrap">
-                                {item.justification?.trim() || '—'}
+
+                            <div className="h-px bg-current opacity-15" />
+
+                            {/* Автор + должность */}
+                            <div className="flex items-start gap-2 text-sm">
+                              <Person className="mt-0.5 size-4 shrink-0 opacity-50" />
+                              <div className="min-w-0">
+                                <div className="font-medium">{item.createdBy?.name ?? '—'}</div>
+                                {item.createdBy?.position ? (
+                                  <div className="text-xs opacity-60">{item.createdBy.position}</div>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-sm">
+                              <ListUl className="size-4 shrink-0 opacity-50" />
+                              <span>
+                                {item.itemsCount} поз. ·{' '}
+                                <span className="font-semibold">{formatPurchaseAmount(item.totalAmount)}</span>
                               </span>
+                            </div>
+
+                            {item.createdAt ? (
+                              <div className="flex items-center gap-2 text-sm">
+                                <Calendar className="size-4 shrink-0 opacity-50" />
+                                <span>создана {formatDate(item.createdAt)}</span>
+                              </div>
+                            ) : null}
+
+                            <div className="h-px bg-current opacity-15" />
+
+                            <div>
+                              <div className="mb-1 text-xs font-medium uppercase tracking-wide opacity-60">
+                                Обоснование
+                              </div>
+                              <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm leading-relaxed">
+                                {item.justification?.trim() || '—'}
+                              </p>
                             </div>
                           </div>
                         </Tooltip.Content>
@@ -420,11 +465,11 @@ export function PurchaseDirectorView() {
               <div className="min-w-0">
                 <Label>Согласование</Label>
                 <p className="text-muted text-xs">
-                  {currentRow && currentRow.status.value === 'PENDING_APPROVAL'
+                  {currentRow && APPROVABLE_STATUSES.has(currentRow.status.value)
                     ? 'Включите тоггл, чтобы согласовать заявку.'
                     : currentRow && currentRow.status.value === 'APPROVED'
                       ? 'Выключите, чтобы вернуть на доработку.'
-                      : 'Согласование доступно на этапе директора.'}
+                      : 'Согласование доступно после подачи заявки.'}
                 </p>
               </div>
               {currentRow ? renderApprovalToggle(currentRow) : null}

@@ -159,9 +159,19 @@ export default function Purchases() {
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
           {canCreate ? (
-            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
-              Создать заявку
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                className="!bg-success hover:!bg-success/90"
+                onPress={() => router.push('/purchases/quick')}
+              >
+                Быстрая заявка
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+                Создать заявку
+              </Button>
+            </div>
           ) : null}
         </Widget.Header>
 

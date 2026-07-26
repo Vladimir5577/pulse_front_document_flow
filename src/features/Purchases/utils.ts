@@ -19,11 +19,11 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   }
 }
 
-/** Сумма в рублях: 618 000 ₽. */
+/** Сумма в рублях: 618 000 ₽. Все пробелы — NBSP, иначе сумма переносится по строкам в узкой колонке. */
 export function formatPurchaseAmount(value: number): string {
   return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
     .format(value)
-    .replace(/[  ]/g, ' ')} ₽`;
+    .replace(/\s/g, '\u00A0')}\u00A0₽`;
 }
 
 const FINAL_STATUSES = new Set(['DONE', 'CANCELLED']);

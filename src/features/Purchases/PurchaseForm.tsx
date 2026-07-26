@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, TrashBin } from '@gravity-ui/icons';
+import { ListUl, Plus, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
@@ -21,7 +21,6 @@ import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purch
 import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from './constants';
 import { formatPurchaseAmount } from './utils';
 
-const ITEM_NAMES_DATALIST_ID = 'purchase-item-names';
 const NONE_OPTION = { value: '', label: '— Не выбрано —' };
 
 /** Селект по фиксированному списку опций (закон, способ) или справочнику. */
@@ -69,6 +68,8 @@ function ChoiceSelect({
 interface PurchaseFormProps {
   /** Без id — создание новой заявки. */
   purchaseId?: number;
+  /** Быстрая заявка: только название, позиции и обоснование; остальное раскрывается по кнопке. */
+  quick?: boolean;
 }
 
 interface ItemDraft {
@@ -89,7 +90,7 @@ const emptyItem = (): ItemDraft => ({
   estimatedPrice: '',
 });
 
-export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
+export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { detail, detailLoading, saveLoading } = useAppSelector((state) => state.purchases);
@@ -108,6 +109,8 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
   const [confirmed, setConfirmed] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [items, setItems] = useState<ItemDraft[]>([emptyItem()]);
+  /* В быстром режиме подбор из категории сразу раскрыт — это основной способ ввода. */
+  const [catalogOpen, setCatalogOpen] = useState(quick);
   const [prefilled, setPrefilled] = useState(false);
 
   const categories = useAppSelector((state) => state.purchaseCategories.items);
@@ -155,8 +158,8 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
     [categories],
   );
 
-  /** Номенклатура выбранной категории — подсказки для наименований позиций. */
-  const itemNameSuggestions = useMemo(() => {
+  /** Номенклатура выбранной категории — кнопки быстрого добавления позиций. */
+  const catalogNames = useMemo(() => {
     const category = categories.find((c) => String(c.id) === categoryId);
     return category ? category.items.map((item) => item.name) : [];
   }, [categories, categoryId]);
@@ -180,6 +183,16 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
 
   const removeItem = useCallback((key: number) => {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
+  }, []);
+
+  /** Клик по номенклатуре: заполняем первую пустую строку, иначе добавляем новую. */
+  const addItemFromCatalog = useCallback((name: string) => {
+    setItems((prev) => {
+      const blankIndex = prev.findIndex((item) => item.name.trim() === '');
+      return blankIndex === -1
+        ? [...prev, { ...emptyItem(), name }]
+        : prev.map((item, index) => (index === blankIndex ? { ...item, name } : item));
+    });
   }, []);
 
   const buildPayload = useCallback((): PurchaseSavePayload | null => {
@@ -289,81 +302,80 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
       </div>
 
       <h1 className="text-xl font-semibold">
-        {isEdit ? `Редактирование заявки №${purchaseId}` : 'Новая заявка на закупку'}
+        {isEdit
+          ? `Редактирование заявки №${purchaseId}`
+          : quick
+            ? 'Быстрая заявка на закупку'
+            : 'Новая заявка на закупку'}
       </h1>
 
       <Widget className="w-full">
-        <Widget.Content className="space-y-4 py-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <TextField className="md:col-span-2">
-              <Label>Название</Label>
-              <Input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Например: Ноутбуки для ИТ-отдела"
-              />
-            </TextField>
-
-            <TextField className="md:col-span-2">
-              <Label>Описание</Label>
-              <TextArea
-                rows={3}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Что нужно закупить и зачем"
-              />
-            </TextField>
-
-            <ChoiceSelect
-              label="Категория"
-              value={categoryId}
-              choices={categoryChoices}
-              onChange={setCategoryId}
+        <Widget.Header className="py-3">
+          <Widget.Title>Основное</Widget.Title>
+        </Widget.Header>
+        <Widget.Content className="space-y-4">
+          <TextField>
+            <Label>Название</Label>
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Например: Ноутбуки для ИТ-отдела"
             />
+          </TextField>
 
-            <TextField>
-              <Label>Желаемый срок поставки</Label>
-              <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-            </TextField>
+          {!quick ? (
+            <>
+              <TextField>
+                <Label>Описание</Label>
+                <TextArea
+                  rows={3}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Что нужно закупить и зачем"
+                />
+              </TextField>
 
-            <ChoiceSelect label="Закон" value={law} choices={PURCHASE_LAW_CHOICES} onChange={setLaw} />
+              <ChoiceSelect label="Закон" value={law} choices={PURCHASE_LAW_CHOICES} onChange={setLaw} />
 
-            <ChoiceSelect
-              label="Категория закупки"
-              value={method}
-              choices={PURCHASE_METHOD_CHOICES}
-              onChange={setMethod}
+              <ChoiceSelect
+                label="Способ закупки"
+                value={method}
+                choices={PURCHASE_METHOD_CHOICES}
+                onChange={setMethod}
+              />
+
+              <TextField>
+                <Label>Желаемый срок поставки</Label>
+                <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+              </TextField>
+
+              <TextField>
+                <Label>Техническое задание</Label>
+                <TextArea
+                  rows={4}
+                  value={technicalSpec}
+                  onChange={(event) => setTechnicalSpec(event.target.value)}
+                  placeholder="Требования к закупаемому: характеристики, объёмы, условия. Можно приложить файлом в карточке заявки."
+                />
+              </TextField>
+            </>
+          ) : null}
+
+          <TextField>
+            <Label>Пояснительная записка</Label>
+            <TextArea
+              rows={quick ? 2 : 4}
+              value={justification}
+              onChange={(event) => setJustification(event.target.value)}
+              placeholder="Обоснование: почему закупка необходима. Можно приложить файлом в карточке заявки."
             />
-
-            <TextField className="md:col-span-2">
-              <Label>Техническое задание</Label>
-              <TextArea
-                rows={4}
-                value={technicalSpec}
-                onChange={(event) => setTechnicalSpec(event.target.value)}
-                placeholder="Требования к закупаемому: характеристики, объёмы, условия. Можно приложить файлом в карточке заявки."
-              />
-            </TextField>
-
-            <TextField className="md:col-span-2">
-              <Label>Пояснительная записка</Label>
-              <TextArea
-                rows={4}
-                value={justification}
-                onChange={(event) => setJustification(event.target.value)}
-                placeholder="Обоснование: почему закупка необходима. Можно приложить файлом в карточке заявки."
-              />
-            </TextField>
-          </div>
+          </TextField>
         </Widget.Content>
       </Widget>
 
       <Widget className="w-full">
-        <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
+        <Widget.Header className="py-3">
           <Widget.Title>Позиции</Widget.Title>
-          <Button size="sm" variant="secondary" onPress={() => setItems((prev) => [...prev, emptyItem()])}>
-            <Plus className="size-4" /> Добавить позицию
-          </Button>
         </Widget.Header>
         <Widget.Content className="space-y-3">
           {items.map((item, index) => (
@@ -374,7 +386,6 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
                   value={item.name}
                   onChange={(event) => updateItem(item.key, { name: event.target.value })}
                   placeholder="Наименование"
-                  list={itemNameSuggestions.length > 0 ? ITEM_NAMES_DATALIST_ID : undefined}
                 />
               </TextField>
               <TextField>
@@ -417,20 +428,58 @@ export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
             </div>
           ))}
 
+          {/* Две точки входа рядом, там где список продолжают: из справочника или вручную. */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={catalogOpen ? 'primary' : 'secondary'}
+              onPress={() => setCatalogOpen((open) => !open)}
+            >
+              <ListUl className="size-4" /> Выбрать из категории
+            </Button>
+            <Button size="sm" variant="secondary" onPress={() => setItems((prev) => [...prev, emptyItem()])}>
+              <Plus className="size-4" /> Добавить позицию
+            </Button>
+          </div>
+
+          {catalogOpen ? (
+            <div className="border-border bg-default/30 space-y-2 rounded-xl border p-3">
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,260px)_1fr] sm:items-end">
+                <ChoiceSelect
+                  label="Категория"
+                  value={categoryId}
+                  choices={categoryChoices}
+                  onChange={setCategoryId}
+                />
+                <p className="text-muted text-xs sm:pb-2">
+                  {categoryId
+                    ? 'Нажмите на наименование — оно добавится в позиции выше.'
+                    : 'Выберите категорию, чтобы подставлять позиции из справочника.'}
+                </p>
+              </div>
+
+              {/* ponytail: плоский список кнопок со скроллом; поиск добавить, если в категории станет >30 позиций */}
+              {catalogNames.length > 0 ? (
+                <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                  {catalogNames.map((name) => (
+                    <Button key={name} size="sm" variant="secondary" onPress={() => addItemFromCatalog(name)}>
+                      <Plus className="size-3.5" /> {name}
+                    </Button>
+                  ))}
+                </div>
+              ) : categoryId ? (
+                <p className="text-muted text-xs">
+                  В этой категории пока нет номенклатуры — добавьте позиции вручную.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="border-t pt-3 text-right text-sm">
             Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
           </div>
         </Widget.Content>
       </Widget>
-
-      {/* Нативный автокомплит наименований по номенклатуре выбранной категории */}
-      {itemNameSuggestions.length > 0 ? (
-        <datalist id={ITEM_NAMES_DATALIST_ID}>
-          {itemNameSuggestions.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      ) : null}
 
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <Checkbox
