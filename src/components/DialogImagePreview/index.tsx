@@ -1,38 +1,39 @@
 'use client';
 
-import { ArrowDownToLine, Printer } from '@gravity-ui/icons';
-import { Button, Modal, Spinner } from '@heroui/react';
+import { Modal, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type WheelEvent } from 'react';
-import type { BoardCardAttachment } from '@/types/features/projects';
-import { useKanbanAttachmentBlobUrl } from './hooks/useKanbanAttachmentBlobUrl';
-import { downloadKanbanAttachment } from './utils';
+import { fetchAuthedBlob } from '@/lib/download';
+import { useAppSelector } from '@/redux/hooks';
+import { HeaderButtons } from './HeaderButtons';
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 const ZOOM_STEP = 0.24;
 
-type ImagePreviewDialogProps = {
-  cardId: number;
-  attachment: BoardCardAttachment;
+type DialogImagePreviewProps = {
+  filename: string;
+  /** JWT-защищённый URL для просмотра (inline). */
+  url: string;
+  /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
+  downloadUrl?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-export function ImagePreviewDialog({
-  cardId,
-  attachment,
+export function DialogImagePreview({
+  filename,
+  url,
+  downloadUrl = url,
   isOpen,
   onOpenChange,
-}: ImagePreviewDialogProps) {
-  const { blobUrl, failed, loading } = useKanbanAttachmentBlobUrl(
-    cardId,
-    attachment.id,
-    isOpen,
-  );
+}: DialogImagePreviewProps) {
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [scale, setScale] = useState(MIN_SCALE);
   const [isDragging, setIsDragging] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const dragStateRef = useRef<{
     x: number;
@@ -44,13 +45,54 @@ export function ImagePreviewDialog({
 
   useEffect(() => {
     if (!isOpen) {
+      setBlobUrl(null);
+      setFailed(false);
+      setLoading(false);
+      return;
+    }
+
+    if (!accessToken) {
+      setBlobUrl(null);
+      setFailed(true);
+      setLoading(false);
+      return;
+    }
+
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    setBlobUrl(null);
+    setFailed(false);
+    setLoading(true);
+
+    void fetchAuthedBlob(url)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [accessToken, isOpen, url]);
+
+  useEffect(() => {
+    if (!isOpen) {
       setScale(MIN_SCALE);
       setIsDragging(false);
       dragStateRef.current = null;
       pendingScrollRef.current = null;
       viewportRef.current?.scrollTo(0, 0);
     }
-  }, [isOpen, attachment.id]);
+  }, [isOpen, url]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -148,53 +190,14 @@ export function ImagePreviewDialog({
 
   const canPan = scale > MIN_SCALE;
 
-  const handlePrint = () => {
-    if (!blobUrl) return;
-
-    const win = window.open('', '_blank');
-    if (!win) return;
-
-    win.document.title = attachment.filename;
-    win.document.body.style.margin = '0';
-
-    const img = win.document.createElement('img');
-    img.src = blobUrl;
-    img.alt = attachment.filename;
-    img.style.cssText =
-      'display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain';
-    img.onload = () => {
-      win.focus();
-      win.print();
-    };
-    win.document.body.appendChild(img);
-  };
-
-  const handleDownload = async () => {
-    setIsDownloading(true);
-    try {
-      await downloadKanbanAttachment(cardId, attachment.id, attachment.filename);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
         <Modal.Dialog className="max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className="min-w-0 truncate">{attachment.filename}</Modal.Heading>
-            <div className="flex items-center gap-1">
-              <Button isDisabled={isDownloading} size="sm" variant="outline" onPress={handleDownload}>
-                {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
-                Скачать
-              </Button>
-              <Button isDisabled={!blobUrl} className="ml-2" size="sm" variant="outline" onPress={handlePrint}>
-                <Printer className="size-4" />
-                Распечатать
-              </Button>
-            </div>
+            <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
+            <HeaderButtons blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
           </Modal.Header>
           <Modal.Body className="flex min-h-[240px] items-center justify-center max-sm:min-h-0 max-sm:flex-1 max-sm:items-stretch">
             {loading ? (
@@ -226,7 +229,7 @@ export function ImagePreviewDialog({
                   <Image
                     fill
                     unoptimized
-                    alt={attachment.filename}
+                    alt={filename}
                     className="pointer-events-none object-contain"
                     draggable={false}
                     sizes="(max-width: 1200px) 96vw, 1200px"

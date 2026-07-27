@@ -4,6 +4,8 @@ import { ArrowDownToLine, Eye, File } from '@gravity-ui/icons';
 import { Button, Tabs } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import type { ContractApplicationFile } from '@/types/features/contractApplications';
@@ -11,6 +13,17 @@ import type { ContractApplicationFile } from '@/types/features/contractApplicati
 type FilesTabProps = {
   files: ContractApplicationFile[];
 };
+
+function isImageFile(file: ContractApplicationFile): boolean {
+  if (file.mimeType.startsWith('image/')) return true;
+  const ext = file.originalName.split('.').pop()?.toLowerCase() ?? '';
+  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+}
+
+function isPdfFile(file: ContractApplicationFile): boolean {
+  if (file.mimeType === 'application/pdf') return true;
+  return file.originalName.split('.').pop()?.toLowerCase() === 'pdf';
+}
 
 async function openFileInNewTab(url: string): Promise<void> {
   const blob = await fetchAuthedBlob(url);
@@ -21,11 +34,17 @@ async function openFileInNewTab(url: string): Promise<void> {
 
 export function FilesTab({ files }: FilesTabProps) {
   const [fileBusyId, setFileBusyId] = useState<number | null>(null);
+  const [previewFile, setPreviewFile] = useState<ContractApplicationFile | null>(null);
 
-  const handleOpenFile = useCallback(async (url: string, id: number) => {
-    setFileBusyId(id);
+  const handleOpenFile = useCallback(async (file: ContractApplicationFile) => {
+    if (isImageFile(file) || isPdfFile(file)) {
+      setPreviewFile(file);
+      return;
+    }
+
+    setFileBusyId(file.id);
     try {
-      await openFileInNewTab(url);
+      await openFileInNewTab(file.url);
     } catch {
       toast.error('Не удалось открыть файл');
     } finally {
@@ -70,10 +89,10 @@ export function FilesTab({ files }: FilesTabProps) {
                 size="sm"
                 variant="tertiary"
                 isPending={fileBusyId === file.id}
-                onPress={() => void handleOpenFile(file.url, file.id)}
+                onPress={() => void handleOpenFile(file)}
               >
                 <Eye className="size-4" />
-                Открыть
+                Просмотр
               </Button>
               <Button
                 size="sm"
@@ -92,6 +111,30 @@ export function FilesTab({ files }: FilesTabProps) {
       ) : (
         <p className="text-muted text-sm">Приложений нет.</p>
       )}
+
+      {previewFile && isImageFile(previewFile) ? (
+        <DialogImagePreview
+          downloadUrl={`${previewFile.url}?download=1`}
+          filename={previewFile.originalName}
+          isOpen
+          url={previewFile.url}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && isPdfFile(previewFile) ? (
+        <DialogPdfPreview
+          downloadUrl={`${previewFile.url}?download=1`}
+          filename={previewFile.originalName}
+          isOpen
+          url={previewFile.url}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
     </Tabs.Panel>
   );
 }

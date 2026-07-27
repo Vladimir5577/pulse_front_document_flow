@@ -8,8 +8,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
-import { ImagePreviewDialog } from './ImagePreviewDialog';
-import { downloadKanbanAttachment, isImageAttachment } from './utils';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { downloadKanbanAttachment, isImageAttachment, kanbanAttachmentDownloadPath } from './utils';
 
 type AttachmentFileProps = {
   cardId: number;
@@ -163,10 +163,11 @@ export function AttachmentFile({
       </div>
 
       {isImage ? (
-        <ImagePreviewDialog
-          attachment={attachment}
-          cardId={cardId}
+        <DialogImagePreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
           isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}

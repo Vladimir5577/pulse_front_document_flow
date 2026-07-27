@@ -1,7 +1,7 @@
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
-function kanbanAttachmentDownloadPath(
+export function kanbanAttachmentDownloadPath(
   cardId: number,
   attachmentId: number,
   inline = false,
