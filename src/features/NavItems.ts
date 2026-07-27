@@ -6,6 +6,7 @@ import {
   CopyTransparent,
   FaceSmile,
   Gear,
+  Puzzle,
   Person,
   Persons,
   Shield,
@@ -157,5 +158,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
+  { href: '/extensions', icon: Puzzle, label: 'Расширения' },
   { href: '/account', icon: Gear, label: 'Настройки' },
 ] as const;

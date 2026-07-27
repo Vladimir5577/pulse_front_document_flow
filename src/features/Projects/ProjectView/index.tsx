@@ -10,6 +10,7 @@ import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { BoardsTabs } from './BoardsTabs';
+import { useGanttExtensionEnabled } from '@/features/Extensions/useGanttExtensionEnabled';
 import { GanttView } from './Gantt';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
@@ -39,9 +40,12 @@ export default function ProjectItem({ id }: ProjectItemProps) {
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
+  const ganttExtensionEnabled = useGanttExtensionEnabled();
 
   const viewMode: ProjectViewMode =
-    searchParams.get(VIEW_SEARCH_PARAM) === 'gantt' ? 'gantt' : 'board';
+    ganttExtensionEnabled && searchParams.get(VIEW_SEARCH_PARAM) === 'gantt'
+      ? 'gantt'
+      : 'board';
 
   const handleViewModeChange = (key: React.Key | null) => {
     if (key !== 'board' && key !== 'gantt') return;
@@ -54,6 +58,15 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
+
+  useEffect(() => {
+    if (ganttExtensionEnabled) return;
+    if (searchParams.get(VIEW_SEARCH_PARAM) !== 'gantt') return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete(VIEW_SEARCH_PARAM);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [ganttExtensionEnabled, pathname, router, searchParams]);
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
@@ -214,25 +227,27 @@ export default function ProjectItem({ id }: ProjectItemProps) {
 
         {currentBoard ? (
           <>
-            <div className="flex shrink-0 items-center px-2 md:px-6">
-              <Tabs
-                aria-label="Режим просмотра проекта"
-                selectedKey={viewMode}
-                variant="secondary"
-                onSelectionChange={handleViewModeChange}
-              >
-                <Tabs.List>
-                  <Tabs.Tab id="board">
-                    Доска
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                  <Tabs.Tab id="gantt">
-                    Гант
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                </Tabs.List>
-              </Tabs>
-            </div>
+            {ganttExtensionEnabled ? (
+              <div className="flex shrink-0 items-center px-2 md:px-6">
+                <Tabs
+                  aria-label="Режим просмотра проекта"
+                  selectedKey={viewMode}
+                  variant="secondary"
+                  onSelectionChange={handleViewModeChange}
+                >
+                  <Tabs.List>
+                    <Tabs.Tab id="board">
+                      Доска
+                      <Tabs.Indicator />
+                    </Tabs.Tab>
+                    <Tabs.Tab id="gantt">
+                      Гант
+                      <Tabs.Indicator />
+                    </Tabs.Tab>
+                  </Tabs.List>
+                </Tabs>
+              </div>
+            ) : null}
 
             {viewMode === 'gantt' ? <GanttView /> : <KanbanHeroUI />}
           </>
