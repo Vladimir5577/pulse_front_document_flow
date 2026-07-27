@@ -11,9 +11,12 @@ import { contractApplicationFiltersChanged } from '@/redux/contractApplications/
 import { fetchContractApplicationList } from '@/redux/contractApplications/contractApplicationsThunk';
 import type { ContractApplicationFilters } from '@/types/features/contractApplications';
 
+import { useContractApplicationsPageUrl } from './useContractApplicationsPageUrl';
+
 export function useContractApplicationsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.contractApplications.filters);
+  const { pageFromUrl, setPageInUrl } = useContractApplicationsPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const isInitialMount = useRef(true);
@@ -22,9 +25,19 @@ export function useContractApplicationsAutoFilter() {
     setSearchDraft(filters.search);
   }, [filters.search]);
 
-  useEffect(() => {
-    void dispatch(fetchContractApplicationList());
-  }, [dispatch]);
+  /** Фильтры уже в сторе; сбрасываем page в URL или сразу грузим 1-ю страницу. */
+  const reloadFirstPage = useCallback(
+    (filtersOverride?: Partial<ContractApplicationFilters>) => {
+      if (pageFromUrl <= 1) {
+        void dispatch(
+          fetchContractApplicationList({ page: 1, filters: filtersOverride }),
+        );
+        return;
+      }
+      setPageInUrl(1);
+    },
+    [dispatch, pageFromUrl, setPageInUrl],
+  );
 
   useEffect(() => {
     if (isInitialMount.current) return;
@@ -33,13 +46,11 @@ export function useContractApplicationsAutoFilter() {
 
     const timeoutId = window.setTimeout(() => {
       dispatch(contractApplicationFiltersChanged({ search: searchDraft }));
-      void dispatch(
-        fetchContractApplicationList({ page: 1, filters: { search: searchDraft } }),
-      );
+      reloadFirstPage({ search: searchDraft });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, filters.search, searchDraft]);
+  }, [dispatch, filters.search, reloadFirstPage, searchDraft]);
 
   useEffect(() => {
     isInitialMount.current = false;
@@ -48,9 +59,9 @@ export function useContractApplicationsAutoFilter() {
   const applyFilterPatch = useCallback(
     (patch: Partial<ContractApplicationFilters>) => {
       dispatch(contractApplicationFiltersChanged(patch));
-      void dispatch(fetchContractApplicationList({ page: 1, filters: patch }));
+      reloadFirstPage(patch);
     },
-    [dispatch],
+    [dispatch, reloadFirstPage],
   );
 
   return {
@@ -58,5 +69,8 @@ export function useContractApplicationsAutoFilter() {
     setSearchDraft,
     filters,
     applyFilterPatch,
+    reloadFirstPage,
+    pageFromUrl,
+    setPageInUrl,
   };
 }

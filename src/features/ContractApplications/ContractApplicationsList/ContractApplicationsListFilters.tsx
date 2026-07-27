@@ -126,7 +126,7 @@ function FilterSelect({
 export function ContractApplicationsListFilters() {
   const dispatch = useAppDispatch();
   const loading = useAppSelector((state) => state.contractApplications.loading);
-  const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
+  const { searchDraft, setSearchDraft, filters, applyFilterPatch, reloadFirstPage } =
     useContractApplicationsAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -152,10 +152,8 @@ export function ContractApplicationsListFilters() {
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
     dispatch(contractApplicationFiltersReset());
-    void dispatch(
-      fetchContractApplicationList({ page: 1, filters: EMPTY_FILTERS }),
-    );
-  }, [dispatch, setSearchDraft]);
+    reloadFirstPage(EMPTY_FILTERS);
+  }, [dispatch, reloadFirstPage, setSearchDraft]);
 
   return (
     <>

@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/contractApplications';
 
 import { ContractApplicationStatusChip } from '../components/ContractApplicationStatusChip';
+import { useContractApplicationsPageUrl } from '../hooks/useContractApplicationsPageUrl';
 
 const EMPTY_FILTERS: ContractApplicationFilters = {
   search: '',
@@ -112,6 +113,7 @@ export function ContractApplicationsListTable({
   const { items, filters, loading } = useAppSelector(
     (state) => state.contractApplications,
   );
+  const { pageFromUrl, setPageInUrl } = useContractApplicationsPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -119,10 +121,14 @@ export function ContractApplicationsListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(contractApplicationFiltersReset());
-    void dispatch(
-      fetchContractApplicationList({ page: 1, filters: EMPTY_FILTERS }),
-    );
-  }, [dispatch]);
+    if (pageFromUrl <= 1) {
+      void dispatch(
+        fetchContractApplicationList({ page: 1, filters: EMPTY_FILTERS }),
+      );
+      return;
+    }
+    setPageInUrl(1);
+  }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;
@@ -199,7 +205,9 @@ export function ContractApplicationsListTable({
                   id={String(item.id)}
                   className={[
                     'cursor-pointer',
-                    isSelected ? 'bg-accent/10' : '',
+                    isSelected
+                      ? '[&_td]:!bg-accent/7 hover:[&_td]:!bg-accent/7'
+                      : '',
                     index === items.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)
