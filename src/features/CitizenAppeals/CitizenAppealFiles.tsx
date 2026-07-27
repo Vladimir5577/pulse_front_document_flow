@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File as FileIcon, Xmark } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, File as FileIcon, Printer, Xmark } from '@gravity-ui/icons';
 import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
@@ -92,6 +92,27 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
     setPreviewFile(file);
   }, []);
 
+  const handlePrint = useCallback(() => {
+    if (!previewBlobUrl || !previewFile) return;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+
+    win.document.title = previewFile.originalName;
+    win.document.body.style.margin = '0';
+
+    const img = win.document.createElement('img');
+    img.src = previewBlobUrl;
+    img.alt = previewFile.originalName;
+    img.style.cssText =
+      'display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain';
+    img.onload = () => {
+      win.focus();
+      win.print();
+    };
+    win.document.body.appendChild(img);
+  }, [previewBlobUrl, previewFile]);
+
   if (files.length === 0) {
     return null;
   }
@@ -181,14 +202,26 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
             <Modal.Header className="gap-2 pe-10">
               <Modal.Heading className="min-w-0 truncate">{previewFile?.originalName}</Modal.Heading>
               {previewFile ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={() => void handleDownload(previewFile)}
-                >
-                  <ArrowDownToLine className="size-4" />
-                  Скачать
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onPress={() => void handleDownload(previewFile)}
+                  >
+                    <ArrowDownToLine className="size-4" />
+                    Скачать
+                  </Button>
+                  <Button
+                    className="ml-2"
+                    isDisabled={!previewBlobUrl}
+                    size="sm"
+                    variant="outline"
+                    onPress={handlePrint}
+                  >
+                    <Printer className="size-4" />
+                    Распечатать
+                  </Button>
+                </div>
               ) : null}
             </Modal.Header>
             <Modal.Body className="flex min-h-[240px] items-center justify-center">
