@@ -7,10 +7,10 @@ import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppSelector } from '@/redux/hooks';
 
-import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
+import { NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
 import { DashboardSidebarGroupProjects } from './DashboardSidebarGroupProjects';
-import { DashboardSidebarItem } from './DashboardSidebarItem';
+import { DashboardSidebarSettingsMenu } from './DashboardSidebarSettingsMenu';
 
 const EMPTY_ROLES: string[] = [];
 
@@ -130,17 +130,7 @@ function SidebarContents({
         ))}
       </Sidebar.Content>
       <Sidebar.Footer>
-        <Sidebar.Menu aria-label="Account">
-          {FOOTER_ITEMS.map((item) => (
-            <DashboardSidebarItem
-              key={item.href}
-              basePath={basePath}
-              idPrefix={idPrefix}
-              item={item}
-              pathname={pathname}
-            />
-          ))}
-        </Sidebar.Menu>
+        <DashboardSidebarSettingsMenu basePath={basePath} pathname={pathname} />
       </Sidebar.Footer>
     </>
   );

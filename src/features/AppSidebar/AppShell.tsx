@@ -6,7 +6,7 @@ import { AppLayout } from '@heroui-pro/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
+import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS, SETTINGS_MENU_ITEMS } from '../NavItems';
 
 import { DashboardNavbar } from './DashboardNavbar';
 import { DashboardSidebar } from './DashboardSidebar';
@@ -18,6 +18,7 @@ const HOME_GREETING = 'Добрый день!';
 const ROUTE_LABELS = new Map<string, string>([
   ...NAV_ITEMS.map((item) => [item.href, item.label] as const),
   ...FOOTER_ITEMS.map((item) => [item.href, item.label] as const),
+  ...SETTINGS_MENU_ITEMS.map((item) => [item.href, item.label] as const),
   ...NAV_GROUPS.flatMap((group) => [
     ...(group.headerAction ? [[group.headerAction.href, group.headerAction.tooltip] as const] : []),
   ]),
@@ -43,6 +44,9 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   // no useState + useEffect mirror (`rerender-derived-state-no-effect`).
   const title = useMemo(() => {
     const relative = pathname.slice(basePath.length) || '/';
+
+    const settingsLabel = ROUTE_LABELS.get(relative);
+    if (settingsLabel) return settingsLabel;
 
     if (relative === '/' || relative === '') return HOME_GREETING;
     if (relative.startsWith('/notifications')) return 'Уведомления';

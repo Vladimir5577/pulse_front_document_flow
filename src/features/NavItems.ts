@@ -156,6 +156,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_OTHER_GROUP.items,
 ] as const;
 
+/** Пункты меню шестерёнки (как Profiles / Settings в VS Code). */
+export const SETTINGS_MENU_ITEMS = [
+  { id: 'profile', href: '/account/profile', label: 'Профиль', icon: Person },
+  { id: 'general', href: '/account', label: 'Основные', icon: Gear },
+] as const;
+
 export const FOOTER_ITEMS: readonly NavItem[] = [
   { href: '/account', icon: Gear, label: 'Настройки' },
 ] as const;

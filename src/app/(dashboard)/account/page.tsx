@@ -1,7 +1,12 @@
 ﻿'use client';
 
-import Settings from '@/features/Settings';
+import { GeneralSettings } from '@/features/Settings/GeneralSettings';
+import { SettingsPageShell } from '@/features/Settings/SettingsPageShell';
 
-export default function Account() {
-  return <Settings />;
+export default function AccountGeneralPage() {
+  return (
+    <SettingsPageShell>
+      <GeneralSettings />
+    </SettingsPageShell>
+  );
 }
