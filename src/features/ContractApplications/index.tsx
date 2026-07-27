@@ -19,6 +19,7 @@ import {
   CONTRACT_APPLICATION_LIST_PANEL_ID,
   CONTRACT_APPLICATION_RESIZABLE_AUTO_SAVE_ID,
 } from './constants';
+import { useContractApplicationLayout } from './hooks/useContractApplicationLayout';
 import { ContractApplicationsList } from './ContractApplicationsList';
 
 const PANEL_LAYOUT_STORAGE_KEY = `react-resizable-panels:${CONTRACT_APPLICATION_RESIZABLE_AUTO_SAVE_ID}`;
@@ -44,6 +45,7 @@ export default function ContractApplications() {
     userRoles.includes('ROLE_CONTRACT_APPLICATION')
     || userRoles.includes('ROLE_ADMIN');
 
+  const { isLg, isReady } = useContractApplicationLayout();
   const [getPanelLayout, setPanelLayout] = useLocalStorage<Record<string, number>>(
     PANEL_LAYOUT_STORAGE_KEY,
   );
@@ -114,6 +116,33 @@ export default function ContractApplications() {
       <div className="p-4 text-sm text-danger">
         Недостаточно прав для просмотра заявок на договор.
       </div>
+    );
+  }
+
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg) {
+    if (selectedApplicationId) {
+      return (
+        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+            <ContractApplicationDetailPanel
+              applicationId={selectedApplicationId}
+              flushTop
+              onBack={handleCloseDetail}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <ContractApplicationsList
+        selectedApplicationId={selectedApplicationId}
+        onSelectApplication={handleSelectApplication}
+      />
     );
   }
 
