@@ -97,7 +97,7 @@ export function ContractApplicationDetailPanel({
             <BackButton onBack={onBack} />
           </div>
         ) : null}
-        <Spinner color="accent" size="lg" />
+        <Spinner className="spinner-balanced" color="accent" size="lg" />
       </div>
     );
   }

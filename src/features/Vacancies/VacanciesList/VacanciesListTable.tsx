@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/vacancies';
 
 import { VacancyPublishedChip } from '../components/VacancyPublishedChip';
+import { useVacanciesPageUrl } from '../hooks/useVacanciesPageUrl';
 
 const EMPTY_FILTERS: VacancyFilters = {
   search: '',
@@ -101,6 +102,7 @@ export function VacanciesListTable({
 }: VacanciesListTableProps) {
   const dispatch = useAppDispatch();
   const { items, filters, loading } = useAppSelector((state) => state.vacancies);
+  const { pageFromUrl, setPageInUrl } = useVacanciesPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -108,8 +110,12 @@ export function VacanciesListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(vacancyFiltersReset());
-    void dispatch(fetchVacancyList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch]);
+    if (pageFromUrl <= 1) {
+      void dispatch(fetchVacancyList({ page: 1, filters: EMPTY_FILTERS }));
+      return;
+    }
+    setPageInUrl(1);
+  }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;
@@ -186,7 +192,9 @@ export function VacanciesListTable({
                   id={String(item.id)}
                   className={[
                     'cursor-pointer',
-                    isSelected ? 'bg-accent/10' : '',
+                    isSelected
+                      ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                      : '',
                     index === items.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)

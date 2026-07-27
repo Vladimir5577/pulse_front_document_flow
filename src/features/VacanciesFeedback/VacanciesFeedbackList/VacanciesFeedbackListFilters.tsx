@@ -85,6 +85,7 @@ export function VacanciesFeedbackListFilters() {
     setVacancyIdDraft,
     filters,
     applyFilterPatch,
+    reloadFirstPage,
   } = useVacanciesFeedbackAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -111,8 +112,8 @@ export function VacanciesFeedbackListFilters() {
     setSearchDraft('');
     setVacancyIdDraft('');
     dispatch(vacancyFeedbackFiltersReset());
-    void dispatch(fetchVacancyFeedbackList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch, setSearchDraft, setVacancyIdDraft]);
+    reloadFirstPage(EMPTY_FILTERS);
+  }, [dispatch, reloadFirstPage, setSearchDraft, setVacancyIdDraft]);
 
   return (
     <>

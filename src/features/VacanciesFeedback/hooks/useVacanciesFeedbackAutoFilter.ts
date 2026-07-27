@@ -11,9 +11,12 @@ import { vacancyFeedbackFiltersChanged } from '@/redux/vacanciesFeedback/vacanci
 import { fetchVacancyFeedbackList } from '@/redux/vacanciesFeedback/vacanciesFeedbackThunk';
 import type { VacancyFeedbackFilters } from '@/types/features/vacanciesFeedback';
 
+import { useVacanciesFeedbackPageUrl } from './useVacanciesFeedbackPageUrl';
+
 export function useVacanciesFeedbackAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.vacanciesFeedback.filters);
+  const { pageFromUrl, setPageInUrl } = useVacanciesFeedbackPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [vacancyIdDraft, setVacancyIdDraft] = useState(filters.vacancyId);
@@ -27,9 +30,18 @@ export function useVacanciesFeedbackAutoFilter() {
     setVacancyIdDraft(filters.vacancyId);
   }, [filters.vacancyId]);
 
-  useEffect(() => {
-    void dispatch(fetchVacancyFeedbackList());
-  }, [dispatch]);
+  const reloadFirstPage = useCallback(
+    (filtersOverride?: Partial<VacancyFeedbackFilters>) => {
+      if (pageFromUrl <= 1) {
+        void dispatch(
+          fetchVacancyFeedbackList({ page: 1, filters: filtersOverride }),
+        );
+        return;
+      }
+      setPageInUrl(1);
+    },
+    [dispatch, pageFromUrl, setPageInUrl],
+  );
 
   useEffect(() => {
     if (isInitialMount.current) return;
@@ -38,13 +50,11 @@ export function useVacanciesFeedbackAutoFilter() {
 
     const timeoutId = window.setTimeout(() => {
       dispatch(vacancyFeedbackFiltersChanged({ search: searchDraft }));
-      void dispatch(
-        fetchVacancyFeedbackList({ page: 1, filters: { search: searchDraft } }),
-      );
+      reloadFirstPage({ search: searchDraft });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, filters.search, searchDraft]);
+  }, [dispatch, filters.search, reloadFirstPage, searchDraft]);
 
   useEffect(() => {
     if (isInitialMount.current) return;
@@ -52,16 +62,11 @@ export function useVacanciesFeedbackAutoFilter() {
 
     const timeoutId = window.setTimeout(() => {
       dispatch(vacancyFeedbackFiltersChanged({ vacancyId: vacancyIdDraft }));
-      void dispatch(
-        fetchVacancyFeedbackList({
-          page: 1,
-          filters: { vacancyId: vacancyIdDraft },
-        }),
-      );
+      reloadFirstPage({ vacancyId: vacancyIdDraft });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, filters.vacancyId, vacancyIdDraft]);
+  }, [dispatch, filters.vacancyId, reloadFirstPage, vacancyIdDraft]);
 
   useEffect(() => {
     isInitialMount.current = false;
@@ -73,9 +78,9 @@ export function useVacanciesFeedbackAutoFilter() {
         setVacancyIdDraft(patch.vacancyId);
       }
       dispatch(vacancyFeedbackFiltersChanged(patch));
-      void dispatch(fetchVacancyFeedbackList({ page: 1, filters: patch }));
+      reloadFirstPage(patch);
     },
-    [dispatch],
+    [dispatch, reloadFirstPage],
   );
 
   return {
@@ -85,5 +90,8 @@ export function useVacanciesFeedbackAutoFilter() {
     setVacancyIdDraft,
     filters,
     applyFilterPatch,
+    reloadFirstPage,
+    pageFromUrl,
+    setPageInUrl,
   };
 }

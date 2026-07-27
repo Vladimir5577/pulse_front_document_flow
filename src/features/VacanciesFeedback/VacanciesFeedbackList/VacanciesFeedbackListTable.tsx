@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/vacanciesFeedback';
 
 import { VacancyFeedbackStatusChip } from '../components/VacancyFeedbackStatusChip';
+import { useVacanciesFeedbackPageUrl } from '../hooks/useVacanciesFeedbackPageUrl';
 
 const EMPTY_FILTERS: VacancyFeedbackFilters = {
   search: '',
@@ -108,6 +109,7 @@ export function VacanciesFeedbackListTable({
   const { items, filters, loading } = useAppSelector(
     (state) => state.vacanciesFeedback,
   );
+  const { pageFromUrl, setPageInUrl } = useVacanciesFeedbackPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -115,8 +117,14 @@ export function VacanciesFeedbackListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(vacancyFeedbackFiltersReset());
-    void dispatch(fetchVacancyFeedbackList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch]);
+    if (pageFromUrl <= 1) {
+      void dispatch(
+        fetchVacancyFeedbackList({ page: 1, filters: EMPTY_FILTERS }),
+      );
+      return;
+    }
+    setPageInUrl(1);
+  }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;
@@ -193,7 +201,9 @@ export function VacanciesFeedbackListTable({
                   id={String(item.id)}
                   className={[
                     'cursor-pointer',
-                    isSelected ? 'bg-accent/10' : '',
+                    isSelected
+                      ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                      : '',
                     index === items.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)

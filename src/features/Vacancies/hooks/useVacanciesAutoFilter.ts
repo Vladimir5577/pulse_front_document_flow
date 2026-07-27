@@ -11,9 +11,12 @@ import { vacancyFiltersChanged } from '@/redux/vacancies/vacancySlice';
 import { fetchVacancyList } from '@/redux/vacancies/vacancyThunk';
 import type { VacancyFilters } from '@/types/features/vacancies';
 
+import { useVacanciesPageUrl } from './useVacanciesPageUrl';
+
 export function useVacanciesAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.vacancies.filters);
+  const { pageFromUrl, setPageInUrl } = useVacanciesPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const isInitialMount = useRef(true);
@@ -22,9 +25,16 @@ export function useVacanciesAutoFilter() {
     setSearchDraft(filters.search);
   }, [filters.search]);
 
-  useEffect(() => {
-    void dispatch(fetchVacancyList());
-  }, [dispatch]);
+  const reloadFirstPage = useCallback(
+    (filtersOverride?: Partial<VacancyFilters>) => {
+      if (pageFromUrl <= 1) {
+        void dispatch(fetchVacancyList({ page: 1, filters: filtersOverride }));
+        return;
+      }
+      setPageInUrl(1);
+    },
+    [dispatch, pageFromUrl, setPageInUrl],
+  );
 
   useEffect(() => {
     if (isInitialMount.current) return;
@@ -33,11 +43,11 @@ export function useVacanciesAutoFilter() {
 
     const timeoutId = window.setTimeout(() => {
       dispatch(vacancyFiltersChanged({ search: searchDraft }));
-      void dispatch(fetchVacancyList({ page: 1, filters: { search: searchDraft } }));
+      reloadFirstPage({ search: searchDraft });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, filters.search, searchDraft]);
+  }, [dispatch, filters.search, reloadFirstPage, searchDraft]);
 
   useEffect(() => {
     isInitialMount.current = false;
@@ -46,9 +56,9 @@ export function useVacanciesAutoFilter() {
   const applyFilterPatch = useCallback(
     (patch: Partial<VacancyFilters>) => {
       dispatch(vacancyFiltersChanged(patch));
-      void dispatch(fetchVacancyList({ page: 1, filters: patch }));
+      reloadFirstPage(patch);
     },
-    [dispatch],
+    [dispatch, reloadFirstPage],
   );
 
   return {
@@ -56,5 +66,8 @@ export function useVacanciesAutoFilter() {
     setSearchDraft,
     filters,
     applyFilterPatch,
+    reloadFirstPage,
+    pageFromUrl,
+    setPageInUrl,
   };
 }
