@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-const mercureHubUrl = (process.env.NEXT_MERCURE_HUB_URL?.trim() || 'http://31.133.49.124:8077').replace(
+const mercureHubUrl = (process.env.NEXT_MERCURE_HUB_URL?.trim() || '').replace(
   /\/+$/,
   '',
 );
