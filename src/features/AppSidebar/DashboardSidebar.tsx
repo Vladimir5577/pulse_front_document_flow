@@ -77,10 +77,11 @@ function SidebarContents({
   );
 
   const myTasksHref = `${basePath}/my`;
+  const profileHref = `${basePath}/account/profile`;
   const isMyTasksCurrent =
     pathname === myTasksHref || pathname.startsWith(`${myTasksHref}/`);
 
-  const handleMyTasksClick = useCallback(() => {
+  const handleSidebarNavClick = useCallback(() => {
     if (isMobile) {
       setMobileOpen(false);
     }
@@ -89,28 +90,35 @@ function SidebarContents({
   return (
     <>
       <Sidebar.Header>
-        <Link
-          href={myTasksHref}
-          className="group flex items-center gap-3 rounded-md px-1 py-1"
-          aria-current={isMyTasksCurrent ? 'page' : undefined}
-          aria-label="Мои задачи"
-          onClick={handleMyTasksClick}
-        >
-          <AvatarWithNameLetters
-            avatarUrl={user?.avatarUrl}
-            className="size-9 ring-0"
-            name={user?.respectname ?? 'Пользователь'}
-            size="lg"
-          />
-          <div className="flex min-w-0 flex-col" data-sidebar="label">
-            <span className="text-foreground text-sm font-medium leading-tight">
+        <div className="flex items-center gap-3 rounded-md px-1 py-1">
+          <Link
+            href={profileHref}
+            className="shrink-0 rounded-full outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            aria-label="Редактировать профиль"
+            onClick={handleSidebarNavClick}
+          >
+            <AvatarWithNameLetters
+              avatarUrl={user?.avatarUrl}
+              className="size-9 ring-0"
+              name={user?.respectname ?? 'Пользователь'}
+              size="lg"
+            />
+          </Link>
+          <Link
+            href={myTasksHref}
+            className="group flex min-w-0 flex-1 flex-col"
+            aria-current={isMyTasksCurrent ? 'page' : undefined}
+            aria-label="Мои задачи"
+            onClick={handleSidebarNavClick}
+          >
+            <span className="text-foreground text-sm font-medium leading-tight" data-sidebar="label">
               {user?.respectname}
             </span>
             <span className="text-foreground text-xs font-normal leading-tight group-hover:underline underline-offset-2">
               Мои задачи →
             </span>
-          </div>
-        </Link>
+          </Link>
+        </div>
       </Sidebar.Header>
       <Sidebar.Content>
         <DashboardSidebarGroupProjects
