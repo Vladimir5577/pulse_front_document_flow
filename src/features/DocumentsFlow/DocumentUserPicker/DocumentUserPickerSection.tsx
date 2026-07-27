@@ -13,6 +13,10 @@ import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 import { DocumentUserPickerPanel } from './DocumentUserPickerPanel';
 import type { OrgTreeItem } from './organizationTree';
 
+const PICKER_PANEL_CLASS = 'border-border overflow-hidden rounded-xl border bg-default/30';
+const PICKER_DISCLOSURE_SURFACE_CLASS =
+  'bg-default/30 [&_[data-slot=disclosure-content]]:!bg-default/30 [&_[data-slot=disclosure-body]]:!bg-default/30';
+
 type DocumentUserPickerSectionProps = {
   id: string;
   label: string;
@@ -76,13 +80,15 @@ export function DocumentUserPickerSection({
   return (
     <Disclosure
       id={id}
-      className={cn(
-        'border-border rounded-xl border',
-        error ? 'border-danger' : undefined,
-      )}
+      className={cn(PICKER_PANEL_CLASS, error ? 'border-danger' : undefined)}
     >
       <Disclosure.Heading>
-        <Disclosure.Trigger className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-3 py-3 text-left">
+        <Disclosure.Trigger
+          className={cn(
+            'flex w-full cursor-pointer items-start gap-2 rounded-xl px-3 py-3 text-left',
+            PICKER_DISCLOSURE_SURFACE_CLASS,
+          )}
+        >
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <span className="text-foreground text-sm font-medium">{label}</span>
             {!isExpanded ? (
@@ -100,7 +106,7 @@ export function DocumentUserPickerSection({
           </Disclosure.Indicator>
         </Disclosure.Trigger>
       </Disclosure.Heading>
-      <Disclosure.Content>
+      <Disclosure.Content className={cn(PICKER_DISCLOSURE_SURFACE_CLASS, '[&_[data-slot=disclosure-body]]:p-0')}>
         <Disclosure.Body className="border-border border-t px-3 py-4">
           <DocumentUserPickerPanel
             defaultOrgId={defaultOrgId}
