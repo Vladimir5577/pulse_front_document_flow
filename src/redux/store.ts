@@ -17,6 +17,7 @@ import notificationsSlice from '@/redux/notifications/notificationsSlice';
 import newsSlice from '@/redux/news/newsSlice';
 import vacancySlice from '@/redux/vacancies/vacancySlice';
 import vacanciesFeedbackSlice from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
+import contractApplicationsSlice from '@/redux/contractApplications/contractApplicationsSlice';
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
@@ -43,6 +44,7 @@ export const store = configureStore({
     news: newsSlice,
     vacancies: vacancySlice,
     vacanciesFeedback: vacanciesFeedbackSlice,
+    contractApplications: contractApplicationsSlice,
     citizenAppeals: citizenAppealsSlice,
     purchases: purchasesSlice,
     myTasks: myTasksSlice,

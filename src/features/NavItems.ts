@@ -5,6 +5,7 @@ import {
   ChartColumn,
   CopyTransparent,
   FaceSmile,
+  FileText,
   Gear,
   Person,
   Persons,
@@ -117,6 +118,12 @@ export const NAV_OTHER_GROUP: NavGroup = {
       icon: CopyTransparent,
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    },
+    {
+      href: '/contract-applications',
+      icon: FileText,
+      label: 'Заявки на договор',
+      requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ADMIN'],
     },
     // {
     //   href: '/purchases',
