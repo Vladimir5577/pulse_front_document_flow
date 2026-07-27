@@ -36,11 +36,11 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[40px] px-0 text-center' },
-  { id: 'fio', name: 'ФИО', className: 'w-[180px]' },
-  { id: 'vacancy', name: 'Вакансия', className: 'w-[200px]' },
-  { id: 'status', name: 'Статус', className: 'w-[110px]' },
-  { id: 'createdAt', name: 'Дата', className: 'w-[90px]' },
+  { id: 'id', name: 'ID', className: 'w-[40px] !px-0 overflow-hidden text-center' },
+  { id: 'fio', name: 'ФИО', className: 'w-[220px]' },
+  { id: 'vacancy', name: 'Вакансия', className: 'w-full' },
+  { id: 'status', name: 'Статус', className: 'w-[100px]' },
+  { id: 'createdAt', name: 'Дата', className: 'w-[130px]' },
 ];
 
 type VacanciesFeedbackListTableProps = {
@@ -168,7 +168,7 @@ export function VacanciesFeedbackListTable({
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
         <Table.Content
           aria-label="Список откликов на вакансии"
-          className="w-full min-w-[640px]"
+          className="w-full min-w-[640px] table-fixed"
         >
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"

@@ -36,11 +36,11 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[30px] px-0 text-center' },
-  { id: 'title', name: 'Название / Статус', className: 'w-[220px]' },
-  { id: 'createdAt', name: 'Дата', className: 'w-[80px]' },
-  { id: 'salary', name: 'Зарплата', className: 'w-[80px]' },
-  { id: 'city', name: 'Город', className: 'w-[80px]' },
+  { id: 'id', name: 'ID', className: 'w-[50px] !px-0 overflow-hidden text-center' },
+  { id: 'title', name: 'Название / Статус', className: 'w-full' },
+  { id: 'createdAt', name: 'Дата', className: 'w-[120px]' },
+  { id: 'salary', name: 'Зарплата', className: 'w-[120px]' },
+  { id: 'city', name: 'Город', className: 'w-[180px]' },
 ];
 
 type VacanciesListTableProps = {
@@ -161,7 +161,7 @@ export function VacanciesListTable({
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
         <Table.Content
           aria-label="Список вакансий"
-          className="w-full min-w-[600px]"
+          className="w-full min-w-[600px] table-fixed"
         >
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
