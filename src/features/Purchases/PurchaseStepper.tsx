@@ -15,7 +15,13 @@ interface PurchaseStepperProps {
  */
 export function PurchaseStepper({ status }: PurchaseStepperProps) {
   const isCancelled = status === 'CANCELLED';
-  const effectiveStatus = status === 'REJECTED' ? 'PENDING_APPROVAL' : status;
+  /* REJECTED — остановка на шаге «Новая» (заявка вернулась к автору и пойдёт по кругу заново);
+     APPROVERS_DONE — мгновенный проходной статус, в степпере равен шагу согласования. */
+  const effectiveStatus = status === 'REJECTED'
+    ? 'NEW'
+    : status === 'APPROVERS_DONE'
+      ? 'APPROVERS_PENDING'
+      : status;
   const currentIndex = PURCHASE_STEPPER_STEPS.findIndex((step) => step.value === effectiveStatus);
 
   return (
@@ -23,7 +29,7 @@ export function PurchaseStepper({ status }: PurchaseStepperProps) {
       {PURCHASE_STEPPER_STEPS.map((step, index) => {
         const isDone = currentIndex > index || status === 'DONE';
         const isCurrent = !isCancelled && currentIndex === index && status !== 'DONE';
-        const isRejectedHere = status === 'REJECTED' && step.value === 'PENDING_APPROVAL';
+        const isRejectedHere = status === 'REJECTED' && step.value === 'NEW';
 
         let circleClass = 'border-default-300 bg-transparent';
         if (isDone) {

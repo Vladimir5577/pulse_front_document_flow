@@ -15,7 +15,7 @@ import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
-import { PURCHASE_ROLES, PURCHASE_STATUS_CHOICES } from './constants';
+import { PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
@@ -25,8 +25,8 @@ export default function Purchases() {
   const router = useRouter();
   const { items, page, pageSize, total, filters, loading, error } = useAppSelector((state) => state.purchases);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canView = PURCHASE_ROLES.some((role) => userRoles.includes(role));
-  const canCreate = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
+  /* Создавать заявки и видеть свои может любой пользователь. */
+  const canCreate = true;
   const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
   /* Менеджер видит только свои заявки — колонка «Департамент» для него шум. */
   const showOrgColumn = userRoles.includes('ROLE_PURCHASE_DEPARTMENT');
@@ -143,14 +143,6 @@ export default function Purchases() {
       </Table>
     );
   }, [items, loading, router, canCreate, showOrgColumn]);
-
-  if (!canView) {
-    return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для просмотра закупок.
-      </div>
-    );
-  }
 
   // Директору — сплит-вид со всплывающей панелью и тогглами согласования
   if (isDirector) {

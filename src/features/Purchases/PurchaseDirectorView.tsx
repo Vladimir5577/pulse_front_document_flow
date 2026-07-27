@@ -25,10 +25,10 @@ import { PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
-const APPROVED_ON_STATUSES = new Set(['APPROVED', 'IN_PROGRESS', 'AWAITING_PAYMENT', 'PAID', 'DELIVERED', 'DONE']);
+const APPROVED_ON_STATUSES = new Set(['CEO_APPROVED', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE']);
 
-/** Директор может согласовать и с рассмотрения, не дожидаясь направления отделом закупок. */
-const APPROVABLE_STATUSES = new Set(['PENDING_REVIEW', 'PENDING_APPROVAL']);
+/** Директор согласует только на своём этапе: заявка приходит к нему после всех согласантов. */
+const APPROVABLE_STATUSES = new Set(['CEO_APPROVE_PENDING']);
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -157,18 +157,18 @@ export function PurchaseDirectorView() {
     }
   }, [dispatch, promptDialog]);
 
-  /** Тоггл «Согласование»: вкл = approve (из PENDING_REVIEW/PENDING_APPROVAL), выкл = reject с комментарием (из APPROVED). */
+  /** Тоггл «Согласование»: вкл = approve (из CEO_APPROVE_PENDING), выкл = reject с комментарием (из CEO_APPROVED). */
   const handleApprovalToggle = useCallback((item: PurchaseListItem, next: boolean) => {
     if (next && APPROVABLE_STATUSES.has(item.status.value)) {
       void handleApprove(item);
-    } else if (!next && item.status.value === 'APPROVED') {
+    } else if (!next && item.status.value === 'CEO_APPROVED') {
       void handleReject(item);
     }
   }, [handleApprove, handleReject]);
 
   const renderApprovalToggle = useCallback((item: PurchaseListItem) => {
     const isOn = APPROVED_ON_STATUSES.has(item.status.value);
-    const isInteractive = APPROVABLE_STATUSES.has(item.status.value) || item.status.value === 'APPROVED';
+    const isInteractive = APPROVABLE_STATUSES.has(item.status.value) || item.status.value === 'CEO_APPROVED';
 
     return (
       <span
@@ -217,13 +217,14 @@ export function PurchaseDirectorView() {
         variant="primary"
         className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
       >
-        <Table.ScrollContainer className="lg:max-h-full lg:overflow-y-auto">
-          <Table.Content aria-label="Заявки на закупку — согласование" className="w-full min-w-0">
+        <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
+          <Table.Content aria-label="Заявки на закупку — согласование" className="w-full min-w-fit">
             <Table.Header className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10">
               <Table.Column isRowHeader className="w-[64px]">№</Table.Column>
               <Table.Column className="min-w-0">Название</Table.Column>
               <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
-              <Table.Column className="w-[160px]">Департамент</Table.Column>
+              <Table.Column>Департамент</Table.Column>
+              <Table.Column className="w-[130px]">Статус</Table.Column>
               <Table.Column className="w-[110px]">Срок</Table.Column>
               <Table.Column className="w-[130px]">Согласование</Table.Column>
             </Table.Header>
@@ -246,7 +247,7 @@ export function PurchaseDirectorView() {
                     <Table.Cell className="min-w-0 font-medium">
                       {/* Ховер: кто создал + обоснование */}
                       <Tooltip delay={300}>
-                        <Tooltip.Trigger className="block min-w-0 max-w-full cursor-pointer text-left">
+                        <Tooltip.Trigger className="block max-w-[420px] cursor-pointer text-left">
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 truncate">{item.title}</span>
                             {item.priority.value === 'URGENT' ? (
@@ -313,10 +314,15 @@ export function PurchaseDirectorView() {
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className="text-muted text-sm">
-                      {/* Полный путь «Организация / Филиал / Департамент», как во входящих документах */}
-                      <span className="block truncate" title={item.organization.path ?? item.organization.name ?? undefined}>
+                      {/* Полный путь целиком, переносами: колонка сжимается, текст не обрезается */}
+                      <span className="block max-w-[220px] whitespace-normal break-words leading-snug">
                         {item.organization.path ?? item.organization.name ?? '—'}
                       </span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft" className="whitespace-nowrap">
+                        {item.status.label}
+                      </Chip>
                     </Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
@@ -468,7 +474,7 @@ export function PurchaseDirectorView() {
                 <p className="text-muted text-xs">
                   {currentRow && APPROVABLE_STATUSES.has(currentRow.status.value)
                     ? 'Включите тоггл, чтобы согласовать заявку.'
-                    : currentRow && currentRow.status.value === 'APPROVED'
+                    : currentRow && currentRow.status.value === 'CEO_APPROVED'
                       ? 'Выключите, чтобы вернуть на доработку.'
                       : 'Согласование доступно после подачи заявки.'}
                 </p>

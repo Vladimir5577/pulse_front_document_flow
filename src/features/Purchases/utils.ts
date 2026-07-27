@@ -2,13 +2,14 @@ export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | '
 
 export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   switch (status) {
-    case 'PENDING_APPROVAL':
-    case 'IN_PROGRESS':
+    case 'APPROVERS_PENDING':
+    case 'CEO_APPROVE_PENDING':
       return 'accent';
-    case 'AWAITING_PAYMENT':
-    case 'PAID':
+    case 'INVOICE_SENT':
+    case 'INVOICE_PAID':
       return 'warning';
-    case 'APPROVED':
+    case 'APPROVERS_DONE':
+    case 'CEO_APPROVED':
     case 'DELIVERED':
     case 'DONE':
       return 'success';

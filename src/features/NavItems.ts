@@ -12,7 +12,6 @@ import {
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
-import { PURCHASE_ROLES } from '@/features/Purchases/constants';
 
 export type NavItem = {
   readonly href: string;
@@ -125,10 +124,10 @@ export const NAV_OTHER_GROUP: NavGroup = {
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
     {
+      /* Закупки доступны всем: любой пользователь создаёт заявки и видит свои. */
       href: '/purchases',
       icon: Briefcase,
       label: 'Закупки',
-      requiredRoles: PURCHASE_ROLES,
     },
     {
       href: '/vacancies',

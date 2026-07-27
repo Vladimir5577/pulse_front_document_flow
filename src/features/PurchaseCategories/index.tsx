@@ -1,12 +1,13 @@
 'use client';
 
-import { ChevronDown, ChevronUp, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
-import { Button, Spinner, Table } from '@heroui/react';
+import { ChevronDown, ChevronUp, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
+import { Button, Input, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { apiFetch } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createPurchaseCategory,
@@ -16,7 +17,14 @@ import {
   fetchPurchaseCategories,
   renamePurchaseCategory,
   renamePurchaseCategoryItem,
+  setPurchaseCategoryResponsible,
 } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
+
+interface UserSearchResult {
+  id: number;
+  fullName: string;
+  profession: string | null;
+}
 
 /** Справочник категорий закупок с номенклатурой. Ведёт отдел закупок. */
 export default function PurchaseCategories() {
@@ -24,10 +32,56 @@ export default function PurchaseCategories() {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const { items, loading, error } = useAppSelector((state) => state.purchaseCategories);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canManage = userRoles.includes('ROLE_PURCHASE_DEPARTMENT') || userRoles.includes('ROLE_ADMIN');
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  /* Поиск сотрудника для назначения ответственным — в раскрытой категории. */
+  const [responsibleQuery, setResponsibleQuery] = useState('');
+  const [responsibleResults, setResponsibleResults] = useState<UserSearchResult[]>([]);
+  const [responsibleSearching, setResponsibleSearching] = useState(false);
+
+  const toggleExpanded = useCallback((categoryId: number) => {
+    setExpandedId((prev) => (prev === categoryId ? null : categoryId));
+    setResponsibleQuery('');
+    setResponsibleResults([]);
+  }, []);
+
+  const handleSearchResponsible = useCallback(async () => {
+    const query = responsibleQuery.trim();
+    if (query.length < 2) {
+      setResponsibleResults([]);
+      return;
+    }
+    setResponsibleSearching(true);
+    try {
+      const data = await apiFetch<{ users: UserSearchResult[] }>(
+        `/spa/api/documents-flow/users/search?query=${encodeURIComponent(query)}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+      setResponsibleResults(data.users);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setResponsibleSearching(false);
+    }
+  }, [accessToken, responsibleQuery]);
+
+  const handleAssignResponsible = useCallback(async (categoryId: number, userId: number | null) => {
+    try {
+      await dispatch(setPurchaseCategoryResponsible(categoryId, userId));
+      setResponsibleQuery('');
+      setResponsibleResults([]);
+      toast.success(userId !== null ? 'Ответственный назначен' : 'Ответственный снят');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch]);
 
   useEffect(() => {
     if (canManage) {
@@ -196,6 +250,7 @@ export default function PurchaseCategories() {
                 <Table.Content aria-label="Категории закупок">
                   <Table.Header>
                     <Table.Column isRowHeader>Название</Table.Column>
+                    <Table.Column>Ответственный</Table.Column>
                     <Table.Column>Позиций</Table.Column>
                     <Table.Column className="w-40 text-right">Действия</Table.Column>
                   </Table.Header>
@@ -205,7 +260,7 @@ export default function PurchaseCategories() {
                         <Table.Row
                           id={String(category.id)}
                           className="cursor-pointer"
-                          onAction={() => setExpandedId((prev) => (prev === category.id ? null : category.id))}
+                          onAction={() => toggleExpanded(category.id)}
                         >
                           <Table.Cell className="font-medium">
                             <span className="flex items-center gap-2">
@@ -215,6 +270,7 @@ export default function PurchaseCategories() {
                               {category.name}
                             </span>
                           </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">{category.responsible?.name ?? '—'}</Table.Cell>
                           <Table.Cell className="text-muted text-sm">{category.items.length}</Table.Cell>
                           <Table.Cell>
                             <span className="flex justify-end gap-1">
@@ -242,8 +298,71 @@ export default function PurchaseCategories() {
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
-                            <Table.Cell colSpan={3} className="bg-default-50">
+                            <Table.Cell colSpan={4} className="bg-default-50">
                               <div className="space-y-2 py-1 pl-6">
+                                {/* Ответственный: автоматически приглашается согласантом при подаче заявки */}
+                                <div className="space-y-2 border-b pb-3">
+                                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="text-muted">Ответственный за категорию:</span>
+                                    <span className="font-medium">{category.responsible?.name ?? 'не назначен'}</span>
+                                    {category.responsible ? (
+                                      <Button
+                                        isIconOnly
+                                        aria-label="Снять ответственного"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="text-danger"
+                                        onPress={() => void handleAssignResponsible(category.id, null)}
+                                      >
+                                        <Xmark className="size-3.5" />
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                  <div className="flex max-w-md gap-2">
+                                    <TextField className="flex-1">
+                                      <Input
+                                        aria-label="Поиск сотрудника для назначения ответственным"
+                                        value={responsibleQuery}
+                                        onChange={(event) => setResponsibleQuery(event.target.value)}
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') {
+                                            void handleSearchResponsible();
+                                          }
+                                        }}
+                                        placeholder="Назначить: фамилия или имя сотрудника"
+                                      />
+                                    </TextField>
+                                    <Button size="sm" variant="secondary" isPending={responsibleSearching}
+                                      onPress={() => void handleSearchResponsible()}>
+                                      Найти
+                                    </Button>
+                                  </div>
+                                  {responsibleResults.length > 0 ? (
+                                    <ul className="max-w-md space-y-1">
+                                      {responsibleResults
+                                        .filter((user) => user.id !== category.responsible?.id)
+                                        .map((user) => (
+                                          <li key={user.id}>
+                                            <button
+                                              type="button"
+                                              className="hover:bg-default-100 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm"
+                                              onClick={() => void handleAssignResponsible(category.id, user.id)}
+                                            >
+                                              <Plus className="size-3.5" />
+                                              <span>{user.fullName}</span>
+                                              {user.profession ? (
+                                                <span className="text-muted text-xs">{user.profession}</span>
+                                              ) : null}
+                                            </button>
+                                          </li>
+                                        ))}
+                                    </ul>
+                                  ) : null}
+                                  <p className="text-muted text-xs">
+                                    Ответственный автоматически приглашается согласантом при подаче заявки с этой категорией.
+                                  </p>
+                                </div>
+
                                 {category.items.length === 0 ? (
                                   <div className="text-muted text-sm">Номенклатура не заполнена.</div>
                                 ) : (

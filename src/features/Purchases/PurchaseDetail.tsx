@@ -166,6 +166,17 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, runTransition]);
 
+  const handleSendToApprovers = useCallback(async () => {
+    const ok = await confirmDialog({
+      title: 'Отправить заявку на согласование?',
+      message: 'Согласанты получат уведомления; директору заявка уйдёт после подтверждения всех.',
+      confirmLabel: 'Отправить',
+    });
+    if (ok) {
+      await runTransition('send-to-approvers', undefined, 'Заявка отправлена на согласование');
+    }
+  }, [confirmDialog, runTransition]);
+
   const handleSendToDirector = useCallback(async () => {
     const ok = await confirmDialog({
       title: 'Направить заявку директору на согласование?',
@@ -592,6 +603,22 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Отправить в отдел закупок
               </Button>
             ) : null}
+            {/* Гейт: заявка на этапе согласантов — ждём подтверждения всех */}
+            {detail.status.value === 'APPROVERS_PENDING'
+              && detail.approvers.some((approver) => approver.confirmedAt === null) ? (
+                <p className="text-muted w-full text-xs" role="status">
+                  Директору заявка уйдёт после подтверждения всех согласантов. Ждём:{' '}
+                  {detail.approvers
+                    .filter((approver) => approver.confirmedAt === null)
+                    .map((approver) => approver.user?.name ?? '—')
+                    .join(', ')}
+                </p>
+              ) : null}
+            {actions.canSendToApprovers ? (
+              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSendToApprovers()}>
+                На согласование
+              </Button>
+            ) : null}
             {actions.canSendToDirector ? (
               <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSendToDirector()}>
                 Направить директору
@@ -605,12 +632,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             {actions.canReject ? (
               <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleReject()}>
                 Вернуть на доработку
-              </Button>
-            ) : null}
-            {actions.canTake ? (
-              <Button variant="primary" size="sm" isPending={actionLoading}
-                onPress={() => void runTransition('take', undefined, 'Заявка взята в работу')}>
-                Взять в работу
               </Button>
             ) : null}
             {actions.canAdvance && actions.nextStatus ? (

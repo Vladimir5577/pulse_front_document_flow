@@ -68,6 +68,18 @@ export const deletePurchaseCategory = (categoryId: number) =>
     dispatch(purchaseCategoryDeleted(categoryId));
   };
 
+export const setPurchaseCategoryResponsible = (categoryId: number, userId: number | null) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/responsible`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: authHeaders(getState, true),
+      body: JSON.stringify({ userId }),
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
 export const createPurchaseCategoryItem = (categoryId: number, name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
     const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/items`, {

@@ -1,12 +1,14 @@
 'use client';
 
-import { ListUl, Plus, TrashBin } from '@gravity-ui/icons';
+import { ListUl, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseCategories } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
@@ -15,6 +17,7 @@ import {
   fetchPurchaseDetail,
   transitionPurchase,
   updatePurchase,
+  uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purchases';
 
@@ -68,10 +71,79 @@ function ChoiceSelect({
   );
 }
 
+/** Файл, выбранный до сохранения заявки: грузится после создания, когда появится id. */
+interface AttachmentDraft {
+  file: File;
+  type: string;
+}
+
+/** Дропзона с фиксированным типом файла — стоит под соответствующим полем (ТЗ, записка). */
+function PurchaseFileZone({
+  label,
+  files,
+  onAdd,
+  onRemove,
+  disabled,
+}: {
+  label: string;
+  files: File[];
+  onAdd: (files: File[]) => void;
+  onRemove: (file: File) => void;
+  disabled?: boolean;
+}) {
+  const handleAdd = useCallback(
+    (newFiles: File[]) => {
+      if (newFiles.length === 0) {
+        return;
+      }
+      const oversized = getOversizedAttachmentFiles(newFiles);
+      if (oversized.length > 0) {
+        const names = oversized.map((file) => `«${file.name}»`).join(', ');
+        toast.error('Файл слишком большой', {
+          description: `${names} больше 10 МБ. Загрузка отменена.`,
+        });
+        return;
+      }
+      onAdd(newFiles);
+    },
+    [onAdd],
+  );
+
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <span className="text-muted text-xs font-medium">{label}</span>
+      {files.length > 0 ? (
+        <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
+          {files.map((file) => (
+            <li
+              key={`${file.name}-${file.size}-${file.lastModified}`}
+              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+            >
+              <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
+              <Button
+                isIconOnly
+                aria-label={`Удалить файл ${file.name}`}
+                isDisabled={disabled}
+                size="sm"
+                variant="ghost"
+                onPress={() => onRemove(file)}
+              >
+                <Xmark className="size-3" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <AttachmentAddZone disabled={disabled} onAttachmentAdd={handleAdd} />
+    </div>
+  );
+}
+
 interface PurchaseFormProps {
   /** Без id — создание новой заявки. */
   purchaseId?: number;
-  /** Быстрая заявка: только название, позиции и обоснование; остальное раскрывается по кнопке. */
+  /** Быстрая заявка: только название, позиции и обоснование. */
   quick?: boolean;
 }
 
@@ -81,6 +153,8 @@ interface ItemDraft {
   quantity: string;
   unit: string;
   estimatedPrice: string;
+  /** id номенклатуры справочника — только у позиций, добавленных подбором; ручной ввод имени сбрасывает. */
+  categoryItemId: number | null;
 }
 
 let itemKeySeq = 1;
@@ -91,14 +165,13 @@ const emptyItem = (): ItemDraft => ({
   quantity: '1',
   unit: 'шт',
   estimatedPrice: '',
+  categoryItemId: null,
 });
 
 export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { detail, detailLoading, saveLoading } = useAppSelector((state) => state.purchases);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canCreate = userRoles.includes('ROLE_MANAGER') || userRoles.includes('ROLE_ADMIN');
 
   const isEdit = purchaseId !== undefined;
 
@@ -114,6 +187,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   const [items, setItems] = useState<ItemDraft[]>([emptyItem()]);
   /* В быстром режиме подбор из категории сразу раскрыт — это основной способ ввода. */
   const [catalogOpen, setCatalogOpen] = useState(quick);
+  /* Файлы до сохранения живут в памяти формы; грузятся после создания заявки. */
+  const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
   const [prefilled, setPrefilled] = useState(false);
 
   const categories = useAppSelector((state) => state.purchaseCategories.items);
@@ -149,6 +224,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             quantity: String(Number(item.quantity)),
             unit: item.unit,
             estimatedPrice: String(Number(item.estimatedPrice)),
+            categoryItemId: item.categoryItemId ?? null,
           }))
           : [emptyItem()],
       );
@@ -162,9 +238,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   );
 
   /** Номенклатура выбранной категории — кнопки быстрого добавления позиций. */
-  const catalogNames = useMemo(() => {
+  const catalogItems = useMemo(() => {
     const category = categories.find((c) => String(c.id) === categoryId);
-    return category ? category.items.map((item) => item.name) : [];
+    return category ? category.items : [];
   }, [categories, categoryId]);
 
   const totalAmount = useMemo(
@@ -188,13 +264,14 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
   }, []);
 
-  /** Клик по номенклатуре: заполняем первую пустую строку, иначе добавляем новую. */
-  const addItemFromCatalog = useCallback((name: string) => {
+  /** Клик по номенклатуре: заполняем первую пустую строку, иначе добавляем новую. Сохраняем ссылку на справочник. */
+  const addItemFromCatalog = useCallback((catalogItem: { id: number; name: string }) => {
     setItems((prev) => {
       const blankIndex = prev.findIndex((item) => item.name.trim() === '');
+      const patch = { name: catalogItem.name, categoryItemId: catalogItem.id };
       return blankIndex === -1
-        ? [...prev, { ...emptyItem(), name }]
-        : prev.map((item, index) => (index === blankIndex ? { ...item, name } : item));
+        ? [...prev, { ...emptyItem(), ...patch }]
+        : prev.map((item, index) => (index === blankIndex ? { ...item, ...patch } : item));
     });
   }, []);
 
@@ -228,6 +305,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         quantity: Number(item.quantity),
         unit: item.unit.trim(),
         estimatedPrice: Number(item.estimatedPrice),
+        categoryItemId: item.categoryItemId,
       })),
     };
   }, [categoryId, description, dueDate, items, justification, law, method, technicalSpec, title]);
@@ -250,8 +328,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         toast.error('Подтвердите пояснительную записку перед подачей');
         return;
       }
-      if (submitAfterSave && !payload.justification && !isEdit) {
-        toast.error('Заполните пояснительную записку (или сохраните черновик и приложите её файлом)');
+      const hasJustificationFile = attachments.some((a) => a.type === 'JUSTIFICATION');
+      if (submitAfterSave && !payload.justification && !hasJustificationFile && !isEdit) {
+        toast.error('Заполните пояснительную записку текстом или приложите её файлом');
         return;
       }
 
@@ -259,6 +338,20 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         const saved = isEdit && purchaseId
           ? await dispatch(updatePurchase(purchaseId, payload))
           : await dispatch(createPurchase(payload));
+
+        /* Файлы грузим после создания (появился id) и до подачи —
+           бэк на submit принимает пояснительную запиской файлом. */
+        let filesFailed = 0;
+        for (const attachment of attachments) {
+          try {
+            await dispatch(uploadPurchaseFile(saved.id, attachment.file, attachment.type || undefined));
+          } catch {
+            filesFailed += 1;
+          }
+        }
+        if (filesFailed > 0) {
+          toast.warning(`Не удалось загрузить файлов: ${filesFailed}. Прикрепите их в карточке заявки.`);
+        }
 
         if (submitAfterSave) {
           await dispatch(transitionPurchase(saved.id, 'submit'));
@@ -272,16 +365,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         // apiFetch показывает toast
       }
     },
-    [buildPayload, confirmed, dispatch, isEdit, purchaseId, quick, router, totalAmount],
+    [attachments, buildPayload, confirmed, dispatch, isEdit, purchaseId, quick, router, totalAmount],
   );
-
-  if (!canCreate) {
-    return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для создания заявок на закупку.
-      </div>
-    );
-  }
 
   if (isEdit && detailLoading && (!detail || detail.id !== purchaseId)) {
     return (
@@ -361,27 +446,57 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
               </TextField>
 
-              <TextField>
-                <Label>Техническое задание</Label>
-                <TextArea
-                  rows={4}
-                  value={technicalSpec}
-                  onChange={(event) => setTechnicalSpec(event.target.value)}
-                  placeholder="Требования к закупаемому: характеристики, объёмы, условия. Можно приложить файлом в карточке заявки."
-                />
-              </TextField>
+              <div className="space-y-1.5">
+                <TextField>
+                  <Label>Техническое задание</Label>
+                  <TextArea
+                    rows={4}
+                    value={technicalSpec}
+                    onChange={(event) => setTechnicalSpec(event.target.value)}
+                    placeholder="Требования к закупаемому: характеристики, объёмы, условия — текстом или файлом ниже."
+                  />
+                </TextField>
+                {!isEdit ? (
+                  <PurchaseFileZone
+                    label="Файлы для технического задания"
+                    files={attachments.filter((a) => a.type === 'TECHNICAL_SPEC').map((a) => a.file)}
+                    onAdd={(files) => setAttachments((prev) => [
+                      ...prev,
+                      ...files.map((file) => ({ file, type: 'TECHNICAL_SPEC' })),
+                    ])}
+                    onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
+                    disabled={saveLoading}
+                  />
+                ) : null}
+              </div>
             </>
           ) : null}
 
-          <TextField>
-            <Label>Пояснительная записка</Label>
-            <TextArea
-              rows={quick ? 2 : 4}
-              value={justification}
-              onChange={(event) => setJustification(event.target.value)}
-              placeholder="Обоснование: почему закупка необходима. Можно приложить файлом в карточке заявки."
-            />
-          </TextField>
+          <div className="space-y-1.5">
+            <TextField>
+              <Label>Пояснительная записка</Label>
+              <TextArea
+                rows={quick ? 2 : 4}
+                value={justification}
+                onChange={(event) => setJustification(event.target.value)}
+                placeholder={quick
+                  ? 'Обоснование: почему закупка необходима.'
+                  : 'Обоснование: почему закупка необходима — текстом или файлом ниже.'}
+              />
+            </TextField>
+            {!isEdit && !quick ? (
+              <PurchaseFileZone
+                label="Файлы для пояснительной записки"
+                files={attachments.filter((a) => a.type === 'JUSTIFICATION').map((a) => a.file)}
+                onAdd={(files) => setAttachments((prev) => [
+                  ...prev,
+                  ...files.map((file) => ({ file, type: 'JUSTIFICATION' })),
+                ])}
+                onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
+                disabled={saveLoading}
+              />
+            ) : null}
+          </div>
         </Widget.Content>
       </Widget>
 
@@ -396,7 +511,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 {index === 0 ? <Label>Наименование</Label> : null}
                 <Input
                   value={item.name}
-                  onChange={(event) => updateItem(item.key, { name: event.target.value })}
+                  onChange={(event) => updateItem(item.key, { name: event.target.value, categoryItemId: null })}
                   placeholder="Наименование"
                 />
               </TextField>
@@ -471,11 +586,16 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
               </div>
 
               {/* ponytail: плоский список кнопок со скроллом; поиск добавить, если в категории станет >30 позиций */}
-              {catalogNames.length > 0 ? (
+              {catalogItems.length > 0 ? (
                 <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                  {catalogNames.map((name) => (
-                    <Button key={name} size="sm" variant="secondary" onPress={() => addItemFromCatalog(name)}>
-                      <Plus className="size-3.5" /> {name}
+                  {catalogItems.map((catalogItem) => (
+                    <Button
+                      key={catalogItem.id}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => addItemFromCatalog(catalogItem)}
+                    >
+                      <Plus className="size-3.5" /> {catalogItem.name}
                     </Button>
                   ))}
                 </div>

@@ -47,6 +47,8 @@ export interface PurchaseItem {
   unit: string;
   estimatedPrice: string;
   position: number;
+  /** Ссылка на номенклатуру справочника — только у позиций, добавленных подбором из категории. */
+  categoryItemId: number | null;
 }
 
 export interface PurchaseComment {
@@ -88,13 +90,13 @@ export interface PurchaseActions {
   canEdit: boolean;
   canDelete: boolean;
   canSubmit: boolean;
+  canSendToApprovers: boolean;
   canSendToDirector: boolean;
   canClassify: boolean;
   canInvite: boolean;
   canConfirmApproval: boolean;
   canApprove: boolean;
   canReject: boolean;
-  canTake: boolean;
   canAdvance: boolean;
   nextStatus: PurchaseChoice | null;
   canConfirm: boolean;
@@ -138,6 +140,7 @@ export interface PurchaseItemPayload {
   quantity: number;
   unit: string;
   estimatedPrice: number;
+  categoryItemId?: number | null;
 }
 
 export interface PurchaseSavePayload {
@@ -160,10 +163,10 @@ export interface PurchaseClassificationPayload {
 
 export type PurchaseTransitionAction =
   | 'submit'
+  | 'send-to-approvers'
   | 'send-to-director'
   | 'approve'
   | 'reject'
-  | 'take'
   | 'status'
   | 'confirm'
   | 'cancel'

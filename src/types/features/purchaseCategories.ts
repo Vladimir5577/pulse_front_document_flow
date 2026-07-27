@@ -6,6 +6,8 @@ export interface PurchaseCategoryItem {
 export interface PurchaseCategory {
   id: number;
   name: string;
+  /** Ответственный: при подаче заявки с этой категорией автоматически приглашается согласантом. */
+  responsible: { id: number; name: string } | null;
   items: PurchaseCategoryItem[];
 }
 
