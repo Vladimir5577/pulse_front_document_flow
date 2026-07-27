@@ -4,7 +4,6 @@ import { CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
 import { useMemo, useState } from 'react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -51,26 +50,26 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
   }
 
   return (
-    <ButtonIcon
-      label={isCompleted ? 'Снять отметку выполнения' : 'Отметить выполненной'}
-      tooltip={completeButtonTitle}
-      variant="ghost"
-      size="lg"
-      isDisabled={isToggling}
+    <button
+      type="button"
+      aria-busy={isToggling}
+      aria-label={isCompleted ? 'Снять отметку выполнения' : 'Отметить выполненной'}
       className={cn(
-        '-mt-1.5 shrink-0',
+        'mt-1.5 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md',
+        isToggling && 'pointer-events-none',
         isCompleted ? 'text-success' : 'text-muted hover:text-foreground',
       )}
       data-kanban-edit-complete-trigger=""
-      onPress={() => void handleToggleComplete()}
+      title={completeButtonTitle}
+      onClick={() => void handleToggleComplete()}
     >
       {isToggling ? (
         <Spinner aria-label="Сохранение" color="accent" size="md" />
       ) : isCompleted ? (
-        <CircleCheckFill className="size-4.5" />
+        <CircleCheckFill className="size-6" />
       ) : (
-        <CircleCheck aria-hidden className="size-4.5" />
+        <CircleCheck aria-hidden className="size-6" />
       )}
-    </ButtonIcon>
+    </button>
   );
 }

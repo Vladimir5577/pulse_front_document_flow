@@ -8,14 +8,18 @@ type DocumentDetailPanelToggleProps = {
   isCollapsed: boolean;
   panelRef: RefObject<PanelImperativeHandle | null>;
   className?: string;
+  expandLabel?: string;
+  collapseLabel?: string;
 };
 
 export function DocumentDetailPanelToggle({
   isCollapsed,
   panelRef,
   className,
+  expandLabel = 'Показать панель документа',
+  collapseLabel = 'Скрыть панель документа',
 }: DocumentDetailPanelToggleProps) {
-  const label = isCollapsed ? 'Показать панель документа' : 'Скрыть панель документа';
+  const label = isCollapsed ? expandLabel : collapseLabel;
 
   return (
     <Button

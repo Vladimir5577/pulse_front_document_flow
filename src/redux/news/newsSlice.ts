@@ -20,6 +20,7 @@ const initialState: NewsState = {
   total: 0,
   selectedType: '',
   unacknowledgedOnly: false,
+  activeOnly: true,
   unacknowledgedCount: 0,
   loading: false,
   error: null,
@@ -64,7 +65,16 @@ const newsSlice = createSlice({
     ) => {
       state.selectedType = action.payload.selectedType;
       state.unacknowledgedOnly = action.payload.unacknowledgedOnly;
+      state.activeOnly = true;
       state.page = DEFAULT_NEWS_PAGE;
+    },
+    newsActiveOnlyChanged: (state, action: PayloadAction<boolean>) => {
+      state.activeOnly = action.payload;
+      state.page = DEFAULT_NEWS_PAGE;
+      // Неопубликованные и «к ознакомлению» не пересекаются
+      if (!action.payload) {
+        state.unacknowledgedOnly = false;
+      }
     },
     newsDetailFetch: (state) => {
       state.detailLoading = true;
@@ -155,6 +165,27 @@ const newsSlice = createSlice({
     newsCreateError: (state) => {
       state.createLoading = false;
     },
+    newsDeleted: (state, action: PayloadAction<number>) => {
+      const postId = action.payload;
+      state.items = state.items.filter((item) => item.id !== postId);
+      state.total = Math.max(0, state.total - 1);
+      if (state.detail?.id === postId) {
+        state.detail = null;
+      }
+    },
+    newsActiveUpdated: (state, action: PayloadAction<{ postId: number; isActive: boolean }>) => {
+      const { postId, isActive } = action.payload;
+      if (state.detail?.id === postId) {
+        state.detail.isActive = isActive;
+      }
+      // Убираем из текущей ленты, если статус больше не совпадает с фильтром
+      if (state.activeOnly !== isActive) {
+        state.items = state.items.filter((item) => item.id !== postId);
+        state.total = Math.max(0, state.total - 1);
+        return;
+      }
+      state.items = state.items.map((item) => (item.id === postId ? { ...item, isActive } : item));
+    },
   },
 });
 
@@ -163,6 +194,7 @@ export const {
   newsListFetched,
   newsListFetchError,
   newsListFilterChanged,
+  newsActiveOnlyChanged,
   newsDetailFetch,
   newsDetailFetched,
   newsDetailFetchError,
@@ -178,6 +210,8 @@ export const {
   newsCreate,
   newsCreated,
   newsCreateError,
+  newsDeleted,
+  newsActiveUpdated,
 } = newsSlice.actions;
 
 export default newsSlice.reducer;

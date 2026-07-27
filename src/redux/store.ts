@@ -16,7 +16,9 @@ import documentsFlowSlice from '@/redux/documentsFlow/documentsFlowSlice';
 import notificationsSlice from '@/redux/notifications/notificationsSlice';
 import newsSlice from '@/redux/news/newsSlice';
 import vacancySlice from '@/redux/vacancies/vacancySlice';
+import vacanciesFeedbackSlice from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
+import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
@@ -40,7 +42,9 @@ export const store = configureStore({
     notifications: notificationsSlice,
     news: newsSlice,
     vacancies: vacancySlice,
+    vacanciesFeedback: vacanciesFeedbackSlice,
     citizenAppeals: citizenAppealsSlice,
+    purchases: purchasesSlice,
     myTasks: myTasksSlice,
     helpDeskTour: helpDeskTourSlice,
   },

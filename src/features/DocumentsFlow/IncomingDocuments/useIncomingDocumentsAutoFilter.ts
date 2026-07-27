@@ -10,6 +10,14 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
 
+const ADVANCED_EMPTY = {
+  creator: '',
+  createdFrom: '',
+  createdTo: '',
+} as const;
+
+export type IncomingAdvancedFilterKey = keyof typeof ADVANCED_EMPTY;
+
 export function useIncomingDocumentsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.documentsFlow.inDocuments.filters);
@@ -97,7 +105,29 @@ export function useIncomingDocumentsAutoFilter() {
     [dispatch],
   );
 
+  const handleRefresh = useCallback(() => {
+    void dispatch(fetchIncomingDocuments());
+  }, [dispatch]);
+
+  const handleResetAdvanced = useCallback(() => {
+    setCreatorDraft('');
+    dispatch(setIncomingFilters({ ...ADVANCED_EMPTY }));
+    dispatch(setIncomingPage(1));
+    void dispatch(fetchIncomingDocuments({ page: 1 }));
+  }, [dispatch]);
+
+  const clearAdvancedField = useCallback(
+    (key: IncomingAdvancedFilterKey) => {
+      if (key === 'creator') setCreatorDraft('');
+      dispatch(setIncomingFilters({ [key]: '' }));
+      dispatch(setIncomingPage(1));
+      void dispatch(fetchIncomingDocuments({ page: 1 }));
+    },
+    [dispatch],
+  );
+
   return {
+    filters,
     nameDraft,
     setNameDraft,
     creatorDraft,
@@ -106,5 +136,8 @@ export function useIncomingDocumentsAutoFilter() {
     createdTo: filters.createdTo,
     handleCreatedFromChange,
     handleCreatedToChange,
+    handleRefresh,
+    handleResetAdvanced,
+    clearAdvancedField,
   };
 }

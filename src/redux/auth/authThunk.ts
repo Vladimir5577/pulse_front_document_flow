@@ -57,6 +57,7 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
         method: 'GET',
         headers: authHeaders,
         credentials: 'include',
+        isCustomErrorHandler: true,
       }).catch((err) => {
         console.error('Failed to fetch projects from microservice:', err);
         return [] as KanbanProjectNavItem[];

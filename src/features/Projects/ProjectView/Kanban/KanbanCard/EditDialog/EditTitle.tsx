@@ -1,8 +1,9 @@
 'use client';
 
-import { Check, Pencil, Xmark } from '@gravity-ui/icons';
+import { Check, Xmark } from '@gravity-ui/icons';
 import { Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -189,9 +190,10 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
       }}
     >
       <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
-      <Pencil
-        aria-hidden
-        className="text-muted mt-1 hidden size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 sm:block"
+      <ButtonCopy
+        className="text-muted mt-0.5 hidden shrink-0 opacity-0 transition-opacity group-hover:opacity-100 sm:inline-flex"
+        successMessage="Название задачи скопировано"
+        textToCopy={title || card?.title || ''}
       />
     </h2>
   );

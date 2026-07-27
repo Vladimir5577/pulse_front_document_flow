@@ -88,6 +88,7 @@ export interface NewsState {
   total: number;
   selectedType: string;
   unacknowledgedOnly: boolean;
+  activeOnly: boolean;
   unacknowledgedCount: number;
   loading: boolean;
   error: string | null;

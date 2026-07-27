@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type {
   VacancyDetail,
+  VacancyDetailApiResponse,
   VacancyFilters,
   VacancyListApiResponse,
   VacancyPayload,
@@ -8,9 +9,6 @@ import type {
 
 import type { AppDispatch, RootState } from '../store';
 import {
-  vacancyCreate,
-  vacancyCreated,
-  vacancyCreateError,
   vacancyDetailFetch,
   vacancyDetailFetched,
   vacancyDetailFetchError,
@@ -20,27 +18,19 @@ import {
   vacancyPublish,
   vacancyPublished,
   vacancyPublishError,
-  vacancyUpdate,
-  vacancyUpdated,
-  vacancyUpdateError,
+  vacancySave,
+  vacancySaved,
+  vacancySaveError,
 } from './vacancySlice';
-
-import { DEFAULT_VACANCY_PAGE_SIZE } from '@/features/Vacancies/constants';
 
 export interface FetchVacancyListParams {
   page?: number;
-  pageSize?: number;
   filters?: Partial<VacancyFilters>;
 }
 
-const buildVacancyListQuery = (
-  page: number,
-  pageSize: number,
-  filters: VacancyFilters,
-): string => {
+const buildVacancyListQuery = (page: number, filters: VacancyFilters): string => {
   const query = new URLSearchParams({
     page: String(page),
-    page_size: String(pageSize),
     sort: 'sortOrder',
     order: 'asc',
   });
@@ -71,12 +61,11 @@ export const fetchVacancyList = (params: FetchVacancyListParams = {}) =>
 
       const state = getState().vacancies;
       const page = params.page ?? state.page ?? 1;
-      const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_VACANCY_PAGE_SIZE;
       const filters = { ...state.filters, ...params.filters };
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<VacancyListApiResponse>(
-        `/spa/api/vacancies?${buildVacancyListQuery(page, pageSize, filters)}`,
+        `/spa/api/vacancies?${buildVacancyListQuery(page, filters)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -98,64 +87,19 @@ export const fetchVacancyDetail = (vacancyId: number) =>
       dispatch(vacancyDetailFetch());
       const accessToken = getState().auth.accessToken;
 
-      const responseData = await apiFetch<VacancyDetail>(`/spa/api/vacancies/${vacancyId}`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const responseData = await apiFetch<VacancyDetailApiResponse>(
+        `/spa/api/vacancies/${vacancyId}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
 
-      dispatch(vacancyDetailFetched(responseData));
-      return responseData;
+      dispatch(vacancyDetailFetched(responseData.data));
+      return responseData.data;
     } catch (e: unknown) {
       dispatch(vacancyDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
-      throw e;
-    }
-  };
-
-export const createVacancy = (payload: VacancyPayload) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<VacancyDetail> => {
-    dispatch(vacancyCreate());
-
-    try {
-      const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<VacancyDetail>('/spa/api/vacancies', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      dispatch(vacancyCreated(responseData));
-      return responseData;
-    } catch (e: unknown) {
-      dispatch(vacancyCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));
-      throw e;
-    }
-  };
-
-export const updateVacancy = (vacancyId: number, payload: VacancyPayload) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<VacancyDetail> => {
-    dispatch(vacancyUpdate());
-
-    try {
-      const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<VacancyDetail>(`/spa/api/vacancies/${vacancyId}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      dispatch(vacancyUpdated(responseData));
-      return responseData;
-    } catch (e: unknown) {
-      dispatch(vacancyUpdateError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }
   };
@@ -166,20 +110,74 @@ export const publishVacancy = (vacancyId: number, isPublished: boolean) =>
 
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<VacancyDetail>(`/spa/api/vacancies/${vacancyId}`, {
-        method: 'PATCH',
+      const responseData = await apiFetch<VacancyDetailApiResponse>(
+        `/spa/api/vacancies/${vacancyId}/publish`,
+        {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ isPublished }),
+        },
+      );
+
+      dispatch(vacancyPublished(responseData.data));
+      return responseData.data;
+    } catch (e: unknown) {
+      dispatch(vacancyPublishError());
+      throw e;
+    }
+  };
+
+export const createVacancy = (payload: VacancyPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<VacancyDetail> => {
+    dispatch(vacancySave());
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<VacancyDetailApiResponse>('/spa/api/vacancies', {
+        method: 'POST',
         credentials: 'include',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ isPublished }),
+        body: JSON.stringify(payload),
       });
 
-      dispatch(vacancyPublished(responseData));
-      return responseData;
+      dispatch(vacancySaved(responseData.data));
+      return responseData.data;
     } catch (e: unknown) {
-      dispatch(vacancyPublishError());
+      dispatch(vacancySaveError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      throw e;
+    }
+  };
+
+export const updateVacancy = (vacancyId: number, payload: VacancyPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<VacancyDetail> => {
+    dispatch(vacancySave());
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<VacancyDetailApiResponse>(
+        `/spa/api/vacancies/${vacancyId}`,
+        {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        },
+      );
+
+      dispatch(vacancySaved(responseData.data));
+      return responseData.data;
+    } catch (e: unknown) {
+      dispatch(vacancySaveError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }
   };

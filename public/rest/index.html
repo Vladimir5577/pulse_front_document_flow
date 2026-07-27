@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Отдых</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div id="leaderboard" class="leaderboard">
+      <div class="title">ТОП 10</div>
+      <ol id="leaderboard-list"></ol>
+    </div>
+    <div id="score" class="score">
+      <div class="title">СЧЁТ</div>
+      <div class="num">0</div>
+    </div>
+    <div class="popup-container">
+      <div id="start" class="popup active">
+        <div class="title">ИГРА ЛЯГУШ</div>
+        <div class="info">
+          <ul>
+            <li>Цель игры — получить больше очков</li>
+            <li>Более чем 2 шарика подряд — исчезают и дают очки</li>
+            <li>Пропущенный шарик — отнимает очки</li>
+            <li>Левая кнопка мышы — выстрел шариком</li>
+            <li>ПРОБЕЛ — сменить цвет шарика</li>
+            <li>ESC — пауза</li>
+          </ul>
+        </div>
+        <div class="button-container">
+          <div class="button">СТАРТ</div>
+        </div>
+      </div>
+      <div id="stop" class="popup">
+        <div class="title">ПАУЗА</div>
+        <div class="info">ПРОДОЛЖАЙ СОВЕРШЕНСТВОВАТЬСЯ!</div>
+        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+        <div class="button-container">
+          <div id="start-btn" class="button">ПРОДОЛЖИТЬ</div>
+          <div id="reset-btn" class="button button-2">ЗАНОВО</div>
+        </div>
+      </div>
+      <div id="final" class="popup">
+        <div class="title">КЛАСС!</div>
+        <div class="info">У ТЕБЯ <span class="num"></span> ОЧКОВ!</div>
+        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+        <div class="button-container">
+          <div class="button">ЗАНОВО</div>
+        </div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <script src="index.js"></script>
+  </body>
+</html>

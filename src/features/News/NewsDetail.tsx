@@ -4,21 +4,28 @@ import { Button, Spinner, TextArea, Chip, Card } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Clock, Person, Comment, Check, File, ArrowDownToLine } from '@gravity-ui/icons';
+import { ArrowLeft, Comment, File, ArrowDownToLine, TrashBin } from '@gravity-ui/icons';
 
+import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { Pagination } from '@/components/Pagination';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { acknowledgeNews, createNewsComment, fetchNewsComments, fetchNewsDetail } from '@/redux/news/newsThunk';
+import {
+  acknowledgeNews,
+  createNewsComment,
+  deleteNewsPost,
+  fetchNewsComments,
+  fetchNewsDetail,
+  setNewsPostActive,
+} from '@/redux/news/newsThunk';
 import type { NewsFile } from '@/types/features/news';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { getNewsTypeStyle } from './newsTypeStyle';
 
 import { needsNewsAcknowledgment } from './newsAcknowledgment';
 import { NewsPostCover } from './NewsPostCover';
-import { getNewsCoverFallbackUrl, getNewsDetailCoverUrl } from './newsCover';
 
 interface NewsDetailProps {
   postId: number;
@@ -43,17 +50,25 @@ export function NewsDetail({ postId }: NewsDetailProps) {
     acknowledgingPostId,
   } = useAppSelector((state) => state.news);
   const currentUser = useAppSelector((state) => state.auth.user);
+  const confirmDialog = useConfirm();
   const [commentText, setCommentText] = useState('');
   const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingActive, setIsTogglingActive] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchNewsDetail(postId));
     void dispatch(fetchNewsComments({ postId, page: 1, limit: COMMENTS_PAGE_SIZE }));
   }, [dispatch, postId]);
 
+  const userRoles = currentUser?.roles ?? [];
   const canAcknowledge = detail ? needsNewsAcknowledgment(detail) : false;
   const isAcknowledged = detail ? !needsNewsAcknowledgment(detail) && detail.isRequiredAcknowledgment : false;
   const isAcknowledging = acknowledgingPostId === postId;
+  const canManage =
+    Boolean(detail) &&
+    (userRoles.includes('ROLE_ADMIN') ||
+      (userRoles.includes('ROLE_MANAGER') && detail?.author?.id === currentUser?.id));
 
   const handleAcknowledge = useCallback(async () => {
     try {
@@ -63,6 +78,45 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       // Ошибка обрабатывается в apiFetch
     }
   }, [dispatch, postId]);
+
+  const handleDelete = useCallback(async () => {
+    const ok = await confirmDialog({
+      title: 'Удалить публикацию?',
+      message: 'Публикация будет скрыта из ленты.',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteNewsPost(postId));
+      toast.success('Публикация удалена');
+      router.push('/');
+    } catch {
+      // Ошибка обрабатывается в apiFetch
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [confirmDialog, dispatch, postId, router]);
+
+  const handleToggleActive = useCallback(async () => {
+    if (!detail) {
+      return;
+    }
+    const nextActive = !detail.isActive;
+    setIsTogglingActive(true);
+    try {
+      await dispatch(setNewsPostActive(postId, nextActive));
+      toast.success(nextActive ? 'Публикация активна' : 'Публикация скрыта из ленты');
+    } catch {
+      // Ошибка обрабатывается в apiFetch
+    } finally {
+      setIsTogglingActive(false);
+    }
+  }, [detail, dispatch, postId]);
 
   const handleCommentSubmit = useCallback(async () => {
     const trimmed = commentText.trim();
@@ -105,8 +159,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   const files = detail?.files ?? [];
   const title = detail?.title ?? 'Без заголовка';
-  const coverUrl = detail ? getNewsDetailCoverUrl(detail) : null;
-  const coverFallbackUrl = detail ? getNewsCoverFallbackUrl(detail, coverUrl) : null;
+  const coverUrl = detail?.coverThumbnailUrl ?? null;
   const typeStyle = detail ? getNewsTypeStyle(detail.type?.value) : null;
 
   // Рассчет примерного времени чтения
@@ -140,7 +193,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         <Button
           size="sm"
           variant="ghost"
-          className="rounded-xl bg-surface/60 font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
+          className="rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
           onPress={() => router.push('/')}
         >
           <ArrowLeft className="size-4" />
@@ -171,9 +224,42 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             )}
           </div>
 
-          <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight leading-tight text-foreground">
+          <h1 className="break-words text-2xl md:text-4xl font-extrabold tracking-tight leading-tight text-foreground">
             {title}
           </h1>
+
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="danger-soft"
+                className="font-bold"
+                isPending={isDeleting}
+                onPress={() => void handleDelete()}
+              >
+                {({ isPending }) => (
+                  <>
+                    {isPending ? <Spinner color="current" size="sm" /> : <TrashBin className="size-4" />}
+                    Удалить
+                  </>
+                )}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                className="font-bold"
+                isPending={isTogglingActive}
+                onPress={() => void handleToggleActive()}
+              >
+                {({ isPending }) => (
+                  <>
+                    {isPending ? <Spinner color="current" size="sm" /> : null}
+                    {detail.isActive ? 'Отменить публикацию' : 'Опубликовать'}
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
 
           {/* Author info card style */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-default-100 pt-4">
@@ -187,7 +273,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                 className="size-10 border border-default-100"
               />
               <div>
-                <span className="block text-sm font-bold text-foreground leading-tight">
+                <span className="block min-w-0 break-words text-sm font-bold text-foreground leading-tight">
                   {detail.author?.name ?? 'Автор не указан'}
                 </span>
                 <span className="block text-xs text-muted-foreground mt-0.5 font-medium">
@@ -233,7 +319,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           <div className="relative border-y border-default-100 bg-default-50 overflow-hidden aspect-[21/9]">
             <NewsPostCover
               src={coverUrl}
-              fallbackSrc={coverFallbackUrl}
               alt={title}
               variant="detail"
               showDivider={false}
@@ -244,7 +329,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         {/* Article Body */}
         <div className="p-6 md:p-8 space-y-6">
           {detail.content ? (
-            <div className="prose dark:prose-invert max-w-none text-foreground leading-relaxed text-base whitespace-pre-wrap font-normal">
+            <div className="prose dark:prose-invert max-w-none min-w-0 break-words text-foreground leading-relaxed text-base whitespace-pre-wrap font-normal">
               {detail.content}
             </div>
           ) : (
@@ -407,7 +492,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                           {comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : ''}
                         </span>
                       </div>
-                      <p className="text-sm text-foreground/90 whitespace-pre-wrap mt-1.5 leading-relaxed font-normal">
+                      <p className="min-w-0 break-words text-sm text-foreground/90 whitespace-pre-wrap mt-1.5 leading-relaxed font-normal">
                         {comment.content ?? ''}
                       </p>
                     </div>

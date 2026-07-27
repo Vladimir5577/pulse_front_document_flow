@@ -5,6 +5,7 @@ import type {
   CitizenAppealDetail,
   CitizenAppealFilters,
   CitizenAppealListApiResponse,
+  CitizenAppealSort,
   CitizenAppealsState,
 } from '@/types/features/citizenAppeals';
 
@@ -17,14 +18,18 @@ const DEFAULT_FILTERS: CitizenAppealFilters = {
   dateTo: '',
 };
 
+const DEFAULT_SORT: CitizenAppealSort = { field: 'id', order: 'desc' };
+
 const initialState: CitizenAppealsState = {
   items: [],
   page: 1,
   pageSize: DEFAULT_CITIZEN_APPEAL_PAGE_SIZE,
   total: 0,
   filters: DEFAULT_FILTERS,
+  sort: DEFAULT_SORT,
   loading: false,
   error: null,
+  selectedAppealId: null,
   detail: null,
   detailLoading: false,
   detailError: null,
@@ -43,9 +48,9 @@ const citizenAppealsSlice = createSlice({
     citizenAppealListFetched: (state, action: PayloadAction<CitizenAppealListApiResponse>) => {
       state.loading = false;
       state.items = action.payload.items;
-      state.page = action.payload.pagination.current_page;
-      state.pageSize = action.payload.pagination.items_per_page;
-      state.total = action.payload.pagination.total_items;
+      state.page = action.payload.pagination.page;
+      state.pageSize = action.payload.pagination.limit;
+      state.total = action.payload.pagination.total;
     },
     citizenAppealListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -57,19 +62,51 @@ const citizenAppealsSlice = createSlice({
     },
     citizenAppealFiltersReset: (state) => {
       state.filters = DEFAULT_FILTERS;
+      state.sort = DEFAULT_SORT;
       state.page = 1;
+    },
+    citizenAppealSortChanged: (
+      state,
+      action: PayloadAction<CitizenAppealSort>,
+    ) => {
+      state.sort = action.payload;
+      state.page = 1;
+    },
+    setSelectedCitizenAppeal: (state, action: PayloadAction<number | null>) => {
+      const next = action.payload;
+      state.selectedAppealId = next;
+      // Drop stale detail synchronously on select, otherwise the panel paints the previous appeal.
+      if (next == null) {
+        state.detail = null;
+        state.detailLoading = false;
+        state.detailError = null;
+        return;
+      }
+      if (state.detail?.id !== next) {
+        state.detail = null;
+        state.detailLoading = true;
+        state.detailError = null;
+      }
     },
     citizenAppealDetailFetch: (state) => {
       state.detailLoading = true;
       state.detailError = null;
+      state.detail = null;
     },
     citizenAppealDetailFetched: (state, action: PayloadAction<CitizenAppealDetail>) => {
+      // Ignore late responses after the user already switched selection.
+      if (state.selectedAppealId !== action.payload.id) return;
       state.detailLoading = false;
       state.detail = action.payload;
     },
     citizenAppealDetailFetchError: (state, action: PayloadAction<string>) => {
       state.detailLoading = false;
       state.detailError = action.payload;
+    },
+    resetCitizenAppealDetail: (state) => {
+      state.detail = null;
+      state.detailLoading = false;
+      state.detailError = null;
     },
     citizenAppealUpdate: (state) => {
       state.updateLoading = true;
@@ -83,6 +120,7 @@ const citizenAppealsSlice = createSlice({
           ? {
             ...item,
             status: action.payload.status,
+            statusLabel: action.payload.statusLabel,
           }
           : item,
       );
@@ -100,9 +138,12 @@ export const {
   citizenAppealListFetchError,
   citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
+  citizenAppealSortChanged,
+  setSelectedCitizenAppeal,
   citizenAppealDetailFetch,
   citizenAppealDetailFetched,
   citizenAppealDetailFetchError,
+  resetCitizenAppealDetail,
   citizenAppealUpdate,
   citizenAppealUpdated,
   citizenAppealUpdateError,

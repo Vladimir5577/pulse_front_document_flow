@@ -1,14 +1,50 @@
 import type { CitizenAppealDetail } from '@/types/features/citizenAppeals';
 
-export function getCitizenAppealStatusColor(status: string): 'default' | 'warning' | 'success' {
+import { CITIZEN_APPEAL_CITY_CHOICES, CITIZEN_APPEAL_TYPE_CHOICES } from './constants';
+
+export function getCitizenAppealStatusColor(status: string): 'accent' | 'warning' | 'success' {
   switch (status) {
     case 'in_progress':
       return 'warning';
     case 'done':
       return 'success';
     default:
-      return 'default';
+      return 'accent';
   }
+}
+
+/** Инициалы заявителя для аватара: «Иванов Иван Иванович» → «ИИ». */
+export function getCitizenAppealInitials(fio: string): string {
+  const parts = fio.trim().split(/\s+/).filter(Boolean);
+
+  if (parts.length === 0) {
+    return '?';
+  }
+
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
+/** В списке/карточке city приходит кодом; лейбл бэкенд не отдаёт. */
+export function getCitizenAppealCityLabel(city: string): string {
+  return CITIZEN_APPEAL_CITY_CHOICES.find((c) => c.value === city)?.label ?? city;
+}
+
+/**
+ * Лейбл типа обращения. Бэкенд для части типов отдаёт сырой код
+ * (например, «complaint»), поэтому сначала ищем русский лейбл по коду,
+ * и только если кода нет в справочнике — показываем label из API.
+ */
+export function getCitizenAppealTypeLabel(appeal: {
+  appealType: string;
+  appealTypeLabel: string;
+}): string {
+  return (
+    CITIZEN_APPEAL_TYPE_CHOICES.find((c) => c.value === appeal.appealType)
+      ?.label ?? appeal.appealTypeLabel
+  );
 }
 
 export function buildCitizenAppealCopyText(appeal: CitizenAppealDetail): string {
@@ -18,8 +54,8 @@ export function buildCitizenAppealCopyText(appeal: CitizenAppealDetail): string 
     `ФИО: ${appeal.fio}`,
     `Телефон: ${appeal.phone ?? '—'}`,
     `Email: ${appeal.email ?? '—'}`,
-    `Тип: ${appeal.appealType.label}`,
-    `Город: ${appeal.city.label}`,
+    `Тип: ${getCitizenAppealTypeLabel(appeal)}`,
+    `Город: ${getCitizenAppealCityLabel(appeal.city)}`,
     `Адрес: ${appeal.address}`,
     `Дата подачи: ${new Date(appeal.createdAt).toLocaleString('ru-RU')}`,
   ];

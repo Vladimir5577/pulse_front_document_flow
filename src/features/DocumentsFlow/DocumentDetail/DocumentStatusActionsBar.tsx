@@ -45,7 +45,7 @@ export function DocumentStatusActionsBar({
       <Label>{label}</Label>
       <Segment
         aria-label={ariaLabel ?? label}
-        className="document-status-segment w-full flex-wrap gap-4"
+        className="document-status-segment w-full flex-wrap gap-2 sm:gap-4"
         isDisabled={disabled || saving}
         selectedKey={currentStatus}
         size="sm"

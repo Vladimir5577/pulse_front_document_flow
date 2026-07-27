@@ -6,6 +6,7 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { getOversizedDocumentCommentFiles } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize, cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -14,7 +15,7 @@ import {
   updateDocumentComment,
 } from '@/redux/documentsFlow/documentsFlowThunkComments';
 import type { DocumentCommentDto } from '@/types/features/documentsFlow';
-import { getOversizedDocumentCommentFiles } from '@/features/DocumentsFlow/documentCommentUtils';
+
 import { DocumentCommentItem } from './DocumentCommentItem';
 
 type DocumentCommentsSectionProps = {
@@ -103,19 +104,36 @@ export function DocumentCommentsSection({
   const canSubmit = trimmedBodyOrFiles(body, selectedFiles) && !isSubmitting;
 
   return (
-    <Widget className={cn('flex min-h-0 w-full flex-col', className)}>
-      <Widget.Header className="shrink-0">
-        <Widget.Title>Комментарии</Widget.Title>
+    <Widget className={cn('flex w-full flex-col', className)}>
+      <Widget.Header>
+        <Widget.Title>Комментарии{comments.length > 0 ? ` (${comments.length})` : ''}</Widget.Title>
       </Widget.Header>
-      <Widget.Content className="flex min-h-0 flex-1 flex-col gap-4 !overflow-hidden">
+      <Widget.Content className="flex flex-col gap-3 !overflow-visible">
+        {comments.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {comments.map((comment) => (
+              <DocumentCommentItem
+                key={comment.id}
+                comment={comment}
+                documentId={documentId}
+                isOwn={currentUserId === comment.authorId}
+                onDelete={handleDelete}
+                onUpdate={handleUpdate}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted text-sm">Комментариев пока нет</p>
+        )}
+
         {canComment ? (
-          <div className="flex shrink-0 flex-col gap-4">
+          <div className="border-separator flex flex-col gap-2 border-t pt-3">
             <TextField className="w-full" name="document-comment">
               <Label className="sr-only">Комментарий</Label>
               <TextArea
                 disabled={isSubmitting}
                 placeholder="Напишите комментарий..."
-                rows={4}
+                rows={2}
                 value={body}
                 variant="secondary"
                 onChange={(e) => setBody(e.target.value)}
@@ -157,8 +175,8 @@ export function DocumentCommentsSection({
               </ul>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <input
                   ref={fileInputRef}
                   multiple
@@ -167,6 +185,7 @@ export function DocumentCommentsSection({
                   onChange={handleSelectFiles}
                 />
                 <Button
+                  className="min-w-0 flex-1 sm:flex-none"
                   isDisabled={isSubmitting}
                   size="sm"
                   variant="outline"
@@ -174,35 +193,21 @@ export function DocumentCommentsSection({
                 >
                   Выбрать файлы
                 </Button>
-                <span className="text-muted text-xs">до 25 МБ на файл</span>
+                <span className="text-muted hidden shrink-0 text-xs sm:inline">до 25 МБ на файл</span>
               </div>
               <Button
+                className="shrink-0"
                 isDisabled={!canSubmit}
+                size="sm"
                 variant="primary"
                 onPress={() => void handleSubmit()}
               >
                 {isSubmitting ? <Spinner size="sm" color="current" /> : 'Отправить'}
               </Button>
             </div>
+            <span className="text-muted text-xs sm:hidden">до 25 МБ на файл</span>
           </div>
         ) : null}
-
-        {comments.length > 0 ? (
-          <div className="app-scrollbar [scrollbar-gutter:stable] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-1">
-            {comments.map((comment) => (
-              <DocumentCommentItem
-                key={comment.id}
-                comment={comment}
-                documentId={documentId}
-                isOwn={currentUserId === comment.authorId}
-                onDelete={handleDelete}
-                onUpdate={handleUpdate}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted shrink-0 text-sm">Комментариев пока нет</p>
-        )}
       </Widget.Content>
     </Widget>
   );

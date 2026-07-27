@@ -429,6 +429,7 @@ export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
           signal,
         },
       );
+      if (getState().documentsFlow.outDocuments.selectedDocumentId !== id) return;
       syncOutgoingFromDetailResponse(
         dispatch,
         data,
@@ -458,6 +459,7 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
           signal,
         },
       );
+      if (getState().documentsFlow.inDocuments.selectedDocumentId !== id) return;
       syncIncomingFromDetailResponse(dispatch, data);
       return data;
     } catch (e: unknown) {

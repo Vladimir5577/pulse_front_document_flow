@@ -35,15 +35,28 @@ export const VACANCY_EXPERIENCE_CHOICES: readonly VacancyChoice[] = [
   { value: 'five_years', label: 'От 5 лет' },
 ] as const;
 
-export const VACANCY_PUBLISHED_CHOICES: readonly VacancyChoice[] = [
-  { value: 'true', label: 'Опубликована' },
-  { value: 'false', label: 'Скрыта' },
-] as const;
-
 export const VACANCY_BODY_BLOCK_TYPES = [
   { value: 'requirements', label: 'Требования' },
   { value: 'duties', label: 'Обязанности' },
   { value: 'conditions', label: 'Условия' },
 ] as const;
 
+/** Табы статуса публикации (значения query isPublished). */
+export const VACANCY_PUBLISHED_TAB_CHOICES: readonly VacancyChoice[] = [
+  { value: '1', label: 'Опубликована' },
+  { value: '0', label: 'Скрыта' },
+] as const;
+
 export const DEFAULT_VACANCY_PAGE_SIZE = 20;
+
+/** Минимальная ширина панели вакансии (% от группы Resizable). */
+export const VACANCY_DETAIL_MIN_SIZE = 30;
+
+export const VACANCY_DETAIL_DEFAULT_SIZE_LG = 50;
+export const VACANCY_DETAIL_DEFAULT_SIZE_XL = 50;
+export const VACANCY_DETAIL_MAX_SIZE_LG = 80;
+export const VACANCY_DETAIL_MAX_SIZE_XL = 80;
+
+export const VACANCY_RESIZABLE_AUTO_SAVE_ID = 'vacancies:detail';
+export const VACANCY_LIST_PANEL_ID = 'vacancies-list';
+export const VACANCY_DETAIL_PANEL_ID = 'vacancies-detail';

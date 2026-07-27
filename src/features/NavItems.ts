@@ -4,12 +4,16 @@ import {
   Briefcase,
   ChartColumn,
   CopyTransparent,
+  FaceSmile,
   Gear,
   Person,
+  Persons,
   Shield,
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
+import { PURCHASE_ROLES } from '@/features/Purchases/constants';
+
 export type NavItem = {
   readonly href: string;
   readonly label: string;
@@ -108,18 +112,31 @@ export const NAV_OTHER_GROUP: NavGroup = {
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
+    {
+      href: '/citizen-appeals',
+      icon: CopyTransparent,
+      label: 'Обращения граждан',
+      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    },
     // {
-    //   href: '/citizen-appeals',
-    //   icon: CopyTransparent,
-    //   label: 'Обращения граждан',
-    //   requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
-    // },
-    // {
-    //   href: '/vacancies',
+    //   href: '/purchases',
     //   icon: Briefcase,
-    //   label: 'Вакансии',
-    //   requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    //   label: 'Закупки',
+    //   requiredRoles: PURCHASE_ROLES,
     // },
+    {
+      href: '/vacancies',
+      icon: Persons,
+      label: 'Вакансии',
+      requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    },
+    {
+      href: '/vacancies-feedback',
+      icon: Persons,
+      label: 'Отклики на вакансии',
+      requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
+    },
+    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
   ],
 } as const;
 

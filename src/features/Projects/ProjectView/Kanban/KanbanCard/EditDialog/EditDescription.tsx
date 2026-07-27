@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, Pencil, Xmark } from '@gravity-ui/icons';
+import { Check, Xmark } from '@gravity-ui/icons';
 import { Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -225,9 +226,10 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
             >
               {displayText}
             </span>
-            <Pencil
-              aria-hidden
-              className="text-muted mt-0.5 size-4 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+            <ButtonCopy
+              className="text-muted mt-0.5 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+              successMessage="Описание задачи скопировано"
+              textToCopy={displayText}
             />
             {(isExpanded || isTruncated) && (
               <div
@@ -245,9 +247,10 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
         ) : (
           <>
             <span className="text-muted min-w-0">Нет описания</span>
-            <Pencil
-              aria-hidden
-              className="text-muted mt-0.5 size-4 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+            <ButtonCopy
+              className="text-muted mt-0.5 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"
+              successMessage="Описание задачи скопировано"
+              textToCopy={displayText}
             />
           </>
         )}

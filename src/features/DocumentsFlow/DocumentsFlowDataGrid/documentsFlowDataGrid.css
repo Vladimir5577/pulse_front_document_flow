@@ -16,4 +16,19 @@
   .documents-flow-data-grid .table__column-resizer {
     z-index: 10;
   }
+
+  .documents-flow-data-grid [role='row'][data-key] {
+    cursor: pointer;
+  }
+
+  .documents-flow-data-grid .table__row[data-selected='true'] .table__cell {
+    background-color: color-mix(in oklab, var(--accent) 15%, transparent);
+  }
+
+  @media (hover: hover) {
+    .documents-flow-data-grid .table__row[data-selected='true']:hover .table__cell,
+    .documents-flow-data-grid .table__row[data-selected='true'][data-hovered='true'] .table__cell {
+      background-color: color-mix(in oklab, var(--accent) 20%, transparent);
+    }
+  }
 }
