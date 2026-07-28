@@ -2,14 +2,15 @@
 
 import { Input, Label, Table, TextField } from '@heroui/react';
 
+import { OrgUserPicker, type OrgUserPickerValue } from '@/components/OrgUserPicker';
 import type { InventoryWarehouse } from '@/types/features/inventory';
 
 import { DictionaryTab, type DictionaryTabConfig } from './DictionaryTab';
 
 interface WarehouseDraft {
   name: string;
-  departmentId: string;
-  responsibleUserId: string;
+  department: OrgUserPickerValue | null;
+  responsible: OrgUserPickerValue | null;
   note: string;
 }
 
@@ -44,32 +45,21 @@ function renderForm(draft: WarehouseDraft, setDraft: (draft: WarehouseDraft) => 
         />
       </TextField>
 
-      <TextField>
-        <Label>Отдел (ID)</Label>
-        <Input
-          type="number"
-          min={1}
-          value={draft.departmentId}
-          onChange={(event) => setDraft({ ...draft, departmentId: event.target.value })}
-          placeholder="ID отдела"
-        />
-      </TextField>
-      <p className="text-muted -mt-2 text-xs">
-        Временный ввод ID отдела числом; полноценный выбор отдела появится в Фазе 2.
-      </p>
+      <OrgUserPicker
+        label="Отдел"
+        mode="department"
+        value={draft.department}
+        onChange={(department) => setDraft({ ...draft, department })}
+      />
 
-      <TextField>
-        <Label>Ответственный МОЛ (ID пользователя)</Label>
-        <Input
-          type="number"
-          min={1}
-          value={draft.responsibleUserId}
-          onChange={(event) => setDraft({ ...draft, responsibleUserId: event.target.value })}
-          placeholder="ID пользователя"
-        />
-      </TextField>
-      <p className="text-muted -mt-2 text-xs">
-        Временный ввод ID пользователя числом; полноценный выбор сотрудника появится в Фазе 2.
+      <OrgUserPicker
+        mode="warehouse-responsible"
+        value={draft.responsible}
+        onChange={(responsible) => setDraft({ ...draft, responsible })}
+      />
+      <p className="text-muted -mt-1 text-xs">
+        Роль МОЛа выдаётся отдельно в админке ролей: без неё указание ответственного здесь
+        доступ к модулю не откроет.
       </p>
 
       <TextField>
@@ -95,17 +85,19 @@ const config: DictionaryTabConfig<InventoryWarehouse, WarehouseDraft> = {
     { id: 'responsible', name: 'Ответственный (МОЛ)', className: 'w-[22%]' },
     { id: 'note', name: 'Примечание', className: 'w-[26%]' },
   ],
-  createDraft: () => ({ name: '', departmentId: '', responsibleUserId: '', note: '' }),
+  createDraft: () => ({ name: '', department: null, responsible: null, note: '' }),
   draftFromItem: (item) => ({
     name: item.name,
-    departmentId: item.department ? String(item.department.id) : '',
-    responsibleUserId: item.responsible ? String(item.responsible.id) : '',
+    department: item.department ? { id: item.department.id, name: item.department.name } : null,
+    responsible: item.responsible
+      ? { id: item.responsible.id, name: item.responsible.fullName }
+      : null,
     note: item.note ?? '',
   }),
   toPayload: (draft) => ({
     name: draft.name.trim(),
-    department_id: draft.departmentId ? Number(draft.departmentId) : null,
-    responsible_user_id: draft.responsibleUserId ? Number(draft.responsibleUserId) : null,
+    department_id: draft.department?.id ?? null,
+    responsible_user_id: draft.responsible?.id ?? null,
     note: draft.note.trim() || null,
   }),
   isDraftValid: (draft) => draft.name.trim().length > 0,
