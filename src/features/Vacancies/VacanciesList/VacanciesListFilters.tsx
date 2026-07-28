@@ -139,7 +139,7 @@ export function VacanciesListFilters() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const loading = useAppSelector((state) => state.vacancies.loading);
-  const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
+  const { searchDraft, setSearchDraft, filters, applyFilterPatch, reloadFirstPage } =
     useVacanciesAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -164,8 +164,8 @@ export function VacanciesListFilters() {
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
     dispatch(vacancyFiltersReset());
-    void dispatch(fetchVacancyList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch, setSearchDraft]);
+    reloadFirstPage(EMPTY_FILTERS);
+  }, [dispatch, reloadFirstPage, setSearchDraft]);
 
   return (
     <>

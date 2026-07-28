@@ -1,13 +1,14 @@
 'use client';
 
 import { Widget } from '@heroui-pro/react';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchVacancyFeedbackList } from '@/redux/vacanciesFeedback/vacanciesFeedbackThunk';
 
+import { useVacanciesFeedbackPageUrl } from '../hooks/useVacanciesFeedbackPageUrl';
 import { VacanciesFeedbackListFilters } from './VacanciesFeedbackListFilters';
 import { VacanciesFeedbackListTable } from './VacanciesFeedbackListTable';
 
@@ -21,18 +22,23 @@ export function VacanciesFeedbackList({
   onSelectFeedback,
 }: VacanciesFeedbackListProps) {
   const dispatch = useAppDispatch();
-  const { page, pageSize, total, loading, error, items } = useAppSelector(
+  const { pageSize, total, loading, error } = useAppSelector(
     (state) => state.vacanciesFeedback,
   );
+  const { pageFromUrl, setPageInUrl } = useVacanciesFeedbackPageUrl();
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const detailOpen = selectedFeedbackId != null;
 
+  useEffect(() => {
+    void dispatch(fetchVacancyFeedbackList({ page: pageFromUrl }));
+  }, [dispatch, pageFromUrl]);
+
   const handlePageChange = useCallback(
     (nextPage: number) => {
-      void dispatch(fetchVacancyFeedbackList({ page: nextPage }));
+      setPageInUrl(nextPage);
     },
-    [dispatch],
+    [setPageInUrl],
   );
 
   return (
@@ -63,9 +69,9 @@ export function VacanciesFeedbackList({
           />
         </div>
 
-        {!loading && items.length > 0 ? (
+        {totalPages > 1 ? (
           <Pagination
-            currentPage={page}
+            currentPage={pageFromUrl}
             totalPages={totalPages}
             totalItems={total}
             itemsPerPage={pageSize}

@@ -294,7 +294,7 @@ export function VacancyEdit({ vacancyId }: VacancyEditProps) {
   if (isEdit && detailLoading && (!detail || detail.id !== vacancyId)) {
     return (
       <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
+        <Spinner className="spinner-balanced" size="lg" color="accent" />
       </div>
     );
   }

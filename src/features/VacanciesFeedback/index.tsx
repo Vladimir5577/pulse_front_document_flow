@@ -83,10 +83,9 @@ export default function VacanciesFeedback() {
 
   const handleSelectFeedback = useCallback(
     (feedbackId: number) => {
-      dispatch(setSelectedFeedback(feedbackId));
       syncUrl(feedbackId);
     },
-    [dispatch, syncUrl],
+    [syncUrl],
   );
 
   const handleCloseDetail = useCallback(() => {

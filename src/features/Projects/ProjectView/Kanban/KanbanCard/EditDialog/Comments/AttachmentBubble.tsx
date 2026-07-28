@@ -4,9 +4,9 @@ import { ArrowDownToLine, Paperclip, TrashBin } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
-import { ImagePreviewDialog } from '@/components/Attachments/ImagePreviewDialog';
+import { downloadKanbanAttachment, isImageAttachment, kanbanAttachmentDownloadPath } from '@/components/Attachments/utils';
 import { useConfirm } from '@/components/Dialog';
-import { downloadKanbanAttachment, isImageAttachment } from '@/components/Attachments/utils';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { commentButtonClassName, formatChatMessageDate, getAuthorColor } from '../../../../../utils/commentsUtils';
@@ -151,10 +151,11 @@ export function AttachmentBubble({
       </div>
 
       {isImage && (
-        <ImagePreviewDialog
-          attachment={attachment}
-          cardId={cardId}
+        <DialogImagePreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
           isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
           onOpenChange={setIsPreviewOpen}
         />
       )}
