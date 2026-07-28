@@ -171,7 +171,7 @@ export function CitizenAppealDetailPanel({
       defaultSelectedKey="main"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="border-border bg-default/30 rounded-xl border p-3">
+        <div className="border-border bg-default/60 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
               {onBack ? <BackButton onBack={onBack}/> : null}

@@ -242,8 +242,8 @@ export function OutgoingDocumentDetailPanel({
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex w-full flex-col"
       defaultSelectedKey="main"
     >
-      <div className="documents-flow-detail-sticky sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="border-border bg-default/30 rounded-xl border p-3">
+      <div className="documents-flow-detail sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
               {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
@@ -305,7 +305,7 @@ export function OutgoingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
-          <div className="border-border bg-default/30 flex flex-col gap-4 rounded-xl border p-3">
+          <div className="border-border bg-default/50 flex flex-col gap-4 rounded-xl border p-3">
             <TextField className="w-full" name="edit-name">
               <Label>Название</Label>
               <Input value={name} variant="secondary" onChange={(e) => setName(e.target.value)} />

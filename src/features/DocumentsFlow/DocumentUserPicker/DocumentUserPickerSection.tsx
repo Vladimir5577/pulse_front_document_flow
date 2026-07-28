@@ -15,7 +15,7 @@ import type { OrgTreeItem } from './organizationTree';
 
 const PICKER_PANEL_CLASS = 'border-border overflow-hidden rounded-xl border bg-default/30';
 const PICKER_DISCLOSURE_SURFACE_CLASS =
-  'bg-default/30 [&_[data-slot=disclosure-content]]:!bg-default/30 [&_[data-slot=disclosure-body]]:!bg-default/30';
+  'bg-default/70 [&_[data-slot=disclosure-content]]:!bg-default/30 [&_[data-slot=disclosure-body]]:!bg-default/30';
 
 type DocumentUserPickerSectionProps = {
   id: string;
