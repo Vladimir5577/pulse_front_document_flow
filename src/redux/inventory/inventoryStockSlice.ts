@@ -14,7 +14,8 @@ const initialState: InventoryStockState = {
   search: '',
   categoryId: '',
   warehouseId: '',
-  groupBy: 'nomenclature',
+  // Детально: свёртка скрывает контур МОЛа и кабинет, а экран сделан именно ради них.
+  groupBy: '',
   page: DEFAULT_PAGE,
   loading: false,
   error: null,

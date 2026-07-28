@@ -11,9 +11,15 @@ export const INVENTORY_UNIT_CHOICES: readonly { value: InventoryUnitValue; label
   { value: 'PAIR', label: 'пара' },
 ];
 
-/** Варианты группировки остатков (`group_by` по контракту). */
+/**
+ * Варианты группировки остатков (`group_by` по контракту).
+ *
+ * Пустое значение — детальные строки: только в этом режиме видны контур МОЛа и кабинет,
+ * ради которых экран и сделан. Поэтому оно же и режим по умолчанию: свёртка скрывает разрезы.
+ */
 export const INVENTORY_GROUP_BY_CHOICES: readonly { value: InventoryGroupBy; label: string }[] = [
-  { value: 'nomenclature', label: 'По номенклатуре' },
-  { value: 'holder', label: 'По держателям' },
-  { value: 'room', label: 'По кабинетам' },
+  { value: '', label: 'Детально (все разрезы)' },
+  { value: 'nomenclature', label: 'Свернуть по номенклатуре' },
+  { value: 'holder', label: 'Свернуть по держателям' },
+  { value: 'room', label: 'Свернуть по кабинетам' },
 ];

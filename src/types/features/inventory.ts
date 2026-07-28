@@ -97,7 +97,11 @@ export interface InventoryStockHolder {
 /** Строка остатков (`/spa/api/inventory/stock`, `/stock/my`). */
 export interface InventoryStockRow {
   nomenclature: InventoryNomenclature;
-  holder: InventoryStockHolder;
+  /**
+   * ⚠ `null` в разрезе `group_by=nomenclature`: держателей у позиции несколько,
+   * и назвать одного нельзя. Выдумывать «первого» бэкенд не станет.
+   */
+  holder: InventoryStockHolder | null;
   /** Контур МОЛа (склад-источник выдачи). Отсутствует в свёрнутых выборках. */
   managingWarehouse?: { id: number; name: string } | null;
   room?: { id: number; name: string } | null;
@@ -105,7 +109,11 @@ export interface InventoryStockRow {
   quantity: string;
 }
 
-export type InventoryGroupBy = 'nomenclature' | 'holder' | 'room';
+/**
+ * Разрез свёртки остатков (`group_by`).
+ * `''` — детальные строки со всеми разрезами (контур и кабинет видны).
+ */
+export type InventoryGroupBy = '' | 'nomenclature' | 'holder' | 'room';
 
 // ---------------------------------------------------------------------------
 // Документы
@@ -255,6 +263,197 @@ export interface InventoryDocumentFilters {
   dateFrom: string;
   dateTo: string;
   search: string;
+}
+
+// ---------------------------------------------------------------------------
+// Устройства (карточки-паспорта)
+// ---------------------------------------------------------------------------
+
+export type InventoryDeviceStatusValue =
+  | 'in_service'
+  | 'in_storage'
+  | 'in_repair'
+  | 'written_off';
+
+export interface InventoryDeviceStatus {
+  value: InventoryDeviceStatusValue;
+  label: string;
+}
+
+/**
+ * Где устройство сейчас. Размещение НЕ хранится в карточке — вычисляется по последнему
+ * приходящему движению с этим `device_id`; второй источник истины разъехался бы
+ * с журналом при первом сторно.
+ *
+ * `source`: `movement` — по журналу; `manual` — движений нет, показана ручная пометка
+ * `manual_location`; `unknown` — нет ни того, ни другого.
+ */
+export interface InventoryDeviceLocation {
+  holder: InventoryStockHolder | null;
+  room: { id: number; name: string } | null;
+  source: 'movement' | 'manual' | 'unknown';
+  movement_id: number | null;
+  operation_date: string | null;
+}
+
+/**
+ * Карточка устройства (`InventoryApiPresenter::device`).
+ *
+ * ⚠ Сетевые поля приходят `null`, если у пользователя нет права их видеть —
+ * различить «нет доступа» и «поле не заполнено» можно ТОЛЬКО по `network_visible`.
+ * Показывать «—» вместо адреса, когда `network_visible === false`, неверно:
+ * это выглядит как незаполненное поле и провоцирует его «дозаполнить».
+ */
+export interface InventoryDevice {
+  id: number;
+  name: string;
+  nomenclature: InventoryNomenclature | null;
+  inventory_number: string | null;
+  serial_number: string | null;
+  status: InventoryDeviceStatus;
+  network_visible: boolean;
+  ip_address: string | null;
+  mac_address: string | null;
+  hostname: string | null;
+  /** Честно «указано вручную»; применяется, только когда движений нет. */
+  manual_location: string | null;
+  location: InventoryDeviceLocation | null;
+  specs: unknown;
+  note: string | null;
+  credentials_count: number;
+  repairs_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** Тело `POST /devices` и `PATCH /devices/{id}`. */
+export interface InventoryDeviceInput {
+  name?: string;
+  /** Обязательна при создании; менять её может только администратор. */
+  nomenclature_id?: number;
+  inventory_number?: string | null;
+  serial_number?: string | null;
+  ip_address?: string | null;
+  mac_address?: string | null;
+  hostname?: string | null;
+  status?: InventoryDeviceStatusValue;
+  manual_location?: string | null;
+  specs?: unknown;
+  note?: string | null;
+}
+
+export interface InventoryDeviceFilters {
+  search: string;
+  status: InventoryDeviceStatusValue | '';
+  nomenclatureId: string;
+}
+
+export type InventoryCredentialKindValue = 'admin' | 'web' | 'ssh' | 'snmp' | 'other';
+
+export interface InventoryCredentialKind {
+  value: InventoryCredentialKindValue;
+  label: string;
+}
+
+/**
+ * Доступ к устройству БЕЗ секрета. Логин и пароль сюда не попадают никогда —
+ * только через отдельный вызов reveal.
+ *
+ * `is_wiped` — доступ удаляли при непустом журнале просмотров: строку удалить нельзя
+ * (в БД RESTRICT), поэтому затёрт сам секрет, а запись осталась следом для аудита.
+ */
+export interface InventoryDeviceCredential {
+  id: number;
+  device_id: number | null;
+  kind: InventoryCredentialKind;
+  title: string;
+  url: string | null;
+  key_version: number;
+  is_wiped: boolean;
+  note: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** Тело `POST /devices/{id}/credentials` и `PATCH /credentials/{cid}`. */
+export interface InventoryDeviceCredentialInput {
+  title?: string;
+  kind?: InventoryCredentialKindValue;
+  url?: string | null;
+  note?: string | null;
+  /**
+   * При PATCH секрет перезаписывается, ТОЛЬКО если передан `login` или `password`:
+   * иначе правка заголовка стёрла бы пароль.
+   */
+  login?: string | null;
+  password?: string | null;
+}
+
+/**
+ * Ответ `POST /credentials/{cid}/reveal`.
+ *
+ * ⚠ Значение живёт ровно столько, сколько показано на экране. В redux, localStorage,
+ * URL и логи не класть; ответ приходит с `Cache-Control: no-store`.
+ */
+export interface InventoryRevealedSecret {
+  login: string | null;
+  password: string | null;
+}
+
+export interface InventoryDeviceRepair {
+  id: number;
+  device_id: number | null;
+  repair_date: string | null;
+  description: string;
+  /** Decimal строкой (DECIMAL(14,2)) — не приводить к number. */
+  cost: string | null;
+  performed_by: string | null;
+  created_by: InventoryUserRef | null;
+  created_at: string | null;
+}
+
+export interface InventoryDeviceRepairInput {
+  repair_date?: string;
+  description?: string;
+  cost?: string | null;
+  performed_by?: string | null;
+}
+
+/**
+ * Запись журнала просмотров кредов. Названия денормализованы в самой записи:
+ * журнал обязан пережить удаление устройства и доступа.
+ */
+export interface InventoryCredentialViewLog {
+  id: number;
+  credential_id: number | null;
+  credential_title: string;
+  device_name: string;
+  user: InventoryUserRef | null;
+  created_at: string | null;
+}
+
+/** Движение ТМЦ (`InventoryApiPresenter::movement`). */
+export interface InventoryMovement {
+  id: number;
+  document: {
+    id: number;
+    number: string | null;
+    type: InventoryDocumentType;
+  } | null;
+  nomenclature: InventoryNomenclature;
+  /** +1 приход в разрез, −1 расход из разреза. */
+  direction: number;
+  quantity: string;
+  holder: InventoryStockHolder | null;
+  room: { id: number; name: string } | null;
+  device_id: number | null;
+  operation_date: string | null;
+}
+
+/** Свёрнутый расход материалов в устройство: `GET /devices/{id}/consumption`. */
+export interface InventoryDeviceConsumptionTotal {
+  nomenclature: InventoryNomenclature;
+  quantity: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -561,6 +760,29 @@ export interface InventoryDocumentsState {
     error: string | null;
     /** Идёт проведение или сторнирование — блокирует кнопки карточки. */
     posting: boolean;
+  };
+}
+
+export interface InventoryDevicesState {
+  items: InventoryDevice[];
+  pagination: InventoryPagination | null;
+  filters: InventoryDeviceFilters;
+  page: number;
+  loading: boolean;
+  error: string | null;
+
+  /** Открытая карточка со вкладками. */
+  current: {
+    device: InventoryDevice | null;
+    credentials: InventoryDeviceCredential[];
+    repairs: InventoryDeviceRepair[];
+    movements: InventoryMovement[];
+    consumption: InventoryMovement[];
+    consumptionTotals: InventoryDeviceConsumptionTotal[];
+    viewLog: InventoryCredentialViewLog[];
+    loading: boolean;
+    error: string | null;
+    saving: boolean;
   };
 }
 

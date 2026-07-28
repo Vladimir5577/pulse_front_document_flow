@@ -22,6 +22,7 @@ import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
+import inventoryDevicesSlice from '@/redux/inventory/inventoryDevicesSlice';
 import inventoryDictionariesSlice from '@/redux/inventory/inventoryDictionariesSlice';
 import inventoryDocumentsSlice from '@/redux/inventory/inventoryDocumentsSlice';
 import inventoryImportSlice from '@/redux/inventory/inventoryImportSlice';
@@ -54,6 +55,7 @@ export const store = configureStore({
     purchases: purchasesSlice,
     myTasks: myTasksSlice,
     helpDeskTour: helpDeskTourSlice,
+    inventoryDevices: inventoryDevicesSlice,
     inventoryDictionaries: inventoryDictionariesSlice,
     inventoryDocuments: inventoryDocumentsSlice,
     inventoryImport: inventoryImportSlice,

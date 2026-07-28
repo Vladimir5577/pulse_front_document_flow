@@ -142,7 +142,7 @@ export default function InventoryStock() {
 
   const handleGroupByChange = useCallback(
     (next: Key | null) => {
-      const value = (next ? String(next) : 'nomenclature') as InventoryGroupBy;
+      const value = (next ? String(next) : '') as InventoryGroupBy;
       dispatch(setInventoryStockQuery({ groupBy: value, page: DEFAULT_PAGE }));
       void dispatch(fetchInventoryStock({ groupBy: value, page: DEFAULT_PAGE }));
     },
@@ -193,7 +193,7 @@ export default function InventoryStock() {
         <Table.Body>
           {rows.map((row, index) => (
             <Table.Row
-              key={`${row.nomenclature.id}-${row.holder.type}-${row.holder.id}-${row.room?.id ?? 0}-${index}`}
+              key={`${row.nomenclature.id}-${row.holder?.type ?? 'all'}-${row.holder?.id ?? 0}-${row.room?.id ?? 0}-${index}`}
               id={String(index)}
               className={index === rows.length - 1 ? '[&_td]:border-b-0' : ''}
             >
@@ -204,10 +204,18 @@ export default function InventoryStock() {
                 <span className="text-muted text-sm">{row.nomenclature.category?.name ?? '—'}</span>
               </Table.Cell>
               <Table.Cell className="align-top">
-                <span className="text-sm">{row.holder.name}</span>
-                {row.holder.type === 'warehouse' ? (
-                  <span className="text-muted text-xs"> (склад)</span>
-                ) : null}
+                {/* В свёртке по номенклатуре держателей несколько — бэкенд отдаёт null,
+                    а не выдуманного «первого». Показываем это прямым текстом. */}
+                {row.holder === null ? (
+                  <span className="text-muted text-sm">Все держатели</span>
+                ) : (
+                  <>
+                    <span className="text-sm">{row.holder.name}</span>
+                    {row.holder.type === 'warehouse' ? (
+                      <span className="text-muted text-xs"> (склад)</span>
+                    ) : null}
+                  </>
+                )}
               </Table.Cell>
               <Table.Cell className="align-top">
                 <span className="text-muted text-sm">{row.managingWarehouse?.name ?? '—'}</span>
@@ -314,7 +322,8 @@ export default function InventoryStock() {
 
               <Select
                 className="w-full"
-                value={groupBy}
+                placeholder="Детально (все разрезы)"
+                value={groupBy || null}
                 onChange={handleGroupByChange}
                 aria-label="Группировка"
               >

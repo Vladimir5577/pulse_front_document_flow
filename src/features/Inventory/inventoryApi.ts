@@ -66,6 +66,53 @@ export function inventoryAttachmentPath(fileId: number): string {
   return `/attachments/${fileId}`;
 }
 
+// ---------------------------------------------------------------------------
+// Устройства
+// ---------------------------------------------------------------------------
+
+export const INVENTORY_DEVICES_PATH = '/devices';
+
+export function inventoryDevicePath(id: number): string {
+  return `${INVENTORY_DEVICES_PATH}/${id}`;
+}
+
+export function inventoryDeviceMovementsPath(id: number): string {
+  return `${INVENTORY_DEVICES_PATH}/${id}/movements`;
+}
+
+/** Расход материалов В устройство: `{consumption, totals}`. */
+export function inventoryDeviceConsumptionPath(id: number): string {
+  return `${INVENTORY_DEVICES_PATH}/${id}/consumption`;
+}
+
+export function inventoryDeviceRepairsPath(id: number): string {
+  return `${INVENTORY_DEVICES_PATH}/${id}/repairs`;
+}
+
+export function inventoryRepairPath(repairId: number): string {
+  return `/repairs/${repairId}`;
+}
+
+export function inventoryDeviceCredentialsPath(id: number): string {
+  return `${INVENTORY_DEVICES_PATH}/${id}/credentials`;
+}
+
+export function inventoryCredentialPath(credentialId: number): string {
+  return `/credentials/${credentialId}`;
+}
+
+/**
+ * Раскрытие секрета — единственная точка API, где логин и пароль покидают сервер.
+ * Только ADMIN, ответ приходит с `Cache-Control: no-store`, каждый вызов пишется
+ * в журнал просмотров. Значение хранить дольше показа нельзя.
+ */
+export function inventoryCredentialRevealPath(credentialId: number): string {
+  return `/credentials/${credentialId}/reveal`;
+}
+
+/** Журнал просмотров кредов (только ADMIN). */
+export const INVENTORY_CREDENTIAL_VIEW_LOG_PATH = '/credential-view-log';
+
 /**
  * Префикс временного номера черновика (`Document::DRAFT_NUMBER_PREFIX` на бэкенде).
  *

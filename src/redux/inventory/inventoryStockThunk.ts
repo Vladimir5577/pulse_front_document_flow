@@ -49,8 +49,13 @@ export const fetchInventoryStock = (params: FetchInventoryStockParams = {}) =>
       const query = new URLSearchParams({
         page: String(page),
         page_size: String(DEFAULT_PAGE_SIZE),
-        group_by: groupBy,
       });
+      // Пустое значение — детальные строки. Слать `group_by=` нельзя: бэкенд сверяет
+      // параметр со списком разрезов, и пустая строка просто не совпадёт ни с одним,
+      // но лишний параметр в URL путает при разборе логов.
+      if (groupBy !== '') {
+        query.set('group_by', groupBy);
+      }
       if (search.trim() !== '') {
         query.set('search', search.trim());
       }
