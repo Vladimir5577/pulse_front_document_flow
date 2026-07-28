@@ -99,7 +99,9 @@ export function DeviceDetailSheet({ deviceId, isOpen, onOpenChange }: DeviceDeta
           void dispatch(fetchInventoryDeviceMovements(deviceId)).catch(() => {});
           break;
         case 'viewLog':
-          void dispatch(fetchInventoryCredentialViewLog()).catch(() => {});
+          // Именно по этому устройству: без device_id вкладка показывала бы просмотры
+          // по всем устройствам сразу.
+          void dispatch(fetchInventoryCredentialViewLog({ deviceId })).catch(() => {});
           break;
         default:
           break;

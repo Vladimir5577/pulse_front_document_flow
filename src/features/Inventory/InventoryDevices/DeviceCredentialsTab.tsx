@@ -101,6 +101,22 @@ export function DeviceCredentialsTab({ device, isActive, isAdmin }: DeviceCreden
     return hideSecret;
   }, [hideSecret, device.id, isActive]);
 
+  /**
+   * Жив ли ещё этот показ. Без флага закрытие карточки во время запроса reveal давало
+   * худший из возможных исходов: cleanup отрабатывал ПЕРВЫМ, а пришедший следом ответ
+   * заводил таймер автоскрытия заново — и пароль висел в замыкании таймера ещё 30 секунд
+   * после того, как человек закрыл карточку, причём очистить его было уже некому.
+   * Находка ревью Kimi.
+   */
+  const isLiveRef = useRef(true);
+  useEffect(() => {
+    isLiveRef.current = true;
+
+    return () => {
+      isLiveRef.current = false;
+    };
+  }, [device.id, isActive]);
+
   if (!isAdmin) {
     return (
       <p className="text-muted text-sm">
@@ -127,6 +143,11 @@ export function DeviceCredentialsTab({ device, isActive, isAdmin }: DeviceCreden
     setRevealingId(credential.id);
     try {
       const secret = await revealInventoryCredential(accessToken ?? '', credential.id);
+      if (!isLiveRef.current) {
+        // Карточку закрыли, пока шёл запрос: показывать некуда и заводить таймер нельзя —
+        // очистить его будет уже некому, и секрет пережил бы закрытие карточки.
+        return;
+      }
       clearHideTimer();
       setRevealed({ credentialId: credential.id, secret });
       hideTimerRef.current = window.setTimeout(() => {
@@ -189,10 +210,12 @@ export function DeviceCredentialsTab({ device, isActive, isAdmin }: DeviceCreden
     };
     // ⚠ При правке пустые логин/пароль НЕ отправляем вовсе: бэкенд перезаписывает
     // секрет, если поля переданы, и пустая строка стёрла бы действующий пароль.
-    if (!editing || form.login !== '') {
+    // Сравниваем по trim: строка из одних пробелов — это «поле не заполняли»,
+    // но без trim она считалась бы заполненной и стёрла бы секрет (находка ревью Kimi).
+    if (!editing || form.login.trim() !== '') {
       input.login = nullable(form.login);
     }
-    if (!editing || form.password !== '') {
+    if (!editing || form.password.trim() !== '') {
       input.password = nullable(form.password);
     }
 

@@ -3,7 +3,7 @@
 import { Clock } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
@@ -87,11 +87,27 @@ export function HistoryPanel({ entityType, entityId, title = 'Журнал из�
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Счётчик запросов: панель живёт во вкладке и в шите, которые закрывают и переоткрывают
+   * на другой сущности. Без него медленный ответ по устройству A мог бы прилететь после
+   * быстрого по устройству B и показать чужой журнал под правильной шапкой.
+   * Тот же приём, что в NomenclaturePicker.
+   */
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    // Ответ, пришедший после размонтирования, не должен трогать стейт.
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
+
   const load = useCallback(
     (nextPage: number) => {
       setLoading(true);
       setError(null);
 
+      const requestId = (requestIdRef.current += 1);
       const query = new URLSearchParams({
         entity_type: entityType,
         entity_id: String(entityId),
@@ -110,16 +126,24 @@ export function HistoryPanel({ entityType, entityId, title = 'Журнал из�
         },
       )
         .then((response) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
           setEntries(Array.isArray(response.history) ? response.history : []);
           setPagination(response.pagination ?? null);
           setPage(nextPage);
         })
         .catch((e: unknown) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
           // Тост уже показал apiFetch; здесь — inline-подпись, чтобы панель не выглядела зависшей.
           setError(inventoryErrorMessage(e, 'Не удалось загрузить журнал'));
         })
         .finally(() => {
-          setLoading(false);
+          if (requestIdRef.current === requestId) {
+            setLoading(false);
+          }
         });
     },
     [accessToken, entityId, entityType],

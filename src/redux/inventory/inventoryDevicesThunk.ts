@@ -339,7 +339,9 @@ export async function revealInventoryCredential(
 }
 
 /** Журнал просмотров кредов (только ADMIN). Пагинацию не храним — берём первую сотню. */
-export const fetchInventoryCredentialViewLog = (params: { credentialId?: number } = {}) =>
+export const fetchInventoryCredentialViewLog = (
+  params: { credentialId?: number; deviceId?: number } = {},
+) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       const query = new URLSearchParams({
@@ -348,6 +350,11 @@ export const fetchInventoryCredentialViewLog = (params: { credentialId?: number 
       });
       if (params.credentialId != null) {
         query.set('credential_id', String(params.credentialId));
+      }
+      // Без device_id вкладка «Журнал доступов» в карточке одного устройства
+      // показывала бы просмотры по всем устройствам сразу.
+      if (params.deviceId != null) {
+        query.set('device_id', String(params.deviceId));
       }
 
       const { credential_view_log: viewLog } = await apiFetch<{
