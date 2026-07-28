@@ -128,6 +128,19 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   requiredRoles: INVENTORY_NAV_ROLES,
   items: [
     { href: '/inventory-stock', icon: Boxes3, label: 'Остатки' },
+    {
+      href: '/inventory-documents',
+      icon: FileText,
+      label: 'Документы',
+      // Реестр документов начальник отдела не видит (матрица доступа, гейт canViewAll
+      // в DocumentController::list). Сканы своего отдела он получает точечно по ссылке.
+      requiredRoles: [
+        'ROLE_INVENTORY_ADMIN',
+        'ROLE_INVENTORY_MOL',
+        'ROLE_INVENTORY_VIEWER',
+        'ROLE_ADMIN',
+      ],
+    },
     { href: '/inventory-dictionaries', icon: BookOpen, label: 'Справочники' },
   ],
 } as const;
