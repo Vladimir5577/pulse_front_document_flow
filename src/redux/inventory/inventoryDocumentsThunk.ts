@@ -8,6 +8,7 @@ import {
   inventoryDocumentPostPath,
   inventoryDocumentReversePath,
   inventoryErrorMessage,
+  inventoryPostWarningMessage,
   inventoryUrl,
 } from '@/features/Inventory/inventoryApi';
 import { apiFetch } from '@/lib/api';
@@ -19,6 +20,7 @@ import type {
   InventoryDocumentFilters,
   InventoryDocumentInput,
   InventoryPagination,
+  InventoryPostWarning,
 } from '@/types/features/inventory';
 import type { AppDispatch } from '../store';
 import {
@@ -201,13 +203,23 @@ export const postInventoryDocument = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     dispatch(inventoryDocumentPostingStart());
     try {
-      await apiFetch(inventoryUrl(inventoryDocumentPostPath(id)), {
+      const { warnings } = await apiFetch<{
+        document: InventoryDocumentDetail;
+        warnings?: InventoryPostWarning[];
+      }>(inventoryUrl(inventoryDocumentPostPath(id)), {
         method: 'POST',
         credentials: 'include',
         headers: authHeaders(getState()),
         isCustomErrorHandler: true,
       });
       toast.success('Документ проведён');
+
+      // Предупреждения — не отказ: документ уже в учёте. Показываем отдельными тостами
+      // после успешного, чтобы человек не решил, что операция не прошла, и не повторил её.
+      for (const warning of warnings ?? []) {
+        toast.warning(inventoryPostWarningMessage(warning));
+      }
+
       await dispatch(fetchInventoryDocument(id));
       await dispatch(fetchInventoryDocuments());
     } catch (e: unknown) {

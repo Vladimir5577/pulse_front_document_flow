@@ -8,7 +8,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { HistoryPanel } from '@/features/Inventory/InventoryHistory/HistoryPanel';
 import {
+  INVENTORY_HISTORY_ENTITY,
   inventoryAttachmentDownloadUrl,
   inventoryDocumentNumberLabel,
 } from '@/features/Inventory/inventoryApi';
@@ -407,6 +409,10 @@ export function InventoryDocumentDetailSheet({
             </p>
           ) : null}
         </section>
+
+        {/* Журнал: кто и когда провёл или сторнировал. У проведённого документа это
+            единственный способ понять историю — сам он уже неизменяем. */}
+        <HistoryPanel entityId={doc.id} entityType={INVENTORY_HISTORY_ENTITY.DOCUMENT} />
       </div>
     );
   };

@@ -27,6 +27,7 @@ import inventoryDictionariesSlice from '@/redux/inventory/inventoryDictionariesS
 import inventoryDocumentsSlice from '@/redux/inventory/inventoryDocumentsSlice';
 import inventoryImportSlice from '@/redux/inventory/inventoryImportSlice';
 import inventoryReconciliationSlice from '@/redux/inventory/inventoryReconciliationSlice';
+import inventoryReportsSlice from '@/redux/inventory/inventoryReportsSlice';
 import inventoryStockSlice from '@/redux/inventory/inventoryStockSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
@@ -60,6 +61,7 @@ export const store = configureStore({
     inventoryDocuments: inventoryDocumentsSlice,
     inventoryImport: inventoryImportSlice,
     inventoryReconciliation: inventoryReconciliationSlice,
+    inventoryReports: inventoryReportsSlice,
     inventoryStock: inventoryStockSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()

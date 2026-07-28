@@ -266,6 +266,75 @@ export interface InventoryDocumentFilters {
 }
 
 // ---------------------------------------------------------------------------
+// Отчёты и аудит
+// ---------------------------------------------------------------------------
+
+/** Период отчёта, как его вернул сервер (может отличаться от запрошенного: см. ниже). */
+export interface InventoryReportPeriod {
+  from: string;
+  to: string;
+}
+
+/**
+ * Фильтр периода. Без дат сервер берёт последние 30 дней.
+ * Перевёрнутый диапазон он разворачивает, а не отвергает, — и возвращает фактический
+ * период в `period`, поэтому шапку отчёта надо рисовать по ответу, а не по форме.
+ */
+export interface InventoryReportFilters {
+  from: string;
+  to: string;
+}
+
+/** Строка `GET /reports/stock-by-department`. */
+export interface InventoryStockByDepartmentRow {
+  department: { id: number; name: string } | null;
+  /** Сколько разных строк остатка попало в подразделение. */
+  positions: number;
+  quantity: string;
+}
+
+/** Строка `GET /reports/consumption`. */
+export interface InventoryConsumptionReportRow {
+  nomenclature: InventoryNomenclature;
+  /** `null`, когда разрез по устройствам не запрашивали. */
+  device: { id: number; name: string } | null;
+  quantity: string;
+  /** Сколько отдельных движений расхода вошло в строку. */
+  entries: number;
+}
+
+/**
+ * Запись журнала изменений (`GET /history`).
+ *
+ * `payload` — произвольный объект события. Секретов в нём нет по построению:
+ * `InventoryHistoryService` вырезает значения по подстроке в имени ключа
+ * (login/pass/secret/cipher/token/credential/key) и подставляет `[REDACTED]`.
+ */
+export interface InventoryHistoryEntry {
+  id: number;
+  entity_type: string;
+  entity_id: number;
+  action: string;
+  payload: Record<string, unknown> | null;
+  user: InventoryUserRef | null;
+  created_at: string | null;
+}
+
+/**
+ * Предупреждение проведения (`POST /documents/{id}/post` → `warnings`).
+ *
+ * ⚠ Это НЕ ошибка: документ уже проведён. Показывать предупреждающим тоном,
+ * но не как отказ — иначе человек решит, что операция не прошла, и повторит её.
+ */
+export interface InventoryPostWarning {
+  code: string;
+  nomenclature_id?: number;
+  active_cards?: number;
+  stock?: string;
+  [key: string]: unknown;
+}
+
+// ---------------------------------------------------------------------------
 // Устройства (карточки-паспорта)
 // ---------------------------------------------------------------------------
 
@@ -567,6 +636,12 @@ export interface InventoryImportRowRemapInput {
 export interface InventoryImportBatchViewResponse {
   batch: InventoryImportBatch;
   rows: InventoryImportRow[];
+  pagination: InventoryPagination;
+}
+
+/** Ответ `GET /import` — реестр прошлых загрузок. */
+export interface InventoryImportBatchListResponse {
+  batches: InventoryImportBatch[];
   pagination: InventoryPagination;
 }
 

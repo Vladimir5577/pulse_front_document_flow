@@ -6,6 +6,8 @@ import { Button, Chip, Spinner, Tabs } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { HistoryPanel } from '@/features/Inventory/InventoryHistory/HistoryPanel';
+import { INVENTORY_HISTORY_ENTITY } from '@/features/Inventory/inventoryApi';
 import {
   clearInventoryDeviceCurrent,
   selectInventoryDevices,
@@ -32,7 +34,14 @@ import { DEVICE_STATUS_CHIP_COLORS } from './index';
 
 const SHEET_CONTENT_CLASS = 'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
 
-type DeviceTabId = 'passport' | 'credentials' | 'repairs' | 'consumption' | 'movements' | 'viewLog';
+type DeviceTabId =
+  | 'passport'
+  | 'credentials'
+  | 'repairs'
+  | 'consumption'
+  | 'movements'
+  | 'history'
+  | 'viewLog';
 
 export type DeviceDetailSheetProps = {
   deviceId: number | null;
@@ -150,6 +159,10 @@ export function DeviceDetailSheet({ deviceId, isOpen, onOpenChange }: DeviceDeta
             Движения
             <Tabs.Indicator />
           </Tabs.Tab>
+          <Tabs.Tab id="history">
+            Журнал изменений
+            <Tabs.Indicator />
+          </Tabs.Tab>
           {isAdmin ? (
             <Tabs.Tab id="viewLog">
               Журнал доступов
@@ -182,6 +195,11 @@ export function DeviceDetailSheet({ deviceId, isOpen, onOpenChange }: DeviceDeta
       </Tabs.Panel>
       <Tabs.Panel className="pt-5" id="movements">
         <DeviceMovementsTab device={current} mode="movements" />
+      </Tabs.Panel>
+      <Tabs.Panel className="pt-5" id="history">
+        {/* Панель грузит журнал сама; вкладки размонтируются, поэтому запрос уйдёт
+            при первом открытии и не будет висеть в фоне. */}
+        <HistoryPanel entityId={current.id} entityType={INVENTORY_HISTORY_ENTITY.DEVICE} />
       </Tabs.Panel>
       {isAdmin ? (
         <Tabs.Panel className="pt-5" id="viewLog">

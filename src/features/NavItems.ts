@@ -152,6 +152,19 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
       // (InventoryApiPresenter::device), в меню различать нечего.
     },
     {
+      href: '/inventory-reports',
+      icon: ChartColumn,
+      label: 'Отчёты по ТМЦ',
+      // Отчёты движений и расхода требуют canViewAll; начальнику отдела доступен только
+      // срез по подразделениям, ради одной вкладки пункт меню не показываем.
+      requiredRoles: [
+        'ROLE_INVENTORY_ADMIN',
+        'ROLE_INVENTORY_MOL',
+        'ROLE_INVENTORY_VIEWER',
+        'ROLE_ADMIN',
+      ],
+    },
+    {
       href: '/inventory-reconciliation',
       icon: ListCheck,
       label: 'Сверка с 1С',

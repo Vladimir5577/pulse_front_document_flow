@@ -8,15 +8,18 @@ import {
   resetInventoryImport,
   selectInventoryImport,
 } from '@/redux/inventory/inventoryImportSlice';
+import { fetchInventoryImportBatch } from '@/redux/inventory/inventoryImportThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 import { ImportBatchSummary } from './ImportBatchSummary';
+import { ImportRecentBatches } from './ImportRecentBatches';
 import { ImportRowsTable } from './ImportRowsTable';
 import { ImportUploadForm } from './ImportUploadForm';
 
 /**
- * Мастер импорта выгрузок 1С. Списка загрузок в API нет — экран работает
- * с одним батчем за раз: форма загрузки → сводка + строки → apply → «другой файл».
+ * Мастер импорта выгрузок 1С: форма загрузки → сводка + строки → apply → «другой файл».
+ * Экран работает с одним батчем за раз, а прошлые доступны отдельным списком —
+ * иначе отказ по дублю файла («этот уже загружали») был бы тупиком.
  */
 export default function InventoryImport() {
   const dispatch = useAppDispatch();
@@ -24,6 +27,10 @@ export default function InventoryImport() {
 
   const handleReset = () => {
     dispatch(resetInventoryImport());
+  };
+
+  const handleOpenBatch = (batchId: number) => {
+    void dispatch(fetchInventoryImportBatch({ batchId }));
   };
 
   if (batch === null) {
@@ -38,8 +45,9 @@ export default function InventoryImport() {
               ввода остатков.
             </p>
           </Widget.Header>
-          <Widget.Content className="bg-transparent p-4 shadow-none [box-shadow:none]">
+          <Widget.Content className="flex flex-col gap-6 bg-transparent p-4 shadow-none [box-shadow:none]">
             <ImportUploadForm />
+            <ImportRecentBatches onOpen={handleOpenBatch} />
           </Widget.Content>
         </Widget>
       </div>

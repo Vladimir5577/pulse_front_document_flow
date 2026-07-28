@@ -67,6 +67,64 @@ export function inventoryAttachmentPath(fileId: number): string {
 }
 
 // ---------------------------------------------------------------------------
+// Отчёты и аудит
+// ---------------------------------------------------------------------------
+
+/** Остатки в разрезе подразделений: за кем что закреплено. */
+export const INVENTORY_REPORT_STOCK_BY_DEPARTMENT_PATH = '/reports/stock-by-department';
+
+/** Журнал движений за период: `from`, `to`, `warehouse_id?`, `nomenclature_id?`. */
+export const INVENTORY_REPORT_MOVEMENTS_PATH = '/reports/movements';
+
+/** Расход материалов за период: `from`, `to`, `device_id?`, `by_device?`. */
+export const INVENTORY_REPORT_CONSUMPTION_PATH = '/reports/consumption';
+
+/** Журнал изменений сущности: `entity_type`, `entity_id`. */
+export const INVENTORY_HISTORY_PATH = '/history';
+
+/** Типы сущностей в журнале изменений — ровно те, что пишет бэкенд. */
+export const INVENTORY_HISTORY_ENTITY = {
+  DOCUMENT: 'document',
+  DEVICE: 'device',
+  DEVICE_CREDENTIAL: 'device_credential',
+} as const;
+
+/**
+ * Человеческие названия действий журнала. Неизвестное действие показываем как есть:
+ * увидеть сырой код полезнее, чем спрятать событие за «прочее».
+ */
+const INVENTORY_HISTORY_ACTION_LABELS: Record<string, string> = {
+  post: 'Проведение',
+  reverse: 'Сторнирование',
+  create: 'Создание',
+  update: 'Изменение',
+  delete: 'Удаление',
+  wipe: 'Секрет затёрт',
+  reveal: 'Просмотр секрета',
+};
+
+export function inventoryHistoryActionLabel(action: string): string {
+  return INVENTORY_HISTORY_ACTION_LABELS[action] ?? action;
+}
+
+/**
+ * Человеческие тексты предупреждений проведения.
+ * Предупреждение — не отказ: документ уже проведён, поэтому формулировка описывает,
+ * что стоит проверить, а не что сломалось.
+ */
+export function inventoryPostWarningMessage(warning: {
+  code: string;
+  active_cards?: number;
+  stock?: string;
+}): string {
+  if (warning.code === 'inventory_device_cards_exceed_stock') {
+    return `Карточек устройств заведено больше, чем позиций на остатке (${warning.active_cards ?? '?'} против ${warning.stock ?? '?'}). Документ проведён — проверьте справочник устройств: возможно, паспорт задвоен или не проведено списание.`;
+  }
+
+  return warning.code;
+}
+
+// ---------------------------------------------------------------------------
 // Устройства
 // ---------------------------------------------------------------------------
 

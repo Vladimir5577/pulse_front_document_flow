@@ -51,6 +51,8 @@ function toastInventoryError(e: unknown): never {
 export interface FetchInventoryImportBatchParams {
   statusFilter?: InventoryImportRowStatusValue | '';
   page?: number;
+  /** Открыть конкретный батч (из реестра прошлых загрузок), а не текущий из стейта. */
+  batchId?: number;
 }
 
 /** Батч со строками. Ответ `{batch, rows, pagination}` — все три ключа на верхнем уровне. */
@@ -58,7 +60,7 @@ export const fetchInventoryImportBatch = (params: FetchInventoryImportBatchParam
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const state = getState();
     const current = importState(state);
-    const batchId = current.batch?.id;
+    const batchId = params.batchId ?? current.batch?.id;
     if (batchId === undefined) {
       return;
     }
