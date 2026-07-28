@@ -10,6 +10,7 @@ import {
   Person,
   Persons,
   Shield,
+  Envelope,
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
@@ -115,7 +116,7 @@ export const NAV_OTHER_GROUP: NavGroup = {
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     {
       href: '/citizen-appeals',
-      icon: CopyTransparent,
+      icon: Envelope,
       label: 'Обращения граждан',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
