@@ -39,6 +39,21 @@ export function isImageAttachment(att: BoardCardAttachment): boolean {
   return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
 }
 
+export function isDocxAttachment(att: BoardCardAttachment): boolean {
+  if (
+    att.contentType ===
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ) {
+    return true;
+  }
+  return att.filename.split('.').pop()?.toLowerCase() === 'docx';
+}
+
+export function isPdfAttachment(att: BoardCardAttachment): boolean {
+  if (att.contentType === 'application/pdf') return true;
+  return att.filename.split('.').pop()?.toLowerCase() === 'pdf';
+}
+
 export function sortAttachmentsNewestFirst(
   attachments: BoardCardAttachment[],
 ): BoardCardAttachment[] {

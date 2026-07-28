@@ -4,9 +4,17 @@ import { ArrowDownToLine, Paperclip, TrashBin } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
-import { downloadKanbanAttachment, isImageAttachment, kanbanAttachmentDownloadPath } from '@/components/Attachments/utils';
+import {
+  downloadKanbanAttachment,
+  isDocxAttachment,
+  isImageAttachment,
+  isPdfAttachment,
+  kanbanAttachmentDownloadPath,
+} from '@/components/Attachments/utils';
 import { useConfirm } from '@/components/Dialog';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { commentButtonClassName, formatChatMessageDate, getAuthorColor } from '../../../../../utils/commentsUtils';
@@ -33,6 +41,8 @@ export function AttachmentBubble({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
+  const isDocx = isDocxAttachment(attachment);
+  const isPdf = isPdfAttachment(attachment);
   const previewUrl = attachment.previewUrl;
 
   const authorColor = getAuthorColor(authorName);
@@ -63,10 +73,22 @@ export function AttachmentBubble({
     }
   };
 
+  const filenameNode = isDocx || isPdf ? (
+    <button
+      type="button"
+      className="min-w-0 truncate text-left hover:underline"
+      onClick={() => setIsPreviewOpen(true)}
+    >
+      {attachment.filename}
+    </button>
+  ) : (
+    <span className="min-w-0 truncate">{attachment.filename}</span>
+  );
+
   const attachmentActions = (
     <div className="text-muted flex flex-wrap items-center gap-1 text-xs">
       <Paperclip className="size-3 shrink-0" />
-      <span className="min-w-0 truncate">{attachment.filename}</span>
+      {filenameNode}
       <span>· {formatFileSize(attachment.sizeBytes)}</span>
       {isOwn && canEdit && (
         <span className="inline-flex" title="Удалить вложение">
@@ -150,7 +172,7 @@ export function AttachmentBubble({
         </div>
       </div>
 
-      {isImage && (
+      {isImage ? (
         <DialogImagePreview
           downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
           filename={attachment.filename}
@@ -158,7 +180,27 @@ export function AttachmentBubble({
           url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
           onOpenChange={setIsPreviewOpen}
         />
-      )}
+      ) : null}
+
+      {isDocx ? (
+        <DialogDocxPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isPdf ? (
+        <DialogPdfPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
     </>
   );
 }
