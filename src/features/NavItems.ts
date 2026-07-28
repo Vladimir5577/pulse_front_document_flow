@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 
 import {
+  BookOpen,
+  Boxes3,
   Briefcase,
   ChartColumn,
   CopyTransparent,
@@ -10,6 +12,7 @@ import {
   Person,
   Persons,
   Shield,
+  Suitcase,
   Envelope,
   FileArrowLeft,
   FileArrowRightOut
@@ -109,11 +112,32 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   ],
 } as const;
 
+/** Роли навигации модуля «Инвентаризация» (видимость; защита — на бэкенде). */
+export const INVENTORY_NAV_ROLES = [
+  'ROLE_INVENTORY_ADMIN',
+  'ROLE_INVENTORY_MOL',
+  'ROLE_INVENTORY_VIEWER',
+  'ROLE_INVENTORY_DEPT_VIEWER',
+  'ROLE_ADMIN',
+] as const;
+
+/** Инвентаризация: остатки ТМЦ и справочники модуля. */
+export const NAV_INVENTORY_GROUP: NavGroup = {
+  id: 'inventory',
+  label: 'Инвентаризация',
+  requiredRoles: INVENTORY_NAV_ROLES,
+  items: [
+    { href: '/inventory-stock', icon: Boxes3, label: 'Остатки' },
+    { href: '/inventory-dictionaries', icon: BookOpen, label: 'Справочники' },
+  ],
+} as const;
+
 export const NAV_OTHER_GROUP: NavGroup = {
   id: 'other',
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
+    { href: '/my-property', icon: Suitcase, label: 'Моё имущество' },
     {
       href: '/citizen-appeals',
       icon: Envelope,
@@ -153,6 +177,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
+  NAV_INVENTORY_GROUP,
   NAV_OTHER_GROUP,
 ] as const;
 
@@ -161,6 +186,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
+  ...NAV_INVENTORY_GROUP.items,
   ...NAV_OTHER_GROUP.items,
 ] as const;
 

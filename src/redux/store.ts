@@ -22,6 +22,8 @@ import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
+import inventoryDictionariesSlice from '@/redux/inventory/inventoryDictionariesSlice';
+import inventoryStockSlice from '@/redux/inventory/inventoryStockSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
 export const store = configureStore({
@@ -49,6 +51,8 @@ export const store = configureStore({
     purchases: purchasesSlice,
     myTasks: myTasksSlice,
     helpDeskTour: helpDeskTourSlice,
+    inventoryDictionaries: inventoryDictionariesSlice,
+    inventoryStock: inventoryStockSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware),

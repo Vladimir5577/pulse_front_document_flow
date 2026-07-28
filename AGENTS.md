@@ -149,3 +149,18 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Go-микросервис Kanban (`/spa/api/kanban/*`) |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (файлы/превью для Kanban) |
 | [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go) |
+
+## Модуль «Инвентаризация» (Inventory)
+
+Бэкенд — Symfony-монолит (`symfony_documents_flow`), API `/spa/api/inventory/*`.
+Контракт и матрица доступа: `../symfony_documents_flow/dev_docks/spa_api/inventory/Readme_inventory.md` — **источник истины**; изменения контракта фиксируются там же.
+
+- Пути: фичи `src/features/Inventory/`, redux `src/redux/inventory/`, типы `src/types/features/inventory.ts`, URL-билдер `src/features/Inventory/inventoryApi.ts`.
+- Роли навигации: `ROLE_INVENTORY_ADMIN | ROLE_INVENTORY_MOL | ROLE_INVENTORY_VIEWER | ROLE_INVENTORY_DEPT_VIEWER` (+`ROLE_ADMIN`); «Моё имущество» — всем. Nav-роли — только видимость, защита на бэке.
+- Эталоны: реестры/формы — `src/features/DocumentsFlow/` (Pro DataGrid + Sheet + Attachments); справочники — `src/features/Organizations/`. Пикер сотрудника/отдела — нейтральный `src/components/OrgUserPicker/` (НЕ тянуть `state.documentsFlow.picker` в Inventory).
+- Секреты устройств: пароль показывается только после явного `reveal`, не кладётся в Redux дольше показа, не логируется, автоскрытие.
+
+### Мульти-модельный протокол (решение владельца, действует и во фронте)
+
+- Крупные задачи параллелятся между Claude/Codex/Kimi по **непересекающимся путям**; гейты (`npm run lint`, `npm run build`) и git — только рукой Claude.
+- Изменения, затрагивающие отображение остатков/документов/секретов — состязательное ревью (Claude + Codex + Kimi), совпавшие находки принимаются, фактические утверждения проверяются по коду.
