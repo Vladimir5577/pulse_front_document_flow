@@ -176,7 +176,11 @@ export interface InventoryDocumentFile {
 export interface InventoryDocument {
   id: number;
   type: InventoryDocumentType;
-  /** Номер присваивается при проведении — у черновика `null`. */
+  /**
+   * ⚠ У черновика номер НЕ `null`: колонка `NOT NULL UNIQUE`, поэтому черновик носит
+   * временный `ЧЕРН-<hex>`, а настоящий выдаёт счётчик при проведении.
+   * Для показа человеку — только через `inventoryDocumentNumberLabel()`.
+   */
   number: string | null;
   doc_date: string | null;
   status: InventoryDocumentStatus;
@@ -251,6 +255,227 @@ export interface InventoryDocumentFilters {
   dateFrom: string;
   dateTo: string;
   search: string;
+}
+
+// ---------------------------------------------------------------------------
+// Импорт выгрузок 1С
+// ---------------------------------------------------------------------------
+
+/**
+ * Формат выгрузки. От него зависит смысл `warehouse_id` в запросе загрузки:
+ * `employee_sheet` — склад-контур МОЛа, `stock_sheet` — склад-приёмник.
+ */
+export type InventoryImportFormatValue = 'stock_sheet' | 'employee_sheet';
+
+export interface InventoryImportFormat {
+  value: InventoryImportFormatValue;
+  label: string;
+}
+
+export type InventoryImportBatchStatusValue =
+  | 'parsed'
+  | 'partially_applied'
+  | 'applied'
+  | 'failed';
+
+export interface InventoryImportBatchStatus {
+  value: InventoryImportBatchStatusValue;
+  label: string;
+}
+
+/** Статус строки staging. `applied` — строка уже вошла в черновик и больше не берётся. */
+export type InventoryImportRowStatusValue = 'ready' | 'unmatched' | 'rejected' | 'applied';
+
+export interface InventoryImportRowStatus {
+  value: InventoryImportRowStatusValue;
+  label: string;
+}
+
+/**
+ * Тип строки файла. В контрольную сумму батча входят только `nomenclature`:
+ * заголовки, подразделения и итоги — служебные.
+ */
+export type InventoryImportRowTypeValue =
+  | 'nomenclature'
+  | 'employee_header'
+  | 'subdivision'
+  | 'total'
+  | 'skip';
+
+export interface InventoryImportRowType {
+  value: InventoryImportRowTypeValue;
+  label: string;
+}
+
+/**
+ * Счётчики батча — контрольная сумма: `recognized + rejected = expected`.
+ * Пересчитываются после каждого ручного маппинга.
+ */
+export interface InventoryImportTotals {
+  expected: number;
+  recognized: number;
+  rejected: number;
+}
+
+/** Батч импорта (`InventoryApiPresenter::importBatch`). */
+export interface InventoryImportBatch {
+  id: number;
+  filename: string | null;
+  format: InventoryImportFormat | null;
+  status: InventoryImportBatchStatus;
+  target_warehouse: { id: number; name: string } | null;
+  totals: InventoryImportTotals;
+  created_by: InventoryUserRef | null;
+  created_at: string | null;
+}
+
+/**
+ * Строка staging (`InventoryApiPresenter::importRow`).
+ * `raw_*` — как в файле, `matched_*` — во что сопоставили. Оператор решает расхождение,
+ * глядя на исходник, поэтому обе стороны показываем рядом.
+ */
+export interface InventoryImportRow {
+  id: number;
+  row_no: number | null;
+  row_type: InventoryImportRowType | null;
+  status: InventoryImportRowStatus;
+  raw_name: string | null;
+  raw_fio: string | null;
+  raw_subdivision: string | null;
+  /** Decimal строкой; `null` — количество в файле не разобралось. */
+  quantity: string | null;
+  problem: string | null;
+  matched_nomenclature: InventoryNomenclature | null;
+  matched_user: InventoryUserRef | null;
+}
+
+/** Тело `POST /import` (multipart). Файл передаётся отдельным полем формы. */
+export interface InventoryImportUploadInput {
+  file: File;
+  format: InventoryImportFormatValue;
+  warehouse_id: number;
+  /** Включает автосоздание отсутствующей номенклатуры в указанной категории. */
+  auto_category_id?: number | null;
+}
+
+/** Тело `PATCH /import/{batchId}/rows/{rowId}` — ручной маппинг проблемной строки. */
+export interface InventoryImportRowRemapInput {
+  nomenclature_id?: number;
+  user_id?: number;
+}
+
+/** Ответ `GET /import/{batchId}`. */
+export interface InventoryImportBatchViewResponse {
+  batch: InventoryImportBatch;
+  rows: InventoryImportRow[];
+  pagination: InventoryPagination;
+}
+
+// ---------------------------------------------------------------------------
+// Сверка с 1С
+// ---------------------------------------------------------------------------
+
+export type InventoryReconciliationStatusValue = 'draft' | 'in_progress' | 'done';
+
+export interface InventoryReconciliationStatus {
+  value: InventoryReconciliationStatusValue;
+  label: string;
+}
+
+/** Результат сравнения количеств. Ортогонален `resolution_status`. */
+export type InventoryComparisonStatusValue =
+  | 'ok'
+  | 'qty_mismatch'
+  | 'missing_in_system'
+  | 'missing_in_1c';
+
+export interface InventoryComparisonStatus {
+  value: InventoryComparisonStatusValue;
+  label: string;
+}
+
+/** Решение человека по строке. Заменяет ручные колонки «Выяснить» и «Примечание» из Excel. */
+export type InventoryResolutionStatusValue = 'none' | 'to_clarify' | 'explained';
+
+export interface InventoryResolutionStatus {
+  value: InventoryResolutionStatusValue;
+  label: string;
+}
+
+/** Сверка (`InventoryApiPresenter::reconciliation`). */
+export interface InventoryReconciliation {
+  id: number;
+  title: string | null;
+  as_of_date: string | null;
+  warehouse: { id: number; name: string } | null;
+  status: InventoryReconciliationStatus;
+  /**
+   * Граница журнала движений на момент расчёта. Справка о том, по чему считали;
+   * воспроизводимость обеспечивают сохранённые строки, а не пересчёт.
+   */
+  max_movement_id: number | null;
+  lines_count: number;
+  created_by: InventoryUserRef | null;
+  created_at: string | null;
+}
+
+/** Строка сверки (`InventoryApiPresenter::reconciliationLine`). */
+export interface InventoryReconciliationLine {
+  id: number;
+  raw_name: string | null;
+  raw_subdivision: string | null;
+  /** Во что сопоставили строку файла; `null` — позиция в системе не найдена. */
+  nomenclature: InventoryNomenclature | null;
+  /** Decimal строкой. `null` — количество в файле не разобралось (статус `to_clarify`). */
+  qty_1c: string | null;
+  qty_system: string | null;
+  comparison_status: InventoryComparisonStatus | null;
+  resolution_status: InventoryResolutionStatus;
+  note: string | null;
+}
+
+/**
+ * Сводка шапки экрана (`ReconciliationController::summary`).
+ * Ключи `explained`/`to_clarify` считаются по `resolution_status`,
+ * остальные — по `comparison_status`, поэтому суммы пересекаются.
+ */
+export interface InventoryReconciliationSummary {
+  total: number;
+  ok: number;
+  qty_mismatch: number;
+  missing_in_system: number;
+  missing_in_1c: number;
+  explained: number;
+  to_clarify: number;
+}
+
+/** Тело `POST /reconciliations` (multipart). */
+export interface InventoryReconciliationCreateInput {
+  file: File;
+  /** `Y-m-d` — дата, на которую считается системный остаток. */
+  as_of_date: string;
+  warehouse_id: number;
+}
+
+/** Тело `PATCH /reconciliations/{id}/lines/{lineId}`. */
+export interface InventoryReconciliationLineInput {
+  resolution_status?: InventoryResolutionStatusValue;
+  note?: string | null;
+  nomenclature_id?: number;
+}
+
+/** Ответ `GET /reconciliations/{id}`. */
+export interface InventoryReconciliationViewResponse {
+  reconciliation: InventoryReconciliation;
+  summary: InventoryReconciliationSummary;
+  lines: InventoryReconciliationLine[];
+  pagination: InventoryPagination;
+}
+
+/** Фильтры строк сверки (`GET /reconciliations/{id}`). */
+export interface InventoryReconciliationLineFilters {
+  comparisonStatus: InventoryComparisonStatusValue | '';
+  resolutionStatus: InventoryResolutionStatusValue | '';
 }
 
 /**
@@ -336,5 +561,48 @@ export interface InventoryDocumentsState {
     error: string | null;
     /** Идёт проведение или сторнирование — блокирует кнопки карточки. */
     posting: boolean;
+  };
+}
+
+export interface InventoryImportState {
+  /** Открытый батч; списка загрузок в API нет — экран работает с одним батчем за раз. */
+  batch: InventoryImportBatch | null;
+  rows: InventoryImportRow[];
+  pagination: InventoryPagination | null;
+  /** Фильтр строк по статусу; пустая строка — все. */
+  statusFilter: InventoryImportRowStatusValue | '';
+  page: number;
+  loading: boolean;
+  error: string | null;
+  /** Идёт загрузка файла или apply — блокирует кнопки мастера. */
+  submitting: boolean;
+  /**
+   * Черновики, созданные из этого батча. Повторный apply создаёт НОВЫЙ документ,
+   * а не дописывает прежний, поэтому храним список, а не одну ссылку.
+   */
+  appliedDocuments: InventoryDocument[];
+}
+
+export interface InventoryReconciliationState {
+  items: InventoryReconciliation[];
+  pagination: InventoryPagination | null;
+  page: number;
+  loading: boolean;
+  error: string | null;
+  /** Идёт запуск сверки — блокирует форму. */
+  submitting: boolean;
+
+  /** Открытая сверка (`GET /reconciliations/{id}`). */
+  current: {
+    reconciliation: InventoryReconciliation | null;
+    summary: InventoryReconciliationSummary | null;
+    lines: InventoryReconciliationLine[];
+    pagination: InventoryPagination | null;
+    filters: InventoryReconciliationLineFilters;
+    page: number;
+    loading: boolean;
+    error: string | null;
+    /** id строк, по которым сейчас сохраняется решение. */
+    savingLineIds: number[];
   };
 }

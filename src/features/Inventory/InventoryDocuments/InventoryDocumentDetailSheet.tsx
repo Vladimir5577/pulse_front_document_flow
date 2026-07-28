@@ -10,6 +10,7 @@ import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import {
   inventoryAttachmentDownloadUrl,
+  inventoryDocumentNumberLabel,
 } from '@/features/Inventory/inventoryApi';
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import { formatDateHumanized, formatDateTime, formatFileSize } from '@/lib/utils';
@@ -274,7 +275,7 @@ export function InventoryDocumentDetailSheet({
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Requisite label="Тип" value={doc.type.label} />
-          <Requisite label="Номер" value={doc.number ?? '— (черновик)'} />
+          <Requisite label="Номер" value={inventoryDocumentNumberLabel(doc.number)} />
           <Requisite label="Дата документа" value={formatDateHumanized(doc.doc_date)} />
           <Requisite label="Автор" value={doc.created_by?.fullName ?? '—'} />
           <Requisite label="Создан" value={formatDateTime(doc.created_at)} />
@@ -411,7 +412,7 @@ export function InventoryDocumentDetailSheet({
   };
 
   const sheetTitle = document
-    ? `${document.type.label} ${document.number ?? '— (черновик)'}`
+    ? `${document.type.label} ${inventoryDocumentNumberLabel(document.number)}`
     : 'Документ';
 
   return (

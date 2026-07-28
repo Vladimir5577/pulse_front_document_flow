@@ -67,6 +67,69 @@ export function inventoryAttachmentPath(fileId: number): string {
 }
 
 /**
+ * Префикс временного номера черновика (`Document::DRAFT_NUMBER_PREFIX` на бэкенде).
+ *
+ * ⚠ У черновика номер НЕ пустой: колонка `number` — `NOT NULL UNIQUE`, поэтому при создании
+ * документ получает `ЧЕРН-<hex>`, а настоящий номер выдаёт счётчик при проведении.
+ * Проверка `number ?? '— (черновик)'` поэтому не срабатывает никогда и показывает
+ * пользователю сырой `ЧЕРН-a3f9c2b1e4d7`.
+ */
+const INVENTORY_DRAFT_NUMBER_PREFIX = 'ЧЕРН-';
+
+/** Номер документа для показа человеку: временный номер черновика скрывается. */
+export function inventoryDocumentNumberLabel(
+  number: string | null | undefined,
+  fallback = '— (черновик)',
+): string {
+  const value = (number ?? '').trim();
+  if (value === '' || value.startsWith(INVENTORY_DRAFT_NUMBER_PREFIX)) {
+    return fallback;
+  }
+
+  return value;
+}
+
+// ---------------------------------------------------------------------------
+// Импорт выгрузок 1С (только ROLE_INVENTORY_ADMIN)
+// ---------------------------------------------------------------------------
+
+export const INVENTORY_IMPORT_PATH = '/import';
+
+/** Батч со строками: `{batch, rows, pagination}`. */
+export function inventoryImportBatchPath(batchId: number): string {
+  return `${INVENTORY_IMPORT_PATH}/${batchId}`;
+}
+
+/** Ручной маппинг строки; ответ `{row, batch}` — счётчики батча пересчитаны. */
+export function inventoryImportRowPath(batchId: number, rowId: number): string {
+  return `${INVENTORY_IMPORT_PATH}/${batchId}/rows/${rowId}`;
+}
+
+/**
+ * Сборка черновика из строк со статусом `ready`.
+ * Повторный вызов создаёт НОВЫЙ черновик из доматченных строк, а не дописывает прежний:
+ * тот мог быть уже проведён, а проведённый документ заморожен.
+ */
+export function inventoryImportApplyPath(batchId: number): string {
+  return `${INVENTORY_IMPORT_PATH}/${batchId}/apply`;
+}
+
+// ---------------------------------------------------------------------------
+// Сверка с 1С
+// ---------------------------------------------------------------------------
+
+export const INVENTORY_RECONCILIATIONS_PATH = '/reconciliations';
+
+export function inventoryReconciliationPath(id: number): string {
+  return `${INVENTORY_RECONCILIATIONS_PATH}/${id}`;
+}
+
+/** Решение по строке: `{resolution_status?, note?, nomenclature_id?}`; ответ `{line}`. */
+export function inventoryReconciliationLinePath(id: number, lineId: number): string {
+  return `${INVENTORY_RECONCILIATIONS_PATH}/${id}/lines/${lineId}`;
+}
+
+/**
  * Человеческие сообщения по кодам `SpaApiError`.
  * Тексты согласованы с владельцем: говорим, что делать, а не что сломалось.
  */

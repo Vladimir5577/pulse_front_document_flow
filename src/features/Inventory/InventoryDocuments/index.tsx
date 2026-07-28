@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { DEFAULT_PAGE } from '@/config';
+import { inventoryDocumentNumberLabel } from '@/features/Inventory/inventoryApi';
 import { formatDateHumanized } from '@/lib/utils';
 import {
   selectInventoryDocuments,
@@ -50,7 +51,7 @@ const GRID_COLUMNS: DataGridColumn<InventoryDocument>[] = [
     isRowHeader: true,
     minWidth: 130,
     cell: (row) => (
-      <span className="text-sm font-medium">{row.number ?? '— (черновик)'}</span>
+      <span className="text-sm font-medium">{inventoryDocumentNumberLabel(row.number)}</span>
     ),
   },
   {

@@ -6,9 +6,12 @@ import {
   Briefcase,
   ChartColumn,
   CopyTransparent,
+  Display,
   FaceSmile,
+  FileArrowUp,
   FileText,
   Gear,
+  ListCheck,
   Person,
   Persons,
   Shield,
@@ -140,6 +143,34 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
         'ROLE_INVENTORY_VIEWER',
         'ROLE_ADMIN',
       ],
+    },
+    {
+      href: '/inventory-devices',
+      icon: Display,
+      label: 'Устройства',
+      // Читают все инвентарные роли; правка и сетевые поля режутся на бэкенде
+      // (InventoryApiPresenter::device), в меню различать нечего.
+    },
+    {
+      href: '/inventory-reconciliation',
+      icon: ListCheck,
+      label: 'Сверка с 1С',
+      // DEPT_VIEWER сверку не запускает и списка не видит: гейт canViewAll
+      // в ReconciliationController::list.
+      requiredRoles: [
+        'ROLE_INVENTORY_ADMIN',
+        'ROLE_INVENTORY_MOL',
+        'ROLE_INVENTORY_VIEWER',
+        'ROLE_ADMIN',
+      ],
+    },
+    {
+      href: '/inventory-import',
+      icon: FileArrowUp,
+      label: 'Импорт из 1С',
+      // Импорт заводит остатки, то есть создаёт материальную ответственность людей —
+      // весь ImportController закрыт класс-гейтом ROLE_INVENTORY_ADMIN.
+      requiredRoles: ['ROLE_INVENTORY_ADMIN', 'ROLE_ADMIN'],
     },
     { href: '/inventory-dictionaries', icon: BookOpen, label: 'Справочники' },
   ],
