@@ -243,7 +243,7 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
             statusLabel={item.statusLabel}
             iconOnly
           />
-          <span className="text-muted font-mono text-xs">{item.publicId}</span>
+          <span className="text-muted font-mono">{item.publicId}</span>
         </span>
       );
     case 'applicant':
