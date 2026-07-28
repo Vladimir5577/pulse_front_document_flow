@@ -3,6 +3,7 @@
 import { Check } from '@gravity-ui/icons';
 
 import { PURCHASE_STEPPER_STEPS } from './constants';
+import { getPurchaseProgress } from './utils';
 
 interface PurchaseStepperProps {
   status: string;
@@ -15,14 +16,7 @@ interface PurchaseStepperProps {
  */
 export function PurchaseStepper({ status }: PurchaseStepperProps) {
   const isCancelled = status === 'CANCELLED';
-  /* REJECTED — остановка на шаге «Новая» (заявка вернулась к автору и пойдёт по кругу заново);
-     APPROVERS_DONE — мгновенный проходной статус, в степпере равен шагу согласования. */
-  const effectiveStatus = status === 'REJECTED'
-    ? 'NEW'
-    : status === 'APPROVERS_DONE'
-      ? 'APPROVERS_PENDING'
-      : status;
-  const currentIndex = PURCHASE_STEPPER_STEPS.findIndex((step) => step.value === effectiveStatus);
+  const { step: currentIndex } = getPurchaseProgress(status);
 
   return (
     <div className={`flex items-start ${isCancelled ? 'opacity-40' : ''}`}>

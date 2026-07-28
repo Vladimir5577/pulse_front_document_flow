@@ -1,11 +1,11 @@
 'use client';
 
-import { Calendar, ListUl, Person } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Chip, Label, ListBox, Select, Spinner, Switch, Table, Tooltip } from '@heroui/react';
+import { Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
+import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Selection } from 'react-aria-components';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
@@ -21,7 +21,14 @@ import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases
 import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PURCHASE_STATUS_CHOICES } from './constants';
+import { PurchaseProgressCell } from './PurchaseProgressCell';
+import { PurchaseSettingsDialog } from './PurchaseSettingsDialog';
+import {
+  DIRECTOR_DEFAULT_FILTER,
+  DIRECTOR_FILTER_STORAGE_KEY,
+  DIRECTOR_STATUS_VALUES,
+  PURCHASE_STATUS_CHOICES,
+} from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
@@ -34,7 +41,35 @@ const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
 const DETAIL_MAX_SIZE = 72;
 
-const STATUS_ALL = '';
+/** Теги фильтра — только статусы, которые бэк вообще отдаёт директору (всё, кроме черновиков). */
+const DIRECTOR_STATUS_CHOICES = PURCHASE_STATUS_CHOICES.filter(
+  (choice) => DIRECTOR_STATUS_VALUES.includes(choice.value),
+);
+
+/** Выбор директора переживает перезагрузку. Ошибки квоты/приватного режима молча глотаем. */
+function persistDirectorFilter(statuses: string[], minAmount: number | null) {
+  try {
+    localStorage.setItem(DIRECTOR_FILTER_STORAGE_KEY, JSON.stringify({ statuses, minAmount }));
+  } catch {
+    // localStorage недоступен — фильтр просто не переживёт перезагрузку
+  }
+}
+
+/** Сохранённый фильтр или дефолт; битый JSON и неизвестные статусы отбрасываются. */
+function readDirectorFilter(): { statuses: string[]; minAmount: number | null } {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(DIRECTOR_FILTER_STORAGE_KEY) ?? '');
+    const saved = raw as { statuses?: unknown; minAmount?: unknown };
+    return {
+      statuses: Array.isArray(saved.statuses)
+        ? saved.statuses.filter((s): s is string => typeof s === 'string' && DIRECTOR_STATUS_VALUES.includes(s))
+        : DIRECTOR_DEFAULT_FILTER.statuses,
+      minAmount: typeof saved.minAmount === 'number' && saved.minAmount > 0 ? saved.minAmount : null,
+    };
+  } catch {
+    return { ...DIRECTOR_DEFAULT_FILTER };
+  }
+}
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -64,6 +99,7 @@ export function PurchaseDirectorView() {
   const detailPanelRef = useRef<PanelImperativeHandle>(null);
   const [isDetailCollapsed, setDetailCollapsed] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
+  const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -73,8 +109,12 @@ export function PurchaseDirectorView() {
     return () => query.removeEventListener('change', sync);
   }, []);
 
+  // Первая загрузка: фильтр из localStorage (или дефолт «в работе, от 10 000 ₽»)
   useEffect(() => {
-    void dispatch(fetchPurchaseList());
+    const saved = readDirectorFilter();
+    setMinAmountDraft(saved.minAmount !== null ? String(saved.minAmount) : '');
+    dispatch(purchaseFiltersChanged(saved));
+    void dispatch(fetchPurchaseList({ page: 1, filters: saved }));
   }, [dispatch]);
 
   useEffect(() => {
@@ -112,14 +152,29 @@ export function PurchaseDirectorView() {
     [isLg, router],
   );
 
-  const handleStatusFilter = useCallback(
-    (next: Key | null) => {
-      const status = next ? String(next) : '';
-      dispatch(purchaseFiltersChanged({ status }));
-      void dispatch(fetchPurchaseList({ page: 1, filters: { status } }));
+  const handleStatusesFilter = useCallback(
+    (keys: Selection) => {
+      const statuses = keys === 'all' ? [...DIRECTOR_STATUS_VALUES] : [...keys].map(String);
+      persistDirectorFilter(statuses, filters.minAmount);
+      dispatch(purchaseFiltersChanged({ statuses }));
+      void dispatch(fetchPurchaseList({ page: 1, filters: { statuses } }));
     },
-    [dispatch],
+    [dispatch, filters.minAmount],
   );
+
+  // Debounce порога цены — как у поиска (автоприменение)
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      const parsed = Number(minAmountDraft.replace(/\s/g, '').replace(',', '.'));
+      const minAmount = minAmountDraft.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+      if (minAmount !== filters.minAmount) {
+        persistDirectorFilter(filters.statuses, minAmount);
+        dispatch(purchaseFiltersChanged({ minAmount }));
+        void dispatch(fetchPurchaseList({ page: 1, filters: { minAmount } }));
+      }
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [dispatch, filters.minAmount, filters.statuses, minAmountDraft]);
 
   const handleApprove = useCallback(async (item: PurchaseListItem) => {
     const ok = await confirmDialog({
@@ -223,8 +278,7 @@ export function PurchaseDirectorView() {
               <Table.Column isRowHeader className="w-[64px]">№</Table.Column>
               <Table.Column className="min-w-0">Название</Table.Column>
               <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
-              <Table.Column>Департамент</Table.Column>
-              <Table.Column className="w-[130px]">Статус</Table.Column>
+              <Table.Column className="w-[180px]">Прогресс</Table.Column>
               <Table.Column className="w-[110px]">Срок</Table.Column>
               <Table.Column className="w-[130px]">Согласование</Table.Column>
             </Table.Header>
@@ -283,6 +337,14 @@ export function PurchaseDirectorView() {
                               </div>
                             </div>
 
+                            {/* Департамент: в таблице колонки нет, полный путь виден только здесь */}
+                            <div className="flex items-start gap-2 text-sm">
+                              <Hierarchy className="mt-0.5 size-4 shrink-0 opacity-50" />
+                              <span className="min-w-0 break-words">
+                                {item.organization.path ?? item.organization.name ?? '—'}
+                              </span>
+                            </div>
+
                             <div className="flex items-center gap-2 text-sm">
                               <ListUl className="size-4 shrink-0 opacity-50" />
                               <span>
@@ -313,17 +375,7 @@ export function PurchaseDirectorView() {
                       </Tooltip>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
-                    <Table.Cell className="text-muted text-sm">
-                      {/* Полный путь целиком, переносами: колонка сжимается, текст не обрезается */}
-                      <span className="block max-w-[220px] whitespace-normal break-words leading-snug">
-                        {item.organization.path ?? item.organization.name ?? '—'}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft" className="whitespace-nowrap">
-                        {item.status.label}
-                      </Chip>
-                    </Table.Cell>
+                    <Table.Cell><PurchaseProgressCell status={item.status} withCounter /></Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                     </Table.Cell>
@@ -352,31 +404,16 @@ export function PurchaseDirectorView() {
                 onChange={setSearchDraft}
               />
             </div>
-            <Select
-              className="w-44 shrink-0"
-              value={filters.status || null}
-              onChange={handleStatusFilter}
-              aria-label="Статус"
-            >
-              <Select.Trigger>
-                <Select.Value>{filters.status ? undefined : 'Все статусы'}</Select.Value>
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox aria-label="Статусы">
-                  <ListBox.Item id={STATUS_ALL} textValue="Все статусы">
-                    Все статусы
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                  {PURCHASE_STATUS_CHOICES.map((choice) => (
-                    <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-                      {choice.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
+            <TextField className="w-28 shrink-0">
+              <Input
+                aria-label="Скрывать заявки дешевле суммы"
+                inputMode="numeric"
+                placeholder="Цена от"
+                value={minAmountDraft}
+                onChange={(event) => setMinAmountDraft(event.target.value)}
+              />
+            </TextField>
+            <PurchaseSettingsDialog />
             {isLg ? (
               <DocumentDetailPanelToggle
                 collapseLabel="Скрыть панель заявки"
@@ -387,6 +424,23 @@ export function PurchaseDirectorView() {
             ) : null}
           </div>
         </div>
+
+        {/* Статусы в ряд: клик выделяет/снимает, пустой выбор = показываются все */}
+        <TagGroup
+          aria-label="Показывать статусы"
+          className="shrink-0"
+          selectionMode="multiple"
+          selectedKeys={new Set(filters.statuses)}
+          onSelectionChange={handleStatusesFilter}
+        >
+          <TagGroup.List className="flex flex-wrap gap-1.5">
+            {DIRECTOR_STATUS_CHOICES.map((choice) => (
+              <Tag key={choice.value} id={choice.value} textValue={choice.label}>
+                {choice.label}
+              </Tag>
+            ))}
+          </TagGroup.List>
+        </TagGroup>
 
         {error ? (
           <p className="text-danger shrink-0 text-sm" role="alert">{error}</p>

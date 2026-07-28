@@ -15,8 +15,10 @@ import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
+import { PurchaseProgressCell } from './PurchaseProgressCell';
+import { PurchaseSettingsDialog } from './PurchaseSettingsDialog';
 import { PURCHASE_STATUS_CHOICES } from './constants';
-import { formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
@@ -57,7 +59,10 @@ export default function Purchases() {
 
   const handleResetFilters = useCallback(() => {
     dispatch(purchaseFiltersReset());
-    void dispatch(fetchPurchaseList({ page: 1, filters: { search: '', status: '', asApprover: false } }));
+    void dispatch(fetchPurchaseList({
+      page: 1,
+      filters: { search: '', status: '', statuses: [], minAmount: null, asApprover: false },
+    }));
   }, [dispatch]);
 
   const tableContent = useMemo(() => {
@@ -95,7 +100,7 @@ export default function Purchases() {
               <Table.Column isRowHeader>№</Table.Column>
               <Table.Column>Название</Table.Column>
               {showOrgColumn ? <Table.Column>Департамент</Table.Column> : null}
-              <Table.Column>Статус</Table.Column>
+              <Table.Column className="w-[180px]">Прогресс</Table.Column>
               <Table.Column>Сумма, ₽</Table.Column>
               <Table.Column>Срок</Table.Column>
               <Table.Column>Исполнитель</Table.Column>
@@ -124,11 +129,7 @@ export default function Purchases() {
                     {showOrgColumn ? (
                       <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
                     ) : null}
-                    <Table.Cell>
-                      <Chip size="sm" color={getPurchaseStatusColor(item.status.value)} variant="soft">
-                        {item.status.label}
-                      </Chip>
-                    </Table.Cell>
+                    <Table.Cell><PurchaseProgressCell status={item.status} /></Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
@@ -154,21 +155,24 @@ export default function Purchases() {
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
-          {canCreate ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                className="!bg-success hover:!bg-success/90"
-                onPress={() => router.push('/purchases/quick')}
-              >
-                Быстрая заявка
-              </Button>
-              <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
-                Создать заявку
-              </Button>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <PurchaseSettingsDialog />
+            {canCreate ? (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="!bg-success hover:!bg-success/90"
+                  onPress={() => router.push('/purchases/quick')}
+                >
+                  Быстрая заявка
+                </Button>
+                <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+                  Создать заявку
+                </Button>
+              </>
+            ) : null}
+          </div>
         </Widget.Header>
 
         <Widget.Content className="space-y-4">

@@ -7,6 +7,7 @@ import type {
   PurchaseFilters,
   PurchaseListApiResponse,
   PurchaseSavePayload,
+  PurchaseSettings,
   PurchaseTransitionAction,
 } from '@/types/features/purchases';
 
@@ -43,8 +44,13 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   if (filters.search.trim()) {
     query.set('search', filters.search.trim());
   }
-  if (filters.status) {
+  if (filters.statuses.length > 0) {
+    query.set('statuses', filters.statuses.join(','));
+  } else if (filters.status) {
     query.set('status', filters.status);
+  }
+  if (filters.minAmount !== null && filters.minAmount > 0) {
+    query.set('min_amount', String(filters.minAmount));
   }
   if (filters.asApprover) {
     query.set('as_approver', '1');
@@ -79,6 +85,33 @@ export const fetchPurchaseList = (params: FetchPurchaseListParams = {}) =>
       dispatch(purchaseListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }
+  };
+
+/** Настройки модуля: читают все, меняют директор и админ. В стор не кладём — нужны только диалогу. */
+export const fetchPurchaseSettings = () =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseSettings> => {
+    const accessToken = getState().auth.accessToken;
+
+    return apiFetch<PurchaseSettings>('/spa/api/purchases/settings', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  };
+
+export const updatePurchaseSettings = (payload: PurchaseSettings) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseSettings> => {
+    const accessToken = getState().auth.accessToken;
+
+    return apiFetch<PurchaseSettings>('/spa/api/purchases/settings', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
   };
 
 export const fetchPurchaseDetail = (purchaseId: number) =>

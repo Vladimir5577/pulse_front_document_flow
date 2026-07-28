@@ -31,6 +31,23 @@ export const PURCHASE_STEPPER_STEPS: readonly PurchaseChoice[] = [
   { value: 'DONE', label: 'Выполнено' },
 ] as const;
 
+/** Статусы, видимые директору — зеркало PurchaseStatus::getDirectorVisible() на бэке:
+ *  весь путь заявки, кроме черновиков. Теги фильтра показываем только по ним. */
+export const DIRECTOR_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES
+  .map((choice) => choice.value)
+  .filter((value) => value !== 'DRAFT');
+
+/** Дефолт директорского фильтра: рабочая очередь директора — от подачи до оплаты,
+ *  без завершённых и возвращённых, и без мелочёвки дешевле 10 000 ₽.
+ *  Пользователь меняет тегами, выбор живёт в localStorage. */
+export const DIRECTOR_DEFAULT_FILTER = {
+  statuses: ['CEO_APPROVE_PENDING', 'CEO_APPROVED', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
+  minAmount: 10000 as number | null,
+};
+
+/** Ключ localStorage с директорским фильтром. */
+export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter';
+
 /** Закон закупки (значения — enum PurchaseLaw на бэке). */
 export const PURCHASE_LAW_CHOICES: readonly PurchaseChoice[] = [
   { value: 'FZ_44', label: '44-ФЗ' },

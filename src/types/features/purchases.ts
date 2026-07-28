@@ -128,9 +128,19 @@ export interface PurchaseListApiResponse {
   pagination: PurchasePagination;
 }
 
+/** Настройки модуля закупок (GET/PUT /spa/api/purchases/settings). */
+export interface PurchaseSettings {
+  /** Заявки дешевле этой суммы не идут к директору. 0 — выключено. */
+  ceoApproveMinAmount: number;
+}
+
 export interface PurchaseFilters {
   search: string;
   status: string;
+  /** Мультивыбор статусов чекбоксами (директорский вид). Пусто = без ограничения; приоритетнее status. */
+  statuses: string[];
+  /** Скрыть заявки дешевле порога. null = без порога. */
+  minAmount: number | null;
   /** Таб «Я согласант»: только заявки, куда пользователя пригласили. */
   asApprover: boolean;
 }

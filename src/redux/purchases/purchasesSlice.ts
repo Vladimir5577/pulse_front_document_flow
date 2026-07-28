@@ -11,6 +11,8 @@ import type {
 const DEFAULT_FILTERS: PurchaseFilters = {
   search: '',
   status: '',
+  statuses: [],
+  minAmount: null,
   asApprover: false,
 };
 
