@@ -22,6 +22,7 @@ export const createProject = (name: string) =>
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ name }),
+      isCustomErrorHandler: true,
     });
 
     const navItem: KanbanProjectNavItem = {
