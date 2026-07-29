@@ -7,11 +7,15 @@ import { Widget } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
-import { WAREHOUSE_TABS } from '@/features/Warehouse/constants';
+import { WAREHOUSE_TABS, WAREHOUSE_WALK_TABS } from '@/features/Warehouse/constants';
 import { HoldingDetailSheet } from '@/features/Warehouse/HoldingDetailSheet';
 import { HoldingsTable } from '@/features/Warehouse/HoldingsTable';
+import { ItemsTable } from '@/features/Warehouse/ItemsTable';
 import { LossesTable } from '@/features/Warehouse/LossesTable';
+import { SummaryTable } from '@/features/Warehouse/SummaryTable';
+import { ToRotateTable } from '@/features/Warehouse/ToRotateTable';
 import { WarehouseFilters } from '@/features/Warehouse/WarehouseFilters';
+import { WarehousesTable } from '@/features/Warehouse/WarehousesTable';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { warehouseTabChanged } from '@/redux/warehouse/warehouseSlice';
 import {
@@ -21,7 +25,10 @@ import {
 } from '@/redux/warehouse/warehouseThunk';
 import type { WarehouseTabId } from '@/types/features/warehouse';
 
-/** Экран инвентаризации: пересчёт по держателям и журнал потерь. */
+/**
+ * Экран инвентаризации: пересчёт по держателям и журнал потерь, а рядом сводка,
+ * ротация доступов и справочники позиций и складов.
+ */
 export default function Warehouse() {
   const dispatch = useAppDispatch();
   const { tab, filters } = useAppSelector((state) => state.warehouse);
@@ -31,15 +38,30 @@ export default function Warehouse() {
   const isInventoryAdmin =
     roles.includes('ROLE_INVENTORY_ADMIN') || roles.includes('ROLE_ADMIN');
 
+  /**
+   * Вкладка обхода. От этого зависит и перезапрос, и ряд фильтров: у остальных
+   * вкладок свои ручки и свои условия отбора.
+   */
+  const isWalkTab = WAREHOUSE_WALK_TABS.includes(tab);
+
+  const visibleTabs = WAREHOUSE_TABS.filter((item) => !item.adminOnly || isInventoryAdmin);
+
   useEffect(() => {
     void dispatch(fetchWarehouseRooms()).catch(() => {
       // Ошибка уже показана toast-ом в apiFetch; фильтр кабинетов останется пустым.
     });
   }, [dispatch]);
 
-  // Единственная точка перезапроса: и вкладка, и фильтры ведут сюда, поэтому
-  // на одно действие оператора уходит ровно один запрос.
+  // Единственная точка перезапроса обхода: и вкладка, и фильтры ведут сюда,
+  // поэтому на одно действие оператора уходит ровно один запрос.
   useEffect(() => {
+    // Сводка, ротация, каталог и склады ходят каждый в свою ручку и грузятся при
+    // монтировании своей панели. Без этого выхода их открытие тянуло бы ещё и
+    // `GET /holdings`, ответ которого на экране никто бы не увидел.
+    if (!isWalkTab) {
+      return;
+    }
+
     const request =
       tab === 'losses'
         ? dispatch(fetchWarehouseLosses({ offset: 0 }))
@@ -48,7 +70,31 @@ export default function Warehouse() {
     void request.catch(() => {
       // Ошибка уже показана toast-ом в apiFetch.
     });
-  }, [dispatch, tab, filters]);
+  }, [dispatch, isWalkTab, tab, filters]);
+
+  const renderTable = () => {
+    switch (tab) {
+      case 'losses':
+        return <LossesTable />;
+      case 'summary':
+        return <SummaryTable />;
+      case 'toRotate':
+        // Гейт продублирован намеренно: вкладку без прав не выбрать, но если
+        // роли приедут позже её выбора, отчёт успел бы уйти на бэкенд и вернуть
+        // 403 красным тостом. Пустая панель честнее ложной тревоги.
+        return isInventoryAdmin ? <ToRotateTable /> : null;
+      case 'items':
+        return <ItemsTable />;
+      case 'storages':
+        return <WarehousesTable />;
+      // person / department / warehouse — три разреза одной таблицы: они
+      // отличаются только `holder_type`, который thunk берёт из
+      // WAREHOUSE_TAB_HOLDER_TYPE.
+      // ⚠ Новая вкладка без своей ветки попадёт сюда и молча покажет обход.
+      default:
+        return <HoldingsTable />;
+    }
+  };
 
   return (
     <div className="p-2 md:p-6">
@@ -63,8 +109,8 @@ export default function Warehouse() {
               }
             >
               <Tabs.ListContainer className="min-w-0 px-0">
-                <Tabs.List aria-label="Разрезы инвентаризации" className="overflow-x-auto">
-                  {WAREHOUSE_TABS.map((item) => (
+                <Tabs.List aria-label="Разделы инвентаризации" className="overflow-x-auto">
+                  {visibleTabs.map((item) => (
                     <Tabs.Tab key={item.id} id={item.id} className="px-3 text-sm">
                       {item.label}
                       <Tabs.Indicator />
@@ -92,11 +138,17 @@ export default function Warehouse() {
             ) : null}
           </div>
 
-          <WarehouseFilters />
+          {/*
+            Фильтры обхода пишут в общий `state.warehouse.filters`, а он
+            относится только к холдингам и потерям. На остальных вкладках это
+            был бы второй, ни на что не влияющий ряд полей рядом с их
+            собственным — поэтому здесь его нет.
+          */}
+          {isWalkTab ? <WarehouseFilters /> : null}
         </Widget.Header>
 
         <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
-          {tab === 'losses' ? <LossesTable /> : <HoldingsTable />}
+          {renderTable()}
         </Widget.Content>
       </Widget>
 

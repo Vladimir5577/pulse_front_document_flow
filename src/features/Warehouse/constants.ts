@@ -14,20 +14,66 @@ export const WAREHOUSE_PAGE_SIZE = 50;
 
 export const WAREHOUSE_SEARCH_DEBOUNCE_MS = 400;
 
-/** Вкладки экрана: три среза по держателю + журнал потерь. */
-export const WAREHOUSE_TABS: readonly { id: WarehouseTabId; label: string }[] = [
+/**
+ * Вкладки экрана слева направо — по пользе для разового пересчёта: сначала сам
+ * обход и его потери, затем сводка (общая картина пересчёта) и ротация доступов
+ * (что менять после увольнений), и последними справочники, которые для разового
+ * пересчёта почти не нужны.
+ */
+export const WAREHOUSE_TABS: readonly {
+  id: WarehouseTabId;
+  label: string;
+  /**
+   * Вкладка только для администратора инвентаризации. Права всё равно проверяет
+   * бэкенд, но показывать пункт, который гарантированно ответит 403, незачем:
+   * оператор получил бы красный тост и решил, что модуль сломан.
+   */
+  adminOnly?: boolean;
+}[] = [
   { id: 'person', label: 'Люди' },
   { id: 'department', label: 'Отделы' },
   { id: 'warehouse', label: 'Нераспределённое' },
   { id: 'losses', label: 'Потери' },
+  { id: 'summary', label: 'Сводка' },
+  // Единственная вкладка под админом: `CredentialService.ToRotate` открывается
+  // через `requireAdmin`, тогда как каталогу, сводке и списку складов на
+  // бэкенде хватает права чтения — им гейт не нужен.
+  { id: 'toRotate', label: 'Ротация доступов', adminOnly: true },
+  { id: 'items', label: 'Каталог' },
+  { id: 'storages', label: 'Склады' },
 ];
 
-/** `holder_type` для вкладки; у «Потерь» своя ручка отчёта, фильтра держателя нет. */
+/**
+ * Вкладки обхода: они делят один срез фильтров (`state.warehouse.filters`) и
+ * перезапрашиваются централизованно из `index.tsx`.
+ *
+ * Остальные вкладки грузят себя сами при монтировании и держат собственные
+ * фильтры, поэтому попадать сюда не должны: общий перезапрос отправлял бы за
+ * ними ещё и бесполезный `GET /holdings`, а над их таблицами висели бы чужие
+ * условия обхода — кабинет и «что ещё не считали», к сводке, каталогу и складам
+ * отношения не имеющие.
+ */
+export const WAREHOUSE_WALK_TABS: readonly WarehouseTabId[] = [
+  'person',
+  'department',
+  'warehouse',
+  'losses',
+];
+
+/**
+ * `holder_type` для вкладки. `null` означает, что холдинги вкладка не
+ * запрашивает вовсе: у «Потерь» своя ручка отчёта, а сводка, ротация, каталог
+ * и склады ходят каждый в свою.
+ */
 export const WAREHOUSE_TAB_HOLDER_TYPE: Record<WarehouseTabId, WarehouseHolderType | null> = {
   person: 'person',
   department: 'department',
   warehouse: 'warehouse',
   losses: null,
+  summary: null,
+  toRotate: null,
+  items: null,
+  storages: null,
 };
 
 export const WAREHOUSE_HOLDER_TYPE_LABELS: Record<WarehouseHolderType, string> = {
