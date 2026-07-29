@@ -29,6 +29,8 @@ import inventoryImportSlice from '@/redux/inventory/inventoryImportSlice';
 import inventoryReconciliationSlice from '@/redux/inventory/inventoryReconciliationSlice';
 import inventoryReportsSlice from '@/redux/inventory/inventoryReportsSlice';
 import inventoryStockSlice from '@/redux/inventory/inventoryStockSlice';
+import warehouseSlice from '@/redux/warehouse/warehouseSlice';
+import warehouseImportSlice from '@/redux/warehouse/warehouseImportSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
 
 export const store = configureStore({
@@ -63,6 +65,8 @@ export const store = configureStore({
     inventoryReconciliation: inventoryReconciliationSlice,
     inventoryReports: inventoryReportsSlice,
     inventoryStock: inventoryStockSlice,
+    warehouse: warehouseSlice,
+    warehouseImport: warehouseImportSlice,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
     .prepend(authStorageListenerMiddleware.middleware),

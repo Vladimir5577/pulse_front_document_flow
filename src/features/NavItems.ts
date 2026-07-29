@@ -131,6 +131,9 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   requiredRoles: INVENTORY_NAV_ROLES,
   items: [
     { href: '/inventory-stock', icon: Boxes3, label: 'Остатки' },
+    // Пересчёт по держателям (go_warehouse_service, `/spa/api/warehouse/*`) — отдельный
+    // сервис от остатков ТМЦ выше, поэтому и пункт меню отдельный.
+    { href: '/warehouse', icon: ListCheck, label: 'Пересчёт' },
     {
       href: '/inventory-documents',
       icon: FileText,
