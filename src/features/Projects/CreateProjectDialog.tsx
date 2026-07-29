@@ -87,7 +87,10 @@ export function CreateProjectDialog({ isOpen, onOpenChange }: CreateProjectDialo
                   placeholder="Например: Проект Договоры"
                   value={name}
                   disabled={isSubmitting}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (error) setError(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();

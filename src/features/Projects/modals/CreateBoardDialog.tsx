@@ -148,7 +148,10 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
                   fullWidth
                   placeholder="Название доски"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (error) setError(null);
+                  }}
                   disabled={isSubmitting}
                 />
               </TextField>
