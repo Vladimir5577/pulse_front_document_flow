@@ -33,7 +33,7 @@ export function CitizenAppealStatusChip({
     <Chip
       size={size}
       color={getCitizenAppealStatusColor(status)}
-      variant="soft"
+      variant="primary"
       title={statusLabel}
       aria-label={statusLabel}
       className={cn(
@@ -44,10 +44,15 @@ export function CitizenAppealStatusChip({
       )}
     >
       <StatusIcon
-        className={cn('shrink-0', iconOnly ? 'size-3' : 'size-3.5')}
+        className={cn(
+          'shrink-0 text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]',
+          iconOnly ? 'size-3' : 'size-3.5',
+        )}
       />
       {iconOnly ? null : (
-        <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
+        <Chip.Label className="whitespace-nowrap text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]">
+          {statusLabel}
+        </Chip.Label>
       )}
     </Chip>
   );

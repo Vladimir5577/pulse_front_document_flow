@@ -86,8 +86,8 @@ export function IncomingDocumentDetailPanel({
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex w-full flex-col"
       defaultSelectedKey="main"
     >
-      <div className="documents-flow-detail-sticky sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="border-border bg-default/30 rounded-xl border p-3">
+      <div className="documents-flow-detail sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex min-w-0 items-start gap-1 pb-3">
             {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -136,7 +136,7 @@ export function IncomingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
-          <div id="tour-incoming-status-bar" className="border-border bg-default/30 rounded-xl border p-3">
+          <div id="tour-incoming-status-bar" className="border-border bg-default/60 rounded-xl border p-3">
             <DocumentStatusActionsBar
               allowedStatuses={data.allowedRecipientStatuses}
               currentStatus={currentStatus}

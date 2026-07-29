@@ -170,11 +170,11 @@ export function CitizenAppealDetailPanel({
       )}
       defaultSelectedKey="main"
     >
-      <div className="documents-flow-detail-sticky sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="border-border bg-default/30 rounded-xl border p-3">
+      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="border-border bg-default/60 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
-              {onBack ? <BackButton onBack={onBack} /> : null}
+              {onBack ? <BackButton onBack={onBack}/> : null}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
                   Обращение {detail.publicId}
@@ -205,14 +205,14 @@ export function CitizenAppealDetailPanel({
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
                 Основное
-                <Tabs.Indicator />
+                <Tabs.Indicator/>
               </Tabs.Tab>
               <Tabs.Tab
                 id="applicant"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
                 Заявитель
-                <Tabs.Indicator />
+                <Tabs.Indicator/>
               </Tabs.Tab>
               <Tabs.Tab
                 id="comment"
@@ -221,7 +221,7 @@ export function CitizenAppealDetailPanel({
                 {detail.adminComment?.trim()
                   ? <span>Комментарий&nbsp;(1)</span>
                   : 'Комментарий'}
-                <Tabs.Indicator />
+                <Tabs.Indicator/>
               </Tabs.Tab>
               <Tabs.Tab
                 id="files"
@@ -230,7 +230,7 @@ export function CitizenAppealDetailPanel({
                 {detail.files.length > 0
                   ? <span>Файлы&nbsp;({detail.files.length})</span>
                   : 'Файлы'}
-                <Tabs.Indicator />
+                <Tabs.Indicator/>
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
@@ -278,8 +278,8 @@ export function CitizenAppealDetailPanel({
             <Widget.Title>Основной</Widget.Title>
           </Widget.Header>
           <Widget.Content className="!overflow-visible">
-            <InfoRow label="№" value={detail.publicId} />
-            <InfoRow label="Тип обращения" value={getCitizenAppealTypeLabel(detail)} />
+            <InfoRow label="№" value={detail.publicId}/>
+            <InfoRow label="Тип обращения" value={getCitizenAppealTypeLabel(detail)}/>
             <InfoRow
               label="Город"
               value={getCitizenAppealCityLabel(detail.city)}
