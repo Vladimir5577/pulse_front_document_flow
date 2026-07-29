@@ -4,6 +4,7 @@ import { Gear } from '@gravity-ui/icons';
 import { Button, Input, Label, Modal, TextField } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseSettings, updatePurchaseSettings } from '@/redux/purchases/purchasesThunk';
@@ -65,16 +66,14 @@ export function PurchaseSettingsDialog() {
 
   return (
     <>
-      <Button
-        aria-label="Настройки закупок"
-        isIconOnly
+      <ButtonIcon
+        label="Настройки закупок"
         size="sm"
-        title="Настройки закупок"
         variant="secondary"
         onPress={() => handleOpenChange(true)}
       >
         <Gear className="size-4" />
-      </Button>
+      </ButtonIcon>
 
       <Modal.Backdrop isOpen={isOpen} onOpenChange={handleOpenChange}>
         <Modal.Container placement="center">
@@ -91,7 +90,7 @@ export function PurchaseSettingsDialog() {
                     autoFocus
                     fullWidth
                     inputMode="numeric"
-                    isDisabled={isLoading}
+                    disabled={isLoading}
                     placeholder={isLoading ? 'Загрузка…' : '10000'}
                     value={minAmount}
                     onChange={(event) => setMinAmount(event.target.value)}
