@@ -49,6 +49,11 @@ function holderName(holding: WarehouseHolding): string {
 /** Техкарта позиции: сетевые реквизиты, спецификации и доступы. */
 export function HoldingDetailSheet() {
   const dispatch = useAppDispatch();
+  const roles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  // ROLE_ADMIN проверяется отдельно: в токене он лежит сырым, иерархию
+  // Symfony в JWT не разворачивает (сервис делает это у себя).
+  const isInventoryAdmin =
+    roles.includes('ROLE_INVENTORY_ADMIN') || roles.includes('ROLE_ADMIN');
   const holdingId = useAppSelector((state) => state.warehouse.detail.holdingId);
   const holding = useAppSelector((state) =>
     state.warehouse.holdings.find((row) => row.id === state.warehouse.detail.holdingId) ?? null,
@@ -124,13 +129,23 @@ export function HoldingDetailSheet() {
                     )}
                   </section>
 
-                  <section className="flex flex-col gap-2">
-                    <h2 className="text-foreground text-sm font-semibold">Доступы</h2>
-                    <p className="text-muted text-xs">
-                      Пароль показывается по отдельному запросу, каждый показ пишется в журнал.
-                    </p>
-                    <CredentialsList holdingId={holding.id} />
-                  </section>
+                  {/*
+                    Блок доступов виден только администратору инвентаризации.
+                    Ручка GET /credentials закрыта до администратора (решение
+                    владельца 29.07.2026): логин и адрес админ-панели — половина
+                    доступа, и раньше их получала любая инвентарная роль.
+                    Без этой проверки МОЛ, открыв техкарту, получал бы 403
+                    и сообщение об ошибке на пустом месте.
+                  */}
+                  {isInventoryAdmin ? (
+                    <section className="flex flex-col gap-2">
+                      <h2 className="text-foreground text-sm font-semibold">Доступы</h2>
+                      <p className="text-muted text-xs">
+                        Пароль показывается по отдельному запросу, каждый показ пишется в журнал.
+                      </p>
+                      <CredentialsList holdingId={holding.id} />
+                    </section>
+                  ) : null}
                 </div>
               )}
             </Sheet.Body>

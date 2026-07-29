@@ -25,6 +25,11 @@ import type { WarehouseTabId } from '@/types/features/warehouse';
 export default function Warehouse() {
   const dispatch = useAppDispatch();
   const { tab, filters } = useAppSelector((state) => state.warehouse);
+  const roles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  // ROLE_ADMIN проверяется отдельно: в токене он лежит сырым, иерархию
+  // Symfony в JWT не разворачивает.
+  const isInventoryAdmin =
+    roles.includes('ROLE_INVENTORY_ADMIN') || roles.includes('ROLE_ADMIN');
 
   useEffect(() => {
     void dispatch(fetchWarehouseRooms()).catch(() => {
@@ -69,14 +74,22 @@ export default function Warehouse() {
               </Tabs.ListContainer>
             </Tabs>
 
-            <Link
-              className="text-accent flex items-center gap-1.5 text-sm font-medium hover:underline"
-              href="/warehouse/import"
-              prefetch={false}
-            >
-              <FileArrowUp className="size-4" />
-              Импорт
-            </Link>
+            {/*
+              Импорт — только администратору инвентаризации, как и на бэкенде
+              (решение владельца 29.07.2026): одна перезаливка переписывает
+              остатки всего предприятия. Раньше хватало права записи, то есть
+              загрузить мог и МОЛ, и ссылка показывалась всем.
+            */}
+            {isInventoryAdmin ? (
+              <Link
+                className="text-accent flex items-center gap-1.5 text-sm font-medium hover:underline"
+                href="/warehouse/import"
+                prefetch={false}
+              >
+                <FileArrowUp className="size-4" />
+                Импорт
+              </Link>
+            ) : null}
           </div>
 
           <WarehouseFilters />
