@@ -88,6 +88,120 @@ export interface WarehouseHoldingPatch {
   resolutionRef?: string | null;
 }
 
+/**
+ * Позиция каталога — «что вообще бывает» (`/items`), в отличие от холдинга,
+ * который говорит, за кем это числится.
+ */
+export interface WarehouseItem {
+  id: number;
+  name: string;
+  area: string | null;
+  unit: string | null;
+  attributes: Record<string, unknown>;
+  note: string | null;
+}
+
+/**
+ * Тело `PATCH /items/{id}`.
+ *
+ * ⚠ ОЧИСТКА ПОЛЯ — ПУСТАЯ СТРОКА, НЕ `null`. Ровно та же ловушка, что у
+ * `WarehouseHoldingPatch.resolution`: на бэкенде поля объявлены как `*string`
+ * (`internal/dto/request.go`, `UpdateItemRequest`), а ветка обновления входит
+ * по условию `upd.Area != nil` (`internal/repository/item_repository.go`,
+ * `ItemRepository.Update`). JSON `null` даёт нулевой указатель — ветка не
+ * срабатывает, и запрос молча ничего не меняет. Пустая строка приезжает
+ * непустым указателем, а `nullIfEmpty` превращает её в SQL NULL.
+ *
+ * ⚠ Если не прислать НИ ОДНОГО поля, бэкенд ответит `update_fields_required`,
+ * а не тихим успехом.
+ */
+export interface WarehouseItemPatch {
+  /** Раздел каталога. `''` — очистить. */
+  area?: string | null;
+  /** Единица измерения. `''` — очистить. */
+  unit?: string | null;
+  /** Замена всего объекта целиком, а не слияние: бэкенд пишет его как есть. */
+  attributes?: Record<string, unknown>;
+  /** `''` — очистить. */
+  note?: string | null;
+}
+
+/**
+ * Ответ `GET /items/{id}`: позиция вместе со всеми строками закрепления.
+ * Холдинги приходят в том же ответе — отдельного запроса за ними не нужно.
+ */
+export interface WarehouseItemDetail {
+  item: WarehouseItem;
+  holdings: WarehouseHolding[];
+}
+
+/**
+ * Фильтры каталога. Это НЕ `WarehouseFilters`: у обхода свои поля (кабинет,
+ * «не считали», «расхождение»), у каталога — свои, и общий срез фильтров
+ * склеил бы два несвязанных экрана.
+ */
+export interface WarehouseItemFilters {
+  search: string;
+  /** Раздел каталога (`area` позиции). */
+  area: string;
+  /** Только позиции, у которых есть нераспределённый остаток на складе. */
+  onlyUnallocated: boolean;
+  /** Только позиции с расхождением: недостача, излишек, поломка, ремонт. */
+  onlyLosses: boolean;
+}
+
+/**
+ * Склад (`/warehouses`).
+ *
+ * Тип назван `WarehouseStorage`, а не `Warehouse`: префикс `Warehouse` здесь
+ * означает модуль целиком, а голое имя `Warehouse` уже занято компонентом
+ * экрана (`features/Warehouse/index.tsx`) — импорт обоих в один файл столкнулся бы.
+ */
+export interface WarehouseStorage {
+  id: number;
+  name: string;
+  departmentId: number | null;
+  departmentName: string | null;
+  responsibleUserId: number | null;
+  /** ФИО МОЛ склада: без него недостача по складу безадресна. */
+  responsibleUserFio: string | null;
+  location: string | null;
+  isActive: boolean;
+  note: string | null;
+}
+
+/** Тело `POST /warehouses`. `isActive` по умолчанию `true` на бэкенде. */
+export interface WarehouseStorageInput {
+  name: string;
+  departmentId?: number | null;
+  departmentName?: string | null;
+  responsibleUserId?: number | null;
+  location?: string | null;
+  isActive?: boolean;
+  note?: string | null;
+}
+
+/**
+ * Тело `PATCH /warehouses/{id}`. Обновление частичное: присылаем только то,
+ * что меняем.
+ *
+ * ⚠ `name: ''` — это «не менять», а не «очистить»: ветка входит по
+ * `if in.Name != ""` (`internal/repository/warehouse_repository.go`).
+ * ⚠ Строковые поля очищаются ПУСТОЙ СТРОКОЙ (`nullIfEmpty`), `null` = «не трогать».
+ * ⚠ `departmentId` и `responsibleUserId` очистить нельзя вообще: ветка входит
+ * по `!= nil`, поэтому `null` там означает только «не трогать». Снять МОЛ со
+ * склада через это API невозможно — можно лишь заменить его другим.
+ */
+export interface WarehouseStoragePatch {
+  name?: string;
+  departmentId?: number;
+  departmentName?: string;
+  responsibleUserId?: number;
+  location?: string;
+  isActive?: boolean;
+  note?: string;
+}
+
 /** Вид доступа. */
 export type WarehouseCredentialKind = 'admin' | 'ssh' | 'wifi' | 'rdp' | 'other';
 
@@ -108,6 +222,80 @@ export interface WarehouseCredential {
   rotatedAt: string | null;
   wipedAt: string | null;
   note: string | null;
+}
+
+/**
+ * Тело `POST /credentials`.
+ *
+ * ⚠ ЭТО ТИП ЗАПРОСА, А НЕ СОСТОЯНИЯ. Значение `secret` живёт только в локальном
+ * состоянии формы и в теле запроса. Класть объект этого типа в redux,
+ * localStorage, payload экшена или лог нельзя: ради того, чтобы секрет не
+ * ходил лишний раз, на бэкенде и заведён отдельный `reveal` с журналом.
+ */
+export interface WarehouseCredentialInput {
+  holdingId: number;
+  kind: WarehouseCredentialKind;
+  title: string;
+  url?: string | null;
+  login?: string | null;
+  /** Открытым текстом по HTTPS, шифруется на бэкенде немедленно. */
+  secret: string;
+  note?: string | null;
+}
+
+/**
+ * Тело `PATCH /credentials/{id}`. Та же оговорка про `secret`, что и у
+ * `WarehouseCredentialInput`.
+ *
+ * ⚠ НЕПУСТОЙ `secret` = смена пароля = ротация: бэкенд проставит `rotatedAt`,
+ * и доступ уйдёт из отчёта «что менять после увольнения». Пустая строка — не
+ * «оставить как есть», а ошибка `secret_required`; чтобы не менять пароль,
+ * поле надо не присылать вовсе.
+ * ⚠ Затёртый доступ (`wipedAt !== null`) править нельзя: бэкенд ответит
+ * `credential_wiped`. Его журнал просмотров относится к прежнему паролю,
+ * поэтому запись не переиспользуется — заводится новая.
+ * ⚠ Строковые поля очищаются пустой строкой, `null` = «не трогать».
+ */
+export interface WarehouseCredentialPatch {
+  kind?: WarehouseCredentialKind;
+  title?: string;
+  url?: string;
+  login?: string;
+  note?: string;
+  secret?: string;
+}
+
+/**
+ * Итог `DELETE /credentials/{id}`.
+ *
+ * ⚠ `wiped: true` означает, что запись НЕ исчезла: доступ кто-то смотрел,
+ * и строка осталась надгробием ради журнала просмотров, потеряв только секрет.
+ * Показывать такое удаление как «строка удалена» нельзя — доступ всё ещё есть
+ * в списке, просто без пароля.
+ */
+export interface WarehouseCredentialDeleteResult {
+  wiped: boolean;
+  message: string | null;
+}
+
+/**
+ * Строка отчёта «что менять после увольнения» (`/credentials/to-rotate`):
+ * доступы, которые человек видел и которые с тех пор не ротировали.
+ *
+ * `deviceName` — название техники, к которой доступ, а не название доступа.
+ * Затёртые доступы сюда не попадают: ротировать нечего, секрета больше нет.
+ */
+export interface WarehouseToRotateRow {
+  userId: number;
+  credentialId: number;
+  kind: string;
+  title: string;
+  deviceName: string;
+  invNumber: string | null;
+  warehouse: string | null;
+  /** Когда человек последний раз смотрел пароль. */
+  lastSeenAt: string;
+  rotatedAt: string | null;
 }
 
 /**
@@ -145,6 +333,39 @@ export interface WarehouseLossRow {
   note: string | null;
 }
 
+/**
+ * Строка сводки по позиции (`/reports/summary`) — сколько числится за людьми,
+ * за отделами и лежит нераспределённым, и сколько насчитали по факту.
+ *
+ * ⚠ Все количества — СТРОКИ (`NUMERIC(14,3)`), и складывать их через
+ * `parseFloat` нельзя: именно на этом экране контрольная сумма обязана сойтись
+ * до единицы. Сравнение — хелперами из `@/features/Warehouse/decimal`.
+ *
+ * ⚠ `totalActual` — сумма только ПОСЧИТАННЫХ строк, поэтому меньше
+ * `totalExpected` она может быть не из-за недостачи, а из-за незавершённого
+ * обхода. Отличить одно от другого позволяет `notCountedRows`: пока он больше
+ * нуля, разница ещё ничего не доказывает.
+ */
+export interface WarehouseSummaryRow {
+  itemId: number;
+  name: string;
+  area: string | null;
+  unit: string | null;
+  personExpected: string | null;
+  departmentExpected: string | null;
+  unallocatedExpected: string | null;
+  totalExpected: string | null;
+  totalActual: string | null;
+  /** Сколько строк этой позиции ещё не считали. */
+  notCountedRows: number;
+}
+
+/** Фильтры сводки: ручка принимает только поиск и раздел. */
+export interface WarehouseSummaryFilters {
+  search: string;
+  area: string;
+}
+
 /** Форматы файлов импорта (`POST /import`, поле `format`). */
 export type WarehouseImportFormat = 'mc04' | 'account10' | 'manual' | 'registry';
 
@@ -161,8 +382,29 @@ export interface WarehouseImportReport {
   namelessNumbers: string[];
 }
 
-/** Вкладки экрана: три среза холдингов по держателю + журнал потерь. */
-export type WarehouseTabId = 'person' | 'department' | 'warehouse' | 'losses';
+/**
+ * Вкладки экрана.
+ *
+ * Первые четыре — обход: три среза холдингов по держателю плюс журнал потерь.
+ * Они делят общий срез фильтров (`filters`) и один перезапрос из `index.tsx`.
+ * Остальные — самостоятельные экраны: у каждого своя ручка, свои фильтры и своя
+ * загрузка при монтировании (см. `WAREHOUSE_WALK_TABS` в `constants.ts`).
+ *
+ * ⚠ `warehouse` — это НЕ справочник складов, а срез холдингов с
+ * `holder_type=warehouse` («Нераспределённое»). Справочник называется
+ * `storages` по той же причине, по которой его тип назван `WarehouseStorage`:
+ * соседние `warehouse` и `warehouses` различались бы одной буквой, и опечатка
+ * осталась бы валидной для TypeScript, молча открывая не ту вкладку.
+ */
+export type WarehouseTabId =
+  | 'person'
+  | 'department'
+  | 'warehouse'
+  | 'losses'
+  | 'summary'
+  | 'toRotate'
+  | 'items'
+  | 'storages';
 
 /** Фильтры обхода: то, что оператор крутит во время пересчёта. */
 export interface WarehouseFilters {
@@ -195,6 +437,39 @@ export interface WarehouseState {
   detail: {
     holdingId: number | null;
     credentials: WarehouseCredential[];
+    loading: boolean;
+    error: string | null;
+  };
+  /** Каталог позиций. */
+  items: {
+    rows: WarehouseItem[];
+    pagination: WarehousePagination | null;
+    offset: number;
+    filters: WarehouseItemFilters;
+    loading: boolean;
+    error: string | null;
+  };
+  /**
+   * Справочник складов. Пагинации у ручки нет — список отдаётся целиком,
+   * поэтому нет ни `pagination`, ни `offset`.
+   */
+  warehouses: {
+    rows: WarehouseStorage[];
+    loading: boolean;
+    error: string | null;
+  };
+  /** Сводка по позициям. */
+  summary: {
+    rows: WarehouseSummaryRow[];
+    pagination: WarehousePagination | null;
+    offset: number;
+    filters: WarehouseSummaryFilters;
+    loading: boolean;
+    error: string | null;
+  };
+  /** «Что менять после увольнения». Пагинации у ручки нет. */
+  toRotate: {
+    rows: WarehouseToRotateRow[];
     loading: boolean;
     error: string | null;
   };

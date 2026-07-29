@@ -4,10 +4,16 @@ import type {
   WarehouseCredential,
   WarehouseFilters,
   WarehouseHolding,
+  WarehouseItem,
+  WarehouseItemFilters,
   WarehouseLossRow,
   WarehousePagination,
   WarehouseState,
+  WarehouseStorage,
+  WarehouseSummaryFilters,
+  WarehouseSummaryRow,
   WarehouseTabId,
+  WarehouseToRotateRow,
 } from '@/types/features/warehouse';
 
 const initialState: WarehouseState = {
@@ -35,6 +41,40 @@ const initialState: WarehouseState = {
   detail: {
     holdingId: null,
     credentials: [],
+    loading: false,
+    error: null,
+  },
+  items: {
+    rows: [],
+    pagination: null,
+    offset: 0,
+    filters: {
+      search: '',
+      area: '',
+      onlyUnallocated: false,
+      onlyLosses: false,
+    },
+    loading: false,
+    error: null,
+  },
+  warehouses: {
+    rows: [],
+    loading: false,
+    error: null,
+  },
+  summary: {
+    rows: [],
+    pagination: null,
+    offset: 0,
+    filters: {
+      search: '',
+      area: '',
+    },
+    loading: false,
+    error: null,
+  },
+  toRotate: {
+    rows: [],
     loading: false,
     error: null,
   },
@@ -146,6 +186,142 @@ const warehouseSlice = createSlice({
       state.detail.loading = false;
       state.detail.error = action.payload;
     },
+    /**
+     * Доступ после создания или правки.
+     * ⚠ В payload приезжает ответ бэкенда, в котором секрета нет по построению.
+     * Отправленный `secret` сюда не попадает и попасть не должен.
+     */
+    warehouseCredentialSaved: (state, action: PayloadAction<WarehouseCredential>) => {
+      // Список доступов принадлежит ОДНОЙ открытой позиции. Без этой проверки
+      // доступ, заведённый для другой позиции, дописался бы в чужую техкарту
+      // и выглядел бы там как настоящий.
+      if (action.payload.holdingId !== state.detail.holdingId) {
+        return;
+      }
+      const index = state.detail.credentials.findIndex((row) => row.id === action.payload.id);
+      if (index !== -1) {
+        state.detail.credentials[index] = action.payload;
+        return;
+      }
+      state.detail.credentials.push(action.payload);
+    },
+    /**
+     * Доступ действительно удалён.
+     * ⚠ Только для случая, когда бэкенд вернул 204. Затёртый доступ
+     * (`wiped: true`) остаётся в списке надгробием ради журнала просмотров,
+     * и выбрасывать его отсюда нельзя — доступ существует, просто без секрета.
+     */
+    warehouseCredentialRemoved: (state, action: PayloadAction<number>) => {
+      state.detail.credentials = state.detail.credentials.filter(
+        (row) => row.id !== action.payload,
+      );
+    },
+
+    setWarehouseItemFilters: (state, action: PayloadAction<Partial<WarehouseItemFilters>>) => {
+      state.items.filters = { ...state.items.filters, ...action.payload };
+      // Смена условий — другой список: смещение прежнего к нему не относится.
+      state.items.offset = 0;
+    },
+    warehouseItemsFetch: (state) => {
+      state.items.loading = true;
+      state.items.error = null;
+    },
+    warehouseItemsFetched: (
+      state,
+      action: PayloadAction<{
+        rows: WarehouseItem[];
+        pagination: WarehousePagination | null;
+        offset: number;
+      }>,
+    ) => {
+      state.items.loading = false;
+      state.items.rows = action.payload.rows;
+      state.items.pagination = action.payload.pagination;
+      state.items.offset = action.payload.offset;
+    },
+    warehouseItemsFetchError: (state, action: PayloadAction<string>) => {
+      state.items.loading = false;
+      state.items.error = action.payload;
+    },
+    /**
+     * Позиция после PATCH. Из списка не выбрасываем, даже если она перестала
+     * подходить под текущий фильтр: оператор только что её правил и должен
+     * видеть результат, а не исчезновение строки из-под курсора.
+     */
+    warehouseItemPatched: (state, action: PayloadAction<WarehouseItem>) => {
+      const index = state.items.rows.findIndex((row) => row.id === action.payload.id);
+      if (index !== -1) {
+        state.items.rows[index] = action.payload;
+      }
+    },
+
+    warehouseStoragesFetch: (state) => {
+      state.warehouses.loading = true;
+      state.warehouses.error = null;
+    },
+    warehouseStoragesFetched: (state, action: PayloadAction<WarehouseStorage[]>) => {
+      state.warehouses.loading = false;
+      state.warehouses.rows = action.payload;
+    },
+    warehouseStoragesFetchError: (state, action: PayloadAction<string>) => {
+      state.warehouses.loading = false;
+      state.warehouses.error = action.payload;
+    },
+    /**
+     * Склад после создания или правки. Создание дописывает строку в конец,
+     * а не перезапрашивает список: справочник маленький, а лишний запрос
+     * увёл бы только что заведённый склад из поля зрения при сортировке.
+     */
+    warehouseStorageSaved: (state, action: PayloadAction<WarehouseStorage>) => {
+      const index = state.warehouses.rows.findIndex((row) => row.id === action.payload.id);
+      if (index !== -1) {
+        state.warehouses.rows[index] = action.payload;
+        return;
+      }
+      state.warehouses.rows.push(action.payload);
+    },
+
+    setWarehouseSummaryFilters: (
+      state,
+      action: PayloadAction<Partial<WarehouseSummaryFilters>>,
+    ) => {
+      state.summary.filters = { ...state.summary.filters, ...action.payload };
+      state.summary.offset = 0;
+    },
+    warehouseSummaryFetch: (state) => {
+      state.summary.loading = true;
+      state.summary.error = null;
+    },
+    warehouseSummaryFetched: (
+      state,
+      action: PayloadAction<{
+        rows: WarehouseSummaryRow[];
+        pagination: WarehousePagination | null;
+        offset: number;
+      }>,
+    ) => {
+      state.summary.loading = false;
+      state.summary.rows = action.payload.rows;
+      state.summary.pagination = action.payload.pagination;
+      state.summary.offset = action.payload.offset;
+    },
+    warehouseSummaryFetchError: (state, action: PayloadAction<string>) => {
+      state.summary.loading = false;
+      state.summary.error = action.payload;
+    },
+
+    warehouseToRotateFetch: (state) => {
+      state.toRotate.loading = true;
+      state.toRotate.error = null;
+    },
+    warehouseToRotateFetched: (state, action: PayloadAction<WarehouseToRotateRow[]>) => {
+      state.toRotate.loading = false;
+      state.toRotate.rows = action.payload;
+    },
+    warehouseToRotateFetchError: (state, action: PayloadAction<string>) => {
+      state.toRotate.loading = false;
+      state.toRotate.error = action.payload;
+    },
   },
 });
 
@@ -167,6 +343,24 @@ export const {
   warehouseCredentialsFetch,
   warehouseCredentialsFetched,
   warehouseCredentialsFetchError,
+  warehouseCredentialSaved,
+  warehouseCredentialRemoved,
+  setWarehouseItemFilters,
+  warehouseItemsFetch,
+  warehouseItemsFetched,
+  warehouseItemsFetchError,
+  warehouseItemPatched,
+  warehouseStoragesFetch,
+  warehouseStoragesFetched,
+  warehouseStoragesFetchError,
+  warehouseStorageSaved,
+  setWarehouseSummaryFilters,
+  warehouseSummaryFetch,
+  warehouseSummaryFetched,
+  warehouseSummaryFetchError,
+  warehouseToRotateFetch,
+  warehouseToRotateFetched,
+  warehouseToRotateFetchError,
 } = warehouseSlice.actions;
 
 export default warehouseSlice.reducer;
