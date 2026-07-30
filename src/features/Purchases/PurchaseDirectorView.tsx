@@ -32,7 +32,9 @@ import {
 import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
-const APPROVED_ON_STATUSES = new Set(['CEO_APPROVED', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE']);
+const APPROVED_ON_STATUSES = new Set([
+  'CEO_APPROVED', 'CONTRACT_PENDING', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE',
+]);
 
 /** Директор согласует только на своём этапе: заявка приходит к нему после всех согласантов. */
 const APPROVABLE_STATUSES = new Set(['CEO_APPROVE_PENDING']);

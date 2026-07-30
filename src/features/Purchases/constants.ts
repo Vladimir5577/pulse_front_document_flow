@@ -9,6 +9,7 @@ export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'APPROVERS_DONE', label: 'Согласанты подтвердили' },
   { value: 'CEO_APPROVE_PENDING', label: 'У директора' },
   { value: 'CEO_APPROVED', label: 'Согласовано' },
+  { value: 'CONTRACT_PENDING', label: 'Подготовка договора' },
   { value: 'REJECTED', label: 'Возвращено на доработку' },
   { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
@@ -25,6 +26,7 @@ export const PURCHASE_STEPPER_STEPS: readonly PurchaseChoice[] = [
   { value: 'APPROVERS_PENDING', label: 'На согласовании' },
   { value: 'CEO_APPROVE_PENDING', label: 'У директора' },
   { value: 'CEO_APPROVED', label: 'Согласовано' },
+  { value: 'CONTRACT_PENDING', label: 'Подготовка договора' },
   { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
   { value: 'DELIVERED', label: 'Доставлено' },
@@ -41,12 +43,13 @@ export const DIRECTOR_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES
  *  без завершённых и возвращённых, и без мелочёвки дешевле 10 000 ₽.
  *  Пользователь меняет тегами, выбор живёт в localStorage. */
 export const DIRECTOR_DEFAULT_FILTER = {
-  statuses: ['CEO_APPROVE_PENDING', 'CEO_APPROVED', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
+  statuses: ['CEO_APPROVE_PENDING', 'CEO_APPROVED', 'CONTRACT_PENDING', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
   minAmount: 10000 as number | null,
 };
 
-/** Ключ localStorage с директорским фильтром. */
-export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter';
+/** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы после добавления
+ *  статуса в цепочку сохранённый выбор не оставлял дырку в очереди: сбрасываем на дефолт. */
+export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v2';
 
 /** Закон закупки (значения — enum PurchaseLaw на бэке). */
 export const PURCHASE_LAW_CHOICES: readonly PurchaseChoice[] = [
@@ -65,5 +68,6 @@ export const PURCHASE_METHOD_CHOICES: readonly PurchaseChoice[] = [
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [
   { value: 'TECHNICAL_SPEC', label: 'Техническое задание' },
   { value: 'JUSTIFICATION', label: 'Пояснительная записка' },
+  { value: 'CONTRACT', label: 'Договор' },
   { value: 'OTHER', label: 'Прочее' },
 ] as const;

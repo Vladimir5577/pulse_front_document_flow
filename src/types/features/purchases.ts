@@ -73,6 +73,8 @@ export interface PurchaseFile {
   type: PurchaseChoice;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
+  /** false — вложение уже «сработало» на своей стадии (записка после подачи, договор после оплаты). */
+  canDelete: boolean;
   downloadUrl: string;
 }
 

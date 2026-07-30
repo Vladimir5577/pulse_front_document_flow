@@ -95,7 +95,11 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
-  const [uploadType, setUploadType] = useState('OTHER');
+  /* Пусто — тип ещё не выбирали руками: на стадии договора подставляем «Договор»,
+     иначе «Прочее». Иначе договор уедет в «Прочее» и заявка не уйдёт на оплату. */
+  const [uploadType, setUploadType] = useState('');
+  const effectiveUploadType = uploadType
+    || (detail?.status.value === 'CONTRACT_PENDING' ? 'CONTRACT' : 'OTHER');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Классификация (правит отдел закупок на рассмотрении)
@@ -347,7 +351,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
     setUploadPending(true);
     try {
-      await dispatch(uploadPurchaseFile(purchaseId, file, uploadType));
+      await dispatch(uploadPurchaseFile(purchaseId, file, effectiveUploadType));
       toast.success('Файл загружен');
     } catch {
       // apiFetch показывает toast
@@ -357,7 +361,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         fileInputRef.current.value = '';
       }
     }
-  }, [dispatch, purchaseId, uploadType]);
+  }, [dispatch, purchaseId, effectiveUploadType]);
 
   const handleDeleteFile = useCallback(async (fileId: number) => {
     const ok = await confirmDialog({
@@ -828,7 +832,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             <div className="flex items-center gap-2">
               <Select
                 className="w-56"
-                value={uploadType}
+                value={effectiveUploadType}
                 onChange={(next: Key | null) => setUploadType(next ? String(next) : 'OTHER')}
                 aria-label="Тип файла"
               >
@@ -861,6 +865,11 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
           ) : null}
         </Widget.Header>
         <Widget.Content>
+          {detail.status.value === 'CONTRACT_PENDING' && !detail.files.some((f) => f.type.value === 'CONTRACT') ? (
+            <div className="mb-2 text-sm text-warning">
+              Приложите договор — без него заявку нельзя отправить на оплату.
+            </div>
+          ) : null}
           {detail.files.length === 0 ? (
             <div className="text-muted text-sm">Файлов нет.</div>
           ) : (
@@ -883,14 +892,16 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                   <span className="text-muted text-xs">
                     {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Удалить файл"
-                    className="text-muted hover:text-danger"
-                    onClick={() => void handleDeleteFile(file.id)}
-                  >
-                    <TrashBin className="size-4" />
-                  </button>
+                  {file.canDelete ? (
+                    <button
+                      type="button"
+                      aria-label="Удалить файл"
+                      className="text-muted hover:text-danger"
+                      onClick={() => void handleDeleteFile(file.id)}
+                    >
+                      <TrashBin className="size-4" />
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>

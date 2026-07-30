@@ -7,6 +7,7 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
     case 'APPROVERS_PENDING':
     case 'CEO_APPROVE_PENDING':
       return 'accent';
+    case 'CONTRACT_PENDING':
     case 'INVOICE_SENT':
     case 'INVOICE_PAID':
       return 'warning';
@@ -33,8 +34,9 @@ function getPurchaseProgressTone(status: string): PurchaseChipColor {
     case 'APPROVERS_DONE':
     case 'CEO_APPROVE_PENDING':
       return 'accent';
-    // Директор подписал — пошли деньги
+    // Директор подписал — готовится договор, пошли деньги
     case 'CEO_APPROVED':
+    case 'CONTRACT_PENDING':
     case 'INVOICE_SENT':
       return 'warning';
     // Счёт оплачен — остаётся поставка
