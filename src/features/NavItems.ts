@@ -12,7 +12,8 @@ import {
   Shield,
   Envelope,
   FileArrowLeft,
-  FileArrowRightOut
+  FileArrowRightOut,
+  Car,
 } from '@gravity-ui/icons';
 import { PURCHASE_ROLES } from '@/features/Purchases/constants';
 
@@ -109,6 +110,20 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   ],
 } as const;
 
+export const NAV_TKO_GROUP: NavGroup = {
+  id: 'tko',
+  label: 'ТКО',
+  requiredRoles: ['ROLE_TKO', 'ROLE_ADMIN'],
+  items: [
+    {
+      href: '/tko/vehicles',
+      icon: Car,
+      label: 'Список ТС',
+      requiredRoles: ['ROLE_TKO', 'ROLE_ADMIN'],
+    },
+  ],
+} as const;
+
 export const NAV_OTHER_GROUP: NavGroup = {
   id: 'other',
   label: 'Прочее',
@@ -153,6 +168,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
+  NAV_TKO_GROUP,
   NAV_OTHER_GROUP,
 ] as const;
 
@@ -161,6 +177,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
+  ...NAV_TKO_GROUP.items,
   ...NAV_OTHER_GROUP.items,
 ] as const;
 

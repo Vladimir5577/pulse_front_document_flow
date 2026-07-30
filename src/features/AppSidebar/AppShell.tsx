@@ -48,6 +48,9 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
     if (relative.startsWith('/notifications')) return 'Уведомления';
     if (relative.startsWith('/my')) return 'Мои задачи';
 
+    const exact = ROUTE_LABELS.get(relative);
+    if (exact) return exact;
+
     const mainRoutePath = '/' + relative.split('/')[1];
 
     return ROUTE_LABELS.get(mainRoutePath) ?? '';
