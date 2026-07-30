@@ -1,14 +1,20 @@
 import { formatValueMillions } from '@/lib/utils';
 import type { AnalyticsTkoWeekPolygonsApiResponse } from '@/types/features/analyticsTko';
 
-export const cardColumnClassName = 'inline-block min-w-[80px] w-[80px]';
+export const cardClassName =
+  'flex flex-col gap-3 print:border print:border-solid print:border-black print:shadow-none';
+export const cardColumnClassName = 'inline-block min-w-[85px] w-[85px]';
+export const cardColumnLastClassName = 'ml-auto inline-block min-w-[70px] w-[80px] shrink-0 text-right';
+export const cardTotalsColumnClassName = `${cardColumnClassName} mr-2 border-r border-border print:border-black`;
 
 export const cardTitleClassName = 'text-sm font-medium text-muted-foreground';
+export const cardHeaderClassName = 'flex flex-col items-start gap-1 border-b border-border pb-4 print:border-black';
 export const cardValueClassName = 'text-xs font-bold text-foreground mt-3';
+export const cardValueMultiClassName = `${cardValueClassName} flex w-full items-center`;
 
 const cardRowBaseClassName = 'gap-3 border-b border-border/60 py-1.5 text-xs last:border-b-0';
 export const cardRowClassName = `flex items-center justify-between ${cardRowBaseClassName}`;
-export const cardRowMultiClassName = `block ${cardRowBaseClassName}`;
+export const cardRowMultiClassName = `flex items-center ${cardRowBaseClassName}`;
 
 export const cardRowStripeClassName = 'bg-foreground/5';
 

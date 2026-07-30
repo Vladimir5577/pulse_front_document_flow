@@ -6,6 +6,8 @@ import { analyticsChartColors } from '@/config';
 import { TkoRootMetricKey } from '@/types/features/analyticsTko';
 
 import {
+  cardClassName,
+  cardHeaderClassName,
   cardRowClassName,
   cardRowZebra,
   cardTitleClassName,
@@ -21,8 +23,8 @@ export function TerminalMetricCard({ data }: MetricCardProps) {
   if (!terminalMetric) return;
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Card.Header className="flex flex-col items-start gap-1 pb-0">
+    <Card className={cardClassName}>
+      <Card.Header className={cardHeaderClassName}>
         <span className={cardTitleClassName}>{terminalMetric.name}</span>
         <span className={cardValueClassName}>
           Всего: {formatValueWithUnit(total, terminalMetric.unit)}
@@ -41,7 +43,7 @@ export function TerminalMetricCard({ data }: MetricCardProps) {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span
-                    className="size-1.5 shrink-0 rounded-full"
+                    className="size-1.5 shrink-0 rounded-full print:hidden"
                     style={{ backgroundColor: analyticsChartColors[index % analyticsChartColors.length] }}
                   />
                   <span className="truncate text-foreground">{row.name}</span>

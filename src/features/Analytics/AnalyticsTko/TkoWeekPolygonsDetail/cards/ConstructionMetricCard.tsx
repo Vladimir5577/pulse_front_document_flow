@@ -5,6 +5,8 @@ import { Card } from '@heroui/react';
 import { TkoRootMetricKey } from '@/types/features/analyticsTko';
 
 import {
+  cardClassName,
+  cardHeaderClassName,
   cardRowClassName,
   cardRowZebra,
   cardTitleClassName,
@@ -20,8 +22,8 @@ export function ConstructionMetricCard({ data }: MetricCardProps) {
   if (!constructionMetric) return;
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Card.Header className="flex flex-col items-start gap-1 pb-0">
+    <Card className={cardClassName}>
+      <Card.Header className={cardHeaderClassName}>
         <span className={cardTitleClassName}>Строительные</span>
         <span className={cardValueClassName}>
           {formatValueWithUnit(total, 'т')}
