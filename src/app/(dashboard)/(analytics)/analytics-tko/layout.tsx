@@ -45,7 +45,7 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
   return (
     <>
       {hideHeader ? (
-        <div className="p-2 pt-1 md:px-6 md:pt-5">
+        <div className="p-2 pt-1 md:px-6 md:pt-5 print:hidden">
           <BackLink href={backHref} title={backLinkTitle} />
         </div>
       ) : (
