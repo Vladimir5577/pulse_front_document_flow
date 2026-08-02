@@ -8,16 +8,8 @@ import type { ContractApplicationDetail } from '@/types/features/contractApplica
 
 import { ContractApplicationStatusChip } from '../components/ContractApplicationStatusChip';
 import { CONTRACT_APPLICATION_STATUS_CHOICES } from '../constants';
-import { getContractApplicationStatusColor } from '../utils';
+import { getContractApplicationStatusButtonClass } from '../utils';
 import { DETAIL_PANEL_CLASS, InfoRow } from './DetailShared';
-
-const ACTIVE_STATUS_BUTTON_CLASS = {
-  accent: 'bg-accent text-white hover:bg-accent',
-  warning: 'bg-warning text-white hover:bg-warning',
-  success: 'bg-success text-white hover:bg-success',
-  danger: 'bg-danger text-white hover:bg-danger',
-  default: 'bg-foreground text-white hover:bg-foreground',
-} as const;
 
 type MainTabProps = {
   detail: ContractApplicationDetail;
@@ -38,13 +30,15 @@ export function MainTab({
           <div className="flex flex-wrap gap-2">
             {CONTRACT_APPLICATION_STATUS_CHOICES.map((choice) => {
               const isActive = detail.status === choice.value;
-              const color = getContractApplicationStatusColor(choice.value);
               return (
                 <Button
                   key={choice.value}
                   size="sm"
                   variant={isActive ? 'primary' : 'tertiary'}
-                  className={cn(isActive && ACTIVE_STATUS_BUTTON_CLASS[color])}
+                  className={cn(
+                    isActive &&
+                      getContractApplicationStatusButtonClass(choice.value),
+                  )}
                   isDisabled={updateLoading}
                   onPress={() => onStatusChange(choice.value)}
                 >

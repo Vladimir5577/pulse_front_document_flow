@@ -25,18 +25,33 @@ export function getContractApplicationStatusColor(
   status: string,
 ): 'accent' | 'warning' | 'success' | 'danger' | 'default' {
   switch (status) {
-    case 'new':
-      return 'default';
     case 'in_review':
       return 'warning';
     case 'contract_sent':
-      return 'accent';
+      return 'default';
     case 'signed':
       return 'success';
     case 'rejected':
       return 'danger';
     default:
-      return 'default';
+      return 'accent';
+  }
+}
+
+/** Активная кнопка смены статуса — цвет/насыщенность как у Chip. */
+export function getContractApplicationStatusButtonClass(status: string): string {
+  switch (status) {
+    case 'in_review':
+      return 'bg-warning text-white hover:bg-warning';
+    case 'contract_sent':
+      // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
+      return 'bg-[#AD71DD] text-white hover:bg-[#AD71DD]';
+    case 'signed':
+      return 'bg-success text-white hover:bg-success';
+    case 'rejected':
+      return 'bg-danger text-white hover:bg-danger';
+    default:
+      return 'bg-accent text-white hover:bg-accent';
   }
 }
 

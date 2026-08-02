@@ -28,12 +28,7 @@ const EMPTY_FILTERS: ContractApplicationFilters = {
   dateTo: '',
 };
 
-type ColumnId =
-  | 'publicId'
-  | 'consumerType'
-  | 'consumerName'
-  | 'status'
-  | 'createdAt';
+type ColumnId = 'publicId' | 'consumerType' | 'consumerName' | 'createdAt';
 
 type TableColumn = {
   id: ColumnId;
@@ -42,10 +37,9 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'publicId', name: '№', className: 'w-[50px]' },
+  { id: 'publicId', name: '№', className: 'w-[96px]' },
   { id: 'consumerType', name: 'Тип', className: 'w-[170px]' },
   { id: 'consumerName', name: 'Наименование', className: 'w-full' },
-  { id: 'status', name: 'Статус', className: 'w-[170px]' },
   { id: 'createdAt', name: 'Дата', className: 'w-[130px]' },
 ];
 
@@ -72,7 +66,14 @@ function renderCell(columnId: ColumnId, item: ContractApplicationListItem) {
   switch (columnId) {
     case 'publicId':
       return (
-        <span className="text-muted font-mono text-xs">{item.publicId}</span>
+        <span className="flex items-center gap-1.5">
+          <ContractApplicationStatusChip
+            status={item.status}
+            statusLabel={item.statusLabel}
+            iconOnly
+          />
+          <span className="text-muted font-mono text-xs">{item.publicId}</span>
+        </span>
       );
     case 'consumerType':
       return (
@@ -85,13 +86,6 @@ function renderCell(columnId: ColumnId, item: ContractApplicationListItem) {
         <span className="whitespace-normal break-words font-medium">
           {item.consumerName}
         </span>
-      );
-    case 'status':
-      return (
-        <ContractApplicationStatusChip
-          status={item.status}
-          statusLabel={item.statusLabel}
-        />
       );
     case 'createdAt':
       return (
