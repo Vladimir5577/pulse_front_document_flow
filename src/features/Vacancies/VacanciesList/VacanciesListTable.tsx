@@ -37,8 +37,8 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[50px] !px-0 overflow-hidden text-center' },
-  { id: 'title', name: 'Название / Статус', className: 'w-full' },
+  { id: 'id', name: 'ID', className: 'w-[72px]' },
+  { id: 'title', name: 'Название', className: 'w-full' },
   { id: 'createdAt', name: 'Дата', className: 'w-[120px]' },
   { id: 'salary', name: 'Зарплата', className: 'w-[120px]' },
   { id: 'city', name: 'Город', className: 'w-[180px]' },
@@ -66,15 +66,17 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 function renderCell(columnId: ColumnId, item: VacancyListItem) {
   switch (columnId) {
     case 'id':
-      return <span className="text-muted font-mono text-xs">{item.id}</span>;
+      return (
+        <span className="flex items-center gap-1.5">
+          <VacancyPublishedChip isPublished={item.isPublished} iconOnly />
+          <span className="text-muted font-mono text-xs">{item.id}</span>
+        </span>
+      );
     case 'title':
       return (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="whitespace-normal break-words font-medium">
-            {item.title}
-          </span>
-          <VacancyPublishedChip isPublished={item.isPublished} />
-        </div>
+        <span className="whitespace-normal break-words font-medium">
+          {item.title}
+        </span>
       );
     case 'salary':
       return (
