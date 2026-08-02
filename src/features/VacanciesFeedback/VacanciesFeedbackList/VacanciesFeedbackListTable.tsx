@@ -28,7 +28,7 @@ const EMPTY_FILTERS: VacancyFeedbackFilters = {
   dateTo: '',
 };
 
-type ColumnId = 'id' | 'fio' | 'vacancy' | 'status' | 'createdAt';
+type ColumnId = 'id' | 'fio' | 'vacancy' | 'createdAt';
 
 type TableColumn = {
   id: ColumnId;
@@ -37,10 +37,9 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[40px] !px-0 overflow-hidden text-center' },
+  { id: 'id', name: 'ID', className: 'w-[72px]' },
   { id: 'fio', name: 'ФИО', className: 'w-[220px]' },
   { id: 'vacancy', name: 'Вакансия', className: 'w-full' },
-  { id: 'status', name: 'Статус', className: 'w-[100px]' },
   { id: 'createdAt', name: 'Дата', className: 'w-[130px]' },
 ];
 
@@ -66,7 +65,16 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 function renderCell(columnId: ColumnId, item: VacancyFeedbackListItem) {
   switch (columnId) {
     case 'id':
-      return <span className="text-muted font-mono text-xs">{item.id}</span>;
+      return (
+        <span className="flex items-center gap-1.5">
+          <VacancyFeedbackStatusChip
+            status={item.status}
+            statusLabel={item.statusLabel}
+            iconOnly
+          />
+          <span className="text-muted font-mono text-xs">{item.id}</span>
+        </span>
+      );
     case 'fio':
       return (
         <span className="whitespace-normal break-words font-medium">
@@ -81,13 +89,6 @@ function renderCell(columnId: ColumnId, item: VacancyFeedbackListItem) {
         >
           {item.vacancyTitleSnapshot}
         </span>
-      );
-    case 'status':
-      return (
-        <VacancyFeedbackStatusChip
-          status={item.status}
-          statusLabel={item.statusLabel}
-        />
       );
     case 'createdAt':
       return (
