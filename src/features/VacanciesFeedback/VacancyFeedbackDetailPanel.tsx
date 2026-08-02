@@ -224,7 +224,7 @@ export function VacancyFeedbackDetailPanel({
         <div className="mt-2 flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="text-foreground min-w-0 truncate text-lg font-semibold">
-            {detail.id}. Вакансия - {detail.vacancyTitleSnapshot}
+              {detail.id}. Вакансия - {detail.vacancyTitleSnapshot}
             </h1>
             <VacancyFeedbackStatusChip
               status={detail.status}
