@@ -258,25 +258,15 @@ export const fetchInventoryCategories = (onlyActive = false) =>
   };
 
 /**
- * Справочники модуля — категории и организации. Меняются раз в месяц, поэтому
- * грузятся один раз за сессию: экраны зовут это, а не прямые загрузки, иначе те же
- * 124 организации приезжали бы при каждом переходе между экранами модуля.
- *
- * Правки справочников (создание категории, например) зовут прямую загрузку и
- * обновляют стор принудительно — там свежесть важнее экономии.
+ * Категории меняются редко — грузятся один раз за сессию.
+ * Организации выбираются через OrganizationAssignDialog (общий API, lazy).
  */
 export const ensureInventoryReferences = () =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const state = getState().inventory;
 
-    await Promise.all([
-      state.categoriesLoaded || state.categoriesLoading
-        ? Promise.resolve()
-        : dispatch(fetchInventoryCategories()),
-      state.organizationsLoaded || state.organizationsLoading
-        ? Promise.resolve()
-        : dispatch(fetchInventoryOrganizations()),
-    ]);
+    if (state.categoriesLoaded || state.categoriesLoading) return;
+    await dispatch(fetchInventoryCategories());
   };
 
 export const saveInventoryCategory = (categoryId: number | null, body: Record<string, unknown>) =>

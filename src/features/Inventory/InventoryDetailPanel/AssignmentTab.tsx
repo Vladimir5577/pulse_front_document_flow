@@ -2,17 +2,16 @@
 
 import type { Key } from '@heroui/react';
 import { Button, Label, ListBox, Select, Tabs } from '@heroui/react';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppSelector } from '@/redux/hooks';
 import type { InventoryItem } from '@/types/features/inventory';
 
-import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { InventoryUpdPickerModal } from '../components/InventoryUpdPickerModal';
 import { INVENTORY_NO_CATEGORY } from '../constants';
-import { findOrganizationPath } from '../organizationTree';
 import { formatUserFull } from '../utils';
 import { DETAIL_PANEL_CLASS } from './DetailShared';
 
@@ -40,18 +39,13 @@ export function AssignmentTab({
   onCategoryChange,
   onUpdChange,
 }: AssignmentTabProps) {
-  const { organizations, categories } = useAppSelector((state) => state.inventory);
+  const { categories } = useAppSelector((state) => state.inventory);
 
-  const [moveOrganizationId, setMoveOrganizationId] = useState('');
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
 
-  const handleMove = useCallback(() => {
-    if (!moveOrganizationId) return;
-    onMove(Number(moveOrganizationId));
-    setMoveOrganizationId('');
-  }, [moveOrganizationId, onMove]);
+  const organizationPath = detail.organization.path ?? detail.organization.name;
 
   return (
     <Tabs.Panel id="assignment" className={DETAIL_PANEL_CLASS}>
@@ -87,11 +81,29 @@ export function AssignmentTab({
 
       <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">
         <div>
-          <p className="text-sm font-medium">Категория и организация</p>
+          <p className="text-sm font-medium">Организация</p>
           <p className="text-muted text-xs">
-            Доступно администратору организации. При переносе он должен быть админом
-            и там, и там.
+            Сейчас: {organizationPath}. Клик по организации в списке сразу переносит позицию.
+            Нужны права админа и в текущей, и в целевой.
           </p>
+        </div>
+
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            isDisabled={actionLoading}
+            onPress={() => setOrgPickerOpen(true)}
+          >
+            Перенести
+          </Button>
+        </div>
+      </div>
+
+      <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">
+        <div>
+          <p className="text-sm font-medium">Категория</p>
+          <p className="text-muted text-xs">Доступно администратору организации.</p>
         </div>
 
         <Select
@@ -130,30 +142,6 @@ export function AssignmentTab({
             </ListBox>
           </Select.Popover>
         </Select>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
-            <InventoryPickerField
-              label="Перенести в"
-              value={
-                moveOrganizationId ? findOrganizationPath(organizations, moveOrganizationId) : null
-              }
-              placeholder="Организация не выбрана"
-              disabled={actionLoading}
-              onOpen={() => setOrgPickerOpen(true)}
-            />
-          </div>
-
-          <Button
-            className="shrink-0"
-            variant="secondary"
-            size="sm"
-            isDisabled={!moveOrganizationId || actionLoading}
-            onPress={handleMove}
-          >
-            Перенести
-          </Button>
-        </div>
       </div>
 
       <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">
@@ -199,11 +187,14 @@ export function AssignmentTab({
         onOpenChange={setUserPickerOpen}
       />
 
-      <InventoryOrganizationPickerModal
+      <OrganizationAssignDialog
         title="Куда перенести позицию"
+        description="Клик по организации сразу переносит позицию."
         isOpen={isOrgPickerOpen}
-        value={moveOrganizationId}
-        onApply={setMoveOrganizationId}
+        onAssign={(org) => {
+          if (!org) return;
+          onMove(org.id);
+        }}
         onOpenChange={setOrgPickerOpen}
       />
 

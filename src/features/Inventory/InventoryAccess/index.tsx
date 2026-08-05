@@ -22,10 +22,9 @@ import type { InventoryAccess } from '@/types/features/inventory';
 
 import { InventorySheet } from '../components/InventorySheet';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
-import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { INVENTORY_ROLES } from '../constants';
-import { findOrganizationPath } from '../organizationTree';
 import { formatUserFull } from '../utils';
 
 const ORG_ADMIN_OPTION = 'org_admin';
@@ -37,7 +36,7 @@ const ORG_ADMIN_OPTION = 'org_admin';
  */
 export default function InventoryAccessScreen() {
   const dispatch = useAppDispatch();
-  const { accessRows, accessLoading, accessCanManage, categories, organizations } = useAppSelector(
+  const { accessRows, accessLoading, accessCanManage, categories } = useAppSelector(
     (state) => state.inventory,
   );
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
@@ -46,6 +45,7 @@ export default function InventoryAccessScreen() {
 
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [organizationId, setOrganizationId] = useState('');
+  const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
   const [userId, setUserId] = useState('');
   const [userName, setUserName] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string>(ORG_ADMIN_OPTION);
@@ -280,7 +280,7 @@ export default function InventoryAccessScreen() {
         <div className="flex flex-col gap-4">
           <InventoryPickerField
             label="Организация"
-            value={organizationId ? findOrganizationPath(organizations, organizationId) : null}
+            value={organizationId ? organizationLabel : null}
             placeholder="Организация не выбрана"
             hint="Доступ распространится и на дочерние организации"
             onOpen={() => setOrgPickerOpen(true)}
@@ -377,11 +377,14 @@ export default function InventoryAccessScreen() {
         </div>
       </InventorySheet>
 
-      <InventoryOrganizationPickerModal
+      <OrganizationAssignDialog
         title="Организация для доступа"
         isOpen={isOrgPickerOpen}
-        value={organizationId}
-        onApply={setOrganizationId}
+        onAssign={(org) => {
+          if (!org) return;
+          setOrganizationId(String(org.id));
+          setOrganizationLabel(org.path);
+        }}
         onOpenChange={setOrgPickerOpen}
       />
 

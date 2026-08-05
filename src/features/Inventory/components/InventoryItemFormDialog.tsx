@@ -17,8 +17,7 @@ import { fetchInventoryList, saveInventoryItem } from '@/redux/inventory/invento
 import type { InventoryItem, InventoryItemPayload } from '@/types/features/inventory';
 
 import { INVENTORY_NO_CATEGORY, INVENTORY_STATUS_CHOICES } from '../constants';
-import { findOrganizationPath } from '../organizationTree';
-import { InventoryOrganizationPickerModal } from './InventoryOrganizationPickerModal';
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryPickerField } from './InventoryPickerField';
 import { InventorySheet } from './InventorySheet';
 import { InventoryUpdPickerModal } from './InventoryUpdPickerModal';
@@ -67,10 +66,11 @@ export function InventoryItemFormDialog({
 }: InventoryItemFormDialogProps) {
   const dispatch = useAppDispatch();
   const formId = useId();
-  const { categories, organizations, saveLoading } = useAppSelector((state) => state.inventory);
+  const { categories, saveLoading } = useAppSelector((state) => state.inventory);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
+  const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
 
   const isEdit = item !== null;
@@ -94,6 +94,9 @@ export function InventoryItemFormDialog({
           description: item.description ?? '',
         }
         : EMPTY_FORM,
+    );
+    setOrganizationLabel(
+      item ? (item.organization.path ?? item.organization.name) : null,
     );
   }, [isOpen, item]);
 
@@ -173,11 +176,7 @@ export function InventoryItemFormDialog({
             <>
               <InventoryPickerField
                 label="Организация *"
-                value={
-                  form.organizationId
-                    ? findOrganizationPath(organizations, form.organizationId)
-                    : null
-                }
+                value={form.organizationId ? organizationLabel : null}
                 placeholder="Организация не выбрана"
                 hint="Позиция будет числиться за этой организацией"
                 onOpen={() => setOrgPickerOpen(true)}
@@ -325,10 +324,14 @@ export function InventoryItemFormDialog({
         </form>
       </InventorySheet>
 
-      <InventoryOrganizationPickerModal
+      <OrganizationAssignDialog
+        title="Организация позиции"
         isOpen={isOrgPickerOpen}
-        value={form.organizationId}
-        onApply={(organizationId) => setForm((prev) => ({ ...prev, organizationId }))}
+        onAssign={(org) => {
+          if (!org) return;
+          setOrganizationLabel(org.path);
+          setForm((prev) => ({ ...prev, organizationId: String(org.id) }));
+        }}
         onOpenChange={setOrgPickerOpen}
       />
 

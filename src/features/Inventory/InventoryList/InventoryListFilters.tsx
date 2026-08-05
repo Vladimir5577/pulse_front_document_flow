@@ -13,7 +13,7 @@ import { inventoryFiltersReset } from '@/redux/inventory/inventorySlice';
 import { exportInventoryItems, fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 import type { InventoryFilters } from '@/types/features/inventory';
 
-import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import {
   INVENTORY_NO_CATEGORY,
@@ -21,7 +21,6 @@ import {
   INVENTORY_STATUS_CHOICES,
 } from '../constants';
 import { useInventoryAutoFilter } from '../hooks/useInventoryAutoFilter';
-import { findOrganizationPath } from '../organizationTree';
 
 const EMPTY_FILTERS: InventoryFilters = {
   search: '',
@@ -96,12 +95,13 @@ type InventoryListFiltersProps = {
 
 export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
   const dispatch = useAppDispatch();
-  const { loading, total, categories, organizations } = useAppSelector((state) => state.inventory);
+  const { loading, total, categories } = useAppSelector((state) => state.inventory);
   const { searchDraft, setSearchDraft, filters, applyFilterPatch, reloadFirstPage } =
     useInventoryAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
+  const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
 
   const categoryChoices = useMemo(
     () => [
@@ -111,20 +111,11 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     [categories],
   );
 
-  const organizationChoices = useMemo(
-    () => organizations.map((organization) => ({
-      value: String(organization.id),
-      label: organization.name,
-    })),
-    [organizations],
-  );
-
   const filterChips = useMemo<FilterChip[]>(() => {
     const chips: FilterChip[] = [];
 
     if (filters.organizationId) {
-      const found = organizationChoices.find((choice) => choice.value === filters.organizationId);
-      chips.push({ key: 'organizationId', label: found?.label ?? 'Организация' });
+      chips.push({ key: 'organizationId', label: organizationLabel ?? 'Организация' });
     }
     if (filters.categoryId) {
       const found = categoryChoices.find((choice) => choice.value === filters.categoryId);
@@ -143,7 +134,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     }
 
     return chips;
-  }, [categoryChoices, filters, organizationChoices]);
+  }, [categoryChoices, filters, organizationLabel]);
 
   const advancedCount = filterChips.length;
   const hasSearch = searchDraft.trim() !== '' || filters.search.trim() !== '';
@@ -238,11 +229,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
             <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
               <InventoryPickerField
                 label="Организация"
-                value={
-                  filters.organizationId
-                    ? findOrganizationPath(organizations, filters.organizationId)
-                    : null
-                }
+                value={filters.organizationId ? organizationLabel : null}
                 placeholder="Все организации"
                 actionLabel="Выбрать"
                 onOpen={() => setOrgPickerOpen(true)}
@@ -278,7 +265,10 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
                     className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
                     size="sm"
                     variant="ghost"
-                    onPress={() => applyFilterPatch({ [chip.key]: '' })}
+                    onPress={() => {
+                      if (chip.key === 'organizationId') setOrganizationLabel(null);
+                      applyFilterPatch({ [chip.key]: '' });
+                    }}
                   >
                     <Xmark className="size-3" />
                   </ButtonIcon>
@@ -303,12 +293,14 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
         ))}
       </Segment>
 
-      <InventoryOrganizationPickerModal
+      <OrganizationAssignDialog
         title="Фильтр по организации"
-        isOpen={isOrgPickerOpen}
-        value={filters.organizationId}
         allowEmpty
-        onApply={(organizationId) => applyFilterPatch({ organizationId })}
+        isOpen={isOrgPickerOpen}
+        onAssign={(org) => {
+          setOrganizationLabel(org?.path ?? null);
+          applyFilterPatch({ organizationId: org ? String(org.id) : '' });
+        }}
         onOpenChange={setOrgPickerOpen}
       />
     </>

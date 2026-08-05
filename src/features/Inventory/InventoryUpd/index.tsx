@@ -25,11 +25,10 @@ import {
 import type { InventoryUpd } from '@/types/features/inventory';
 
 import { InventorySheet } from '../components/InventorySheet';
-import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { DEFAULT_INVENTORY_PAGE_SIZE, INVENTORY_ROLES } from '../constants';
-import { findOrganizationPath } from '../organizationTree';
 import { InventoryUpdCard } from './InventoryUpdCard';
 
 /** Пауза перед запросом при наборе — как в остальных списках модуля. */
@@ -55,7 +54,7 @@ export default function InventoryUpd() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const confirmDialog = useConfirm();
-  const { updList, updTotal, updPage, updFilters, updLoading, updError, updCanManage, organizations }
+  const { updList, updTotal, updPage, updFilters, updLoading, updError, updCanManage }
     = useAppSelector((state) => state.inventory);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canView = INVENTORY_ROLES.some((role) => userRoles.includes(role));
@@ -66,6 +65,7 @@ export default function InventoryUpd() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [isSubmitting, setSubmitting] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
+  const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
   const [openedUpdId, setOpenedUpdId] = useState<number | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(updTotal / DEFAULT_INVENTORY_PAGE_SIZE));
@@ -324,11 +324,7 @@ export default function InventoryUpd() {
           {editing === null ? (
             <InventoryPickerField
               label="Организация-получатель *"
-              value={
-                form.organizationId
-                  ? findOrganizationPath(organizations, form.organizationId)
-                  : null
-              }
+              value={form.organizationId ? organizationLabel : null}
               placeholder="Организация не выбрана"
               hint="Потом её не сменить: позиции привязываются с проверкой по этому дереву"
               onOpen={() => setOrgPickerOpen(true)}
@@ -369,11 +365,14 @@ export default function InventoryUpd() {
         </div>
       </InventorySheet>
 
-      <InventoryOrganizationPickerModal
+      <OrganizationAssignDialog
         title="Организация-получатель"
         isOpen={isOrgPickerOpen}
-        value={form.organizationId}
-        onApply={(organizationId) => setForm((prev) => ({ ...prev, organizationId }))}
+        onAssign={(org) => {
+          if (!org) return;
+          setOrganizationLabel(org.path);
+          setForm((prev) => ({ ...prev, organizationId: String(org.id) }));
+        }}
         onOpenChange={setOrgPickerOpen}
       />
 
