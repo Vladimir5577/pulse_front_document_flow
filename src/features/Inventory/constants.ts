@@ -9,7 +9,7 @@ export const INVENTORY_OWNERSHIP_CHOICES = [
   { value: 'unassigned', label: 'Не присвоенные' },
   { value: 'fired', label: 'У уволенных' },
   /** Открывает UserAssignDialog; в query уходит assigned_to_id, не этот value. */
-  { value: 'user', label: 'Выбрать пользователя' },
+  { value: 'user', label: 'Выбрать владельца' },
 ] as const;
 
 export const INVENTORY_OWNERSHIP_PICK_USER = 'user';
