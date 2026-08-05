@@ -190,10 +190,9 @@ export function InventoryDetailPanel({
             ) : null}
             <div className="ml-2.5 flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="text-foreground truncate text-base leading-tight font-semibold sm:text-lg">
+                <h1 className="text-foreground text-base leading-tight font-semibold break-words sm:text-lg">
                   {item.name}
                 </h1>
-                <InventoryStatusChip status={item.status} statusLabel={item.statusLabel} />
               </div>
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
                 {item.inventoryNumber ?? 'б/н'}
