@@ -16,7 +16,6 @@ import {
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
-import { PURCHASE_ROLES } from '@/features/Purchases/constants';
 import { INVENTORY_ADMIN_ROLES, INVENTORY_ROLES } from '@/features/Inventory/constants';
 
 export type NavItem = {
@@ -168,12 +167,6 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Заявки на договор',
       requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ADMIN'],
     },
-    // {
-    //   href: '/purchases',
-    //   icon: Briefcase,
-    //   label: 'Закупки',
-    //   requiredRoles: PURCHASE_ROLES,
-    // },
     {
       href: '/vacancies',
       icon: Persons,

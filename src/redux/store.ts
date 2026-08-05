@@ -19,7 +19,6 @@ import vacancySlice from '@/redux/vacancies/vacancySlice';
 import vacanciesFeedbackSlice from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
 import contractApplicationsSlice from '@/redux/contractApplications/contractApplicationsSlice';
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
-import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import inventorySlice from '@/redux/inventory/inventorySlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
@@ -47,7 +46,6 @@ export const store = configureStore({
     vacanciesFeedback: vacanciesFeedbackSlice,
     contractApplications: contractApplicationsSlice,
     citizenAppeals: citizenAppealsSlice,
-    purchases: purchasesSlice,
     inventory: inventorySlice,
     myTasks: myTasksSlice,
     helpDeskTour: helpDeskTourSlice,
