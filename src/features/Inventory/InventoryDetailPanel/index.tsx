@@ -113,10 +113,12 @@ export function InventoryDetailPanel({
   );
 
   const handleAssign = useCallback(
-    (userId: number) => {
-      void runAction(dispatch(assignInventoryItem(itemId, userId)), 'Позиция закреплена');
+    async (userId: number) => {
+      await dispatch(assignInventoryItem(itemId, userId));
+      toast.success('Позиция закреплена');
+      refreshHistory();
     },
-    [dispatch, itemId, runAction],
+    [dispatch, itemId, refreshHistory],
   );
 
   const handleUnassign = useCallback(() => {

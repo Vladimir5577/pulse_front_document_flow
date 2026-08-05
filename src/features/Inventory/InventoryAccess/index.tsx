@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createInventoryAccess,
@@ -23,7 +24,6 @@ import { InventorySheet } from '../components/InventorySheet';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
 import { InventoryPickerField } from '../components/InventoryPickerField';
-import { InventoryUserPickerModal } from '../components/InventoryUserPickerModal';
 import { INVENTORY_ROLES } from '../constants';
 import { findOrganizationPath } from '../organizationTree';
 import { formatUserFull } from '../utils';
@@ -61,12 +61,6 @@ export default function InventoryAccessScreen() {
     void dispatch(fetchInventoryAccess());
     void dispatch(ensureInventoryReferences());
   }, [canView, dispatch]);
-
-  // Смена организации обнуляет сотрудника: список зависит от неё.
-  useEffect(() => {
-    setUserId('');
-    setUserName(null);
-  }, [organizationId]);
 
   const handleSubmit = useCallback(async () => {
     if (!organizationId || !userId) return;
@@ -295,10 +289,7 @@ export default function InventoryAccessScreen() {
           <InventoryPickerField
             label="Сотрудник"
             value={userName}
-            placeholder={
-              organizationId ? 'Сотрудник не выбран' : 'Сначала выберите организацию'
-            }
-            disabled={!organizationId}
+            placeholder="Сотрудник не выбран"
             onOpen={() => setUserPickerOpen(true)}
           />
 
@@ -394,14 +385,13 @@ export default function InventoryAccessScreen() {
         onOpenChange={setOrgPickerOpen}
       />
 
-      <InventoryUserPickerModal
+      <UserAssignDialog
         title="Кому выдать доступ"
+        description="Клик по сотруднику подставляет его в форму выдачи доступа."
         isOpen={isUserPickerOpen}
-        value={userId}
-        defaultOrganizationId={organizationId ? Number(organizationId) : null}
-        onApply={(nextUserId, user) => {
-          setUserId(nextUserId);
-          setUserName(user ? formatUserFull(user) : null);
+        onAssign={async (user) => {
+          setUserId(String(user.id));
+          setUserName(formatUserFull(user));
         }}
         onOpenChange={setUserPickerOpen}
       />

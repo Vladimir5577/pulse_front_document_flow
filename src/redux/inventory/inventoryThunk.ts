@@ -4,7 +4,6 @@ import { downloadAuthedFile } from '@/lib/download';
 import type {
   InventoryAccess,
   InventoryAccessApiResponse,
-  InventoryAssignableUser,
   InventoryCategory,
   InventoryFilters,
   InventoryHistoryEntry,
@@ -31,9 +30,6 @@ import {
   inventoryAction,
   inventoryActionDone,
   inventoryActionError,
-  inventoryAssignableUsersFetch,
-  inventoryAssignableUsersFetchError,
-  inventoryAssignableUsersFetched,
   inventoryCategoriesFetch,
   inventoryCategoriesFetchError,
   inventoryCategoriesFetched,
@@ -325,24 +321,6 @@ export const fetchInventoryOrganizations = () =>
       dispatch(inventoryOrganizationsFetched(responseData.organizations));
     } catch {
       dispatch(inventoryOrganizationsFetchError());
-    }
-  };
-
-/** Кого можно назначить на товар этой организации — сотрудники её поддерева. */
-export const fetchInventoryAssignableUsers = (organizationId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
-    try {
-      dispatch(inventoryAssignableUsersFetch());
-      const accessToken = getState().auth.accessToken;
-
-      const responseData = await apiFetch<{ users: InventoryAssignableUser[] }>(
-        `${BASE}/references/users?organization_id=${organizationId}`,
-        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
-      );
-
-      dispatch(inventoryAssignableUsersFetched(responseData.users));
-    } catch {
-      dispatch(inventoryAssignableUsersFetchError());
     }
   };
 

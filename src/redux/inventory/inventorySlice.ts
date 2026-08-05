@@ -3,7 +3,6 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { DEFAULT_INVENTORY_PAGE_SIZE } from '@/features/Inventory/constants';
 import type {
   InventoryAccessApiResponse,
-  InventoryAssignableUser,
   InventoryCategory,
   InventoryFilters,
   InventoryHistoryEntry,
@@ -69,9 +68,6 @@ const initialState: InventoryState = {
   organizations: [],
   organizationsLoading: false,
   organizationsLoaded: false,
-
-  assignableUsers: [],
-  assignableUsersLoading: false,
 
   accessRows: [],
   accessLoading: false,
@@ -162,7 +158,6 @@ const inventorySlice = createSlice({
       state.detailError = null;
       state.history = [];
       state.historyItemId = null;
-      state.assignableUsers = [];
     },
 
     /**
@@ -225,18 +220,6 @@ const inventorySlice = createSlice({
     },
     inventoryOrganizationsFetchError: (state) => {
       state.organizationsLoading = false;
-    },
-
-    inventoryAssignableUsersFetch: (state) => {
-      state.assignableUsersLoading = true;
-    },
-    inventoryAssignableUsersFetched: (state, action: PayloadAction<InventoryAssignableUser[]>) => {
-      state.assignableUsersLoading = false;
-      state.assignableUsers = action.payload;
-    },
-    inventoryAssignableUsersFetchError: (state) => {
-      state.assignableUsersLoading = false;
-      state.assignableUsers = [];
     },
 
     inventoryAccessFetch: (state) => {
@@ -357,9 +340,6 @@ export const {
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetched,
   inventoryOrganizationsFetchError,
-  inventoryAssignableUsersFetch,
-  inventoryAssignableUsersFetched,
-  inventoryAssignableUsersFetchError,
   inventoryAccessFetch,
   inventoryAccessFetched,
   inventoryAccessFetchError,

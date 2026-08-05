@@ -37,10 +37,6 @@ export interface InventoryOrganizationOption {
   parentId: number | null;
 }
 
-export interface InventoryAssignableUser extends InventoryUserRef {
-  organizationId: number | null;
-}
-
 /**
  * Компактная ссылка на документ поступления в карточке позиции — без файлов.
  * Её видит любой, кто видит позицию, включая ответственного за категорию,
@@ -281,9 +277,6 @@ export interface InventoryState {
   organizations: InventoryOrganizationOption[];
   organizationsLoading: boolean;
   organizationsLoaded: boolean;
-
-  assignableUsers: InventoryAssignableUser[];
-  assignableUsersLoading: boolean;
 
   accessRows: InventoryAccess[];
   accessLoading: boolean;

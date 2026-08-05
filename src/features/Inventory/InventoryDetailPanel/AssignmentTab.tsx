@@ -4,13 +4,13 @@ import type { Key } from '@heroui/react';
 import { Button, Label, ListBox, Select, Tabs } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppSelector } from '@/redux/hooks';
 import type { InventoryItem } from '@/types/features/inventory';
 
 import { InventoryOrganizationPickerModal } from '../components/InventoryOrganizationPickerModal';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { InventoryUpdPickerModal } from '../components/InventoryUpdPickerModal';
-import { InventoryUserPickerModal } from '../components/InventoryUserPickerModal';
 import { INVENTORY_NO_CATEGORY } from '../constants';
 import { findOrganizationPath } from '../organizationTree';
 import { formatUserFull } from '../utils';
@@ -19,7 +19,7 @@ import { DETAIL_PANEL_CLASS } from './DetailShared';
 type AssignmentTabProps = {
   detail: InventoryItem;
   actionLoading: boolean;
-  onAssign: (userId: number) => void;
+  onAssign: (userId: number) => Promise<void>;
   onUnassign: () => void;
   onMove: (organizationId: number) => void;
   onCategoryChange: (categoryId: number | null) => void;
@@ -42,19 +42,10 @@ export function AssignmentTab({
 }: AssignmentTabProps) {
   const { organizations, categories } = useAppSelector((state) => state.inventory);
 
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [selectedUserName, setSelectedUserName] = useState<string | null>(null);
   const [moveOrganizationId, setMoveOrganizationId] = useState('');
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
-
-  const handleAssign = useCallback(() => {
-    if (!selectedUserId) return;
-    onAssign(Number(selectedUserId));
-    setSelectedUserId('');
-    setSelectedUserName(null);
-  }, [onAssign, selectedUserId]);
 
   const handleMove = useCallback(() => {
     if (!moveOrganizationId) return;
@@ -68,42 +59,29 @@ export function AssignmentTab({
         <div>
           <p className="text-sm font-medium">Владелец</p>
           <p className="text-muted text-xs">
-            Дерево открывается на организации позиции. Список показывает сотрудников
-            выбранного узла — по клику на головную организацию людей из филиалов
-            в нём не будет. Назначить можно сотрудника организации позиции или её
-            департаментов.
+            {detail.assignedTo
+              ? `Сейчас: ${formatUserFull(detail.assignedTo)}. Клик по сотруднику в списке сразу закрепляет позицию.`
+              : 'Клик по сотруднику в списке сразу закрепляет позицию.'}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
-            <InventoryPickerField
-              label="Назначить на"
-              value={selectedUserName}
-              placeholder="Сотрудник не выбран"
-              disabled={actionLoading}
-              onOpen={() => setUserPickerOpen(true)}
-            />
-          </div>
-
-          <div className="flex shrink-0 gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              isDisabled={!selectedUserId || actionLoading}
-              onPress={handleAssign}
-            >
-              Назначить
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              isDisabled={!detail.assignedTo || actionLoading}
-              onPress={onUnassign}
-            >
-              Снять
-            </Button>
-          </div>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            isDisabled={actionLoading}
+            onPress={() => setUserPickerOpen(true)}
+          >
+            Назначить
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={!detail.assignedTo || actionLoading}
+            onPress={onUnassign}
+          >
+            Снять
+          </Button>
         </div>
       </div>
 
@@ -210,14 +188,13 @@ export function AssignmentTab({
         </div>
       </div>
 
-      <InventoryUserPickerModal
+      <UserAssignDialog
         title="Кому передать позицию"
+        description="Клик по сотруднику сразу закрепляет позицию за ним."
+        errorMessage="Не удалось назначить владельца"
         isOpen={isUserPickerOpen}
-        value={selectedUserId}
-        defaultOrganizationId={detail.organization.id}
-        onApply={(userId, user) => {
-          setSelectedUserId(userId);
-          setSelectedUserName(user ? formatUserFull(user) : null);
+        onAssign={async (user) => {
+          await onAssign(user.id);
         }}
         onOpenChange={setUserPickerOpen}
       />
