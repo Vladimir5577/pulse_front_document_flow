@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import {
+  Box,
   Briefcase,
   ChartColumn,
   CopyTransparent,
@@ -10,11 +11,13 @@ import {
   Person,
   Persons,
   Shield,
+  Tag,
   Envelope,
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
 import { PURCHASE_ROLES } from '@/features/Purchases/constants';
+import { INVENTORY_ADMIN_ROLES, INVENTORY_ROLES } from '@/features/Inventory/constants';
 
 export type NavItem = {
   readonly href: string;
@@ -109,6 +112,45 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   ],
 } as const;
 
+/**
+ * Инвентаризация ТМЦ.
+ *
+ * Ролей на самой группе нет намеренно: «Моё имущество» доступно любому сотруднику,
+ * и под гейтом группы оно бы у него пропало. Пункты фильтруются по своим ролям,
+ * а последний виден всем — поэтому группа никогда не оказывается пустой.
+ */
+export const NAV_INVENTORY_GROUP: NavGroup = {
+  id: 'inventory',
+  label: 'Инвентаризация',
+  items: [
+    {
+      href: '/inventory',
+      icon: Box,
+      label: 'Имущество',
+      requiredRoles: INVENTORY_ROLES,
+    },
+    {
+      href: '/inventory/upd',
+      icon: FileArrowLeft,
+      label: 'Документы (УПД)',
+      requiredRoles: INVENTORY_ROLES,
+    },
+    {
+      href: '/inventory/categories',
+      icon: Tag,
+      label: 'Категории',
+      requiredRoles: INVENTORY_ADMIN_ROLES,
+    },
+    {
+      href: '/inventory/access',
+      icon: Shield,
+      label: 'Доступы',
+      requiredRoles: INVENTORY_ROLES,
+    },
+    { href: '/inventory/my', icon: Box, label: 'Моё имущество' },
+  ],
+} as const;
+
 export const NAV_OTHER_GROUP: NavGroup = {
   id: 'other',
   label: 'Прочее',
@@ -153,6 +195,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
+  NAV_INVENTORY_GROUP,
   NAV_OTHER_GROUP,
 ] as const;
 
@@ -161,6 +204,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
+  ...NAV_INVENTORY_GROUP.items,
   ...NAV_OTHER_GROUP.items,
 ] as const;
 
