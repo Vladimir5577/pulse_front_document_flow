@@ -156,7 +156,7 @@ export default function InventoryUpd() {
     (updId: number) => {
       dispatch(inventoryFiltersChanged({ updId: String(updId) }));
       setOpenedUpdId(null);
-      router.push('/inventory');
+      router.push('/inventory-all');
     },
     [dispatch, router],
   );

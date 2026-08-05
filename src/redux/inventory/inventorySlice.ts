@@ -8,7 +8,7 @@ import type {
   InventoryHistoryEntry,
   InventoryItem,
   InventoryListApiResponse,
-  InventoryMyItem,
+  InventoryMyItemsApiResponse,
   InventoryOrganizationOption,
   InventorySort,
   InventoryState,
@@ -75,6 +75,9 @@ const initialState: InventoryState = {
   accessCanManage: false,
 
   myItems: [],
+  myItemsPage: 1,
+  myItemsTotal: 0,
+  myItemsSearch: '',
   myItemsLoading: false,
   myItemsError: null,
 
@@ -239,13 +242,19 @@ const inventorySlice = createSlice({
       state.myItemsLoading = true;
       state.myItemsError = null;
     },
-    inventoryMyItemsFetched: (state, action: PayloadAction<InventoryMyItem[]>) => {
+    inventoryMyItemsFetched: (state, action: PayloadAction<InventoryMyItemsApiResponse>) => {
       state.myItemsLoading = false;
-      state.myItems = action.payload;
+      state.myItems = action.payload.items;
+      state.myItemsPage = action.payload.pagination.current_page;
+      state.myItemsTotal = action.payload.pagination.total_items;
     },
     inventoryMyItemsFetchError: (state, action: PayloadAction<string>) => {
       state.myItemsLoading = false;
       state.myItemsError = action.payload;
+    },
+    inventoryMyItemsSearchChanged: (state, action: PayloadAction<string>) => {
+      state.myItemsSearch = action.payload;
+      state.myItemsPage = 1;
     },
 
     inventoryUpdListFetch: (state) => {
@@ -347,6 +356,7 @@ export const {
   inventoryMyItemsFetch,
   inventoryMyItemsFetched,
   inventoryMyItemsFetchError,
+  inventoryMyItemsSearchChanged,
   inventoryUpdListFetch,
   inventoryUpdListFetched,
   inventoryUpdListFetchError,

@@ -11,7 +11,7 @@ import type {
   InventoryItemPayload,
   InventoryItemStatus,
   InventoryListApiResponse,
-  InventoryMyItem,
+  InventoryMyItemsApiResponse,
   InventoryOrganizationOption,
   InventorySort,
   InventoryUpd,
@@ -377,19 +377,26 @@ export const deleteInventoryAccess = (accessId: number) =>
     await dispatch(fetchInventoryAccess());
   };
 
-export const fetchMyInventoryItems = () =>
+export const fetchMyInventoryItems = (page?: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     try {
       dispatch(inventoryMyItemsFetch());
-      const accessToken = getState().auth.accessToken;
 
-      const responseData = await apiFetch<{ items: InventoryMyItem[] }>(`${BASE}/my-items`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: authHeaders(accessToken),
+      const state = getState().inventory;
+      const nextPage = page ?? state.myItemsPage ?? 1;
+      const query = new URLSearchParams({
+        page: String(nextPage),
+        page_size: String(DEFAULT_INVENTORY_PAGE_SIZE),
       });
+      if (state.myItemsSearch.trim()) query.set('search', state.myItemsSearch.trim());
 
-      dispatch(inventoryMyItemsFetched(responseData.items));
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<InventoryMyItemsApiResponse>(
+        `${BASE}/my-items?${query}`,
+        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
+      );
+
+      dispatch(inventoryMyItemsFetched(responseData));
     } catch (error) {
       dispatch(inventoryMyItemsFetchError(errorMessage(error)));
     }

@@ -123,30 +123,30 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   label: 'Инвентаризация',
   items: [
     {
-      href: '/inventory',
+      href: '/inventory-all',
       icon: Box,
       label: 'Имущество',
       requiredRoles: INVENTORY_ROLES,
     },
     {
-      href: '/inventory/upd',
+      href: '/inventory-upd',
       icon: FileArrowLeft,
       label: 'Документы (УПД)',
       requiredRoles: INVENTORY_ROLES,
     },
     {
-      href: '/inventory/categories',
+      href: '/inventory-categories',
       icon: Tag,
       label: 'Категории',
       requiredRoles: INVENTORY_ADMIN_ROLES,
     },
     {
-      href: '/inventory/access',
+      href: '/inventory-access',
       icon: Shield,
       label: 'Доступы',
       requiredRoles: INVENTORY_ROLES,
     },
-    { href: '/inventory/my', icon: Box, label: 'Моё имущество' },
+    { href: '/inventory-my', icon: Box, label: 'Моё имущество' },
   ],
 } as const;
 

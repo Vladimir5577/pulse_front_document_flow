@@ -3,13 +3,19 @@
 import { Box } from '@gravity-ui/icons';
 import { Chip, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { Pagination } from '@/components/Pagination';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { inventoryMyItemsSearchChanged } from '@/redux/inventory/inventorySlice';
 import { fetchMyInventoryItems } from '@/redux/inventory/inventoryThunk';
 
+import { DEFAULT_INVENTORY_PAGE_SIZE } from '../constants';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventoryStatusChip } from '../components/InventoryStatusChip';
+
+const SEARCH_DEBOUNCE_MS = 400;
 
 /**
  * Имущество текущего сотрудника. Роль инвентаризации не нужна — свои вещи видит
@@ -17,11 +23,39 @@ import { InventoryStatusChip } from '../components/InventoryStatusChip';
  */
 export default function InventoryMyItems() {
   const dispatch = useAppDispatch();
-  const { myItems, myItemsLoading, myItemsError } = useAppSelector((state) => state.inventory);
+  const {
+    myItems,
+    myItemsPage,
+    myItemsTotal,
+    myItemsSearch,
+    myItemsLoading,
+    myItemsError,
+  } = useAppSelector((state) => state.inventory);
+
+  const [searchDraft, setSearchDraft] = useState(myItemsSearch);
+  const totalPages = Math.max(1, Math.ceil(myItemsTotal / DEFAULT_INVENTORY_PAGE_SIZE));
 
   useEffect(() => {
-    void dispatch(fetchMyInventoryItems());
+    void dispatch(fetchMyInventoryItems(1));
   }, [dispatch]);
+
+  useEffect(() => {
+    if (searchDraft === myItemsSearch) return;
+
+    const timeoutId = window.setTimeout(() => {
+      dispatch(inventoryMyItemsSearchChanged(searchDraft));
+      void dispatch(fetchMyInventoryItems(1));
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [dispatch, myItemsSearch, searchDraft]);
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      void dispatch(fetchMyInventoryItems(nextPage));
+    },
+    [dispatch],
+  );
 
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
@@ -31,6 +65,15 @@ export default function InventoryMyItems() {
           <p className="text-muted text-xs">
             Позиции, закреплённые за вами. Изменения вносит администратор инвентаризации.
           </p>
+        </div>
+
+        <div className="w-full min-w-0 sm:w-72">
+          <DocumentsFlowTextFilter
+            aria-label="Поиск по моему имуществу"
+            placeholder="Наименование, инв. или серийный номер"
+            value={searchDraft}
+            onChange={setSearchDraft}
+          />
         </div>
 
         {myItemsError ? (
@@ -57,9 +100,13 @@ export default function InventoryMyItems() {
               <EmptyState.Media variant="icon">
                 <Box className="size-6" />
               </EmptyState.Media>
-              <EmptyState.Title>За вами ничего не числится</EmptyState.Title>
+              <EmptyState.Title>
+                {myItemsSearch.trim() ? 'Ничего не найдено' : 'За вами ничего не числится'}
+              </EmptyState.Title>
               <EmptyState.Description>
-                Здесь появится имущество, которое закрепят за вами.
+                {myItemsSearch.trim()
+                  ? 'Попробуйте изменить запрос.'
+                  : 'Здесь появится имущество, которое закрепят за вами.'}
               </EmptyState.Description>
             </EmptyState.Header>
           </EmptyState>
@@ -105,6 +152,17 @@ export default function InventoryMyItems() {
               </Table.Content>
             </Table.ScrollContainer>
           </Table>
+        ) : null}
+
+        {totalPages > 1 ? (
+          <Pagination
+            currentPage={myItemsPage}
+            totalPages={totalPages}
+            totalItems={myItemsTotal}
+            itemsPerPage={DEFAULT_INVENTORY_PAGE_SIZE}
+            isLoading={myItemsLoading}
+            onPageChange={handlePageChange}
+          />
         ) : null}
       </Widget>
     </div>

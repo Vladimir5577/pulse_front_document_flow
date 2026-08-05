@@ -84,6 +84,12 @@ export interface InventoryMyItem {
   description: string | null;
 }
 
+/** GET /spa/api/inventory/my-items */
+export interface InventoryMyItemsApiResponse {
+  items: InventoryMyItem[];
+  pagination: InventoryPagination;
+}
+
 export type InventoryHistoryAction =
   | 'created'
   | 'assigned'
@@ -286,6 +292,9 @@ export interface InventoryState {
   accessCanManage: boolean;
 
   myItems: InventoryMyItem[];
+  myItemsPage: number;
+  myItemsTotal: number;
+  myItemsSearch: string;
   myItemsLoading: boolean;
   myItemsError: string | null;
 

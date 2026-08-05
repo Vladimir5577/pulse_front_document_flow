@@ -17,7 +17,7 @@ export const INVENTORY_OWNERSHIP_PICK_USER = 'user';
 /** Значение фильтра категории, означающее «не разобрано» (no_category=1). */
 export const INVENTORY_NO_CATEGORY = 'none';
 
-export const DEFAULT_INVENTORY_PAGE_SIZE = 20;
+export const DEFAULT_INVENTORY_PAGE_SIZE = 10;
 
 /**
  * Кого пускать в модуль. Хватает одной роли: `/spa/api/me` отдаёт роли уже
