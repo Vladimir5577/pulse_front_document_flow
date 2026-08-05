@@ -27,11 +27,11 @@ const EMPTY_FILTERS: InventoryFilters = {
   categoryId: '',
   status: '',
   ownership: '',
+  assignedToId: '',
   updId: '',
 };
 
 type ColumnId =
-  | 'id'
   | 'inventoryNumber'
   | 'name'
   | 'status'
@@ -53,13 +53,12 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[70px]', sortable: true },
   { id: 'inventoryNumber', name: '№', className: 'w-[110px]', sortable: true },
   { id: 'name', name: 'Наименование', className: 'w-full', sortable: true },
   { id: 'status', name: 'Статус', className: 'w-[150px]', sortable: true },
+  { id: 'assignedTo', name: 'Владелец', className: 'w-[150px]' },
   { id: 'category', name: 'Категория', className: 'w-[150px]' },
   { id: 'organization', name: 'Организация', className: 'w-[160px]' },
-  { id: 'assignedTo', name: 'Владелец', className: 'w-[150px]' },
 ];
 
 const SORTABLE_COLUMN_IDS = new Set<string>(
@@ -87,8 +86,6 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 
 function renderCell(columnId: ColumnId, item: InventoryItem) {
   switch (columnId) {
-    case 'id':
-      return <span className="text-muted font-mono text-xs">{item.id}</span>;
     case 'inventoryNumber':
       return <span className="text-muted font-mono text-xs">{item.inventoryNumber ?? 'б/н'}</span>;
     case 'name':

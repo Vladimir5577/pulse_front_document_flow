@@ -8,19 +8,22 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryFiltersReset } from '@/redux/inventory/inventorySlice';
 import { exportInventoryItems, fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 import type { InventoryFilters } from '@/types/features/inventory';
 
-import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import {
   INVENTORY_NO_CATEGORY,
   INVENTORY_OWNERSHIP_CHOICES,
+  INVENTORY_OWNERSHIP_PICK_USER,
   INVENTORY_STATUS_CHOICES,
 } from '../constants';
 import { useInventoryAutoFilter } from '../hooks/useInventoryAutoFilter';
+import { formatUserFull } from '../utils';
 
 const EMPTY_FILTERS: InventoryFilters = {
   search: '',
@@ -28,10 +31,17 @@ const EMPTY_FILTERS: InventoryFilters = {
   categoryId: '',
   status: '',
   ownership: '',
+  assignedToId: '',
   updId: '',
 };
 
-const ADVANCED_KEYS = ['organizationId', 'categoryId', 'ownership', 'updId'] as const;
+const ADVANCED_KEYS = [
+  'organizationId',
+  'categoryId',
+  'ownership',
+  'assignedToId',
+  'updId',
+] as const;
 
 const STATUS_ALL_KEY = 'all';
 
@@ -52,11 +62,13 @@ function FilterSelect({
   value,
   choices,
   onChange,
+  onOpenChange,
 }: {
   label: string;
   value: string;
   choices: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <Select
@@ -64,6 +76,7 @@ function FilterSelect({
       placeholder="Выберите элемент"
       value={value || null}
       onChange={(next: Key | null) => onChange(next ? String(next) : '')}
+      onOpenChange={onOpenChange}
       aria-label={label}
     >
       <Label>{label}</Label>
@@ -102,6 +115,11 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
+  const [isUserPickerOpen, setUserPickerOpen] = useState(false);
+  const [assignedToLabel, setAssignedToLabel] = useState<string | null>(null);
+  // Пока селект открыт — сбрасываем value с «user», иначе повторный клик
+  // по уже выбранному пункту не вызывает onChange.
+  const [ownershipSelectOpen, setOwnershipSelectOpen] = useState(false);
 
   const categoryChoices = useMemo(
     () => [
@@ -110,6 +128,11 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     ],
     [categories],
   );
+
+  const ownershipSelectValue =
+    filters.assignedToId && !ownershipSelectOpen
+      ? INVENTORY_OWNERSHIP_PICK_USER
+      : filters.ownership;
 
   const filterChips = useMemo<FilterChip[]>(() => {
     const chips: FilterChip[] = [];
@@ -121,7 +144,9 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
       const found = categoryChoices.find((choice) => choice.value === filters.categoryId);
       chips.push({ key: 'categoryId', label: found?.label ?? 'Категория' });
     }
-    if (filters.ownership) {
+    if (filters.assignedToId) {
+      chips.push({ key: 'assignedToId', label: assignedToLabel ?? 'Владелец' });
+    } else if (filters.ownership) {
       const found = INVENTORY_OWNERSHIP_CHOICES.find(
         (choice) => choice.value === filters.ownership,
       );
@@ -134,7 +159,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     }
 
     return chips;
-  }, [categoryChoices, filters, organizationLabel]);
+  }, [assignedToLabel, categoryChoices, filters, organizationLabel]);
 
   const advancedCount = filterChips.length;
   const hasSearch = searchDraft.trim() !== '' || filters.search.trim() !== '';
@@ -153,8 +178,22 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     [applyFilterPatch, filters.status],
   );
 
+  const handleOwnershipChange = useCallback(
+    (next: string) => {
+      if (next === INVENTORY_OWNERSHIP_PICK_USER) {
+        setUserPickerOpen(true);
+        return;
+      }
+      setAssignedToLabel(null);
+      applyFilterPatch({ ownership: next, assignedToId: '' });
+    },
+    [applyFilterPatch],
+  );
+
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
+    setOrganizationLabel(null);
+    setAssignedToLabel(null);
     dispatch(inventoryFiltersReset());
     reloadFirstPage(EMPTY_FILTERS);
   }, [dispatch, reloadFirstPage, setSearchDraft]);
@@ -242,9 +281,10 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
               />
               <FilterSelect
                 label="Владелец"
-                value={filters.ownership}
+                value={ownershipSelectValue}
                 choices={INVENTORY_OWNERSHIP_CHOICES}
-                onChange={(ownership) => applyFilterPatch({ ownership })}
+                onChange={handleOwnershipChange}
+                onOpenChange={setOwnershipSelectOpen}
               />
             </div>
           ) : null}
@@ -267,6 +307,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
                     variant="ghost"
                     onPress={() => {
                       if (chip.key === 'organizationId') setOrganizationLabel(null);
+                      if (chip.key === 'assignedToId') setAssignedToLabel(null);
                       applyFilterPatch({ [chip.key]: '' });
                     }}
                   >
@@ -302,6 +343,17 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
           applyFilterPatch({ organizationId: org ? String(org.id) : '' });
         }}
         onOpenChange={setOrgPickerOpen}
+      />
+
+      <UserAssignDialog
+        title="Фильтр по владельцу"
+        description="Показать позиции, закреплённые за выбранным сотрудником."
+        isOpen={isUserPickerOpen}
+        onAssign={async (user) => {
+          setAssignedToLabel(formatUserFull(user));
+          applyFilterPatch({ ownership: '', assignedToId: String(user.id) });
+        }}
+        onOpenChange={setUserPickerOpen}
       />
     </>
   );

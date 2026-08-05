@@ -104,8 +104,10 @@ export const buildInventoryListQuery = (
   }
   if (filters.updId) query.set('upd_id', filters.updId);
   if (filters.status) query.set('status', filters.status);
+  // Как на бэке: unassigned → assignee_fired → assigned_to_id.
   if (filters.ownership === 'unassigned') query.set('unassigned', '1');
-  if (filters.ownership === 'fired') query.set('assignee_fired', '1');
+  else if (filters.ownership === 'fired') query.set('assignee_fired', '1');
+  else if (filters.assignedToId) query.set('assigned_to_id', filters.assignedToId);
 
   return query.toString();
 };

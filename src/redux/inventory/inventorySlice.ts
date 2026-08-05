@@ -25,6 +25,7 @@ const DEFAULT_FILTERS: InventoryFilters = {
   categoryId: '',
   status: '',
   ownership: '',
+  assignedToId: '',
   updId: '',
 };
 

@@ -195,7 +195,8 @@ export interface InventoryListApiResponse {
  * на «есть ли что-то применённое» (как в заявках на договор).
  *
  * `categoryId: 'none'` — фильтр «Без категории» (no_category=1).
- * `ownership` схлопывает три взаимоисключающих серверных флага в один контрол.
+ * Владелец на сервере — три взаимоисключающих флага; на UI это один селект:
+ * `ownership` = unassigned|fired, либо `assignedToId` для конкретного сотрудника.
  */
 export interface InventoryFilters {
   search: string;
@@ -203,6 +204,8 @@ export interface InventoryFilters {
   categoryId: string;
   status: string;
   ownership: string;
+  /** Конкретный владелец → query assigned_to_id. Взаимоисключает ownership. */
+  assignedToId: string;
   /** id документа поступления — им карточка УПД показывает, что по нему приехало. */
   updId: string;
 }

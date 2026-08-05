@@ -8,7 +8,11 @@ export const INVENTORY_STATUS_CHOICES = [
 export const INVENTORY_OWNERSHIP_CHOICES = [
   { value: 'unassigned', label: 'Не присвоенные' },
   { value: 'fired', label: 'У уволенных' },
+  /** Открывает UserAssignDialog; в query уходит assigned_to_id, не этот value. */
+  { value: 'user', label: 'Выбрать пользователя' },
 ] as const;
+
+export const INVENTORY_OWNERSHIP_PICK_USER = 'user';
 
 /** Значение фильтра категории, означающее «не разобрано» (no_category=1). */
 export const INVENTORY_NO_CATEGORY = 'none';
