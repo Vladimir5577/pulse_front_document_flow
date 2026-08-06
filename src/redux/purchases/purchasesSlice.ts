@@ -134,5 +134,5 @@ export const {
   purchaseDeleted,
 } = purchasesSlice.actions;
 
-export const { actions: purchasesActions, reducer: purchasesReducer } = purchasesSlice;
+export const purchasesReducer = purchasesSlice.reducer;
 export default purchasesReducer;

@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { cn, formatDate } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged, purchaseFiltersReset } from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
@@ -26,10 +26,8 @@ const ALL_OPTION = { value: '', label: '— Все —' };
 export default function Purchases() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { items, page, pageSize, total, filters, loading, error, detail } = useAppSelector((state) => state.purchases);
+  const { items, page, pageSize, total, filters, loading, error } = useAppSelector((state) => state.purchases);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  /* Создавать заявки и видеть свои может любой пользователь. */
-  const canCreate = true;
   const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
   /* Менеджер видит только свои заявки — колонка «Департамент» для него шум. */
   const showOrgColumn = userRoles.includes('ROLE_PURCHASE_DEPARTMENT');
@@ -60,10 +58,7 @@ export default function Purchases() {
 
   const handleResetFilters = useCallback(() => {
     dispatch(purchaseFiltersReset());
-    void dispatch(fetchPurchaseList({
-      page: 1,
-      filters: { search: '', status: '', statuses: [], minAmount: null, asApprover: false },
-    }));
+    void dispatch(fetchPurchaseList({ page: 1 }));
   }, [dispatch]);
 
   const tableContent = useMemo(() => {
@@ -84,9 +79,7 @@ export default function Purchases() {
             </EmptyState.Media>
             <EmptyState.Title>Заявок пока нет</EmptyState.Title>
             <EmptyState.Description>
-              {canCreate
-                ? 'Создайте первую заявку на закупку.'
-                : 'По текущим фильтрам заявки отсутствуют.'}
+              Создайте первую заявку на закупку.
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>
@@ -140,7 +133,7 @@ export default function Purchases() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [items, loading, router, canCreate, showOrgColumn]);
+  }, [items, loading, router, showOrgColumn]);
 
   // Директору — сплит-вид со всплывающей панелью, тогглами согласования и кнопками создания
   if (isDirector) {
@@ -148,30 +141,23 @@ export default function Purchases() {
   }
 
   return (
-    <div className={cn(
-      'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-      !!detail ? 'pr-0' : 'md:pr-6',
-    )}>
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
           <div className="flex flex-wrap items-center gap-2">
             <PurchaseSettingsDialog />
-            {canCreate ? (
-              <>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="!bg-success hover:!bg-success/90"
-                  onPress={() => router.push('/purchases/quick')}
-                >
-                  Быстрая заявка
-                </Button>
-                <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
-                  Создать заявку
-                </Button>
-              </>
-            ) : null}
+            <Button
+              variant="primary"
+              size="sm"
+              className="!bg-success hover:!bg-success/90"
+              onPress={() => router.push('/purchases/quick')}
+            >
+              Быстрая заявка
+            </Button>
+            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+              Создать заявку
+            </Button>
           </div>
         </Widget.Header>
 

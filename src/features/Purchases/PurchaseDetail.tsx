@@ -37,7 +37,7 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 /** PurchaseUserRef.name → firstname; lastname пустой (чипы диалога так показывают ФИО). */
 function approverToUserListItem(approver: PurchaseApprover): UserListItem | null {
