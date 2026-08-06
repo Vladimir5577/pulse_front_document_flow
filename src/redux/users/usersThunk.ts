@@ -20,8 +20,14 @@ export interface FetchUsersListParams {
   order?: UsersOrder;
 }
 
+let usersListAbort: AbortController | null = null;
+
 export const fetchUsersList = (params: FetchUsersListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    usersListAbort?.abort();
+    const controller = new AbortController();
+    usersListAbort = controller;
+
     try {
       dispatch(usersListFetch());
 
@@ -56,13 +62,15 @@ export const fetchUsersList = (params: FetchUsersListParams = {}) =>
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
         },
       );
 
       dispatch(
         usersListFetched({
           response: responseData,
-          search: search.trim(),
+          // Без .trim(): иначе draft с пробелом ≠ Redux и debounce уходит в цикл.
+          search,
           organizationId,
           page,
           pageSize,
@@ -73,6 +81,9 @@ export const fetchUsersList = (params: FetchUsersListParams = {}) =>
 
       return responseData;
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return;
+      }
       if (e instanceof Error) {
         dispatch(usersListFetchError(e.message));
       } else {

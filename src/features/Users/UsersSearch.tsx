@@ -17,11 +17,8 @@ type UsersSearchProps = {
 export function UsersSearch({ className }: UsersSearchProps) {
   const dispatch = useAppDispatch();
   const search = useAppSelector((state) => state.users.search);
+  // Draft — источник правды при вводе; не синкаем из Redux (иначе mid-flight setUsersQuery/fetched съедает буквы).
   const [searchDraft, setSearchDraft] = useState(search);
-
-  useEffect(() => {
-    setSearchDraft(search);
-  }, [search]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {

@@ -1,15 +1,15 @@
 'use client';
 
-import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, Persons, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import { apiFetch } from '@/lib/api';
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -26,7 +26,8 @@ import {
   transitionPurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
+import type { PurchaseApprover, PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
+import type { UserListItem } from '@/types/features/users';
 
 import { PurchaseStepper } from './PurchaseStepper';
 import {
@@ -36,10 +37,26 @@ import {
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
 
-interface UserSearchResult {
-  id: number;
-  fullName: string;
-  profession: string | null;
+/** PurchaseUserRef.name → firstname; lastname пустой (чипы диалога так показывают ФИО). */
+function approverToUserListItem(approver: PurchaseApprover): UserListItem | null {
+  if (approver.user?.id == null) {
+    return null;
+  }
+
+  return {
+    id: approver.user.id,
+    lastname: '',
+    firstname: approver.user.name,
+    patronymic: '',
+    login: '',
+    phone: '',
+    profession: approver.user.position ?? '',
+    status: null,
+    statusLabel: '',
+    organization: null,
+    lastSeenAt: null,
+    createdAt: null,
+  };
 }
 
 interface PurchaseDetailProps {
@@ -88,7 +105,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const promptDialog = usePrompt();
   const { detail, detailLoading, detailError, actionLoading } = useAppSelector((state) => state.purchases);
 
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const categories = useAppSelector((state) => state.purchaseCategories.items);
   const categoriesLoaded = useAppSelector((state) => state.purchaseCategories.loaded);
@@ -106,10 +122,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const [classifyDraft, setClassifyDraft] = useState({ categoryId: '', law: '', method: '' });
   const [classifySaving, setClassifySaving] = useState(false);
 
-  // Приглашение согласантов
-  const [approverQuery, setApproverQuery] = useState('');
-  const [approverResults, setApproverResults] = useState<UserSearchResult[]>([]);
-  const [approverSearching, setApproverSearching] = useState(false);
+  const [isApproversDialogOpen, setIsApproversDialogOpen] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
@@ -207,57 +220,44 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [classifyDraft, dispatch, purchaseId]);
 
-  const handleSearchApprovers = useCallback(async () => {
-    const query = approverQuery.trim();
-    if (query.length < 2) {
-      setApproverResults([]);
-      return;
-    }
-    setApproverSearching(true);
-    try {
-      const data = await apiFetch<{ users: UserSearchResult[] }>(
-        `/spa/api/documents-flow/users/search?query=${encodeURIComponent(query)}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-      setApproverResults(data.users);
-    } catch {
-      // apiFetch показывает toast
-    } finally {
-      setApproverSearching(false);
-    }
-  }, [accessToken, approverQuery]);
+  const initialSelectedApprovers = useMemo(
+    () =>
+      (detail?.approvers ?? [])
+        .map(approverToUserListItem)
+        .filter((user): user is UserListItem => user != null),
+    [detail?.approvers],
+  );
 
-  const handleInviteApprover = useCallback(async (userId: number) => {
-    try {
-      await dispatch(invitePurchaseApprover(purchaseId, userId));
-      setApproverQuery('');
-      setApproverResults([]);
-      toast.success('Согласант приглашён');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [dispatch, purchaseId]);
+  const handleAssignApprovers = useCallback(
+    async (users: UserListItem[]) => {
+      const currentIds = new Set(initialSelectedApprovers.map((user) => user.id));
+      const nextIds = new Set(users.map((user) => user.id));
+      const toAdd = [...nextIds].filter((id) => !currentIds.has(id));
+      const toRemove = [...currentIds].filter((id) => !nextIds.has(id));
 
-  const handleRemoveApprover = useCallback(async (userId: number, name: string) => {
-    const ok = await confirmDialog({
-      title: `Убрать согласанта «${name}»?`,
-      confirmLabel: 'Убрать',
-      danger: true,
-    });
-    if (!ok) {
-      return;
-    }
-    try {
-      await dispatch(removePurchaseApprover(purchaseId, userId));
-      toast.success('Согласант убран');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [confirmDialog, dispatch, purchaseId]);
+      if (toAdd.length === 0 && toRemove.length === 0) {
+        toast.info('Состав согласантов не изменился');
+        return;
+      }
+
+      for (const userId of toAdd) {
+        await dispatch(invitePurchaseApprover(purchaseId, userId));
+      }
+      for (const userId of toRemove) {
+        await dispatch(removePurchaseApprover(purchaseId, userId));
+      }
+
+      const parts: string[] = [];
+      if (toAdd.length > 0) {
+        parts.push(`добавлено: ${toAdd.length}`);
+      }
+      if (toRemove.length > 0) {
+        parts.push(`исключено: ${toRemove.length}`);
+      }
+      toast.success(`Состав согласантов обновлён (${parts.join(', ')})`);
+    },
+    [dispatch, initialSelectedApprovers, purchaseId],
+  );
 
   const handleConfirmApprovalToggle = useCallback(async (confirmed: boolean) => {
     try {
@@ -759,71 +759,34 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <span className="text-muted text-xs">
                       пригласил(а) {approver.invitedBy?.name ?? '—'}
                     </span>
-                    {actions.canInvite && approver.user?.id != null ? (
-                      <button
-                        type="button"
-                        aria-label="Убрать согласанта"
-                        className="text-muted hover:text-danger"
-                        onClick={() =>
-                          void handleRemoveApprover(approver.user!.id!, approver.user?.name ?? '')}
-                      >
-                        <TrashBin className="size-4" />
-                      </button>
-                    ) : null}
                   </li>
                 ))}
               </ul>
             ) : (
               <div className="text-muted text-sm">Согласанты не приглашены.</div>
             )}
-
-            {actions.canInvite ? (
-              <div className="space-y-2 border-t pt-3">
-                <div className="flex gap-2">
-                  <TextField className="flex-1">
-                    <Input
-                      aria-label="Поиск сотрудника"
-                      value={approverQuery}
-                      onChange={(event) => setApproverQuery(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          void handleSearchApprovers();
-                        }
-                      }}
-                      placeholder="Пригласить: фамилия или имя сотрудника"
-                    />
-                  </TextField>
-                  <Button size="sm" variant="secondary" isPending={approverSearching}
-                    onPress={() => void handleSearchApprovers()}>
-                    Найти
-                  </Button>
-                </div>
-                {approverResults.length > 0 ? (
-                  <ul className="space-y-1">
-                    {approverResults
-                      .filter((user) => !detail.approvers.some((a) => a.user?.id === user.id))
-                      .map((user) => (
-                        <li key={user.id}>
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-default-100"
-                            onClick={() => void handleInviteApprover(user.id)}
-                          >
-                            <Plus className="size-3.5" />
-                            <span>{user.fullName}</span>
-                            {user.profession ? (
-                              <span className="text-muted text-xs">{user.profession}</span>
-                            ) : null}
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
           </Widget.Content>
+          {actions.canInvite ? (
+            <Widget.Footer className="justify-end">
+              <Button variant="primary" onPress={() => setIsApproversDialogOpen(true)}>
+                <Persons className="size-4" />
+                Изменить состав согласантов
+              </Button>
+            </Widget.Footer>
+          ) : null}
         </Widget>
       ) : null}
+
+      <UserAssignDialog
+        mode="multiple"
+        errorMessage="Не удалось обновить состав согласантов"
+        isOpen={isApproversDialogOpen}
+        title="Согласанты"
+        description="Выберите сотрудников, которые должны согласовать заявку."
+        initialSelectedUsers={initialSelectedApprovers}
+        onAssignMany={handleAssignApprovers}
+        onOpenChange={setIsApproversDialogOpen}
+      />
 
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
