@@ -2,8 +2,8 @@
 
 import { Check } from '@gravity-ui/icons';
 
-import { PURCHASE_STEPPER_STEPS } from './constants';
-import { getPurchaseProgress } from './utils';
+import { PURCHASE_STEPPER_STEPS } from '../constants';
+import { getPurchaseProgress } from '../utils';
 
 interface PurchaseStepperProps {
   status: string;

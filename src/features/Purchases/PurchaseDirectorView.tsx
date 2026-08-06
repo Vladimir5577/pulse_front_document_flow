@@ -21,8 +21,8 @@ import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases
 import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PurchaseProgressCell } from './PurchaseProgressCell';
-import { PurchaseSettingsDialog } from './PurchaseSettingsDialog';
+import { PurchaseProgressCell } from './components/PurchaseProgressCell';
+import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
 import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,

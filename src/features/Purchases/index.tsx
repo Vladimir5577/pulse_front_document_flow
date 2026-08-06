@@ -15,8 +15,8 @@ import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
-import { PurchaseProgressCell } from './PurchaseProgressCell';
-import { PurchaseSettingsDialog } from './PurchaseSettingsDialog';
+import { PurchaseProgressCell } from './components/PurchaseProgressCell';
+import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
 import { PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 

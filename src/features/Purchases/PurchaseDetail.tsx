@@ -29,7 +29,7 @@ import {
 import type { PurchaseApprover, PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
 import type { UserListItem } from '@/types/features/users';
 
-import { PurchaseStepper } from './PurchaseStepper';
+import { PurchaseStepper } from './components/PurchaseStepper';
 import {
   PURCHASE_FILE_TYPE_CHOICES,
   PURCHASE_LAW_CHOICES,

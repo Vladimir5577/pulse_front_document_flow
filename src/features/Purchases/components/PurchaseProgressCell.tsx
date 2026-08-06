@@ -3,9 +3,9 @@
 import { cn } from '@/lib/utils';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PURCHASE_STEPPER_STEPS } from './constants';
-import type { PurchaseChipColor } from './utils';
-import { getPurchaseProgress } from './utils';
+import { PURCHASE_STEPPER_STEPS } from '../constants';
+import type { PurchaseChipColor } from '../utils';
+import { getPurchaseProgress } from '../utils';
 
 /** Заливка пройденных сегментов прогресса. Трек — bg-default. */
 const PROGRESS_FILL: Record<PurchaseChipColor, string> = {
