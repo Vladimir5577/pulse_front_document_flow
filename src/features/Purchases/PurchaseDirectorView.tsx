@@ -1,26 +1,25 @@
 'use client';
 
-import { Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
+import { ArrowLeft, Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Selection } from 'react-aria-components';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
-import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
-import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
-import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
+import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
 import {
@@ -42,6 +41,14 @@ const APPROVABLE_STATUSES = new Set(['CEO_APPROVE_PENDING']);
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
 const DETAIL_MAX_SIZE = 72;
+const LIST_DEFAULT_SIZE = 100 - DETAIL_DEFAULT_SIZE;
+
+function parsePurchaseId(value: string | null): number | null {
+  if (!value) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  return id;
+}
 
 /** Теги фильтра — только статусы, которые бэк вообще отдаёт директору (всё, кроме черновиков). */
 const DIRECTOR_STATUS_CHOICES = PURCHASE_STATUS_CHOICES.filter(
@@ -91,15 +98,19 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 export function PurchaseDirectorView() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading } =
     useAppSelector((state) => state.purchases);
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selectedId = useMemo(
+    () => parsePurchaseId(searchParams.get('purchase')),
+    [searchParams],
+  );
   const [isLg, setIsLg] = useState(false);
-  const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
+  const [isReady, setReady] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
 
@@ -107,6 +118,7 @@ export function PurchaseDirectorView() {
     const query = window.matchMedia('(min-width: 1024px)');
     const sync = () => setIsLg(query.matches);
     sync();
+    setReady(true);
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);
@@ -140,19 +152,31 @@ export function PurchaseDirectorView() {
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 
+  const syncUrl = useCallback(
+    (purchaseId: number | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (purchaseId) {
+        params.set('purchase', String(purchaseId));
+      } else {
+        params.delete('purchase');
+      }
+      const query = params.toString();
+      // pushState: без RSC-запроса, только query; «назад» и useSearchParams работают.
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+    },
+    [pathname, searchParams],
+  );
+
   const handleSelect = useCallback(
     (purchaseId: number) => {
-      if (!isLg) {
-        router.push(`/purchases/${purchaseId}`);
-        return;
-      }
-      setSelectedId(purchaseId);
-      if (detailPanelRef.current?.isCollapsed()) {
-        detailPanelRef.current.expand();
-      }
+      syncUrl(purchaseId);
     },
-    [isLg, router],
+    [syncUrl],
   );
+
+  const handleCloseDetail = useCallback(() => {
+    syncUrl(null);
+  }, [syncUrl]);
 
   const handleStatusesFilter = useCallback(
     (keys: Selection) => {
@@ -307,7 +331,9 @@ export function PurchaseDirectorView() {
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 truncate">{item.title}</span>
                             {item.priority.value === 'URGENT' ? (
-                              <Chip size="sm" color="danger" variant="soft" className="shrink-0">Срочно</Chip>
+                              <Chip size="sm" color="danger"
+                                variant="primary"
+                                className="text-white shrink-0">Срочно</Chip>
                             ) : null}
                           </span>
                         </Tooltip.Trigger>
@@ -416,14 +442,6 @@ export function PurchaseDirectorView() {
               />
             </TextField>
             <PurchaseSettingsDialog />
-            {isLg ? (
-              <DocumentDetailPanelToggle
-                collapseLabel="Скрыть панель заявки"
-                expandLabel="Показать панель заявки"
-                isCollapsed={isDetailCollapsed}
-                panelRef={detailPanelRef}
-              />
-            ) : null}
           </div>
         </div>
 
@@ -469,7 +487,7 @@ export function PurchaseDirectorView() {
   const selectedDetail = detail && detail.id === selectedId ? detail : null;
   const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
 
-  const detailBody = () => {
+  const detailBody = (opts?: { onBack?: () => void; detailPanelToggle?: ReactNode }) => {
     if (selectedId === null) {
       return (
         <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
@@ -479,13 +497,29 @@ export function PurchaseDirectorView() {
     }
     if (detailLoading && !selectedDetail) {
       return (
-        <div className="flex h-full items-center justify-center py-16">
+        <div className="relative flex h-full items-center justify-center py-16">
+          {opts?.onBack ? (
+            <div className="absolute left-4 top-4">
+              <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={opts.onBack}>
+                <ArrowLeft className="size-5" />
+              </ButtonIcon>
+            </div>
+          ) : null}
           <Spinner size="lg" color="accent" />
         </div>
       );
     }
     if (!selectedDetail) {
-      return <div className="text-muted p-6 text-sm">Заявка недоступна.</div>;
+      return (
+        <div className="flex flex-col items-start gap-3 p-6">
+          {opts?.onBack ? (
+            <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={opts.onBack}>
+              <ArrowLeft className="size-5" />
+            </ButtonIcon>
+          ) : null}
+          <div className="text-muted text-sm">Заявка недоступна.</div>
+        </div>
+      );
     }
 
     const meta = [
@@ -497,8 +531,26 @@ export function PurchaseDirectorView() {
 
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {/* Липкая шапка-карточка */}
-        <div className="documents-flow-detail-sticky sticky top-0 z-10 shrink-0 px-4 pt-4">
+        {/* Липкая шапка: тоггл/назад сверху, карточка ниже */}
+        <div className="sticky top-0 z-10 shrink-0 px-4 pt-4">
+          {(opts?.onBack || opts?.detailPanelToggle) ? (
+            <div className="flex items-start gap-1 pb-3">
+              {opts?.onBack ? (
+                <ButtonIcon
+                  className="-ml-1 mt-0.5 shrink-0"
+                  label="Вернуться к списку"
+                  size="sm"
+                  variant="ghost"
+                  onPress={opts.onBack}
+                >
+                  <ArrowLeft className="size-5" />
+                </ButtonIcon>
+              ) : null}
+              {opts?.detailPanelToggle ? (
+                <div className="flex shrink-0 pt-0.5">{opts.detailPanelToggle}</div>
+              ) : null}
+            </div>
+          ) : null}
           <div className="border-border bg-default/30 rounded-xl border p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -511,9 +563,13 @@ export function PurchaseDirectorView() {
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {selectedDetail.priority.value === 'URGENT' ? (
-                  <Chip size="sm" color="danger" variant="soft">Срочно</Chip>
+                  <Chip size="sm" color="danger" variant="primary" className="text-white">Срочно</Chip>
                 ) : null}
-                <Chip size="sm" color={getPurchaseStatusColor(selectedDetail.status.value)} variant="soft">
+                <Chip size="sm"
+                  color={getPurchaseStatusColor(selectedDetail.status.value)}
+                  variant="primary"
+                  className={getPurchaseStatusColor(selectedDetail.status.value) !== 'default' ? 'text-white' : ''}
+                >
                   {selectedDetail.status.label}
                 </Chip>
               </div>
@@ -596,7 +652,8 @@ export function PurchaseDirectorView() {
                       key={approver.id}
                       size="sm"
                       color={approver.confirmedAt !== null ? 'success' : 'default'}
-                      variant="soft"
+                      variant="primary"
+                      className={approver.confirmedAt !== null ? 'text-white' : ''}
                     >
                       {approver.user?.name ?? '—'}
                       {approver.confirmedAt !== null ? ' ✓' : ''}
@@ -620,8 +677,30 @@ export function PurchaseDirectorView() {
     );
   };
 
+  if (!isReady) {
+    return null;
+  }
+
   if (!isLg) {
+    if (selectedId) {
+      return (
+        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+            {detailBody({ onBack: handleCloseDetail })}
+          </div>
+        </div>
+      );
+    }
+
     return <div className="w-full">{listPane}</div>;
+  }
+
+  if (!selectedId) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        {listPane}
+      </div>
+    );
   }
 
   return (
@@ -634,7 +713,7 @@ export function PurchaseDirectorView() {
         <Resizable.Panel
           id="purchases-director-list"
           className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={100 - DETAIL_DEFAULT_SIZE}
+          defaultSize={LIST_DEFAULT_SIZE}
           minSize={100 - DETAIL_MAX_SIZE}
         >
           {listPane}
@@ -642,25 +721,19 @@ export function PurchaseDirectorView() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели заявки"
-          className={isDetailCollapsed ? 'hidden' : undefined}
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id="purchases-director-detail"
           className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          collapsible
-          collapsedSize={0}
           defaultSize={DETAIL_DEFAULT_SIZE}
-          handleRef={detailPanelRef}
           maxSize={DETAIL_MAX_SIZE}
           minSize={DETAIL_MIN_SIZE}
-          onCollapse={() => setDetailCollapsed(true)}
-          onExpand={() => setDetailCollapsed(false)}
         >
-          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
-            {detailBody()}
-          </DocumentDetailPanelShell>
+          {detailBody({
+            detailPanelToggle: <PurchaseDetailPanelToggle onClose={handleCloseDetail} />,
+          })}
         </Resizable.Panel>
       </Resizable>
     </div>

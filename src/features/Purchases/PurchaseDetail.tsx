@@ -415,11 +415,18 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{detail.id}</h1>
-        <Chip size="sm" color={getPurchaseStatusColor(detail.status.value)} variant="soft">
+        <Chip size="sm"
+          color={getPurchaseStatusColor(detail.status.value)}
+          variant="primary"
+          className={getPurchaseStatusColor(detail.status.value) !== 'default' ? 'text-white' : ''}
+        >
           {detail.status.label}
         </Chip>
         {detail.priority.value === 'URGENT' ? (
-          <Chip size="sm" color="danger" variant="soft">
+          <Chip size="sm" color="danger"
+            variant="primary"
+            className="text-white"
+          >
             Срочно
           </Chip>
         ) : null}
@@ -752,7 +759,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <Chip
                       size="sm"
                       color={approver.confirmedAt !== null ? 'success' : 'default'}
-                      variant="soft"
+                      variant="primary"
+                      className={approver.confirmedAt !== null ? 'text-white' : ''}
                     >
                       {approver.confirmedAt !== null ? 'Согласовано' : 'Ожидает'}
                     </Chip>
@@ -848,7 +856,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     {file.originalName}
                   </button>
                   {file.type.value !== 'OTHER' ? (
-                    <Chip size="sm" color="accent" variant="soft">
+                    <Chip size="sm" color="accent" variant="primary" className="text-white">
                       {file.type.label}
                     </Chip>
                   ) : null}

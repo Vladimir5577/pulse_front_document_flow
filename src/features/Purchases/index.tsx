@@ -120,7 +120,9 @@ export default function Purchases() {
                       <span className="flex items-center gap-2">
                         {item.title}
                         {item.priority.value === 'URGENT' ? (
-                          <Chip size="sm" color="danger" variant="soft">
+                          <Chip size="sm" color="danger"
+                            variant="primary"
+                            className="text-white">
                             Срочно
                           </Chip>
                         ) : null}
