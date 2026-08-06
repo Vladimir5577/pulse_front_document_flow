@@ -30,6 +30,8 @@ import type { PurchaseApprover, PurchaseDetail as PurchaseDetailType } from '@/t
 import type { UserListItem } from '@/types/features/users';
 
 import { PurchaseStepper } from './components/PurchaseStepper';
+import { StatusChip } from './components/StatusChip';
+import { UrgencyChip } from './components/UrgencyChip';
 import {
   PURCHASE_FILE_TYPE_CHOICES,
   PURCHASE_LAW_CHOICES,
@@ -415,21 +417,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{detail.id}</h1>
-        <Chip size="sm"
-          color={getPurchaseStatusColor(detail.status.value)}
-          variant="primary"
-          className={getPurchaseStatusColor(detail.status.value) !== 'default' ? 'text-white' : ''}
-        >
-          {detail.status.label}
-        </Chip>
-        {detail.priority.value === 'URGENT' ? (
-          <Chip size="sm" color="danger"
-            variant="primary"
-            className="text-white"
-          >
-            Срочно
-          </Chip>
-        ) : null}
+        <StatusChip status={detail.status} />
+        <UrgencyChip priority={detail.priority} />
       </div>
 
       {detail.status.value === 'REJECTED' ? (

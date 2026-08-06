@@ -2,7 +2,7 @@
 
 import { FileText } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextField } from '@heroui/react';
+import { Button, Input, Label, ListBox, Select, Spinner, Switch, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,6 +17,7 @@ import type { PurchaseFilters } from '@/types/features/purchases';
 import { PurchaseDirectorView } from './PurchaseDirectorView';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
+import { UrgencyChip } from './components/UrgencyChip';
 import { PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
@@ -119,13 +120,7 @@ export default function Purchases() {
                     <Table.Cell className="font-medium">
                       <span className="flex items-center gap-2">
                         {item.title}
-                        {item.priority.value === 'URGENT' ? (
-                          <Chip size="sm" color="danger"
-                            variant="primary"
-                            className="text-white">
-                            Срочно
-                          </Chip>
-                        ) : null}
+                        <UrgencyChip priority={item.priority} />
                       </span>
                     </Table.Cell>
                     {showOrgColumn ? (

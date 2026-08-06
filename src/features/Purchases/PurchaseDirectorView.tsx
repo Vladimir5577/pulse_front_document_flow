@@ -22,13 +22,15 @@ import type { PurchaseListItem } from '@/types/features/purchases';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
+import { StatusChip } from './components/StatusChip';
+import { UrgencyChip } from './components/UrgencyChip';
 import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, getPurchaseStatusColor, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
 const APPROVED_ON_STATUSES = new Set([
@@ -330,11 +332,7 @@ export function PurchaseDirectorView() {
                         <Tooltip.Trigger className="block max-w-[420px] cursor-pointer text-left">
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 truncate">{item.title}</span>
-                            {item.priority.value === 'URGENT' ? (
-                              <Chip size="sm" color="danger"
-                                variant="primary"
-                                className="text-white shrink-0">Срочно</Chip>
-                            ) : null}
+                            <UrgencyChip priority={item.priority} />
                           </span>
                         </Tooltip.Trigger>
                         <Tooltip.Content className="max-w-[95vw]" placement="top">
@@ -569,16 +567,8 @@ export function PurchaseDirectorView() {
                 ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                {selectedDetail.priority.value === 'URGENT' ? (
-                  <Chip size="sm" color="danger" variant="primary" className="text-white">Срочно</Chip>
-                ) : null}
-                <Chip size="sm"
-                  color={getPurchaseStatusColor(selectedDetail.status.value)}
-                  variant="primary"
-                  className={getPurchaseStatusColor(selectedDetail.status.value) !== 'default' ? 'text-white' : ''}
-                >
-                  {selectedDetail.status.label}
-                </Chip>
+                <UrgencyChip priority={selectedDetail.priority} />
+                <StatusChip status={selectedDetail.status} />
               </div>
             </div>
           </div>
