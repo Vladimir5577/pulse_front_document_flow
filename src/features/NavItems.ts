@@ -11,12 +11,10 @@ import {
   Person,
   Persons,
   Shield,
-  Tag,
   Envelope,
   FileArrowLeft,
   FileArrowRightOut
 } from '@gravity-ui/icons';
-import { INVENTORY_ADMIN_ROLES, INVENTORY_ROLES } from '@/features/Inventory/constants';
 
 export type NavItem = {
   readonly href: string;
@@ -118,54 +116,21 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
 } as const;
 
 /**
- * Инвентаризация ТМЦ.
+ * Сервисы предприятия.
  *
- * Ролей на самой группе нет намеренно: «Моё имущество» доступно любому сотруднику,
- * и под гейтом группы оно бы у него пропало. Пункты фильтруются по своим ролям,
- * а последний виден всем — поэтому группа никогда не оказывается пустой.
+ * «Моё имущество» на `/inventory` доступно любому сотруднику. Админские экраны
+ * (список, УПД, категории, доступы) — вложенные маршруты `/inventory/*`.
  */
 export const NAV_INVENTORY_GROUP: NavGroup = {
   id: 'inventory',
-  label: 'Инвентаризация и закупки',
+  label: 'Сервисы предприятия',
   items: [
-    {
-      href: '/inventory-all',
-      icon: Box,
-      label: 'Имущество',
-      requiredRoles: INVENTORY_ROLES,
-    },
-    {
-      href: '/inventory-upd',
-      icon: FileArrowLeft,
-      label: 'Документы (УПД)',
-      requiredRoles: INVENTORY_ROLES,
-    },
-    {
-      href: '/inventory-categories',
-      icon: Tag,
-      label: 'Категории',
-      requiredRoles: INVENTORY_ADMIN_ROLES,
-    },
-    {
-      href: '/inventory-access',
-      icon: Shield,
-      label: 'Доступы',
-      requiredRoles: INVENTORY_ROLES,
-    },
-    { href: '/inventory-my', icon: Box, label: 'Моё имущество' },
+    { href: '/inventory', icon: Box, label: 'Имущество' },
     {
       href: '/purchases',
       icon: Briefcase,
       label: 'Закупки',
     },
-  ],
-} as const;
-
-export const NAV_OTHER_GROUP: NavGroup = {
-  id: 'other',
-  label: 'Прочее',
-  items: [
-    { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     {
       href: '/citizen-appeals',
       icon: Envelope,
@@ -190,6 +155,14 @@ export const NAV_OTHER_GROUP: NavGroup = {
       label: 'Отклики на вакансии',
       requiredRoles: ['ROLE_HR', 'ROLE_ADMIN'],
     },
+  ],
+} as const;
+
+export const NAV_OTHER_GROUP: NavGroup = {
+  id: 'other',
+  label: 'Прочее',
+  items: [
+    { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     { href: '/rest', icon: FaceSmile, label: 'Отдых' },
   ],
 } as const;

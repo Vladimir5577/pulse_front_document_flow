@@ -1,8 +1,9 @@
 'use client';
 
 import { Box } from '@gravity-ui/icons';
-import { Chip, Skeleton, Table } from '@heroui/react';
+import { Button, Chip, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
@@ -11,11 +12,24 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryMyItemsSearchChanged } from '@/redux/inventory/inventorySlice';
 import { fetchMyInventoryItems } from '@/redux/inventory/inventoryThunk';
 
-import { DEFAULT_INVENTORY_PAGE_SIZE } from '../constants';
+import {
+  DEFAULT_INVENTORY_PAGE_SIZE,
+  INVENTORY_ADMIN_ROLES,
+  INVENTORY_ROLES,
+} from '../constants';
+import { INVENTORY_NAV_LINK_CLASS } from '../components/InventoryBackLink';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventoryStatusChip } from '../components/InventoryStatusChip';
 
 const SEARCH_DEBOUNCE_MS = 400;
+
+/** Админские экраны — в сайдбаре их нет, вход только отсюда. */
+const ADMIN_LINKS = [
+  { href: '/inventory/all', label: 'Имущество предприятия', roles: INVENTORY_ROLES },
+  { href: '/inventory/upd', label: 'Документы (УПД)', roles: INVENTORY_ROLES },
+  { href: '/inventory/categories', label: 'Категории', roles: INVENTORY_ADMIN_ROLES },
+  { href: '/inventory/access', label: 'Доступы', roles: INVENTORY_ROLES },
+] as const;
 
 /**
  * Имущество текущего сотрудника. Роль инвентаризации не нужна — свои вещи видит
@@ -23,6 +37,7 @@ const SEARCH_DEBOUNCE_MS = 400;
  */
 export default function InventoryMyItems() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const {
     myItems,
     myItemsPage,
@@ -31,6 +46,10 @@ export default function InventoryMyItems() {
     myItemsLoading,
     myItemsError,
   } = useAppSelector((state) => state.inventory);
+  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const adminLinks = ADMIN_LINKS.filter((link) =>
+    link.roles.some((role) => userRoles.includes(role)),
+  );
 
   const [searchDraft, setSearchDraft] = useState(myItemsSearch);
   const totalPages = Math.max(1, Math.ceil(myItemsTotal / DEFAULT_INVENTORY_PAGE_SIZE));
@@ -59,6 +78,21 @@ export default function InventoryMyItems() {
 
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
+      {adminLinks.length > 0 ? (
+        <nav className="mb-3 flex flex-wrap gap-1" aria-label="Инвентаризация">
+          {adminLinks.map((link) => (
+            <Button
+              key={link.href}
+              size="sm"
+              variant="ghost"
+              className={INVENTORY_NAV_LINK_CLASS}
+              onPress={() => router.push(link.href)}
+            >
+              {link.label}
+            </Button>
+          ))}
+        </nav>
+      ) : null}
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4">
         <div className="shrink-0">
           <Widget.Title>Моё имущество</Widget.Title>
