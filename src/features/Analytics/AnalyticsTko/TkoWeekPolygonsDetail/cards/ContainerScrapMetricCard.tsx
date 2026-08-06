@@ -5,11 +5,15 @@ import { Card } from '@heroui/react';
 import { TkoRootMetricKey } from '@/types/features/analyticsTko';
 
 import {
+  cardClassName,
   cardColumnClassName,
+  cardColumnLastClassName,
+  cardHeaderClassName,
   cardRowMultiClassName,
   cardRowZebra,
   cardTitleClassName,
-  cardValueClassName,
+  cardTotalsColumnClassName,
+  cardValueMultiClassName,
   formatValueWithUnit,
   type MetricCardProps,
 } from '../cardShared';
@@ -30,18 +34,18 @@ export function ContainerScrapMetricCard({ data }: MetricCardProps) {
   const totalWeight = data.totals[weightMetric.key];
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Card.Header className="flex flex-col items-start gap-1 pb-0">
+    <Card className={cardClassName}>
+      <Card.Header className={cardHeaderClassName}>
         <span className={cardTitleClassName}>Контейнеры + Ломовозы</span>
-        <span className={cardValueClassName}>
-          <span className={cardColumnClassName}>
+        <span className={cardValueMultiClassName}>
+          <span className={cardTotalsColumnClassName}>
             {formatValueWithUnit(totalVolume, containersMetric.unit)}
           </span>
-          <span className={cardColumnClassName}>
+          <span>
             {formatValueWithUnit(totalWeight, weightMetric.unit)}
           </span>
           {totalWeight !== null && totalVolume !== null ?
-            <span className={cardColumnClassName}>
+            <span className={cardColumnLastClassName}>
               {formatValueWithUnit((totalWeight * 1000) / totalVolume, 'кг/м³')}
             </span> : null
           }
@@ -65,7 +69,7 @@ export function ContainerScrapMetricCard({ data }: MetricCardProps) {
                   {formatValueWithUnit(weight, weightMetric.unit)}
                 </span>
                 {!!weight && !!volume ? (
-                  <span className={`inline-block shrink-0 font-medium ${cardColumnClassName}`}>
+                  <span className={`shrink-0 font-medium ${cardColumnLastClassName}`}>
                     {formatValueWithUnit((weight * 1000) / volume, 'кг/м³')}
                   </span>
                 ) : null}

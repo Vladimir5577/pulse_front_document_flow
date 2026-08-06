@@ -35,14 +35,19 @@ export function DocumentOrganizationEmployees({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <Label>Работники подразделения</Label>
-      <SearchField aria-label="Поиск пользователя" value={userSearch} onChange={onUserSearchChange}>
+      <SearchField
+        aria-label="Поиск пользователя"
+        value={userSearch}
+        variant="secondary"
+        onChange={onUserSearchChange}
+      >
         <SearchField.Group className="w-full">
           <SearchField.SearchIcon />
           <SearchField.Input placeholder="Поиск по фамилии…" />
           <SearchField.ClearButton />
         </SearchField.Group>
       </SearchField>
-      <div className="border-border max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
+      <div className="border-border bg-default max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
         {loading ? (
           <div className="flex justify-center py-8">
             <Spinner size="lg" color="accent" />

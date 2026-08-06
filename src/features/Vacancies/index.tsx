@@ -81,10 +81,9 @@ export default function Vacancies() {
 
   const handleSelectVacancy = useCallback(
     (vacancyId: number) => {
-      dispatch(setSelectedVacancy(vacancyId));
       syncUrl(vacancyId);
     },
-    [dispatch, syncUrl],
+    [syncUrl],
   );
 
   const handleCloseDetail = useCallback(() => {

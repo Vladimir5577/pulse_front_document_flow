@@ -1,15 +1,23 @@
 'use client';
 
-import { ArrowDownToLine, File, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, File, FileLetterP, FileLetterW, TrashBin } from '@gravity-ui/icons';
 import { Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useState, type KeyboardEvent } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
-import { ImagePreviewDialog } from './ImagePreviewDialog';
-import { downloadKanbanAttachment, isImageAttachment } from './utils';
+import {
+  downloadKanbanAttachment,
+  isDocxAttachment,
+  isImageAttachment,
+  isPdfAttachment,
+  kanbanAttachmentDownloadPath,
+} from './utils';
 
 type AttachmentFileProps = {
   cardId: number;
@@ -30,20 +38,28 @@ export function AttachmentFile({
   const [isCardHovered, setIsCardHovered] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
+  const isDocx = isDocxAttachment(attachment);
+  const isPdf = isPdfAttachment(attachment);
   const disabled = actionsDisabled || isDownloading || isDeleting;
   const showImagePreview = isImage && Boolean(attachment.previewUrl);
-  const canOpenImagePreview = isImage && !disabled;
+  const canOpenPreview = (isImage || isDocx || isPdf) && !disabled;
   const actionVariant = isCardHovered ? 'primary' : 'ghost';
+  const FileIcon = isPdf ? FileLetterP : isDocx ? FileLetterW : File;
+  const fileIconClassName = isPdf
+    ? 'text-danger size-10'
+    : isDocx
+      ? 'text-blue-600 size-10'
+      : 'text-muted size-10';
 
-  const openImagePreview = () => {
-    if (canOpenImagePreview) {
+  const openPreview = () => {
+    if (canOpenPreview) {
       setIsCardHovered(false);
       setIsPreviewOpen(true);
     }
   };
 
   const handlePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!canOpenImagePreview) return;
+    if (!canOpenPreview) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       setIsPreviewOpen(true);
@@ -85,11 +101,11 @@ export function AttachmentFile({
     >
       <div
         className={`border-separator bg-default relative size-full overflow-hidden rounded-md border ${
-          canOpenImagePreview ? 'cursor-pointer' : ''
+          canOpenPreview ? 'cursor-pointer' : ''
         }`}
-        role={canOpenImagePreview ? 'button' : undefined}
-        tabIndex={canOpenImagePreview ? 0 : undefined}
-        onClick={openImagePreview}
+        role={canOpenPreview ? 'button' : undefined}
+        tabIndex={canOpenPreview ? 0 : undefined}
+        onClick={openPreview}
         onKeyDown={handlePreviewKeyDown}
       >
         {showImagePreview ? (
@@ -103,7 +119,7 @@ export function AttachmentFile({
           />
         ) : (
           <div className="flex size-full items-center justify-center">
-            <File aria-hidden className="text-muted size-10" />
+            <FileIcon aria-hidden className={fileIconClassName} />
           </div>
         )}
 
@@ -163,10 +179,31 @@ export function AttachmentFile({
       </div>
 
       {isImage ? (
-        <ImagePreviewDialog
-          attachment={attachment}
-          cardId={cardId}
+        <DialogImagePreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
           isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isDocx ? (
+        <DialogDocxPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isPdf ? (
+        <DialogPdfPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}

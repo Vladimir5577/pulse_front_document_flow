@@ -1,0 +1,59 @@
+'use client';
+
+import { ArrowDownToLine, Printer } from '@gravity-ui/icons';
+import { Button, Spinner } from '@heroui/react';
+import { useState } from 'react';
+import { downloadAuthedFile } from '@/lib/download';
+
+type HeaderButtonsProps = {
+  filename: string;
+  downloadUrl: string;
+  blobUrl: string | null;
+};
+
+export function HeaderButtons({ filename, downloadUrl, blobUrl }: HeaderButtonsProps) {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const handlePrint = () => {
+    if (!blobUrl) return;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+
+    win.document.title = filename;
+    win.document.body.style.margin = '0';
+
+    const img = win.document.createElement('img');
+    img.src = blobUrl;
+    img.alt = filename;
+    img.style.cssText =
+      'display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain';
+    img.onload = () => {
+      win.focus();
+      win.print();
+    };
+    win.document.body.appendChild(img);
+  };
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      await downloadAuthedFile(downloadUrl, filename);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      <Button isDisabled={isDownloading} size="sm" variant="outline" onPress={handleDownload}>
+        {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
+        Скачать
+      </Button>
+      <Button isDisabled={!blobUrl} className="ml-2" size="sm" variant="outline" onPress={handlePrint}>
+        <Printer className="size-4" />
+        Распечатать
+      </Button>
+    </div>
+  );
+}

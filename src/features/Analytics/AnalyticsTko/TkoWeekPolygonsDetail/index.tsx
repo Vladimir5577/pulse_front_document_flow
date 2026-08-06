@@ -1,9 +1,11 @@
 'use client';
 
 import { Button, Spinner } from '@heroui/react';
-import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from '@gravity-ui/icons';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ButtonLink } from '@/components/ButtonLink';
 import { formatDayMonthHumanized } from '@/lib/utils';
 import { resetWeekPolygonsData } from '@/redux/analyticsTko/analyticsTkoSlice';
 import { fetchTkoWeekPolygonsData } from '@/redux/analyticsTko/analyticsTkoThunk';
@@ -14,20 +16,26 @@ import { TkoWeekPolygonsCards } from './TkoWeekPolygonsCards';
 
 export default function TkoWeekPolygonsDetail() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { weekPolygonsData, weekPolygonsLoading, weekPolygonsError, dashboardData } = useAppSelector(
     (state) => state.analyticsTko,
   );
 
-  const [selectedWeek, setSelectedWeek] = useState<string | undefined>(undefined);
+  const weekFromUrl = searchParams.get('week') ?? undefined;
+  const [isRatingOpen, setIsRatingOpen] = useState(false);
 
   const availableWeeks = useMemo(() => dashboardData?.availableWeeks ?? [], [dashboardData]);
   const lastAvailableWeek = availableWeeks.at(-1)?.startDate;
+  const selectedWeek = weekFromUrl ?? lastAvailableWeek;
 
-  useEffect(() => {
-    if (!selectedWeek && lastAvailableWeek) {
-      setSelectedWeek(lastAvailableWeek);
-    }
-  }, [selectedWeek, lastAvailableWeek]);
+  const setWeekInUrl = (week: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (params.get('week') === week) return;
+    params.set('week', week);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   useEffect(() => {
     if (!selectedWeek) {
@@ -48,8 +56,8 @@ export default function TkoWeekPolygonsDetail() {
     : '';
 
   const currentWeekIndex = useMemo(
-    () => availableWeeks.findIndex((item) => item.startDate === week?.start),
-    [availableWeeks, week?.start],
+    () => availableWeeks.findIndex((item) => item.startDate === selectedWeek),
+    [availableWeeks, selectedWeek],
   );
   const prevWeek = currentWeekIndex > 0 ? availableWeeks[currentWeekIndex - 1]?.startDate : undefined;
   const nextWeek =
@@ -74,7 +82,7 @@ export default function TkoWeekPolygonsDetail() {
             size="sm"
             variant="outline"
             isDisabled={!prevWeek || weekPolygonsLoading}
-            onPress={() => prevWeek && setSelectedWeek(prevWeek)}
+            onPress={() => prevWeek && setWeekInUrl(prevWeek)}
             aria-label="Предыдущая неделя"
           >
             <ChevronLeft />
@@ -84,7 +92,7 @@ export default function TkoWeekPolygonsDetail() {
             size="sm"
             variant="outline"
             isDisabled={!nextWeek || weekPolygonsLoading}
-            onPress={() => nextWeek && setSelectedWeek(nextWeek)}
+            onPress={() => nextWeek && setWeekInUrl(nextWeek)}
             aria-label="Следующая неделя"
           >
             След. неделя
@@ -107,7 +115,16 @@ export default function TkoWeekPolygonsDetail() {
 
       {!weekPolygonsLoading && !weekPolygonsError && weekPolygonsData && (
         <>
-          <GarbageTrucksBarChart data={weekPolygonsData} />
+          <ButtonLink
+            className="mb-2 text-md font-semibold underline-offset-4 print:hidden"
+            onPress={() => setIsRatingOpen((prev) => !prev)}
+          >
+            <span className="inline-flex items-center gap-1">
+              {isRatingOpen ? 'Скрыть рейтинг по удельному весу' : 'Показать рейтинг по удельному весу'}
+              {isRatingOpen ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
+            </span>
+          </ButtonLink>
+          {isRatingOpen ? <GarbageTrucksBarChart data={weekPolygonsData} /> : null}
           <TkoWeekPolygonsCards data={weekPolygonsData} />
         </>
       )}

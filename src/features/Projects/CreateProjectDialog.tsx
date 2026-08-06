@@ -5,6 +5,7 @@ import { Button, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
+import { i18n } from '@/localization';
 import { createProject } from '@/redux/projects/projectsThunk';
 
 interface CreateProjectDialogProps {
@@ -54,7 +55,8 @@ export function CreateProjectDialog({ isOpen, onOpenChange }: CreateProjectDialo
         router.push(`/projects/${project.id}`);
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Не удалось создать проект');
+      const code = e instanceof Error ? e.message : '';
+      setError(code ? i18n(code) : 'Не удалось создать проект');
     } finally {
       setIsSubmitting(false);
     }
@@ -82,11 +84,13 @@ export function CreateProjectDialog({ isOpen, onOpenChange }: CreateProjectDialo
                 <Input
                   ref={nameInputRef}
                   fullWidth
-                  maxLength={255}
                   placeholder="Например: Проект Договоры"
                   value={name}
                   disabled={isSubmitting}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (error) setError(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();

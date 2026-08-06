@@ -797,3 +797,11 @@ html[data-theme='balanced-light'] .kanban-add-column-btn {
     background-color: oklch(100% 0 0 / 0.28);
   }
 }
+
+/* Opt-in: белый Spinner в balanced */
+html.balanced-light .spinner.spinner-balanced,
+html[data-theme='balanced-light'] .spinner.spinner-balanced,
+html.balanced-dark .spinner.spinner-balanced,
+html[data-theme='balanced-dark'] .spinner.spinner-balanced {
+  color: #fff;
+}

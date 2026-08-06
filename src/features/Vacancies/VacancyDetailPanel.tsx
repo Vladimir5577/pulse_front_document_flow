@@ -88,7 +88,7 @@ export function VacancyDetailPanel({
             <BackButton onBack={onBack} />
           </div>
         ) : null}
-        <Spinner color="accent" size="lg" />
+        <Spinner className="spinner-balanced" color="accent" size="lg" />
       </div>
     );
   }
@@ -136,6 +136,11 @@ export function VacancyDetailPanel({
             <Button
               size="sm"
               variant={detail.isPublished ? 'tertiary' : 'primary'}
+              className={
+                detail.isPublished
+                  ? undefined
+                  : 'bg-success text-white hover:bg-success/90'
+              }
               isPending={publishLoading}
               onPress={() => void handlePublishToggle()}
             >

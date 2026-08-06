@@ -1,7 +1,7 @@
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
-function kanbanAttachmentDownloadPath(
+export function kanbanAttachmentDownloadPath(
   cardId: number,
   attachmentId: number,
   inline = false,
@@ -37,6 +37,21 @@ export function isImageAttachment(att: BoardCardAttachment): boolean {
   if (att.contentType?.startsWith('image/')) return true;
   const ext = att.filename.split('.').pop()?.toLowerCase() ?? '';
   return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+}
+
+export function isDocxAttachment(att: BoardCardAttachment): boolean {
+  if (
+    att.contentType ===
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ) {
+    return true;
+  }
+  return att.filename.split('.').pop()?.toLowerCase() === 'docx';
+}
+
+export function isPdfAttachment(att: BoardCardAttachment): boolean {
+  if (att.contentType === 'application/pdf') return true;
+  return att.filename.split('.').pop()?.toLowerCase() === 'pdf';
 }
 
 export function sortAttachmentsNewestFirst(

@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/vacancies';
 
 import { VacancyPublishedChip } from '../components/VacancyPublishedChip';
+import { useVacanciesPageUrl } from '../hooks/useVacanciesPageUrl';
 
 const EMPTY_FILTERS: VacancyFilters = {
   search: '',
@@ -36,11 +37,11 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[30px] px-0 text-center' },
-  { id: 'title', name: 'Название / Статус', className: 'w-[220px]' },
-  { id: 'createdAt', name: 'Дата', className: 'w-[80px]' },
-  { id: 'salary', name: 'Зарплата', className: 'w-[80px]' },
-  { id: 'city', name: 'Город', className: 'w-[80px]' },
+  { id: 'id', name: 'ID', className: 'w-[72px]' },
+  { id: 'title', name: 'Название', className: 'w-full' },
+  { id: 'createdAt', name: 'Дата', className: 'w-[120px]' },
+  { id: 'salary', name: 'Зарплата', className: 'w-[120px]' },
+  { id: 'city', name: 'Город', className: 'w-[180px]' },
 ];
 
 type VacanciesListTableProps = {
@@ -65,15 +66,17 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 function renderCell(columnId: ColumnId, item: VacancyListItem) {
   switch (columnId) {
     case 'id':
-      return <span className="text-muted font-mono text-xs">{item.id}</span>;
+      return (
+        <span className="flex items-center gap-1.5">
+          <VacancyPublishedChip isPublished={item.isPublished} iconOnly />
+          <span className="text-muted font-mono text-xs">{item.id}</span>
+        </span>
+      );
     case 'title':
       return (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="whitespace-normal break-words font-medium">
-            {item.title}
-          </span>
-          <VacancyPublishedChip isPublished={item.isPublished} />
-        </div>
+        <span className="whitespace-normal break-words font-medium">
+          {item.title}
+        </span>
       );
     case 'salary':
       return (
@@ -101,6 +104,7 @@ export function VacanciesListTable({
 }: VacanciesListTableProps) {
   const dispatch = useAppDispatch();
   const { items, filters, loading } = useAppSelector((state) => state.vacancies);
+  const { pageFromUrl, setPageInUrl } = useVacanciesPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -108,8 +112,12 @@ export function VacanciesListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(vacancyFiltersReset());
-    void dispatch(fetchVacancyList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch]);
+    if (pageFromUrl <= 1) {
+      void dispatch(fetchVacancyList({ page: 1, filters: EMPTY_FILTERS }));
+      return;
+    }
+    setPageInUrl(1);
+  }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;
@@ -161,7 +169,7 @@ export function VacanciesListTable({
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
         <Table.Content
           aria-label="Список вакансий"
-          className="w-full min-w-[600px]"
+          className="w-full min-w-[600px] table-fixed"
         >
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
@@ -186,7 +194,9 @@ export function VacanciesListTable({
                   id={String(item.id)}
                   className={[
                     'cursor-pointer',
-                    isSelected ? 'bg-accent/10' : '',
+                    isSelected
+                      ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                      : '',
                     index === items.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)

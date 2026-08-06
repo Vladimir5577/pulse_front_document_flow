@@ -126,7 +126,7 @@ export function KanbanColumn({
         <Kanban.ColumnHeader className="shrink-0 !rounded-none !bg-transparent px-3 py-2.5">
           <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
             <Kanban.ColumnIndicator className="sr-only" style={{ backgroundColor: accent }} />
-            <Kanban.ColumnTitle className="max-w-[135px] overflow-hidden text-ellipsis text-nowrap">
+            <Kanban.ColumnTitle title={column.title} className="max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap">
               {column.title}
             </Kanban.ColumnTitle>
           </span>

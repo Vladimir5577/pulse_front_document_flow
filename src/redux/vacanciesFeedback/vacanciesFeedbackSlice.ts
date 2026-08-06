@@ -120,10 +120,10 @@ const vacanciesFeedbackSlice = createSlice({
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {
-              ...item,
-              status: action.payload.status,
-              statusLabel: action.payload.statusLabel,
-            }
+            ...item,
+            status: action.payload.status,
+            statusLabel: action.payload.statusLabel,
+          }
           : item,
       );
     },

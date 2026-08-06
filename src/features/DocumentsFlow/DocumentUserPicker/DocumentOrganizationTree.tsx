@@ -76,7 +76,12 @@ export function DocumentOrganizationTree({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <Label>Организации</Label>
-      <SearchField aria-label="Поиск организации" value={orgSearch} onChange={setOrgSearch}>
+      <SearchField
+        aria-label="Поиск организации"
+        value={orgSearch}
+        variant="secondary"
+        onChange={setOrgSearch}
+      >
         <SearchField.Group className="w-full">
           <SearchField.SearchIcon />
           <SearchField.Input placeholder="Фильтр подразделений…" />
@@ -84,7 +89,7 @@ export function DocumentOrganizationTree({
         </SearchField.Group>
       </SearchField>
 
-      <div className="border-border max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
+      <div className="border-border bg-default max-h-[220px] min-h-[160px] overflow-y-auto rounded-xl border p-1">
         {loading ? (
           <p className="text-muted px-2 py-4 text-sm">Загрузка организаций…</p>
         ) : filteredItems.length === 0 ? (

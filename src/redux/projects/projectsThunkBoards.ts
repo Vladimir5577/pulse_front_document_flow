@@ -60,6 +60,7 @@ export const createProjectBoard = (
         title,
         ...(columns !== undefined && columns.length > 0 && { columns }),
       }),
+      isCustomErrorHandler: true,
     });
 
     dispatch(projectBoardAdded(board));

@@ -21,7 +21,9 @@ export {
   downloadKanbanAttachment,
   filterAttachmentsByContext,
   getOversizedAttachmentFiles,
+  isDocxAttachment,
   isImageAttachment,
+  isPdfAttachment,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
   sortAttachmentsNewestFirst,
 } from './utils';

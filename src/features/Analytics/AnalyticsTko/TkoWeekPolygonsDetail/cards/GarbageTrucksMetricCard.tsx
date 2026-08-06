@@ -5,11 +5,15 @@ import { Card } from '@heroui/react';
 import { TkoRootMetricKey } from '@/types/features/analyticsTko';
 
 import {
+  cardClassName,
   cardColumnClassName,
+  cardColumnLastClassName,
+  cardHeaderClassName,
   cardRowMultiClassName,
   cardRowZebra,
   cardTitleClassName,
-  cardValueClassName,
+  cardTotalsColumnClassName,
+  cardValueMultiClassName,
   formatValueWithUnit,
   type MetricCardProps,
 } from '../cardShared';
@@ -23,18 +27,18 @@ export function GarbageTrucksMetricCard({ data }: MetricCardProps) {
   if (!garbageTrucksMetric || !garbageTrucksWeightMetric) return;
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Card.Header className="flex flex-col items-start gap-1 pb-0">
+    <Card className={cardClassName}>
+      <Card.Header className={cardHeaderClassName}>
         <span className={cardTitleClassName}>Вывоз ТКО Мусоровозы</span>
-        <span className={cardValueClassName}>
-          <span className={cardColumnClassName}>
+        <span className={cardValueMultiClassName}>
+          <span className={cardTotalsColumnClassName}>
             {formatValueWithUnit(total, garbageTrucksMetric.unit)}
           </span>
-          <span className={cardColumnClassName}>
+          <span>
             {formatValueWithUnit(totalWeight, garbageTrucksWeightMetric.unit)}
           </span>
           {totalWeight !== null && total !== null ?
-            <span className={cardColumnClassName}>
+            <span className={cardColumnLastClassName}>
               {formatValueWithUnit((totalWeight * 1000) / total, 'кг/м³')}
             </span> : null
           }
@@ -54,7 +58,7 @@ export function GarbageTrucksMetricCard({ data }: MetricCardProps) {
                 {formatValueWithUnit(row.values[garbageTrucksWeightMetric.key], garbageTrucksWeightMetric.unit)}
               </span>
               {!!row.values[garbageTrucksWeightMetric.key] && !!row.values[garbageTrucksMetric.key] ? (
-                <span className={`inline-block shrink-0 font-medium ${cardColumnClassName}`}>
+                <span className={`shrink-0 font-medium ${cardColumnLastClassName}`}>
                   {formatValueWithUnit(
                     (row.values[garbageTrucksWeightMetric.key] ?? 0) * 1000 / (row.values[garbageTrucksMetric.key] ?? 0),
                     'кг/м³'

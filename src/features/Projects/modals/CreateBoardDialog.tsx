@@ -4,6 +4,7 @@ import { Minus, Plus } from '@gravity-ui/icons';
 import { Button, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { i18n } from '@/localization';
 import { useAppDispatch } from '@/redux/hooks';
 import { setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
@@ -116,7 +117,8 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
       }
       onOpenChange(false);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Не удалось создать доску');
+      const code = e instanceof Error ? e.message : '';
+      setError(code ? i18n(code) : 'Не удалось создать доску');
     } finally {
       setIsSubmitting(false);
     }
@@ -144,10 +146,12 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
                 <Input
                   ref={titleInputRef}
                   fullWidth
-                  maxLength={200}
                   placeholder="Название доски"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (error) setError(null);
+                  }}
                   disabled={isSubmitting}
                 />
               </TextField>

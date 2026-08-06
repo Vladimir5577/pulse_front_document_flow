@@ -13,6 +13,7 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { toast } from '@/components/Toast';
 import {
   downloadAuthedFile,
@@ -25,6 +26,7 @@ import {
   fetchVacancyFeedbackDetail,
   updateVacancyFeedback,
 } from '@/redux/vacanciesFeedback/vacanciesFeedbackThunk';
+import type { VacancyFeedbackResume } from '@/types/features/vacanciesFeedback';
 
 import { VacancyFeedbackStatusChip } from './components/VacancyFeedbackStatusChip';
 import { VACANCY_FEEDBACK_STATUS_CHOICES } from './constants';
@@ -75,6 +77,11 @@ async function openResumeInNewTab(url: string): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
+function isPdfResume(file: VacancyFeedbackResume): boolean {
+  if (file.mimeType === 'application/pdf') return true;
+  return file.originalName.split('.').pop()?.toLowerCase() === 'pdf';
+}
+
 export function VacancyFeedbackDetailPanel({
   feedbackId,
   flushTop = false,
@@ -88,6 +95,7 @@ export function VacancyFeedbackDetailPanel({
 
   const [adminComment, setAdminComment] = useState('');
   const [resumeBusy, setResumeBusy] = useState<'open' | 'download' | null>(null);
+  const [previewResume, setPreviewResume] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchVacancyFeedbackDetail(feedbackId));
@@ -134,6 +142,12 @@ export function VacancyFeedbackDetailPanel({
 
   const handleOpenResume = useCallback(async () => {
     if (!detail?.resume) return;
+
+    if (isPdfResume(detail.resume)) {
+      setPreviewResume(true);
+      return;
+    }
+
     setResumeBusy('open');
     try {
       await openResumeInNewTab(detail.resume.url);
@@ -169,7 +183,7 @@ export function VacancyFeedbackDetailPanel({
             <BackButton onBack={onBack} />
           </div>
         ) : null}
-        <Spinner color="accent" size="lg" />
+        <Spinner className="spinner-balanced" color="accent" size="lg" />
       </div>
     );
   }
@@ -210,7 +224,7 @@ export function VacancyFeedbackDetailPanel({
         <div className="mt-2 flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="text-foreground min-w-0 truncate text-lg font-semibold">
-            {detail.id}. Вакансия - {detail.vacancyTitleSnapshot}
+              {detail.id}. Вакансия - {detail.vacancyTitleSnapshot}
             </h1>
             <VacancyFeedbackStatusChip
               status={detail.status}
@@ -397,6 +411,18 @@ export function VacancyFeedbackDetailPanel({
           </Widget.Content>
         </Widget>
       </div>
+
+      {detail.resume && previewResume && isPdfResume(detail.resume) ? (
+        <DialogPdfPreview
+          downloadUrl={`${detail.resume.url}?download=1`}
+          filename={detail.resume.originalName}
+          isOpen
+          url={detail.resume.url}
+          onOpenChange={(open) => {
+            if (!open) setPreviewResume(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

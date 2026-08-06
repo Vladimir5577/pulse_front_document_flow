@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/vacanciesFeedback';
 
 import { VacancyFeedbackStatusChip } from '../components/VacancyFeedbackStatusChip';
+import { useVacanciesFeedbackPageUrl } from '../hooks/useVacanciesFeedbackPageUrl';
 
 const EMPTY_FILTERS: VacancyFeedbackFilters = {
   search: '',
@@ -27,7 +28,7 @@ const EMPTY_FILTERS: VacancyFeedbackFilters = {
   dateTo: '',
 };
 
-type ColumnId = 'id' | 'fio' | 'vacancy' | 'status' | 'createdAt';
+type ColumnId = 'id' | 'fio' | 'vacancy' | 'createdAt';
 
 type TableColumn = {
   id: ColumnId;
@@ -36,11 +37,10 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[40px] px-0 text-center' },
-  { id: 'fio', name: 'ФИО', className: 'w-[180px]' },
-  { id: 'vacancy', name: 'Вакансия', className: 'w-[200px]' },
-  { id: 'status', name: 'Статус', className: 'w-[110px]' },
-  { id: 'createdAt', name: 'Дата', className: 'w-[90px]' },
+  { id: 'id', name: 'ID', className: 'w-[72px]' },
+  { id: 'fio', name: 'ФИО', className: 'w-[220px]' },
+  { id: 'vacancy', name: 'Вакансия', className: 'w-full' },
+  { id: 'createdAt', name: 'Дата', className: 'w-[130px]' },
 ];
 
 type VacanciesFeedbackListTableProps = {
@@ -65,7 +65,16 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 function renderCell(columnId: ColumnId, item: VacancyFeedbackListItem) {
   switch (columnId) {
     case 'id':
-      return <span className="text-muted font-mono text-xs">{item.id}</span>;
+      return (
+        <span className="flex items-center gap-1.5">
+          <VacancyFeedbackStatusChip
+            status={item.status}
+            statusLabel={item.statusLabel}
+            iconOnly
+          />
+          <span className="text-muted font-mono text-xs">{item.id}</span>
+        </span>
+      );
     case 'fio':
       return (
         <span className="whitespace-normal break-words font-medium">
@@ -80,13 +89,6 @@ function renderCell(columnId: ColumnId, item: VacancyFeedbackListItem) {
         >
           {item.vacancyTitleSnapshot}
         </span>
-      );
-    case 'status':
-      return (
-        <VacancyFeedbackStatusChip
-          status={item.status}
-          statusLabel={item.statusLabel}
-        />
       );
     case 'createdAt':
       return (
@@ -108,6 +110,7 @@ export function VacanciesFeedbackListTable({
   const { items, filters, loading } = useAppSelector(
     (state) => state.vacanciesFeedback,
   );
+  const { pageFromUrl, setPageInUrl } = useVacanciesFeedbackPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -115,8 +118,14 @@ export function VacanciesFeedbackListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(vacancyFeedbackFiltersReset());
-    void dispatch(fetchVacancyFeedbackList({ page: 1, filters: EMPTY_FILTERS }));
-  }, [dispatch]);
+    if (pageFromUrl <= 1) {
+      void dispatch(
+        fetchVacancyFeedbackList({ page: 1, filters: EMPTY_FILTERS }),
+      );
+      return;
+    }
+    setPageInUrl(1);
+  }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;
@@ -168,7 +177,7 @@ export function VacanciesFeedbackListTable({
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
         <Table.Content
           aria-label="Список откликов на вакансии"
-          className="w-full min-w-[640px]"
+          className="w-full min-w-[640px] table-fixed"
         >
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
@@ -193,7 +202,9 @@ export function VacanciesFeedbackListTable({
                   id={String(item.id)}
                   className={[
                     'cursor-pointer',
-                    isSelected ? 'bg-accent/10' : '',
+                    isSelected
+                      ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20'
+                      : '',
                     index === items.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)
