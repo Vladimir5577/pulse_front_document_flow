@@ -142,7 +142,7 @@ export default function Purchases() {
     );
   }, [items, loading, router, canCreate, showOrgColumn]);
 
-  // Директору — сплит-вид со всплывающей панелью и тогглами согласования
+  // Директору — сплит-вид со всплывающей панелью, тогглами согласования и кнопками создания
   if (isDirector) {
     return <PurchaseDirectorView />;
   }

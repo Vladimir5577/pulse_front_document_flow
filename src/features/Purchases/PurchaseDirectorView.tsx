@@ -428,7 +428,7 @@ export function PurchaseDirectorView() {
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <p className="text-muted hidden text-sm lg:block">Всего: {total}</p>
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:flex-initial">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 lg:flex-initial">
             <div className="w-full min-w-0 sm:w-56">
               <DocumentsFlowTextFilter
                 aria-label="Поиск по заявкам"
@@ -447,6 +447,18 @@ export function PurchaseDirectorView() {
               />
             </TextField>
             <PurchaseSettingsDialog />
+            {/* Директор тоже создаёт заявки — кнопки как в обычном виде */}
+            <Button
+              variant="primary"
+              size="sm"
+              className="shrink-0 !bg-success hover:!bg-success/90"
+              onPress={() => router.push('/purchases/quick')}
+            >
+              Быстрая заявка
+            </Button>
+            <Button variant="primary" size="sm" className="shrink-0" onPress={() => router.push('/purchases/new')}>
+              Создать заявку
+            </Button>
           </div>
         </div>
 
