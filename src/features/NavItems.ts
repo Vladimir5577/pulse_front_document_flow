@@ -17,7 +17,6 @@ import {
   FileArrowRightOut
 } from '@gravity-ui/icons';
 import { INVENTORY_ADMIN_ROLES, INVENTORY_ROLES } from '@/features/Inventory/constants';
-import { PURCHASE_ROLES } from '@/features/Purchases/constants';
 
 export type NavItem = {
   readonly href: string;
@@ -127,7 +126,7 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
  */
 export const NAV_INVENTORY_GROUP: NavGroup = {
   id: 'inventory',
-  label: 'Инвентаризация',
+  label: 'Инвентаризация и закупки',
   items: [
     {
       href: '/inventory-all',
@@ -154,6 +153,11 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
       requiredRoles: INVENTORY_ROLES,
     },
     { href: '/inventory-my', icon: Box, label: 'Моё имущество' },
+    {
+      href: '/purchases',
+      icon: Briefcase,
+      label: 'Закупки',
+    },
   ],
 } as const;
 
@@ -173,12 +177,6 @@ export const NAV_OTHER_GROUP: NavGroup = {
       icon: FileText,
       label: 'Заявки на договор',
       requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ADMIN'],
-    },
-    {
-      /* Закупки доступны всем: любой пользователь создаёт заявки и видит свои. */
-      href: '/purchases',
-      icon: Briefcase,
-      label: 'Закупки',
     },
     {
       href: '/vacancies',
