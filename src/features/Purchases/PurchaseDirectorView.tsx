@@ -419,8 +419,15 @@ export function PurchaseDirectorView() {
   }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
 
   const listPane = (
-    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
-      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+    <div className={cn(
+      'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+      !!detail ? 'pr-0' : 'md:pr-6',
+    )}>
+      <Widget
+        className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+          !!detail ? 'rounded-r-none' : '',
+        )}
+      >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <p className="text-muted hidden text-sm lg:block">Всего: {total}</p>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:flex-initial">

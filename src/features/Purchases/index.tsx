@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged, purchaseFiltersReset } from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
@@ -25,7 +25,7 @@ const ALL_OPTION = { value: '', label: '— Все —' };
 export default function Purchases() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { items, page, pageSize, total, filters, loading, error } = useAppSelector((state) => state.purchases);
+  const { items, page, pageSize, total, filters, loading, error, detail } = useAppSelector((state) => state.purchases);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   /* Создавать заявки и видеть свои может любой пользователь. */
   const canCreate = true;
@@ -153,7 +153,10 @@ export default function Purchases() {
   }
 
   return (
-    <div className="p-2 md:p-6">
+    <div className={cn(
+      'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+      !!detail ? 'pr-0' : 'md:pr-6',
+    )}>
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
