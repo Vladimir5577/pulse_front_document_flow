@@ -1,5 +1,16 @@
 import type { PurchaseChoice } from '@/types/features/purchases';
 
+/** Роли, которым видна ссылка «Категории» и доступен справочник. */
+export const PURCHASE_CATEGORIES_ROLES = [
+  'ROLE_PURCHASE_DEPARTMENT',
+  'ROLE_PURCHASE_DIRECTOR',
+  'ROLE_ADMIN',
+] as const;
+
+/** Как INVENTORY_NAV_LINK_CLASS — верхние ссылки модуля. */
+export const PURCHASE_NAV_LINK_CLASS =
+  'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
+
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
 export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [

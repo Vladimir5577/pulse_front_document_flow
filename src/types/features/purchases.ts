@@ -15,6 +15,19 @@ export interface PurchaseCategoryRef {
   name: string | null;
 }
 
+export interface PurchaseCategoryItem {
+  id: number;
+  name: string;
+}
+
+export interface PurchaseCategory {
+  id: number;
+  name: string;
+  /** Ответственный: при подаче заявки с этой категорией автоматически приглашается согласантом. */
+  responsible: { id: number; name: string } | null;
+  items: PurchaseCategoryItem[];
+}
+
 export interface PurchaseListItem {
   id: number;
   title: string;
@@ -198,4 +211,8 @@ export interface PurchasesState {
   saveLoading: boolean;
   saveError: string | null;
   actionLoading: boolean;
+  categories: PurchaseCategory[];
+  categoriesLoading: boolean;
+  categoriesLoaded: boolean;
+  categoriesError: string | null;
 }

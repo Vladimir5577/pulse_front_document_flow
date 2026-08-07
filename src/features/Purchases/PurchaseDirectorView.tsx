@@ -28,6 +28,7 @@ import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
+  PURCHASE_NAV_LINK_CLASS,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
@@ -421,6 +422,16 @@ export function PurchaseDirectorView() {
       'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
       !!detail ? 'pr-0' : 'md:pr-6',
     )}>
+      <nav className="mb-3 flex flex-wrap gap-1" aria-label="Закупки">
+        <Button
+          size="sm"
+          variant="ghost"
+          className={PURCHASE_NAV_LINK_CLASS}
+          onPress={() => router.push('/purchases/categories')}
+        >
+          Категории закупок
+        </Button>
+      </nav>
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
           !!detail ? 'rounded-r-none' : '',

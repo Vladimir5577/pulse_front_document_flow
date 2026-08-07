@@ -13,7 +13,6 @@ import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchPurchaseCategories } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
 import {
   addPurchaseComment,
   classifyPurchase,
@@ -26,6 +25,7 @@ import {
   transitionPurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import type { PurchaseApprover, PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
 import type { UserListItem } from '@/types/features/users';
 
@@ -108,8 +108,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const { detail, detailLoading, detailError, actionLoading } = useAppSelector((state) => state.purchases);
 
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const categories = useAppSelector((state) => state.purchaseCategories.items);
-  const categoriesLoaded = useAppSelector((state) => state.purchaseCategories.loaded);
+  const categories = useAppSelector((state) => state.purchases.categories);
+  const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);

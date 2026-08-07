@@ -338,3 +338,4 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
     });
     await dispatch(fetchPurchaseDetail(purchaseId));
   };
+

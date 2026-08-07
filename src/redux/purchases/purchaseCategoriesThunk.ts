@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import type { PurchaseCategory } from '@/types/features/purchaseCategories';
+import type { PurchaseCategory } from '@/types/features/purchases';
 
 import type { AppDispatch, RootState } from '../store';
 import {
@@ -8,7 +8,7 @@ import {
   purchaseCategoriesFetchError,
   purchaseCategoryDeleted,
   purchaseCategoryUpserted,
-} from './purchaseCategoriesSlice';
+} from './purchasesSlice';
 
 const BASE = '/spa/api/purchase-categories';
 

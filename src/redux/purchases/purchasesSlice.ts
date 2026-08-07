@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_PURCHASE_PAGE_SIZE } from '@/features/Purchases/constants';
 import type {
+  PurchaseCategory,
   PurchaseDetail,
   PurchaseFilters,
   PurchaseListApiResponse,
@@ -30,6 +31,10 @@ const initialState: PurchasesState = {
   saveLoading: false,
   saveError: null,
   actionLoading: false,
+  categories: [],
+  categoriesLoading: false,
+  categoriesLoaded: false,
+  categoriesError: null,
 };
 
 const purchasesSlice = createSlice({
@@ -113,6 +118,31 @@ const purchasesSlice = createSlice({
         state.detail = null;
       }
     },
+    purchaseCategoriesFetch: (state) => {
+      state.categoriesLoading = true;
+      state.categoriesError = null;
+    },
+    purchaseCategoriesFetched: (state, action: PayloadAction<PurchaseCategory[]>) => {
+      state.categoriesLoading = false;
+      state.categoriesLoaded = true;
+      state.categories = action.payload;
+    },
+    purchaseCategoriesFetchError: (state, action: PayloadAction<string>) => {
+      state.categoriesLoading = false;
+      state.categoriesError = action.payload;
+    },
+    purchaseCategoryUpserted: (state, action: PayloadAction<PurchaseCategory>) => {
+      const index = state.categories.findIndex((item) => item.id === action.payload.id);
+      if (index === -1) {
+        state.categories.push(action.payload);
+        state.categories.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+      } else {
+        state.categories[index] = action.payload;
+      }
+    },
+    purchaseCategoryDeleted: (state, action: PayloadAction<number>) => {
+      state.categories = state.categories.filter((item) => item.id !== action.payload);
+    },
   },
 });
 
@@ -132,6 +162,11 @@ export const {
   purchaseAction,
   purchaseActionDone,
   purchaseDeleted,
+  purchaseCategoriesFetch,
+  purchaseCategoriesFetched,
+  purchaseCategoriesFetchError,
+  purchaseCategoryUpserted,
+  purchaseCategoryDeleted,
 } = purchasesSlice.actions;
 
 export const purchasesReducer = purchasesSlice.reducer;

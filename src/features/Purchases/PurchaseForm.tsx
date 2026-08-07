@@ -11,7 +11,6 @@ import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchPurchaseCategories } from '@/redux/purchaseCategories/purchaseCategoriesThunk';
 import {
   createPurchase,
   fetchPurchaseDetail,
@@ -19,6 +18,7 @@ import {
   updatePurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purchases';
 
 import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from './constants';
@@ -191,8 +191,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
   const [prefilled, setPrefilled] = useState(false);
 
-  const categories = useAppSelector((state) => state.purchaseCategories.items);
-  const categoriesLoaded = useAppSelector((state) => state.purchaseCategories.loaded);
+  const categories = useAppSelector((state) => state.purchases.categories);
+  const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
 
   useEffect(() => {
     if (!categoriesLoaded) {

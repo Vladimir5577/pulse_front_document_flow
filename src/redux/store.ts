@@ -21,7 +21,6 @@ import contractApplicationsSlice from '@/redux/contractApplications/contractAppl
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import inventorySlice from '@/redux/inventory/inventorySlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
-import purchaseCategoriesSlice from '@/redux/purchaseCategories/purchaseCategoriesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
@@ -50,7 +49,6 @@ export const store = configureStore({
     citizenAppeals: citizenAppealsSlice,
     inventory: inventorySlice,
     purchases: purchasesSlice,
-    purchaseCategories: purchaseCategoriesSlice,
     myTasks: myTasksSlice,
     helpDeskTour: helpDeskTourSlice,
   },

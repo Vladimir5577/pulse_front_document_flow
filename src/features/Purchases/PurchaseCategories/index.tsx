@@ -1,8 +1,9 @@
 'use client';
 
-import { ChevronDown, ChevronUp, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
+import { ArrowLeft, ChevronDown, ChevronUp, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
 import { Button, Input, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
@@ -18,7 +19,9 @@ import {
   renamePurchaseCategory,
   renamePurchaseCategoryItem,
   setPurchaseCategoryResponsible,
-} from '@/redux/purchaseCategories/purchaseCategoriesThunk';
+} from '@/redux/purchases/purchaseCategoriesThunk';
+
+import { PURCHASE_CATEGORIES_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
 
 interface UserSearchResult {
   id: number;
@@ -29,12 +32,13 @@ interface UserSearchResult {
 /** Справочник категорий закупок с номенклатурой. Ведёт отдел закупок. */
 export default function PurchaseCategories() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
-  const { items, loading, error } = useAppSelector((state) => state.purchaseCategories);
+  const { categories, categoriesLoading, categoriesError } = useAppSelector((state) => state.purchases);
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canManage = userRoles.includes('ROLE_PURCHASE_DEPARTMENT') || userRoles.includes('ROLE_ADMIN');
+  const canManage = PURCHASE_CATEGORIES_ROLES.some((role) => userRoles.includes(role));
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
   /* Поиск сотрудника для назначения ответственным — в раскрытой категории. */
@@ -209,7 +213,17 @@ export default function PurchaseCategories() {
   }
 
   return (
-    <div className="p-2 md:p-6">
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
+      <Button
+        size="sm"
+        variant="ghost"
+        className={`mb-3 w-fit shrink-0 ${PURCHASE_NAV_LINK_CLASS}`}
+        onPress={() => router.push('/purchases')}
+      >
+        <ArrowLeft className="size-4" />
+        <span>Закупки</span>
+      </Button>
+
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
           <Widget.Title>Категории закупок</Widget.Title>
@@ -223,17 +237,17 @@ export default function PurchaseCategories() {
             Категории и номенклатура позиций: менеджеры выбирают их при создании заявки на закупку.
           </Widget.Description>
 
-          {error ? (
-            <div className="text-danger text-sm" role="alert">{error}</div>
+          {categoriesError ? (
+            <div className="text-danger text-sm" role="alert">{categoriesError}</div>
           ) : null}
 
-          {loading && items.length === 0 ? (
+          {categoriesLoading && categories.length === 0 ? (
             <div className="flex justify-center py-16">
               <Spinner size="lg" color="accent" />
             </div>
           ) : null}
 
-          {!loading && items.length === 0 ? (
+          {!categoriesLoading && categories.length === 0 ? (
             <EmptyState>
               <EmptyState.Header>
                 <EmptyState.Title>Категорий пока нет</EmptyState.Title>
@@ -244,7 +258,7 @@ export default function PurchaseCategories() {
             </EmptyState>
           ) : null}
 
-          {items.length > 0 ? (
+          {categories.length > 0 ? (
             <Table>
               <Table.ScrollContainer>
                 <Table.Content aria-label="Категории закупок">
@@ -255,7 +269,7 @@ export default function PurchaseCategories() {
                     <Table.Column className="w-40 text-right">Действия</Table.Column>
                   </Table.Header>
                   <Table.Body>
-                    {items.map((category) => (
+                    {categories.map((category) => (
                       <Fragment key={category.id}>
                         <Table.Row
                           id={String(category.id)}

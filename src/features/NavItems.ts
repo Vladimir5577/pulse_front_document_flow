@@ -55,21 +55,15 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
   ],
 } as const;
-/** Организации, пользователи, роли, категории закупок. */
+/** Справочники. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   id: 'directory',
   label: 'Справочники',
-  requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC', 'ROLE_PURCHASE_DEPARTMENT'],
+  requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'],
   items: [
     { href: '/organizations', icon: Briefcase, label: 'Организации', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
     { href: '/users', icon: Person, label: 'Пользователи', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
     { href: '/roles', icon: Shield, label: 'Роли', requiredRoles: ['ROLE_ADMIN'] },
-    {
-      href: '/purchase-categories',
-      icon: Briefcase,
-      label: 'Категории закупок',
-      requiredRoles: ['ROLE_PURCHASE_DEPARTMENT', 'ROLE_ADMIN'],
-    },
   ],
 } as const;
 

@@ -27,7 +27,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 const ADMIN_LINKS = [
   { href: '/inventory/all', label: 'Имущество предприятия', roles: INVENTORY_ROLES },
   { href: '/inventory/upd', label: 'Документы (УПД)', roles: INVENTORY_ROLES },
-  { href: '/inventory/categories', label: 'Категории', roles: INVENTORY_ADMIN_ROLES },
+  { href: '/inventory/categories', label: 'Категории имущества', roles: INVENTORY_ADMIN_ROLES },
   { href: '/inventory/access', label: 'Доступы', roles: INVENTORY_ROLES },
 ] as const;
 
