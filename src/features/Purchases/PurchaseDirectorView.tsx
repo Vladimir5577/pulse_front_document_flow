@@ -19,16 +19,15 @@ import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases
 import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
+import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
-import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
 import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
-  PURCHASE_NAV_LINK_CLASS,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
@@ -422,24 +421,14 @@ export function PurchaseDirectorView() {
       'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
       !!detail ? 'pr-0' : 'md:pr-6',
     )}>
-      <nav className="mb-3 flex flex-wrap gap-1" aria-label="Закупки">
-        <Button
-          size="sm"
-          variant="ghost"
-          className={PURCHASE_NAV_LINK_CLASS}
-          onPress={() => router.push('/purchases/categories')}
-        >
-          Категории закупок
-        </Button>
-      </nav>
+      <PurchaseAdminNav />
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
           !!detail ? 'rounded-r-none' : '',
         )}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <p className="text-muted hidden text-sm lg:block">Всего: {total}</p>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 lg:flex-initial">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <div className="w-full min-w-0 sm:w-56">
               <DocumentsFlowTextFilter
                 aria-label="Поиск по заявкам"
@@ -457,17 +446,17 @@ export function PurchaseDirectorView() {
                 onChange={(event) => setMinAmountDraft(event.target.value)}
               />
             </TextField>
-            <PurchaseSettingsDialog />
-            {/* Директор тоже создаёт заявки — кнопки как в обычном виде */}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
               variant="primary"
               size="sm"
-              className="shrink-0 !bg-success hover:!bg-success/90"
+              className="!bg-success hover:!bg-success/90"
               onPress={() => router.push('/purchases/quick')}
             >
               Быстрая заявка
             </Button>
-            <Button variant="primary" size="sm" className="shrink-0" onPress={() => router.push('/purchases/new')}>
+            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
               Создать заявку
             </Button>
           </div>

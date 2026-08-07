@@ -15,10 +15,10 @@ import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
+import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
-import { PurchaseSettingsDialog } from './components/PurchaseSettingsDialog';
 import { UrgencyChip } from './components/UrgencyChip';
-import { PURCHASE_CATEGORIES_ROLES, PURCHASE_NAV_LINK_CLASS, PURCHASE_STATUS_CHOICES } from './constants';
+import { PURCHASE_STATUS_CHOICES } from './constants';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
@@ -31,7 +31,6 @@ export default function Purchases() {
   const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
   /* Менеджер видит только свои заявки — колонка «Департамент» для него шум. */
   const showOrgColumn = userRoles.includes('ROLE_PURCHASE_DEPARTMENT');
-  const showCategoriesLink = PURCHASE_CATEGORIES_ROLES.some((role) => userRoles.includes(role));
 
   const [draftFilters, setDraftFilters] = useState<PurchaseFilters>(filters);
 
@@ -143,23 +142,11 @@ export default function Purchases() {
 
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-      {showCategoriesLink ? (
-        <nav className="mb-3 flex flex-wrap gap-1" aria-label="Закупки">
-          <Button
-            size="sm"
-            variant="ghost"
-            className={PURCHASE_NAV_LINK_CLASS}
-            onPress={() => router.push('/purchases/categories')}
-          >
-            Категории закупок
-          </Button>
-        </nav>
-      ) : null}
+      <PurchaseAdminNav />
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
           <div className="flex flex-wrap items-center gap-2">
-            <PurchaseSettingsDialog />
             <Button
               variant="primary"
               size="sm"

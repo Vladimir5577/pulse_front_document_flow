@@ -7,10 +7,21 @@ export const PURCHASE_CATEGORIES_ROLES = [
   'ROLE_ADMIN',
 ] as const;
 
+/** Настройки модуля — директор и админ. */
+export const PURCHASE_SETTINGS_ROLES = [
+  'ROLE_PURCHASE_DIRECTOR',
+  'ROLE_ADMIN',
+] as const;
+
 /** Как INVENTORY_NAV_LINK_CLASS — верхние ссылки модуля. */
 export const PURCHASE_NAV_LINK_CLASS =
   'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
 
+/** Админские экраны — в сайдбаре их нет, вход только отсюда. */
+export const PURCHASE_ADMIN_LINKS = [
+  { href: '/purchases/categories', label: 'Категории закупок', roles: PURCHASE_CATEGORIES_ROLES },
+  { href: '/purchases/settings', label: 'Настройки', roles: PURCHASE_SETTINGS_ROLES },
+] as const;
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
 export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
