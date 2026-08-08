@@ -163,14 +163,28 @@ export function AttachmentFile({
         <Tooltip delay={300}>
           <Tooltip.Trigger
             aria-label={attachment.filename}
-            className="bg-black/50 text-white absolute inset-x-0 bottom-0 z-10 flex w-full cursor-default items-end justify-between gap-1 px-1 pt-1 pb-1"
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => event.stopPropagation()}
+            className={`bg-black/50 text-white absolute inset-x-0 bottom-0 z-10 flex w-full items-end justify-between gap-1 px-1 pt-1 pb-1 ${
+              canOpenPreview ? 'cursor-pointer' : 'cursor-default'
+            }`}
+            onPointerDown={(event) => {
+              if (!canOpenPreview) event.stopPropagation();
+            }}
+            onClick={(event) => {
+              if (!canOpenPreview) event.stopPropagation();
+            }}
           >
-            <span className="min-w-0 flex-1 truncate text-left text-[10px] leading-tight">
+            <span
+              className={`min-w-0 flex-1 truncate text-left text-[10px] leading-tight${
+                !isImage && canOpenPreview ? ' underline underline-offset-[2px]' : ''
+              }`}
+            >
               {attachment.filename}
             </span>
-            <span className="text-white/55 shrink-0 text-[10px] leading-tight">
+            <span
+              className={`text-white/55 shrink-0 text-[10px] leading-tight${
+                !isImage && canOpenPreview ? ' underline underline-offset-[2px]' : ''
+              }`}
+            >
               {formatFileSize(attachment.sizeBytes)}
             </span>
           </Tooltip.Trigger>

@@ -43,6 +43,8 @@ export function AttachmentBubble({
   const isImage = isImageAttachment(attachment);
   const isDocx = isDocxAttachment(attachment);
   const isPdf = isPdfAttachment(attachment);
+  const canPreview = isImage || isDocx || isPdf;
+  const showPreviewUnderline = isDocx || isPdf;
   const previewUrl = attachment.previewUrl;
 
   const authorColor = getAuthorColor(authorName);
@@ -73,23 +75,33 @@ export function AttachmentBubble({
     }
   };
 
-  const filenameNode = isDocx || isPdf ? (
-    <button
-      type="button"
-      className="min-w-0 truncate text-left hover:underline"
-      onClick={() => setIsPreviewOpen(true)}
-    >
-      {attachment.filename}
-    </button>
-  ) : (
-    <span className="min-w-0 truncate">{attachment.filename}</span>
+  const fileMeta = (
+    <>
+      <Paperclip className="size-3 shrink-0" />
+      <span
+        className={`min-w-0 truncate${showPreviewUnderline ? ' underline underline-offset-[2px]' : ''}`}
+      >
+        {attachment.filename}
+      </span>
+      <span className={`shrink-0${showPreviewUnderline ? ' underline underline-offset-[2px]' : ''}`}>
+        · {formatFileSize(attachment.sizeBytes)}
+      </span>
+    </>
   );
 
   const attachmentActions = (
     <div className="text-muted flex flex-wrap items-center gap-1 text-xs">
-      <Paperclip className="size-3 shrink-0" />
-      {filenameNode}
-      <span>· {formatFileSize(attachment.sizeBytes)}</span>
+      {canPreview ? (
+        <button
+          type="button"
+          className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 text-left"
+          onClick={() => setIsPreviewOpen(true)}
+        >
+          {fileMeta}
+        </button>
+      ) : (
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1">{fileMeta}</span>
+      )}
       {isOwn && canEdit && (
         <span className="inline-flex" title="Удалить вложение">
           <Button
@@ -145,7 +157,7 @@ export function AttachmentBubble({
               <div className="flex flex-col gap-1">
                 {previewUrl ? (
                   <button
-                    className="block overflow-hidden"
+                    className="block cursor-pointer overflow-hidden"
                     type="button"
                     onClick={() => setIsPreviewOpen(true)}
                   >
