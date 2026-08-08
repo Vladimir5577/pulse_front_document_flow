@@ -10,7 +10,6 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { CreateBoardDialog } from '@/features/Projects/modals/CreateBoardDialog';
-import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
@@ -104,7 +103,7 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                   </Table.Header>
                   <Table.Body>
                     {pageBoards.map((board, index) => {
-                      const href = projectBoardPath(projectId, board.id, getFirstBoardId(boards));
+                      const href = projectBoardPath(projectId, board.id);
                       const isDeleting = deletingBoardId === board.id;
 
                       return (

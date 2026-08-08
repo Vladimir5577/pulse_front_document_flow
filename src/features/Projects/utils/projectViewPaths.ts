@@ -1,25 +1,10 @@
-/** Path helpers: первая доска → `/projects/:id`, остальные → `…/board-:id`, задача → `…/task-:id`. */
+/** Path helpers: доска → `…/board-:id`, задача → `…/board-:id/task-:id` (всегда с board — стабильный permalink). */
 
-export function projectBoardPath(
-  projectId: number,
-  boardId: number,
-  firstBoardId?: number | null,
-): string {
-  if (firstBoardId != null && boardId === firstBoardId) {
-    return `/projects/${projectId}`;
-  }
+export function projectBoardPath(projectId: number, boardId: number): string {
   return `/projects/${projectId}/board-${boardId}`;
 }
 
-export function projectTaskPath(
-  projectId: number,
-  boardId: number,
-  taskId: number,
-  firstBoardId?: number | null,
-): string {
-  if (firstBoardId != null && boardId === firstBoardId) {
-    return `/projects/${projectId}/task-${taskId}`;
-  }
+export function projectTaskPath(projectId: number, boardId: number, taskId: number): string {
   return `/projects/${projectId}/board-${boardId}/task-${taskId}`;
 }
 

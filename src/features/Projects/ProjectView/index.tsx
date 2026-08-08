@@ -10,7 +10,7 @@ import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
-import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import { projectBoardPath, projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
@@ -27,7 +27,7 @@ function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
 
 interface ProjectItemProps {
   id: number;
-  /** Из path `board-<id>`; null = первая доска (`/projects/:id`). */
+  /** Из path `board-<id>`; null = короткий `/projects/:id` → редирект на первую (или текущую после reorder). */
   boardId?: number | null;
   /** Из path `task-<id>`. */
   taskId?: number | null;
@@ -83,33 +83,41 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     const firstBoardId = getFirstBoardId(project.boards);
     if (firstBoardId == null) return;
 
-    // Невалидный board в path → на `/projects/:id` (первая доска).
+    // Невалидный board в path → первая доска.
     if (
       boardIdFromPath != null &&
       !project.boards.some((board) => board.id === boardIdFromPath)
     ) {
-      router.replace(projectBoardPath(id, firstBoardId, firstBoardId), { scroll: false });
+      router.replace(projectBoardPath(id, firstBoardId), { scroll: false });
       return;
     }
 
     const current = currentBoardIdRef.current;
-    // URL без board = «первая». Если после reorder смотрим другую валидную — зафиксируем её в path,
-    // а не переключим вкладку под новый first.
-    if (
-      boardIdFromPath == null &&
-      current != null &&
-      current !== firstBoardId &&
-      project.boards.some((board) => board.id === current)
-    ) {
-      router.replace(projectBoardPath(id, current, firstBoardId), { scroll: false });
+
+    // Короткий `/projects/:id` [ /task-* ] → явный board- (permalink не плывёт после reorder).
+    if (boardIdFromPath == null) {
+      const pinId =
+        current != null &&
+        current !== firstBoardId &&
+        project.boards.some((board) => board.id === current)
+          ? current
+          : firstBoardId;
+      if (pinId !== current) {
+        dispatch(setCurrentBoardId(pinId));
+      }
+      router.replace(
+        taskIdFromPath != null
+          ? projectTaskPath(id, pinId, taskIdFromPath)
+          : projectBoardPath(id, pinId),
+        { scroll: false },
+      );
       return;
     }
 
-    const boardIdResolved = boardIdFromPath ?? firstBoardId;
-    if (boardIdResolved !== current) {
-      dispatch(setCurrentBoardId(boardIdResolved));
+    if (boardIdFromPath !== current) {
+      dispatch(setCurrentBoardId(boardIdFromPath));
     }
-  }, [boardIdFromPath, dispatch, id, project, router]);
+  }, [boardIdFromPath, dispatch, id, project, router, taskIdFromPath]);
 
   useEffect(() => {
     if (!isProjectLoaded || !boardBelongsToProject) {

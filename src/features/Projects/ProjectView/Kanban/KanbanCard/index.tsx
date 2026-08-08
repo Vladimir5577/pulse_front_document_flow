@@ -15,7 +15,6 @@ import { useRouter } from 'next/navigation';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
@@ -73,9 +72,6 @@ export const KanbanCard = memo(function KanbanCard({
   const router = useRouter();
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
-  const firstBoardId = useAppSelector((state) =>
-    getFirstBoardId(state.projects.view.data?.boards ?? []),
-  );
   const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
   const isSubtasksOpen = openSubtasksCardId === task.id;
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
@@ -132,7 +128,7 @@ export const KanbanCard = memo(function KanbanCard({
     void dispatch(openBoardCard(task.id));
 
     if (projectId != null && boardId != null) {
-      router.push(projectTaskPath(projectId, boardId, task.id, firstBoardId), { scroll: false });
+      router.push(projectTaskPath(projectId, boardId, task.id), { scroll: false });
     }
   };
 

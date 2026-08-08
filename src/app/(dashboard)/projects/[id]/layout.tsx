@@ -29,7 +29,7 @@ export default function ProjectIdLayout({ children }: { children: ReactNode }) {
     return <ProjectArchive projectId={id} boardId={boardId} />;
   }
 
-  // `/projects/:id/task-:taskId` — задача на первой доске без board-сегмента
+  // Legacy `/projects/:id/task-:taskId` — ProjectItem допишет board-.
   if (boardId == null && parts[0] != null) {
     const taskId = parseTaskKey(parts[0]);
     return <ProjectItem id={id} boardId={null} taskId={taskId} />;

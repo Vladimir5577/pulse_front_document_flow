@@ -12,7 +12,6 @@ import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { EditAttachments } from './EditAttachments';
 import { EditChat } from './Comments';
@@ -47,9 +46,6 @@ export function EditDialog({
   const error = useAppSelector((state) => state.projects.cardView.error);
   const projectId = useAppSelector((state) => state.projects.view.data?.id);
   const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
-  const firstBoardId = useAppSelector((state) =>
-    getFirstBoardId(state.projects.view.data?.boards ?? []),
-  );
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const selectedTab = useAppSelector((state) => state.projects.editDialogActiveTab);
   const canEditCard = isActionAllowed('card_edit', memberRole);
@@ -72,7 +68,7 @@ export function EditDialog({
     dispatch(closeBoardCardView());
     // С path task-* уходим на доску; из архива и прочих экранов URL не трогаем.
     if (projectId != null && boardId != null && /\/task-\d+\/?$/.test(pathname)) {
-      router.push(projectBoardPath(projectId, boardId, firstBoardId), { scroll: false });
+      router.push(projectBoardPath(projectId, boardId), { scroll: false });
     }
   };
 

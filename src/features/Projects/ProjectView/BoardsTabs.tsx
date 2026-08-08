@@ -19,7 +19,7 @@ import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
-import { commitBoardReorder, getFirstBoardId, sortBoards } from '../utils/boardReorder';
+import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
 /** Inline-кнопка «Добавить доску». */
 const ADD_BOARD_BTN_WIDTH = 24;
@@ -211,9 +211,7 @@ export function BoardsTabs() {
             const boardId = Number(key);
             if (projectId == null) return;
             dispatch(setCurrentBoardId(boardId));
-            router.push(projectBoardPath(projectId, boardId, getFirstBoardId(boards)), {
-              scroll: false,
-            });
+            router.push(projectBoardPath(projectId, boardId), { scroll: false });
           }}
         >
           <Tabs.ListContainer className="min-w-0">

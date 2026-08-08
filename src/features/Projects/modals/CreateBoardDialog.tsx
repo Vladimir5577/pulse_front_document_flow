@@ -6,9 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { i18n } from '@/localization';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useAppDispatch } from '@/redux/hooks';
 import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
-import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { ColumnColorPickerPopover } from '../ProjectView/Kanban/KanbanColumn/ColumnColorPickerPopover';
 import type { KanbanColorKey } from '../utils/columnColor';
@@ -55,7 +54,6 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
-  const boards = useAppSelector((state) => state.projects.view.data?.boards ?? []);
   const formId = useId();
   const [title, setTitle] = useState('');
   const [columnRows, setColumnRows] = useState<ColumnRow[]>(createInitialColumnRows);
@@ -119,10 +117,7 @@ export function CreateBoardDialog({ projectId, isOpen, onOpenChange }: CreateBoa
       );
       // С kanban — на новую доску; с /edit остаёмся (список обновит redux).
       if (board?.id != null && !pathname.includes('/edit')) {
-        const nextBoards = [...boards.filter((b) => b.id !== board.id), board];
-        router.push(projectBoardPath(projectId, board.id, getFirstBoardId(nextBoards)), {
-          scroll: false,
-        });
+        router.push(projectBoardPath(projectId, board.id), { scroll: false });
       }
       onOpenChange(false);
     } catch (e: unknown) {
