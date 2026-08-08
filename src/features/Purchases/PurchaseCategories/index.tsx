@@ -333,9 +333,11 @@ export default function PurchaseCategories() {
                                     ) : null}
                                   </div>
                                   <div className="flex max-w-md gap-2">
-                                    <TextField className="flex-1">
+                                    <TextField
+                                      aria-label="Поиск сотрудника для назначения ответственным"
+                                      className="flex-1"
+                                    >
                                       <Input
-                                        aria-label="Поиск сотрудника для назначения ответственным"
                                         value={responsibleQuery}
                                         onChange={(event) => setResponsibleQuery(event.target.value)}
                                         onKeyDown={(event) => {

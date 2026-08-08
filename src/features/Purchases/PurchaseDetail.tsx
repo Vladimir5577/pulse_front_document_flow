@@ -876,7 +876,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         <Widget.Content className="space-y-4">
           {actions.canComment ? (
             <div className="space-y-2">
-              <TextField>
+              <TextField aria-label="Комментарий">
                 <TextArea
                   rows={3}
                   value={commentText}

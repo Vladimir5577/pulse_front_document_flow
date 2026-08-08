@@ -419,12 +419,12 @@ export function PurchaseDirectorView() {
   const listPane = (
     <div className={cn(
       'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-      !!detail ? 'pr-0' : 'md:pr-6',
+      selectedId != null ? 'pr-0' : 'md:pr-6',
     )}>
       <PurchaseAdminNav />
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          !!detail ? 'rounded-r-none' : '',
+          selectedId != null ? 'rounded-r-none' : '',
         )}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
@@ -437,9 +437,8 @@ export function PurchaseDirectorView() {
                 onChange={setSearchDraft}
               />
             </div>
-            <TextField className="w-28 shrink-0">
+            <TextField aria-label="Скрывать заявки дешевле суммы" className="w-28 shrink-0">
               <Input
-                aria-label="Скрывать заявки дешевле суммы"
                 inputMode="numeric"
                 placeholder="Цена от"
                 value={minAmountDraft}
