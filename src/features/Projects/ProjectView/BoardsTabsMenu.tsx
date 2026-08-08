@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { projectBoardArchivePath } from '@/features/Projects/utils/projectViewPaths';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { cn } from '@/lib/utils';
 import type { ProjectBoard } from '@/types/features/projects';
@@ -67,7 +68,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
   };
 
   const handleTasksArchive = () => {
-    router.push(`/projects/${projectId}/${board.id}/archive`);
+    router.push(projectBoardArchivePath(projectId, board.id));
   };
 
   const handleDelete = async () => {

@@ -14,6 +14,8 @@ import { useArchiveAutoFilter } from '@/features/Projects/ProjectArchive/useArch
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
+import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/projectsSlice';
@@ -82,11 +84,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     [boardId, project?.boards],
   );
 
-  const firstBoardId = project?.boards[0]?.id ?? null;
-  const backHref =
-    boardId != null && firstBoardId != null && boardId !== firstBoardId
-      ? `/projects/${projectId}?board=${boardId}`
-      : `/projects/${projectId}`;
+  const backHref = projectBoardPath(projectId, boardId, getFirstBoardId(project?.boards ?? []));
 
   const loadArchive = useCallback(
     (nextPage?: number, nextFilters?: BoardArchiveFilters) => {

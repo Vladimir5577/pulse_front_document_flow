@@ -1,14 +1,4 @@
-'use client';
-
-import { use } from 'react';
-
-import ProjectItem from '@/features/Projects/ProjectView';
-
-export default function ProjectPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
-  return <ProjectItem id={Number(id)} />;
+/** Рендер в `layout.tsx` — page нужен только для матча `/projects/:id`. */
+export default function ProjectPage() {
+  return null;
 }

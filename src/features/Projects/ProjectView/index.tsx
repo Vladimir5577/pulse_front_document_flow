@@ -9,14 +9,14 @@ import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThun
 import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
+import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
+import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
 import type { EditDialogActiveTab } from '@/types/features/projects';
 
-const BOARD_SEARCH_PARAM = 'board';
-const TASK_SEARCH_PARAM = 'task';
 const TAB_SEARCH_PARAM = 'tab';
 
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
@@ -27,9 +27,13 @@ function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
 
 interface ProjectItemProps {
   id: number;
+  /** Из path `board-<id>`; null = первая доска (`/projects/:id`). */
+  boardId?: number | null;
+  /** Из path `task-<id>`. */
+  taskId?: number | null;
 }
 
-export default function ProjectItem({ id }: ProjectItemProps) {
+export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskId: taskIdFromPath = null }: ProjectItemProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -76,32 +80,46 @@ export default function ProjectItem({ id }: ProjectItemProps) {
       return;
     }
 
-    const boardParam = searchParams.get(BOARD_SEARCH_PARAM);
-    const parsed = boardParam != null ? Number(boardParam) : NaN;
-    const firstBoardId = project.boards[0].id;
-    const boardIdFromUrl =
-      Number.isFinite(parsed) && project.boards.some((board) => board.id === parsed)
-        ? parsed
-        : firstBoardId;
+    const firstBoardId = getFirstBoardId(project.boards);
+    if (firstBoardId == null) return;
 
-    if (boardIdFromUrl !== currentBoardIdRef.current) {
-      dispatch(setCurrentBoardId(boardIdFromUrl));
+    // Невалидный board в path → на `/projects/:id` (первая доска).
+    if (
+      boardIdFromPath != null &&
+      !project.boards.some((board) => board.id === boardIdFromPath)
+    ) {
+      router.replace(projectBoardPath(id, firstBoardId, firstBoardId), { scroll: false });
+      return;
     }
-  }, [dispatch, id, project, searchParams]);
+
+    const current = currentBoardIdRef.current;
+    // URL без board = «первая». Если после reorder смотрим другую валидную — зафиксируем её в path,
+    // а не переключим вкладку под новый first.
+    if (
+      boardIdFromPath == null &&
+      current != null &&
+      current !== firstBoardId &&
+      project.boards.some((board) => board.id === current)
+    ) {
+      router.replace(projectBoardPath(id, current, firstBoardId), { scroll: false });
+      return;
+    }
+
+    const boardIdResolved = boardIdFromPath ?? firstBoardId;
+    if (boardIdResolved !== current) {
+      dispatch(setCurrentBoardId(boardIdResolved));
+    }
+  }, [boardIdFromPath, dispatch, id, project, router]);
 
   useEffect(() => {
     if (!isProjectLoaded || !boardBelongsToProject) {
       return;
     }
 
-    const taskParam = searchParams.get(TASK_SEARCH_PARAM);
-    const parsed = taskParam != null ? Number.parseInt(taskParam, 10) : NaN;
-    const taskIdFromUrl = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-
-    if (taskIdFromUrl != null) {
-      const isNewCard = taskIdFromUrl !== cardIdRef.current;
+    if (taskIdFromPath != null) {
+      const isNewCard = taskIdFromPath !== cardIdRef.current;
       if (isNewCard) {
-        void dispatch(openBoardCard(taskIdFromUrl));
+        void dispatch(openBoardCard(taskIdFromPath));
       }
 
       const tabParam = searchParams.get(TAB_SEARCH_PARAM);
@@ -116,7 +134,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     if (cardIdRef.current != null) {
       dispatch(closeBoardCardView());
     }
-  }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams]);
+  }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams, taskIdFromPath]);
 
   useEffect(() => {
     if (!isProjectLoaded) {
@@ -132,7 +150,7 @@ export default function ProjectItem({ id }: ProjectItemProps) {
     void dispatch(fetchProjectBoard(id, currentBoardId));
   }, [dispatch, id, currentBoardId, isProjectLoaded, boardBelongsToProject]);
 
-  if (loading) {
+  if (loading && !isProjectLoaded) {
     return (
       <>
         <ProjectsNavbar

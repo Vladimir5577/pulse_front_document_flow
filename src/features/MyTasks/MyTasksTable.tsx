@@ -6,6 +6,7 @@ import { EmptyState } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 
 import { MyTasksTableCell } from '@/features/MyTasks/MyTasksTableCell';
+import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import type { MyTasksTableColumnId, MyTasksTableItem } from '@/types/features/myTasks';
 import type { EditDialogActiveTab } from '@/types/features/projects';
 
@@ -30,14 +31,8 @@ function taskHref(
   cardId: number,
   tab?: EditDialogActiveTab,
 ): string {
-  const params = new URLSearchParams({
-    board: String(boardId),
-    task: String(cardId),
-  });
-  if (tab) {
-    params.set('tab', tab);
-  }
-  return `/projects/${projectId}?${params.toString()}`;
+  const path = projectTaskPath(projectId, boardId, cardId);
+  return tab ? `${path}?tab=${tab}` : path;
 }
 
 export interface MyTasksTableProps {

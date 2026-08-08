@@ -17,6 +17,16 @@ export function sortBoards(boards: ProjectBoard[]): ProjectBoard[] {
   return [...boards].sort((a, b) => a.position - b.position);
 }
 
+/** Первая доска по position — единый источник для path `/projects/:id`. */
+export function getFirstBoardId(boards: readonly ProjectBoard[]): number | null {
+  if (boards.length === 0) return null;
+  let first = boards[0];
+  for (let i = 1; i < boards.length; i++) {
+    if (boards[i].position < first.position) first = boards[i];
+  }
+  return first.id;
+}
+
 export function commitBoardReorder(
   boards: ProjectBoard[],
   movedId: number,

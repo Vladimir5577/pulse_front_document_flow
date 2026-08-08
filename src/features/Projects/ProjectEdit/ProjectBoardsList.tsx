@@ -10,6 +10,8 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { CreateBoardDialog } from '@/features/Projects/modals/CreateBoardDialog';
+import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
+import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { deleteProjectBoard } from '@/redux/projects/projectsThunkBoards';
@@ -32,7 +34,6 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
   const totalPages = Math.max(1, Math.ceil(boards.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageBoards = boards.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const firstBoardId = boards[0]?.id;
 
   const handleDeleteBoard = async (board: ProjectBoard) => {
     if (deletingBoardId != null) return;
@@ -103,10 +104,7 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                   </Table.Header>
                   <Table.Body>
                     {pageBoards.map((board, index) => {
-                      const href =
-                        firstBoardId === board.id
-                          ? `/projects/${projectId}`
-                          : `/projects/${projectId}?board=${board.id}`;
+                      const href = projectBoardPath(projectId, board.id, getFirstBoardId(boards));
                       const isDeleting = deletingBoardId === board.id;
 
                       return (

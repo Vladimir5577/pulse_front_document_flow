@@ -2,7 +2,7 @@
 
 import { Xmark } from '@gravity-ui/icons';
 import { Spinner, Tabs } from '@heroui/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -12,6 +12,8 @@ import { closeBoardCardView } from '@/redux/projects/projectsThunkCards';
 import { setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
+import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { EditAttachments } from './EditAttachments';
 import { EditChat } from './Comments';
 import { EditCompletion } from './EditCompletion';
@@ -22,9 +24,6 @@ import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 import { EditDialogResizableContainer } from './EditDialogResizableContainer';
 import type { EditDialogActiveTab } from '@/types/features/projects';
-
-const TASK_SEARCH_PARAM = 'task';
-const TAB_SEARCH_PARAM = 'tab';
 
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
 
@@ -42,11 +41,15 @@ export function EditDialog({
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const cardId = useAppSelector((state) => state.projects.cardView.cardId);
   const card = useAppSelector((state) => state.projects.cardView.data);
   const loading = useAppSelector((state) => state.projects.cardView.loading);
   const error = useAppSelector((state) => state.projects.cardView.error);
+  const projectId = useAppSelector((state) => state.projects.view.data?.id);
+  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
+  const firstBoardId = useAppSelector((state) =>
+    getFirstBoardId(state.projects.view.data?.boards ?? []),
+  );
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const selectedTab = useAppSelector((state) => state.projects.editDialogActiveTab);
   const canEditCard = isActionAllowed('card_edit', memberRole);
@@ -67,13 +70,10 @@ export function EditDialog({
 
   const handleClose = () => {
     dispatch(closeBoardCardView());
-
-    const params = new URLSearchParams(searchParams.toString());
-    if (!params.has(TASK_SEARCH_PARAM)) return;
-    params.delete(TASK_SEARCH_PARAM);
-    params.delete(TAB_SEARCH_PARAM);
-    const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    // С path task-* уходим на доску; из архива и прочих экранов URL не трогаем.
+    if (projectId != null && boardId != null && /\/task-\d+\/?$/.test(pathname)) {
+      router.push(projectBoardPath(projectId, boardId, firstBoardId), { scroll: false });
+    }
   };
 
   if (!isMounted) {

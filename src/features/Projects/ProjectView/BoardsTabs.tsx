@@ -7,7 +7,7 @@ import { isSortable } from '@dnd-kit/react/sortable';
 import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
 import { Plus } from '@gravity-ui/icons';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/projectsSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -18,11 +18,8 @@ import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
-
-const BOARD_SEARCH_PARAM = 'board';
-const TASK_SEARCH_PARAM = 'task';
-const TAB_SEARCH_PARAM = 'tab';
+import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import { commitBoardReorder, getFirstBoardId, sortBoards } from '../utils/boardReorder';
 
 /** Inline-кнопка «Добавить доску». */
 const ADD_BOARD_BTN_WIDTH = 24;
@@ -32,8 +29,6 @@ const TOOLBAR_GAP = 8;
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const isMobile = useIsMobile();
   const project = useAppSelector((state) => state.projects.view.data);
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
@@ -214,19 +209,11 @@ export function BoardsTabs() {
           onSelectionChange={(key) => {
             if (key === null || key === undefined || key === 'add-board') return;
             const boardId = Number(key);
+            if (projectId == null) return;
             dispatch(setCurrentBoardId(boardId));
-
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete(TASK_SEARCH_PARAM);
-            params.delete(TAB_SEARCH_PARAM);
-            const firstBoardId = boards[0]?.id;
-            if (boardId === firstBoardId) {
-              params.delete(BOARD_SEARCH_PARAM);
-            } else {
-              params.set(BOARD_SEARCH_PARAM, String(boardId));
-            }
-            const query = params.toString();
-            router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+            router.push(projectBoardPath(projectId, boardId, getFirstBoardId(boards)), {
+              scroll: false,
+            });
           }}
         >
           <Tabs.ListContainer className="min-w-0">

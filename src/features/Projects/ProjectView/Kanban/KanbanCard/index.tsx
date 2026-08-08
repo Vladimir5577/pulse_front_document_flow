@@ -11,10 +11,12 @@ import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
 import { Kanban } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
+import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
@@ -29,8 +31,6 @@ import {
   cn,
   DUE_DATE_WARNING_MS,
 } from '@/lib/utils';
-
-const TASK_SEARCH_PARAM = 'task';
 
 function getDueDateClassName(iso: string, isCompleted:boolean): string {
   const due = new Date(iso);
@@ -71,8 +71,11 @@ export const KanbanCard = memo(function KanbanCard({
 }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const projectId = useAppSelector((state) => state.projects.view.data?.id);
+  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
+  const firstBoardId = useAppSelector((state) =>
+    getFirstBoardId(state.projects.view.data?.boards ?? []),
+  );
   const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
   const isSubtasksOpen = openSubtasksCardId === task.id;
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
@@ -128,9 +131,9 @@ export const KanbanCard = memo(function KanbanCard({
     }
     void dispatch(openBoardCard(task.id));
 
-    const params = new URLSearchParams(searchParams.toString());
-    params.set(TASK_SEARCH_PARAM, String(task.id));
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    if (projectId != null && boardId != null) {
+      router.push(projectTaskPath(projectId, boardId, task.id, firstBoardId), { scroll: false });
+    }
   };
 
   const borderColor = resolveCardBorderColor(task.borderColor);
