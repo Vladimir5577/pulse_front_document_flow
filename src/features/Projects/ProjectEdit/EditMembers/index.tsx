@@ -3,7 +3,6 @@
 import { Button } from '@heroui/react';
 import { Persons } from '@gravity-ui/icons';
 import { useCallback, useMemo, useState } from 'react';
-import { Widget } from '@heroui-pro/react';
 
 import { toast } from '@/components/Toast';
 import { ProjectMembersTable } from '@/features/Projects/ProjectEdit/EditMembers/ProjectMembersTable';
@@ -78,19 +77,9 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
 
   return (
     <>
-      <Widget className="w-full">
-        <Widget.Header>
-          <Widget.Title>Участники проекта</Widget.Title>
-        </Widget.Header>
-        <Widget.Content>
-          <ProjectMembersTable
-            project={project}
-            currentUserId={currentUserId}
-            isProjectAdmin={isProjectAdmin}
-          />
-        </Widget.Content>
+      <div className="flex w-full flex-col gap-4">
         {isProjectAdmin ? (
-          <Widget.Footer className="justify-end">
+          <div className="flex justify-end">
             <Button
               className="min-w-[210px]"
               variant="primary"
@@ -99,9 +88,14 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
               <Persons className="size-4" />
               Изменить состав участников
             </Button>
-          </Widget.Footer>
+          </div>
         ) : null}
-      </Widget>
+        <ProjectMembersTable
+          project={project}
+          currentUserId={currentUserId}
+          isProjectAdmin={isProjectAdmin}
+        />
+      </div>
 
       <UserAssignDialog
         mode="multiple"

@@ -1,11 +1,11 @@
 'use client';
 
-import { Spinner } from '@heroui/react';
-import { Pencil } from '@gravity-ui/icons';
-import Link from 'next/link';
+import { Spinner, Tabs } from '@heroui/react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useEffect } from 'react';
 
 import { BackLink } from '@/components/BackLink';
+import { EditDescription } from '@/features/Projects/ProjectEdit/EditDescription';
 import { EditMembers } from '@/features/Projects/ProjectEdit/EditMembers';
 import { ProjectBoardsList } from '@/features/Projects/ProjectEdit/ProjectBoardsList';
 import { formatProjectOwnerName } from '@/features/Projects/ProjectEdit/utils';
@@ -13,17 +13,29 @@ import { formatDateTime } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetProjectView } from '@/redux/projects/projectsSlice';
 import { fetchProjectById } from '@/redux/projects/projectsThunk';
-import { Widget } from '@heroui-pro/react';
 import { ProjectsNavbar } from '../ProjectsNavbar';
 
 interface ProjectEditProps {
   id: number;
 }
 
+const TAB_SEARCH_PARAM = 'tab';
+const TAB_KEYS = ['description', 'members', 'boards'] as const;
+type TabKey = (typeof TAB_KEYS)[number];
+const DEFAULT_TAB: TabKey = 'description';
+
+function isTabKey(value: string | null): value is TabKey {
+  return value != null && (TAB_KEYS as readonly string[]).includes(value);
+}
+
 export default function ProjectEdit({ id }: ProjectEditProps) {
   const dispatch = useAppDispatch();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const currentUser = useAppSelector((state) => state.auth.user);
   const { data: project, loading, error } = useAppSelector((state) => state.projects.view);
+  const tabParam = searchParams.get(TAB_SEARCH_PARAM);
+  const selectedTab = isTabKey(tabParam) ? tabParam : DEFAULT_TAB;
 
   useEffect(() => {
     void dispatch(fetchProjectById(id));
@@ -51,66 +63,93 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
 
   const isProjectAdmin = project.isProjectAdmin;
 
+  const handleTabChange = (key: React.Key) => {
+    const next = String(key);
+    if (!isTabKey(next) || next === selectedTab) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === DEFAULT_TAB) {
+      params.delete(TAB_SEARCH_PARAM);
+    } else {
+      params.set(TAB_SEARCH_PARAM, next);
+    }
+    const query = params.toString();
+    // pushState: без RSC-запроса; «назад» вернёт на предыдущую вкладку.
+    window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+  };
+
   return (
     <>
       <ProjectsNavbar projectId={project.id} projectName={project.name} />
-      <div className="analytics-layout flex flex-col gap-4 p-2 md:p-6">
-        <div> 
-          <BackLink href={`/projects/${project.id}`} title="К проекту" /> 
+      <div className="analytics-layout flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-4 overflow-y-auto p-2 md:p-6">
+        <div>
+          <BackLink href={`/projects/${project.id}`} title="К проекту" />
         </div>
-        <Widget className="w-full">
-          <Widget.Header>
-            <Widget.Title>Описание проекта / Инструкции</Widget.Title>
-          </Widget.Header>
-          <Widget.Content className="flex flex-col gap-4">
-            {project.description ? (
-              <div>
-                <p className="text-muted mb-1 text-sm font-medium">Описание</p>
-                <p className="text-foreground text-sm whitespace-pre-wrap">{project.description}</p>
-              </div>
-            ) : null}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-muted mb-1 text-sm font-medium">Владелец</p>
-                <p className="text-foreground text-sm">{formatProjectOwnerName(project.owner)}</p>
-              </div>
-              <div>
-                <p className="text-muted mb-1 text-sm font-medium">Создан</p>
-                <p className="text-foreground text-sm">{formatDateTime(project.createdAt)}</p>
-              </div>
-            </div>
-          </Widget.Content>
-          {isProjectAdmin ? (
-            <Widget.Footer className="justify-end">
-              <Link
-                href={`/projects/${id}/edit/details`}
-                className="button button--primary button--md inline-flex items-center gap-2 min-w-[210px]"
-              >
-                <Pencil className="size-4" />
-                Редактировать проект
-              </Link>
-            </Widget.Footer>
-          ) : null}
-        </Widget>
 
-        <EditMembers
-          project={project}
-          currentUserId={currentUser?.id ?? null}
-          isProjectAdmin={isProjectAdmin}
-        />
+        <Tabs
+          className="w-full"
+          selectedKey={selectedTab}
+          variant="secondary"
+          onSelectionChange={handleTabChange}
+        >
+          <Tabs.ListContainer className="min-w-0">
+            <Tabs.List aria-label="Разделы проекта">
+              <Tabs.Tab id="description" className="w-[200px]">
+                Описание
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="members" className="w-[200px]">
+                Участники
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="boards" className="w-[200px]">
+                Доски
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
 
-        <Widget className="w-full">
-          <Widget.Header>
-            <Widget.Title>Доски проекта</Widget.Title>
-          </Widget.Header>
-          <Widget.Content>
+          <Tabs.Panel id="description" className="mt-0 p-0 pt-4">
+            {isProjectAdmin ? (
+              <EditDescription project={project} />
+            ) : (
+              <div className="flex flex-col gap-4">
+                {project.description ? (
+                  <div>
+                    <p className="text-muted mb-1 text-sm font-medium">Описание</p>
+                    <p className="text-foreground text-sm whitespace-pre-wrap">{project.description}</p>
+                  </div>
+                ) : null}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="text-muted mb-1 text-sm font-medium">Владелец</p>
+                    <p className="text-foreground text-sm">{formatProjectOwnerName(project.owner)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted mb-1 text-sm font-medium">Создан</p>
+                    <p className="text-foreground text-sm">{formatDateTime(project.createdAt)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </Tabs.Panel>
+
+          <Tabs.Panel id="members" className="mt-0 p-0 pt-4">
+            <EditMembers
+              project={project}
+              currentUserId={currentUser?.id ?? null}
+              isProjectAdmin={isProjectAdmin}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel id="boards" className="mt-0 p-0 pt-4">
             <ProjectBoardsList
               projectId={id}
               boards={project.boards}
               isProjectAdmin={isProjectAdmin}
             />
-          </Widget.Content>
-        </Widget>
+          </Tabs.Panel>
+        </Tabs>
       </div>
     </>
   );

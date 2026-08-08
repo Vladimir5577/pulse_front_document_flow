@@ -34,7 +34,7 @@ export function Pagination({
 
   return (
     <HeroPagination className={className}>
-      <HeroPagination.Summary>
+      <HeroPagination.Summary className="hidden sm:block">
         {rangeStart}–{rangeEnd} из {totalItems}
       </HeroPagination.Summary>
       <HeroPagination.Content className="justify-end">
