@@ -193,13 +193,13 @@ export function DialogImagePreview({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
-        <Modal.Dialog className="max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
+        <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
             <HeaderButtons blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
           </Modal.Header>
-          <Modal.Body className="flex min-h-[240px] items-center justify-center max-sm:min-h-0 max-sm:flex-1 max-sm:items-stretch">
+          <Modal.Body className="flex min-h-0 flex-1 flex-col items-center justify-center">
             {loading ? (
               <Spinner color="accent" size="lg" />
             ) : failed ? (
@@ -208,7 +208,7 @@ export function DialogImagePreview({
               <div
                 ref={viewportRef}
                 className={[
-                  'h-[80vh] w-full max-w-full overflow-hidden max-sm:h-full max-sm:min-h-0 max-sm:flex-1',
+                  'min-h-0 w-full max-w-full flex-1 overflow-hidden',
                   canPan && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
                   isDragging && 'select-none',
                 ]
