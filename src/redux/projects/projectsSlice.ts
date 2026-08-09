@@ -17,6 +17,12 @@ import type {
   ProjectMember,
   ProjectsState,
 } from '@/types/features/projects';
+import {
+  projectsListCaseReducers,
+  projectsListInitialState,
+  type ProjectsListFetchedPayload,
+  type ProjectsListQueryPayload,
+} from './projectsListSlice';
 
 const initialArchiveFilters: BoardArchiveFilters = {
   title: '',
@@ -52,6 +58,7 @@ const initialCardActivities = {
 };
 
 const initialState: ProjectsState = {
+  list: projectsListInitialState,
   archiveView: initialArchiveView,
   view: {
     data: null,
@@ -106,6 +113,22 @@ const projectsSlice = createSlice({
   name: 'projects',
   initialState,
   reducers: {
+    projectsListFetch: (state) => {
+      projectsListCaseReducers.projectsListFetch(state.list);
+    },
+    projectsListFetched: (state, action: PayloadAction<ProjectsListFetchedPayload>) => {
+      projectsListCaseReducers.projectsListFetched(state.list, action);
+    },
+    projectsListFetchError: (state, action: PayloadAction<string>) => {
+      projectsListCaseReducers.projectsListFetchError(state.list, action);
+    },
+    setProjectsListQuery: (state, action: PayloadAction<ProjectsListQueryPayload>) => {
+      projectsListCaseReducers.setProjectsListQuery(state.list, action);
+    },
+    resetProjectsList: (state) => {
+      projectsListCaseReducers.resetProjectsList(state.list);
+    },
+
     projectViewFetch: (state) => {
       state.view.loading = true;
       state.view.error = null;
@@ -512,6 +535,11 @@ export const {
   archiveViewPageSet,
   archiveCardRemoved,
   resetArchiveView,
+  projectsListFetch,
+  projectsListFetched,
+  projectsListFetchError,
+  setProjectsListQuery,
+  resetProjectsList,
 } = projectsSlice.actions;
 
 export const { actions: projectsActions, reducer: projectsReducer } = projectsSlice;
