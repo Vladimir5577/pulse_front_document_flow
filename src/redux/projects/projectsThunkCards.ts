@@ -306,11 +306,17 @@ function cardSubtasksPath(cardId: number): string {
   return `/spa/api/kanban/cards/${cardId}/subtasks`;
 }
 
+export type DuplicateBoardCardTarget = {
+  columnId: number;
+  boardId: number;
+};
+
 /**
  * Дублирует карточку: POST (заголовок) + PATCH (поля) + исполнитель, метки, подзадачи.
  * Вложения и комментарии не копируются; автор новой карточки — текущий пользователь (бэкенд).
+ * Метки копируются только в пределах той же доски (метки привязаны к доске).
  */
-export const duplicateBoardCard = (cardId: number) =>
+export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTarget) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
     const accessToken = getState().auth.accessToken;
     const project = getState().projects.view.data;
@@ -324,7 +330,26 @@ export const duplicateBoardCard = (cardId: number) =>
       headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    const created = await dispatch(createBoardCard(source.columnId, source.title));
+    const columnId = target?.columnId ?? source.columnId;
+    const targetBoardId = target?.boardId ?? source.boardId;
+    const currentBoardId = getState().projects.boardView.data?.id;
+    const addToCurrentBoard = targetBoardId === currentBoardId;
+
+    let created: CreateBoardCardResponse | KanbanItem | null;
+    if (addToCurrentBoard) {
+      created = await dispatch(createBoardCard(columnId, source.title));
+    } else {
+      // ponytail: без boardItemAdded — карточка на другой доске, в текущий boardView не кладём
+      created = await apiFetch<CreateBoardCardResponse>('/spa/api/kanban/cards', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ column_id: columnId, title: source.title }),
+      });
+    }
     if (!created) return null;
 
     const newCardId = created.id;
@@ -344,8 +369,10 @@ export const duplicateBoardCard = (cardId: number) =>
       await dispatch(setBoardCardAssignee(newCardId, assignee.id));
     }
 
-    for (const label of source.labels) {
-      await dispatch(toggleCardLabel(project.id, source.boardId, newCardId, label));
+    if (targetBoardId === source.boardId) {
+      for (const label of source.labels) {
+        await dispatch(toggleCardLabel(project.id, source.boardId, newCardId, label));
+      }
     }
 
     const sourceSubtasks = source.subtasks ?? [];
@@ -391,7 +418,7 @@ export const duplicateBoardCard = (cardId: number) =>
       }
     }
 
-    if (sourceSubtasks.length > 0) {
+    if (sourceSubtasks.length > 0 && addToCurrentBoard) {
       dispatch(
         boardCardPatched({
           card: {
@@ -403,7 +430,9 @@ export const duplicateBoardCard = (cardId: number) =>
       );
     }
 
-    return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? created;
+    if (!addToCurrentBoard) return null;
+
+    return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? (created as KanbanItem);
   };
 
 interface ArchiveBoardCardResponse {

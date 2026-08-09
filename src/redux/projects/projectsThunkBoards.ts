@@ -146,23 +146,27 @@ export const deleteProjectBoard = (projectId: number, boardId: number) =>
     return data;
   };
 
+export const fetchProjectBoardDetail = (projectId: number, boardId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoardDetail> => {
+    const accessToken = getState().auth.accessToken;
+
+    const raw = await apiFetch<RawProjectBoardDetail>(
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    return normalizeBoardDetail(raw);
+  };
+
 export const fetchProjectBoard = (projectId: number, boardId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
+  async (dispatch: AppDispatch) => {
     try {
       dispatch(boardViewFetch());
-
-      const accessToken = getState().auth.accessToken;
-
-      const raw = await apiFetch<RawProjectBoardDetail>(
-        `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-
-      const data = normalizeBoardDetail(raw);
+      const data = await dispatch(fetchProjectBoardDetail(projectId, boardId));
       dispatch(boardViewFetched(data));
       return data;
     } catch (e: unknown) {
