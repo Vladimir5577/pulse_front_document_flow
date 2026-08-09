@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardCardLabel } from '@/types/features/projects';
+import { flattenBoardCards } from '@/features/Projects/utils/boardCards';
 import type { AppDispatch, RootState } from '../store';
 import { boardCardPatched } from './projectsSlice';
 
@@ -74,7 +75,7 @@ export const deleteBoardLabel = (projectId: number, boardId: number, labelId: nu
     const board = getState().projects.boardView.data;
     if (!board) return;
 
-    for (const item of board.items) {
+    for (const item of flattenBoardCards(board.cardsByColumnId)) {
       if (!item.labels.some((label) => label.id === labelId)) continue;
 
       dispatch(
@@ -115,7 +116,11 @@ export const toggleCardLabel = (
     );
 
     const state = getState().projects;
-    const boardItem = state.boardView.data?.items.find((item) => item.id === cardId);
+    const boardItem = state.boardView.data
+      ? Object.values(state.boardView.data.cardsByColumnId)
+        .flat()
+        .find((item) => item.id === cardId)
+      : undefined;
     const currentLabels =
       state.cardView.data?.id === cardId ? state.cardView.data.labels : (boardItem?.labels ?? []);
 

@@ -8,5 +8,9 @@ export function ColumnEmptyState({ isDropTarget }: { isDropTarget: boolean }) {
     );
   }
 
-  return <span className="text-muted w-full py-6 text-center text-sm">Нет задач</span>;
+  return (
+    <span data-kanban-empty className="text-muted w-full py-6 text-center text-sm">
+      Нет задач
+    </span>
+  );
 }

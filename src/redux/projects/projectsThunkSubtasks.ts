@@ -30,7 +30,11 @@ function currentSubtasks(state: RootState['projects'], cardId: number): BoardCar
 
   // Инлайн-редактор на карточке работает без открытого cardView — берём кэш
   // подзадач из item доски (его наполняет fetchBoardCardSubtasks).
-  const boardItem = state.boardView.data?.items.find((item) => item.id === cardId);
+  const boardItem = state.boardView.data
+    ? Object.values(state.boardView.data.cardsByColumnId)
+      .flat()
+      .find((item) => item.id === cardId)
+    : undefined;
   return boardItem?.subtasks ?? [];
 }
 

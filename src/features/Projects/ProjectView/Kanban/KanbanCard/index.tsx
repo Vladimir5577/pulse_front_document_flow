@@ -10,7 +10,7 @@ import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDa
 import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
-import { Kanban } from '@heroui-pro/react';
+import { Kanban } from '@/components/Kanban';
 import { useRouter } from 'next/navigation';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -187,7 +187,7 @@ export const KanbanCard = memo(function KanbanCard({
         </div>
         <span
           className={cn(
-            'line-clamp-3 min-w-0 flex-1 overflow-hidden leading-snug',
+            'line-clamp-3 min-w-0 flex-1 overflow-hidden text-sm leading-snug',
             isEditing ? 'underline underline-offset-2' : 'text-foreground',
             isCompleted && 'text-muted line-through',
           )}

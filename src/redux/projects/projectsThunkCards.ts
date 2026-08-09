@@ -56,7 +56,9 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
     });
 
     const board = getState().projects.boardView.data;
-    const existing = board?.items.find((it) => it.id === cardId);
+    const existing = board
+      ? Object.values(board.cardsByColumnId).flat().find((it) => it.id === cardId)
+      : undefined;
     if (!existing) {
       return null;
     }
@@ -432,7 +434,12 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
 
     if (!addToCurrentBoard) return null;
 
-    return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? (created as KanbanItem);
+    const boardAfter = getState().projects.boardView.data;
+    return (
+      (boardAfter
+        ? Object.values(boardAfter.cardsByColumnId).flat().find((item) => item.id === newCardId)
+        : undefined) ?? (created as KanbanItem)
+    );
   };
 
 interface ArchiveBoardCardResponse {
