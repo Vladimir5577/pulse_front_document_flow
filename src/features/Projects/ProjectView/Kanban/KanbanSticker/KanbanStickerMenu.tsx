@@ -5,7 +5,7 @@ import { Popover } from '@heroui/react';
 import { useMemo } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
+import { boardOpenSubtasksCardIdSet } from '@/redux/projects/slices';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenStickerDueDate } from './KanbanStickerMenuDueDate';
 import type { OpenStickerLabels } from './KanbanStickerMenuLabels';

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setRightsDeniedModalOpen } from '@/redux/projects/projectsSlice';
+import { setRightsDeniedModalOpen } from '@/redux/projects/slices';
 
 export default function ProjectsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();

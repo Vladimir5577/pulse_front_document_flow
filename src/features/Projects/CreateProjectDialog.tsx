@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { i18n } from '@/localization';
-import { createProject } from '@/redux/projects/projectsThunk';
+import { createProject } from '@/redux/projects/thunks/project';
 
 interface CreateProjectDialogProps {
   isOpen: boolean;

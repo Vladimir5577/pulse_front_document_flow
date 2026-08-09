@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCard } from '@/redux/projects/thunks/cards';
 import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 
 function dateToLocal(iso: string | null | undefined): string {

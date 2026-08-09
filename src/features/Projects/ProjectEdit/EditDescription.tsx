@@ -7,7 +7,7 @@ import { toast } from '@/components/Toast';
 import { formatProjectOwnerName } from '@/features/Projects/ProjectEdit/utils';
 import { formatDateTime } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { updateProject } from '@/redux/projects/projectsThunk';
+import { updateProject } from '@/redux/projects/thunks/project';
 import type { ProjectDetail } from '@/types/features/projects';
 
 interface EditDescriptionProps {

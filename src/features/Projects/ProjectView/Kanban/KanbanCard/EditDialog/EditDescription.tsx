@@ -7,7 +7,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCard } from '@/redux/projects/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditDescriptionProps {

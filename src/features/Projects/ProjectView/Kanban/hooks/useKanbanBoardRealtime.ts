@@ -6,7 +6,7 @@ import {
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,
-} from '@/redux/projects/projectsSlice';
+} from '@/redux/projects/slices';
 import type { KanbanItem } from '@/types/features/projects';
 import { resolveMercureUrl } from '../../../utils/mercureUrl';
 

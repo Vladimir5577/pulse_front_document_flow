@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
+import { deleteBoardColumn, patchBoardColumn } from '@/redux/projects/thunks/columns';
 import type { BoardColumn } from '@/types/features/projects';
 import { ColumnColorPalette } from './ColumnColorPalette';
 import { useConfirm, usePrompt } from '@/components/Dialog';

@@ -5,7 +5,7 @@ import { Popover } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { boardPendingTaskMenuIdSet } from '@/redux/projects/projectsSlice';
+import { boardPendingTaskMenuIdSet } from '@/redux/projects/slices';
 import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import {
   archiveBoardCard,
@@ -13,7 +13,7 @@ import {
   duplicateBoardCard,
   updateBoardCard,
   updateBoardCardTitle,
-} from '@/redux/projects/projectsThunkCards';
+} from '@/redux/projects/thunks/cards';
 import type { BoardCard } from '@/types/features/projects';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';

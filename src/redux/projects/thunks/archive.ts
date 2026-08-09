@@ -4,14 +4,14 @@ import type {
   BoardArchiveFilters,
   BoardArchivePagination,
 } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch, RootState } from '../../store';
 import {
   archiveViewFetch,
   archiveViewFetched,
   archiveViewFetchError,
   archiveViewFiltersSet,
   archiveViewPageSet,
-} from './projectsSlice';
+} from '../slices';
 
 export interface BoardArchiveResponse {
   cards: ArchivedBoardCard[];

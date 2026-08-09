@@ -1,11 +1,11 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardCardActivitiesResponse } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch, RootState } from '../../store';
 import {
   cardActivitiesFetchError,
   cardActivitiesFetched,
   cardActivitiesLoading,
-} from './projectsSlice';
+} from '../slices';
 
 function cardActivitiesPath(cardId: number, offset: number): string {
   const params = offset > 0 ? `?offset=${offset}` : '';

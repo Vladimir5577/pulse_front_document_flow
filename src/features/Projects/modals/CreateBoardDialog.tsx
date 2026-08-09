@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { i18n } from '@/localization';
 import { useAppDispatch } from '@/redux/hooks';
-import { createProjectBoard } from '@/redux/projects/projectsThunkBoards';
+import { createProjectBoard } from '@/redux/projects/thunks/boards';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { ColumnColorPickerPopover } from '../ProjectView/Kanban/KanbanColumn/ColumnColorPickerPopover';
 import type { KanbanColorKey } from '../utils/columnColor';

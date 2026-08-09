@@ -21,8 +21,8 @@ import {
 } from '@/features/Projects/ProjectsList/useProjectsListUrl';
 import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { cn } from '@/lib/utils';
-import { resetProjectsList } from '@/redux/projects/projectsSlice';
-import { fetchProjectsList } from '@/redux/projects/projectsListThunk';
+import { resetProjectsList } from '@/redux/projects/slices';
+import { fetchProjectsList } from '@/redux/projects/thunks/list';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { ProjectsListOrder, ProjectsListOrderBy } from '@/types/features/projectsList';
 

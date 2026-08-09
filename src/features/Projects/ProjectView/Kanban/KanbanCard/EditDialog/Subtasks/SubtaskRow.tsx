@@ -11,7 +11,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import {
   deleteBoardCardSubtask,
   updateBoardCardSubtask,
-} from '@/redux/projects/projectsThunkSubtasks';
+} from '@/redux/projects/thunks/subtasks';
 import type { BoardCardSubtask } from '@/types/features/projects';
 import type { OpenStickerUserAssignee } from '../../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { useProjectMemberOptions } from './useProjectMemberOptions';

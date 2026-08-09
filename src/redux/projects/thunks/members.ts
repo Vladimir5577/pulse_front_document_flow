@@ -1,11 +1,11 @@
 import { apiFetch } from '@/lib/api';
 import type { ProjectMember } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch, RootState } from '../../store';
 import {
   projectMemberRemoved,
   projectMembersReplaced,
   projectMemberUpdated,
-} from './projectsSlice';
+} from '../slices';
 
 /** Элемент тела `PUT /spa/api/kanban/projects/{id}/members`. */
 interface ProjectMemberInput {

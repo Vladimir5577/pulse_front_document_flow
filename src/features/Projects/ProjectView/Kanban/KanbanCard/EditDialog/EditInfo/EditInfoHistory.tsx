@@ -5,8 +5,8 @@ import { Button, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchBoardCardActivities } from '@/redux/projects/projectsThunkActivities';
-import { resetCardActivities } from '@/redux/projects/projectsSlice';
+import { fetchBoardCardActivities } from '@/redux/projects/thunks/activities';
+import { resetCardActivities } from '@/redux/projects/slices';
 import type { BoardCardActivity } from '@/types/features/projects';
 
 function hasValue(value: string | null | undefined): value is string {

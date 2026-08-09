@@ -11,8 +11,8 @@ import { ProjectBoardsList } from '@/features/Projects/ProjectEdit/ProjectBoards
 import { formatProjectOwnerName } from '@/features/Projects/ProjectEdit/utils';
 import { formatDateTime } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetProjectView } from '@/redux/projects/projectsSlice';
-import { fetchProjectById } from '@/redux/projects/projectsThunk';
+import { resetProjectView } from '@/redux/projects/slices';
+import { fetchProjectById } from '@/redux/projects/thunks/project';
 import { ProjectsNavbar } from '../ProjectsNavbar';
 
 interface ProjectEditProps {

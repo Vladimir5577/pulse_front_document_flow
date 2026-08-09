@@ -8,8 +8,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchMyTasks } from '@/redux/myTasks/myTasksThunk';
-import { completeBoardCard } from '@/redux/projects/projectsThunkCards';
-import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
+import { completeBoardCard } from '@/redux/projects/thunks/cards';
+import { updateBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
 import type { MyTasksTableItem } from '@/types/features/myTasks';
 
 export interface MyTasksCompleteToggleProps {

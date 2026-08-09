@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { completeBoardCard } from '@/redux/projects/projectsThunkCards';
+import { completeBoardCard } from '@/redux/projects/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 export interface EditCompletionProps {

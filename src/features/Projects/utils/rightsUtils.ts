@@ -1,5 +1,5 @@
 import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
-import { setRightsDeniedModalOpen } from '@/redux/projects/projectsSlice';
+import { setRightsDeniedModalOpen } from '@/redux/projects/slices';
 import { store } from '@/redux/store';
 
 /** Действия с досками проекта в Kanban. */

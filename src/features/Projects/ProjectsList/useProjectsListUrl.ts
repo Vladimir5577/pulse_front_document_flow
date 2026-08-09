@@ -4,8 +4,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
-import { setProjectsListQuery } from '@/redux/projects/projectsSlice';
-import { fetchProjectsList } from '@/redux/projects/projectsListThunk';
+import { setProjectsListQuery } from '@/redux/projects/slices';
+import { fetchProjectsList } from '@/redux/projects/thunks/list';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type {
   ProjectsListOrder,

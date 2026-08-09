@@ -8,7 +8,7 @@ import { toast } from '@/components/Toast';
 import { ProjectMembersTable } from '@/features/Projects/ProjectEdit/EditMembers/ProjectMembersTable';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch } from '@/redux/hooks';
-import { syncProjectMembers } from '@/redux/projects/projectsThunkMembers';
+import { syncProjectMembers } from '@/redux/projects/thunks/members';
 import type { ProjectDetail, ProjectMember } from '@/types/features/projects';
 import type { UserListItem } from '@/types/features/users';
 

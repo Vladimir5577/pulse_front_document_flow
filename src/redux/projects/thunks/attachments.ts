@@ -1,8 +1,8 @@
 import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
 import { apiFetch } from '@/lib/api';
 import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
-import { boardCardPatched } from './projectsSlice';
+import type { AppDispatch, RootState } from '../../store';
+import { boardCardPatched } from '../slices';
 
 function cardAttachmentsPath(cardId: number): string {
   return `/spa/api/kanban/cards/${cardId}/attachments`;
