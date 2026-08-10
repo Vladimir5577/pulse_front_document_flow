@@ -10,7 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   applyBoardArchiveFilters,
   fetchBoardArchive,
-} from '@/redux/projects/projectsThunkArchive';
+} from '@/redux/projects/thunks/archive';
 import type { BoardArchiveFilters } from '@/types/features/projects';
 
 export function useArchiveAutoFilter(projectId: number, boardId: number) {

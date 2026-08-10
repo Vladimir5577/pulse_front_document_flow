@@ -1,8 +1,8 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardCardSubtask } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
-import { addProjectMember } from './projectsThunkMembers';
-import { boardCardPatched } from './projectsSlice';
+import type { AppDispatch, RootState } from '../../store';
+import { addProjectMember } from './members';
+import { boardCardPatched } from '../slices';
 
 function cardSubtasksPath(cardId: number): string {
   return `/spa/api/kanban/cards/${cardId}/subtasks`;

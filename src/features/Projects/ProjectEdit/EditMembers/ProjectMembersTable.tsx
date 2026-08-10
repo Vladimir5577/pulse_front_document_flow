@@ -15,7 +15,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import {
   removeProjectMember,
   updateProjectMemberRole,
-} from '@/redux/projects/projectsThunkMembers';
+} from '@/redux/projects/thunks/members';
 import type { ProjectDetail, ProjectMember } from '@/types/features/projects';
 
 const PAGE_SIZE = 10;

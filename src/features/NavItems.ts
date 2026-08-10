@@ -8,6 +8,7 @@ import {
   FaceSmile,
   FileText,
   Gear,
+  ListCheck,
   Person,
   Persons,
   Shield,
@@ -63,6 +64,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
   items: [
     { href: '/organizations', icon: Briefcase, label: 'Организации', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
     { href: '/users', icon: Person, label: 'Пользователи', requiredRoles: ['ROLE_ADMIN', 'ROLE_ANALYTIC'] },
+    { href: '/projects-list', icon: ListCheck, label: 'Проекты', requiredRoles: ['ROLE_ADMIN'] },
     { href: '/roles', icon: Shield, label: 'Роли', requiredRoles: ['ROLE_ADMIN'] },
   ],
 } as const;

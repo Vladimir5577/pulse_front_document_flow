@@ -4,7 +4,7 @@ import { Xmark } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { toggleCardLabel } from '@/redux/projects/projectsThunkLabels';
+import { toggleCardLabel } from '@/redux/projects/thunks/labels';
 import type { BoardCardLabel } from '@/types/features/projects';
 import { resolveColor } from '../../../../../utils/columnColor';
 import { InfoFieldLabel } from './components/InfoFieldLabel';

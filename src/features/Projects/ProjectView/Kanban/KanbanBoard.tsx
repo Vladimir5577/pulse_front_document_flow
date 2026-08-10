@@ -13,8 +13,8 @@ import type { OpenStickerLabels } from './KanbanSticker/KanbanStickerMenuLabels'
 import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
 import { useAppDispatch } from '@/redux/hooks';
-import { boardColumnsReplaced } from '@/redux/projects/projectsSlice';
-import { patchBoardColumn } from '@/redux/projects/projectsThunkColumns';
+import { boardColumnsReplaced } from '@/redux/projects/slices';
+import { patchBoardColumn } from '@/redux/projects/thunks/columns';
 import { AddColumnButton } from './AddColumnButton';
 import { KanbanColumn } from './KanbanColumn';
 import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';

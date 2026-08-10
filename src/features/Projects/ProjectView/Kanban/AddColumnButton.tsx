@@ -7,7 +7,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { usePrompt } from '@/components/Dialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { createBoardColumn } from '@/redux/projects/projectsThunkColumns';
+import { createBoardColumn } from '@/redux/projects/thunks/columns';
 
 interface AddColumnButtonProps {
   projectId: number;

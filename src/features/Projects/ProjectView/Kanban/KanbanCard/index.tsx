@@ -16,14 +16,14 @@ import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
-import { completeBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { completeBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { CardSubtasks } from './CardSubtasks';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
-import { boardOpenSubtasksCardIdSet } from '@/redux/projects/projectsSlice';
+import { boardOpenSubtasksCardIdSet } from '@/redux/projects/slices';
 import {
   formatDayMonthTimeHumanized,
   formatDateTimeHumanized,

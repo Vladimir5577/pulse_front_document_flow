@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardColumn } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
-import { boardColumnAdded, boardColumnPatched, boardColumnRemoved } from './projectsSlice';
+import type { AppDispatch, RootState } from '../../store';
+import { boardColumnAdded, boardColumnPatched, boardColumnRemoved } from '../slices';
 
 interface CreateBoardColumnResponse {
   id: number;

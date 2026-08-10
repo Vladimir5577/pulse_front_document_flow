@@ -5,7 +5,7 @@ import type {
   ProjectBoardDetail,
   RawProjectBoardDetail,
 } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch, RootState } from '../../store';
 import {
   boardViewFetch,
   boardViewFetched,
@@ -14,7 +14,7 @@ import {
   projectBoardPatched,
   projectBoardRemoved,
   projectBoardRenamed,
-} from './projectsSlice';
+} from '../slices';
 
 /** Преобразует ответ API во внутренний нормализованный формат с плоским items. */
 function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {

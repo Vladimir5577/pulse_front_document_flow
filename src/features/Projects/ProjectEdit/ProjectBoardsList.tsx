@@ -13,7 +13,7 @@ import { CreateBoardDialog } from '@/features/Projects/modals/CreateBoardDialog'
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { deleteProjectBoard } from '@/redux/projects/projectsThunkBoards';
+import { deleteProjectBoard } from '@/redux/projects/thunks/boards';
 import type { ProjectBoard } from '@/types/features/projects';
 
 const PAGE_SIZE = 10;

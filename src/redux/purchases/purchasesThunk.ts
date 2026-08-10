@@ -6,6 +6,9 @@ import type {
   PurchaseFile,
   PurchaseFilters,
   PurchaseListApiResponse,
+  PurchaseRoutePayload,
+  PurchaseRoutePreview,
+  PurchaseRouteTemplate,
   PurchaseSavePayload,
   PurchaseSettings,
   PurchaseTransitionAction,
@@ -22,6 +25,8 @@ import {
   purchaseListFetch,
   purchaseListFetched,
   purchaseListFetchError,
+  purchaseRouteTemplatesFetch,
+  purchaseRouteTemplatesFetched,
   purchaseSave,
   purchaseSaved,
   purchaseSaveError,
@@ -99,7 +104,12 @@ export const fetchPurchaseSettings = () =>
     });
   };
 
-export const updatePurchaseSettings = (payload: PurchaseSettings) =>
+/**
+ * Частичное обновление: у каждой настройки свой владелец, и шлём только то,
+ * что этому человеку разрешено менять. Иначе сервер ответит 403 на чужой ключ
+ * и сохранение упадёт целиком.
+ */
+export const updatePurchaseSettings = (payload: Partial<PurchaseSettings>) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseSettings> => {
     const accessToken = getState().auth.accessToken;
 
@@ -260,52 +270,149 @@ export const classifyPurchase = (purchaseId: number, payload: PurchaseClassifica
     return responseData;
   };
 
-export const invitePurchaseApprover = (purchaseId: number, userId: number) =>
+/**
+ * Решение по шагу маршрута: согласовать или вернуть автору.
+ *
+ * Одна пара кнопок на все роли — кто вправе решать, знает сам шаг, поэтому
+ * отдельных «approve директора» и «confirm согласанта» больше нет.
+ * У reject комментарий обязателен, сервер иначе отдаст 400.
+ */
+export const decidePurchaseStep = (
+  purchaseId: number,
+  stepId: number,
+  decision: 'approve' | 'reject',
+  comment?: string,
+) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ userId }),
-    });
+    dispatch(purchaseAction());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<PurchaseDetail>(
+        `/spa/api/purchases/${purchaseId}/steps/${stepId}/${decision}`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(comment ? { comment } : {}),
+        },
+      );
 
-    dispatch(purchaseDetailFetched(responseData));
+      dispatch(purchaseDetailFetched(responseData));
+      return responseData;
+    } finally {
+      dispatch(purchaseActionDone());
+    }
+  };
+
+/**
+ * Правка маршрута отделом закупок: либо переключение на другой шаблон
+ * (`templateId`), либо присланный целиком список шагов (`steps`).
+ * Доступно, только пока указатель на их первом шаге, дальше сервер отдаст 409.
+ */
+export const updatePurchaseRoute = (purchaseId: number, payload: PurchaseRoutePayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    dispatch(purchaseAction());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/route`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      dispatch(purchaseDetailFetched(responseData));
+      return responseData;
+    } finally {
+      dispatch(purchaseActionDone());
+    }
+  };
+
+/** Справочник шаблонов: нужен переключателю маршрута и странице настроек. */
+export const fetchPurchaseRouteTemplates = () =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRouteTemplate[]> => {
+    dispatch(purchaseRouteTemplatesFetch());
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<{ items: PurchaseRouteTemplate[] }>(
+      '/spa/api/purchase-route-templates',
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    dispatch(purchaseRouteTemplatesFetched(responseData.items));
+    return responseData.items;
+  };
+
+/**
+ * Превью маршрута для формы создания. Считает бэк тем же строителем, что и
+ * подача: локально по двум настройкам это не вычислить — в шаблон «Быстрая»
+ * могут положить кого-то ещё, и подсказка окажется неполной правдой.
+ */
+export const fetchPurchaseRoutePreview = (kind: 'FAST' | 'STANDARD', amount: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreview> => {
+    const accessToken = getState().auth.accessToken;
+
+    return apiFetch<PurchaseRoutePreview>(
+      `/spa/api/purchases/route-preview?kind=${kind}&amount=${encodeURIComponent(String(amount))}`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  };
+
+/** CRUD шаблонов — страница справочника у отдела закупок и директора. */
+export const savePurchaseRouteTemplate = (
+  template: Omit<PurchaseRouteTemplate, 'id' | 'steps'> & {
+    id?: number;
+    steps: Array<{
+      position: number;
+      kind: string;
+      role?: string;
+      userId?: number;
+      title?: string | null;
+      requiresFileType?: string | null;
+    }>;
+  },
+) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRouteTemplate> => {
+    const accessToken = getState().auth.accessToken;
+    const { id, ...body } = template;
+    const responseData = await apiFetch<PurchaseRouteTemplate>(
+      id ? `/spa/api/purchase-route-templates/${id}` : '/spa/api/purchase-route-templates',
+      {
+        method: id ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      },
+    );
+
+    await dispatch(fetchPurchaseRouteTemplates());
     return responseData;
   };
 
-export const removePurchaseApprover = (purchaseId: number, userId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+export const deletePurchaseRouteTemplate = (templateId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers/${userId}`, {
+    await apiFetch<undefined>(`/spa/api/purchase-route-templates/${templateId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    dispatch(purchaseDetailFetched(responseData));
-    return responseData;
-  };
-
-/** Тоггл согласанта «Согласовано / не согласовано». */
-export const confirmPurchaseApproval = (purchaseId: number, confirmed: boolean) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/approvers/confirm`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ confirmed }),
-    });
-
-    dispatch(purchaseDetailFetched(responseData));
-    return responseData;
+    await dispatch(fetchPurchaseRouteTemplates());
   };
 
 export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string) =>

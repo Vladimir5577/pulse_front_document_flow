@@ -16,7 +16,12 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
-import { fetchPurchaseDetail, fetchPurchaseList, transitionPurchase } from '@/redux/purchases/purchasesThunk';
+import {
+  decidePurchaseStep,
+  fetchPurchaseDetail,
+  fetchPurchaseList,
+  transitionPurchase,
+} from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
@@ -33,12 +38,8 @@ import {
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
-const APPROVED_ON_STATUSES = new Set([
-  'CEO_APPROVED', 'CONTRACT_PENDING', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE',
-]);
 
 /** Директор согласует только на своём этапе: заявка приходит к нему после всех согласантов. */
-const APPROVABLE_STATUSES = new Set(['CEO_APPROVE_PENDING']);
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -214,7 +215,13 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      await dispatch(transitionPurchase(item.id, 'approve'));
+      // Решение принимается по шагу маршрута: id активного шага знает бэк
+      const detail = await dispatch(fetchPurchaseDetail(item.id));
+      if (detail.actions.activeStepId == null) {
+        toast.error('Сейчас не ваша очередь согласовывать');
+        return;
+      }
+      await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'approve'));
       toast.success('Заявка согласована');
     } catch {
       // apiFetch показывает toast
@@ -233,47 +240,39 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      await dispatch(transitionPurchase(item.id, 'reject', { comment }));
+      const detail = await dispatch(fetchPurchaseDetail(item.id));
+      if (detail.actions.activeStepId == null) {
+        toast.error('Сейчас не ваша очередь');
+        return;
+      }
+      await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'reject', comment));
       toast.success('Заявка возвращена на доработку');
     } catch {
       // apiFetch показывает toast
     }
   }, [dispatch, promptDialog]);
 
-  /** Тоггл «Согласование»: вкл = approve (из CEO_APPROVE_PENDING), выкл = reject с комментарием (из CEO_APPROVED). */
-  const handleApprovalToggle = useCallback((item: PurchaseListItem, next: boolean) => {
-    if (next && APPROVABLE_STATUSES.has(item.status.value)) {
-      void handleApprove(item);
-    } else if (!next && item.status.value === 'CEO_APPROVED') {
-      void handleReject(item);
+  /**
+   * Колонка «Сейчас у кого». Раньше здесь стоял тоггл согласования, но право
+   * согласовать больше не выводится из статуса — его даёт шаг маршрута, а в
+   * строке списка шага нет. Тоггл сравнивал статус с CEO_APPROVE_PENDING и
+   * CEO_APPROVED, которых больше не существует, и потому был вечно неактивен.
+   * Решение принимается кнопками в панели справа.
+   */
+  const renderCurrentStepCell = useCallback((item: PurchaseListItem) => {
+    if (!item.currentStep) {
+      return <span className="text-muted text-xs">—</span>;
     }
-  }, [handleApprove, handleReject]);
-
-  const renderApprovalToggle = useCallback((item: PurchaseListItem) => {
-    const isOn = APPROVED_ON_STATUSES.has(item.status.value);
-    const isInteractive = APPROVABLE_STATUSES.has(item.status.value) || item.status.value === 'CEO_APPROVED';
 
     return (
-      <span
-        className="inline-flex"
-        onClick={(event) => event.stopPropagation()}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <Switch
-          aria-label={isOn ? 'Согласовано' : 'Не согласовано'}
-          isDisabled={!isInteractive || actionLoading}
-          isSelected={isOn}
-          onChange={(next) => handleApprovalToggle(item, next)}
-        >
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
+      <span className="flex flex-wrap items-center gap-1">
+        <span className="text-xs">{item.currentStep.labels.join(', ')}</span>
+        {item.currentStep.isMine ? (
+          <Chip size="sm" color="accent" variant="primary" className="text-white">Ваш ход</Chip>
+        ) : null}
       </span>
     );
-  }, [actionLoading, handleApprovalToggle]);
+  }, []);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -405,7 +404,7 @@ export function PurchaseDirectorView() {
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                     </Table.Cell>
-                    <Table.Cell>{renderApprovalToggle(item)}</Table.Cell>
+                    <Table.Cell>{renderCurrentStepCell(item)}</Table.Cell>
                   </Table.Row>
                 );
               })}
@@ -414,7 +413,7 @@ export function PurchaseDirectorView() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
+  }, [handleSelect, items, loading, renderCurrentStepCell, selectedId]);
 
   const listPane = (
     <div className={cn(
@@ -592,24 +591,23 @@ export function PurchaseDirectorView() {
               <div className="min-w-0">
                 <Label>Согласование</Label>
                 <p className="text-muted text-xs">
-                  {currentRow && APPROVABLE_STATUSES.has(currentRow.status.value)
-                    ? 'Включите тоггл, чтобы согласовать заявку.'
-                    : currentRow && currentRow.status.value === 'CEO_APPROVED'
-                      ? 'Выключите, чтобы вернуть на доработку.'
-                      : 'Согласование доступно после подачи заявки.'}
+                  {selectedDetail.actions.canApproveStep
+                    ? 'Сейчас ваш шаг — согласуйте или верните на доработку.'
+                    : selectedDetail.currentStep
+                      ? `Ждём: ${selectedDetail.currentStep.labels.join(', ')}`
+                      : 'Маршрут пройден.'}
                 </p>
               </div>
-              {currentRow ? renderApprovalToggle(currentRow) : null}
             </div>
-            {(selectedDetail.actions.canApprove || selectedDetail.actions.canReject) && currentRow ? (
+            {(selectedDetail.actions.canApproveStep || selectedDetail.actions.canRejectStep) && currentRow ? (
               <div className="mt-3 flex flex-wrap gap-2">
-                {selectedDetail.actions.canApprove ? (
+                {selectedDetail.actions.canApproveStep ? (
                   <Button size="sm" variant="primary" isPending={actionLoading}
                     onPress={() => void handleApprove(currentRow)}>
                     Согласовать
                   </Button>
                 ) : null}
-                {selectedDetail.actions.canReject ? (
+                {selectedDetail.actions.canRejectStep ? (
                   <Button size="sm" variant="secondary" isPending={actionLoading}
                     onPress={() => void handleReject(currentRow)}>
                     Вернуть на доработку
@@ -647,26 +645,33 @@ export function PurchaseDirectorView() {
             </Widget.Content>
           </Widget>
 
-          {/* Согласанты отдела закупок */}
-          {selectedDetail.approvers.length > 0 ? (
+          {/* Маршрут согласования: кого ждали и кто фактически подписал */}
+          {selectedDetail.steps.length > 0 ? (
             <Widget className="w-full shrink-0">
               <Widget.Header>
-                <Widget.Title>Согласанты ({selectedDetail.approvers.length})</Widget.Title>
+                <Widget.Title>Маршрут ({selectedDetail.steps.length})</Widget.Title>
               </Widget.Header>
               <Widget.Content>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedDetail.approvers.map((approver) => (
-                    <Chip
-                      key={approver.id}
-                      size="sm"
-                      color={approver.confirmedAt !== null ? 'success' : 'default'}
-                      variant="primary"
-                      className={approver.confirmedAt !== null ? 'text-white' : ''}
-                    >
-                      {approver.user?.name ?? '—'}
-                      {approver.confirmedAt !== null ? ' ✓' : ''}
-                    </Chip>
-                  ))}
+                  {selectedDetail.steps.map((step) => {
+                    const approved = step.decision.value === 'APPROVED';
+                    const rejected = step.decision.value === 'REJECTED';
+
+                    return (
+                      <Chip
+                        key={step.id}
+                        size="sm"
+                        color={approved ? 'success' : rejected ? 'danger' : step.isActive ? 'accent' : 'default'}
+                        variant="primary"
+                        className={approved || rejected ? 'text-white' : ''}
+                        title={step.decidedBy ? `Решил: ${step.decidedBy.name}` : undefined}
+                      >
+                        {step.title ?? step.approverRole?.label ?? step.approverUser?.name ?? '—'}
+                        {approved ? ' ✓' : ''}
+                        {rejected ? ' ✕' : ''}
+                      </Chip>
+                    );
+                  })}
                 </div>
               </Widget.Content>
             </Widget>

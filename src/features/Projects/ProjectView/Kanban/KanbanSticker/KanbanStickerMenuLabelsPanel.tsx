@@ -12,7 +12,7 @@ import {
   deleteBoardLabel,
   fetchBoardLabels,
   toggleCardLabel,
-} from '@/redux/projects/projectsThunkLabels';
+} from '@/redux/projects/thunks/labels';
 import type { BoardCardLabel } from '@/types/features/projects';
 import { ColumnColorPalette } from '../KanbanColumn/ColumnColorPalette';
 import { resolveColor } from '../../../utils/columnColor';

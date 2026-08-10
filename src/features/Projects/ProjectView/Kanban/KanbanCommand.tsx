@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import type { Key } from 'react-aria-components';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
-import { openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { openBoardCard } from '@/redux/projects/thunks/cards';
 
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
 export function KanbanCommand() {

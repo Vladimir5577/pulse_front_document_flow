@@ -22,7 +22,7 @@ export const AuthProvider = ({ children }: Props) => {
   const pathname = usePathname();
   const meUser = useSelector(selectUserSlice);
   const isSharedPath = () => {
-    return pathname === '/about' || pathname === '/forgot-password';
+    return pathname === '/about' || pathname === '/forgot-password' || pathname === '/version';
   };
   const [getAccessToken] = useLocalStorage<string>('accessToken');
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');

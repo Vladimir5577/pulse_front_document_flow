@@ -3,10 +3,10 @@
 import { Button } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { resetBoardView, resetProjectView, setCurrentBoardId, setEditDialogActiveTab } from '@/redux/projects/projectsSlice';
-import { fetchProjectBoard } from '@/redux/projects/projectsThunkBoards';
-import { closeBoardCardView, openBoardCard } from '@/redux/projects/projectsThunkCards';
-import { deleteProject, fetchProjectById } from '@/redux/projects/projectsThunk';
+import { resetBoardView, resetProjectView, setCurrentBoardId, setEditDialogActiveTab } from '@/redux/projects/slices';
+import { fetchProjectBoard } from '@/redux/projects/thunks/boards';
+import { closeBoardCardView, openBoardCard } from '@/redux/projects/thunks/cards';
+import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';

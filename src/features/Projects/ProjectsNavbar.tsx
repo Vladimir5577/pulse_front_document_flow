@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { boardViewFiltersChanged } from '@/redux/projects/projectsSlice';
+import { boardViewFiltersChanged } from '@/redux/projects/slices';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   APP_CHROME_ACTION_ICON_BUTTON_CLASS,
