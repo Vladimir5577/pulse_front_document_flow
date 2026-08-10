@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUp, ChevronDown, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
-import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Badge, Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
@@ -144,8 +144,18 @@ export function DocumentChatSection({
         variant="ghost"
         onPress={() => setExpanded((value) => !value)}
       >
-        <span className="text-foreground text-sm font-medium">
-          Обсуждение{comments.length > 0 ? ` (${comments.length})` : ''}
+        <span className="text-foreground inline-flex items-center gap-1.5 text-sm font-medium">
+          Обсуждение
+          {comments.length > 0 ? (
+            <Badge
+              className="static aspect-square min-h-7 min-w-7 rounded-full border-transparent transform-none font-semibold tabular-nums"
+              color="accent"
+              size="md"
+              variant="soft"
+            >
+              {comments.length}
+            </Badge>
+          ) : null}
         </span>
         <ChevronDown
           className={cn(
