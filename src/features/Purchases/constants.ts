@@ -32,10 +32,48 @@ export const PURCHASE_SETTINGS_ROLES = [
 export const PURCHASE_NAV_LINK_CLASS =
   'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
 
+/** Маршруты согласования ведут отдел закупок и директор. */
+export const PURCHASE_ROUTE_TEMPLATE_ROLES = [
+  'ROLE_PURCHASE_DEPARTMENT',
+  'ROLE_PURCHASE_DIRECTOR',
+  'ROLE_ADMIN',
+] as const;
+
 /** Админские экраны — в сайдбаре их нет, вход только отсюда. */
 export const PURCHASE_ADMIN_LINKS = [
   { href: '/purchases/categories', label: 'Категории закупок', roles: PURCHASE_CATEGORIES_ROLES },
+  { href: '/purchases/route-templates', label: 'Маршруты согласования', roles: PURCHASE_ROUTE_TEMPLATE_ROLES },
   { href: '/purchases/settings', label: 'Настройки', roles: PURCHASE_SETTINGS_ROLES },
+] as const;
+
+/**
+ * Роли, которые осмысленно ставить согласующими.
+ *
+ * Список курируемый, а не все роли портала: выбор «Роль аналитики ТКО» в
+ * маршруте закупки — почти наверняка промах. Значения всё равно проверяются
+ * на бэкенде по enum UserRole, плюс там же проверка «у роли есть носители».
+ */
+export const PURCHASE_APPROVER_ROLE_CHOICES: readonly PurchaseChoice[] = [
+  { value: 'ROLE_PURCHASE_DEPARTMENT', label: 'Отдел закупок' },
+  { value: 'ROLE_PURCHASE_DIRECTOR', label: 'Директор закупок' },
+  { value: 'ROLE_PURCHASE_FINANCE_DIRECTOR', label: 'Финансовый директор' },
+  { value: 'ROLE_PURCHASE_INVOICE', label: 'Плательщик закупок' },
+  { value: 'ROLE_FINANCE', label: 'Бухгалтерия' },
+  { value: 'ROLE_MANAGER', label: 'Менеджер' },
+] as const;
+
+/** Вид адресата шага маршрута. */
+export const PURCHASE_APPROVER_KIND_CHOICES: readonly PurchaseChoice[] = [
+  { value: 'ROLE', label: 'Роль' },
+  { value: 'USER', label: 'Сотрудник' },
+  { value: 'CATEGORY_RESPONSIBLE', label: 'Ответственные за категорию' },
+] as const;
+
+/** Назначение шаблона: стартовый под кнопку создания или заготовка. */
+export const PURCHASE_TEMPLATE_PURPOSE_CHOICES: readonly PurchaseChoice[] = [
+  { value: '', label: 'Заготовка (применяет отдел закупок вручную)' },
+  { value: 'FAST', label: 'По умолчанию для быстрой заявки' },
+  { value: 'STANDARD', label: 'По умолчанию для обычной заявки' },
 ] as const;
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
