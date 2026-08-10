@@ -54,6 +54,8 @@ export interface PurchaseListItem {
   routeTemplate: { id: number | null; name: string | null } | null;
   /** У кого заявка сейчас. Это данные шага, а не статус. */
   currentStep: PurchaseCurrentStep | null;
+  /** id моей подписи на этой заявке, если её ещё можно снять; иначе null. */
+  myApprovedStepId: number | null;
   dueDate: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -149,6 +151,9 @@ export interface PurchaseActions {
   canRejectStep: boolean;
   /** id шага, по которому я вправе решать; null — сейчас не моя очередь. */
   activeStepId: number | null;
+  /** Снять свою подпись — только директор и только своё решение. */
+  canRevokeStep: boolean;
+  revokableStepId: number | null;
   /** Маршрут правится, только пока указатель на первом шаге отдела закупок. */
   canEditRoute: boolean;
   /** Заявка ушла дальше — вернуть указатель можно только отзывом. */

@@ -308,6 +308,36 @@ export const decidePurchaseStep = (
   };
 
 /**
+ * Снять свою подпись — персональный откат для директора.
+ *
+ * Сбрасывает его шаг и всё, что успело подписаться после, и возвращает
+ * указатель на его позицию. Обычная подпись необратима; это исключение
+ * существует потому, что директор на своей позиции один и «окна на
+ * передумать» у него нет вовсе.
+ */
+export const revokePurchaseStep = (purchaseId: number, stepId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    dispatch(purchaseAction());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<PurchaseDetail>(
+        `/spa/api/purchases/${purchaseId}/steps/${stepId}/revoke`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+          body: '{}',
+        },
+      );
+
+      dispatch(purchaseDetailFetched(responseData));
+      return responseData;
+    } finally {
+      dispatch(purchaseActionDone());
+    }
+  };
+
+/**
  * Правка маршрута отделом закупок: либо переключение на другой шаблон
  * (`templateId`), либо присланный целиком список шагов (`steps`).
  * Доступно, только пока указатель на их первом шаге, дальше сервер отдаст 409.

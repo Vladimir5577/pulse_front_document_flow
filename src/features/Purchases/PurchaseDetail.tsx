@@ -21,6 +21,7 @@ import {
   deletePurchaseFile,
   fetchPurchaseDetail,
   fetchPurchaseRouteTemplates,
+  revokePurchaseStep,
   transitionPurchase,
   updatePurchaseRoute,
   uploadPurchaseFile,
@@ -242,6 +243,30 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
       // apiFetch показывает toast
     }
   }, [dispatch, myStep, promptDialog, purchaseId]);
+
+  /**
+   * Снять свою подпись. Доступно только директору: у него на позиции обычно
+   * никого больше нет, подпись закрывает её сразу, и «окна на передумать» не
+   * остаётся. Сгорают и все согласования, полученные после.
+   */
+  const handleRevokeStep = useCallback(async () => {
+    const stepId = detail?.actions.revokableStepId;
+    if (stepId == null) return;
+
+    const ok = await confirmDialog({
+      title: 'Снять своё согласование?',
+      message: 'Сгорят и все согласования, полученные после вашего. Участникам уйдут уведомления.',
+      confirmLabel: 'Снять',
+    });
+    if (!ok) return;
+
+    try {
+      await dispatch(revokePurchaseStep(purchaseId, stepId));
+      toast.success('Согласование снято');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, detail?.actions.revokableStepId, dispatch, purchaseId]);
 
   /** Отзыв: заявка ушла дальше, а маршрут надо переделать. Согласования сгорают. */
   const handleRecall = useCallback(async () => {
@@ -679,6 +704,11 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             {actions.canRejectStep ? (
               <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRejectStep()}>
                 Вернуть на доработку
+              </Button>
+            ) : null}
+            {actions.canRevokeStep ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRevokeStep()}>
+                Снять согласование
               </Button>
             ) : null}
             {actions.canRecall ? (
