@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { SpeechRecognitionButton, type SpeechRecognitionHandle } from '@/components/SpeechRecognition';
 import { useAppDispatch } from '@/redux/hooks';
-import { createBoardCard } from '@/redux/projects/projectsThunkCards';
+import { createBoardCard } from '@/redux/projects/thunks/cards';
 
 interface Props {
   columnId: number;

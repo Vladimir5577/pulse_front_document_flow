@@ -13,11 +13,11 @@ import {
 } from '@/components/Attachments';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { uploadBoardCardAttachments } from '@/redux/projects/projectsThunkAttachments';
+import { uploadBoardCardAttachments } from '@/redux/projects/thunks/attachments';
 import {
   createBoardCardComment,
   fetchBoardCardComments,
-} from '@/redux/projects/projectsThunkComments';
+} from '@/redux/projects/thunks/comments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { CommentsTimeline } from './CommentsTimeline';
 

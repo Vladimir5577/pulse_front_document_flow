@@ -3,7 +3,7 @@
 import { Input, Label, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCard } from '@/redux/projects/thunks/cards';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';
 

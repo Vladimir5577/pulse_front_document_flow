@@ -2,13 +2,13 @@ import { apiFetch } from '@/lib/api';
 import { userProjectAdded, userProjectRemoved, userProjectUpdated } from '@/redux/auth/authSlice';
 import type { CreatedProject, ProjectDetail, UpdatedProject } from '@/types/features/projects';
 import type { KanbanProjectNavItem } from '@/types/global';
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch, RootState } from '../../store';
 import {
   projectViewFetch,
   projectViewFetched,
   projectViewFetchError,
   projectViewPatched,
-} from './projectsSlice';
+} from '../slices';
 
 export const createProject = (name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<CreatedProject | null> => {

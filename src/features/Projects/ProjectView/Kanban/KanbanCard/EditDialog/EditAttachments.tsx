@@ -7,7 +7,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCardAttachment,
   uploadBoardCardAttachments,
-} from '@/redux/projects/projectsThunkAttachments';
+} from '@/redux/projects/thunks/attachments';
 import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
 
 interface EditAttachmentsProps {

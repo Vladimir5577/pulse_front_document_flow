@@ -10,9 +10,9 @@ import type {
 } from '@heroui-pro/react';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { boardItemsReplaced } from '@/redux/projects/projectsSlice';
+import { boardItemsReplaced } from '@/redux/projects/slices';
 import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
-import { patchBoardCard } from '@/redux/projects/projectsThunkCards';
+import { patchBoardCard } from '@/redux/projects/thunks/cards';
 import type { KanbanItem } from '@/types/features/projects';
 
 function toItemKey(key: Key): string {

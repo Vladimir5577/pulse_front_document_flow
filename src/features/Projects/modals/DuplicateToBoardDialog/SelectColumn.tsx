@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { resolveColor } from '@/features/Projects/utils/columnColor';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchProjectBoardDetail } from '@/redux/projects/projectsThunkBoards';
+import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
 import type { BoardColumn } from '@/types/features/projects';
 
 interface SelectColumnProps {

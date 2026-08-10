@@ -11,7 +11,7 @@ import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlic
 import analyticsFiltersSlice from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
 import usersSlice from '@/redux/users/usersSlice';
-import projectsSlice from '@/redux/projects/projectsSlice';
+import projectsSlice from '@/redux/projects/slices';
 import documentsFlowSlice from '@/redux/documentsFlow/documentsFlowSlice';
 import notificationsSlice from '@/redux/notifications/notificationsSlice';
 import newsSlice from '@/redux/news/newsSlice';

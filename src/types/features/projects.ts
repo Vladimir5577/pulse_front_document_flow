@@ -1,3 +1,5 @@
+import type { ProjectsListState } from '@/types/features/projectsList';
+
 /** Краткие данные пользователя в ответе проекта. */
 export interface ProjectUserRef {
   id: number | null;
@@ -260,6 +262,8 @@ export interface BoardViewFilters {
 }
 
 export interface ProjectsState {
+  /** Админский справочник `GET /spa/api/kanban/projects`. */
+  list: ProjectsListState;
   archiveView: {
     projectId: number | null;
     boardId: number | null;

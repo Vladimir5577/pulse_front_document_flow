@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardCardLabel } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
-import { boardCardPatched } from './projectsSlice';
+import type { AppDispatch, RootState } from '../../store';
+import { boardCardPatched } from '../slices';
 
 function boardLabelsPath(projectId: number, boardId: number): string {
   return `/spa/api/kanban/projects/${projectId}/boards/${boardId}/labels`;

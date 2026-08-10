@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCard } from '@/redux/projects/thunks/cards';
 import { CardColorPalette, normalizeCardBorderColor } from '../../CardColorPalette';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';

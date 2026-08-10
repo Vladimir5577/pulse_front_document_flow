@@ -6,7 +6,7 @@ import { useIsMobile } from '@heroui/use-is-mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
-import { createBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
+import { createBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
 import type { OpenStickerUserAssignee } from '../../../KanbanSticker/KanbanStickerMenuUserAssign';
 import { SubtaskRow } from './SubtaskRow';

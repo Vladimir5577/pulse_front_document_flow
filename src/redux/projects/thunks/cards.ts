@@ -5,9 +5,9 @@ import type {
   BoardCardSubtask,
   KanbanItem,
 } from '@/types/features/projects';
-import type { AppDispatch, RootState } from '../store';
-import { toggleCardLabel } from './projectsThunkLabels';
-import { addProjectMember } from './projectsThunkMembers';
+import type { AppDispatch, RootState } from '../../store';
+import { toggleCardLabel } from './labels';
+import { addProjectMember } from './members';
 import {
   openCardView,
   cardViewFetched,
@@ -16,7 +16,7 @@ import {
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,
-} from './projectsSlice';
+} from '../slices';
 
 export interface PatchBoardCardPayload {
   position: number;

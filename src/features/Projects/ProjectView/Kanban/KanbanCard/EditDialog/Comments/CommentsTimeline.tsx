@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
-import { deleteBoardCardAttachment } from '@/redux/projects/projectsThunkAttachments';
+import { deleteBoardCardAttachment } from '@/redux/projects/thunks/attachments';
 import {
   deleteBoardCardComment,
   updateBoardCardComment,
-} from '@/redux/projects/projectsThunkComments';
+} from '@/redux/projects/thunks/comments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { buildChatTimeline } from '../../../../../utils/commentsUtils';
 import { AttachmentBubble } from './AttachmentBubble';

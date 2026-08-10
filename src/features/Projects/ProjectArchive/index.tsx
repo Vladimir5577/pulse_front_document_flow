@@ -17,12 +17,12 @@ import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/util
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/projectsSlice';
-import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/projectsThunkCards';
+import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
+import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
 import {
   fetchBoardArchive,
-} from '@/redux/projects/projectsThunkArchive';
-import { fetchProjectById } from '@/redux/projects/projectsThunk';
+} from '@/redux/projects/thunks/archive';
+import { fetchProjectById } from '@/redux/projects/thunks/project';
 import type { BoardArchiveFilters } from '@/types/features/projects';
 import { i18n } from '@/localization';
 

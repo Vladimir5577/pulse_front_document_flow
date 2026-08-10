@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setBoardCardAssignee } from '@/redux/projects/projectsThunkCards';
-import { updateBoardCardSubtask } from '@/redux/projects/projectsThunkSubtasks';
+import { setBoardCardAssignee } from '@/redux/projects/thunks/cards';
+import { updateBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
 import type { BoardCard } from '@/types/features/projects';
 import { filterKanbanItems } from '@/features/Projects/utils/filterKanbanItems';
 import { cn } from '@/lib/utils';

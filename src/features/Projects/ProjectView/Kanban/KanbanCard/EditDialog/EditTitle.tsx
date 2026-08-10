@@ -7,7 +7,7 @@ import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCardTitle } from '@/redux/projects/projectsThunkCards';
+import { updateBoardCardTitle } from '@/redux/projects/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
 
 interface EditTitleProps {

@@ -4,7 +4,7 @@ import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { EllipsisVertical, Pencil, TrashBin, Archive } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/projectsThunkBoards';
+import { deleteProjectBoard, renameProjectBoard } from '@/redux/projects/thunks/boards';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardArchivePath } from '@/features/Projects/utils/projectViewPaths';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

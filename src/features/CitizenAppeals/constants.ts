@@ -1,7 +1,7 @@
 export const CITIZEN_APPEAL_STATUS_CHOICES = [
   { value: 'new', label: 'Новое' },
   { value: 'in_progress', label: 'В работе' },
-  { value: 'done', label: 'Обработано' },
+  { value: 'done', label: 'Отработано' },
 ] as const;
 
 export const CITIZEN_APPEAL_CITY_CHOICES = [
