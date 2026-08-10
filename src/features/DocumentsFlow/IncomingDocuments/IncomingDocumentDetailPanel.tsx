@@ -1,22 +1,22 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { Spinner, Tabs } from '@heroui/react';
+import { useEffect, useState } from "react";
+import { Badge, Spinner, Tabs } from "@heroui/react";
 
-import { toast } from '@/components/Toast';
-import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
-import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
-import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
-import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
-import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
-import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
-import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetIncomingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
+import { toast } from "@/components/Toast";
+import { DocumentChatSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentChatSection";
+import { DocumentFilesSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection";
+import { DocumentInfoSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection";
+import { DocumentParticipantsSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection";
+import { DocumentStatusActionsBar } from "@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar";
+import { buildDocumentFilesIndex } from "@/features/DocumentsFlow/DocumentDetail/documentFilesIndex";
+import { DocumentDetailBackButton } from "@/features/DocumentsFlow/DocumentDetailBackButton";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { resetIncomingDetail } from "@/redux/documentsFlow/documentsFlowSlice";
 import {
   fetchIncomingDocument,
   updateIncomingRecipientStatus,
-} from '@/redux/documentsFlow/documentsFlowThunk';
+} from "@/redux/documentsFlow/documentsFlowThunk";
 
 type IncomingDocumentDetailPanelProps = {
   documentId: number;
@@ -28,7 +28,9 @@ export function IncomingDocumentDetailPanel({
   onBack,
 }: IncomingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
-  const { data, loading, error } = useAppSelector((state) => state.documentsFlow.incomingDetail);
+  const { data, loading, error } = useAppSelector(
+    (state) => state.documentsFlow.incomingDetail,
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -53,8 +55,10 @@ export function IncomingDocumentDetailPanel({
     if (!canChangeStatus) return;
     setSaving(true);
     try {
-      await dispatch(updateIncomingRecipientStatus(documentId, { status: nextStatus }));
-      toast.success('Статус обновлён');
+      await dispatch(
+        updateIncomingRecipientStatus(documentId, { status: nextStatus }),
+      );
+      toast.success("Статус обновлён");
     } catch {
       // apiFetch toast
     } finally {
@@ -102,10 +106,10 @@ export function IncomingDocumentDetailPanel({
                 {doc.name}
               </h1>
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                Статус документа: {doc.statusLabel ?? '—'}
+                Статус документа: {doc.statusLabel ?? "—"}
                 {data.userRecipient?.statusLabel
                   ? ` · Ваш статус: ${data.userRecipient.statusLabel}`
-                  : ''}
+                  : ""}
                 {doc.organization?.name ? (
                   <span className="hidden sm:inline">{` · ${doc.organization.name}`}</span>
                 ) : null}
@@ -118,7 +122,10 @@ export function IncomingDocumentDetailPanel({
               aria-label="Разделы документа"
               className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              <Tabs.Tab id="main" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+              <Tabs.Tab
+                id="main"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
                 Основное
                 <Tabs.Indicator />
               </Tabs.Tab>
@@ -129,14 +136,23 @@ export function IncomingDocumentDetailPanel({
                 Участники
                 <Tabs.Indicator />
               </Tabs.Tab>
-              <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
-                {filesCount > 0 ? (
-                  <span>
-                    Файлы&nbsp;({filesCount})
-                  </span>
-                ) : (
-                  'Файлы'
-                )}
+              <Tabs.Tab
+                id="files"
+                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  Файлы
+                  {filesCount > 0 ? (
+                    <Badge
+                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                      color="accent"
+                      size="md"
+                      variant="soft"
+                    >
+                      {filesCount}
+                    </Badge>
+                  ) : null}
+                </span>
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -146,7 +162,10 @@ export function IncomingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canChangeStatus && data.allowedRecipientStatuses.length > 0 ? (
-          <div id="tour-incoming-status-bar" className="border-border bg-default/60 rounded-xl border p-3">
+          <div
+            id="tour-incoming-status-bar"
+            className="border-border bg-default/60 rounded-xl border p-3"
+          >
             <DocumentStatusActionsBar
               allowedStatuses={data.allowedRecipientStatuses}
               currentStatus={currentStatus}
