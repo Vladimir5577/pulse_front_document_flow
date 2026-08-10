@@ -66,8 +66,3 @@ export function buildCitizenAppealCopyText(appeal: CitizenAppealDetail): string 
 
   return lines.join('\n');
 }
-
-export function getFileExtension(filename: string): string {
-  const parts = filename.split('.');
-  return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
-}

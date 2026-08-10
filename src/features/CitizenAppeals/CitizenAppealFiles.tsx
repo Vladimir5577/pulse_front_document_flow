@@ -1,250 +1,171 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File as FileIcon, Printer, Xmark } from '@gravity-ui/icons';
-import { Button, Modal, Spinner, Tooltip } from '@heroui/react';
-import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowDownToLine, Eye } from '@gravity-ui/icons';
+import { Button, Spinner } from '@heroui/react';
+import { useCallback, useState } from 'react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import {
+  canPreviewDocumentFile,
+  getExtensionBadgeClass,
+  getFileExtension,
+  isDocumentDocxFile,
+  isDocumentImageFile,
+  isDocumentPdfFile,
+} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import type { CitizenAppealFile } from '@/types/features/citizenAppeals';
 
-import { CITIZEN_APPEAL_IMAGE_EXTENSIONS } from './constants';
-import {
-  downloadCitizenAppealFile,
-  loadCitizenAppealImageBlobUrl,
-} from './citizenAppealFileUtils';
-import { getFileExtension } from './utils';
+import { downloadCitizenAppealFile } from './citizenAppealFileUtils';
 
 interface CitizenAppealFilesProps {
   files: CitizenAppealFile[];
 }
 
-function isImageFile(file: CitizenAppealFile): boolean {
-  return CITIZEN_APPEAL_IMAGE_EXTENSIONS.has(getFileExtension(file.originalName));
+function fileKind(file: CitizenAppealFile) {
+  return { filename: file.originalName, contentType: file.mimeType };
 }
 
 export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<CitizenAppealFile | null>(null);
-  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewFailed, setPreviewFailed] = useState(false);
-  const [busy, setBusy] = useState<{ id: number; action: 'preview' | 'download' } | null>(
-    null,
-  );
-
-  useEffect(() => {
-    if (!previewFile) {
-      setPreviewBlobUrl(null);
-      setPreviewFailed(false);
-      setPreviewLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    let objectUrl: string | null = null;
-
-    setPreviewLoading(true);
-    setPreviewFailed(false);
-    setPreviewBlobUrl(null);
-
-    void loadCitizenAppealImageBlobUrl(previewFile)
-      .then((url) => {
-        if (cancelled) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        objectUrl = url;
-        setPreviewBlobUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setPreviewFailed(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setPreviewLoading(false);
-          setBusy(null);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-  }, [previewFile]);
 
   const handleDownload = useCallback(async (file: CitizenAppealFile) => {
-    setBusy({ id: file.id, action: 'download' });
+    setDownloadingId(file.id);
     try {
       await downloadCitizenAppealFile(file);
     } catch {
       // apiFetch toast
     } finally {
-      setBusy(null);
+      setDownloadingId(null);
     }
   }, []);
 
-  const handlePreview = useCallback((file: CitizenAppealFile) => {
-    setBusy({ id: file.id, action: 'preview' });
-    setPreviewFile(file);
-  }, []);
-
-  const handlePrint = useCallback(() => {
-    if (!previewBlobUrl || !previewFile) return;
-
-    const win = window.open('', '_blank');
-    if (!win) return;
-
-    win.document.title = previewFile.originalName;
-    win.document.body.style.margin = '0';
-
-    const img = win.document.createElement('img');
-    img.src = previewBlobUrl;
-    img.alt = previewFile.originalName;
-    img.style.cssText =
-      'display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain';
-    img.onload = () => {
-      win.focus();
-      win.print();
-    };
-    win.document.body.appendChild(img);
-  }, [previewBlobUrl, previewFile]);
+  const handleOpenRow = useCallback(
+    (file: CitizenAppealFile) => {
+      if (canPreviewDocumentFile(fileKind(file))) {
+        setPreviewFile(file);
+        return;
+      }
+      void handleDownload(file);
+    },
+    [handleDownload],
+  );
 
   if (files.length === 0) {
     return null;
   }
 
+  const previewOpen = previewFile != null;
+  const previewKind = previewFile ? fileKind(previewFile) : null;
+  const previewViewUrl = previewFile?.url ?? '';
+  const previewDownloadUrl = previewFile ? `${previewFile.url}?download=1` : '';
+
   return (
     <>
-      <ul className="border-border flex flex-col gap-1 rounded-xl border p-2 bg-default">
+      <ul className="border-border bg-default flex flex-col gap-1 rounded-xl border p-2">
         {files.map((file) => {
-          const canPreview = isImageFile(file);
-          const rowBusy = busy?.id === file.id;
+          const kind = fileKind(file);
+          const ext = getFileExtension(file.originalName) || 'file';
+          const canPreview = canPreviewDocumentFile(kind);
+          const isDownloading = downloadingId === file.id;
+          const actionsDisabled = isDownloading;
 
           return (
-            <li
-              key={file.id}
-              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <FileIcon className="text-muted size-4 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-foreground truncate text-sm">{file.originalName}</p>
-                  <p className="text-muted text-xs">{file.sizeLabel}</p>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {canPreview ? (
-                  <Tooltip delay={300}>
+            <li key={file.id}>
+              <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
+                <Button
+                  className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
+                  isDisabled={actionsDisabled}
+                  variant="ghost"
+                  onPress={() => handleOpenRow(file)}
+                >
+                  <span
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.originalName)}`}
+                  >
+                    {ext.slice(0, 4)}
+                  </span>
+                  <span className="min-w-0 flex-1 text-left">
+                    <span
+                      className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
+                    >
+                      {file.originalName}
+                    </span>
+                    <span className="text-muted block truncate text-xs">
+                      {file.sizeLabel || '—'}
+                    </span>
+                  </span>
+                </Button>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {canPreview ? (
                     <Button
                       isIconOnly
-                      aria-label={`Открыть ${file.originalName}`}
-                      isDisabled={rowBusy}
+                      aria-label={`Просмотр ${file.originalName}`}
+                      isDisabled={actionsDisabled}
                       size="sm"
                       variant="ghost"
-                      onPress={() => handlePreview(file)}
+                      onPress={() => setPreviewFile(file)}
                     >
-                      {busy?.id === file.id && busy.action === 'preview' ? (
-                        <Spinner color="accent" size="sm" />
-                      ) : (
-                        <Eye className="size-3" />
-                      )}
+                      <Eye className="size-3.5" />
                     </Button>
-                    <Tooltip.Content>
-                      <p>Просмотр</p>
-                    </Tooltip.Content>
-                  </Tooltip>
-                ) : null}
-                <Tooltip delay={300}>
+                  ) : null}
                   <Button
                     isIconOnly
-                    aria-label={`Скачать ${file.originalName}`}
-                    isDisabled={rowBusy}
+                    aria-label={`Сохранить ${file.originalName}`}
+                    isDisabled={actionsDisabled}
                     size="sm"
                     variant="ghost"
                     onPress={() => void handleDownload(file)}
                   >
-                    {busy?.id === file.id && busy.action === 'download' ? (
-                      <Spinner color="accent" size="sm" />
+                    {isDownloading ? (
+                      <Spinner size="sm" color="accent" />
                     ) : (
-                      <ArrowDownToLine className="size-3" />
+                      <ArrowDownToLine className="size-3.5" />
                     )}
                   </Button>
-                  <Tooltip.Content>
-                    <p>Скачать</p>
-                  </Tooltip.Content>
-                </Tooltip>
+                </div>
               </div>
             </li>
           );
         })}
       </ul>
 
-      <Modal.Backdrop
-        isOpen={previewFile !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPreviewFile(null);
-            setBusy(null);
-          }
-        }}
-      >
-        <Modal.Container>
-          <Modal.Dialog className="max-w-[min(96vw,1200px)]">
-            <div className="modal__close-trigger">
-              <ButtonIcon label="Закрыть" size="sm" slot="close" variant="primary">
-                <Xmark className="size-4" />
-              </ButtonIcon>
-            </div>
-            <Modal.Header className="gap-2 pe-10">
-              <Modal.Heading className="min-w-0 truncate">{previewFile?.originalName}</Modal.Heading>
-              {previewFile ? (
-                <div className="flex items-center gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onPress={() => void handleDownload(previewFile)}
-                  >
-                    <ArrowDownToLine className="size-4" />
-                    Скачать
-                  </Button>
-                  <Button
-                    className="ml-2"
-                    isDisabled={!previewBlobUrl}
-                    size="sm"
-                    variant="outline"
-                    onPress={handlePrint}
-                  >
-                    <Printer className="size-4" />
-                    Распечатать
-                  </Button>
-                </div>
-              ) : null}
-            </Modal.Header>
-            <Modal.Body className="flex min-h-[240px] items-center justify-center">
-              {previewLoading ? (
-                <Spinner color="accent" size="lg" />
-              ) : previewFailed ? (
-                <p className="text-muted text-sm">Не удалось загрузить изображение</p>
-              ) : previewBlobUrl ? (
-                <div className="relative h-[80vh] w-full max-w-full">
-                  <Image
-                    fill
-                    unoptimized
-                    alt={previewFile?.originalName ?? 'Просмотр'}
-                    className="object-contain"
-                    sizes="(max-width: 1200px) 96vw, 1200px"
-                    src={previewBlobUrl}
-                  />
-                </div>
-              ) : null}
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      {previewFile && previewKind && isDocumentImageFile(previewKind) ? (
+        <DialogImagePreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.originalName}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && previewKind && isDocumentDocxFile(previewKind) ? (
+        <DialogDocxPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.originalName}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && previewKind && isDocumentPdfFile(previewKind) ? (
+        <DialogPdfPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.originalName}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

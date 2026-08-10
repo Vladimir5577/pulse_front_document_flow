@@ -30,12 +30,3 @@ export const CITIZEN_APPEAL_TYPE_CHOICES = [
 ] as const;
 
 export const DEFAULT_CITIZEN_APPEAL_PAGE_SIZE = 20;
-
-export const CITIZEN_APPEAL_IMAGE_EXTENSIONS = new Set([
-  'jpeg',
-  'jpg',
-  'png',
-  'gif',
-  'webp',
-  'bmp',
-]);
