@@ -3,9 +3,8 @@
 import { cn } from '@/lib/utils';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PURCHASE_STEPPER_STEPS } from '../constants';
 import type { PurchaseChipColor } from '../utils';
-import { getPurchaseProgress } from '../utils';
+import { getPurchaseProgress, PURCHASE_PROGRESS_STAGES } from '../utils';
 
 /** Заливка пройденных сегментов прогресса. Трек — bg-default. */
 const PROGRESS_FILL: Record<PurchaseChipColor, string> = {
@@ -40,11 +39,11 @@ export function PurchaseProgressCell({ status, withCounter = false }: PurchasePr
         className="flex gap-0.5"
         role="progressbar"
       >
-        {PURCHASE_STEPPER_STEPS.map((stepperStep, index) => (
+        {PURCHASE_PROGRESS_STAGES.map((stage, index) => (
           <span
-            key={stepperStep.value}
+            key={stage.value}
             className={cn('h-2 flex-1 rounded-xs', index < done ? PROGRESS_FILL[tone] : 'bg-default')}
-            title={stepperStep.label}
+            title={stage.label}
           />
         ))}
       </span>
