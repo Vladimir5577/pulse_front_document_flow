@@ -2,7 +2,6 @@
 
 import { ArrowDownToLine, Eye, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
-import { Widget } from '@heroui-pro/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
@@ -185,124 +184,119 @@ export function DocumentFilesSection({
   const previewDownloadUrl = previewFile ? fileDownloadUrl(documentId, previewFile) : '';
 
   return (
-    <Widget className="w-full">
-      <Widget.Header>
-        <Widget.Title>Файлы{totalCount > 0 ? ` (${totalCount})` : ''}</Widget.Title>
-      </Widget.Header>
-      <Widget.Content className="flex flex-col gap-4 !overflow-visible">
-        {totalCount > 0 ? (
-          <div className="flex flex-col gap-4">
-            {groups.map((group) => (
-              <section key={group.key} className="flex flex-col gap-1">
-                <h3 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
-                  {group.label}
-                </h3>
-                <ul className="flex flex-col">
-                  {group.files.map((file) => {
-                    const ext = getFileExtension(file.filename) || 'file';
-                    const isDownloading = downloadingKey === file.key;
-                    const isDeleting = deletingId === file.id && file.source === 'document';
-                    const actionsDisabled = isBusy || isDownloading || isDeleting;
-                    const meta = formatFileMeta(file);
-                    const canPreview = canPreviewDocumentFile(file);
+    <div className="flex flex-col gap-4">
+      {totalCount > 0 ? (
+        <div className="border-border bg-default flex flex-col gap-4 rounded-xl border p-2">
+          {groups.map((group) => (
+            <section key={group.key} className="flex flex-col gap-1">
+              <h3 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
+                {group.label}
+              </h3>
+              <ul className="flex flex-col">
+                {group.files.map((file) => {
+                  const ext = getFileExtension(file.filename) || 'file';
+                  const isDownloading = downloadingKey === file.key;
+                  const isDeleting = deletingId === file.id && file.source === 'document';
+                  const actionsDisabled = isBusy || isDownloading || isDeleting;
+                  const meta = formatFileMeta(file);
+                  const canPreview = canPreviewDocumentFile(file);
 
-                    return (
-                      <li key={file.key}>
-                        <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
-                          <Button
-                            className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
-                            isDisabled={actionsDisabled}
-                            variant="ghost"
-                            onPress={() => handleOpenRow(file)}
+                  return (
+                    <li key={file.key}>
+                      <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
+                        <Button
+                          className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
+                          isDisabled={actionsDisabled}
+                          variant="ghost"
+                          onPress={() => handleOpenRow(file)}
+                        >
+                          <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
                           >
+                            {ext.slice(0, 4)}
+                          </span>
+                          <span className="min-w-0 flex-1 text-left">
                             <span
-                              className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
+                              className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
                             >
-                              {ext.slice(0, 4)}
+                              {file.filename}
                             </span>
-                            <span className="min-w-0 flex-1 text-left">
-                              <span
-                                className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
-                              >
-                                {file.filename}
-                              </span>
-                              <span className="text-muted block truncate text-xs">
-                                {meta || '—'}
-                                {file.source === 'comment' ? ' · из обсуждения' : ''}
-                              </span>
+                            <span className="text-muted block truncate text-xs">
+                              {meta || '—'}
+                              {file.source === 'comment' ? ' · из обсуждения' : ''}
                             </span>
-                          </Button>
-                          <div className="flex shrink-0 items-center gap-0.5">
-                            {canPreview ? (
-                              <Button
-                                isIconOnly
-                                aria-label={`Просмотр ${file.filename}`}
-                                isDisabled={actionsDisabled}
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => setPreviewFile(file)}
-                              >
-                                <Eye className="size-3.5" />
-                              </Button>
-                            ) : null}
+                          </span>
+                        </Button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {canPreview ? (
                             <Button
                               isIconOnly
-                              aria-label={`Сохранить ${file.filename}`}
+                              aria-label={`Просмотр ${file.filename}`}
                               isDisabled={actionsDisabled}
                               size="sm"
                               variant="ghost"
-                              onPress={() => void handleDownload(file)}
+                              onPress={() => setPreviewFile(file)}
                             >
-                              {isDownloading ? (
+                              <Eye className="size-3.5" />
+                            </Button>
+                          ) : null}
+                          <Button
+                            isIconOnly
+                            aria-label={`Сохранить ${file.filename}`}
+                            isDisabled={actionsDisabled}
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => void handleDownload(file)}
+                          >
+                            {isDownloading ? (
+                              <Spinner size="sm" color="accent" />
+                            ) : (
+                              <ArrowDownToLine className="size-3.5" />
+                            )}
+                          </Button>
+                          {canEdit && file.source === 'document' ? (
+                            <Button
+                              isIconOnly
+                              aria-label={`Удалить ${file.filename}`}
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleDeleteDocumentFile(file)}
+                            >
+                              {isDeleting ? (
                                 <Spinner size="sm" color="accent" />
                               ) : (
-                                <ArrowDownToLine className="size-3.5" />
+                                <TrashBin className="size-3.5" />
                               )}
                             </Button>
-                            {canEdit && file.source === 'document' ? (
-                              <Button
-                                isIconOnly
-                                aria-label={`Удалить ${file.filename}`}
-                                isDisabled={actionsDisabled}
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => void handleDeleteDocumentFile(file)}
-                              >
-                                {isDeleting ? (
-                                  <Spinner size="sm" color="accent" />
-                                ) : (
-                                  <TrashBin className="size-3.5" />
-                                )}
-                              </Button>
-                            ) : null}
-                          </div>
+                          ) : null}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted text-sm">Файлов пока нет</p>
-        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p className="text-muted text-sm">Файлов пока нет</p>
+      )}
 
-        {canEdit ? (
-          <div className="border-border flex flex-col gap-2 border-t pt-3">
-            <Label>Прикрепить к документу</Label>
-            <AttachmentAddZone
-              disabled={isBusy}
-              isUploading={isBusy}
-              onAttachmentAdd={handleAttachmentAdd}
-            />
-            <p className="text-muted text-xs">
-              PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
-              вкладке «Основное».
-            </p>
-          </div>
-        ) : null}
-      </Widget.Content>
+      {canEdit ? (
+        <div className="border-border bg-default flex flex-col gap-2 rounded-xl border p-3">
+          <Label>Прикрепить к документу</Label>
+          <AttachmentAddZone
+            disabled={isBusy}
+            isUploading={isBusy}
+            onAttachmentAdd={handleAttachmentAdd}
+          />
+          <p className="text-muted text-xs">
+            PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
+            вкладке «Основное».
+          </p>
+        </div>
+      ) : null}
 
       {previewFile && isDocumentImageFile(previewFile) ? (
         <DialogImagePreview
@@ -339,6 +333,6 @@ export function DocumentFilesSection({
           }}
         />
       ) : null}
-    </Widget>
+    </div>
   );
 }

@@ -407,11 +407,7 @@ export function CitizenAppealDetailPanel({
         id="files"
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4"
       >
-        {detail.files.length > 0 ? (
-          <CitizenAppealFiles files={detail.files} />
-        ) : (
-          <p className="text-muted text-sm">Приложений нет.</p>
-        )}
+        <CitizenAppealFiles files={detail.files} />
       </Tabs.Panel>
     </Tabs>
   );

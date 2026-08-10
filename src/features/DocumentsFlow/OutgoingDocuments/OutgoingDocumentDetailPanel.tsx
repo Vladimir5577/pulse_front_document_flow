@@ -21,6 +21,7 @@ import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/Doc
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
 import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
+import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
@@ -239,6 +240,8 @@ export function OutgoingDocumentDetailPanel({
     return null;
   }
 
+  const filesCount = buildDocumentFilesIndex(data.files ?? [], data.comments ?? []).length;
+
   return (
     <Tabs
       id="tour-outgoing-detail"
@@ -298,7 +301,13 @@ export function OutgoingDocumentDetailPanel({
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
-                Файлы
+                {filesCount > 0 ? (
+                  <span>
+                    Файлы&nbsp;({filesCount})
+                  </span>
+                ) : (
+                  'Файлы'
+                )}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

@@ -53,14 +53,14 @@ export function CitizenAppealFiles({ files }: CitizenAppealFilesProps) {
     [handleDownload],
   );
 
-  if (files.length === 0) {
-    return null;
-  }
-
   const previewOpen = previewFile != null;
   const previewKind = previewFile ? fileKind(previewFile) : null;
   const previewViewUrl = previewFile?.url ?? '';
   const previewDownloadUrl = previewFile ? `${previewFile.url}?download=1` : '';
+
+  if (files.length === 0) {
+    return <p className="text-muted text-sm">Приложений нет.</p>;
+  }
 
   return (
     <>

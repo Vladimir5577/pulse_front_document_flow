@@ -9,6 +9,7 @@ import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/Do
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
+import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetIncomingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
@@ -63,6 +64,9 @@ export function IncomingDocumentDetailPanel({
 
   const doc = data?.document;
   const detailMatches = doc?.id === documentId;
+  const filesCount = data
+    ? buildDocumentFilesIndex(data.files ?? [], data.comments ?? []).length
+    : 0;
 
   if (!detailMatches && (loading || !error)) {
     return (
@@ -126,7 +130,13 @@ export function IncomingDocumentDetailPanel({
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
-                Файлы
+                {filesCount > 0 ? (
+                  <span>
+                    Файлы&nbsp;({filesCount})
+                  </span>
+                ) : (
+                  'Файлы'
+                )}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
