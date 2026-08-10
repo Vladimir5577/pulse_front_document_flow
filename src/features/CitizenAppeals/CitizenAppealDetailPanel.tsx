@@ -4,6 +4,7 @@ import { ArrowLeft, Envelope, Handset, MapPin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
+  Badge,
   Button,
   Label,
   Spinner,
@@ -227,9 +228,19 @@ export function CitizenAppealDetailPanel({
                 id="files"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                {detail.files.length > 0
-                  ? <span>Файлы&nbsp;({detail.files.length})</span>
-                  : 'Файлы'}
+                <span className="inline-flex items-center gap-1.5">
+                  Файлы
+                  {detail.files.length > 0 ? (
+                    <Badge
+                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                      color="accent"
+                      size="md"
+                      variant="soft"
+                    >
+                      {detail.files.length}
+                    </Badge>
+                  ) : null}
+                </span>
                 <Tabs.Indicator/>
               </Tabs.Tab>
             </Tabs.List>
