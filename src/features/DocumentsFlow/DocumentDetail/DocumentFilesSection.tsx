@@ -1,18 +1,25 @@
 'use client';
 
-import { ArrowDownToLine, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { toast } from '@/components/Toast';
 import {
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
+  outgoingAttachmentDownloadPath,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
-import { downloadDocumentCommentFile } from '@/features/DocumentsFlow/documentCommentUtils';
+import {
+  documentCommentFileDownloadPath,
+  downloadDocumentCommentFile,
+} from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
@@ -28,9 +35,13 @@ import type {
 
 import {
   buildDocumentFilesIndex,
+  canPreviewDocumentFile,
   getExtensionBadgeClass,
   getFileExtension,
   groupDocumentFilesByMonth,
+  isDocumentDocxFile,
+  isDocumentImageFile,
+  isDocumentPdfFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
 import { formatDateTime } from './documentDetailUtils';
@@ -50,6 +61,20 @@ function formatFileMeta(file: DocumentIndexedFile): string {
   return parts.join(' · ');
 }
 
+function fileViewUrl(documentId: number, file: DocumentIndexedFile): string {
+  if (file.source === 'document') {
+    return outgoingAttachmentDownloadPath(documentId, file.id, true);
+  }
+  return documentCommentFileDownloadPath(documentId, file.id, true);
+}
+
+function fileDownloadUrl(documentId: number, file: DocumentIndexedFile): string {
+  if (file.source === 'document') {
+    return outgoingAttachmentDownloadPath(documentId, file.id, false);
+  }
+  return documentCommentFileDownloadPath(documentId, file.id, false);
+}
+
 export function DocumentFilesSection({
   documentId,
   files,
@@ -61,6 +86,7 @@ export function DocumentFilesSection({
   const [isBusy, setIsBusy] = useState(false);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
 
   const groups = useMemo(
     () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
@@ -146,6 +172,18 @@ export function DocumentFilesSection({
     }
   };
 
+  const handleOpenRow = (item: DocumentIndexedFile) => {
+    if (canPreviewDocumentFile(item)) {
+      setPreviewFile(item);
+      return;
+    }
+    void handleDownload(item);
+  };
+
+  const previewOpen = previewFile != null;
+  const previewViewUrl = previewFile ? fileViewUrl(documentId, previewFile) : '';
+  const previewDownloadUrl = previewFile ? fileDownloadUrl(documentId, previewFile) : '';
+
   return (
     <Widget className="w-full">
       <Widget.Header>
@@ -166,6 +204,7 @@ export function DocumentFilesSection({
                     const isDeleting = deletingId === file.id && file.source === 'document';
                     const actionsDisabled = isBusy || isDownloading || isDeleting;
                     const meta = formatFileMeta(file);
+                    const canPreview = canPreviewDocumentFile(file);
 
                     return (
                       <li key={file.key}>
@@ -174,7 +213,7 @@ export function DocumentFilesSection({
                             className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
                             isDisabled={actionsDisabled}
                             variant="ghost"
-                            onPress={() => void handleDownload(file)}
+                            onPress={() => handleOpenRow(file)}
                           >
                             <span
                               className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
@@ -182,7 +221,9 @@ export function DocumentFilesSection({
                               {ext.slice(0, 4)}
                             </span>
                             <span className="min-w-0 flex-1 text-left">
-                              <span className="text-foreground block truncate text-sm font-medium">
+                              <span
+                                className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
+                              >
                                 {file.filename}
                               </span>
                               <span className="text-muted block truncate text-xs">
@@ -192,9 +233,21 @@ export function DocumentFilesSection({
                             </span>
                           </Button>
                           <div className="flex shrink-0 items-center gap-0.5">
+                            {canPreview ? (
+                              <Button
+                                isIconOnly
+                                aria-label={`Просмотр ${file.filename}`}
+                                isDisabled={actionsDisabled}
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => setPreviewFile(file)}
+                              >
+                                <Eye className="size-3.5" />
+                              </Button>
+                            ) : null}
                             <Button
                               isIconOnly
-                              aria-label={`Скачать ${file.filename}`}
+                              aria-label={`Сохранить ${file.filename}`}
                               isDisabled={actionsDisabled}
                               size="sm"
                               variant="ghost"
@@ -250,6 +303,42 @@ export function DocumentFilesSection({
           </div>
         ) : null}
       </Widget.Content>
+
+      {previewFile && isDocumentImageFile(previewFile) ? (
+        <DialogImagePreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.filename}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && isDocumentDocxFile(previewFile) ? (
+        <DialogDocxPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.filename}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && isDocumentPdfFile(previewFile) ? (
+        <DialogPdfPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.filename}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
     </Widget>
   );
 }

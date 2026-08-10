@@ -24,6 +24,36 @@ export type DocumentFilesMonthGroup = {
   files: DocumentIndexedFile[];
 };
 
+type FileKindInput = {
+  filename: string;
+  contentType?: string | null;
+};
+
+export function isDocumentImageFile(file: FileKindInput): boolean {
+  if (file.contentType?.startsWith('image/')) return true;
+  const ext = getFileExtension(file.filename);
+  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+}
+
+export function isDocumentPdfFile(file: FileKindInput): boolean {
+  if (file.contentType === 'application/pdf') return true;
+  return getFileExtension(file.filename) === 'pdf';
+}
+
+export function isDocumentDocxFile(file: FileKindInput): boolean {
+  if (
+    file.contentType ===
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ) {
+    return true;
+  }
+  return getFileExtension(file.filename) === 'docx';
+}
+
+export function canPreviewDocumentFile(file: FileKindInput): boolean {
+  return isDocumentImageFile(file) || isDocumentPdfFile(file) || isDocumentDocxFile(file);
+}
+
 const EXT_BADGE_COLORS = [
   'bg-blue-500',
   'bg-violet-500',
@@ -34,6 +64,7 @@ const EXT_BADGE_COLORS = [
   'bg-orange-500',
   'bg-teal-500',
 ] as const;
+
 
 /** Расширение из имени файла (`html`, `docx`, `…`); пусто если точки нет. */
 export function getFileExtension(filename: string): string {

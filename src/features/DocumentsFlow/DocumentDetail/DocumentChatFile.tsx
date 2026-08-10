@@ -14,41 +14,27 @@ import {
 import { formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
+import {
+  canPreviewDocumentFile,
+  isDocumentDocxFile,
+  isDocumentImageFile,
+  isDocumentPdfFile,
+} from './documentFilesIndex';
+
 type DocumentChatFileProps = {
   documentId: number;
   file: DocumentCommentFileDto;
   disabled?: boolean;
 };
 
-function isImageFile(file: DocumentCommentFileDto): boolean {
-  if (file.contentType?.startsWith('image/')) return true;
-  const ext = file.filename.split('.').pop()?.toLowerCase() ?? '';
-  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
-}
-
-function isPdfFile(file: DocumentCommentFileDto): boolean {
-  if (file.contentType === 'application/pdf') return true;
-  return file.filename.split('.').pop()?.toLowerCase() === 'pdf';
-}
-
-function isDocxFile(file: DocumentCommentFileDto): boolean {
-  if (
-    file.contentType ===
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  ) {
-    return true;
-  }
-  return file.filename.split('.').pop()?.toLowerCase() === 'docx';
-}
-
 export function DocumentChatFile({ documentId, file, disabled = false }: DocumentChatFileProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  const isImage = isImageFile(file);
-  const isPdf = isPdfFile(file);
-  const isDocx = isDocxFile(file);
-  const canPreview = isImage || isPdf || isDocx;
+  const isImage = isDocumentImageFile(file);
+  const isPdf = isDocumentPdfFile(file);
+  const isDocx = isDocumentDocxFile(file);
+  const canPreview = canPreviewDocumentFile(file);
   const busy = disabled || isDownloading;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
