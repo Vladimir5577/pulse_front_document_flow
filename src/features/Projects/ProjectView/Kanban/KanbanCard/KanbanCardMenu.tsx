@@ -232,6 +232,7 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               </button>
               <button
                 type="button"
+                title={'Дублирование без вложенных файлов и комментариев'}
                 disabled={isDisabled}
                 className={optionButtonClassName}
                 onClick={() => void handleDuplicate()}
@@ -241,8 +242,10 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               </button>
               <span
                 className="block w-full"
-                title={!hasOtherBoards ? 'В проекте пока нет других досок' : undefined}
-              >
+                title={!hasOtherBoards ?
+                  'В проекте пока нет других досок' :
+                  'Дублирование без меток, вложенных файлов, комментариев'
+                }>
                 <button
                   type="button"
                   disabled={isDisabled || !hasOtherBoards}
@@ -253,20 +256,20 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
                   Дублировать на другую доску
                 </button>
               </span>
-              <span
-                className="block w-full"
-                title={!hasOtherBoards ? 'В проекте пока нет других досок' : undefined}
-              >
-                <button
-                  type="button"
-                  disabled={isDisabled || !hasOtherBoards}
-                  className={optionButtonClassName}
-                  onClick={() => openBoardTransfer('move')}
-                >
-                  <PaperPlane className="size-4" />
-                  Перенести на другую доску
-                </button>
-              </span>
+              {/*<span*/}
+              {/*  className="block w-full"*/}
+              {/*  title={!hasOtherBoards ? 'В проекте пока нет других досок' : undefined}*/}
+              {/*>*/}
+              {/*  <button*/}
+              {/*    type="button"*/}
+              {/*    disabled={isDisabled || !hasOtherBoards}*/}
+              {/*    className={optionButtonClassName}*/}
+              {/*    onClick={() => openBoardTransfer('move')}*/}
+              {/*  >*/}
+              {/*    <PaperPlane className="size-4" />*/}
+              {/*    Перенести на другую доску*/}
+              {/*  </button>*/}
+              {/*</span>*/}
               <div className="my-1 px-2 py-1.5">
                 <div className="flex flex-col">
                   <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
