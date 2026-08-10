@@ -99,7 +99,13 @@ export function DocumentChatBubble({
     >
       <div
         ref={containerRef}
-        className={`min-w-0 rounded-xl border-s-2 px-3 py-2${isEditing ? ' w-full' : ''}`}
+        className={
+          isEditing
+            ? 'min-w-0 w-full rounded-2xl border-s-2 px-3.5 py-2.5 shadow-sm'
+            : isOwn
+              ? 'min-w-0 rounded-2xl rounded-br-md border-s-2 px-3.5 py-2.5 shadow-sm'
+              : 'min-w-0 rounded-2xl rounded-bl-md border-s-2 px-3.5 py-2.5 shadow-sm'
+        }
         style={{
           borderLeftColor: authorColor,
           borderRightColor: isOwn ? authorColor : 'transparent',
@@ -118,7 +124,7 @@ export function DocumentChatBubble({
             <TextArea
               ref={textareaRef}
               aria-label="Редактировать комментарий"
-              className="box-border min-h-[72px] w-full max-w-full"
+              className="box-border min-h-[72px] w-full max-w-full rounded-2xl"
               disabled={isBusy}
               rows={3}
               value={draft}

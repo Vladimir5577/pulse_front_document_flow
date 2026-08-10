@@ -42,7 +42,8 @@ export function DocumentChatSection({
   const dispatch = useAppDispatch();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -57,18 +58,29 @@ export function DocumentChatSection({
     return a.id - b.id;
   });
 
-  const scrollToBottom = useCallback(() => {
+  const lastCommentId = sortedComments.at(-1)?.id ?? 0;
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    const run = () => {
+      const end = endRef.current;
+      if (!end) return;
+      const composerH = composerRef.current?.getBoundingClientRect().height ?? 0;
+      end.style.scrollMarginBottom = `${composerH + 16}px`;
+      end.scrollIntoView({ behavior, block: 'end' });
+    };
+    // два кадра — после layout нового пузыря
     requestAnimationFrame(() => {
-      const el = timelineRef.current;
-      if (!el) return;
-      el.scrollTop = el.scrollHeight;
+      requestAnimationFrame(run);
     });
   }, []);
 
   useEffect(() => {
     if (!expanded) return;
-    scrollToBottom();
-  }, [documentId, expanded, sortedComments.length, scrollToBottom]);
+    scrollToBottom('smooth');
+    // вложения / sticky-футер могут дорисоваться после layout
+    const t = window.setTimeout(() => scrollToBottom('smooth'), 160);
+    return () => window.clearTimeout(t);
+  }, [documentId, expanded, lastCommentId, sortedComments.length, scrollToBottom]);
 
   const handleSelectFiles = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
@@ -111,7 +123,8 @@ export function DocumentChatSection({
       setBody('');
       setSelectedFiles([]);
       toast.success('Комментарий добавлен');
-      scrollToBottom();
+      scrollToBottom('smooth');
+      window.setTimeout(() => scrollToBottom('smooth'), 200);
     } finally {
       setIsSubmitting(false);
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -134,13 +147,15 @@ export function DocumentChatSection({
   return (
     <div
       className={cn(
-        'border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border',
-        expanded && 'min-h-[280px]',
+        'border-border bg-default/40 flex w-full flex-col rounded-2xl border shadow-sm',
         className,
       )}
     >
       <Button
-        className="flex h-auto w-full items-center justify-between gap-2 rounded-none px-3 py-2.5"
+        className={cn(
+          'bg-default/85 sticky top-0 z-10 flex h-auto w-full items-center justify-between gap-2 px-3.5 py-2.5 backdrop-blur-sm',
+          expanded ? 'rounded-t-2xl rounded-b-none' : 'rounded-2xl',
+        )}
         variant="ghost"
         onPress={() => setExpanded((value) => !value)}
       >
@@ -167,11 +182,7 @@ export function DocumentChatSection({
 
       {expanded ? (
         <>
-          <div
-            ref={timelineRef}
-            className="app-scrollbar border-border flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t px-3 py-3"
-            style={{ maxHeight: 'min(52vh, 480px)' }}
-          >
+          <div className="border-border/70 flex flex-col gap-3.5 border-t px-3.5 py-3.5">
             {sortedComments.length > 0 ? (
               sortedComments.map((comment) => (
                 <DocumentChatBubble
@@ -184,18 +195,22 @@ export function DocumentChatSection({
                 />
               ))
             ) : (
-              <p className="text-muted m-auto text-center text-sm">Нет комментариев</p>
+              <p className="text-muted py-2 text-center text-sm">Нет комментариев</p>
             )}
+            <div ref={endRef} aria-hidden className="pointer-events-none h-px w-full shrink-0" />
           </div>
 
           {canComment ? (
-            <div className="border-border flex flex-col gap-2 border-t p-2">
+            <div
+              ref={composerRef}
+              className="border-border/70 bg-default/85 sticky bottom-0 z-10 flex flex-col gap-2.5 rounded-b-2xl border-t p-3 backdrop-blur-sm"
+            >
               {selectedFiles.length > 0 ? (
-                <ul className="flex flex-col gap-1 px-1">
+                <ul className="flex flex-col gap-1.5 px-0.5">
                   {selectedFiles.map((file, index) => (
                     <li
                       key={`${file.name}-${file.size}-${file.lastModified}`}
-                      className="flex items-center justify-between gap-2 rounded-lg px-1 py-0.5"
+                      className="border-border/50 bg-background/50 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <FileIcon className="text-muted size-3.5 shrink-0" />
@@ -207,6 +222,7 @@ export function DocumentChatSection({
                       <Button
                         isIconOnly
                         aria-label={`Убрать ${file.name}`}
+                        className="rounded-full"
                         isDisabled={isSubmitting}
                         size="sm"
                         variant="ghost"
@@ -228,7 +244,7 @@ export function DocumentChatSection({
                   <Label className="sr-only">Сообщение</Label>
                   <TextArea
                     ref={inputRef}
-                    className="min-h-[72px] w-full"
+                    className="min-h-[76px] w-full rounded-2xl px-3.5 py-2.5"
                     disabled={isSubmitting}
                     placeholder="Написать комментарий..."
                     rows={3}
@@ -243,7 +259,7 @@ export function DocumentChatSection({
                     }}
                   />
                 </TextField>
-                <div className="flex shrink-0 flex-col gap-1">
+                <div className="flex shrink-0 flex-col gap-1.5 pb-0.5">
                   <input
                     ref={fileInputRef}
                     multiple
@@ -254,6 +270,7 @@ export function DocumentChatSection({
                   <Button
                     isIconOnly
                     aria-label="Прикрепить файл"
+                    className="rounded-full"
                     isDisabled={isSubmitting}
                     variant="outline"
                     onMouseDown={preventInputBlur}
@@ -264,6 +281,7 @@ export function DocumentChatSection({
                   <Button
                     isIconOnly
                     aria-label="Отправить"
+                    className="rounded-full"
                     isDisabled={!canSubmit}
                     variant="primary"
                     onMouseDown={preventInputBlur}

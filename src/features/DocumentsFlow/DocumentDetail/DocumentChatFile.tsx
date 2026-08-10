@@ -51,7 +51,7 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
 
   return (
     <>
-      <div className="border-border/60 bg-background/40 flex flex-col gap-1.5 rounded-lg border px-2 py-1.5">
+      <div className="border-border/50 bg-background/55 flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 shadow-sm">
         <div className="flex min-w-0 items-center gap-2">
           <FileIcon className="text-muted size-3.5 shrink-0" />
           <span className="text-foreground min-w-0 flex-1 truncate text-sm">{file.filename}</span>
