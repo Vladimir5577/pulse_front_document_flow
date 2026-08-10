@@ -157,10 +157,11 @@ export function IncomingDocumentDetailPanel({
           </div>
         ) : null}
 
-        <DocumentInfoSection collapsible defaultExpanded={false} document={doc} />
+        <DocumentInfoSection collapsible defaultExpanded document={doc} />
         <DocumentChatSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
           comments={data.comments ?? []}
+          defaultExpanded={false}
           direction="incoming"
           documentId={documentId}
         />

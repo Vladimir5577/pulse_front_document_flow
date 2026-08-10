@@ -75,7 +75,7 @@ export function OutgoingDocumentDetailPanel({
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
-  const [metaExpanded, setMetaExpanded] = useState(false);
+  const [metaExpanded, setMetaExpanded] = useState(true);
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
@@ -392,11 +392,12 @@ export function OutgoingDocumentDetailPanel({
             ) : null}
           </div>
         ) : (
-          <DocumentInfoSection collapsible defaultExpanded={false} document={doc} />
+          <DocumentInfoSection collapsible defaultExpanded document={doc} />
         )}
         <DocumentChatSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
           comments={data.comments ?? []}
+          defaultExpanded={false}
           direction="outgoing"
           documentId={documentId}
         />
