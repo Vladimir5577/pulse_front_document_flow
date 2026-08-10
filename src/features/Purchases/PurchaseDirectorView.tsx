@@ -18,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
   decidePurchaseStep,
+  revokePurchaseStep,
   fetchPurchaseDetail,
   fetchPurchaseList,
   transitionPurchase,
@@ -40,6 +41,11 @@ import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from '.
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
 
 /** Директор согласует только на своём этапе: заявка приходит к нему после всех согласантов. */
+
+/** Маршрут согласования пройден — заявка ушла в исполнение. */
+const ROUTE_PASSED_STATUSES = new Set([
+  'APPROVED', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE',
+]);
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -222,6 +228,7 @@ export function PurchaseDirectorView() {
         return;
       }
       await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'approve'));
+      void dispatch(fetchPurchaseList());
       toast.success('Заявка согласована');
     } catch {
       // apiFetch показывает toast
@@ -246,6 +253,7 @@ export function PurchaseDirectorView() {
         return;
       }
       await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'reject', comment));
+      void dispatch(fetchPurchaseList());
       toast.success('Заявка возвращена на доработку');
     } catch {
       // apiFetch показывает toast
@@ -259,20 +267,72 @@ export function PurchaseDirectorView() {
    * CEO_APPROVED, которых больше не существует, и потому был вечно неактивен.
    * Решение принимается кнопками в панели справа.
    */
-  const renderCurrentStepCell = useCallback((item: PurchaseListItem) => {
-    if (!item.currentStep) {
-      return <span className="text-muted text-xs">—</span>;
+  const handleRevoke = useCallback(async (item: PurchaseListItem, stepId: number) => {
+    const ok = await confirmDialog({
+      title: `Снять своё согласование по заявке №${item.id}?`,
+      message: 'Сгорят и все согласования, полученные после вашего. Участникам уйдут уведомления.',
+      confirmLabel: 'Снять',
+    });
+    if (!ok) {
+      return;
     }
+    try {
+      await dispatch(revokePurchaseStep(item.id, stepId));
+      void dispatch(fetchPurchaseList());
+      toast.success('Согласование снято');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, dispatch]);
+
+  /**
+   * Тоггл согласования прямо в строке — чтобы не открывать карточку ради одного
+   * клика. Включается, только когда указатель стоит на моём шаге; после
+   * включения залипает: подпись необратима, позиция закрывается и следующим
+   * участникам уходят уведомления, отзывать их нельзя. Отказ — кнопкой в
+   * панели справа, ему нужен обязательный комментарий.
+   */
+  const renderApprovalToggle = useCallback((item: PurchaseListItem, revokableStepId: number | null = null) => {
+    const isMyTurn = item.currentStep?.isMine === true;
+    /* id моей подписи: в панели приходит точный из карточки, в строке — из
+       самого списка. Раньше строка его не знала и умела только включать. */
+    const myStepId = revokableStepId ?? item.myApprovedStepId;
+    const canRevoke = myStepId !== null;
+    /* Включён = я подписал. Именно моя подпись, а не «маршрут пройден»: если
+       после меня стоит финдиректор, статус заявки остаётся ON_APPROVAL, и по
+       статусу тоггл показывал бы «выключено» сразу после моего согласования. */
+    const isOn = canRevoke || ROUTE_PASSED_STATUSES.has(item.status.value);
 
     return (
-      <span className="flex flex-wrap items-center gap-1">
-        <span className="text-xs">{item.currentStep.labels.join(', ')}</span>
-        {item.currentStep.isMine ? (
-          <Chip size="sm" color="accent" variant="primary" className="text-white">Ваш ход</Chip>
+      <span
+        className="flex flex-wrap items-center gap-1.5"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <Switch
+          aria-label={isOn ? 'Маршрут пройден' : isMyTurn ? 'Согласовать' : 'Не ваш шаг'}
+          isDisabled={(!isMyTurn && !canRevoke) || actionLoading}
+          isSelected={isOn}
+          onChange={(next) => {
+            if (next && isMyTurn) {
+              void handleApprove(item);
+            } else if (!next && myStepId !== null) {
+              void handleRevoke(item, myStepId);
+            }
+          }}
+        >
+          <Switch.Content>
+            <Switch.Control><Switch.Thumb /></Switch.Control>
+          </Switch.Content>
+        </Switch>
+        {item.currentStep ? (
+          <span className="text-muted text-xs">
+            {isMyTurn ? 'ваш шаг' : item.currentStep.labels.join(', ')}
+          </span>
         ) : null}
       </span>
     );
-  }, []);
+  }, [actionLoading, handleApprove, handleRevoke]);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -404,7 +464,7 @@ export function PurchaseDirectorView() {
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                     </Table.Cell>
-                    <Table.Cell>{renderCurrentStepCell(item)}</Table.Cell>
+                    <Table.Cell>{renderApprovalToggle(item)}</Table.Cell>
                   </Table.Row>
                 );
               })}
@@ -413,7 +473,7 @@ export function PurchaseDirectorView() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [handleSelect, items, loading, renderCurrentStepCell, selectedId]);
+  }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
 
   const listPane = (
     <div className={cn(
@@ -598,6 +658,10 @@ export function PurchaseDirectorView() {
                       : 'Маршрут пройден.'}
                 </p>
               </div>
+              {currentRow ? renderApprovalToggle(
+                currentRow,
+                selectedDetail.actions.canRevokeStep ? selectedDetail.actions.revokableStepId : null,
+              ) : null}
             </div>
             {(selectedDetail.actions.canApproveStep || selectedDetail.actions.canRejectStep) && currentRow ? (
               <div className="mt-3 flex flex-wrap gap-2">
