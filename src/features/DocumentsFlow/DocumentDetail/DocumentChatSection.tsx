@@ -157,14 +157,14 @@ export function DocumentChatSection({
   return (
     <div
       className={cn(
-        'border-border bg-default/40 flex w-full flex-col rounded-2xl border shadow-sm',
+        'border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border',
         className,
       )}
     >
       <Button
         className={cn(
-          'bg-default/85 sticky top-0 z-10 flex h-auto w-full items-center justify-between gap-2 px-3.5 py-2.5 backdrop-blur-sm',
-          expanded ? 'rounded-t-2xl rounded-b-none' : 'rounded-2xl',
+          'sticky top-0 z-10 flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5',
+          expanded ? 'rounded-none bg-default/50 backdrop-blur-sm' : 'rounded-xl',
         )}
         variant="ghost"
         onPress={() => setExpanded((value) => !value)}
@@ -192,7 +192,7 @@ export function DocumentChatSection({
 
       {expanded ? (
         <>
-          <div className="border-border/70 flex flex-col gap-3.5 border-t px-3.5 py-3.5">
+          <div className="border-border flex flex-col gap-3.5 border-t px-3 py-3">
             {sortedComments.length > 0 ? (
               sortedComments.map((comment) => (
                 <DocumentChatBubble
@@ -213,7 +213,7 @@ export function DocumentChatSection({
           {canComment ? (
             <div
               ref={composerRef}
-              className="border-border/70 bg-default/85 sticky bottom-0 z-10 flex flex-col gap-2.5 rounded-b-2xl border-t p-3 backdrop-blur-sm"
+              className="border-border bg-default/50 sticky bottom-0 z-10 flex flex-col gap-2.5 border-t p-3 backdrop-blur-sm"
             >
               {selectedFiles.length > 0 ? (
                 <ul className="flex flex-col gap-1.5 px-0.5">

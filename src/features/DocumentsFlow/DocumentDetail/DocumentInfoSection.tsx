@@ -83,7 +83,10 @@ export function DocumentInfoSection({
   return (
     <div className="border-border bg-default/50 w-full overflow-hidden rounded-xl border">
       <Button
-        className="flex h-auto w-full items-center justify-between gap-2 rounded-none px-3 py-2.5"
+        className={cn(
+          'flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5',
+          expanded ? 'rounded-none' : 'rounded-xl',
+        )}
         variant="ghost"
         onPress={() => setExpanded((value) => !value)}
       >
