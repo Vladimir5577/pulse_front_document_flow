@@ -86,6 +86,8 @@ export function OutgoingDocumentDetailPanel({
     Set<string | number>
   >(new Set());
   const [metaExpanded, setMetaExpanded] = useState(true);
+  const [requisitesExpanded, setRequisitesExpanded] = useState(true);
+  const [chatExpanded, setChatExpanded] = useState(false);
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
@@ -420,14 +422,26 @@ export function OutgoingDocumentDetailPanel({
             ) : null}
           </div>
         ) : (
-          <DocumentInfoSection collapsible defaultExpanded document={doc} />
+          <DocumentInfoSection
+            collapsible
+            document={doc}
+            expanded={requisitesExpanded}
+            onExpandedChange={setRequisitesExpanded}
+          />
         )}
         <DocumentChatSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
           comments={data.comments ?? []}
-          defaultExpanded={false}
           direction="outgoing"
           documentId={documentId}
+          expanded={chatExpanded}
+          onExpandedChange={(open) => {
+            setChatExpanded(open);
+            if (open) {
+              setRequisitesExpanded(false);
+              setMetaExpanded(false);
+            }
+          }}
         />
       </Tabs.Panel>
 

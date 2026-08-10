@@ -26,14 +26,26 @@ type DocumentInfoSectionProps = {
   /** Свёрнуто по умолчанию — удобно рядом с чатом. */
   collapsible?: boolean;
   defaultExpanded?: boolean;
+  /** Управляемый режим (аккордеон «Реквизиты»). */
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 };
 
 export function DocumentInfoSection({
   document,
   collapsible = false,
   defaultExpanded = true,
+  expanded: expandedProp,
+  onExpandedChange,
 }: DocumentInfoSectionProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
+  const expanded = expandedProp ?? internalExpanded;
+
+  const setExpanded = (next: boolean | ((value: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(expanded) : next;
+    if (expandedProp === undefined) setInternalExpanded(value);
+    onExpandedChange?.(value);
+  };
 
   const body = (
     <>

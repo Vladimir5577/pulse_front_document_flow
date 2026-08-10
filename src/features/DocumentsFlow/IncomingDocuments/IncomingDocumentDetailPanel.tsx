@@ -32,6 +32,8 @@ export function IncomingDocumentDetailPanel({
     (state) => state.documentsFlow.incomingDetail,
   );
   const [saving, setSaving] = useState(false);
+  const [requisitesExpanded, setRequisitesExpanded] = useState(true);
+  const [chatExpanded, setChatExpanded] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,13 +178,22 @@ export function IncomingDocumentDetailPanel({
           </div>
         ) : null}
 
-        <DocumentInfoSection collapsible defaultExpanded document={doc} />
+        <DocumentInfoSection
+          collapsible
+          document={doc}
+          expanded={requisitesExpanded}
+          onExpandedChange={setRequisitesExpanded}
+        />
         <DocumentChatSection
           canComment={data.permissions.canComment ?? data.permissions.canView}
           comments={data.comments ?? []}
-          defaultExpanded={false}
           direction="incoming"
           documentId={documentId}
+          expanded={chatExpanded}
+          onExpandedChange={(open) => {
+            setChatExpanded(open);
+            if (open) setRequisitesExpanded(false);
+          }}
         />
       </Tabs.Panel>
 

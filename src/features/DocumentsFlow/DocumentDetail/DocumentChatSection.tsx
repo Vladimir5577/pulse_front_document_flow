@@ -25,6 +25,8 @@ type DocumentChatSectionProps = {
   className?: string;
   /** По умолчанию развёрнуто (основной блок вкладки). */
   defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 };
 
 function preventInputBlur(e: React.MouseEvent) {
@@ -38,6 +40,8 @@ export function DocumentChatSection({
   direction = 'outgoing',
   className,
   defaultExpanded = true,
+  expanded: expandedProp,
+  onExpandedChange,
 }: DocumentChatSectionProps) {
   const dispatch = useAppDispatch();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
@@ -46,7 +50,13 @@ export function DocumentChatSection({
   const composerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
+  const expanded = expandedProp ?? internalExpanded;
+  const setExpanded = (next: boolean | ((value: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(expanded) : next;
+    if (expandedProp === undefined) setInternalExpanded(value);
+    onExpandedChange?.(value);
+  };
   const [body, setBody] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
