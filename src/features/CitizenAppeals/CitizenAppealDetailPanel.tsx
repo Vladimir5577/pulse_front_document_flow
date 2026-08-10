@@ -68,14 +68,14 @@ function BackButton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** Default Segment (как Tabs): трек + raised pill; цвет индикатора = статус. */
-const STATUS_SEGMENT_CLASS: Record<'accent' | 'warning' | 'success', string> = {
+/** Мягкие pill-сегменты как в документообороте: каждый статус своего цвета. */
+const STATUS_SEGMENT_ITEM_CLASS: Record<'accent' | 'warning' | 'success', string> = {
   accent:
-    '[&_[data-slot=segment-indicator]]:bg-accent [&_[data-selected=true]]:text-accent-foreground',
+    'bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent',
   warning:
-    '[&_[data-slot=segment-indicator]]:bg-warning [&_[data-selected=true]]:text-warning-foreground',
+    'bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
   success:
-    '[&_[data-slot=segment-indicator]]:bg-success [&_[data-selected=true]]:text-success-foreground',
+    'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
 };
 
 export function CitizenAppealDetailPanel({
@@ -246,29 +246,28 @@ export function CitizenAppealDetailPanel({
             <Label>Изменить статус</Label>
             <Segment
               aria-label="Изменить статус обращения"
-              className={cn(
-                'w-full',
-                STATUS_SEGMENT_CLASS[
-                  getCitizenAppealStatusColor(detail.status)
-                ],
-              )}
+              className="document-status-segment w-full flex-wrap gap-2 sm:gap-4"
               isDisabled={updateLoading}
               selectedKey={detail.status}
               size="sm"
+              variant="ghost"
               onSelectionChange={(key: Key) => {
                 const next = String(key);
                 if (next !== detail.status) void handleStatusChange(next);
               }}
             >
-              {CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => (
-                <Segment.Item
-                  key={choice.value}
-                  className="min-w-fit flex-1"
-                  id={choice.value}
-                >
-                  {choice.label}
-                </Segment.Item>
-              ))}
+              {CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => {
+                const color = getCitizenAppealStatusColor(choice.value);
+                return (
+                  <Segment.Item
+                    key={choice.value}
+                    className={cn('min-w-fit flex-1', STATUS_SEGMENT_ITEM_CLASS[color])}
+                    id={choice.value}
+                  >
+                    {choice.label}
+                  </Segment.Item>
+                );
+              })}
             </Segment>
           </div>
         </div>
