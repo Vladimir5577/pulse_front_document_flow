@@ -317,9 +317,9 @@ export function OutgoingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
-          <div className="border-border bg-default/50 flex w-full flex-col rounded-xl border">
+          <div className="border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border">
             <Button
-              className="flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5"
+              className="flex h-auto w-full items-center justify-between gap-2 rounded-none px-3 py-2.5"
               variant="ghost"
               onPress={() => setMetaExpanded((value) => !value)}
             >

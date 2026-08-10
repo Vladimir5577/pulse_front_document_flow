@@ -134,13 +134,13 @@ export function DocumentChatSection({
   return (
     <div
       className={cn(
-        'border-border bg-default/50 flex w-full flex-col rounded-xl border',
+        'border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border',
         expanded && 'min-h-[280px]',
         className,
       )}
     >
       <Button
-        className="flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5"
+        className="flex h-auto w-full items-center justify-between gap-2 rounded-none px-3 py-2.5"
         variant="ghost"
         onPress={() => setExpanded((value) => !value)}
       >
