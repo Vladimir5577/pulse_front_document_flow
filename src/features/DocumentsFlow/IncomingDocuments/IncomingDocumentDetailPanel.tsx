@@ -1,22 +1,22 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { Badge, Spinner, Tabs } from "@heroui/react";
+import { useEffect, useState } from 'react';
+import { Badge, Spinner, Tabs } from '@heroui/react';
 
-import { toast } from "@/components/Toast";
-import { DocumentChatSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentChatSection";
-import { DocumentFilesSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection";
-import { DocumentInfoSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection";
-import { DocumentParticipantsSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection";
-import { DocumentStatusActionsBar } from "@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar";
-import { buildDocumentFilesIndex } from "@/features/DocumentsFlow/DocumentDetail/documentFilesIndex";
-import { DocumentDetailBackButton } from "@/features/DocumentsFlow/DocumentDetailBackButton";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { resetIncomingDetail } from "@/redux/documentsFlow/documentsFlowSlice";
+import { toast } from '@/components/Toast';
+import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
+import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
+import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
+import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
+import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
+import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { resetIncomingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   fetchIncomingDocument,
   updateIncomingRecipientStatus,
-} from "@/redux/documentsFlow/documentsFlowThunk";
+} from '@/redux/documentsFlow/documentsFlowThunk';
 
 type IncomingDocumentDetailPanelProps = {
   documentId: number;
@@ -58,7 +58,7 @@ export function IncomingDocumentDetailPanel({
       await dispatch(
         updateIncomingRecipientStatus(documentId, { status: nextStatus }),
       );
-      toast.success("Статус обновлён");
+      toast.success('Статус обновлён');
     } catch {
       // apiFetch toast
     } finally {
@@ -106,10 +106,10 @@ export function IncomingDocumentDetailPanel({
                 {doc.name}
               </h1>
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                Статус документа: {doc.statusLabel ?? "—"}
+                Статус документа: {doc.statusLabel ?? '—'}
                 {data.userRecipient?.statusLabel
                   ? ` · Ваш статус: ${data.userRecipient.statusLabel}`
-                  : ""}
+                  : ''}
                 {doc.organization?.name ? (
                   <span className="hidden sm:inline">{` · ${doc.organization.name}`}</span>
                 ) : null}

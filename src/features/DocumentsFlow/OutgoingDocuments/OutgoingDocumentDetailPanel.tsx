@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import type { Key } from "@heroui/react";
-import { ChevronDown } from "@gravity-ui/icons";
-import { useEffect, useState } from "react";
+import type { Key } from '@heroui/react';
+import { ChevronDown } from '@gravity-ui/icons';
+import { useEffect, useState } from 'react';
 import {
   Badge,
   Button,
@@ -13,35 +13,35 @@ import {
   Tabs,
   TextArea,
   TextField,
-} from "@heroui/react";
+} from '@heroui/react';
 
-import { toast } from "@/components/Toast";
-import { DocumentChatSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentChatSection";
-import { DocumentFilesSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection";
-import { DocumentInfoSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection";
-import { DocumentParticipantsSection } from "@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection";
-import { buildParticipantStatusMap } from "@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip";
-import { DocumentStatusActionsBar } from "@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar";
-import { buildDocumentFilesIndex } from "@/features/DocumentsFlow/DocumentDetail/documentFilesIndex";
-import { DocumentSenderOrganizationField } from "@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField";
-import { DocumentDetailBackButton } from "@/features/DocumentsFlow/DocumentDetailBackButton";
-import { DocumentUserPickerSection } from "@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection";
-import { useDocumentOrgTree } from "@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree";
-import { apiFetch } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { resetOutgoingDetail } from "@/redux/documentsFlow/documentsFlowSlice";
+import { toast } from '@/components/Toast';
+import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
+import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
+import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
+import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
+import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
+import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
+import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
+import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
+import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
+import { apiFetch } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   fetchOutgoingDocument,
   publishOutgoingDocument,
   updateOutgoingDocument,
   updateOutgoingRecipients,
-} from "@/redux/documentsFlow/documentsFlowThunk";
-import type { DocumentUserBriefDto } from "@/types/features/documentsFlow";
+} from '@/redux/documentsFlow/documentsFlowThunk';
+import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 import type {
   OrganizationListItem,
   OrganizationsListResponse,
-} from "@/types/features/organizations";
+} from '@/types/features/organizations';
 
 const ORGANIZATIONS_PAGE_SIZE = 100;
 
@@ -68,16 +68,16 @@ export function OutgoingDocumentDetailPanel({
     (state) => state.documentsFlow.outgoingDetail,
   );
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [organizationId, setOrganizationId] = useState("");
-  const [senderOrganizationLabel, setSenderOrganizationLabel] = useState("");
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [organizationId, setOrganizationId] = useState('');
+  const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
   const [organizations, setOrganizations] = useState<OrganizationListItem[]>(
     [],
   );
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
-  const [status, setStatus] = useState<"DRAFT" | "NEW">("NEW");
-  const [deadline, setDeadline] = useState("");
+  const [status, setStatus] = useState<'DRAFT' | 'NEW'>('NEW');
+  const [deadline, setDeadline] = useState('');
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
   const [saving, setSaving] = useState(false);
@@ -111,14 +111,14 @@ export function OutgoingDocumentDetailPanel({
     if (!data || data.document.id !== documentId) return;
     const doc = data.document;
     setName(doc.name);
-    setDescription(doc.description ?? "");
-    setOrganizationId(doc.organization?.id ? String(doc.organization.id) : "");
-    setSenderOrganizationLabel(doc.organization?.name ?? "Сторонняя");
+    setDescription(doc.description ?? '');
+    setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
+    setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
     setSelectedOrgKey(
       doc.organization?.id ? String(doc.organization.id) : null,
     );
-    setStatus((doc.status === "DRAFT" ? "DRAFT" : "NEW") as "DRAFT" | "NEW");
-    setDeadline(doc.deadline ?? "");
+    setStatus((doc.status === 'DRAFT' ? 'DRAFT' : 'NEW') as 'DRAFT' | 'NEW');
+    setDeadline(doc.deadline ?? '');
     setExecutors(recipientsToUsers(data.executors));
     setRecipients(recipientsToUsers(data.recipients));
   }, [data, documentId]);
@@ -133,8 +133,8 @@ export function OutgoingDocumentDetailPanel({
         const response = await apiFetch<OrganizationsListResponse>(
           `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
           {
-            method: "GET",
-            credentials: "include",
+            method: 'GET',
+            credentials: 'include',
             headers: { Authorization: `Bearer ${accessToken}` },
           },
         );
@@ -159,16 +159,16 @@ export function OutgoingDocumentDetailPanel({
   const handleOrganizationChange = (key: Key | null) => {
     setSelectedOrgKey(key);
     if (key === null) {
-      setOrganizationId("");
-      setSenderOrganizationLabel("");
+      setOrganizationId('');
+      setSenderOrganizationLabel('');
       return;
     }
 
     const parsedId = Number(key);
-    setOrganizationId(Number.isFinite(parsedId) ? String(parsedId) : "");
+    setOrganizationId(Number.isFinite(parsedId) ? String(parsedId) : '');
     const org = organizations.find((item) => item.id === parsedId);
     setSenderOrganizationLabel(
-      org?.name ?? data?.document.organization?.name ?? "",
+      org?.name ?? data?.document.organization?.name ?? '',
     );
   };
 
@@ -176,7 +176,7 @@ export function OutgoingDocumentDetailPanel({
     if (!canEdit) return;
     const orgId = Number(organizationId);
     if (!Number.isFinite(orgId) || orgId <= 0) {
-      toast.error("Укажите организацию отправителя");
+      toast.error('Укажите организацию отправителя');
       return;
     }
 
@@ -191,7 +191,7 @@ export function OutgoingDocumentDetailPanel({
           deadline: deadline || null,
         }),
       );
-      toast.success("Документ обновлён");
+      toast.success('Документ обновлён');
     } catch {
       // apiFetch toast
     } finally {
@@ -209,7 +209,7 @@ export function OutgoingDocumentDetailPanel({
           recipientUserIds: recipients.map((u) => u.id),
         }),
       );
-      toast.success("Участники обновлены");
+      toast.success('Участники обновлены');
     } catch {
       // apiFetch toast
     } finally {
@@ -222,7 +222,7 @@ export function OutgoingDocumentDetailPanel({
     setPublishing(true);
     try {
       await dispatch(publishOutgoingDocument(documentId));
-      toast.success("Документ опубликован");
+      toast.success('Документ опубликован');
     } catch {
       // apiFetch toast
     } finally {
@@ -273,8 +273,8 @@ export function OutgoingDocumentDetailPanel({
                   {doc.name}
                 </h1>
                 <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                  Статус: {doc.statusLabel ?? doc.status ?? "—"} · Опубликован:{" "}
-                  {doc.isPublished ? "Да" : "Нет"}
+                  Статус: {doc.statusLabel ?? doc.status ?? '—'} · Опубликован:{' '}
+                  {doc.isPublished ? 'Да' : 'Нет'}
                   {doc.organization?.name ? (
                     <span className="hidden sm:inline">{` · ${doc.organization.name}`}</span>
                   ) : null}
@@ -352,8 +352,8 @@ export function OutgoingDocumentDetailPanel({
               </span>
               <ChevronDown
                 className={cn(
-                  "text-muted size-4 shrink-0 transition-transform",
-                  metaExpanded ? "rotate-180" : "",
+                  'text-muted size-4 shrink-0 transition-transform',
+                  metaExpanded ? 'rotate-180' : '',
                 )}
               />
             </Button>
@@ -394,7 +394,7 @@ export function OutgoingDocumentDetailPanel({
                     label="Статус документа"
                     saving={saving}
                     onSelectStatus={(nextStatus) =>
-                      setStatus(nextStatus as "DRAFT" | "NEW")
+                      setStatus(nextStatus as 'DRAFT' | 'NEW')
                     }
                   />
                 ) : null}
@@ -447,7 +447,7 @@ export function OutgoingDocumentDetailPanel({
                 defaultOrgId={contextOrgId}
                 hint="Разверните блок, чтобы изменить исполнителей"
                 id="executors"
-                isExpanded={expandedPickerKeys.has("executors")}
+                isExpanded={expandedPickerKeys.has('executors')}
                 label="Исполнители"
                 loadingOrgTree={loadingOrgTree}
                 orgTreeError={orgTreeError}
@@ -460,7 +460,7 @@ export function OutgoingDocumentDetailPanel({
                 defaultOrgId={contextOrgId}
                 hint="Для публикации нужен хотя бы один исполнитель или получатель"
                 id="recipients"
-                isExpanded={expandedPickerKeys.has("recipients")}
+                isExpanded={expandedPickerKeys.has('recipients')}
                 label="Получатели"
                 loadingOrgTree={loadingOrgTree}
                 orgTreeError={orgTreeError}
