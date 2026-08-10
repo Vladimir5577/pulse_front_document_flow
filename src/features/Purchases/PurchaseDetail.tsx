@@ -16,17 +16,17 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   addPurchaseComment,
   classifyPurchase,
-  confirmPurchaseApproval,
+  decidePurchaseStep,
   deletePurchase,
   deletePurchaseFile,
   fetchPurchaseDetail,
-  invitePurchaseApprover,
-  removePurchaseApprover,
+  fetchPurchaseRouteTemplates,
   transitionPurchase,
+  updatePurchaseRoute,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
-import type { PurchaseApprover, PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
+import type { PurchaseDetail as PurchaseDetailType, PurchaseStep } from '@/types/features/purchases';
 import type { UserListItem } from '@/types/features/users';
 
 import { PurchaseStepper } from './components/PurchaseStepper';
@@ -40,19 +40,19 @@ import {
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 /** PurchaseUserRef.name → firstname; lastname пустой (чипы диалога так показывают ФИО). */
-function approverToUserListItem(approver: PurchaseApprover): UserListItem | null {
-  if (approver.user?.id == null) {
+function approverToUserListItem(approver: PurchaseStep): UserListItem | null {
+  if (approver.approverUser?.id == null) {
     return null;
   }
 
   return {
-    id: approver.user.id,
+    id: approver.approverUser.id,
     lastname: '',
-    firstname: approver.user.name,
+    firstname: approver.approverUser.name,
     patronymic: '',
     login: '',
     phone: '',
-    profession: approver.user.position ?? '',
+    profession: approver.approverUser.position ?? '',
     status: null,
     statusLabel: '',
     organization: null,
@@ -110,14 +110,19 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const categories = useAppSelector((state) => state.purchases.categories);
   const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
+  const routeTemplates = useAppSelector((state) => state.purchases.routeTemplates);
+  const routeTemplatesLoaded = useAppSelector((state) => state.purchases.routeTemplatesLoaded);
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
-  /* Пусто — тип ещё не выбирали руками: на стадии договора подставляем «Договор»,
-     иначе «Прочее». Иначе договор уедет в «Прочее» и заявка не уйдёт на оплату. */
+  /* Пусто — тип ещё не выбирали руками. Подставляем тот, которого ждёт активный
+     шаг маршрута: шаг «Договор и документы» не закроется без файла CONTRACT, и
+     если залить его как «Прочее», заявка встанет намертво. Стадия договора
+     теперь свойство шага, а не статуса — статуса CONTRACT_PENDING больше нет. */
   const [uploadType, setUploadType] = useState('');
-  const effectiveUploadType = uploadType
-    || (detail?.status.value === 'CONTRACT_PENDING' ? 'CONTRACT' : 'OTHER');
+  const requiredFileType = detail?.steps.find((step) => step.isActive && step.requiresFileType)
+    ?.requiresFileType ?? null;
+  const effectiveUploadType = uploadType || requiredFileType || 'OTHER';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Классификация (правит отдел закупок на рассмотрении)
@@ -136,6 +141,13 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [categoriesLoaded, dispatch]);
 
+  // Заготовки маршрутов нужны только тому, кто вправе править маршрут
+  useEffect(() => {
+    if (detail?.actions.canEditRoute && !routeTemplatesLoaded) {
+      void dispatch(fetchPurchaseRouteTemplates());
+    }
+  }, [detail?.actions.canEditRoute, dispatch, routeTemplatesLoaded]);
+
   useEffect(() => {
     if (detail && detail.id === purchaseId) {
       setClassifyDraft({
@@ -146,9 +158,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [detail, purchaseId]);
 
-  const myApprover = useMemo(
-    () => detail?.approvers.find((approver) => approver.user?.id === currentUserId) ?? null,
-    [currentUserId, detail],
+  /**
+   * Шаг, по которому я вправе решать прямо сейчас. Не «моя строка в списке
+   * согласантов», а именно активный шаг: до своей очереди кнопок нет.
+   * Роль читается из самого шага, поэтому проверка одна на все роли.
+   */
+  const myStep = useMemo(
+    () => detail?.steps.find((step) => step.id === detail.actions.activeStepId) ?? null,
+    [detail],
   );
 
   const feed = useMemo(() => (detail ? buildActivityFeed(detail) : []), [detail]);
@@ -185,26 +202,60 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, runTransition]);
 
-  const handleSendToApprovers = useCallback(async () => {
+  /**
+   * Согласовать свой шаг. Решение необратимо: позиция закроется и следующим
+   * участникам уйдут уведомления — отозвать это уже нельзя, только recall
+   * отделом закупок. Поэтому подтверждение обязательно.
+   */
+  const handleApproveStep = useCallback(async () => {
+    if (!myStep) return;
     const ok = await confirmDialog({
-      title: 'Отправить заявку на согласование?',
-      message: 'Согласанты получат уведомления; директору заявка уйдёт после подтверждения всех.',
-      confirmLabel: 'Отправить',
+      title: 'Согласовать?',
+      message: 'Отменить согласование потом нельзя — заявка уйдёт дальше по маршруту.',
+      confirmLabel: 'Согласовать',
     });
-    if (ok) {
-      await runTransition('send-to-approvers', undefined, 'Заявка отправлена на согласование');
-    }
-  }, [confirmDialog, runTransition]);
+    if (!ok) return;
 
-  const handleSendToDirector = useCallback(async () => {
-    const ok = await confirmDialog({
-      title: 'Направить заявку директору на согласование?',
-      confirmLabel: 'Направить',
-    });
-    if (ok) {
-      await runTransition('send-to-director', undefined, 'Заявка направлена директору');
+    try {
+      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'approve'));
+      toast.success('Шаг согласован');
+    } catch {
+      // apiFetch показывает toast
     }
-  }, [confirmDialog, runTransition]);
+  }, [confirmDialog, dispatch, myStep, purchaseId]);
+
+  const handleRejectStep = useCallback(async () => {
+    if (!myStep) return;
+    const comment = await promptDialog({
+      title: 'Вернуть на доработку',
+      label: 'Комментарий для автора (обязательно)',
+      placeholder: 'Что нужно исправить?',
+      confirmLabel: 'Вернуть',
+      required: true,
+    });
+    if (!comment) return;
+
+    try {
+      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'reject', comment));
+      toast.success('Заявка возвращена на доработку');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, myStep, promptDialog, purchaseId]);
+
+  /** Отзыв: заявка ушла дальше, а маршрут надо переделать. Согласования сгорают. */
+  const handleRecall = useCallback(async () => {
+    const reason = await promptDialog({
+      title: 'Отозвать маршрут',
+      label: 'Причина (обязательно)',
+      placeholder: 'Почему маршрут нужно переделать?',
+      confirmLabel: 'Отозвать',
+      required: true,
+    });
+    if (reason) {
+      await runTransition('recall', { reason }, 'Маршрут отозван, заявка вернулась в отдел закупок');
+    }
+  }, [promptDialog, runTransition]);
 
   const handleClassifySave = useCallback(async () => {
     setClassifySaving(true);
@@ -222,76 +273,86 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [classifyDraft, dispatch, purchaseId]);
 
+  /** Персональные шаги маршрута — их состав и правит диалог. Ролевые не трогаем. */
   const initialSelectedApprovers = useMemo(
     () =>
-      (detail?.approvers ?? [])
+      (detail?.steps ?? [])
+        .filter((step) => step.decision.value === 'PENDING' && step.approverUser != null)
         .map(approverToUserListItem)
         .filter((user): user is UserListItem => user != null),
-    [detail?.approvers],
+    [detail?.steps],
   );
 
+  /**
+   * Правка состава согласантов = замена незакрытой части маршрута.
+   *
+   * Шлём весь pending целиком, а не дельту: сервер заменяет непройденную часть
+   * маршрута присланным списком. Уже принятые решения он не трогает — они аудит,
+   * их и удалить нельзя. Ролевые и обязательные шаги (директор от своего порога)
+   * всегда остаются в payload: без них PUT /route вернёт 409.
+   */
   const handleAssignApprovers = useCallback(
     async (users: UserListItem[]) => {
-      const currentIds = new Set(initialSelectedApprovers.map((user) => user.id));
-      const nextIds = new Set(users.map((user) => user.id));
-      const toAdd = [...nextIds].filter((id) => !currentIds.has(id));
-      const toRemove = [...currentIds].filter((id) => !nextIds.has(id));
+      if (!detail) return;
 
-      if (toAdd.length === 0 && toRemove.length === 0) {
+      const pending = detail.steps.filter((step) => step.decision.value === 'PENDING');
+      const selectedIds = new Set(users.map((user) => user.id));
+      const insertAt = (myStep?.position ?? 0) + 1;
+
+      const kept = pending.filter(
+        (step) =>
+          step.approverUser == null // ролевые шаги диалог не трогает
+          || step.mandatory
+          || step.id === myStep?.id
+          || (step.approverUser.id != null && selectedIds.has(step.approverUser.id)),
+      );
+
+      const alreadyThere = new Set(
+        kept.map((step) => step.approverUser?.id).filter((id): id is number => id != null),
+      );
+
+      const payloadSteps = [
+        ...kept.map((step) => ({
+          position: step.position,
+          kind: (step.approverUser ? 'USER' : 'ROLE') as 'USER' | 'ROLE',
+          role: step.approverRole?.value,
+          userId: step.approverUser?.id ?? undefined,
+          title: step.title,
+          requiresFileType: step.requiresFileType,
+        })),
+        ...users
+          .filter((user) => !alreadyThere.has(user.id))
+          .map((user) => ({ position: insertAt, kind: 'USER' as const, userId: user.id })),
+      ];
+
+      if (payloadSteps.length === pending.length
+        && pending.every((step) => kept.includes(step))) {
         toast.info('Состав согласантов не изменился');
         return;
       }
 
-      for (const userId of toAdd) {
-        await dispatch(invitePurchaseApprover(purchaseId, userId));
+      try {
+        await dispatch(updatePurchaseRoute(purchaseId, { steps: payloadSteps }));
+        toast.success('Маршрут обновлён');
+      } catch {
+        // apiFetch показывает toast
       }
-      for (const userId of toRemove) {
-        await dispatch(removePurchaseApprover(purchaseId, userId));
-      }
-
-      const parts: string[] = [];
-      if (toAdd.length > 0) {
-        parts.push(`добавлено: ${toAdd.length}`);
-      }
-      if (toRemove.length > 0) {
-        parts.push(`исключено: ${toRemove.length}`);
-      }
-      toast.success(`Состав согласантов обновлён (${parts.join(', ')})`);
     },
-    [dispatch, initialSelectedApprovers, purchaseId],
+    [detail, dispatch, myStep, purchaseId],
   );
 
-  const handleConfirmApprovalToggle = useCallback(async (confirmed: boolean) => {
-    try {
-      await dispatch(confirmPurchaseApproval(purchaseId, confirmed));
-      toast.success(confirmed ? 'Вы подтвердили согласование' : 'Подтверждение снято');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [dispatch, purchaseId]);
-
-  const handleApprove = useCallback(async () => {
-    const ok = await confirmDialog({
-      title: 'Согласовать заявку?',
-      confirmLabel: 'Согласовать',
-    });
-    if (ok) {
-      await runTransition('approve', undefined, 'Заявка согласована');
-    }
-  }, [confirmDialog, runTransition]);
-
-  const handleReject = useCallback(async () => {
-    const comment = await promptDialog({
-      title: 'Вернуть на доработку',
-      label: 'Комментарий для автора (обязательно)',
-      placeholder: 'Что нужно исправить?',
-      confirmLabel: 'Вернуть',
-      required: true,
-    });
-    if (comment) {
-      await runTransition('reject', { comment }, 'Заявка возвращена на доработку');
-    }
-  }, [promptDialog, runTransition]);
+  /** Переключить заявку на другую заготовку маршрута. */
+  const handleSwitchTemplate = useCallback(
+    async (templateId: number) => {
+      try {
+        await dispatch(updatePurchaseRoute(purchaseId, { templateId }));
+        toast.success('Маршрут переключён');
+      } catch {
+        // apiFetch показывает toast
+      }
+    },
+    [dispatch, purchaseId],
+  );
 
   const handleCancel = useCallback(async () => {
     const ok = await confirmDialog({
@@ -448,7 +509,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <Widget className="w-full">
         <Widget.Content className="space-y-6 py-5">
-          <PurchaseStepper status={detail.status.value} />
+          <PurchaseStepper status={detail.status.value} steps={detail.steps} />
 
           <dl className="grid gap-3 sm:grid-cols-[180px_1fr]">
             <dt className="text-muted text-sm">Название</dt>
@@ -603,35 +664,26 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Отправить в отдел закупок
               </Button>
             ) : null}
-            {/* Гейт: заявка на этапе согласантов — ждём подтверждения всех */}
-            {detail.status.value === 'APPROVERS_PENDING'
-              && detail.approvers.some((approver) => approver.confirmedAt === null) ? (
-                <p className="text-muted w-full text-xs" role="status">
-                  Директору заявка уйдёт после подтверждения всех согласантов. Ждём:{' '}
-                  {detail.approvers
-                    .filter((approver) => approver.confirmedAt === null)
-                    .map((approver) => approver.user?.name ?? '—')
-                    .join(', ')}
-                </p>
-              ) : null}
-            {actions.canSendToApprovers ? (
-              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSendToApprovers()}>
-                На согласование
+            {/* Не моя очередь — говорим, кого ждём: иначе непонятно, почему нет кнопок */}
+            {detail.status.value === 'ON_APPROVAL' && !actions.canApproveStep && detail.currentStep ? (
+              <p className="text-muted w-full text-xs" role="status">
+                Ждём: {detail.currentStep.labels.join(', ')}
+              </p>
+            ) : null}
+            {/* Одна пара кнопок на все роли: право даёт шаг, а не статус и не роль */}
+            {actions.canApproveStep && myStep ? (
+              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleApproveStep()}>
+                {myStep.title ? `Согласовать: ${myStep.title}` : 'Согласовать'}
               </Button>
             ) : null}
-            {actions.canSendToDirector ? (
-              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSendToDirector()}>
-                Направить директору
-              </Button>
-            ) : null}
-            {actions.canApprove ? (
-              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleApprove()}>
-                Согласовать
-              </Button>
-            ) : null}
-            {actions.canReject ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleReject()}>
+            {actions.canRejectStep ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRejectStep()}>
                 Вернуть на доработку
+              </Button>
+            ) : null}
+            {actions.canRecall ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRecall()}>
+                Отозвать маршрут
               </Button>
             ) : null}
             {actions.canAdvance && actions.nextStatus ? (
@@ -712,58 +764,85 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         </Widget.Content>
       </Widget>
 
-      {detail.approvers.length > 0 || actions.canInvite ? (
+      {detail.steps.length > 0 ? (
         <Widget className="w-full">
-          <Widget.Header>
-            <Widget.Title>Согласанты ({detail.approvers.length})</Widget.Title>
+          <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
+            <Widget.Title>
+              Маршрут согласования{detail.routeTemplate?.name ? ` · ${detail.routeTemplate.name}` : ''}
+            </Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-4">
-            {myApprover ? (
-              <div className="flex items-center gap-3 rounded-lg border p-3">
-                <Switch
-                  aria-label="Согласовано"
-                  isDisabled={!actions.canConfirmApproval}
-                  isSelected={myApprover.confirmedAt !== null}
-                  onChange={(next) => void handleConfirmApprovalToggle(next)}
-                >
-                  <Switch.Content>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                  </Switch.Content>
-                </Switch>
-                <span className="text-sm">
-                  {myApprover.confirmedAt !== null
-                    ? 'Вы подтвердили согласование'
-                    : 'Вас пригласили согласовать заявку — подтвердите тогглом'}
-                </span>
-              </div>
-            ) : null}
+            <ol className="space-y-2">
+              {detail.steps.map((step) => {
+                const decided = step.decision.value !== 'PENDING';
+                const approved = step.decision.value === 'APPROVED';
 
-            {detail.approvers.length > 0 ? (
-              <ul className="space-y-2">
-                {detail.approvers.map((approver) => (
-                  <li key={approver.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium">{approver.user?.name ?? '—'}</span>
+                return (
+                  <li
+                    key={step.id}
+                    className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm ${
+                      step.isActive ? 'border-accent' : ''
+                    }`}
+                  >
+                    <span className="text-muted w-6 shrink-0 text-xs tabular-nums">{step.position}</span>
+                    <span className="font-medium">
+                      {step.title ?? step.approverRole?.label ?? step.approverUser?.name ?? 'Согласование'}
+                    </span>
+                    {/* Кого ждали: у ролевого шага человек не назван — подпишет любой носитель */}
+                    {step.approverUser ? (
+                      <span className="text-muted text-xs">{step.approverUser.name}</span>
+                    ) : null}
                     <Chip
                       size="sm"
-                      color={approver.confirmedAt !== null ? 'success' : 'default'}
+                      color={approved ? 'success' : step.decision.value === 'REJECTED' ? 'danger' : 'default'}
                       variant="primary"
-                      className={approver.confirmedAt !== null ? 'text-white' : ''}
+                      className={decided ? 'text-white' : ''}
                     >
-                      {approver.confirmedAt !== null ? 'Согласовано' : 'Ожидает'}
+                      {step.isActive && !decided ? 'Сейчас здесь' : step.decision.label}
                     </Chip>
-                    <span className="text-muted text-xs">
-                      пригласил(а) {approver.invitedBy?.name ?? '—'}
-                    </span>
+                    {step.mandatory ? (
+                      <span className="text-muted text-xs" title="Удалить этот шаг нельзя">
+                        обязательный
+                      </span>
+                    ) : null}
+                    {step.requiresFileType === 'CONTRACT' ? (
+                      <span className="text-muted text-xs">нужен договор</span>
+                    ) : null}
+                    {/* Кто фактически нажал — у ролевого шага это единственный след */}
+                    {step.decidedBy ? (
+                      <span className="text-muted ml-auto text-xs">
+                        {step.decidedBy.name}
+                        {step.decidedAt ? `, ${formatDateTimeHumanized(step.decidedAt)}` : ''}
+                      </span>
+                    ) : null}
+                    {step.comment ? (
+                      <p className="text-muted w-full text-xs">{step.comment}</p>
+                    ) : null}
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-muted text-sm">Согласанты не приглашены.</div>
-            )}
+                );
+              })}
+            </ol>
+
+            {actions.canEditRoute && routeTemplates.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                <span className="text-muted text-xs">Применить заготовку:</span>
+                {routeTemplates
+                  .filter((template) => template.active && template.id !== detail.routeTemplate?.id)
+                  .map((template) => (
+                    <Button
+                      key={template.id}
+                      size="sm"
+                      variant="secondary"
+                      isPending={actionLoading}
+                      onPress={() => void handleSwitchTemplate(template.id)}
+                    >
+                      {template.name}
+                    </Button>
+                  ))}
+              </div>
+            ) : null}
           </Widget.Content>
-          {actions.canInvite ? (
+          {actions.canEditRoute ? (
             <Widget.Footer className="justify-end">
               <Button variant="primary" onPress={() => setIsApproversDialogOpen(true)}>
                 <Persons className="size-4" />

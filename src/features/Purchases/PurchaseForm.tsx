@@ -14,6 +14,8 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createPurchase,
   fetchPurchaseDetail,
+  fetchPurchaseRoutePreview,
+  fetchPurchaseSettings,
   transitionPurchase,
   updatePurchase,
   uploadPurchaseFile,
@@ -26,8 +28,9 @@ import { formatPurchaseAmount } from './utils';
 
 const NONE_OPTION = { value: '', label: '— Не выбрано —' };
 
-/** Потолок быстрой заявки; крупнее — только через обычную форму. */
-const QUICK_MAX_AMOUNT = 15000;
+/* Потолок быстрой заявки больше не константа: он живёт в настройках модуля и
+   его правит отдел закупок. Зашитое здесь число разъезжалось с бэком — заявка
+   проходила фронтовую проверку и уходила по другому маршруту. */
 
 /** Селект по фиксированному списку опций (закон, способ) или справочнику. */
 function ChoiceSelect({
@@ -175,6 +178,14 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
   const isEdit = purchaseId !== undefined;
 
+  /* Потолок быстрой и порог директора — из настроек. Проверку всё равно
+     дублирует сервер: спрятанная кнопка защитой не является. */
+  const [fastMaxAmount, setFastMaxAmount] = useState<number | null>(null);
+  /* Что за маршрут получится при этой кнопке и сумме. Считает бэк тем же
+     строителем, что и подача: локально по одному порогу этого не вывести —
+     в шаблоне могут стоять ответственные категорий, договор, финдиректор. */
+  const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [justification, setJustification] = useState('');
@@ -275,6 +286,28 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     });
   }, []);
 
+  useEffect(() => {
+    void dispatch(fetchPurchaseSettings())
+      .then((settings) => setFastMaxAmount(settings.fastMaxAmount))
+      .catch(() => {
+        // apiFetch показывает toast; проверку потолка всё равно делает сервер
+      });
+  }, [dispatch]);
+
+  // Превью маршрута. Дебаунс: сумма меняется на каждый символ в цене позиции.
+  useEffect(() => {
+    if (isEdit) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD', totalAmount))
+        .then((preview) => setRouteSteps(preview.steps.map((step) => step.title)))
+        .catch(() => setRouteSteps(null));
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [dispatch, isEdit, quick, totalAmount]);
+
   const buildPayload = useCallback((): PurchaseSavePayload | null => {
     if (!title.trim()) {
       toast.error('Укажите название заявки');
@@ -292,6 +325,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     }
 
     return {
+      // Какой кнопкой создали. Только при создании: потом поле не меняется,
+      // от него зависят набор полей формы и проверка потолка на сервере.
+      ...(isEdit ? {} : { createdAs: (quick ? 'FAST' : 'STANDARD') as 'FAST' | 'STANDARD' }),
       title: title.trim(),
       description: description.trim() || null,
       justification: justification.trim() || null,
@@ -308,7 +344,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         categoryItemId: item.categoryItemId,
       })),
     };
-  }, [categoryId, description, dueDate, items, justification, law, method, technicalSpec, title]);
+  }, [categoryId, description, dueDate, isEdit, items, justification, law, method, quick, technicalSpec, title]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -320,8 +356,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
       }
-      if (submitAfterSave && quick && totalAmount > QUICK_MAX_AMOUNT) {
-        toast.error(`Быстрая заявка — до ${formatPurchaseAmount(QUICK_MAX_AMOUNT)}. Оформите обычную заявку.`);
+      if (submitAfterSave && quick && fastMaxAmount !== null && totalAmount > fastMaxAmount) {
+        toast.error(`Быстрая заявка — до ${formatPurchaseAmount(fastMaxAmount)}. Оформите обычную заявку.`);
         return;
       }
       if (submitAfterSave && !confirmed) {
@@ -365,7 +401,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         // apiFetch показывает toast
       }
     },
-    [attachments, buildPayload, confirmed, dispatch, isEdit, purchaseId, quick, router, totalAmount],
+    [attachments, buildPayload, confirmed, dispatch, fastMaxAmount, isEdit, purchaseId, quick, router, totalAmount],
   );
 
   if (isEdit && detailLoading && (!detail || detail.id !== purchaseId)) {
@@ -400,9 +436,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             ? 'Быстрая заявка на закупку'
             : 'Новая заявка на закупку'}
       </h1>
-      {quick ? (
+      {quick && fastMaxAmount !== null ? (
         <p className="text-muted -mt-2 text-sm">
-          Для закупок до {formatPurchaseAmount(QUICK_MAX_AMOUNT)}. Крупнее — через обычную заявку.
+          Для закупок до {formatPurchaseAmount(fastMaxAmount)}. Крупнее — через обычную заявку.
         </p>
       ) : null}
 
@@ -609,9 +645,17 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
           <div className="border-t pt-3 text-right text-sm">
             Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
-            {quick && totalAmount > QUICK_MAX_AMOUNT ? (
+            {quick && fastMaxAmount !== null && totalAmount > fastMaxAmount ? (
               <p className="text-danger mt-1 text-xs" role="alert">
-                Сумма превышает {formatPurchaseAmount(QUICK_MAX_AMOUNT)} — быстрая заявка недоступна, оформите обычную.
+                Сумма превышает {formatPurchaseAmount(fastMaxAmount)} — быстрая заявка недоступна, оформите обычную.
+              </p>
+            ) : null}
+            {/* Показываем весь маршрут, а не «сумма выше порога — будет директор»:
+                кроме директора в цепочке бывают ответственные категорий, договор
+                и финдиректор, и они от порога не зависят. */}
+            {!isEdit && routeSteps !== null && routeSteps.length > 0 ? (
+              <p className="text-muted mt-1 text-left text-xs" role="status">
+                Маршрут согласования: {routeSteps.join(' → ')}
               </p>
             ) : null}
           </div>

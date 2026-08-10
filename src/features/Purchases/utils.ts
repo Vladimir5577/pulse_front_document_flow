@@ -1,18 +1,13 @@
-import { PURCHASE_STEPPER_STEPS } from './constants';
-
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
 export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   switch (status) {
-    case 'APPROVERS_PENDING':
-    case 'CEO_APPROVE_PENDING':
+    case 'ON_APPROVAL':
       return 'accent';
-    case 'CONTRACT_PENDING':
     case 'INVOICE_SENT':
     case 'INVOICE_PAID':
       return 'warning';
-    case 'APPROVERS_DONE':
-    case 'CEO_APPROVED':
+    case 'APPROVED':
     case 'DELIVERED':
     case 'DONE':
       return 'success';
@@ -23,20 +18,16 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   }
 }
 
-/** Цвет заливки прогресса. Якоря: выход из черновика, подпись директора, оплата счёта.
- *  Отдельно от getPurchaseStatusColor: там CEO_APPROVED зелёный, а в баре зелёный означает финиш —
- *  иначе на середине пути полоса «позеленеет», а потом откатится в жёлтый на счёте. */
+/** Цвет заливки прогресса. Якоря: ушла из черновика, маршрут пройден, счёт оплачен.
+ *  Отдельно от getPurchaseStatusColor: там APPROVED зелёный, а в баре зелёный означает
+ *  финиш — иначе на середине пути полоса «позеленеет», а потом откатится в жёлтый на счёте. */
 function getPurchaseProgressTone(status: string): PurchaseChipColor {
   switch (status) {
-    // Ушла из черновика — идёт по согласантам и директору
-    case 'NEW':
-    case 'APPROVERS_PENDING':
-    case 'APPROVERS_DONE':
-    case 'CEO_APPROVE_PENDING':
+    // Идёт по маршруту согласования
+    case 'ON_APPROVAL':
       return 'accent';
-    // Директор подписал — готовится договор, пошли деньги
-    case 'CEO_APPROVED':
-    case 'CONTRACT_PENDING':
+    // Маршрут пройден — пошли деньги
+    case 'APPROVED':
     case 'INVOICE_SENT':
       return 'warning';
     // Счёт оплачен — остаётся поставка
@@ -52,27 +43,38 @@ function getPurchaseProgressTone(status: string): PurchaseChipColor {
   }
 }
 
+/**
+ * Крупные вехи пути для полосы прогресса в списке.
+ *
+ * Согласование здесь одна веха, а не цепочка: длина маршрута у каждой заявки
+ * своя, и в общем списке дробить её бессмысленно — из семи заявок на экране у
+ * каждой был бы свой знаменатель. Кто именно держит заявку сейчас, показывает
+ * колонка «Текущий шаг» из данных шага (currentStep), а не полоса.
+ */
+export const PURCHASE_PROGRESS_STAGES: readonly { value: string; label: string }[] = [
+  { value: 'DRAFT', label: 'Черновик' },
+  { value: 'ON_APPROVAL', label: 'На согласовании' },
+  { value: 'APPROVED', label: 'Согласовано' },
+  { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
+  { value: 'INVOICE_PAID', label: 'Оплачено' },
+  { value: 'DELIVERED', label: 'Доставлено' },
+  { value: 'DONE', label: 'Выполнено' },
+];
+
 export interface PurchaseProgress {
-  /** Индекс текущего шага в PURCHASE_STEPPER_STEPS; -1 у CANCELLED — путь оборван. */
+  /** Индекс вехи; -1 у CANCELLED — путь оборван. */
   step: number;
   total: number;
   tone: PurchaseChipColor;
 }
 
-/** Позиция заявки на основном пути. Единственное место, где статус переводится в шаг степпера:
- *  им пользуются и PurchaseStepper, и колонка «Прогресс» в списке. */
 export function getPurchaseProgress(status: string): PurchaseProgress {
-  /* REJECTED — остановка на шаге «Новая» (заявка вернулась к автору и пойдёт по кругу заново);
-     APPROVERS_DONE — мгновенный проходной статус, в степпере равен шагу согласования. */
-  const effectiveStatus = status === 'REJECTED'
-    ? 'NEW'
-    : status === 'APPROVERS_DONE'
-      ? 'APPROVERS_PENDING'
-      : status;
+  // REJECTED — остановка на согласовании: заявка вернулась к автору и пойдёт по кругу заново
+  const effectiveStatus = status === 'REJECTED' ? 'ON_APPROVAL' : status;
 
   return {
-    step: PURCHASE_STEPPER_STEPS.findIndex((step) => step.value === effectiveStatus),
-    total: PURCHASE_STEPPER_STEPS.length,
+    step: PURCHASE_PROGRESS_STAGES.findIndex((stage) => stage.value === effectiveStatus),
+    total: PURCHASE_PROGRESS_STAGES.length,
     tone: getPurchaseProgressTone(status),
   };
 }

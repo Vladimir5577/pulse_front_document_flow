@@ -7,10 +7,25 @@ export const PURCHASE_CATEGORIES_ROLES = [
   'ROLE_ADMIN',
 ] as const;
 
-/** Настройки модуля — директор и админ. */
-export const PURCHASE_SETTINGS_ROLES = [
+/**
+ * У каждой настройки свой владелец, и это не формальность: порог согласования
+ * директор ставит СЕБЕ, а потолок быстрой заявки — регламент отдела закупок.
+ * Права зеркалят бэкенд (PurchaseController::updateSettings).
+ */
+export const PURCHASE_CEO_THRESHOLD_ROLES = [
   'ROLE_PURCHASE_DIRECTOR',
   'ROLE_ADMIN',
+] as const;
+
+export const PURCHASE_FAST_LIMIT_ROLES = [
+  'ROLE_PURCHASE_DEPARTMENT',
+  'ROLE_ADMIN',
+] as const;
+
+/** Кому вообще открыт экран настроек. */
+export const PURCHASE_SETTINGS_ROLES = [
+  ...PURCHASE_CEO_THRESHOLD_ROLES,
+  ...PURCHASE_FAST_LIMIT_ROLES,
 ] as const;
 
 /** Как INVENTORY_NAV_LINK_CLASS — верхние ссылки модуля. */
@@ -24,14 +39,15 @@ export const PURCHASE_ADMIN_LINKS = [
 ] as const;
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
+/**
+ * Статусы заявки. Согласование ими больше не описывается: весь его отрезок —
+ * один ON_APPROVAL, а «у кого заявка» лежит в шагах маршрута. Поэтому новый
+ * согласующий не добавляет сюда ничего.
+ */
 export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'DRAFT', label: 'Черновик' },
-  { value: 'NEW', label: 'Новая' },
-  { value: 'APPROVERS_PENDING', label: 'На согласовании' },
-  { value: 'APPROVERS_DONE', label: 'Согласанты подтвердили' },
-  { value: 'CEO_APPROVE_PENDING', label: 'У директора' },
-  { value: 'CEO_APPROVED', label: 'Согласовано' },
-  { value: 'CONTRACT_PENDING', label: 'Подготовка договора' },
+  { value: 'ON_APPROVAL', label: 'На согласовании' },
+  { value: 'APPROVED', label: 'Согласовано' },
   { value: 'REJECTED', label: 'Возвращено на доработку' },
   { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
@@ -40,15 +56,15 @@ export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'CANCELLED', label: 'Отменено' },
 ] as const;
 
-/** Шаги степпера — основной путь заявки (без REJECTED/CANCELLED).
- *  Этап согласантов показан одним шагом APPROVERS_PENDING (APPROVERS_DONE мгновенно проскакивает). */
-export const PURCHASE_STEPPER_STEPS: readonly PurchaseChoice[] = [
-  { value: 'DRAFT', label: 'Черновик' },
-  { value: 'NEW', label: 'Новая' },
-  { value: 'APPROVERS_PENDING', label: 'На согласовании' },
-  { value: 'CEO_APPROVE_PENDING', label: 'У директора' },
-  { value: 'CEO_APPROVED', label: 'Согласовано' },
-  { value: 'CONTRACT_PENDING', label: 'Подготовка договора' },
+/**
+ * Хвост степпера — конвейер исполнения. Он одинаков для всех заявок и остаётся
+ * статусами, потому что списки и отчётность должны работать одинаково для любой
+ * заявки, а «этап номер 4» у разных маршрутов означает разное.
+ *
+ * Голова степпера — шаги маршрута, они приходят с бэка и у каждой заявки свои.
+ */
+export const PURCHASE_EXECUTION_STEPS: readonly PurchaseChoice[] = [
+  { value: 'APPROVED', label: 'Согласовано' },
   { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
   { value: 'DELIVERED', label: 'Доставлено' },
@@ -61,17 +77,22 @@ export const DIRECTOR_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES
   .map((choice) => choice.value)
   .filter((value) => value !== 'DRAFT');
 
-/** Дефолт директорского фильтра: рабочая очередь директора — от подачи до оплаты,
- *  без завершённых и возвращённых, и без мелочёвки дешевле 10 000 ₽.
- *  Пользователь меняет тегами, выбор живёт в localStorage. */
+/**
+ * Дефолт директорского фильтра — рабочая очередь: заявка в пути, от подачи до
+ * оплаты, без завершённых и возвращённых.
+ *
+ * Порога по сумме здесь больше НЕТ: ниже своего порога директор в маршрутах не
+ * появляется вовсе, отсекать мелочёвку отдельным числом незачем — и это число
+ * перестало разъезжаться с настройкой.
+ */
 export const DIRECTOR_DEFAULT_FILTER = {
-  statuses: ['CEO_APPROVE_PENDING', 'CEO_APPROVED', 'CONTRACT_PENDING', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
-  minAmount: 10000 as number | null,
+  statuses: ['ON_APPROVAL', 'APPROVED', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
+  minAmount: null as number | null,
 };
 
-/** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы после добавления
- *  статуса в цепочку сохранённый выбор не оставлял дырку в очереди: сбрасываем на дефолт. */
-export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v2';
+/** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы смена
+ *  состава статусов не оставляла в сохранённом выборе дырок: сбрасываем на дефолт. */
+export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v3';
 
 /** Закон закупки (значения — enum PurchaseLaw на бэке). */
 export const PURCHASE_LAW_CHOICES: readonly PurchaseChoice[] = [
