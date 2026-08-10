@@ -106,7 +106,10 @@ export function DocumentChatBubble({
           backgroundColor: `color-mix(in srgb, ${authorColor} ${mixPercent}%, transparent)`,
         }}
       >
-        <span className="mb-1 block text-xs font-semibold" style={{ color: authorColor }}>
+        <span
+          className="mb-1 block text-xs font-semibold"
+          style={{ color: `color-mix(in srgb, ${authorColor} 45%, black)` }}
+        >
           {authorName}
         </span>
 
