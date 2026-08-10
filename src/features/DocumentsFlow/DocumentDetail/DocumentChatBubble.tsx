@@ -1,11 +1,10 @@
 'use client';
 
-import { ArrowDownToLine, Check, File as FileIcon, Pencil, TrashBin } from '@gravity-ui/icons';
-import { Button, Spinner, TextArea, TextField } from '@heroui/react';
+import { Check, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  downloadDocumentCommentFile,
   formatDocumentCommentDate,
   isDocumentCommentEdited,
 } from '@/features/DocumentsFlow/documentCommentUtils';
@@ -13,8 +12,9 @@ import {
   commentButtonClassName,
   getAuthorColor,
 } from '@/features/Projects/utils/commentsUtils';
-import { formatFileSize } from '@/lib/utils';
 import type { DocumentCommentDto } from '@/types/features/documentsFlow';
+
+import { DocumentChatFile } from './DocumentChatFile';
 
 type DocumentChatBubbleProps = {
   comment: DocumentCommentDto;
@@ -36,7 +36,6 @@ export function DocumentChatBubble({
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
   const [isBusy, setIsBusy] = useState(false);
-  const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
 
   const authorName = comment.author?.fullName ?? 'Пользователь';
   const canManage = Boolean(comment.canEdit ?? comment.canDelete ?? isOwn);
@@ -87,17 +86,6 @@ export function DocumentChatBubble({
       await onDelete(comment.id);
     } finally {
       setIsBusy(false);
-    }
-  };
-
-  const handleDownload = async (fileId: number) => {
-    const file = comment.files.find((item) => item.id === fileId);
-    if (!file) return;
-    setDownloadingFileId(fileId);
-    try {
-      await downloadDocumentCommentFile(documentId, file);
-    } finally {
-      setDownloadingFileId(null);
     }
   };
 
@@ -152,34 +140,12 @@ export function DocumentChatBubble({
         ) : null}
 
         {comment.files.length > 0 ? (
-          <ul className="mt-2 flex flex-col gap-1">
-            {comment.files.map((file) => {
-              const isDownloading = downloadingFileId === file.id;
-              return (
-                <li key={file.id}>
-                  <Button
-                    className="h-auto min-h-8 w-full justify-start gap-2 px-2 py-1"
-                    isDisabled={isBusy || isDownloading}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => void handleDownload(file.id)}
-                  >
-                    {isDownloading ? (
-                      <Spinner size="sm" color="accent" />
-                    ) : (
-                      <FileIcon className="text-muted size-3.5 shrink-0" />
-                    )}
-                    <span className="min-w-0 truncate text-left text-sm">{file.filename}</span>
-                    {file.size != null ? (
-                      <span className="text-muted ms-auto shrink-0 text-xs">
-                        {formatFileSize(file.size)}
-                      </span>
-                    ) : null}
-                    <ArrowDownToLine className="text-muted size-3 shrink-0" />
-                  </Button>
-                </li>
-              );
-            })}
+          <ul className="mt-2 flex flex-col gap-2">
+            {comment.files.map((file) => (
+              <li key={file.id}>
+                <DocumentChatFile disabled={isBusy} documentId={documentId} file={file} />
+              </li>
+            ))}
           </ul>
         ) : null}
 

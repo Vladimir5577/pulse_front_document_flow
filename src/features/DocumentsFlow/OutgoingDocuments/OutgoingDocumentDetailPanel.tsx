@@ -1,6 +1,7 @@
 'use client';
 
 import type { Key } from '@heroui/react';
+import { ChevronDown } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import {
   Button,
@@ -25,6 +26,7 @@ import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetai
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { apiFetch } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
@@ -72,6 +74,7 @@ export function OutgoingDocumentDetailPanel({
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [expandedPickerKeys, setExpandedPickerKeys] = useState<Set<string | number>>(new Set());
+  const [metaExpanded, setMetaExpanded] = useState(false);
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
@@ -305,54 +308,79 @@ export function OutgoingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
-          <div className="border-border bg-default/50 flex flex-col gap-4 rounded-xl border p-3">
-            <TextField className="w-full" name="edit-name">
-              <Label>Название</Label>
-              <Input value={name} variant="secondary" onChange={(e) => setName(e.target.value)} />
-            </TextField>
-            <TextField className="w-full" name="edit-description">
-              <Label>Описание</Label>
-              <TextArea
-                rows={3}
-                value={description}
-                variant="secondary"
-                onChange={(e) => setDescription(e.target.value)}
+          <div className="border-border bg-default/50 flex w-full flex-col rounded-xl border">
+            <Button
+              className="flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5"
+              variant="ghost"
+              onPress={() => setMetaExpanded((value) => !value)}
+            >
+              <span className="text-foreground text-sm font-medium">Реквизиты</span>
+              <ChevronDown
+                className={cn(
+                  'text-muted size-4 shrink-0 transition-transform',
+                  metaExpanded ? 'rotate-180' : '',
+                )}
               />
-            </TextField>
-            <DocumentSenderOrganizationField
-              disabled={saving}
-              isAdmin={isAdmin}
-              loading={loadingOrgTree}
-              organizationLabel={senderOrganizationLabel}
-              organizations={organizations}
-              selectedOrgKey={selectedOrgKey}
-              onOrganizationChange={handleOrganizationChange}
-            />
-            {data.allowedDocumentStatuses.length > 0 ? (
-              <DocumentStatusActionsBar
-                allowedStatuses={data.allowedDocumentStatuses}
-                ariaLabel="Статус документа"
-                currentStatus={status}
-                disabled={saving}
-                label="Статус документа"
-                saving={saving}
-                onSelectStatus={(nextStatus) => setStatus(nextStatus as 'DRAFT' | 'NEW')}
-              />
+            </Button>
+            {metaExpanded ? (
+              <div className="border-border flex flex-col gap-4 border-t p-3">
+                <TextField className="w-full" name="edit-name">
+                  <Label>Название</Label>
+                  <Input
+                    value={name}
+                    variant="secondary"
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </TextField>
+                <TextField className="w-full" name="edit-description">
+                  <Label>Описание</Label>
+                  <TextArea
+                    rows={3}
+                    value={description}
+                    variant="secondary"
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </TextField>
+                <DocumentSenderOrganizationField
+                  disabled={saving}
+                  isAdmin={isAdmin}
+                  loading={loadingOrgTree}
+                  organizationLabel={senderOrganizationLabel}
+                  organizations={organizations}
+                  selectedOrgKey={selectedOrgKey}
+                  onOrganizationChange={handleOrganizationChange}
+                />
+                {data.allowedDocumentStatuses.length > 0 ? (
+                  <DocumentStatusActionsBar
+                    allowedStatuses={data.allowedDocumentStatuses}
+                    ariaLabel="Статус документа"
+                    currentStatus={status}
+                    disabled={saving}
+                    label="Статус документа"
+                    saving={saving}
+                    onSelectStatus={(nextStatus) => setStatus(nextStatus as 'DRAFT' | 'NEW')}
+                  />
+                ) : null}
+                <TextField className="w-full" name="edit-deadline">
+                  <Label>Срок выполнения</Label>
+                  <Input
+                    type="date"
+                    value={deadline}
+                    variant="secondary"
+                    onChange={(e) => setDeadline(e.target.value)}
+                  />
+                </TextField>
+                <div className="flex justify-end">
+                  <Button
+                    isDisabled={saving}
+                    variant="primary"
+                    onPress={() => void handleSaveMeta()}
+                  >
+                    Сохранить
+                  </Button>
+                </div>
+              </div>
             ) : null}
-            <TextField className="w-full" name="edit-deadline">
-              <Label>Срок выполнения</Label>
-              <Input
-                type="date"
-                value={deadline}
-                variant="secondary"
-                onChange={(e) => setDeadline(e.target.value)}
-              />
-            </TextField>
-            <div className="flex justify-end">
-              <Button isDisabled={saving} variant="primary" onPress={() => void handleSaveMeta()}>
-                Сохранить
-              </Button>
-            </div>
           </div>
         ) : (
           <DocumentInfoSection collapsible defaultExpanded={false} document={doc} />

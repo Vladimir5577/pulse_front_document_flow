@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
+import { ArrowUp, ChevronDown, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -23,6 +23,8 @@ type DocumentChatSectionProps = {
   canComment?: boolean;
   direction?: 'outgoing' | 'incoming';
   className?: string;
+  /** По умолчанию развёрнуто (основной блок вкладки). */
+  defaultExpanded?: boolean;
 };
 
 function preventInputBlur(e: React.MouseEvent) {
@@ -35,6 +37,7 @@ export function DocumentChatSection({
   canComment = false,
   direction = 'outgoing',
   className,
+  defaultExpanded = true,
 }: DocumentChatSectionProps) {
   const dispatch = useAppDispatch();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
@@ -42,6 +45,7 @@ export function DocumentChatSection({
   const timelineRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [body, setBody] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,8 +66,9 @@ export function DocumentChatSection({
   }, []);
 
   useEffect(() => {
+    if (!expanded) return;
     scrollToBottom();
-  }, [documentId, sortedComments.length, scrollToBottom]);
+  }, [documentId, expanded, sortedComments.length, scrollToBottom]);
 
   const handleSelectFiles = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
@@ -129,128 +134,143 @@ export function DocumentChatSection({
   return (
     <div
       className={cn(
-        'border-border bg-default/40 flex min-h-[280px] flex-col rounded-xl border',
+        'border-border bg-default/50 flex w-full flex-col rounded-xl border',
+        expanded && 'min-h-[280px]',
         className,
       )}
     >
-      <div className="border-border flex items-center justify-between border-b px-3 py-2">
-        <p className="text-foreground text-sm font-medium">
-          Обсуждение{comments.length > 0 ? ` (${comments.length})` : ''}
-        </p>
-      </div>
-
-      <div
-        ref={timelineRef}
-        className="app-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3"
-        style={{ maxHeight: 'min(52vh, 480px)' }}
+      <Button
+        className="flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5"
+        variant="ghost"
+        onPress={() => setExpanded((value) => !value)}
       >
-        {sortedComments.length > 0 ? (
-          sortedComments.map((comment) => (
-            <DocumentChatBubble
-              key={comment.id}
-              comment={comment}
-              documentId={documentId}
-              isOwn={currentUserId === comment.authorId}
-              onDelete={handleDelete}
-              onUpdate={handleUpdate}
-            />
-          ))
-        ) : (
-          <p className="text-muted m-auto text-center text-sm">Нет комментариев</p>
-        )}
-      </div>
+        <span className="text-foreground text-sm font-medium">
+          Обсуждение{comments.length > 0 ? ` (${comments.length})` : ''}
+        </span>
+        <ChevronDown
+          className={cn(
+            'text-muted size-4 shrink-0 transition-transform',
+            expanded ? 'rotate-180' : '',
+          )}
+        />
+      </Button>
 
-      {canComment ? (
-        <div className="border-border flex flex-col gap-2 border-t p-2">
-          {selectedFiles.length > 0 ? (
-            <ul className="flex flex-col gap-1 px-1">
-              {selectedFiles.map((file, index) => (
-                <li
-                  key={`${file.name}-${file.size}-${file.lastModified}`}
-                  className="flex items-center justify-between gap-2 rounded-lg px-1 py-0.5"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileIcon className="text-muted size-3.5 shrink-0" />
-                    <span className="text-foreground truncate text-xs">{file.name}</span>
-                    <span className="text-muted shrink-0 text-xs">
-                      {formatFileSize(file.size)}
-                    </span>
-                  </div>
+      {expanded ? (
+        <>
+          <div
+            ref={timelineRef}
+            className="app-scrollbar border-border flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t px-3 py-3"
+            style={{ maxHeight: 'min(52vh, 480px)' }}
+          >
+            {sortedComments.length > 0 ? (
+              sortedComments.map((comment) => (
+                <DocumentChatBubble
+                  key={comment.id}
+                  comment={comment}
+                  documentId={documentId}
+                  isOwn={currentUserId === comment.authorId}
+                  onDelete={handleDelete}
+                  onUpdate={handleUpdate}
+                />
+              ))
+            ) : (
+              <p className="text-muted m-auto text-center text-sm">Нет комментариев</p>
+            )}
+          </div>
+
+          {canComment ? (
+            <div className="border-border flex flex-col gap-2 border-t p-2">
+              {selectedFiles.length > 0 ? (
+                <ul className="flex flex-col gap-1 px-1">
+                  {selectedFiles.map((file, index) => (
+                    <li
+                      key={`${file.name}-${file.size}-${file.lastModified}`}
+                      className="flex items-center justify-between gap-2 rounded-lg px-1 py-0.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FileIcon className="text-muted size-3.5 shrink-0" />
+                        <span className="text-foreground truncate text-xs">{file.name}</span>
+                        <span className="text-muted shrink-0 text-xs">
+                          {formatFileSize(file.size)}
+                        </span>
+                      </div>
+                      <Button
+                        isIconOnly
+                        aria-label={`Убрать ${file.name}`}
+                        isDisabled={isSubmitting}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() =>
+                          setSelectedFiles((current) =>
+                            current.filter((_, fileIndex) => fileIndex !== index),
+                          )
+                        }
+                      >
+                        <Xmark className="size-3" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <div className="flex items-end gap-2">
+                <TextField className="min-w-0 flex-1" name="document-chat-input">
+                  <Label className="sr-only">Сообщение</Label>
+                  <TextArea
+                    ref={inputRef}
+                    className="min-h-[72px] w-full"
+                    disabled={isSubmitting}
+                    placeholder="Написать комментарий..."
+                    rows={3}
+                    value={body}
+                    variant="secondary"
+                    onChange={(e) => setBody(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        void handleSubmit();
+                      }
+                    }}
+                  />
+                </TextField>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <input
+                    ref={fileInputRef}
+                    multiple
+                    className="hidden"
+                    type="file"
+                    onChange={handleSelectFiles}
+                  />
                   <Button
                     isIconOnly
-                    aria-label={`Убрать ${file.name}`}
+                    aria-label="Прикрепить файл"
                     isDisabled={isSubmitting}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() =>
-                      setSelectedFiles((current) =>
-                        current.filter((_, fileIndex) => fileIndex !== index),
-                      )
-                    }
+                    variant="outline"
+                    onMouseDown={preventInputBlur}
+                    onPress={() => fileInputRef.current?.click()}
                   >
-                    <Xmark className="size-3" />
+                    <Paperclip className="size-4" />
                   </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <div className="flex items-end gap-2">
-            <TextField className="min-w-0 flex-1" name="document-chat-input">
-              <Label className="sr-only">Сообщение</Label>
-              <TextArea
-                ref={inputRef}
-                className="min-h-[72px] w-full"
-                disabled={isSubmitting}
-                placeholder="Написать комментарий..."
-                rows={3}
-                value={body}
-                variant="secondary"
-                onChange={(e) => setBody(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleSubmit();
-                  }
-                }}
-              />
-            </TextField>
-            <div className="flex shrink-0 flex-col gap-1">
-              <input
-                ref={fileInputRef}
-                multiple
-                className="hidden"
-                type="file"
-                onChange={handleSelectFiles}
-              />
-              <Button
-                isIconOnly
-                aria-label="Прикрепить файл"
-                isDisabled={isSubmitting}
-                variant="outline"
-                onMouseDown={preventInputBlur}
-                onPress={() => fileInputRef.current?.click()}
-              >
-                <Paperclip className="size-4" />
-              </Button>
-              <Button
-                isIconOnly
-                aria-label="Отправить"
-                isDisabled={!canSubmit}
-                variant="primary"
-                onMouseDown={preventInputBlur}
-                onPress={() => void handleSubmit()}
-              >
-                {isSubmitting ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <ArrowUp className="size-4" />
-                )}
-              </Button>
+                  <Button
+                    isIconOnly
+                    aria-label="Отправить"
+                    isDisabled={!canSubmit}
+                    variant="primary"
+                    onMouseDown={preventInputBlur}
+                    onPress={() => void handleSubmit()}
+                  >
+                    {isSubmitting ? (
+                      <Spinner color="current" size="sm" />
+                    ) : (
+                      <ArrowUp className="size-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <p className="text-muted px-1 text-[11px]">до 25 МБ на файл · Enter — отправить</p>
             </div>
-          </div>
-          <p className="text-muted px-1 text-[11px]">до 25 МБ на файл · Enter — отправить</p>
-        </div>
+          ) : null}
+        </>
       ) : null}
     </div>
   );
