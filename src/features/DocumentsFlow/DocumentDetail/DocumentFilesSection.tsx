@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowDownToLine, File as FileIcon, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
@@ -12,6 +12,7 @@ import {
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
+import { downloadDocumentCommentFile } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
@@ -19,32 +20,59 @@ import {
   fetchIncomingDocument,
   fetchOutgoingDocument,
 } from '@/redux/documentsFlow/documentsFlowThunk';
-import type { DocumentAttachmentDto } from '@/types/features/documentsFlow';
+import type {
+  DocumentAttachmentDto,
+  DocumentCommentDto,
+  DocumentCommentFileDto,
+} from '@/types/features/documentsFlow';
+
+import {
+  buildDocumentFilesIndex,
+  getExtensionBadgeClass,
+  getFileExtension,
+  groupDocumentFilesByMonth,
+  type DocumentIndexedFile,
+} from './documentFilesIndex';
+import { formatDateTime } from './documentDetailUtils';
 
 type DocumentFilesSectionProps = {
   documentId: number;
   files: DocumentAttachmentDto[];
+  comments?: DocumentCommentDto[];
   canEdit?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
 
+function formatFileMeta(file: DocumentIndexedFile): string {
+  const parts: string[] = [];
+  if (file.size != null) parts.push(formatFileSize(file.size));
+  if (file.createdAt) parts.push(formatDateTime(file.createdAt));
+  return parts.join(' · ');
+}
+
 export function DocumentFilesSection({
   documentId,
   files,
+  comments = [],
   canEdit = false,
   direction = 'outgoing',
 }: DocumentFilesSectionProps) {
   const dispatch = useAppDispatch();
   const [isBusy, setIsBusy] = useState(false);
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const groups = useMemo(
+    () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
+    [comments, files],
+  );
+  const totalCount = groups.reduce((sum, group) => sum + group.files.length, 0);
 
   const refreshFiles = useCallback(async () => {
     if (direction === 'incoming') {
       await dispatch(fetchIncomingDocument(documentId));
       return;
     }
-
     await dispatch(fetchOutgoingDocument(documentId));
   }, [direction, dispatch, documentId]);
 
@@ -78,21 +106,39 @@ export function DocumentFilesSection({
     [canEdit, dispatch, documentId, refreshFiles],
   );
 
-  const handleDownload = async (attachment: DocumentAttachmentDto) => {
-    setDownloadingId(attachment.id);
+  const handleDownload = async (item: DocumentIndexedFile) => {
+    setDownloadingKey(item.key);
     try {
-      await downloadOutgoingDocumentAttachment(documentId, attachment);
+      if (item.source === 'document') {
+        await downloadOutgoingDocumentAttachment(documentId, {
+          id: item.id,
+          filename: item.filename,
+          size: item.size,
+          contentType: item.contentType,
+          createdAt: item.createdAt,
+        });
+        return;
+      }
+
+      const commentFile: DocumentCommentFileDto = {
+        id: item.id,
+        filename: item.filename,
+        size: item.size,
+        contentType: item.contentType,
+        createdAt: item.createdAt,
+      };
+      await downloadDocumentCommentFile(documentId, commentFile);
     } finally {
-      setDownloadingId(null);
+      setDownloadingKey(null);
     }
   };
 
-  const handleDelete = async (attachment: DocumentAttachmentDto) => {
-    if (!canEdit) return;
+  const handleDeleteDocumentFile = async (item: DocumentIndexedFile) => {
+    if (!canEdit || item.source !== 'document') return;
 
-    setDeletingId(attachment.id);
+    setDeletingId(item.id);
     try {
-      await deleteOutgoingDocumentAttachment(documentId, attachment.id);
+      await deleteOutgoingDocumentAttachment(documentId, item.id);
       await refreshFiles();
       toast.success('Файл удалён');
     } finally {
@@ -103,71 +149,104 @@ export function DocumentFilesSection({
   return (
     <Widget className="w-full">
       <Widget.Header>
-        <Widget.Title>Файлы</Widget.Title>
+        <Widget.Title>Файлы{totalCount > 0 ? ` (${totalCount})` : ''}</Widget.Title>
       </Widget.Header>
-      <Widget.Content className="flex flex-col gap-3 !overflow-visible">
-        {files.length > 0 ? (
-          <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
-            {files.map((file) => {
-              const isDownloading = downloadingId === file.id;
-              const isDeleting = deletingId === file.id;
-              const actionsDisabled = isBusy || isDownloading || isDeleting;
+      <Widget.Content className="flex flex-col gap-4 !overflow-visible">
+        {totalCount > 0 ? (
+          <div className="flex flex-col gap-4">
+            {groups.map((group) => (
+              <section key={group.key} className="flex flex-col gap-1">
+                <h3 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
+                  {group.label}
+                </h3>
+                <ul className="flex flex-col">
+                  {group.files.map((file) => {
+                    const ext = getFileExtension(file.filename) || 'file';
+                    const isDownloading = downloadingKey === file.key;
+                    const isDeleting = deletingId === file.id && file.source === 'document';
+                    const actionsDisabled = isBusy || isDownloading || isDeleting;
+                    const meta = formatFileMeta(file);
 
-              return (
-                <li
-                  key={file.id}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileIcon className="text-muted size-4 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-foreground truncate text-sm">{file.filename}</p>
-                      {file.size != null ? (
-                        <p className="text-muted text-xs">{formatFileSize(file.size)}</p>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      isIconOnly
-                      aria-label={`Скачать ${file.filename}`}
-                      isDisabled={actionsDisabled}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => void handleDownload(file)}
-                    >
-                      {isDownloading ? <Spinner size="sm" color="accent" /> : <ArrowDownToLine className="size-3" />}
-                    </Button>
-                    {canEdit ? (
-                      <Button
-                        isIconOnly
-                        aria-label={`Удалить ${file.filename}`}
-                        isDisabled={actionsDisabled}
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => void handleDelete(file)}
-                      >
-                        {isDeleting ? <Spinner size="sm" color="accent" /> : <TrashBin className="size-3" />}
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    return (
+                      <li key={file.key}>
+                        <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
+                          <Button
+                            className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
+                            isDisabled={actionsDisabled}
+                            variant="ghost"
+                            onPress={() => void handleDownload(file)}
+                          >
+                            <span
+                              className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
+                            >
+                              {ext.slice(0, 4)}
+                            </span>
+                            <span className="min-w-0 flex-1 text-left">
+                              <span className="text-foreground block truncate text-sm font-medium">
+                                {file.filename}
+                              </span>
+                              <span className="text-muted block truncate text-xs">
+                                {meta || '—'}
+                                {file.source === 'comment' ? ' · из обсуждения' : ''}
+                              </span>
+                            </span>
+                          </Button>
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <Button
+                              isIconOnly
+                              aria-label={`Скачать ${file.filename}`}
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleDownload(file)}
+                            >
+                              {isDownloading ? (
+                                <Spinner size="sm" color="accent" />
+                              ) : (
+                                <ArrowDownToLine className="size-3.5" />
+                              )}
+                            </Button>
+                            {canEdit && file.source === 'document' ? (
+                              <Button
+                                isIconOnly
+                                aria-label={`Удалить ${file.filename}`}
+                                isDisabled={actionsDisabled}
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => void handleDeleteDocumentFile(file)}
+                              >
+                                {isDeleting ? (
+                                  <Spinner size="sm" color="accent" />
+                                ) : (
+                                  <TrashBin className="size-3.5" />
+                                )}
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         ) : (
-          <p className="text-muted text-sm">К документу не прикреплены файлы</p>
+          <p className="text-muted text-sm">Файлов пока нет</p>
         )}
 
         {canEdit ? (
-          <div className="flex flex-col gap-2">
-            <Label>Добавить файлы</Label>
+          <div className="border-border flex flex-col gap-2 border-t pt-3">
+            <Label>Прикрепить к документу</Label>
             <AttachmentAddZone
               disabled={isBusy}
               isUploading={isBusy}
               onAttachmentAdd={handleAttachmentAdd}
             />
-            <p className="text-muted text-xs">PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ</p>
+            <p className="text-muted text-xs">
+              PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
+              вкладке «Основное».
+            </p>
           </div>
         ) : null}
       </Widget.Content>

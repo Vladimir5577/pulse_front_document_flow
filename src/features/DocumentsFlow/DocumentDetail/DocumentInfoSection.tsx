@@ -1,8 +1,12 @@
 'use client';
 
+import { ChevronDown } from '@gravity-ui/icons';
+import { Button } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import { DocumentStatusChip } from './DocumentStatusChip';
@@ -19,33 +23,67 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 
 type DocumentInfoSectionProps = {
   document: DocumentListItemDto;
+  /** Свёрнуто по умолчанию — удобно рядом с чатом. */
+  collapsible?: boolean;
+  defaultExpanded?: boolean;
 };
 
-export function DocumentInfoSection({ document }: DocumentInfoSectionProps) {
+export function DocumentInfoSection({
+  document,
+  collapsible = false,
+  defaultExpanded = true,
+}: DocumentInfoSectionProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+
+  const body = (
+    <>
+      <InfoRow label="Название" value={fmt(document.name)} />
+      <InfoRow label="Тип документа" value={fmt(document.documentType?.name)} />
+      <InfoRow
+        label="Организация"
+        value={fmt(document.organization?.path ?? document.organization?.name)}
+      />
+      <InfoRow
+        label="Статус"
+        value={
+          <DocumentStatusChip status={document.status} statusLabel={document.statusLabel} />
+        }
+      />
+      <InfoRow label="Дата создания" value={formatDateTime(document.createdAt)} />
+      <InfoRow label="Дата обновления" value={formatDateTime(document.updatedAt)} />
+      <InfoRow label="Срок выполнения" value={formatDocumentDeadline(document.deadline)} />
+      <InfoRow label="Создал" value={fmt(document.createdBy?.fullName)} />
+      <InfoRow label="Описание" value={fmt(document.description)} />
+    </>
+  );
+
+  if (!collapsible) {
+    return (
+      <Widget className="w-full">
+        <Widget.Header>
+          <Widget.Title>Основной</Widget.Title>
+        </Widget.Header>
+        <Widget.Content className="!overflow-visible">{body}</Widget.Content>
+      </Widget>
+    );
+  }
+
   return (
-    <Widget className="w-full">
-      <Widget.Header>
-        <Widget.Title>Основной</Widget.Title>
-      </Widget.Header>
-      <Widget.Content className="!overflow-visible">
-        <InfoRow label="Название" value={fmt(document.name)} />
-        <InfoRow label="Тип документа" value={fmt(document.documentType?.name)} />
-        <InfoRow
-          label="Организация"
-          value={fmt(document.organization?.path ?? document.organization?.name)}
+    <div className="border-border bg-default/50 w-full rounded-xl border">
+      <Button
+        className="flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5"
+        variant="ghost"
+        onPress={() => setExpanded((value) => !value)}
+      >
+        <span className="text-foreground text-sm font-medium">Реквизиты</span>
+        <ChevronDown
+          className={cn(
+            'text-muted size-4 shrink-0 transition-transform',
+            expanded ? 'rotate-180' : '',
+          )}
         />
-        <InfoRow
-          label="Статус"
-          value={
-            <DocumentStatusChip status={document.status} statusLabel={document.statusLabel} />
-          }
-        />
-        <InfoRow label="Дата создания" value={formatDateTime(document.createdAt)} />
-        <InfoRow label="Дата обновления" value={formatDateTime(document.updatedAt)} />
-        <InfoRow label="Срок выполнения" value={formatDocumentDeadline(document.deadline)} />
-        <InfoRow label="Создал" value={fmt(document.createdBy?.fullName)} />
-        <InfoRow label="Описание" value={fmt(document.description)} />
-      </Widget.Content>
-    </Widget>
+      </Button>
+      {expanded ? <div className="border-border border-t px-3 pb-2">{body}</div> : null}
+    </div>
   );
 }

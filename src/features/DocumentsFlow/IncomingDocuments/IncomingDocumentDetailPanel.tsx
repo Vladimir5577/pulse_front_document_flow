@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Spinner, Tabs } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
-import { DocumentCommentsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentCommentsSection';
+import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
@@ -147,7 +147,13 @@ export function IncomingDocumentDetailPanel({
           </div>
         ) : null}
 
-        <DocumentInfoSection document={doc} />
+        <DocumentInfoSection collapsible defaultExpanded={false} document={doc} />
+        <DocumentChatSection
+          canComment={data.permissions.canComment ?? data.permissions.canView}
+          comments={data.comments ?? []}
+          direction="incoming"
+          documentId={documentId}
+        />
       </Tabs.Panel>
 
       <Tabs.Panel id="participants" className="px-4 py-3">
@@ -162,15 +168,10 @@ export function IncomingDocumentDetailPanel({
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
         <DocumentFilesSection
-          direction="incoming"
-          documentId={documentId}
-          files={data?.files ?? []}
-        />
-        <DocumentCommentsSection
-          canComment={data.permissions.canComment ?? data.permissions.canView}
           comments={data.comments ?? []}
           direction="incoming"
           documentId={documentId}
+          files={data?.files ?? []}
         />
       </Tabs.Panel>
     </Tabs>

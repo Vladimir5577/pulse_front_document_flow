@@ -1,0 +1,142 @@
+import type {
+  DocumentAttachmentDto,
+  DocumentCommentDto,
+  DocumentCommentFileDto,
+} from '@/types/features/documentsFlow';
+
+export type DocumentFileSource = 'document' | 'comment';
+
+export type DocumentIndexedFile = {
+  key: string;
+  source: DocumentFileSource;
+  id: number;
+  filename: string;
+  size?: number | null;
+  createdAt?: string | null;
+  contentType?: string | null;
+  /** Для source === 'comment' — id комментария (право удаления на уровне чата). */
+  commentId?: number;
+};
+
+export type DocumentFilesMonthGroup = {
+  key: string;
+  label: string;
+  files: DocumentIndexedFile[];
+};
+
+const EXT_BADGE_COLORS = [
+  'bg-blue-500',
+  'bg-violet-500',
+  'bg-emerald-500',
+  'bg-amber-500',
+  'bg-rose-500',
+  'bg-cyan-500',
+  'bg-orange-500',
+  'bg-teal-500',
+] as const;
+
+/** Расширение из имени файла (`html`, `docx`, `…`); пусто если точки нет. */
+export function getFileExtension(filename: string): string {
+  const trimmed = filename.trim();
+  const lastDot = trimmed.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) return '';
+  return trimmed.slice(lastDot + 1).toLowerCase();
+}
+
+/** Цвет бэджa расширения — детерминированный по ext. */
+export function getExtensionBadgeClass(filename: string): string {
+  const ext = getFileExtension(filename) || 'file';
+  let hash = 0;
+  for (let i = 0; i < ext.length; i += 1) {
+    hash = ext.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return EXT_BADGE_COLORS[Math.abs(hash) % EXT_BADGE_COLORS.length];
+}
+
+function toIndexedDocument(
+  file: DocumentAttachmentDto,
+): DocumentIndexedFile {
+  return {
+    key: `document-${file.id}`,
+    source: 'document',
+    id: file.id,
+    filename: file.filename,
+    size: file.size,
+    createdAt: file.createdAt,
+    contentType: file.contentType,
+  };
+}
+
+function toIndexedCommentFile(
+  file: DocumentCommentFileDto,
+  commentId: number,
+): DocumentIndexedFile {
+  return {
+    key: `comment-${commentId}-${file.id}`,
+    source: 'comment',
+    id: file.id,
+    filename: file.filename,
+    size: file.size,
+    createdAt: file.createdAt,
+    contentType: file.contentType,
+    commentId,
+  };
+}
+
+/** Объединяет вложения документа и файлы комментариев, новее сверху. */
+export function buildDocumentFilesIndex(
+  documentFiles: DocumentAttachmentDto[],
+  comments: DocumentCommentDto[],
+): DocumentIndexedFile[] {
+  const items: DocumentIndexedFile[] = [
+    ...documentFiles.map(toIndexedDocument),
+    ...comments.flatMap((comment) =>
+      (comment.files ?? []).map((file) => toIndexedCommentFile(file, comment.id)),
+    ),
+  ];
+
+  return items.sort((a, b) => {
+    const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+    const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+    if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
+    if (Number.isNaN(aTime)) return 1;
+    if (Number.isNaN(bTime)) return -1;
+    return bTime - aTime;
+  });
+}
+
+function monthGroupKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function monthGroupLabel(date: Date): string {
+  const label = date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Группы по месяцу (новые месяцы первыми). Без даты — «Без даты». */
+export function groupDocumentFilesByMonth(
+  files: DocumentIndexedFile[],
+): DocumentFilesMonthGroup[] {
+  const buckets = new Map<string, DocumentFilesMonthGroup>();
+
+  for (const file of files) {
+    const parsed = file.createdAt ? new Date(file.createdAt) : null;
+    const valid = parsed && !Number.isNaN(parsed.getTime());
+    const key = valid ? monthGroupKey(parsed) : 'unknown';
+    const label = valid ? monthGroupLabel(parsed) : 'Без даты';
+
+    const group = buckets.get(key);
+    if (group) {
+      group.files.push(file);
+    } else {
+      buckets.set(key, { key, label, files: [file] });
+    }
+  }
+
+  return [...buckets.values()].sort((a, b) => {
+    if (a.key === 'unknown') return 1;
+    if (b.key === 'unknown') return -1;
+    return b.key.localeCompare(a.key);
+  });
+}
