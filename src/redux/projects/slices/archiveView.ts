@@ -3,15 +3,10 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type {
   ArchivedBoardCard,
   BoardArchiveFilters,
+  BoardArchiveOrder,
+  BoardArchiveOrderBy,
   BoardArchivePagination,
 } from '@/types/features/projects';
-
-const initialArchiveFilters: BoardArchiveFilters = {
-  title: '',
-  description: '',
-  dateFrom: '',
-  dateTo: '',
-};
 
 export const projectsArchiveViewInitialState = {
   projectId: null as number | null,
@@ -19,7 +14,14 @@ export const projectsArchiveViewInitialState = {
   cards: [] as ArchivedBoardCard[],
   pagination: null as BoardArchivePagination | null,
   archivedCount: 0,
-  filters: initialArchiveFilters,
+  filters: {
+    title: '',
+    description: '',
+    dateFrom: '',
+    dateTo: '',
+  } as BoardArchiveFilters,
+  orderBy: 'archived_at' as BoardArchiveOrderBy,
+  order: 'DESC' as BoardArchiveOrder,
   page: 1,
   loading: false,
   error: null as string | null,
@@ -56,6 +58,14 @@ const projectsArchiveViewSlice = createSlice({
       state.filters = action.payload;
       state.page = 1;
     },
+    archiveViewSortSet(
+      state,
+      action: PayloadAction<{ orderBy: BoardArchiveOrderBy; order: BoardArchiveOrder }>,
+    ) {
+      state.orderBy = action.payload.orderBy;
+      state.order = action.payload.order;
+      state.page = 1;
+    },
     archiveViewPageSet(state, action: PayloadAction<number>) {
       state.page = action.payload;
     },
@@ -74,6 +84,8 @@ const projectsArchiveViewSlice = createSlice({
       state.pagination = projectsArchiveViewInitialState.pagination;
       state.archivedCount = projectsArchiveViewInitialState.archivedCount;
       state.filters = projectsArchiveViewInitialState.filters;
+      state.orderBy = projectsArchiveViewInitialState.orderBy;
+      state.order = projectsArchiveViewInitialState.order;
       state.page = projectsArchiveViewInitialState.page;
       state.loading = projectsArchiveViewInitialState.loading;
       state.error = projectsArchiveViewInitialState.error;
@@ -86,6 +98,7 @@ export const {
   archiveViewFetched,
   archiveViewFetchError,
   archiveViewFiltersSet,
+  archiveViewSortSet,
   archiveViewPageSet,
   archiveCardRemoved,
   resetArchiveView,

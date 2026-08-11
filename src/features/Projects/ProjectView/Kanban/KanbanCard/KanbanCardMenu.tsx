@@ -288,10 +288,10 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
                 className={optionButtonClassName}
                 onClick={() => void handleArchive()}
               >
-                <Archive className="size-4" />
-                Архивировать задачу
+                <Archive className="size-4 text-danger" />
+                <span className="text-danger">Архивировать задачу</span>
               </button>
-              <button
+              {/* <button
                 type="button"
                 disabled={isDisabled}
                 className={optionButtonClassName}
@@ -299,7 +299,7 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               >
                 <TrashBin className="size-4 text-danger" />
                 <span className="text-danger">Удалить задачу</span>
-              </button>
+              </button> */}
             </Popover.Dialog>
           </Popover.Content>
         </Popover>

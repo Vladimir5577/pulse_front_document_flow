@@ -4,6 +4,7 @@ import { Archive, ArrowRotateLeft, TrashBin } from '@gravity-ui/icons';
 import { Chip, Spinner, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { SortDescriptor } from 'react-aria-components';
 
 import { BackLink } from '@/components/BackLink';
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -15,22 +16,48 @@ import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
 import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
 import {
+  applyBoardArchiveSort,
   fetchBoardArchive,
 } from '@/redux/projects/thunks/archive';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
-import type { BoardArchiveFilters } from '@/types/features/projects';
+import type {
+  BoardArchiveFilters,
+  BoardArchiveOrder,
+  BoardArchiveOrderBy,
+} from '@/types/features/projects';
 import { i18n } from '@/localization';
 
+type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'assignee' | 'createdAt';
+
+const ORDER_BY_TO_COLUMN: Record<BoardArchiveOrderBy, SortableColumnId> = {
+  title: 'title',
+  column: 'column',
+  archived_at: 'archivedAt',
+  assignee: 'assignee',
+  created_at: 'createdAt',
+};
+
+const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
+  title: 'title',
+  column: 'column',
+  archivedAt: 'archived_at',
+  assignee: 'assignee',
+  createdAt: 'created_at',
+};
+
 const TABLE_COLUMNS = [
-  { id: 'title', name: 'Задача', className: 'min-w-[200px]' },
-  { id: 'column', name: 'Колонка', className: 'min-w-[120px] hidden sm:table-cell' },
-  { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px] hidden md:table-cell' },
-  { id: 'actions', name: '', className: 'w-[1%] text-end' },
+  { id: 'title', name: 'Задача', className: 'min-w-[200px]', sortable: true },
+  { id: 'column', name: 'Колонка', className: 'min-w-[120px]', sortable: true },
+  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: true },
+  { id: 'createdAt', name: 'Время создания задачи', className: 'min-w-[140px]', sortable: true },
+  { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px]', sortable: true },
+  { id: 'actions', name: '', className: 'w-[1%] text-end', sortable: false },
 ] as const;
 
 interface ProjectArchiveProps {
@@ -44,6 +71,11 @@ function truncateText(value: string | null, maxLength: number): string | null {
   if (!trimmed) return null;
   if (trimmed.length <= maxLength) return trimmed;
   return `${trimmed.slice(0, maxLength)}…`;
+}
+
+function formatAssignees(assignees: { name: string }[] | null | undefined): string {
+  if (!assignees?.length) return '—';
+  return assignees.map((a) => a.name).filter(Boolean).join(', ') || '—';
 }
 
 export default function ProjectArchive({ projectId, boardId }: ProjectArchiveProps) {
@@ -61,6 +93,8 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     pagination,
     archivedCount,
     page,
+    orderBy,
+    order,
     loading,
     error,
   } = useAppSelector((state) => state.projects.archiveView);
@@ -112,6 +146,35 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   const handlePageChange = (nextPage: number) => {
     loadArchive(nextPage);
   };
+
+  const sortDescriptor = useMemo<SortDescriptor>(
+    () => ({
+      column: ORDER_BY_TO_COLUMN[orderBy],
+      direction: order === 'DESC' ? 'descending' : 'ascending',
+    }),
+    [order, orderBy],
+  );
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptor) => {
+      const columnId = String(descriptor.column) as SortableColumnId;
+      const nextOrderBy = COLUMN_TO_ORDER_BY[columnId];
+      if (!nextOrderBy) return;
+
+      const nextOrder: BoardArchiveOrder = descriptor.direction === 'descending' ? 'DESC' : 'ASC';
+      dispatch(applyBoardArchiveSort(nextOrderBy, nextOrder));
+      void dispatch(
+        fetchBoardArchive({
+          projectId,
+          boardId,
+          page: 1,
+          orderBy: nextOrderBy,
+          order: nextOrder,
+        }),
+      );
+    },
+    [boardId, dispatch, projectId],
+  );
 
   const handleOpenCard = (cardId: number) => {
     void dispatch(openBoardCard(cardId));
@@ -244,16 +307,34 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : (
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Архив задач" className="min-w-[480px]">
+                <Table.Content
+                  aria-label="Архив задач"
+                  className="min-w-[720px]"
+                  sortDescriptor={sortDescriptor}
+                  onSortChange={handleSortChange}
+                >
                   <Table.Header columns={[...TABLE_COLUMNS]}>
-                    {(column) => (
-                      <Table.Column
-                        isRowHeader={column.id === 'title'}
-                        className={column.className}
-                      >
-                        {column.name}
-                      </Table.Column>
-                    )}
+                    {(column) => {
+                      const sortable = column.sortable === true;
+
+                      return (
+                        <Table.Column
+                          id={column.id}
+                          isRowHeader={column.id === 'title'}
+                          allowsSorting={sortable}
+                          className={column.className}
+                        >
+                          {sortable
+                            ? ({ sortDirection }) => (
+                              <UsersTableSortColumnHeader
+                                label={column.name}
+                                sortDirection={sortDirection}
+                              />
+                            )
+                            : column.name}
+                        </Table.Column>
+                      );
+                    }}
                   </Table.Header>
                   <Table.Body items={cards}>
                     {(card) => {
@@ -272,12 +353,18 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
                               <div className="text-muted mt-0.5 line-clamp-2 text-xs">{descriptionPreview}</div>
                             ) : null}
                           </Table.Cell>
-                          <Table.Cell className="hidden sm:table-cell">
+                          <Table.Cell>
                             <Chip size="sm" variant="secondary">
                               {card.columnTitle}
                             </Chip>
                           </Table.Cell>
-                          <Table.Cell className="text-muted hidden text-sm md:table-cell">
+                          <Table.Cell className="text-muted text-sm">
+                            {formatAssignees(card.assignees)}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
+                            {formatDateTimeHumanized(card.createdAt)}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
                             {formatDateTimeHumanized(card.archivedAt)}
                           </Table.Cell>
                           <Table.Cell className="text-end">
