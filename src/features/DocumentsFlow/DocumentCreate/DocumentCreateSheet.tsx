@@ -1,12 +1,13 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
+import { Calendar, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
+  Chip,
   DisclosureGroup,
   Input,
   Label,
@@ -18,14 +19,13 @@ import {
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
-import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/documentsFlow';
-import type { OrganizationListItem, OrganizationsListResponse } from '@/types/features/organizations';
+import type { OrganizationsListResponse } from '@/types/features/organizations';
 
 import { DocumentCreateAttachments } from './DocumentCreateAttachments';
 import {
@@ -40,16 +40,28 @@ const SHEET_CONTENT_CLASS =
   'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
 const ORGANIZATIONS_PAGE_SIZE = 100;
 
-const EXECUTORS_HINT =
-  'Разверните блок, чтобы выбрать исполнителей по организациям';
-const RECIPIENTS_HINT =
-  'Разверните блок, чтобы выбрать получателей по организациям';
 const PICKER_INSTRUCTION =
   'Выберите подразделение в дереве и отметьте сотрудников. Поиск по фамилии работает по всем пользователям (от 2 символов).';
 const EXECUTORS_EXCLUDED_HINT =
   'Сотрудники, уже выбранные получателями, недоступны: один пользователь не может быть и исполнителем, и получателем.';
 const RECIPIENTS_EXCLUDED_HINT =
   'Сотрудники, уже выбранные исполнителями, недоступны: один пользователь не может быть и исполнителем, и получателем.';
+
+function getDefaultDueDate(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 7);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatDueDateBadge(value: string): string {
+  if (!value) return 'Срок выполнения';
+  const [year, month, day] = value.split('-');
+  if (!year || !month || !day) return value;
+  return `${day}.${month}.${year}`;
+}
 
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
@@ -70,14 +82,14 @@ export function DocumentCreateSheet({
   const userId = useAppSelector((state) => state.auth.user?.id);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
   const restoredFromDraftRef = useRef(false);
+  const dueDateInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [organizationId, setOrganizationId] = useState('');
   const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
-  const [organizations, setOrganizations] = useState<OrganizationListItem[]>([]);
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(getDefaultDueDate);
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
@@ -98,9 +110,8 @@ export function DocumentCreateSheet({
     setDescription('');
     setOrganizationId('');
     setSenderOrganizationLabel('');
-    setOrganizations([]);
     setSelectedOrgKey(null);
-    setDueDate('');
+    setDueDate(getDefaultDueDate());
     setExecutors([]);
     setRecipients([]);
     setAttachmentFiles([]);
@@ -115,7 +126,7 @@ export function DocumentCreateSheet({
     setOrganizationId(draft.organizationId);
     setSenderOrganizationLabel(draft.senderOrganizationLabel);
     setSelectedOrgKey(draft.selectedOrgKey);
-    setDueDate(draft.dueDate);
+    setDueDate(draft.dueDate || getDefaultDueDate());
     setExecutors(draft.executors);
     setRecipients(draft.recipients);
     setAttachmentFiles([]);
@@ -242,7 +253,6 @@ export function DocumentCreateSheet({
 
         if (cancelled) return;
 
-        setOrganizations(data.organizations);
         if (
           !restoredFromDraftRef.current &&
           !context?.organization &&
@@ -254,9 +264,7 @@ export function DocumentCreateSheet({
           setSenderOrganizationLabel(firstOrg.name);
         }
       } catch {
-        if (!cancelled) {
-          setOrganizations([]);
-        }
+        // список организаций нужен только для автоподстановки у админа
       }
     };
 
@@ -266,20 +274,6 @@ export function DocumentCreateSheet({
       cancelled = true;
     };
   }, [accessToken, context?.organization, isAdmin, isOpen]);
-
-  const handleOrganizationChange = (key: Key | null) => {
-    setSelectedOrgKey(key);
-    if (key === null) {
-      setOrganizationId('');
-      setSenderOrganizationLabel('');
-      return;
-    }
-
-    const parsedId = Number(key);
-    setOrganizationId(Number.isFinite(parsedId) ? String(parsedId) : '');
-    const org = organizations.find((item) => item.id === parsedId);
-    setSenderOrganizationLabel(org?.name ?? '');
-  };
 
   const sheetTitle = documentType?.name ? `Форма: ${documentType.name}` : 'Форма';
 
@@ -405,24 +399,77 @@ export function DocumentCreateSheet({
                 className="flex w-full flex-col gap-4"
                 id="tour-create-form-main"
               >
-                <TextField isRequired className="w-full" name="document-title">
-                  <Label>Название документа</Label>
-                  <Input
-                    id="tour-create-title"
-                    placeholder="Введите название документа"
-                    value={title}
-                    variant="secondary"
-                    onChange={(event) => {
-                      setTitle(event.target.value);
-                      if (titleError) setTitleError(null);
-                    }}
-                  />
+                <div className="flex w-full flex-col gap-1">
+                  <div className="flex w-full items-end gap-2">
+                    <TextField isRequired className="min-w-0 flex-1" name="document-title">
+                      <Label>Название документа</Label>
+                      <Input
+                        id="tour-create-title"
+                        placeholder="Введите название документа"
+                        value={title}
+                        variant="secondary"
+                        onChange={(event) => {
+                          setTitle(event.target.value);
+                          if (titleError) setTitleError(null);
+                        }}
+                      />
+                    </TextField>
+
+                    <div className="relative mb-0.5 inline-flex shrink-0">
+                      <button
+                        aria-label="Срок выполнения"
+                        className="inline-flex cursor-pointer"
+                        type="button"
+                        onClick={() => {
+                          const input = dueDateInputRef.current;
+                          if (!input) return;
+                          try {
+                            input.showPicker();
+                          } catch {
+                            input.focus();
+                            input.click();
+                          }
+                        }}
+                      >
+                        <Chip
+                          className="pointer-events-none h-9 px-3"
+                          color={dueDate ? 'accent' : 'default'}
+                          size="md"
+                          variant="soft"
+                        >
+                          <Calendar className="size-3.5 shrink-0" />
+                          <Chip.Label className="inline-grid tabular-nums">
+                            <span
+                              aria-hidden
+                              className="invisible col-start-1 row-start-1 whitespace-nowrap"
+                            >
+                              Срок выполнения
+                            </span>
+                            <span className="col-start-1 row-start-1 flex items-center justify-center">
+                              {formatDueDateBadge(dueDate)}
+                            </span>
+                          </Chip.Label>
+                        </Chip>
+                      </button>
+                      {/* ponytail: opacity>0 — иначе Chrome отклоняет showPicker */}
+                      <input
+                        ref={dueDateInputRef}
+                        aria-hidden
+                        className="pointer-events-none absolute top-0 left-0 h-px w-px border-0 p-0 opacity-[0.01]"
+                        min={new Date().toISOString().slice(0, 10)}
+                        tabIndex={-1}
+                        type="date"
+                        value={dueDate}
+                        onChange={(event) => setDueDate(event.target.value)}
+                      />
+                    </div>
+                  </div>
                   {titleError ? (
-                    <p className="text-danger mt-1 text-xs" role="alert">
+                    <p className="text-danger text-xs" role="alert">
                       {titleError}
                     </p>
                   ) : null}
-                </TextField>
+                </div>
 
                 <TextField className="w-full" name="document-description">
                   <Label>Описание</Label>
@@ -435,16 +482,6 @@ export function DocumentCreateSheet({
                   />
                 </TextField>
 
-                <DocumentSenderOrganizationField
-                  disabled={submitting}
-                  isAdmin={isAdmin}
-                  loading={loadingOrgTree}
-                  organizationLabel={senderOrganizationLabel}
-                  organizations={organizations}
-                  selectedOrgKey={selectedOrgKey}
-                  onOrganizationChange={handleOrganizationChange}
-                />
-
                 <DisclosureGroup
                   id="tour-create-participants"
                   expandedKeys={expandedPickerKeys}
@@ -452,29 +489,14 @@ export function DocumentCreateSheet({
                 >
                   <DocumentUserPickerSection
                     defaultOrgId={contextOrgId}
-                    excludedHint={EXECUTORS_EXCLUDED_HINT}
-                    excludedUsers={recipients}
-                    hint={EXECUTORS_HINT}
-                    id="executors"
-                    instruction={PICKER_INSTRUCTION}
-                    isExpanded={expandedPickerKeys.has('executors')}
-                    label="Пользователи исполнители"
-                    loadingOrgTree={loadingOrgTree}
-                    orgTreeError={orgTreeError}
-                    orgTreeItems={orgTreeItems}
-                    users={executors}
-                    onChange={setExecutors}
-                  />
-                  <DocumentUserPickerSection
-                    defaultOrgId={contextOrgId}
                     error={recipientsError}
                     excludedHint={RECIPIENTS_EXCLUDED_HINT}
                     excludedUsers={executors}
-                    hint={RECIPIENTS_HINT}
                     id="recipients"
                     instruction={PICKER_INSTRUCTION}
                     isExpanded={expandedPickerKeys.has('recipients')}
                     label="Пользователи получатели"
+                    required
                     loadingOrgTree={loadingOrgTree}
                     orgTreeError={orgTreeError}
                     orgTreeItems={orgTreeItems}
@@ -486,19 +508,21 @@ export function DocumentCreateSheet({
                       }
                     }}
                   />
-                </DisclosureGroup>
-
-                <TextField className="w-full" name="document-due-date">
-                  <Label>Срок выполнения (необязательно)</Label>
-                  <Input
-                    className="w-full"
-                    min={new Date().toISOString().slice(0, 10)}
-                    type="date"
-                    value={dueDate}
-                    variant="secondary"
-                    onChange={(event) => setDueDate(event.target.value)}
+                  <DocumentUserPickerSection
+                    defaultOrgId={contextOrgId}
+                    excludedHint={EXECUTORS_EXCLUDED_HINT}
+                    excludedUsers={recipients}
+                    id="executors"
+                    instruction={PICKER_INSTRUCTION}
+                    isExpanded={expandedPickerKeys.has('executors')}
+                    label="Пользователи исполнители"
+                    loadingOrgTree={loadingOrgTree}
+                    orgTreeError={orgTreeError}
+                    orgTreeItems={orgTreeItems}
+                    users={executors}
+                    onChange={setExecutors}
                   />
-                </TextField>
+                </DisclosureGroup>
 
                 <DocumentCreateAttachments
                   disabled={submitting}

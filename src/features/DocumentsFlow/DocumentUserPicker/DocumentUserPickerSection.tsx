@@ -20,6 +20,7 @@ const PICKER_DISCLOSURE_SURFACE_CLASS =
 type DocumentUserPickerSectionProps = {
   id: string;
   label: string;
+  required?: boolean;
   hint?: string;
   instruction?: string;
   users: DocumentUserBriefDto[];
@@ -43,7 +44,7 @@ function SelectedUsersPreview({
   userStatuses?: Record<number, ParticipantUserStatus>;
 }) {
   if (users.length === 0) {
-    return <p className="text-muted text-sm">Пока никого не выбрано</p>;
+    return null;
   }
 
   return (
@@ -67,6 +68,7 @@ function SelectedUsersPreview({
 export function DocumentUserPickerSection({
   id,
   label,
+  required = false,
   hint,
   instruction,
   users,
@@ -94,7 +96,19 @@ export function DocumentUserPickerSection({
           )}
         >
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="text-foreground text-sm font-medium">{label}</span>
+            <span className="text-foreground inline-flex items-center gap-1.5 text-sm font-medium">
+              <span>
+                {label}
+                {required ? (
+                  <span aria-hidden className="text-danger ml-0.5">
+                    *
+                  </span>
+                ) : null}
+              </span>
+              <Disclosure.Indicator className="text-muted ml-0 shrink-0">
+                <ChevronDown className="size-4" />
+              </Disclosure.Indicator>
+            </span>
             {!isExpanded ? (
               <SelectedUsersPreview userStatuses={userStatuses} users={users} />
             ) : null}
@@ -105,9 +119,6 @@ export function DocumentUserPickerSection({
               </span>
             ) : null}
           </div>
-          <Disclosure.Indicator className="text-muted mt-0.5 shrink-0">
-            <ChevronDown className="size-4" />
-          </Disclosure.Indicator>
         </Disclosure.Trigger>
       </Disclosure.Heading>
       <Disclosure.Content className={cn(PICKER_DISCLOSURE_SURFACE_CLASS, '[&_[data-slot=disclosure-body]]:p-0')}>
