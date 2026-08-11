@@ -72,7 +72,10 @@ export function ProjectsNavbar({
                 </Tooltip.Trigger>
                 <Tooltip.Content>Редактировать проект</Tooltip.Content>
               </Tooltip>
-              <div className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4">
+              <div
+                id="tour-kanban-my-tasks"
+                className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4"
+              >
                 <Separator orientation="vertical" className="h-5" />
                 <Checkbox
                   isSelected={onlyMyTasks}

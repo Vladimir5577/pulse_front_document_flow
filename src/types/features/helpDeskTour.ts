@@ -1,4 +1,4 @@
-export type TourStepActionType = 'input' | 'select_row' | 'click_tab' | 'click' | 'none';
+export type TourStepActionType = 'input' | 'select_row' | 'click_tab' | 'click' | 'appear' | 'none';
 
 export type TourStep = {
   id: string;
@@ -6,6 +6,7 @@ export type TourStep = {
   title: string;
   description: string;
   taskText: string;
+  /** `appear` — шаг закрывается, когда `actionTargetId` появляется в DOM (панель/диалог открылись). */
   actionType: TourStepActionType;
   actionTargetId?: string;
 };

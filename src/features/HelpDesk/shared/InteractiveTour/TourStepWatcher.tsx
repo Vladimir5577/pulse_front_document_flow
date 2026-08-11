@@ -7,7 +7,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 import {
   selectHelpDeskActiveStep,
-  selectHelpDeskTourDomain,
   selectHelpDeskTourIsEnabled,
   selectHelpDeskTourIsStepCompleted,
 } from './tourSelectors';
@@ -27,16 +26,6 @@ export function TourStepWatcher() {
   const isEnabled = useAppSelector(selectHelpDeskTourIsEnabled);
   const isStepCompleted = useAppSelector(selectHelpDeskTourIsStepCompleted);
   const activeStep = useAppSelector(selectHelpDeskActiveStep);
-  const domain = useAppSelector(selectHelpDeskTourDomain);
-  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
-
-  // Kanban: open card via Redux cardView
-  useEffect(() => {
-    if (!isEnabled || domain !== 'kanban' || !activeStep) return;
-    if (activeStep.id === 'edit-step-open' && cardId != null) {
-      dispatch(helpDeskTourCompleteStep('edit-step-open'));
-    }
-  }, [activeStep, cardId, dispatch, domain, isEnabled]);
 
   // DOM event watchers
   useEffect(() => {
@@ -50,6 +39,18 @@ export function TourStepWatcher() {
     const complete = () => {
       dispatch(helpDeskTourCompleteStep(stepId));
     };
+
+    if (actionType === 'appear') {
+      const check = () => {
+        if (document.getElementById(listenId)) {
+          complete();
+        }
+      };
+      check();
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, subtree: true });
+      return () => observer.disconnect();
+    }
 
     if (actionType === 'input') {
       const onInput = (event: Event) => {

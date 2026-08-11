@@ -153,7 +153,7 @@ export function KanbanColumn({
             id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
             {isAdding && (
-              <div className="pl-2.5" id="tour-kanban-add-card-form">
+              <div className="pl-2.5" id={isTourAnchorColumn ? 'tour-kanban-add-card-form' : undefined}>
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}

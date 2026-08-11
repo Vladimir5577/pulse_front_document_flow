@@ -3,14 +3,14 @@
 import { Button } from '@heroui/react';
 import { Command } from '@heroui-pro/react';
 import { Magnifier } from '@gravity-ui/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import type { Key } from 'react-aria-components';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { openBoardCard } from '@/redux/projects/thunks/cards';
 
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
-export function KanbanCommand() {
+export function KanbanCommand({ buttonRef }: { buttonRef?: Ref<HTMLButtonElement> }) {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectBoardItems);
   const columns = useAppSelector(selectBoardColumns);
@@ -38,6 +38,7 @@ export function KanbanCommand() {
   return (
     <>
       <Button
+        ref={buttonRef}
         id="tour-kanban-search"
         size="sm"
         variant="outline"

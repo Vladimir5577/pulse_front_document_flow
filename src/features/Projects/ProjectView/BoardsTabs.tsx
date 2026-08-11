@@ -38,6 +38,7 @@ export function BoardsTabs() {
   const [tabsFit, setTabsFit] = useState(true);
 
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   const projectId = project?.id ?? null;
   const boards = useMemo(
@@ -64,7 +65,7 @@ export function BoardsTabs() {
 
     const check = () => {
       const tabsList = toolbar.querySelector<HTMLElement>('[data-slot="tabs-list"]');
-      const searchBtn = toolbar.querySelector<HTMLElement>('#tour-kanban-search');
+      const searchBtn = searchButtonRef.current;
       if (!tabsList || !searchBtn) return;
 
       const available = toolbar.clientWidth - searchBtn.offsetWidth - TOOLBAR_GAP;
@@ -76,7 +77,7 @@ export function BoardsTabs() {
     const ro = new ResizeObserver(check);
     ro.observe(toolbar);
     const tabsList = toolbar.querySelector<HTMLElement>('[data-slot="tabs-list"]');
-    const searchBtn = toolbar.querySelector<HTMLElement>('#tour-kanban-search');
+    const searchBtn = searchButtonRef.current;
     if (tabsList) ro.observe(tabsList);
     if (searchBtn) ro.observe(searchBtn);
 
@@ -252,7 +253,7 @@ export function BoardsTabs() {
             onPress={openCreateModal}
           />
         )}
-        <KanbanCommand />
+        <KanbanCommand buttonRef={searchButtonRef} />
       </div>
       <CreateBoardDialog
         projectId={projectId}
