@@ -8,6 +8,7 @@ const emptyCompleted = (): Record<HelpDeskTourDomain, Record<string, boolean>> =
   documents: {},
   news: {},
   kanban: {},
+  appeals: {},
 });
 
 const initialState: HelpDeskTourState = {
@@ -62,6 +63,7 @@ const helpDeskTourSlice = createSlice({
         documents: saved.completedByDomain.documents ?? {},
         news: saved.completedByDomain.news ?? {},
         kanban: saved.completedByDomain.kanban ?? {},
+        appeals: saved.completedByDomain.appeals ?? {},
       };
       if (state.domain) {
         state.completedLessons = state.completedByDomain[state.domain] ?? {};

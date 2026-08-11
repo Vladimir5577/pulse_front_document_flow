@@ -172,7 +172,10 @@ export function CitizenAppealDetailPanel({
       defaultSelectedKey="main"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="border-border bg-default/60 rounded-xl border p-3">
+        <div
+          id="tour-appeals-detail-header"
+          className="border-border bg-default/60 rounded-xl border p-3"
+        >
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
               {onBack ? <BackButton onBack={onBack}/> : null}
@@ -196,7 +199,7 @@ export function CitizenAppealDetailPanel({
             />
           </div>
 
-          <Tabs.ListContainer className="min-w-0 px-0">
+          <Tabs.ListContainer id="tour-appeals-detail-tabs" className="min-w-0 px-0">
             <Tabs.List
               aria-label="Разделы обращения"
               className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -252,7 +255,10 @@ export function CitizenAppealDetailPanel({
         id="main"
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
       >
-        <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
+        <div
+          id="tour-appeals-status-change"
+          className="border-border bg-default/30 shrink-0 rounded-xl border p-3"
+        >
           <div className="flex flex-col gap-2">
             <Label>Изменить статус</Label>
             <Segment
@@ -283,7 +289,7 @@ export function CitizenAppealDetailPanel({
           </div>
         </div>
 
-        <Widget className="w-full shrink-0 !overflow-visible">
+        <Widget id="tour-appeals-detail-main" className="w-full shrink-0 !overflow-visible">
           <Widget.Header>
             <Widget.Title>Основной</Widget.Title>
           </Widget.Header>

@@ -18,7 +18,7 @@ export type TourLesson = {
 };
 
 /** Домены интерактивного обучения. */
-export type HelpDeskTourDomain = 'documents' | 'news' | 'kanban';
+export type HelpDeskTourDomain = 'documents' | 'news' | 'kanban' | 'appeals';
 
 export type HelpDeskTourState = {
   /** Домен, для которого сейчас открыт/актуален тур (по pathname). */
