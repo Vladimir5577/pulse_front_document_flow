@@ -18,7 +18,6 @@ import {
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
-import { getDefaultDocumentDeadline } from '@/features/DocumentsFlow/documentsFlowApi';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
@@ -78,7 +77,7 @@ export function DocumentCreateSheet({
   const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
   const [organizations, setOrganizations] = useState<OrganizationListItem[]>([]);
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
-  const [dueDate, setDueDate] = useState(getDefaultDocumentDeadline);
+  const [dueDate, setDueDate] = useState('');
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
@@ -101,7 +100,7 @@ export function DocumentCreateSheet({
     setSenderOrganizationLabel('');
     setOrganizations([]);
     setSelectedOrgKey(null);
-    setDueDate(getDefaultDocumentDeadline());
+    setDueDate('');
     setExecutors([]);
     setRecipients([]);
     setAttachmentFiles([]);
@@ -490,7 +489,7 @@ export function DocumentCreateSheet({
                 </DisclosureGroup>
 
                 <TextField className="w-full" name="document-due-date">
-                  <Label>Срок выполнения</Label>
+                  <Label>Срок выполнения (необязательно)</Label>
                   <Input
                     className="w-full"
                     min={new Date().toISOString().slice(0, 10)}

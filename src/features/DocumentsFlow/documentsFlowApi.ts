@@ -22,13 +22,6 @@ export function documentsFlowUrl(path: string, query?: URLSearchParams): string 
   return `${base}?${query.toString()}`;
 }
 
-export function getDefaultDocumentDeadline(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 7);
-
-  return date.toISOString().slice(0, 10);
-}
-
 /** Нормализация пользователя из documents-flow API (camelCase / snake_case). */
 export function normalizeDocumentUser(raw: unknown): DocumentUserBriefDto | null {
   if (!raw || typeof raw !== 'object') return null;
