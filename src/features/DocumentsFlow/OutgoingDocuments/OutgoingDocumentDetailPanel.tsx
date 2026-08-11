@@ -203,6 +203,15 @@ export function OutgoingDocumentDetailPanel({
 
   const handleSaveRecipients = async () => {
     if (!canEdit) return;
+
+    const duplicate = recipients.find((user) => executors.some((item) => item.id === user.id));
+    if (duplicate) {
+      toast.error(
+        `${duplicate.fullName || `Пользователь #${duplicate.id}`} указан и исполнителем, и получателем — оставьте только одну роль`,
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       await dispatch(
@@ -459,6 +468,8 @@ export function OutgoingDocumentDetailPanel({
             >
               <DocumentUserPickerSection
                 defaultOrgId={contextOrgId}
+                excludedHint="Сотрудники, уже выбранные получателями, недоступны: один пользователь не может быть и исполнителем, и получателем."
+                excludedUsers={recipients}
                 hint="Разверните блок, чтобы изменить исполнителей"
                 id="executors"
                 isExpanded={expandedPickerKeys.has('executors')}
@@ -472,6 +483,8 @@ export function OutgoingDocumentDetailPanel({
               />
               <DocumentUserPickerSection
                 defaultOrgId={contextOrgId}
+                excludedHint="Сотрудники, уже выбранные исполнителями, недоступны: один пользователь не может быть и исполнителем, и получателем."
+                excludedUsers={executors}
                 hint="Для публикации нужен хотя бы один исполнитель или получатель"
                 id="recipients"
                 isExpanded={expandedPickerKeys.has('recipients')}

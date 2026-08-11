@@ -31,6 +31,8 @@ type DocumentUserPickerSectionProps = {
   orgTreeError?: string | null;
   isExpanded: boolean;
   error?: string | null;
+  excludedUsers?: DocumentUserBriefDto[];
+  excludedHint?: string;
 };
 
 function SelectedUsersPreview({
@@ -76,6 +78,8 @@ export function DocumentUserPickerSection({
   orgTreeError = null,
   isExpanded,
   error,
+  excludedUsers,
+  excludedHint,
 }: DocumentUserPickerSectionProps) {
   return (
     <Disclosure
@@ -110,6 +114,8 @@ export function DocumentUserPickerSection({
         <Disclosure.Body className="border-border border-t px-3 py-4">
           <DocumentUserPickerPanel
             defaultOrgId={defaultOrgId}
+            excludedHint={excludedHint}
+            excludedUsers={excludedUsers}
             instruction={instruction}
             isActive={isExpanded}
             loadingOrgTree={loadingOrgTree}

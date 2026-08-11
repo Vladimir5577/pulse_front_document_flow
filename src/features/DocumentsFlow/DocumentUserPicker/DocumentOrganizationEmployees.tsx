@@ -9,6 +9,7 @@ import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
 type DocumentOrganizationEmployeesProps = {
   users: DocumentUserBriefDto[];
   selectedKeys: Selection;
+  disabledKeys?: Set<string>;
   loading?: boolean;
   isSearchMode?: boolean;
   activeOrgId: number | null;
@@ -25,6 +26,7 @@ function formatUserLabel(user: DocumentUserBriefDto): string {
 export function DocumentOrganizationEmployees({
   users,
   selectedKeys,
+  disabledKeys,
   loading = false,
   isSearchMode = false,
   activeOrgId,
@@ -63,6 +65,7 @@ export function DocumentOrganizationEmployees({
         ) : (
           <ListView
             aria-label="Работники подразделения"
+            disabledKeys={disabledKeys}
             items={users}
             selectedKeys={selectedKeys}
             selectionMode="multiple"

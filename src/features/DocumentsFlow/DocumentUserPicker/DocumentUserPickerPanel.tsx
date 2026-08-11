@@ -17,6 +17,8 @@ type DocumentUserPickerPanelProps = {
   orgTreeError?: string | null;
   isActive: boolean;
   instruction?: string;
+  excludedUsers?: DocumentUserBriefDto[];
+  excludedHint?: string;
 };
 
 export function DocumentUserPickerPanel({
@@ -28,6 +30,8 @@ export function DocumentUserPickerPanel({
   orgTreeError = null,
   isActive,
   instruction,
+  excludedUsers,
+  excludedHint,
 }: DocumentUserPickerPanelProps) {
   const picker = useDocumentUserPicker({
     users,
@@ -35,11 +39,15 @@ export function DocumentUserPickerPanel({
     defaultOrgId,
     isActive,
     orgTreeItems,
+    excludedUsers,
   });
 
   return (
     <div className="flex flex-col gap-4">
       {instruction ? <p className="text-muted text-sm">{instruction}</p> : null}
+      {excludedHint && picker.disabledKeys.size > 0 ? (
+        <p className="text-warning text-sm">{excludedHint}</p>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DocumentOrganizationTree
@@ -51,6 +59,7 @@ export function DocumentUserPickerPanel({
         />
         <DocumentOrganizationEmployees
           activeOrgId={picker.activeOrgId}
+          disabledKeys={picker.disabledKeys}
           isSearchMode={picker.isSearchMode}
           loading={picker.loadingUsers || picker.loadingSearch}
           selectedKeys={picker.employeeSelectedKeys}

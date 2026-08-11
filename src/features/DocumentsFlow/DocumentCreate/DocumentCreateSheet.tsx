@@ -47,6 +47,10 @@ const RECIPIENTS_HINT =
   'Разверните блок, чтобы выбрать получателей по организациям';
 const PICKER_INSTRUCTION =
   'Выберите подразделение в дереве и отметьте сотрудников. Поиск по фамилии работает по всем пользователям (от 2 символов).';
+const EXECUTORS_EXCLUDED_HINT =
+  'Сотрудники, уже выбранные получателями, недоступны: один пользователь не может быть и исполнителем, и получателем.';
+const RECIPIENTS_EXCLUDED_HINT =
+  'Сотрудники, уже выбранные исполнителями, недоступны: один пользователь не может быть и исполнителем, и получателем.';
 
 export type DocumentCreateSheetProps = {
   documentType: DocumentTypeDto | null;
@@ -293,6 +297,15 @@ export function DocumentCreateSheet({
 
     setTitleError(null);
 
+    const duplicate = recipients.find((user) => executors.some((item) => item.id === user.id));
+    if (duplicate) {
+      toast.error(
+        `${duplicate.fullName || `Пользователь #${duplicate.id}`} указан и исполнителем, и получателем — оставьте только одну роль`,
+      );
+      setExpandedPickerKeys(new Set(['executors', 'recipients']));
+      return;
+    }
+
     if (mode === 'send' && recipients.length === 0) {
       setRecipientsError('Укажите хотя бы одного получателя');
       setExpandedPickerKeys(new Set(['recipients']));
@@ -440,6 +453,8 @@ export function DocumentCreateSheet({
                 >
                   <DocumentUserPickerSection
                     defaultOrgId={contextOrgId}
+                    excludedHint={EXECUTORS_EXCLUDED_HINT}
+                    excludedUsers={recipients}
                     hint={EXECUTORS_HINT}
                     id="executors"
                     instruction={PICKER_INSTRUCTION}
@@ -454,6 +469,8 @@ export function DocumentCreateSheet({
                   <DocumentUserPickerSection
                     defaultOrgId={contextOrgId}
                     error={recipientsError}
+                    excludedHint={RECIPIENTS_EXCLUDED_HINT}
+                    excludedUsers={executors}
                     hint={RECIPIENTS_HINT}
                     id="recipients"
                     instruction={PICKER_INSTRUCTION}

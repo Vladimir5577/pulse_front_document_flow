@@ -21,7 +21,10 @@ type UseDocumentUserPickerOptions = {
   defaultOrgId: number | null;
   isActive: boolean;
   orgTreeItems: OrgTreeItem[];
+  excludedUsers?: DocumentUserBriefDto[];
 };
+
+const EMPTY_USERS: DocumentUserBriefDto[] = [];
 
 export function useDocumentUserPicker({
   users,
@@ -29,6 +32,7 @@ export function useDocumentUserPicker({
   defaultOrgId,
   isActive,
   orgTreeItems,
+  excludedUsers = EMPTY_USERS,
 }: UseDocumentUserPickerOptions) {
   const dispatch = useAppDispatch();
 
@@ -140,6 +144,16 @@ export function useDocumentUserPicker({
     [selectedMap, updateSelectedMap],
   );
 
+  // Один пользователь не может быть одновременно исполнителем и получателем:
+  // уже занятые в другом блоке недоступны, кроме тех, что выбраны здесь (иначе их не снять).
+  const disabledKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const user of excludedUsers) {
+      if (!selectedMap[user.id]) keys.add(String(user.id));
+    }
+    return keys;
+  }, [excludedUsers, selectedMap]);
+
   const handleEmployeeSelectionChange = useCallback(
     (keys: Selection) => {
       const nextKeys =
@@ -151,7 +165,7 @@ export function useDocumentUserPicker({
 
       for (const user of displayedUsers) {
         const key = String(user.id);
-        if (nextKeys.has(key)) {
+        if (nextKeys.has(key) && !disabledKeys.has(key)) {
           nextMap[user.id] = user;
         } else {
           delete nextMap[user.id];
@@ -160,7 +174,7 @@ export function useDocumentUserPicker({
 
       updateSelectedMap(nextMap);
     },
-    [displayedUsers, selectedMap, updateSelectedMap],
+    [disabledKeys, displayedUsers, selectedMap, updateSelectedMap],
   );
 
   const employeeSelectedKeys = useMemo(() => {
@@ -175,6 +189,7 @@ export function useDocumentUserPicker({
 
   return {
     activeOrgId,
+    disabledKeys,
     displayedUsers,
     employeeSelectedKeys,
     handleEmployeeSelectionChange,
