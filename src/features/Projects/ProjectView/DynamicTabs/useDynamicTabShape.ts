@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 import {
   DYN_TAB,
@@ -30,13 +30,24 @@ type SyncMode = 'animate' | 'snap';
 
 const px = (value: number): string => `${value}px`;
 
+export interface DynamicTabShapeApi {
+  /**
+   * Вести форму за вкладкой, пока её тащат. Отдельный режим нужен потому, что
+   * dnd-kit двигает вкладку трансформом: ни MutationObserver, ни ResizeObserver
+   * таких изменений не видят, и форма осталась бы стоять на месте.
+   */
+  startDragFollow: () => void;
+  /** Закончить слежение и встать по финальной раскладке. */
+  endDragFollow: () => void;
+}
+
 export function useDynamicTabShape(
   refs: DynamicTabShapeRefs,
   /** CSS selector of the currently active tab element inside strip, e.g. `[data-selected=true]`. */
   activeSelector: string,
   /** Re-measure trigger — change of this value re-syncs (e.g. selected id + tabs count). */
   syncKey: unknown,
-): void {
+): DynamicTabShapeApi {
   const { stripRef, scrollerRef, canvasRef } = refs;
   const currentMetricsRef = useRef<BlobMetrics | null>(null);
   const currentActiveTabRef = useRef<HTMLElement | null>(null);
@@ -44,6 +55,8 @@ export function useDynamicTabShape(
   const animationFrameRef = useRef<number | null>(null);
   /** Наблюдатель сработал во время анимации — досинхронизироваться после неё. */
   const pendingResyncRef = useRef(false);
+  const syncRef = useRef<((mode: SyncMode) => void) | null>(null);
+  const followFrameRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -75,13 +88,19 @@ export function useDynamicTabShape(
 
       const stripRect = strip.getBoundingClientRect();
       const canvasRect = canvas.getBoundingClientRect();
+      // Именно видимая рамка, а не offsetLeft: при перетаскивании dnd-kit сразу
+      // переставляет вкладки в DOM, а саму вкладку ведёт за курсором через
+      // transform. offsetLeft при этом отдаёт уже НОВЫЙ слот, и форма
+      // отрывалась от вкладки, улетая на её будущее место. Рамка учитывает
+      // transform, поэтому форма едет вместе со вкладкой.
+      const tabRect = activeTab.getBoundingClientRect();
 
       return {
         activeTab,
         canvasOffsetX: stripRect.left - canvasRect.left,
         metrics: {
-          x: activeTab.offsetLeft,
-          width: activeTab.offsetWidth,
+          x: tabRect.left - stripRect.left,
+          width: tabRect.width,
           canvasWidth: canvasRect.width,
         },
       };
@@ -177,6 +196,8 @@ export function useDynamicTabShape(
       }
       sync('snap');
     };
+
+    syncRef.current = sync;
     // Повторная инициализация (strip/canvas смонтировались позже или сменилась вкладка):
     // если прошлые метрики есть — ехать анимацией, иначе первый кадр без неё.
     sync(currentMetricsRef.current ? 'animate' : 'snap');
@@ -207,17 +228,42 @@ export function useDynamicTabShape(
       mutationObserver?.disconnect();
       scroller.removeEventListener('scroll', resync);
       reducedMotionQuery?.removeEventListener('change', handleReducedMotionChange);
-      strip.removeAttribute('data-dyn-ready');
-      strip.style.removeProperty('--dyn-blob-x');
-      strip.style.removeProperty('--dyn-blob-w');
-      strip.style.removeProperty('--dyn-r-top');
-      strip.style.removeProperty('--dyn-cut-l');
-      strip.style.removeProperty('--dyn-cut-r');
-      canvas.style.removeProperty('--dyn-can-r-l');
-      canvas.style.removeProperty('--dyn-can-r-r');
+      if (syncRef.current === sync) syncRef.current = null;
+      // Геометрию в --dyn-* НЕ стираем. Эффект перезапускается на каждой смене
+      // вкладки, а очистка успевала попасть в кадр: форма гасла и появлялась
+      // заново вместо перетекания. Элементы всё равно живут дольше эффекта, а
+      // при их удалении переменные исчезают вместе с ними.
     };
     // syncKey в deps: strip/canvas могут смонтироваться позже первого рендера
     // (проект грузится асинхронно) — ref-ы сами по себе эффект не перезапустят.
     // Он же перезапускает эффект при смене вкладки — второй эффект не нужен.
   }, [activeSelector, canvasRef, scrollerRef, stripRef, syncKey]);
+
+  const stopFollow = useCallback((): void => {
+    if (followFrameRef.current !== null) {
+      cancelAnimationFrame(followFrameRef.current);
+      followFrameRef.current = null;
+    }
+  }, []);
+
+  const startDragFollow = useCallback((): void => {
+    if (followFrameRef.current !== null) return;
+
+    const step = (): void => {
+      syncRef.current?.('snap');
+      followFrameRef.current = requestAnimationFrame(step);
+    };
+    followFrameRef.current = requestAnimationFrame(step);
+  }, []);
+
+  const endDragFollow = useCallback((): void => {
+    stopFollow();
+    // Финальный замер: после отпускания dnd-kit снимает трансформы и вкладки
+    // встают по своим местам — форма обязана встать вместе с ними.
+    syncRef.current?.('snap');
+  }, [stopFollow]);
+
+  useEffect(() => stopFollow, [stopFollow]);
+
+  return { startDragFollow, endDragFollow };
 }

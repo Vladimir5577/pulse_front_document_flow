@@ -66,7 +66,7 @@ export function BoardsTabs() {
       ? currentBoardId
       : boards[0]?.id ?? null;
 
-  useDynamicTabShape(
+  const { startDragFollow, endDragFollow } = useDynamicTabShape(
     { stripRef, scrollerRef, canvasRef },
     '[role="tab"][data-selected="true"]',
     `${selectedBoardId}|${boards.map((b) => b.id).join(',')}|${tabsFit ? 1 : 0}|${isMobile ? 1 : 0}`,
@@ -139,13 +139,18 @@ export function BoardsTabs() {
     (event: BeforeDragStartEvent) => {
       if (!canReorderBoards) {
         event.preventDefault();
+        return;
       }
+      // Пока вкладку тащат, форма активной вкладки должна ехать вместе с ней.
+      startDragFollow();
     },
-    [canReorderBoards],
+    [canReorderBoards, startDragFollow],
   );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      endDragFollow();
+
       if (event.canceled) {
         return;
       }
@@ -165,7 +170,7 @@ export function BoardsTabs() {
 
       reorderBoardToIndex(boardId, newIndex);
     },
-    [reorderBoardToIndex],
+    [endDragFollow, reorderBoardToIndex],
   );
 
   if (projectId == null) {
