@@ -254,7 +254,6 @@ export type BoardArchiveOrderBy =
   | 'title'
   | 'column'
   | 'archived_at'
-  | 'assignee'
   | 'created_at';
 
 export type BoardArchiveOrder = 'ASC' | 'DESC';

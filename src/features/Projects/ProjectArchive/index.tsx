@@ -33,13 +33,12 @@ import type {
 } from '@/types/features/projects';
 import { i18n } from '@/localization';
 
-type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'assignee' | 'createdAt';
+type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt';
 
 const ORDER_BY_TO_COLUMN: Record<BoardArchiveOrderBy, SortableColumnId> = {
   title: 'title',
   column: 'column',
   archived_at: 'archivedAt',
-  assignee: 'assignee',
   created_at: 'createdAt',
 };
 
@@ -47,14 +46,13 @@ const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
   title: 'title',
   column: 'column',
   archivedAt: 'archived_at',
-  assignee: 'assignee',
   createdAt: 'created_at',
 };
 
 const TABLE_COLUMNS = [
   { id: 'title', name: 'Задача', className: 'min-w-[200px]', sortable: true },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]', sortable: true },
-  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: true },
+  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: false },
   { id: 'createdAt', name: 'Время создания задачи', className: 'min-w-[140px]', sortable: true },
   { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px]', sortable: true },
   { id: 'actions', name: '', className: 'w-[1%] text-end', sortable: false },
