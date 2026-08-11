@@ -57,6 +57,8 @@ export function useDynamicTabShape(
   const pendingResyncRef = useRef(false);
   const syncRef = useRef<((mode: SyncMode) => void) | null>(null);
   const followFrameRef = useRef<number | null>(null);
+  /** Слежение живёт ещё столько, сколько dnd-kit доводит вкладку до места. */
+  const followStopTimerRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -244,9 +246,18 @@ export function useDynamicTabShape(
       cancelAnimationFrame(followFrameRef.current);
       followFrameRef.current = null;
     }
+    if (followStopTimerRef.current !== null) {
+      window.clearTimeout(followStopTimerRef.current);
+      followStopTimerRef.current = null;
+    }
   }, []);
 
   const startDragFollow = useCallback((): void => {
+    // Перетаскивание могло начаться, пока догорала доводка предыдущего.
+    if (followStopTimerRef.current !== null) {
+      window.clearTimeout(followStopTimerRef.current);
+      followStopTimerRef.current = null;
+    }
     if (followFrameRef.current !== null) return;
 
     const step = (): void => {
@@ -257,10 +268,18 @@ export function useDynamicTabShape(
   }, []);
 
   const endDragFollow = useCallback((): void => {
-    stopFollow();
-    // Финальный замер: после отпускания dnd-kit снимает трансформы и вкладки
-    // встают по своим местам — форма обязана встать вместе с ними.
-    syncRef.current?.('snap');
+    // Слежение продолжается всю доводку: после отпускания dnd-kit ещё везёт
+    // вкладку к её месту анимацией. Оборвать слежение сразу — значит поставить
+    // форму в конечную точку и заставить её ждать там едущую вкладку, что и
+    // читается как рывок в конце перетаскивания.
+    if (followStopTimerRef.current !== null) {
+      window.clearTimeout(followStopTimerRef.current);
+    }
+    followStopTimerRef.current = window.setTimeout(() => {
+      followStopTimerRef.current = null;
+      stopFollow();
+      syncRef.current?.('snap');
+    }, DYN_TAB.DURATION_MS + 60);
   }, [stopFollow]);
 
   useEffect(() => stopFollow, [stopFollow]);

@@ -274,25 +274,14 @@ export function BoardsTabs() {
                   tabsList
                 ) : (
                   <DragDropProvider
-                    plugins={(defaults) =>
-                      defaults.map((plugin) =>
-                        plugin === Feedback
-                          ? Feedback.configure({
-                            // Доводка вкладки до места после отпускания — тем же
-                            // движением, что и перетекание формы. Прежние 30мс
-                            // читались как мгновенный перескок.
-                            dropAnimation: {
-                              duration: DYN_TAB.DURATION_MS,
-                              easing: DYN_TAB.EASING,
-                            },
-                            keyboardTransition: {
-                              duration: DYN_TAB.DURATION_MS,
-                              easing: DYN_TAB.EASING,
-                            },
-                          })
-                          : plugin,
-                      )
-                    }
+                    // Feedback выключен намеренно. Он вырывает вкладку из полосы
+                    // и таскает её отдельным «призраком» под курсором — а
+                    // собственного фона у вкладки нет, его рисует блоб внутри
+                    // полосы, так что в воздухе оказывалась голая подпись.
+                    // Вкладка — продолжение доски и обязана оставаться в
+                    // топ-баре: без Feedback её двигает сортировка, прямо на
+                    // месте, и форма едет вместе с ней.
+                    plugins={(defaults) => defaults.filter((plugin) => plugin !== Feedback)}
                     onDragEnd={handleDragEnd}
                     onBeforeDragStart={handleBeforeDragStart}
                   >
