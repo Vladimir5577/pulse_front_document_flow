@@ -2,4 +2,5 @@
 @import "@heroui-pro/react/css";
 @import "../styles/scrollbar.css";
 @import "../styles/themes/balanced-overrides.css";
+@import "../styles/dynamic-tabs-toolbar.css";
 @import "../features/DocumentsFlow/DocumentDetail/documentStatusColors.css";

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode, WheelEvent } from 'react';
+import type { MutableRefObject, ReactNode, WheelEvent } from 'react';
 import type { ScrollShadowVisibility } from '@heroui/react';
 
 import { ScrollShadow } from '@heroui/react';
@@ -25,9 +25,11 @@ interface Props {
   /** Пересчитать тени и стрелки при изменении содержимого. */
   contentKey?: string | number;
   className?: string;
+  /** Наружу: элемент горизонтального скролла (для DynamicTabs). */
+  scrollElRef?: MutableRefObject<HTMLElement | null>;
 }
 
-export function BoardTabsScrollShadow({ children, contentKey, className }: Props) {
+export function BoardTabsScrollShadow({ children, contentKey, className, scrollElRef }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [visibility, setVisibility] = useState<ScrollShadowVisibility>('none');
 
@@ -56,6 +58,14 @@ export function BoardTabsScrollShadow({ children, contentKey, className }: Props
   useLayoutEffect(() => {
     scrollRef.current?.dispatchEvent(new Event('scroll'));
   }, [contentKey]);
+
+  useLayoutEffect(() => {
+    if (!scrollElRef) return;
+    scrollElRef.current = scrollRef.current;
+    return () => {
+      scrollElRef.current = null;
+    };
+  }, [scrollElRef]);
 
   const showLeft = canScrollLeft(visibility);
   const showRight = canScrollRight(visibility);

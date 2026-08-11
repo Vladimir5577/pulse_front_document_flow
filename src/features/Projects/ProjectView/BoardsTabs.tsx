@@ -16,6 +16,8 @@ import { ButtonAddBoard } from '../components/ButtonAddBoard';
 import { CreateBoardDialog } from '../modals/CreateBoardDialog';
 import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
+import { TabShapeBlob } from './DynamicTabs/TabShapeBlob';
+import { useDynamicTabShape } from './DynamicTabs/useDynamicTabShape';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
@@ -38,11 +40,35 @@ export function BoardsTabs() {
   const [tabsFit, setTabsFit] = useState(true);
 
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLElement | null>(null);
+  const canvasRef = useRef<HTMLElement | null>(null);
 
   const projectId = project?.id ?? null;
   const boards = useMemo(
     () => sortBoards(project?.boards ?? []),
     [project?.boards],
+  );
+
+  // Холст рендерит родитель (ProjectView) — берём его из DOM, чтобы не поднимать ref.
+  // useLayoutEffect и объявление ДО useDynamicTabShape: ref должен быть заполнен
+  // к моменту layout-эффекта хука.
+  useLayoutEffect(() => {
+    canvasRef.current = document.querySelector<HTMLElement>('[data-dyn-canvas]');
+    return () => {
+      canvasRef.current = null;
+    };
+  }, [projectId]);
+
+  const selectedBoardId =
+    currentBoardId != null && boards.some((board) => board.id === currentBoardId)
+      ? currentBoardId
+      : boards[0]?.id ?? null;
+
+  useDynamicTabShape(
+    { stripRef, scrollerRef, canvasRef },
+    '[role="tab"][data-selected="true"]',
+    `${selectedBoardId}|${boards.map((b) => b.id).join(',')}|${tabsFit ? 1 : 0}|${isMobile ? 1 : 0}`,
   );
 
   useEffect(() => {
@@ -164,11 +190,6 @@ export function BoardsTabs() {
     );
   }
 
-  const selectedBoardId =
-    currentBoardId != null && boards.some((board) => board.id === currentBoardId)
-      ? currentBoardId
-      : boards[0].id;
-
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
@@ -198,8 +219,8 @@ export function BoardsTabs() {
   );
 
   return (
-    <div className="projects-board-toolbar px-2 md:px-6">
-      <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
+    <div className="projects-board-toolbar dyn-tabs-toolbar px-2 md:pl-4 md:pr-6">
+      <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl">
         <Tabs
           id="tour-kanban-boards"
           className="min-w-0 flex-1"
@@ -215,8 +236,9 @@ export function BoardsTabs() {
           }}
         >
           <Tabs.ListContainer className="min-w-0">
-            <BoardTabsScrollShadow contentKey={boards.length}>
-              <div className="flex w-max min-w-full items-stretch border-b border-border">
+            <BoardTabsScrollShadow contentKey={boards.length} scrollElRef={scrollerRef}>
+              <div ref={stripRef} data-dyn-strip className="relative flex w-max min-w-full items-stretch">
+                <TabShapeBlob />
                 {isMobile ? (
                   tabsList
                 ) : (

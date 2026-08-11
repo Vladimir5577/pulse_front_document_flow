@@ -203,7 +203,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
         projectName={project.name}
         projectDescription={project.description}
       />
-      <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1">
+      <div className="flex h-[calc(100dvh-4rem)] flex-col">
 
         {project.isOwner ? (
           <Button
@@ -216,9 +216,14 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
           </Button>
         ) : null}
 
-        <BoardsTabs />
-
-        {currentBoard ? <KanbanHeroUI /> : null}
+        {/* Полоса вкладок и холст доски — соседи в одной колонке: вкладка
+            «перетекает» в холст, поэтому их кромки должны стоять вплотную. */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <BoardsTabs />
+          <div data-dyn-canvas className="dyn-tabs-canvas flex min-h-0 flex-1 flex-col">
+            {currentBoard ? <KanbanHeroUI /> : null}
+          </div>
+        </div>
       </div>
     </>
   );
