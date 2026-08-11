@@ -2,6 +2,7 @@
 
 import { ArrowDownToLine, Eye, File as FileIcon, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
+import { renderAsync } from 'docx-preview';
 import { useState } from 'react';
 
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -11,6 +12,7 @@ import {
   documentCommentFileDownloadPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
+import { fetchAuthedBlob } from '@/lib/download';
 import { formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
@@ -27,15 +29,82 @@ type DocumentChatFileProps = {
   disabled?: boolean;
 };
 
+/** Печать JWT-файла без модалки: окно открываем синхронно, иначе popup blocker. */
+async function printAuthedPreviewFile(
+  url: string,
+  filename: string,
+  kind: 'image' | 'pdf' | 'docx',
+): Promise<void> {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+
+  printWindow.document.title = filename;
+  printWindow.document.body.style.margin = '0';
+  printWindow.document.body.textContent = 'Загрузка…';
+
+  try {
+    const blob = await fetchAuthedBlob(url);
+
+    if (kind === 'image') {
+      const blobUrl = URL.createObjectURL(blob);
+      printWindow.document.body.replaceChildren();
+      const img = printWindow.document.createElement('img');
+      img.src = blobUrl;
+      img.alt = filename;
+      img.style.cssText =
+        'display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain';
+      img.onload = () => {
+        printWindow.focus();
+        printWindow.print();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      };
+      printWindow.document.body.appendChild(img);
+      return;
+    }
+
+    if (kind === 'pdf') {
+      const pdfBlob =
+        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      printWindow.document.body.replaceChildren();
+      const iframe = printWindow.document.createElement('iframe');
+      iframe.src = blobUrl;
+      iframe.style.cssText = 'border:0;width:100%;height:100vh';
+      iframe.onload = () => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      };
+      printWindow.document.body.appendChild(iframe);
+      return;
+    }
+
+    const body = printWindow.document.createElement('div');
+    const style = printWindow.document.createElement('div');
+    printWindow.document.body.replaceChildren(style, body);
+    // ponytail: HTML approximation of DOCX — same as DialogDocxPreview
+    await renderAsync(blob, body, style, {
+      inWrapper: true,
+      breakPages: true,
+      ignoreLastRenderedPageBreak: false,
+    });
+    printWindow.focus();
+    printWindow.print();
+  } catch {
+    printWindow.document.body.textContent = 'Не удалось загрузить файл для печати';
+  }
+}
+
 export function DocumentChatFile({ documentId, file, disabled = false }: DocumentChatFileProps) {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const isImage = isDocumentImageFile(file);
   const isPdf = isDocumentPdfFile(file);
   const isDocx = isDocumentDocxFile(file);
   const canPreview = canPreviewDocumentFile(file);
-  const busy = disabled || isDownloading;
+  const busy = disabled || isDownloading || isPrinting;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
   const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
@@ -46,6 +115,18 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
       await downloadDocumentCommentFile(documentId, file);
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    const kind = isImage ? 'image' : isPdf ? 'pdf' : isDocx ? 'docx' : null;
+    if (!kind) return;
+
+    setIsPrinting(true);
+    try {
+      await printAuthedPreviewFile(viewUrl, file.filename, kind);
+    } finally {
+      setIsPrinting(false);
     }
   };
 
@@ -92,9 +173,13 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
               isDisabled={busy}
               size="sm"
               variant="ghost"
-              onPress={() => setIsPreviewOpen(true)}
+              onPress={() => void handlePrint()}
             >
-              <Printer className="size-3.5" />
+              {isPrinting ? (
+                <Spinner size="sm" color="current" />
+              ) : (
+                <Printer className="size-3.5" />
+              )}
               Печать
             </Button>
           ) : null}
