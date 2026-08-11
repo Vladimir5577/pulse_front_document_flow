@@ -298,7 +298,7 @@ export function OutgoingDocumentDetailPanel({
             ) : null}
           </div>
 
-          <Tabs.ListContainer className="min-w-0 px-0">
+          <Tabs.ListContainer id="tour-outgoing-tabs" className="min-w-0 px-0">
             <Tabs.List
               aria-label="Разделы документа"
               className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -343,7 +343,10 @@ export function OutgoingDocumentDetailPanel({
 
       <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
         {canEdit ? (
-          <div className="border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border">
+          <div
+            id="tour-document-requisites"
+            className="border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border"
+          >
             <Button
               className="flex h-auto w-full items-center justify-between gap-2 rounded-none px-3 py-2.5"
               variant="ghost"

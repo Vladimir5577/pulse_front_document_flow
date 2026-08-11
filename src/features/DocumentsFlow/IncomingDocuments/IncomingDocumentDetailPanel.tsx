@@ -119,7 +119,7 @@ export function IncomingDocumentDetailPanel({
             </div>
           </div>
 
-          <Tabs.ListContainer className="min-w-0 px-0">
+          <Tabs.ListContainer id="tour-incoming-tabs" className="min-w-0 px-0">
             <Tabs.List
               aria-label="Разделы документа"
               className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"

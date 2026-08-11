@@ -144,7 +144,7 @@ export function IncomingDocumentsList({
                 onChange={setNameDraft}
               />
             </div>
-            <div className="relative shrink-0">
+            <div id="tour-incoming-filters-advanced" className="relative shrink-0">
               <ButtonIcon
                 label="Фильтры"
                 size="md"

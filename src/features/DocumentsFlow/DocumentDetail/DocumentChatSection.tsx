@@ -156,6 +156,7 @@ export function DocumentChatSection({
 
   return (
     <div
+      id="tour-document-chat"
       className={cn(
         'border-border bg-default/50 flex w-full flex-col overflow-hidden rounded-xl border',
         className,

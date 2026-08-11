@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { helpDeskTourCompleteStep } from '@/redux/helpDesk/helpDeskTourSlice';
@@ -8,7 +7,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 import {
   selectHelpDeskActiveStep,
-  selectHelpDeskTourActiveLessonId,
   selectHelpDeskTourDomain,
   selectHelpDeskTourIsEnabled,
   selectHelpDeskTourIsStepCompleted,
@@ -26,32 +24,11 @@ function isInsideId(node: EventTarget | null, id: string): boolean {
  */
 export function TourStepWatcher() {
   const dispatch = useAppDispatch();
-  const pathname = usePathname();
-  const router = useRouter();
   const isEnabled = useAppSelector(selectHelpDeskTourIsEnabled);
   const isStepCompleted = useAppSelector(selectHelpDeskTourIsStepCompleted);
   const activeStep = useAppSelector(selectHelpDeskActiveStep);
-  const activeLessonId = useAppSelector(selectHelpDeskTourActiveLessonId);
   const domain = useAppSelector(selectHelpDeskTourDomain);
   const cardId = useAppSelector((state) => state.projects.cardView.cardId);
-
-  // Docs create-lesson: auto-navigate / complete open step by path
-  useEffect(() => {
-    if (!isEnabled || domain !== 'documents' || activeLessonId !== 'create' || !activeStep) {
-      return;
-    }
-
-    if (activeStep.id === 'create-step-open') {
-      if (pathname.startsWith('/documents-flow')) {
-        dispatch(helpDeskTourCompleteStep('create-step-open'));
-      }
-      return;
-    }
-
-    if (!pathname.startsWith('/documents-flow')) {
-      router.push('/documents-flow');
-    }
-  }, [activeLessonId, activeStep, dispatch, domain, isEnabled, pathname, router]);
 
   // Kanban: open card via Redux cardView
   useEffect(() => {

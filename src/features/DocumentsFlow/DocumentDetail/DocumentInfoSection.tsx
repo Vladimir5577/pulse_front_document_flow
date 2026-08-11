@@ -81,7 +81,10 @@ export function DocumentInfoSection({
   }
 
   return (
-    <div className="border-border bg-default/50 w-full overflow-hidden rounded-xl border">
+    <div
+      id="tour-document-requisites"
+      className="border-border bg-default/50 w-full overflow-hidden rounded-xl border"
+    >
       <Button
         className={cn(
           'flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5',
