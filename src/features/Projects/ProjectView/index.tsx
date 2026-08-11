@@ -15,6 +15,7 @@ import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
+import { cn } from '@/lib/utils';
 import type { EditDialogActiveTab } from '@/types/features/projects';
 
 const TAB_SEARCH_PARAM = 'tab';
@@ -217,10 +218,19 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
         ) : null}
 
         {/* Полоса вкладок и холст доски — соседи в одной колонке: вкладка
-            «перетекает» в холст, поэтому их кромки должны стоять вплотную. */}
+            «перетекает» в холст, поэтому их кромки должны стоять вплотную.
+            Радиусы верхних углов холста считает useDynamicTabShape: они
+            схлопываются в ноль, когда активная вкладка подходит к краю. */}
         <div className="flex min-h-0 flex-1 flex-col">
           <BoardsTabs />
-          <div data-dyn-canvas className="dyn-tabs-canvas flex min-h-0 flex-1 flex-col">
+          <div
+            data-dyn-canvas
+            className={cn(
+              'flex min-h-0 flex-1 flex-col',
+              'dyn-tabs:bg-[var(--dyn-tabs-surface)]',
+              'dyn-tabs:rounded-tl-[var(--dyn-can-r-l,10px)] dyn-tabs:rounded-tr-[var(--dyn-can-r-r,10px)]',
+            )}
+          >
             {currentBoard ? <KanbanHeroUI /> : null}
           </div>
         </div>

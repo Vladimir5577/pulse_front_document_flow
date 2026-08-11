@@ -17,9 +17,17 @@ interface BoardsTabsMenuProps {
   projectId: number;
   isBusy: boolean;
   isSelected: boolean;
+  /** Классы кнопки меню — вкладка задаёт ими свой цвет активного состояния. */
+  btnClassName?: string;
 }
 
-export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsTabsMenuProps) {
+export function BoardsTabsMenu({
+  board,
+  projectId,
+  isBusy,
+  isSelected,
+  btnClassName,
+}: BoardsTabsMenuProps) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
@@ -104,7 +112,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
           variant="ghost"
           aria-label={`Меню доски «${board.title}»`}
           isDisabled={isDisabled}
-          className="boards-tabs-menu__btn size-6 shrink-0"
+          className={cn('boards-tabs-menu__btn size-6 shrink-0', btnClassName)}
         >
           {isDeleting || isRenaming ? (
             <Spinner size="sm" color="current" />

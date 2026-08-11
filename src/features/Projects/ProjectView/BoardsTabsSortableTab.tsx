@@ -26,6 +26,28 @@ interface BoardsTabsTabViewProps extends BoardsTabsTabProps {
   canDrag?: boolean;
 }
 
+/** Вкладка лежит поверх «блоба», который рисует её фон. */
+const DYN_TAB_BASE = 'dyn-tabs:z-[1]';
+
+/* Активная вкладка лежит на блобе цвета холста, а темы красят выбранную вкладку
+   под тёмный тулбар (--snow): поверх белого блоба это белым по белому —
+   проявлялось при наведении мыши и при открытом меню вкладки. Тематические
+   правила стоят с !important и специфичностью до (0,7,1) за счёт :hover и
+   :has(), так что спорить специфичностью — гонка. Важные утилиты лежат в слое
+   utilities и выигрывают у важных объявлений вне слоёв при любом селекторе.
+   Тень-«пилюлю» гасим, но кольцо фокуса — это тоже box-shadow: клавиатурный
+   фокус на активной вкладке обязан остаться видимым. */
+const DYN_TAB_SELECTED =
+  'dyn-tabs:bg-transparent! dyn-tabs:text-[var(--dyn-tabs-surface-fg)]! dyn-tabs:not-focus-visible:shadow-none!';
+
+/* Кнопки внутри вкладки темы красят по собственным селекторам, до них не
+   доходит ни унаследованный цвет, ни токен со вкладки — поэтому цвет и токены
+   передаются им классом напрямую. Дотягиваться селектором вида
+   [&_.boards-tabs-menu__btn] нельзя: Tailwind превращает `_` в пробел, и BEM-имя
+   с двойным подчёркиванием разъезжается в два селектора. */
+const DYN_TAB_SELECTED_BTN =
+  'dyn-tabs:text-[var(--dyn-tabs-surface-fg)]! dyn-tabs:[--button-fg:var(--dyn-tabs-surface-fg)]! dyn-tabs:[--board-move-btn-text:var(--dyn-tabs-surface-fg)]! dyn-tabs:[--board-move-btn-text-hover:var(--dyn-tabs-surface-fg)]!';
+
 function BoardsTabsTabView({
   board,
   index,
@@ -44,6 +66,8 @@ function BoardsTabsTabView({
       id={String(board.id)}
       className={cn(
         'group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible px-2 hover:!opacity-100',
+        DYN_TAB_BASE,
+        isSelected && DYN_TAB_SELECTED,
         canDrag && 'touch-none active:cursor-grabbing',
         isDragging && 'opacity-50',
       )}
@@ -54,6 +78,7 @@ function BoardsTabsTabView({
         onMoveLeft={() => onReorderToIndex(board.id, index - 1)}
         onMoveRight={() => onReorderToIndex(board.id, index + 1)}
         isActiveBoard={isSelected}
+        btnClassName={isSelected ? DYN_TAB_SELECTED_BTN : undefined}
       />
       <div
         title={board.title?.length > 14 ? board.title : ''}
@@ -65,8 +90,10 @@ function BoardsTabsTabView({
         projectId={projectId}
         isBusy={isBusy}
         isSelected={isSelected}
+        btnClassName={isSelected ? DYN_TAB_SELECTED_BTN : undefined}
       />
-      <Tabs.Indicator />
+      {/* Фон активной вкладки рисует блоб — штатное подчёркивание не нужно. */}
+      <Tabs.Indicator className="dyn-tabs:hidden!" />
     </Tabs.Tab>
   );
 }

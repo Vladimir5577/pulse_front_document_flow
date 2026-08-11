@@ -19,6 +19,7 @@ import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
 import { TabShapeBlob } from './DynamicTabs/TabShapeBlob';
 import { useDynamicTabShape } from './DynamicTabs/useDynamicTabShape';
 import { KanbanCommand } from './Kanban/KanbanCommand';
+import { cn } from '@/lib/utils';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
@@ -193,7 +194,7 @@ export function BoardsTabs() {
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
-      'w-max flex-row flex-nowrap gap-8 rounded-none !overflow-x-visible !overflow-y-visible !bg-transparent !p-0',
+      'w-max flex-row flex-nowrap gap-8 rounded-none !overflow-x-visible !overflow-y-visible !bg-transparent !p-0 dyn-tabs:border-b-0!',
   } as const;
 
   const tabsList = (
@@ -219,7 +220,25 @@ export function BoardsTabs() {
   );
 
   return (
-    <div className="projects-board-toolbar dyn-tabs-toolbar px-2 md:pl-4 md:pr-6">
+    // Тулбар несёт «хром» — полосу за вкладками. Ниже кромки холста хром нужен
+    // ровно там, где холст скруглил верхние углы: под вырезом должен
+    // просвечивать хром, а не страница. Полоса свешивается вниз на радиус угла
+    // (pb), а отрицательный margin возвращает холст на прежнее место — стык
+    // вкладки с холстом обязан остаться нулевым.
+    // `!` не косметика: темы красят и раскладывают этот же тулбар своими
+    // правилами (glass — padding 6px и margin-top -8px) вне слоёв, а важные
+    // объявления в слое utilities выигрывают у важных вне слоёв при любом
+    // селекторе — специфичностью тут спорить бесполезно.
+    <div
+      className={cn(
+        'projects-board-toolbar px-2 md:pl-4 md:pr-6',
+        'dyn-tabs:bg-[var(--dyn-chrome-bg)]! dyn-tabs:backdrop-filter-none!',
+        // border-t/-b, а не border-y: последний компилируется в логические
+        // border-block-*, а тема задаёт физические границы сверху и снизу.
+        'dyn-tabs:mt-0! dyn-tabs:rounded-none! dyn-tabs:border-t-0! dyn-tabs:border-b-0!',
+        'dyn-tabs:pb-[var(--dyn-canvas-radius)]! dyn-tabs:-mb-[var(--dyn-canvas-radius)]!',
+      )}
+    >
       <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl">
         <Tabs
           id="tour-kanban-boards"
@@ -237,7 +256,11 @@ export function BoardsTabs() {
         >
           <Tabs.ListContainer className="min-w-0">
             <BoardTabsScrollShadow contentKey={boards.length} scrollElRef={scrollerRef}>
-              <div ref={stripRef} data-dyn-strip className="relative flex w-max min-w-full items-stretch">
+              <div
+                ref={stripRef}
+                data-dyn-strip
+                className="group/dyn-strip relative flex w-max min-w-full items-stretch"
+              >
                 <TabShapeBlob />
                 {isMobile ? (
                   tabsList

@@ -15,6 +15,8 @@ interface Props {
   onMoveLeft: () => void;
   onMoveRight: () => void;
   isActiveBoard: boolean;
+  /** Классы кнопок — вкладка задаёт ими свой цвет активного состояния. */
+  btnClassName?: string;
 }
 
 export function BoardMoveButtons({
@@ -22,7 +24,8 @@ export function BoardMoveButtons({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
-  isActiveBoard
+  isActiveBoard,
+  btnClassName,
 }: Props) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEditBoard = isActionAllowed('board_edit', memberRole);
@@ -52,6 +55,7 @@ export function BoardMoveButtons({
     isActiveBoard
       ? 'pointer-events-auto'
       : 'pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto',
+    btnClassName,
   );
 
   return (

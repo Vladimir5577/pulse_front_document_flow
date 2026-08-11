@@ -1,16 +1,12 @@
-/* Динамические скругления вкладок досок (браузерные вкладки, Dia-style).
-   Ядро эффекта — src/features/Projects/ProjectView/DynamicTabs/;
-   здесь — интеграция поверх HeroUI Tabs и тем.
-   Геометрия: активная вкладка («блоб» цвета холста) вырастает из холста,
-   радиусы вырезов и углов холста считает хук и пишет в --dyn-* переменные.
+/* Браузерные вкладки досок (Dia-style) — токены и переключатель тем.
+   Сам вид собран Tailwind-утилитами на компонентах:
+   src/features/Projects/ProjectView/DynamicTabs/ и BoardsTabs/ProjectView.
+   Здесь остаётся только то, что утилитами не выражается: значения токенов,
+   зависящие от темы, и вариант dyn-tabs.
 
-   Темы. Эффект включён в light, dark, balanced-light, balanced-dark — там
-   тулбар досок это сплошная полоса, вплотную к холсту, и вкладка может в него
-   перетечь. В glass-темах тулбар — отдельная «плавающая» стеклянная панель
-   (blur, скруглённый низ, отрицательный отступ сверху, отрыв от холста), и
-   вкладка-«вырост» в неё не ложится: получается светлая пилюля, висящая над
-   доской. Поэтому в glass остаётся штатный вид вкладок, а не полурабочий
-   эффект — селектор :not(...) ниже и есть этот переключатель. */
+   Геометрия считается в рантайме: хук меряет активную вкладку и холст и пишет
+   --dyn-blob-x/-w, --dyn-r-top, --dyn-cut-l/-r, --dyn-can-r-l/-r, а утилиты
+   вида w-[var(--dyn-blob-w,0px)] их читают. */
 
 :root {
   --dyn-chrome-bg: oklch(0% 0 0 / 0.06);
@@ -40,96 +36,17 @@ html[data-theme='balanced-dark'] {
   --dyn-tabs-surface-fg: var(--snow, var(--foreground));
 }
 
-html:not(.glass-light):not(.glass-dark):not([data-theme='glass-light']):not(
-    [data-theme='glass-dark']
-  ) {
-  .dyn-tabs-canvas {
-    background-color: var(--dyn-tabs-surface);
-    border-top-left-radius: var(--dyn-can-r-l, 10px);
-    border-top-right-radius: var(--dyn-can-r-r, 10px);
-  }
-
-  [data-dyn-strip] {
-    position: relative;
-  }
-
-  /* Контент вкладок — поверх блоба. */
-  [data-dyn-strip] .tabs__tab {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* Фон активной вкладки рисует блоб — штатные пилюля и подчёркивание не нужны. */
-  [data-dyn-strip] .tabs__indicator {
-    display: none !important;
-  }
-
-  [data-dyn-strip] .tabs__list {
-    border-bottom: 0 !important;
-  }
-}
-
-/* Слой и !important ниже — не косметика. Темы красят и раскладывают этот же
-   тулбар и его вкладки своими правилами с большей специфичностью (до (0,7,1)
-   за счёт :hover и :has()), а спорить специфичностью значит вести гонку.
-   Каскадный слой решает вопрос раз и навсегда: важное объявление в слое
-   выигрывает у важного объявления вне слоёв при любом селекторе. */
-@layer dyn-tabs {
-  html:not(.glass-light):not(.glass-dark):not([data-theme='glass-light']):not(
-      [data-theme='glass-dark']
-    ) {
-    /* Тулбар несёт «хром» — полосу за вкладками. Ниже кромки холста хром нужен
-       ровно там, где холст скруглил верхние углы: под вырезом должен
-       просвечивать хром, а не страница. Полоса свешивается вниз на радиус угла
-       (padding), а отрицательный margin возвращает холст на прежнее место —
-       геометрия вкладок не меняется, а холст как более поздний сосед закрывает
-       свесок своим фоном везде, кроме самих скруглений. От этого отступа
-       зависит стык вкладки с холстом: рассинхрон сразу даёт либо зазор, либо
-       наползание холста на вкладки. */
-    .dyn-tabs-toolbar.projects-board-toolbar {
-      background-color: var(--dyn-chrome-bg) !important;
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-      border-radius: 0 !important;
-      border-top: 0 !important;
-      border-bottom: 0 !important;
-      margin-top: 0 !important;
-      padding-bottom: var(--dyn-canvas-radius) !important;
-      margin-bottom: calc(-1 * var(--dyn-canvas-radius)) !important;
-    }
-
-    /* Активная вкладка лежит на блобе цвета холста, а темы красят её под тёмный
-       тулбар (--snow): поверх белого блоба это белым по белому — проявлялось
-       при наведении мыши и при открытом меню вкладки. */
-    .dyn-tabs-toolbar [data-dyn-strip] .tabs__tab[data-selected='true'] {
-      background-color: transparent !important;
-      color: var(--dyn-tabs-surface-fg) !important;
-    }
-
-    /* Кнопки внутри вкладки берут цвет из своих токенов, а не наследованием. */
-    .dyn-tabs-toolbar [data-dyn-strip] .tabs__tab[data-selected='true'] .boards-tabs-menu__btn,
-    .dyn-tabs-toolbar [data-dyn-strip] .tabs__tab[data-selected='true'] .board-move-buttons__btn {
-      color: var(--dyn-tabs-surface-fg) !important;
-
-      --button-fg: var(--dyn-tabs-surface-fg) !important;
-      --board-move-btn-text: var(--dyn-tabs-surface-fg) !important;
-      --board-move-btn-text-hover: var(--dyn-tabs-surface-fg) !important;
-    }
-
-    /* Тень-«пилюлю» гасим, но кольцо фокуса — это тоже box-shadow: клавиатурный
-       фокус на активной вкладке обязан остаться видимым. */
-    .dyn-tabs-toolbar
-      [data-dyn-strip]
-      .tabs__tab[data-selected='true']:not(:focus-visible):not([data-focus-visible='true']) {
-      box-shadow: none !important;
-    }
-  }
-}
-
-/* Glass: эффект выключен — блоб и его «крылья» не рисуем вовсе. */
-html.glass-light .dyn-tab-blob,
-html[data-theme='glass-light'] .dyn-tab-blob,
-html.glass-dark .dyn-tab-blob,
-html[data-theme='glass-dark'] .dyn-tab-blob {
-  display: none;
-}
+/* Вариант dyn-tabs: «тема, в которой фича включена».
+   Включено в light, dark, balanced-light, balanced-dark — там тулбар досок это
+   сплошная полоса вплотную к холсту, и вкладка может в него перетечь.
+   В glass-темах тулбар — отдельная плавающая стеклянная панель (blur,
+   скруглённый низ, отрицательный отступ сверху, отрыв от холста), вкладка-вырост
+   в неё не ложится: получается светлая пилюля, висящая над доской. Поэтому там
+   остаётся штатный вид вкладок, а не полурабочий эффект.
+   Переключатель именно на CSS, а не на useTheme(): тема проставляется в
+   data-theme инлайн-скриптом до первой отрисовки, и правило работает сразу, без
+   мигания на гидратации. */
+@custom-variant dyn-tabs (
+  html:not(.glass-light):not(.glass-dark):not([data-theme='glass-light']):not([data-theme='glass-dark'])
+    &
+);
