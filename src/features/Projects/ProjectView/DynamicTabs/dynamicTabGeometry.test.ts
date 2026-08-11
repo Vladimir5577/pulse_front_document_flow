@@ -62,8 +62,19 @@ describe('computeTabShape', () => {
   it('returns the specified mirrored wing path endpoints', () => {
     const shape = computeTabShape({ x: 10, width: 75, canvasWidth: 100 });
 
-    expect(shape.wingPathL).toBe('M 4 0 L 4 4 L 0 4 A 4 4 0 0 1 4 0 Z');
-    expect(shape.wingPathR).toBe('M 0 0 L 0 6 L 6 6 A 6 6 0 0 0 0 0 Z');
+    expect(shape.wingPathL).toBe('M 4 0 L 4 4 L 0 4 A 4 4 0 0 0 4 0 Z');
+    expect(shape.wingPathR).toBe('M 0 0 L 0 6 L 6 6 A 6 6 0 0 1 0 0 Z');
+  });
+
+  it('curves the wings around the outer corner, not the inner one', () => {
+    // Флаг направления дуги решает, что закрашено: квадрат минус четверть круга
+    // (вогнутый переход в холст) или сама четверть круга (выпуклый кругляш в
+    // углу вкладки). Центр обязан лежать в наружном углу, поэтому у левого
+    // крыла sweep-flag 0, у зеркального правого — 1.
+    const { wingPathL, wingPathR } = computeTabShape({ x: 40, width: 40, canvasWidth: 200 });
+
+    expect(wingPathL).toMatch(/A 8 8 0 0 0 8 0 Z$/);
+    expect(wingPathR).toMatch(/A 8 8 0 0 1 0 0 Z$/);
   });
 
   it('omits a wing path below the degeneracy threshold', () => {
