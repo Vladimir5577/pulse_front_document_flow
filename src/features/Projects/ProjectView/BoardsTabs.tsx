@@ -17,6 +17,7 @@ import { CreateBoardDialog } from '../modals/CreateBoardDialog';
 import { BoardTabsScrollShadow } from './BoardTabsScrollShadow';
 import { BoardsTabsSortableTab, BoardsTabsTab } from './BoardsTabsSortableTab';
 import { TabShapeBlob } from './DynamicTabs/TabShapeBlob';
+import { DYN_TAB } from './DynamicTabs/dynamicTabGeometry';
 import { useDynamicTabShape } from './DynamicTabs/useDynamicTabShape';
 import { KanbanCommand } from './Kanban/KanbanCommand';
 import { cn } from '@/lib/utils';
@@ -66,10 +67,12 @@ export function BoardsTabs() {
       ? currentBoardId
       : boards[0]?.id ?? null;
 
+  const boardsOrderKey = boards.map((b) => b.id).join(',');
+
   const { startDragFollow, endDragFollow } = useDynamicTabShape(
     { stripRef, scrollerRef, canvasRef },
     '[role="tab"][data-selected="true"]',
-    `${selectedBoardId}|${boards.map((b) => b.id).join(',')}|${tabsFit ? 1 : 0}|${isMobile ? 1 : 0}`,
+    `${selectedBoardId}|${boardsOrderKey}|${tabsFit ? 1 : 0}|${isMobile ? 1 : 0}`,
   );
 
   useEffect(() => {
@@ -275,8 +278,17 @@ export function BoardsTabs() {
                       defaults.map((plugin) =>
                         plugin === Feedback
                           ? Feedback.configure({
-                            dropAnimation: { duration: 30 },
-                            keyboardTransition: { duration: 30 },
+                            // Доводка вкладки до места после отпускания — тем же
+                            // движением, что и перетекание формы. Прежние 30мс
+                            // читались как мгновенный перескок.
+                            dropAnimation: {
+                              duration: DYN_TAB.DURATION_MS,
+                              easing: DYN_TAB.EASING,
+                            },
+                            keyboardTransition: {
+                              duration: DYN_TAB.DURATION_MS,
+                              easing: DYN_TAB.EASING,
+                            },
                           })
                           : plugin,
                       )

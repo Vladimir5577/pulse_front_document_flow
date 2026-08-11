@@ -3,6 +3,7 @@
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Tabs } from '@heroui/react';
 import type { Ref } from 'react';
+import { DYN_TAB } from './DynamicTabs/dynamicTabGeometry';
 import { BoardMoveButtons } from './BoardMoveButtons';
 import { BoardsTabsMenu } from './BoardsTabsMenu';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
@@ -115,7 +116,10 @@ export function BoardsTabsSortableTab(props: BoardsTabsTabProps) {
     type: 'board',
     accept: 'board',
     group: 'project-boards',
-    transition: { duration: 100 },
+    // Соседние вкладки разъезжаются той же кривой и за то же время, что и
+    // перетекание формы: перестановка должна читаться одним движением, а не
+    // мгновенным перескоком под плавно едущей формой.
+    transition: { duration: DYN_TAB.DURATION_MS, easing: DYN_TAB.EASING },
   });
 
   return (

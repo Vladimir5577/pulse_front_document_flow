@@ -4,6 +4,8 @@ export const DYN_TAB = {
   R_CANVAS: 10,
   R_TOP: 10,
   DURATION_MS: 240,
+  /** Кривая перетекания формы; ею же едут вкладки при перестановке. */
+  EASING: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
 } as const;
 
 export interface BlobMetrics {
