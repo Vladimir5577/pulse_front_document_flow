@@ -196,7 +196,10 @@ export function CitizenAppealDetailPanel({
             />
           </div>
 
-          <Tabs.ListContainer className="min-w-0 px-0">
+          <Tabs.ListContainer
+            id="tour-citizen-appeals-detail-tabs"
+            className="min-w-0 px-0"
+          >
             <Tabs.List
               aria-label="Разделы обращения"
               className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -252,7 +255,10 @@ export function CitizenAppealDetailPanel({
         id="main"
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
       >
-        <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
+        <div
+          id="tour-citizen-appeals-detail-status"
+          className="border-border bg-default/30 shrink-0 rounded-xl border p-3"
+        >
           <div className="flex flex-col gap-2">
             <Label>Изменить статус</Label>
             <Segment

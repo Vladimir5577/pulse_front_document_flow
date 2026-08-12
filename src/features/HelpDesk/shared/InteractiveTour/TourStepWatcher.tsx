@@ -35,16 +35,9 @@ export function TourStepWatcher() {
   const domain = useAppSelector(selectHelpDeskTourDomain);
   const cardId = useAppSelector((state) => state.projects.cardView.cardId);
 
-  // Docs create-lesson: auto-navigate / complete open step by path
+  // Docs create-lesson: keep the tour on the creation page
   useEffect(() => {
     if (!isEnabled || domain !== 'documents' || activeLessonId !== 'create' || !activeStep) {
-      return;
-    }
-
-    if (activeStep.id === 'create-step-open') {
-      if (pathname.startsWith('/documents-flow')) {
-        dispatch(helpDeskTourCompleteStep('create-step-open'));
-      }
       return;
     }
 

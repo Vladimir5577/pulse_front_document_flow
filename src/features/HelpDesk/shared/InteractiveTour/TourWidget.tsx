@@ -374,6 +374,7 @@ export function TourWidget() {
                     'font-bold',
                     isStepCompleted && 'bg-success text-success-foreground hover:bg-success/90',
                   )}
+                  isDisabled={activeStep?.id === 'create-step-types' && !isStepCompleted}
                   size="sm"
                   variant={isStepCompleted ? 'primary' : 'outline'}
                   onPress={() =>
