@@ -2,6 +2,8 @@ import { apiFetch } from '@/lib/api';
 import type {
   ArchivedBoardCard,
   BoardArchiveFilters,
+  BoardArchiveOrder,
+  BoardArchiveOrderBy,
   BoardArchivePagination,
 } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
@@ -11,6 +13,7 @@ import {
   archiveViewFetchError,
   archiveViewFiltersSet,
   archiveViewPageSet,
+  archiveViewSortSet,
 } from '../slices';
 
 export interface BoardArchiveResponse {
@@ -24,14 +27,20 @@ export interface FetchBoardArchiveParams {
   boardId: number;
   page?: number;
   filters?: Partial<BoardArchiveFilters>;
+  orderBy?: BoardArchiveOrderBy;
+  order?: BoardArchiveOrder;
 }
 
 function buildArchiveQuery(
   page: number,
   filters: BoardArchiveFilters,
+  orderBy: BoardArchiveOrderBy,
+  order: BoardArchiveOrder,
 ): string {
   const params = new URLSearchParams();
   params.set('page', String(page));
+  params.set('order_by', orderBy);
+  params.set('order', order);
 
   if (filters.title.trim()) {
     params.set('title', filters.title.trim());
@@ -59,12 +68,14 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
       ...state.filters,
       ...params.filters,
     };
+    const orderBy = params.orderBy ?? state.orderBy;
+    const order = params.order ?? state.order;
 
     dispatch(archiveViewFetch({ projectId, boardId }));
 
     try {
       const accessToken = getState().auth.accessToken;
-      const query = buildArchiveQuery(page, filters);
+      const query = buildArchiveQuery(page, filters, orderBy, order);
 
       const data = await apiFetch<BoardArchiveResponse>(
         `/spa/api/kanban/projects/${projectId}/boards/${boardId}/archive?${query}`,
@@ -94,4 +105,9 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
 export const applyBoardArchiveFilters = (filters: BoardArchiveFilters) =>
   (dispatch: AppDispatch) => {
     dispatch(archiveViewFiltersSet(filters));
+  };
+
+export const applyBoardArchiveSort = (orderBy: BoardArchiveOrderBy, order: BoardArchiveOrder) =>
+  (dispatch: AppDispatch) => {
+    dispatch(archiveViewSortSet({ orderBy, order }));
   };

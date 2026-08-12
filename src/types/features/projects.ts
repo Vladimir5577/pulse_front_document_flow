@@ -237,8 +237,10 @@ export interface ArchivedBoardCard {
   description: string | null;
   columnTitle: string;
   borderColor: string | null;
+  createdAt: string | null;
   archivedAt: string | null;
   archivedBy: BoardCardAssignee | null;
+  assignees: BoardCardAssignee[];
 }
 
 export interface BoardArchivePagination {
@@ -247,6 +249,14 @@ export interface BoardArchivePagination {
   total: number;
   limit: number;
 }
+
+export type BoardArchiveOrderBy =
+  | 'title'
+  | 'column'
+  | 'archived_at'
+  | 'created_at';
+
+export type BoardArchiveOrder = 'ASC' | 'DESC';
 
 export interface BoardArchiveFilters {
   title: string;
@@ -271,6 +281,8 @@ export interface ProjectsState {
     pagination: BoardArchivePagination | null;
     archivedCount: number;
     filters: BoardArchiveFilters;
+    orderBy: BoardArchiveOrderBy;
+    order: BoardArchiveOrder;
     page: number;
     loading: boolean;
     error: string | null;

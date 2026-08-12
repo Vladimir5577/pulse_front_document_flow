@@ -8,6 +8,7 @@ import projectsArchiveViewReducer, {
   archiveViewFetchError,
   archiveViewFiltersSet,
   archiveViewPageSet,
+  archiveViewSortSet,
   resetArchiveView as resetArchiveViewAction,
 } from './archiveView';
 import projectsBoardViewReducer, {
@@ -131,6 +132,7 @@ export {
   archiveViewFetchError,
   archiveViewFiltersSet,
   archiveViewPageSet,
+  archiveViewSortSet,
   boardCardPatched,
   boardColumnAdded,
   boardColumnPatched,
@@ -180,6 +182,7 @@ export const projectsActions = {
   archiveViewFetchError,
   archiveViewFiltersSet,
   archiveViewPageSet,
+  archiveViewSortSet,
   boardCardPatched,
   boardColumnAdded,
   boardColumnPatched,

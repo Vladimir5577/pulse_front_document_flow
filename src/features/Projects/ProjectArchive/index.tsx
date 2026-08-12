@@ -1,36 +1,54 @@
 'use client';
 
-import { Archive, ArrowRotateLeft, TrashBin } from '@gravity-ui/icons';
+import { Archive, ArrowRotateLeft, FunnelXmark, TrashBin } from '@gravity-ui/icons';
 import { Chip, Spinner, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { SortDescriptor } from 'react-aria-components';
 
 import { BackLink } from '@/components/BackLink';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ButtonLink } from '@/components/ButtonLink';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
-import { useArchiveAutoFilter } from '@/features/Projects/ProjectArchive/useArchiveAutoFilter';
+import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
 import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
-import {
-  fetchBoardArchive,
-} from '@/redux/projects/thunks/archive';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
-import type { BoardArchiveFilters } from '@/types/features/projects';
+import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
 import { i18n } from '@/localization';
 
+type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt';
+
+const ORDER_BY_TO_COLUMN: Record<BoardArchiveOrderBy, SortableColumnId> = {
+  title: 'title',
+  column: 'column',
+  archived_at: 'archivedAt',
+  created_at: 'createdAt',
+};
+
+const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
+  title: 'title',
+  column: 'column',
+  archivedAt: 'archived_at',
+  createdAt: 'created_at',
+};
+
 const TABLE_COLUMNS = [
-  { id: 'title', name: 'Задача', className: 'min-w-[200px]' },
-  { id: 'column', name: 'Колонка', className: 'min-w-[120px] hidden sm:table-cell' },
-  { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px] hidden md:table-cell' },
-  { id: 'actions', name: '', className: 'w-[1%] text-end' },
+  { id: 'title', name: 'Задача', className: 'min-w-[200px]', sortable: true },
+  { id: 'column', name: 'Колонка', className: 'min-w-[120px]', sortable: true },
+  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: false },
+  { id: 'createdAt', name: 'Время создания задачи', className: 'min-w-[140px]', sortable: true },
+  { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px]', sortable: true },
+  { id: 'actions', name: '', className: 'w-[1%] text-end', sortable: false },
 ] as const;
 
 interface ProjectArchiveProps {
@@ -46,9 +64,29 @@ function truncateText(value: string | null, maxLength: number): string | null {
   return `${trimmed.slice(0, maxLength)}…`;
 }
 
+function formatAssignees(assignees: { name: string }[] | null | undefined): string {
+  if (!assignees?.length) return '—';
+  return assignees.map((a) => a.name).filter(Boolean).join(', ') || '—';
+}
+
 export default function ProjectArchive({ projectId, boardId }: ProjectArchiveProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
+  const {
+    applyQuery,
+    titleDraft,
+    setTitleDraft,
+    descriptionDraft,
+    setDescriptionDraft,
+    dateFrom,
+    dateTo,
+    handleDateFromChange,
+    handleDateToChange,
+    canResetFilters,
+    hasAppliedFilters,
+    resetFilters,
+  } = useArchiveUrl();
+  useArchiveUrlSync(projectId, boardId);
 
   const { data: project, loading: projectLoading, error: projectError } = useAppSelector(
     (state) => state.projects.view,
@@ -61,22 +99,13 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     pagination,
     archivedCount,
     page,
+    orderBy,
+    order,
     loading,
     error,
   } = useAppSelector((state) => state.projects.archiveView);
 
   const [busyCardId, setBusyCardId] = useState<number | null>(null);
-
-  const {
-    titleDraft,
-    setTitleDraft,
-    descriptionDraft,
-    setDescriptionDraft,
-    dateFrom,
-    dateTo,
-    handleDateFromChange,
-    handleDateToChange,
-  } = useArchiveAutoFilter(projectId, boardId);
 
   const board = useMemo(
     () => project?.boards.find((item) => item.id === boardId) ?? null,
@@ -85,33 +114,40 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   const backHref = projectBoardPath(projectId, boardId);
 
-  const loadArchive = useCallback(
-    (nextPage?: number, nextFilters?: BoardArchiveFilters) => {
-      void dispatch(
-        fetchBoardArchive({
-          projectId,
-          boardId,
-          page: nextPage,
-          filters: nextFilters,
-        }),
-      );
-    },
-    [boardId, dispatch, projectId],
-  );
-
   useEffect(() => {
     void dispatch(fetchProjectById(projectId));
-    loadArchive(1);
 
     return () => {
       dispatch(resetArchiveView());
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectId, boardId]);
 
-  const handlePageChange = (nextPage: number) => {
-    loadArchive(nextPage);
-  };
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      applyQuery({ page: nextPage });
+    },
+    [applyQuery],
+  );
+
+  const sortDescriptor = useMemo<SortDescriptor>(
+    () => ({
+      column: ORDER_BY_TO_COLUMN[orderBy],
+      direction: order === 'DESC' ? 'descending' : 'ascending',
+    }),
+    [order, orderBy],
+  );
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptor) => {
+      const columnId = String(descriptor.column) as SortableColumnId;
+      const nextOrderBy = COLUMN_TO_ORDER_BY[columnId];
+      if (!nextOrderBy) return;
+
+      const nextOrder: BoardArchiveOrder = descriptor.direction === 'descending' ? 'DESC' : 'ASC';
+      applyQuery({ orderBy: nextOrderBy, order: nextOrder, page: 1 });
+    },
+    [applyQuery],
+  );
 
   const handleOpenCard = (cardId: number) => {
     void dispatch(openBoardCard(cardId));
@@ -213,10 +249,12 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
             description={descriptionDraft}
             dateFrom={dateFrom}
             dateTo={dateTo}
+            canReset={canResetFilters}
             onTitleChange={setTitleDraft}
             onDescriptionChange={setDescriptionDraft}
             onDateFromChange={handleDateFromChange}
             onDateToChange={handleDateToChange}
+            onReset={resetFilters}
           />
 
           {error ? (
@@ -233,27 +271,58 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
             <EmptyState>
               <EmptyState.Header>
                 <EmptyState.Media variant="icon">
-                  <Archive className="size-6" />
+                  {hasAppliedFilters ? (
+                    <FunnelXmark className="size-6" />
+                  ) : (
+                    <Archive className="size-6" />
+                  )}
                 </EmptyState.Media>
-                <EmptyState.Title>В архиве нет задач</EmptyState.Title>
+                <EmptyState.Title>
+                  {hasAppliedFilters ? 'Задачи не найдены' : 'В архиве нет задач'}
+                </EmptyState.Title>
                 <EmptyState.Description>
-                  Архивированные задачи этой доски появятся здесь.
+                  {hasAppliedFilters
+                    ? 'По текущим фильтрам задачи отсутствуют. Попробуйте изменить условия поиска.'
+                    : 'Архивированные задачи этой доски появятся здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
+              {hasAppliedFilters ? (
+                <EmptyState.Content>
+                  <ButtonLink onPress={resetFilters}>Сбросить фильтры</ButtonLink>
+                </EmptyState.Content>
+              ) : null}
             </EmptyState>
           ) : (
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Архив задач" className="min-w-[480px]">
+                <Table.Content
+                  aria-label="Архив задач"
+                  className="min-w-[720px]"
+                  sortDescriptor={sortDescriptor}
+                  onSortChange={handleSortChange}
+                >
                   <Table.Header columns={[...TABLE_COLUMNS]}>
-                    {(column) => (
-                      <Table.Column
-                        isRowHeader={column.id === 'title'}
-                        className={column.className}
-                      >
-                        {column.name}
-                      </Table.Column>
-                    )}
+                    {(column) => {
+                      const sortable = column.sortable === true;
+
+                      return (
+                        <Table.Column
+                          id={column.id}
+                          isRowHeader={column.id === 'title'}
+                          allowsSorting={sortable}
+                          className={column.className}
+                        >
+                          {sortable
+                            ? ({ sortDirection }) => (
+                              <UsersTableSortColumnHeader
+                                label={column.name}
+                                sortDirection={sortDirection}
+                              />
+                            )
+                            : column.name}
+                        </Table.Column>
+                      );
+                    }}
                   </Table.Header>
                   <Table.Body items={cards}>
                     {(card) => {
@@ -272,12 +341,18 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
                               <div className="text-muted mt-0.5 line-clamp-2 text-xs">{descriptionPreview}</div>
                             ) : null}
                           </Table.Cell>
-                          <Table.Cell className="hidden sm:table-cell">
+                          <Table.Cell>
                             <Chip size="sm" variant="secondary">
                               {card.columnTitle}
                             </Chip>
                           </Table.Cell>
-                          <Table.Cell className="text-muted hidden text-sm md:table-cell">
+                          <Table.Cell className="text-muted text-sm">
+                            {formatAssignees(card.assignees)}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
+                            {formatDateTimeHumanized(card.createdAt)}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
                             {formatDateTimeHumanized(card.archivedAt)}
                           </Table.Cell>
                           <Table.Cell className="text-end">
