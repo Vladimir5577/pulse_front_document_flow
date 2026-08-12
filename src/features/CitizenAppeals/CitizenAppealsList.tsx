@@ -622,7 +622,10 @@ export function CitizenAppealsList({
       className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0"
     >
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
+        <div
+          id="tour-citizen-appeals-filters"
+          className="flex shrink-0 flex-wrap items-start justify-between gap-3"
+        >
           <div className="hidden min-w-0 lg:block">
             <p className="text-muted text-sm">Всего: {total}</p>
           </div>
@@ -727,23 +730,25 @@ export function CitizenAppealsList({
           </div>
         ) : null}
 
-        <Segment
-          aria-label="Фильтр по статусу"
-          className="w-full shrink-0"
-          selectedKey={statusTabKey}
-          size="sm"
-          onSelectionChange={handleStatusChange}
-        >
-          {STATUS_TABS.map((tab) => (
-            <Segment.Item
-              key={tab.value}
-              className="min-w-fit flex-1"
-              id={tab.value}
-            >
-              {tab.label}
-            </Segment.Item>
-          ))}
-        </Segment>
+        <div id="tour-citizen-appeals-status-tabs" className="shrink-0">
+          <Segment
+            aria-label="Фильтр по статусу"
+            className="w-full"
+            selectedKey={statusTabKey}
+            size="sm"
+            onSelectionChange={handleStatusChange}
+          >
+            {STATUS_TABS.map((tab) => (
+              <Segment.Item
+                key={tab.value}
+                className="min-w-fit flex-1"
+                id={tab.value}
+              >
+                {tab.label}
+              </Segment.Item>
+            ))}
+          </Segment>
+        </div>
 
         {error ? (
           <p className="text-danger shrink-0 text-sm" role="alert">
@@ -751,7 +756,10 @@ export function CitizenAppealsList({
           </p>
         ) : null}
 
-        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div
+          id="tour-citizen-appeals-table"
+          className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+        >
           {tableBody}
         </div>
 

@@ -1,4 +1,11 @@
 import {
+  CITIZEN_APPEALS_TOUR_LESSONS,
+  CITIZEN_APPEALS_TOUR_NO_LESSON_TEXT,
+  CITIZEN_APPEALS_TOUR_PAGE_WELCOME_TEXT,
+  getCitizenAppealsTourLessonsForPath,
+  isCitizenAppealsTourPath,
+} from '@/features/HelpDesk/CitizenAppeals/InteractiveTour/constants';
+import {
   DOCUMENTS_FLOW_TOUR_LESSONS,
   DOCUMENTS_FLOW_TOUR_NO_LESSON_TEXT,
   DOCUMENTS_FLOW_TOUR_PAGE_WELCOME_TEXT,
@@ -37,6 +44,9 @@ export function getHelpDeskTourDomainForPath(pathname: string): HelpDeskTourDoma
   if (isKanbanTourPath(pathname)) {
     return 'kanban';
   }
+  if (isCitizenAppealsTourPath(pathname)) {
+    return 'citizenAppeals';
+  }
   return null;
 }
 
@@ -69,6 +79,16 @@ export function getTourCatalogForPath(pathname: string): TourCatalogEntry | null
     };
   }
 
+  if (domain === 'citizenAppeals') {
+    return {
+      domain,
+      lessons: getCitizenAppealsTourLessonsForPath(pathname) as Record<string, TourLesson>,
+      welcomeText: isCitizenAppealsTourPath(pathname)
+        ? CITIZEN_APPEALS_TOUR_PAGE_WELCOME_TEXT
+        : CITIZEN_APPEALS_TOUR_NO_LESSON_TEXT,
+    };
+  }
+
   return {
     domain: 'kanban',
     lessons: getKanbanTourLessonsForPath(pathname) as Record<string, TourLesson>,
@@ -86,6 +106,8 @@ export function getAllLessonsForDomain(domain: HelpDeskTourDomain): Record<strin
       return NEWS_TOUR_LESSONS;
     case 'kanban':
       return KANBAN_TOUR_LESSONS;
+    case 'citizenAppeals':
+      return CITIZEN_APPEALS_TOUR_LESSONS;
     default:
       return {};
   }
