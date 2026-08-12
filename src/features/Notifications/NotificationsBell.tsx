@@ -147,9 +147,10 @@ export function NotificationsBell() {
         !min-w-0 w-[calc(100dvw-2rem)] max-w-none shadow-sm
         rounded-xl p-2 border-none outline-none ring-0 focus:outline-none focus-visible:outline-none
         sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px]
+        max-h-[90dvh] sm:max-h-[70dvh]
       ">
-        <div className="w-full overflow-hidden border-0 outline-none ring-0 p-0">
-          <div className="flex items-center justify-between border-b px-3 py-2">
+        <div className="flex max-h-[inherit] w-full flex-col overflow-hidden border-0 outline-none ring-0 p-0">
+          <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
             <h6 className="text-sm font-semibold">Уведомления</h6>
             <ButtonLink
               size="sm"
@@ -168,7 +169,7 @@ export function NotificationsBell() {
             </ButtonLink>
           </div>
 
-          <div className="max-h-[350px] overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {latest.length === 0 ? (
               <div className="text-muted px-3 py-4 text-center text-sm">Нет уведомлений</div>
             ) : (
@@ -181,7 +182,10 @@ export function NotificationsBell() {
                     key={notification.id ?? notification.createdAt}
                     href={href}
                     className={`hover:bg-default flex items-start gap-2 border-b last:border-none px-3 py-2 ${isMarkReadProcessing ? 'pointer-events-none' : ''}`}
-                    onClick={() => handleMarkAsRead(notification.id)}
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleMarkAsRead(notification.id);
+                    }}
                   >
                     <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
                     <div className="min-w-0 flex-1">
@@ -196,8 +200,12 @@ export function NotificationsBell() {
             )}
           </div>
 
-          <div className="border-t py-2 text-center">
-            <Link href="/notifications" className="text-accent text-sm underline-offset-2 hover:underline">
+          <div className="shrink-0 border-t py-2 text-center">
+            <Link
+              href="/notifications"
+              className="text-accent text-sm underline-offset-2 hover:underline"
+              onClick={() => setIsOpen(false)}
+            >
               Все уведомления
             </Link>
           </div>
