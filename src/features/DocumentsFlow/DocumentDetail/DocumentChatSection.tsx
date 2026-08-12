@@ -163,7 +163,7 @@ export function DocumentChatSection({
     >
       <Button
         className={cn(
-          'sticky top-0 z-10 flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5',
+          'flex h-auto w-full items-center justify-between gap-2 px-3 py-2.5',
           expanded ? 'rounded-none bg-default/50 backdrop-blur-sm' : 'rounded-xl',
         )}
         variant="ghost"
