@@ -1,6 +1,6 @@
 'use client';
 
-import { Archive, ArrowRotateLeft, TrashBin } from '@gravity-ui/icons';
+import { Archive, ArrowRotateLeft, FunnelXmark, TrashBin } from '@gravity-ui/icons';
 import { Chip, Spinner, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -8,10 +8,11 @@ import type { SortDescriptor } from 'react-aria-components';
 
 import { BackLink } from '@/components/BackLink';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ButtonLink } from '@/components/ButtonLink';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
-import { useArchiveAutoFilter } from '@/features/Projects/ProjectArchive/useArchiveAutoFilter';
+import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -21,16 +22,8 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
 import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
-import {
-  applyBoardArchiveSort,
-  fetchBoardArchive,
-} from '@/redux/projects/thunks/archive';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
-import type {
-  BoardArchiveFilters,
-  BoardArchiveOrder,
-  BoardArchiveOrderBy,
-} from '@/types/features/projects';
+import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
 import { i18n } from '@/localization';
 
 type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt';
@@ -79,6 +72,21 @@ function formatAssignees(assignees: { name: string }[] | null | undefined): stri
 export default function ProjectArchive({ projectId, boardId }: ProjectArchiveProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
+  const {
+    applyQuery,
+    titleDraft,
+    setTitleDraft,
+    descriptionDraft,
+    setDescriptionDraft,
+    dateFrom,
+    dateTo,
+    handleDateFromChange,
+    handleDateToChange,
+    canResetFilters,
+    hasAppliedFilters,
+    resetFilters,
+  } = useArchiveUrl();
+  useArchiveUrlSync(projectId, boardId);
 
   const { data: project, loading: projectLoading, error: projectError } = useAppSelector(
     (state) => state.projects.view,
@@ -99,17 +107,6 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   const [busyCardId, setBusyCardId] = useState<number | null>(null);
 
-  const {
-    titleDraft,
-    setTitleDraft,
-    descriptionDraft,
-    setDescriptionDraft,
-    dateFrom,
-    dateTo,
-    handleDateFromChange,
-    handleDateToChange,
-  } = useArchiveAutoFilter(projectId, boardId);
-
   const board = useMemo(
     () => project?.boards.find((item) => item.id === boardId) ?? null,
     [boardId, project?.boards],
@@ -117,33 +114,20 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   const backHref = projectBoardPath(projectId, boardId);
 
-  const loadArchive = useCallback(
-    (nextPage?: number, nextFilters?: BoardArchiveFilters) => {
-      void dispatch(
-        fetchBoardArchive({
-          projectId,
-          boardId,
-          page: nextPage,
-          filters: nextFilters,
-        }),
-      );
-    },
-    [boardId, dispatch, projectId],
-  );
-
   useEffect(() => {
     void dispatch(fetchProjectById(projectId));
-    loadArchive(1);
 
     return () => {
       dispatch(resetArchiveView());
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectId, boardId]);
 
-  const handlePageChange = (nextPage: number) => {
-    loadArchive(nextPage);
-  };
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      applyQuery({ page: nextPage });
+    },
+    [applyQuery],
+  );
 
   const sortDescriptor = useMemo<SortDescriptor>(
     () => ({
@@ -160,18 +144,9 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
       if (!nextOrderBy) return;
 
       const nextOrder: BoardArchiveOrder = descriptor.direction === 'descending' ? 'DESC' : 'ASC';
-      dispatch(applyBoardArchiveSort(nextOrderBy, nextOrder));
-      void dispatch(
-        fetchBoardArchive({
-          projectId,
-          boardId,
-          page: 1,
-          orderBy: nextOrderBy,
-          order: nextOrder,
-        }),
-      );
+      applyQuery({ orderBy: nextOrderBy, order: nextOrder, page: 1 });
     },
-    [boardId, dispatch, projectId],
+    [applyQuery],
   );
 
   const handleOpenCard = (cardId: number) => {
@@ -274,10 +249,12 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
             description={descriptionDraft}
             dateFrom={dateFrom}
             dateTo={dateTo}
+            canReset={canResetFilters}
             onTitleChange={setTitleDraft}
             onDescriptionChange={setDescriptionDraft}
             onDateFromChange={handleDateFromChange}
             onDateToChange={handleDateToChange}
+            onReset={resetFilters}
           />
 
           {error ? (
@@ -294,13 +271,26 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
             <EmptyState>
               <EmptyState.Header>
                 <EmptyState.Media variant="icon">
-                  <Archive className="size-6" />
+                  {hasAppliedFilters ? (
+                    <FunnelXmark className="size-6" />
+                  ) : (
+                    <Archive className="size-6" />
+                  )}
                 </EmptyState.Media>
-                <EmptyState.Title>В архиве нет задач</EmptyState.Title>
+                <EmptyState.Title>
+                  {hasAppliedFilters ? 'Задачи не найдены' : 'В архиве нет задач'}
+                </EmptyState.Title>
                 <EmptyState.Description>
-                  Архивированные задачи этой доски появятся здесь.
+                  {hasAppliedFilters
+                    ? 'По текущим фильтрам задачи отсутствуют. Попробуйте изменить условия поиска.'
+                    : 'Архивированные задачи этой доски появятся здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
+              {hasAppliedFilters ? (
+                <EmptyState.Content>
+                  <ButtonLink onPress={resetFilters}>Сбросить фильтры</ButtonLink>
+                </EmptyState.Content>
+              ) : null}
             </EmptyState>
           ) : (
             <Table variant="primary">
