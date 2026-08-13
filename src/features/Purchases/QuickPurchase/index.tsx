@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ShoppingCart, TrashBin } from '@gravity-ui/icons';
+import { ArrowLeft, ListCheck, TrashBin } from '@gravity-ui/icons';
 import {
   Button,
   Card,
@@ -13,16 +13,17 @@ import {
   TextArea,
   TextField,
 } from '@heroui/react';
-import { EmptyState } from '@heroui-pro/react';
+import { EmptyState, Resizable } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { createPurchase, fetchPurchaseRoutePreview, transitionPurchase } from '@/redux/purchases/purchasesThunk';
 
-import { formatPurchaseAmount } from '../utils';
+import { PurchaseDetailPanelToggle } from '../components/PurchaseDetailPanelToggle';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PRODUCTS,
@@ -34,6 +35,7 @@ import {
   type CatalogSectionId,
 } from './catalog';
 import { ProductArt, SectionArt } from './ProductArt';
+import { useRegisterQuickPurchaseCartChrome } from './QuickPurchaseCartToggle';
 
 interface CartLine {
   productId: string;
@@ -42,6 +44,11 @@ interface CartLine {
 
 const DEFAULT_JUSTIFICATION =
   'Для обеспечения деятельности отдела прошу закупить товары по перечню.';
+
+const CART_MIN_SIZE = 28;
+const CART_DEFAULT_SIZE = 34;
+const CART_MAX_SIZE = 42;
+const CART_LIST_DEFAULT_SIZE = 100 - CART_DEFAULT_SIZE;
 
 function buildTitle(lines: CartLine[]): string {
   const products = lines
@@ -96,6 +103,9 @@ export function QuickPurchaseKiosk() {
   const [justification, setJustification] = useState(DEFAULT_JUSTIFICATION);
   const [confirmed, setConfirmed] = useState(false);
   const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
+  const [isCartOpen, setCartOpen] = useState(false);
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
   const qtyById = useMemo(
     () => Object.fromEntries(cart.map((line) => [line.productId, line.quantity])),
@@ -145,6 +155,25 @@ export function QuickPurchaseKiosk() {
       }, 0),
     [cart],
   );
+
+  const toggleCart = useCallback(() => {
+    setCartOpen((open) => !open);
+  }, []);
+
+  const closeCart = useCallback(() => {
+    setCartOpen(false);
+  }, []);
+
+  useRegisterQuickPurchaseCartChrome(cart.length, isCartOpen, toggleCart);
+
+  useEffect(() => {
+    const queryLg = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(queryLg.matches);
+    sync();
+    setReady(true);
+    queryLg.addEventListener('change', sync);
+    return () => queryLg.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -205,9 +234,24 @@ export function QuickPurchaseKiosk() {
   );
 
   const cartPanel = (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Корзина</h2>
+        <div className="flex min-w-0 items-center gap-1">
+          {!isLg ? (
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label="Вернуться к позициям"
+              onPress={closeCart}
+            >
+              <ArrowLeft className="size-4" />
+            </Button>
+          ) : (
+            <PurchaseDetailPanelToggle collapseLabel="Скрыть состав заявки" onClose={closeCart} />
+          )}
+          <h2 className="text-base font-semibold">Состав заявки</h2>
+        </div>
         {cart.length > 0 ? (
           <Chip size="sm" variant="soft" color="accent">
             <Chip.Label>{cart.length}</Chip.Label>
@@ -219,7 +263,7 @@ export function QuickPurchaseKiosk() {
         <EmptyState className="py-8">
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <ShoppingCart className="size-6" />
+              <ListCheck className="size-6" />
             </EmptyState.Media>
             <EmptyState.Title>Пока пусто</EmptyState.Title>
             <EmptyState.Description>Нажмите на карточку, чтобы добавить позицию.</EmptyState.Description>
@@ -232,7 +276,6 @@ export function QuickPurchaseKiosk() {
               <Table.Header>
                 <Table.Column isRowHeader>Наименование</Table.Column>
                 <Table.Column>Кол-во</Table.Column>
-                <Table.Column>Сумма, ₽</Table.Column>
                 <Table.Column className="w-10" />
               </Table.Header>
               <Table.Body>
@@ -243,9 +286,7 @@ export function QuickPurchaseKiosk() {
                       <Table.Cell className="font-medium">
                         <span className="flex flex-col">
                           {product.name}
-                          <span className="text-muted text-xs font-normal">
-                            {formatPurchaseAmount(product.estimatedPrice)} / {product.unit}
-                          </span>
+                          <span className="text-muted text-xs font-normal">{product.unit}</span>
                         </span>
                       </Table.Cell>
                       <Table.Cell>
@@ -254,9 +295,6 @@ export function QuickPurchaseKiosk() {
                           ariaLabel={`Количество: ${product.name}`}
                           onChange={(next) => setQty(line.productId, next)}
                         />
-                      </Table.Cell>
-                      <Table.Cell className="text-sm tabular-nums">
-                        {formatPurchaseAmount(product.estimatedPrice * line.quantity)}
                       </Table.Cell>
                       <Table.Cell>
                         <Button
@@ -279,9 +317,6 @@ export function QuickPurchaseKiosk() {
       )}
 
       <div className="border-border space-y-3 border-t pt-3">
-        <p className="text-right text-sm">
-          Итого: <span className="text-base font-semibold">{formatPurchaseAmount(totalAmount)}</span>
-        </p>
         {routeSteps !== null && routeSteps.length > 0 ? (
           <p className="text-muted text-xs" role="status">
             Маршрут согласования: {routeSteps.join(' → ')}
@@ -321,7 +356,7 @@ export function QuickPurchaseKiosk() {
     </div>
   );
 
-  return (
+  const catalogPane = (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3 px-2 pt-3 pb-3 md:px-6">
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -354,38 +389,31 @@ export function QuickPurchaseKiosk() {
       </div>
 
       {!sectionId ? (
-        <div className={cart.length > 0 ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]' : 'min-h-0 flex-1'}>
-          <div className="grid min-h-0 content-center gap-4 sm:grid-cols-2">
-            {CATALOG_SECTIONS.map((section) => (
-              <Card key={section.id} className="overflow-hidden">
-                <button
-                  type="button"
-                  className="block w-full text-left"
-                  aria-label={section.name}
-                  onClick={() => selectSection(section.id)}
-                >
-                  <div className="aspect-[16/10] overflow-hidden">
-                    <SectionArt sectionId={section.id} />
-                  </div>
-                  <Card.Header>
-                    <Card.Title className="text-xl">{section.name}</Card.Title>
-                  </Card.Header>
-                </button>
-              </Card>
-            ))}
-          </div>
-          {cart.length > 0 ? (
-            <aside className="border-border bg-surface hidden min-h-0 rounded-2xl border p-4 lg:flex lg:flex-col">
-              {cartPanel}
-            </aside>
-          ) : null}
+        <div className="grid min-h-0 flex-1 content-center gap-4 sm:grid-cols-2">
+          {CATALOG_SECTIONS.map((section) => (
+            <Card key={section.id} className="overflow-hidden">
+              <button
+                type="button"
+                className="block w-full text-left"
+                aria-label={section.name}
+                onClick={() => selectSection(section.id)}
+              >
+                <div className="aspect-[16/10] overflow-hidden">
+                  <SectionArt sectionId={section.id} />
+                </div>
+                <Card.Header>
+                  <Card.Title className="text-xl">{section.name}</Card.Title>
+                </Card.Header>
+              </button>
+            </Card>
+          ))}
         </div>
       ) : (
         <div
           className={
             sectionCategories.length > 1
-              ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)_minmax(320px,400px)]'
-              : 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]'
+              ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)]'
+              : 'min-h-0 flex-1'
           }
         >
           {sectionCategories.length > 1 ? (
@@ -423,16 +451,59 @@ export function QuickPurchaseKiosk() {
               </div>
             )}
           </div>
-
-          <aside className="border-border bg-surface hidden min-h-0 rounded-2xl border p-4 lg:flex lg:flex-col">
-            {cartPanel}
-          </aside>
         </div>
       )}
+    </div>
+  );
 
-      {sectionId || cart.length > 0 ? (
-        <div className="border-border bg-surface rounded-2xl border p-4 lg:hidden">{cartPanel}</div>
-      ) : null}
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg) {
+    if (isCartOpen) {
+      return (
+        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {cartPanel}
+          </div>
+        </div>
+      );
+    }
+
+    return <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">{catalogPane}</div>;
+  }
+
+  if (!isCartOpen) {
+    return <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">{catalogPane}</div>;
+  }
+
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+      <Resizable
+        autoSaveId="purchases:quick-cart"
+        className="documents-flow-resizable h-full min-h-0"
+        orientation="horizontal"
+      >
+        <Resizable.Panel
+          id="purchases-quick-catalog"
+          className="flex min-h-0 min-w-0 flex-col"
+          defaultSize={CART_LIST_DEFAULT_SIZE}
+          minSize={100 - CART_MAX_SIZE}
+        >
+          {catalogPane}
+        </Resizable.Panel>
+        <Resizable.Handle aria-label="Изменить ширину состава заявки" type="line" withIndicator />
+        <Resizable.Panel
+          id="purchases-quick-cart"
+          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
+          defaultSize={CART_DEFAULT_SIZE}
+          maxSize={CART_MAX_SIZE}
+          minSize={CART_MIN_SIZE}
+        >
+          {cartPanel}
+        </Resizable.Panel>
+      </Resizable>
     </div>
   );
 }
@@ -486,9 +557,7 @@ function ProductTile({
         </div>
         <Card.Header className="gap-1">
           <Card.Title className="line-clamp-2 text-sm leading-5">{product.name}</Card.Title>
-          <Card.Description>
-            {formatPurchaseAmount(product.estimatedPrice)} / {product.unit}
-          </Card.Description>
+          <Card.Description>{product.unit}</Card.Description>
         </Card.Header>
       </button>
       {quantity > 0 ? (

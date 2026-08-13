@@ -4,6 +4,7 @@ import { AppLayout, Sidebar } from '@heroui-pro/react';
 
 import { GlobalTourChromeButton } from '@/features/HelpDesk';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
+import { QuickPurchaseCartToggle } from '@/features/Purchases/QuickPurchase/QuickPurchaseCartToggle';
 
 import { APP_CHROME_HEADER_CLASS } from './appChromeHeader';
 
@@ -21,6 +22,7 @@ export function DashboardNavbar({ title = 'Добрый день' }: DashboardNa
       <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
       <div className="flex items-center gap-2">
         <GlobalTourChromeButton />
+        <QuickPurchaseCartToggle />
         <NotificationsBell />
       </div>
     </div>
