@@ -23,7 +23,7 @@ import inventorySlice from '@/redux/inventory/inventorySlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
-import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
+import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
 
 const appReducer = combineReducers({
   auth: authSlice,
@@ -60,7 +60,7 @@ const rootReducer: typeof appReducer = (state, action) =>
 export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
-    .prepend(authStorageListenerMiddleware.middleware),
+    .prepend(authStorageMiddleware),
 });
 
 export type AppStore = typeof store;

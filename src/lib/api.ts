@@ -1,5 +1,6 @@
 import { toast } from '@/components/Toast';
 import { i18n } from '@/localization';
+import { readPersistedTokens } from '@/redux/middleware/authStorageListener';
 import { clearUser, setRefreshTokenInFlight, setTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
@@ -46,9 +47,23 @@ function isAuthEndpoint(endpoint: string): boolean {
     endpoint !== TOKEN_REFRESH_PATH;
 }
 
+function adoptPersistedTokensIfNewer(): boolean {
+  const persisted = readPersistedTokens();
+  if (!persisted || persisted.accessToken === store.getState().auth.accessToken) {
+    return false;
+  }
+
+  store.dispatch(setTokens(persisted));
+  return true;
+}
+
 async function tryRefreshToken(): Promise<RefreshResult> {
   try {
-    const refreshToken = store.getState().auth.refreshToken;
+    if (adoptPersistedTokensIfNewer()) {
+      return 'ok';
+    }
+
+    const refreshToken = readPersistedTokens()?.refreshToken ?? store.getState().auth.refreshToken;
     if (!refreshToken) {
       return 'rejected';
     }
@@ -64,6 +79,9 @@ async function tryRefreshToken(): Promise<RefreshResult> {
       }),
     });
     if (!refreshResponse.ok) {
+      if (adoptPersistedTokensIfNewer()) {
+        return 'ok';
+      }
       return refreshResponse.status >= 500 ? 'unavailable' : 'rejected';
     }
 
@@ -92,7 +110,22 @@ async function refreshTokenWithLock(): Promise<RefreshResult> {
     return refreshPromise;
   }
 
-  refreshPromise = tryRefreshToken();
+  // ponytail: without navigator.locks two tabs can still race; LS re-read is the fallback
+  refreshPromise = (async () => {
+    if (typeof navigator === 'undefined' || !navigator.locks?.request) {
+      return tryRefreshToken();
+    }
+
+    try {
+      let result: RefreshResult = 'rejected';
+      await navigator.locks.request('auth-token-refresh', async () => {
+        result = await tryRefreshToken();
+      });
+      return result;
+    } catch {
+      return tryRefreshToken();
+    }
+  })();
   store.dispatch(setRefreshTokenInFlight(true));
 
   try {
