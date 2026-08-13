@@ -4,6 +4,8 @@ import { clearUser, setRefreshTokenInFlight, setTokens } from '@/redux/auth/auth
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
 
+type RefreshResult = 'ok' | 'rejected' | 'unavailable';
+
 interface ApiFetchOptions extends RequestInit {
   isCustomErrorHandler?: boolean;
   /** По умолчанию `json`. Для скачивания файлов — `blob`. */
@@ -24,7 +26,7 @@ class ApiError extends Error {
 const API_BASE_URL = '';
 const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 
 function buildUrl(endpoint: string): string {
   if (!API_BASE_URL) {
@@ -44,11 +46,11 @@ function isAuthEndpoint(endpoint: string): boolean {
     endpoint !== TOKEN_REFRESH_PATH;
 }
 
-async function tryRefreshToken(): Promise<boolean> {
+async function tryRefreshToken(): Promise<RefreshResult> {
   try {
     const refreshToken = store.getState().auth.refreshToken;
     if (!refreshToken) {
-      return false;
+      return 'rejected';
     }
 
     const refreshResponse = await fetch(buildUrl(TOKEN_REFRESH_PATH), {
@@ -62,16 +64,16 @@ async function tryRefreshToken(): Promise<boolean> {
       }),
     });
     if (!refreshResponse.ok) {
-      return false;
+      return refreshResponse.status >= 500 ? 'unavailable' : 'rejected';
     }
 
     const refreshData = (await refreshResponse.json()) as LoginApiResponse;
     if (!refreshData.token) {
-      return false;
+      return 'rejected';
     }
 
     if (!store.getState().auth.refreshToken) {
-      return false;
+      return 'rejected';
     }
 
     store.dispatch(setTokens({
@@ -79,13 +81,13 @@ async function tryRefreshToken(): Promise<boolean> {
       refreshToken: refreshData.refresh_token ?? refreshToken,
     }));
 
-    return true;
+    return 'ok';
   } catch {
-    return false;
+    return 'unavailable';
   }
 }
 
-async function refreshTokenWithLock(): Promise<boolean> {
+async function refreshTokenWithLock(): Promise<RefreshResult> {
   if (refreshPromise) {
     return refreshPromise;
   }
@@ -112,10 +114,11 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     const url = buildUrl(endpoint);
 
     let response = await fetch(url, init);
+    let refreshResult: RefreshResult | null = null;
 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
-      const refreshSucceeded = await refreshTokenWithLock();
-      if (refreshSucceeded) {
+      refreshResult = await refreshTokenWithLock();
+      if (refreshResult === 'ok') {
         const newInit = { ...init, headers: {
           ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
         } };
@@ -124,7 +127,11 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     }
 
     if (!response.ok) {
-      if (response.status === 401 && endpoint !== LOGIN_PATH) {
+      if (
+        response.status === 401 &&
+        endpoint !== LOGIN_PATH &&
+        refreshResult !== 'unavailable'
+      ) {
         store.dispatch(clearUser());
       }
 

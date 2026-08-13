@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import Auth from '@/features/Auth';
+import ConnectionError from '@/features/Auth/ConnectionError';
 import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -21,13 +22,14 @@ export const AuthProvider = ({ children }: Props) => {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const meUser = useSelector(selectUserSlice);
+  const accessToken = useSelector((state: RootState) => state.auth.accessToken);
+  const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
+  const authError = useSelector((state: RootState) => state.auth.error);
   const isSharedPath = () => {
     return pathname === '/about' || pathname === '/forgot-password' || pathname === '/version';
   };
   const [getAccessToken] = useLocalStorage<string>('accessToken');
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');
-  const accessToken = useSelector((state: RootState) => state.auth.accessToken);
-  const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
   const [hydrated, setHydrated] = useState(false);
   const [ready, setReady] = useState(isSharedPath());
   const lastFetchedTokenRef = useRef<string | null>(null);
@@ -36,6 +38,9 @@ export const AuthProvider = ({ children }: Props) => {
   const isAuthRequired = () => {
     return !meUser && !isSharedPath();
   };
+  const sessionLoadFailed = Boolean(
+    accessToken && refreshToken && !meUser && authError && !isSharedPath(),
+  );
 
   useEffect(() => {
     if (hydrated) {
@@ -101,7 +106,9 @@ export const AuthProvider = ({ children }: Props) => {
   return (
     <>
       {ready ? (
-        isAuthRequired() ? (
+        sessionLoadFailed ? (
+          <ConnectionError />
+        ) : isAuthRequired() ? (
           <Auth />
         ) : (
           children

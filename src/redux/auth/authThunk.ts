@@ -69,11 +69,8 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
-    if (e instanceof Error) {
-      dispatch(userFetchError(e.message));
-    } else {
-      dispatch(userFetchError('An unknown error occurred'));
-    }
+    const message = e instanceof Error ? e.message : '';
+    dispatch(userFetchError(message || 'connection_error'));
   }
 };
 
