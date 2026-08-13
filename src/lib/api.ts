@@ -1,6 +1,6 @@
 import { toast } from '@/components/Toast';
 import { i18n } from '@/localization';
-import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import { clearUser, setRefreshTokenInFlight, setTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
 
@@ -70,6 +70,10 @@ async function tryRefreshToken(): Promise<boolean> {
       return false;
     }
 
+    if (!store.getState().auth.refreshToken) {
+      return false;
+    }
+
     store.dispatch(setTokens({
       accessToken: refreshData.token,
       refreshToken: refreshData.refresh_token ?? refreshToken,
@@ -87,11 +91,13 @@ async function refreshTokenWithLock(): Promise<boolean> {
   }
 
   refreshPromise = tryRefreshToken();
+  store.dispatch(setRefreshTokenInFlight(true));
 
   try {
     return await refreshPromise;
   } finally {
     refreshPromise = null;
+    store.dispatch(setRefreshTokenInFlight(false));
   }
 }
 
