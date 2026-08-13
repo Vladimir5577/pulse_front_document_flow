@@ -1,8 +1,9 @@
 'use client';
 
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
+import { DragDropProvider, PointerSensor, type DragEndEvent } from '@dnd-kit/react';
 import type { BeforeDragStartEvent } from '@dnd-kit/abstract';
-import { Feedback } from '@dnd-kit/dom';
+import { RestrictToHorizontalAxis } from '@dnd-kit/abstract/modifiers';
+import { Feedback, PointerActivationConstraints } from '@dnd-kit/dom';
 import { isSortable } from '@dnd-kit/react/sortable';
 import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@heroui/use-is-mobile';
@@ -199,7 +200,7 @@ export function BoardsTabs() {
 
   return (
     <div className="projects-board-toolbar px-2 md:px-6">
-      <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl pb-2">
+      <div ref={toolbarRef} className="flex shrink-0 items-center gap-2 rounded-xl">
         <Tabs
           id="tour-kanban-boards"
           className="min-w-0 flex-1"
@@ -216,7 +217,7 @@ export function BoardsTabs() {
         >
           <Tabs.ListContainer className="min-w-0">
             <BoardTabsScrollShadow contentKey={boards.length}>
-              <div className="flex w-max min-w-full items-stretch border-b border-border">
+              <div className="desktop-mobile-cont flex w-max min-w-full items-stretch border-b border-border">
                 {isMobile ? (
                   tabsList
                 ) : (
@@ -231,6 +232,17 @@ export function BoardsTabs() {
                           : plugin,
                       )
                     }
+                    sensors={(defaults) =>
+                      defaults.map((sensor) =>
+                        sensor === PointerSensor
+                          ? PointerSensor.configure({
+                            activationConstraints: [
+                              new PointerActivationConstraints.Distance({ value: 0 }),
+                            ],
+                          }) : sensor,
+                      )
+                    }
+                    modifiers={[RestrictToHorizontalAxis]}
                     onDragEnd={handleDragEnd}
                     onBeforeDragStart={handleBeforeDragStart}
                   >
