@@ -26,11 +26,14 @@ import { formatPurchaseAmount } from '../utils';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PRODUCTS,
+  CATALOG_SECTIONS,
   productById,
+  productSectionId,
   type CatalogCategoryId,
   type CatalogProduct,
+  type CatalogSectionId,
 } from './catalog';
-import { ProductArt } from './ProductArt';
+import { ProductArt, SectionArt } from './ProductArt';
 
 interface CartLine {
   productId: string;
@@ -38,14 +41,21 @@ interface CartLine {
 }
 
 const DEFAULT_JUSTIFICATION =
-  'Для обеспечения деятельности отдела прошу закупить канцелярские товары по перечню.';
+  'Для обеспечения деятельности отдела прошу закупить товары по перечню.';
 
 function buildTitle(lines: CartLine[]): string {
-  const names = lines
-    .map((line) => productById[line.productId]?.name)
-    .filter(Boolean)
-    .slice(0, 3);
-  return names.length > 0 ? `Канцтовары: ${names.join(', ')}` : 'Канцтовары';
+  const products = lines
+    .map((line) => productById[line.productId])
+    .filter((product): product is CatalogProduct => Boolean(product));
+  const names = products.map((product) => product.name).slice(0, 3);
+  const sections = new Set(products.map(productSectionId));
+  const prefix =
+    sections.size === 1 && sections.has('water')
+      ? 'Питьевая вода'
+      : sections.size === 1
+        ? 'Канцтовары'
+        : 'Заявка';
+  return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
 }
 
 function QtyField({
@@ -79,6 +89,7 @@ export function QuickPurchaseKiosk() {
   const router = useRouter();
   const saveLoading = useAppSelector((state) => state.purchases.saveLoading);
 
+  const [sectionId, setSectionId] = useState<CatalogSectionId | null>(null);
   const [categoryId, setCategoryId] = useState<CatalogCategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -99,15 +110,32 @@ export function QuickPurchaseKiosk() {
     });
   }, []);
 
+  const sectionCategories = useMemo(
+    () => (sectionId ? CATALOG_CATEGORIES.filter((category) => category.sectionId === sectionId) : []),
+    [sectionId],
+  );
+
   const visibleProducts = useMemo(() => {
+    if (!sectionId) {
+      return [];
+    }
     const q = query.trim().toLowerCase();
     return CATALOG_PRODUCTS.filter((product) => {
+      if (productSectionId(product) !== sectionId) {
+        return false;
+      }
       if (categoryId !== 'all' && product.categoryId !== categoryId) {
         return false;
       }
       return !q || product.name.toLowerCase().includes(q);
     });
-  }, [categoryId, query]);
+  }, [categoryId, query, sectionId]);
+
+  const selectSection = useCallback((next: CatalogSectionId) => {
+    setSectionId(next);
+    setCategoryId('all');
+    setQuery('');
+  }, []);
 
   const totalAmount = useMemo(
     () =>
@@ -296,60 +324,115 @@ export function QuickPurchaseKiosk() {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3 px-2 pt-3 pb-3 md:px-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="secondary" onPress={() => router.push('/purchases')}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            if (sectionId) {
+              setSectionId(null);
+              setCategoryId('all');
+              setQuery('');
+              return;
+            }
+            router.push('/purchases');
+          }}
+        >
           <ArrowLeft className="size-4" /> Назад
         </Button>
-        <h1 className="text-xl font-semibold">Быстрая заявка на закупку</h1>
-        <SearchField aria-label="Поиск позиции" className="ml-auto w-full sm:w-72" value={query} onChange={setQuery}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder="Найти позицию" />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <h1 className="text-xl font-semibold">
+          {sectionId ? CATALOG_SECTIONS.find((section) => section.id === sectionId)?.name : 'Быстрая заявка на закупку'}
+        </h1>
+        {sectionId ? (
+          <SearchField aria-label="Поиск позиции" className="ml-auto w-full sm:w-72" value={query} onChange={setQuery}>
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input placeholder="Найти позицию" />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+        ) : null}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)_minmax(320px,400px)]">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-y-auto" aria-label="Категории">
-          <CategoryButton
-            active={categoryId === 'all'}
-            label="Все"
-            onPress={() => setCategoryId('all')}
-          />
-          {CATALOG_CATEGORIES.map((category) => (
-            <CategoryButton
-              key={category.id}
-              active={categoryId === category.id}
-              label={category.name}
-              onPress={() => setCategoryId(category.id)}
-            />
-          ))}
-        </nav>
-
-        <div className="min-h-0 overflow-y-auto">
-          {visibleProducts.length === 0 ? (
-            <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-              {visibleProducts.map((product) => (
-                <ProductTile
-                  key={product.id}
-                  product={product}
-                  quantity={qtyById[product.id] ?? 0}
-                  onAdd={() => setQty(product.id, (qtyById[product.id] ?? 0) + 1)}
-                  onQty={(next) => setQty(product.id, next)}
+      {!sectionId ? (
+        <div className={cart.length > 0 ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]' : 'min-h-0 flex-1'}>
+          <div className="grid min-h-0 content-center gap-4 sm:grid-cols-2">
+            {CATALOG_SECTIONS.map((section) => (
+              <Card key={section.id} className="overflow-hidden">
+                <button
+                  type="button"
+                  className="block w-full text-left"
+                  aria-label={section.name}
+                  onClick={() => selectSection(section.id)}
+                >
+                  <div className="aspect-[16/10] overflow-hidden">
+                    <SectionArt sectionId={section.id} />
+                  </div>
+                  <Card.Header>
+                    <Card.Title className="text-xl">{section.name}</Card.Title>
+                  </Card.Header>
+                </button>
+              </Card>
+            ))}
+          </div>
+          {cart.length > 0 ? (
+            <aside className="border-border bg-surface hidden min-h-0 rounded-2xl border p-4 lg:flex lg:flex-col">
+              {cartPanel}
+            </aside>
+          ) : null}
+        </div>
+      ) : (
+        <div
+          className={
+            sectionCategories.length > 1
+              ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)_minmax(320px,400px)]'
+              : 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]'
+          }
+        >
+          {sectionCategories.length > 1 ? (
+            <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-y-auto" aria-label="Категории">
+              <CategoryButton
+                active={categoryId === 'all'}
+                label="Все"
+                onPress={() => setCategoryId('all')}
+              />
+              {sectionCategories.map((category) => (
+                <CategoryButton
+                  key={category.id}
+                  active={categoryId === category.id}
+                  label={category.name}
+                  onPress={() => setCategoryId(category.id)}
                 />
               ))}
-            </div>
-          )}
+            </nav>
+          ) : null}
+
+          <div className="min-h-0 overflow-y-auto">
+            {visibleProducts.length === 0 ? (
+              <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+                {visibleProducts.map((product) => (
+                  <ProductTile
+                    key={product.id}
+                    product={product}
+                    quantity={qtyById[product.id] ?? 0}
+                    onAdd={() => setQty(product.id, (qtyById[product.id] ?? 0) + 1)}
+                    onQty={(next) => setQty(product.id, next)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <aside className="border-border bg-surface hidden min-h-0 rounded-2xl border p-4 lg:flex lg:flex-col">
+            {cartPanel}
+          </aside>
         </div>
+      )}
 
-        <aside className="border-border bg-surface hidden min-h-0 rounded-2xl border p-4 lg:flex lg:flex-col">
-          {cartPanel}
-        </aside>
-      </div>
-
-      <div className="border-border bg-surface rounded-2xl border p-4 lg:hidden">{cartPanel}</div>
+      {sectionId || cart.length > 0 ? (
+        <div className="border-border bg-surface rounded-2xl border p-4 lg:hidden">{cartPanel}</div>
+      ) : null}
     </div>
   );
 }
@@ -394,7 +477,7 @@ function ProductTile({
         onClick={onAdd}
       >
         <div className="bg-default/40 relative aspect-[4/3] overflow-hidden">
-          <ProductArt categoryId={product.categoryId} title={product.name} />
+          <ProductArt product={product} />
           {quantity > 0 ? (
             <span className="bg-accent text-accent-foreground absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-semibold">
               {quantity}

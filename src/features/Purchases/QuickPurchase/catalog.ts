@@ -1,3 +1,5 @@
+export type CatalogSectionId = 'stationery' | 'water';
+
 export type CatalogCategoryId =
   | 'paper'
   | 'writing'
@@ -5,10 +7,17 @@ export type CatalogCategoryId =
   | 'folders'
   | 'glue'
   | 'notes'
-  | 'tools';
+  | 'tools'
+  | 'water';
+
+export interface CatalogSection {
+  id: CatalogSectionId;
+  name: string;
+}
 
 export interface CatalogCategory {
   id: CatalogCategoryId;
+  sectionId: CatalogSectionId;
   name: string;
 }
 
@@ -22,15 +31,27 @@ export interface CatalogProduct {
   tisCode?: string;
 }
 
-export const CATALOG_CATEGORIES: CatalogCategory[] = [
-  { id: 'paper', name: 'Бумага' },
-  { id: 'writing', name: 'Письмо' },
-  { id: 'fastening', name: 'Скрепление' },
-  { id: 'folders', name: 'Папки и файлы' },
-  { id: 'glue', name: 'Клей и лента' },
-  { id: 'notes', name: 'Для записей' },
-  { id: 'tools', name: 'Инструменты' },
+export const CATALOG_SECTIONS: CatalogSection[] = [
+  { id: 'stationery', name: 'Канцтовары' },
+  { id: 'water', name: 'Питьевая вода' },
 ];
+
+export const CATALOG_CATEGORIES: CatalogCategory[] = [
+  { id: 'paper', sectionId: 'stationery', name: 'Бумага' },
+  { id: 'writing', sectionId: 'stationery', name: 'Письмо' },
+  { id: 'fastening', sectionId: 'stationery', name: 'Скрепление' },
+  { id: 'folders', sectionId: 'stationery', name: 'Папки и файлы' },
+  { id: 'glue', sectionId: 'stationery', name: 'Клей и лента' },
+  { id: 'notes', sectionId: 'stationery', name: 'Для записей' },
+  { id: 'tools', sectionId: 'stationery', name: 'Инструменты' },
+  { id: 'water', sectionId: 'water', name: 'Вода' },
+];
+
+const categoryById = Object.fromEntries(CATALOG_CATEGORIES.map((c) => [c.id, c]));
+
+export function productSectionId(product: CatalogProduct): CatalogSectionId {
+  return categoryById[product.categoryId]?.sectionId ?? 'stationery';
+}
 
 /**
  * Популярные позиции из разбора заявок отделов.
@@ -63,6 +84,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
   { id: 'staples-10', categoryId: 'fastening', name: 'Скобы для степлера №10', unit: 'уп.', estimatedPrice: 35 },
   { id: 'glue-pva', categoryId: 'glue', name: 'Клей ПВА', unit: 'шт', estimatedPrice: 78 },
   { id: 'sticky-notes', categoryId: 'notes', name: 'Стикеры 75×75 мм', unit: 'уп.', estimatedPrice: 72 },
+  { id: 'water-20l', categoryId: 'water', name: 'Бутыль питьевой воды 20 л', unit: 'шт', estimatedPrice: 350 },
+  { id: 'water-pump', categoryId: 'water', name: 'Помпа для воды', unit: 'шт', estimatedPrice: 590 },
+  { id: 'water-empty', categoryId: 'water', name: 'Пустой бутыль для воды 20 л', unit: 'шт', estimatedPrice: 250 },
 ];
 
 export const productById = Object.fromEntries(CATALOG_PRODUCTS.map((p) => [p.id, p]));
