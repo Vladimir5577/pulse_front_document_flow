@@ -1,7 +1,7 @@
 'use client';
 
-import { PurchaseForm } from '@/features/Purchases/PurchaseForm';
+import { QuickPurchaseKiosk } from '@/features/Purchases/QuickPurchase';
 
 export default function PurchaseQuickCreatePage() {
-  return <PurchaseForm quick />;
+  return <QuickPurchaseKiosk />;
 }
