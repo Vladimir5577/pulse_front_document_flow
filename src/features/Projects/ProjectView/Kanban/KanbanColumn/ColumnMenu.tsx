@@ -119,7 +119,7 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
           <EllipsisVertical className="size-4" />
         )}
       </ButtonIcon>
-      <Dropdown.Popover className="min-w-[270px]">
+      <Dropdown.Popover className="min-w-[270px] rounded-xl">
         <Dropdown.Menu aria-label="Column options">
           <Dropdown.Item id="rename" textValue="Переименовать" onPress={handleRenameColumn}>
             <Pencil className="size-4" />
