@@ -151,13 +151,13 @@ export const KanbanColumn = memo(function KanbanColumn({
             id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
             {isAdding && (
-              <div className="pl-2.5 pr-0.5" id="tour-kanban-add-card-form">
+              <div className="pl-2.5 pr-0.5 pointer-coarse:pr-2.5" id="tour-kanban-add-card-form">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}
             <Kanban.CardList
               aria-label={column.title}
-              className="pb-2 pt-0 pl-2.5 pr-0.5"
+              className="pb-2 pt-0 pl-2.5 pr-0.5 pointer-coarse:pr-2.5"
             >
               {cards.length === 0 ? <ColumnEmptyState isDropTarget={false} /> : null}
               {cards.map((task) => (
