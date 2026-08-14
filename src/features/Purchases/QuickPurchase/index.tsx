@@ -49,6 +49,7 @@ const CART_MIN_SIZE = 28;
 const CART_DEFAULT_SIZE = 34;
 const CART_MAX_SIZE = 42;
 const CART_LIST_DEFAULT_SIZE = 100 - CART_DEFAULT_SIZE;
+const SHELL = 'flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden';
 
 function buildTitle(lines: CartLine[]): string {
   const products = lines
@@ -82,9 +83,9 @@ function QtyField({
       value={value}
       onChange={(next) => onChange(Number.isFinite(next) ? next : 0)}
     >
-      <NumberField.Group className="w-[132px]">
+      <NumberField.Group className="w-full max-w-[132px]">
         <NumberField.DecrementButton />
-        <NumberField.Input className="w-12 text-center" />
+        <NumberField.Input className="min-w-0 w-12 text-center" />
         <NumberField.IncrementButton />
       </NumberField.Group>
     </NumberField>
@@ -232,7 +233,7 @@ export function QuickPurchaseKiosk() {
   );
 
   const cartPanel = (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-4">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1">
           {!isLg ? (
@@ -355,11 +356,12 @@ export function QuickPurchaseKiosk() {
   );
 
   const catalogPane = (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 px-2 pt-3 pb-3 md:px-6">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col gap-3 px-2 pt-3 pb-3 md:px-6">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           variant="secondary"
+          className="shrink-0"
           onPress={() => {
             if (sectionId) {
               setSectionId(null);
@@ -372,10 +374,15 @@ export function QuickPurchaseKiosk() {
         >
           <ArrowLeft className="size-4" /> Назад
         </Button>
-        <h1 className="text-xl font-semibold">
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold md:text-xl">
           {sectionId ? CATALOG_SECTIONS.find((section) => section.id === sectionId)?.name : 'Быстрая заявка на закупку'}
         </h1>
-        <div className="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto">
+        <div
+          className={cn(
+            'ml-auto flex min-w-0 items-center justify-end gap-2',
+            sectionId && 'w-full basis-full sm:w-auto sm:basis-auto',
+          )}
+        >
           {sectionId ? (
             <SearchField aria-label="Поиск позиции" className="min-w-0 flex-1 sm:w-72" value={query} onChange={setQuery}>
               <SearchField.Group>
@@ -404,7 +411,7 @@ export function QuickPurchaseKiosk() {
       </div>
 
       {!sectionId ? (
-        <div className="grid min-h-0 flex-1 content-center gap-4 sm:grid-cols-2">
+        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto @xl:grid-cols-2">
           {CATALOG_SECTIONS.map((section) => (
             <Card key={section.id} className="overflow-hidden">
               <button
@@ -427,12 +434,15 @@ export function QuickPurchaseKiosk() {
         <div
           className={
             sectionCategories.length > 1
-              ? 'grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)]'
+              ? 'flex min-h-0 flex-1 flex-col gap-3 @3xl:grid @3xl:grid-cols-[11rem_minmax(0,1fr)]'
               : 'min-h-0 flex-1'
           }
         >
           {sectionCategories.length > 1 ? (
-            <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-y-auto" aria-label="Категории">
+            <nav
+              className="flex gap-1 overflow-x-auto pb-0.5 @3xl:flex-col @3xl:overflow-x-hidden @3xl:overflow-y-auto @3xl:pb-0"
+              aria-label="Категории"
+            >
               <CategoryButton
                 active={categoryId === 'all'}
                 label="Все"
@@ -449,11 +459,11 @@ export function QuickPurchaseKiosk() {
             </nav>
           ) : null}
 
-          <div className="min-h-0 overflow-y-auto">
+          <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
             {visibleProducts.length === 0 ? (
               <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl:grid-cols-3 @4xl:grid-cols-4">
                 {visibleProducts.map((product) => (
                   <ProductTile
                     key={product.id}
@@ -478,7 +488,7 @@ export function QuickPurchaseKiosk() {
   if (!isLg) {
     if (isCartOpen) {
       return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <div className={SHELL}>
           <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-y-auto">
             {cartPanel}
           </div>
@@ -486,15 +496,15 @@ export function QuickPurchaseKiosk() {
       );
     }
 
-    return <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">{catalogPane}</div>;
+    return <div className={SHELL}>{catalogPane}</div>;
   }
 
   if (!isCartOpen) {
-    return <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">{catalogPane}</div>;
+    return <div className={SHELL}>{catalogPane}</div>;
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+    <div className={SHELL}>
       <Resizable
         autoSaveId="purchases:quick-cart"
         className="documents-flow-resizable h-full min-h-0"
@@ -535,7 +545,7 @@ function CategoryButton({
   return (
     <Button
       variant={active ? 'primary' : 'secondary'}
-      className="shrink-0 lg:w-full lg:justify-start"
+      className="shrink-0 @3xl:w-full @3xl:justify-start"
       onPress={onPress}
     >
       {label}
@@ -576,7 +586,7 @@ function ProductTile({
         </Card.Header>
       </button>
       {quantity > 0 ? (
-        <Card.Footer className="justify-center pt-0">
+        <Card.Footer className="justify-center px-1 pt-0 sm:px-2">
           <QtyField value={quantity} ariaLabel={`Количество: ${product.name}`} onChange={onQty} />
         </Card.Footer>
       ) : null}
