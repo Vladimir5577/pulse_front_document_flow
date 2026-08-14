@@ -4,52 +4,33 @@ import { ArrowDownToLine, Eye, File } from '@gravity-ui/icons';
 import { Button, Tabs } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { toast } from '@/components/Toast';
-import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
+import {
+  canPreviewDocumentFile,
+  isDocumentDocxFile,
+  isDocumentImageFile,
+  isDocumentPdfFile,
+} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { downloadAuthedFile } from '@/lib/download';
 import type { ContractApplicationFile } from '@/types/features/contractApplications';
 
 type FilesTabProps = {
   files: ContractApplicationFile[];
 };
 
-function isImageFile(file: ContractApplicationFile): boolean {
-  if (file.mimeType.startsWith('image/')) return true;
-  const ext = file.originalName.split('.').pop()?.toLowerCase() ?? '';
-  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
-}
-
-function isPdfFile(file: ContractApplicationFile): boolean {
-  if (file.mimeType === 'application/pdf') return true;
-  return file.originalName.split('.').pop()?.toLowerCase() === 'pdf';
-}
-
-async function openFileInNewTab(url: string): Promise<void> {
-  const blob = await fetchAuthedBlob(url);
-  const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+function fileKind(file: ContractApplicationFile) {
+  return { filename: file.originalName, contentType: file.mimeType };
 }
 
 export function FilesTab({ files }: FilesTabProps) {
   const [fileBusyId, setFileBusyId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<ContractApplicationFile | null>(null);
 
-  const handleOpenFile = useCallback(async (file: ContractApplicationFile) => {
-    if (isImageFile(file) || isPdfFile(file)) {
-      setPreviewFile(file);
-      return;
-    }
-
-    setFileBusyId(file.id);
-    try {
-      await openFileInNewTab(file.url);
-    } catch {
-      toast.error('Не удалось открыть файл');
-    } finally {
-      setFileBusyId(null);
-    }
+  const handleOpenFile = useCallback((file: ContractApplicationFile) => {
+    if (canPreviewDocumentFile(fileKind(file))) setPreviewFile(file);
   }, []);
 
   const handleDownloadFile = useCallback(
@@ -65,6 +46,8 @@ export function FilesTab({ files }: FilesTabProps) {
     },
     [],
   );
+
+  const previewKind = previewFile ? fileKind(previewFile) : null;
 
   return (
     <Tabs.Panel
@@ -85,15 +68,16 @@ export function FilesTab({ files }: FilesTabProps) {
               <p className="text-muted text-xs">{file.sizeLabel}</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="tertiary"
-                isPending={fileBusyId === file.id}
-                onPress={() => void handleOpenFile(file)}
-              >
-                <Eye className="size-4" />
-                Просмотр
-              </Button>
+              {canPreviewDocumentFile(fileKind(file)) ? (
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => handleOpenFile(file)}
+                >
+                  <Eye className="size-4" />
+                  Просмотр
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="primary"
@@ -112,7 +96,7 @@ export function FilesTab({ files }: FilesTabProps) {
         <p className="text-muted text-sm">Приложений нет.</p>
       )}
 
-      {previewFile && isImageFile(previewFile) ? (
+      {previewFile && previewKind && isDocumentImageFile(previewKind) ? (
         <DialogImagePreview
           downloadUrl={`${previewFile.url}?download=1`}
           filename={previewFile.originalName}
@@ -124,7 +108,19 @@ export function FilesTab({ files }: FilesTabProps) {
         />
       ) : null}
 
-      {previewFile && isPdfFile(previewFile) ? (
+      {previewFile && previewKind && isDocumentDocxFile(previewKind) ? (
+        <DialogDocxPreview
+          downloadUrl={`${previewFile.url}?download=1`}
+          filename={previewFile.originalName}
+          isOpen
+          url={previewFile.url}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && previewKind && isDocumentPdfFile(previewKind) ? (
         <DialogPdfPreview
           downloadUrl={`${previewFile.url}?download=1`}
           filename={previewFile.originalName}

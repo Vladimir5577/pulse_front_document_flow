@@ -13,12 +13,14 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { toast } from '@/components/Toast';
 import {
-  downloadAuthedFile,
-  fetchAuthedBlob,
-} from '@/lib/download';
+  isDocumentDocxFile,
+  isDocumentPdfFile,
+} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { downloadAuthedFile } from '@/lib/download';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetVacancyFeedbackDetail } from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
@@ -70,16 +72,13 @@ function BackButton({ onBack }: { onBack: () => void }) {
   );
 }
 
-async function openResumeInNewTab(url: string): Promise<void> {
-  const blob = await fetchAuthedBlob(url);
-  const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+function resumeKind(file: VacancyFeedbackResume) {
+  return { filename: file.originalName, contentType: file.mimeType };
 }
 
-function isPdfResume(file: VacancyFeedbackResume): boolean {
-  if (file.mimeType === 'application/pdf') return true;
-  return file.originalName.split('.').pop()?.toLowerCase() === 'pdf';
+function canPreviewResume(file: VacancyFeedbackResume): boolean {
+  const kind = resumeKind(file);
+  return isDocumentPdfFile(kind) || isDocumentDocxFile(kind);
 }
 
 export function VacancyFeedbackDetailPanel({
@@ -94,7 +93,7 @@ export function VacancyFeedbackDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
-  const [resumeBusy, setResumeBusy] = useState<'open' | 'download' | null>(null);
+  const [resumeBusy, setResumeBusy] = useState(false);
   const [previewResume, setPreviewResume] = useState(false);
 
   useEffect(() => {
@@ -140,27 +139,13 @@ export function VacancyFeedbackDetailPanel({
     }
   }, [adminComment, dispatch, feedbackId]);
 
-  const handleOpenResume = useCallback(async () => {
-    if (!detail?.resume) return;
-
-    if (isPdfResume(detail.resume)) {
-      setPreviewResume(true);
-      return;
-    }
-
-    setResumeBusy('open');
-    try {
-      await openResumeInNewTab(detail.resume.url);
-    } catch {
-      toast.error('Не удалось открыть резюме');
-    } finally {
-      setResumeBusy(null);
-    }
+  const handleOpenResume = useCallback(() => {
+    if (detail?.resume && canPreviewResume(detail.resume)) setPreviewResume(true);
   }, [detail]);
 
   const handleDownloadResume = useCallback(async () => {
     if (!detail?.resume) return;
-    setResumeBusy('download');
+    setResumeBusy(true);
     try {
       await downloadAuthedFile(
         `${detail.resume.url}?download=1`,
@@ -169,7 +154,7 @@ export function VacancyFeedbackDetailPanel({
     } catch {
       toast.error('Не удалось скачать резюме');
     } finally {
-      setResumeBusy(null);
+      setResumeBusy(false);
     }
   }, [detail]);
 
@@ -334,19 +319,20 @@ export function VacancyFeedbackDetailPanel({
                   <p className="text-muted text-xs">{detail.resume.sizeLabel}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="tertiary"
-                    isPending={resumeBusy === 'open'}
-                    onPress={() => void handleOpenResume()}
-                  >
-                    <Eye className="size-4" />
-                    Открыть
-                  </Button>
+                  {canPreviewResume(detail.resume) ? (
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      onPress={handleOpenResume}
+                    >
+                      <Eye className="size-4" />
+                      Открыть
+                    </Button>
+                  ) : null}
                   <Button
                     size="sm"
                     variant="primary"
-                    isPending={resumeBusy === 'download'}
+                    isPending={resumeBusy}
                     onPress={() => void handleDownloadResume()}
                   >
                     <ArrowDownToLine className="size-4" />
@@ -389,13 +375,12 @@ export function VacancyFeedbackDetailPanel({
             <Widget.Title>Комментарий администратора</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-3">
-            <TextField>
+            <TextField aria-label="Комментарий администратора">
               <TextArea
                 rows={4}
                 value={adminComment}
                 onChange={(event) => setAdminComment(event.target.value)}
                 placeholder="Комментарий администратора"
-                aria-label="Комментарий администратора"
               />
             </TextField>
             <div className="flex justify-end">
@@ -412,8 +397,20 @@ export function VacancyFeedbackDetailPanel({
         </Widget>
       </div>
 
-      {detail.resume && previewResume && isPdfResume(detail.resume) ? (
+      {detail.resume && previewResume && isDocumentPdfFile(resumeKind(detail.resume)) ? (
         <DialogPdfPreview
+          downloadUrl={`${detail.resume.url}?download=1`}
+          filename={detail.resume.originalName}
+          isOpen
+          url={detail.resume.url}
+          onOpenChange={(open) => {
+            if (!open) setPreviewResume(false);
+          }}
+        />
+      ) : null}
+
+      {detail.resume && previewResume && isDocumentDocxFile(resumeKind(detail.resume)) ? (
+        <DialogDocxPreview
           downloadUrl={`${detail.resume.url}?download=1`}
           filename={detail.resume.originalName}
           isOpen

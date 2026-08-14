@@ -26,13 +26,12 @@ export function CommentTab({
           <Widget.Title>Комментарий администратора</Widget.Title>
         </Widget.Header>
         <Widget.Content className="space-y-3">
-          <TextField>
+          <TextField aria-label="Комментарий администратора">
             <TextArea
               rows={6}
               value={adminComment}
               onChange={(event) => onAdminCommentChange(event.target.value)}
               placeholder="Комментарий администратора"
-              aria-label="Комментарий администратора"
             />
           </TextField>
           <div className="flex justify-end">
