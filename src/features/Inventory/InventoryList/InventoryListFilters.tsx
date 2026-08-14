@@ -29,6 +29,7 @@ const EMPTY_FILTERS: InventoryFilters = {
   search: '',
   organizationId: '',
   categoryId: '',
+  nomenclatureId: '',
   status: '',
   ownership: '',
   assignedToId: '',

@@ -10,7 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetInventoryDetail } from '@/redux/inventory/inventorySlice';
 import {
   assignInventoryItem,
-  changeInventoryItemCategory,
+  changeInventoryItemNomenclature,
   changeInventoryItemStatus,
   changeInventoryItemUpd,
   fetchInventoryHistory,
@@ -132,10 +132,13 @@ export function InventoryDetailPanel({
     [dispatch, itemId, runAction],
   );
 
-  const handleCategoryChange = useCallback(
-    (categoryId: number | null) => {
-      if (!item || (item.category?.id ?? null) === categoryId) return;
-      void runAction(dispatch(changeInventoryItemCategory(itemId, categoryId)), 'Категория изменена');
+  const handleNomenclatureChange = useCallback(
+    (nomenclatureId: number) => {
+      if (!item || item.nomenclature.id === nomenclatureId) return;
+      void runAction(
+        dispatch(changeInventoryItemNomenclature(itemId, nomenclatureId)),
+        'Вид товара изменён',
+      );
     },
     [item, dispatch, itemId, runAction],
   );
@@ -191,7 +194,7 @@ export function InventoryDetailPanel({
             <div className="ml-2.5 flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h1 className="text-foreground text-base leading-tight font-semibold break-words sm:text-lg">
-                  {item.name}
+                  {item.nomenclature.name}
                 </h1>
               </div>
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
@@ -199,7 +202,7 @@ export function InventoryDetailPanel({
                 {' · '}
                 {item.category?.name ?? 'без категории'}
                 {' · '}
-                {item.organization.name}
+                {item.organization?.name ?? 'без организации'}
                 {' · '}
                 {formatDateTimeHumanized(item.createdAt)}
               </p>
@@ -240,7 +243,7 @@ export function InventoryDetailPanel({
         onAssign={handleAssign}
         onUnassign={handleUnassign}
         onMove={handleMove}
-        onCategoryChange={handleCategoryChange}
+        onNomenclatureChange={handleNomenclatureChange}
         onUpdChange={handleUpdChange}
       />
       <HistoryTab history={history} historyLoading={historyLoading} />

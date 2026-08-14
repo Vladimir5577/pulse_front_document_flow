@@ -9,6 +9,7 @@ import type {
   InventoryItem,
   InventoryListApiResponse,
   InventoryMyItemsApiResponse,
+  InventoryNomenclature,
   InventoryOrganizationOption,
   InventorySort,
   InventoryState,
@@ -23,6 +24,7 @@ const DEFAULT_FILTERS: InventoryFilters = {
   search: '',
   organizationId: '',
   categoryId: '',
+  nomenclatureId: '',
   status: '',
   ownership: '',
   assignedToId: '',
@@ -65,6 +67,13 @@ const initialState: InventoryState = {
   categories: [],
   categoriesLoading: false,
   categoriesLoaded: false,
+
+  nomenclature: [],
+  nomenclatureLoading: false,
+  nomenclatureLoaded: false,
+
+  nomenclatureOptions: [],
+  nomenclatureOptionsLoading: false,
 
   organizations: [],
   organizationsLoading: false,
@@ -214,6 +223,32 @@ const inventorySlice = createSlice({
       state.categoriesLoading = false;
     },
 
+    inventoryNomenclatureFetch: (state) => {
+      state.nomenclatureLoading = true;
+    },
+    inventoryNomenclatureFetched: (state, action: PayloadAction<InventoryNomenclature[]>) => {
+      state.nomenclatureLoading = false;
+      state.nomenclatureLoaded = true;
+      state.nomenclature = action.payload;
+    },
+    inventoryNomenclatureFetchError: (state) => {
+      state.nomenclatureLoading = false;
+    },
+
+    inventoryNomenclatureOptionsFetch: (state) => {
+      state.nomenclatureOptionsLoading = true;
+    },
+    inventoryNomenclatureOptionsFetched: (
+      state,
+      action: PayloadAction<InventoryNomenclature[]>,
+    ) => {
+      state.nomenclatureOptionsLoading = false;
+      state.nomenclatureOptions = action.payload;
+    },
+    inventoryNomenclatureOptionsFetchError: (state) => {
+      state.nomenclatureOptionsLoading = false;
+    },
+
     inventoryOrganizationsFetch: (state) => {
       state.organizationsLoading = true;
     },
@@ -347,6 +382,12 @@ export const {
   inventoryCategoriesFetch,
   inventoryCategoriesFetched,
   inventoryCategoriesFetchError,
+  inventoryNomenclatureFetch,
+  inventoryNomenclatureFetched,
+  inventoryNomenclatureFetchError,
+  inventoryNomenclatureOptionsFetch,
+  inventoryNomenclatureOptionsFetched,
+  inventoryNomenclatureOptionsFetchError,
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetched,
   inventoryOrganizationsFetchError,

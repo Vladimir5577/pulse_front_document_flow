@@ -9,7 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 
 import { useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
-import { InventoryBackLink } from '../components/InventoryBackLink';
+import { InventoryNav } from '../components/InventoryNav';
 import { InventoryListFilters } from './InventoryListFilters';
 import { InventoryListTable } from './InventoryListTable';
 
@@ -45,7 +45,7 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
         detailOpen ? 'pr-0' : 'md:pr-6',
       )}
     >
-      <InventoryBackLink />
+      <InventoryNav />
       <Widget
         className={cn(
           'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',

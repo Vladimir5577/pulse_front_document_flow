@@ -29,6 +29,30 @@ export interface InventoryCategory {
   isActive: boolean;
 }
 
+/**
+ * Вид товара — строка справочника, общего на всю компанию. Наименование и категория
+ * живут здесь: десять одинаковых мониторов это десять позиций с одним видом.
+ */
+export interface InventoryNomenclature {
+  id: number;
+  name: string;
+  /** null — вид ещё не разобран, его позиции ищутся фильтром «Без категории». */
+  category: InventoryCategoryRef | null;
+  /**
+   * Сколько штук этого вида заведено, без списанных. Приходит только главному
+   * администратору: менеджеру список нужен пикером в форме, там числа лишние.
+   */
+  total?: number;
+  /** Сколько из них закреплено за сотрудниками. Остальные считаются складом. */
+  assigned?: number;
+}
+
+/** Компактная ссылка на вид в карточке позиции. */
+export interface InventoryNomenclatureRef {
+  id: number;
+  name: string;
+}
+
 export interface InventoryOrganizationOption {
   id: number;
   name: string;
@@ -52,13 +76,15 @@ export interface InventoryUpdRef {
 
 export interface InventoryItem {
   id: number;
-  name: string;
+  /** Вид товара. Обязателен: собственного наименования у позиции нет. */
+  nomenclature: InventoryNomenclatureRef;
   /** null — у предмета нет инвентарного номера (стёртая бирка, мебель без учёта). */
   inventoryNumber: string | null;
   serialNumber: string | null;
-  /** null — позиция ещё не разобрана, ищется фильтром «Без категории». */
+  /** Приходит с вида, своего поля у позиции нет. null — вид ещё не разобран. */
   category: InventoryCategoryRef | null;
-  organization: InventoryOrganizationRef;
+  /** null — организация не проставлена; такие позиции видит только главный админ. */
+  organization: InventoryOrganizationRef | null;
   /** null — не присвоен либо закреплён за уволенным сотрудником. */
   assignedTo: InventoryUserRef | null;
   /** null — позиция заведена без документа: первичная инвентаризация, старая мебель. */
@@ -74,11 +100,11 @@ export interface InventoryItem {
 
 export interface InventoryMyItem {
   id: number;
-  name: string;
+  nomenclature: InventoryNomenclatureRef;
   inventoryNumber: string | null;
   serialNumber: string | null;
   category: InventoryCategoryRef | null;
-  organization: Pick<InventoryOrganizationRef, 'id' | 'name' | 'path'>;
+  organization: Pick<InventoryOrganizationRef, 'id' | 'name' | 'path'> | null;
   status: InventoryItemStatus;
   statusLabel: string;
   description: string | null;
@@ -96,6 +122,10 @@ export type InventoryHistoryAction =
   | 'unassigned'
   | 'status_changed'
   | 'moved'
+  | 'nomenclature_changed'
+  | 'upd_changed'
+  /** Новыми операциями не пишется: категория переехала на вид товара. Остаётся
+   *  ради уже записанных строк журнала — их нужно уметь показать. */
   | 'category_changed';
 
 export interface InventoryHistoryEntry {
@@ -208,6 +238,8 @@ export interface InventoryFilters {
   search: string;
   organizationId: string;
   categoryId: string;
+  /** Все позиции одного вида: «сколько у нас таких и где они». */
+  nomenclatureId: string;
   status: string;
   ownership: string;
   /** Конкретный владелец → query assigned_to_id. Взаимоисключает ownership. */
@@ -234,11 +266,18 @@ export interface InventorySort {
 }
 
 export interface InventoryItemPayload {
+  /** Только при заведении и обязателен: наименование берётся с вида. */
+  nomenclatureId?: number;
   organizationId?: number;
-  categoryId?: number | null;
+  /** Владелец при заведении. У существующей позиции это операция assign/unassign. */
+  userId?: number | null;
+  /**
+   * Сколько штук завести за раз, 1…100. Больше одной — номер и серийник
+   * игнорируются: они у каждой штуки свои и проставляются потом.
+   */
+  quantity?: number;
   /** Документ поступления — только при заведении; у существующей позиции это операция. */
   updId?: number | null;
-  name?: string;
   inventoryNumber?: string | null;
   serialNumber?: string | null;
   description?: string | null;
@@ -282,6 +321,19 @@ export interface InventoryState {
    * и проверка по длине заставляла бы перезагружать его на каждом экране.
    */
   categoriesLoaded: boolean;
+
+  nomenclature: InventoryNomenclature[];
+  nomenclatureLoading: boolean;
+  /** Флаг по той же причине, что у категорий: на свежей базе список пуст. */
+  nomenclatureLoaded: boolean;
+
+  /**
+   * Результат поиска для пикера в форме позиции. Отдельно от `nomenclature`:
+   * тот — весь справочник для админского экрана, а здесь несколько совпадений
+   * под текущий запрос, и они меняются на каждый набранный символ.
+   */
+  nomenclatureOptions: InventoryNomenclature[];
+  nomenclatureOptionsLoading: boolean;
 
   organizations: InventoryOrganizationOption[];
   organizationsLoading: boolean;
