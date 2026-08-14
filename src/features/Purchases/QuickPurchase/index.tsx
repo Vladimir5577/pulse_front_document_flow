@@ -535,7 +535,7 @@ export function QuickPurchaseKiosk() {
 
       {sectionId && sectionCategories.length > 1 ? (
         <nav
-          className="flex flex-wrap gap-1.5"
+          className="bg-surface/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm @min-[41rem]:grid-cols-4"
           aria-label="Категории"
         >
           <CategoryChip
@@ -685,7 +685,7 @@ function CategoryChip({
       size="sm"
       variant={active ? "primary" : "secondary"}
       aria-pressed={active}
-      className="h-7 min-w-0 justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 shadow-sm"
+      className="h-8 w-full min-w-0 justify-center gap-1.5 whitespace-nowrap rounded-full px-3 shadow-sm"
       onPress={onPress}
     >
       {label}
