@@ -30,6 +30,8 @@ import {
   CATALOG_PRODUCTS,
   CATALOG_SECTIONS,
   productById,
+  productFullName,
+  productMeta,
   productSectionId,
   type CatalogCategoryId,
   type CatalogProduct,
@@ -55,7 +57,7 @@ function buildTitle(lines: CartLine[]): string {
   const products = lines
     .map((line) => productById[line.productId])
     .filter((product): product is CatalogProduct => Boolean(product));
-  const names = products.map((product) => product.name).slice(0, 3);
+  const names = products.map(productFullName).slice(0, 3);
   const sections = new Set(products.map(productSectionId));
   const prefix =
     sections.size === 1 && sections.has('water')
@@ -138,7 +140,7 @@ export function QuickPurchaseKiosk() {
       if (categoryId !== 'all' && product.categoryId !== categoryId) {
         return false;
       }
-      return !q || product.name.toLowerCase().includes(q);
+      return !q || productFullName(product).toLowerCase().includes(q);
     });
   }, [categoryId, query, sectionId]);
 
@@ -207,7 +209,7 @@ export function QuickPurchaseKiosk() {
             items: cart.map((line) => {
               const product = productById[line.productId];
               return {
-                name: product.name,
+                name: productFullName(product),
                 quantity: line.quantity,
                 unit: product.unit,
                 estimatedPrice: product.estimatedPrice,
@@ -282,16 +284,16 @@ export function QuickPurchaseKiosk() {
                   const product = productById[line.productId];
                   return (
                     <Table.Row key={line.productId} id={line.productId}>
-                      <Table.Cell className="font-medium">
-                        <span className="flex flex-col">
-                          {product.name}
-                          <span className="text-muted text-xs font-normal">{product.unit}</span>
+                      <Table.Cell className="min-w-0 font-medium">
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-pretty break-words">{product.name}</span>
+                          <span className="text-muted text-xs font-normal">{productMeta(product)}</span>
                         </span>
                       </Table.Cell>
                       <Table.Cell>
                         <QtyField
                           value={line.quantity}
-                          ariaLabel={`Количество: ${product.name}`}
+                          ariaLabel={`Количество: ${productFullName(product)}`}
                           onChange={(next) => setQty(line.productId, next)}
                         />
                       </Table.Cell>
@@ -300,7 +302,7 @@ export function QuickPurchaseKiosk() {
                           isIconOnly
                           size="sm"
                           variant="ghost"
-                          aria-label={`Удалить ${product.name}`}
+                          aria-label={`Удалить ${productFullName(product)}`}
                           onPress={() => setQty(line.productId, 0)}
                         >
                           <TrashBin className="size-4" />
@@ -463,7 +465,7 @@ export function QuickPurchaseKiosk() {
             {visibleProducts.length === 0 ? (
               <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl:grid-cols-3 @4xl:grid-cols-4">
+              <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
                 {visibleProducts.map((product) => (
                   <ProductTile
                     key={product.id}
@@ -565,11 +567,17 @@ function ProductTile({
   onQty: (next: number) => void;
 }) {
   return (
-    <Card className={cn('overflow-hidden', quantity > 0 && 'ring-accent ring-2')}>
+    <Card
+      className={cn(
+        'h-full min-w-0 flex-none overflow-hidden',
+        'w-[calc((100%-0.5rem)/2)] sm:w-[calc((100%-0.75rem)/2)] @xl:w-[calc((100%-1.5rem)/3)] @4xl:w-[calc((100%-2.25rem)/4)]',
+        quantity > 0 && 'ring-accent ring-2',
+      )}
+    >
       <button
         type="button"
-        className="block w-full text-left"
-        aria-label={`Добавить ${product.name}`}
+        className="block w-full min-w-0 text-left"
+        aria-label={`Добавить ${productFullName(product)}`}
         onClick={onAdd}
       >
         <div className="bg-default/40 relative aspect-[4/3] overflow-hidden">
@@ -580,14 +588,18 @@ function ProductTile({
             </span>
           ) : null}
         </div>
-        <Card.Header className="gap-1">
-          <Card.Title className="line-clamp-2 text-sm leading-5">{product.name}</Card.Title>
-          <Card.Description>{product.unit}</Card.Description>
+        <Card.Header className="gap-0.5">
+          <Card.Title className="line-clamp-2 min-h-10 text-pretty text-sm leading-5">
+            {product.name}
+          </Card.Title>
+          <Card.Description className="line-clamp-1 text-xs leading-4">
+            {productMeta(product)}
+          </Card.Description>
         </Card.Header>
       </button>
       {quantity > 0 ? (
         <Card.Footer className="justify-center px-1 pt-0 sm:px-2">
-          <QtyField value={quantity} ariaLabel={`Количество: ${product.name}`} onChange={onQty} />
+          <QtyField value={quantity} ariaLabel={`Количество: ${productFullName(product)}`} onChange={onQty} />
         </Card.Footer>
       ) : null}
     </Card>
