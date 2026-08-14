@@ -569,7 +569,7 @@ export function QuickPurchaseKiosk() {
           {CATALOG_SECTIONS.map((section) => (
             <Card
               key={section.id}
-              className="group w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
+              className="group/art w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
             >
               <button
                 type="button"
@@ -715,7 +715,7 @@ function ProductTile({
   return (
     <Card
       className={cn(
-        "group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5",
+        "group/art group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5",
         "w-[calc((100%-0.5rem)/2)] max-w-80",
         quantity > 0 && "ring-accent ring-2",
       )}
@@ -728,7 +728,7 @@ function ProductTile({
       >
         <Tooltip delay={1000}>
           <Tooltip.Trigger className="block w-full">
-            <div className="bg-default/40 relative aspect-[3/2] overflow-hidden rounded-xl p-2">
+            <div className="bg-default/40 relative aspect-[3/2] overflow-hidden rounded-xl">
               <ProductArt product={product} />
               {quantity > 0 ? (
                 <span className="bg-accent text-accent-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold">
