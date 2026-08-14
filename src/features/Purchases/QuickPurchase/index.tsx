@@ -296,7 +296,7 @@ export function QuickPurchaseKiosk() {
         </div>
         {cart.length > 0 ? (
           <div className="flex shrink-0 items-center gap-1">
-            <Chip size="sm" variant="soft" color="accent">
+            <Chip size="sm" variant="primary" color="accent">
               <Chip.Label>{cart.length}</Chip.Label>
             </Chip>
             <ButtonIcon label="Очистить список" size="sm" variant="ghost" onPress={() => setCart([])}>
