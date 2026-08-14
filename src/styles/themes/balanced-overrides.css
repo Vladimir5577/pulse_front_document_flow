@@ -528,10 +528,6 @@ html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .
   }
 }
 
-html.balanced-light .projects-board-toolbar, html.balanced-dark .projects-board-toolbar {
-  padding: 10px 0;
-}
-
 /* Projects board top toolbar (tabs + quick actions) */
 html.balanced-light .projects-board-toolbar,
 html[data-theme='balanced-light'] .projects-board-toolbar,
@@ -541,6 +537,33 @@ html[data-theme='balanced-dark'] .projects-board-toolbar {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-radius: 0 0 0 0;
+}
+
+html.balanced-light .projects-board-toolbar .desktop-mobile-cont,
+html[data-theme='balanced-light'] .projects-board-toolbar .desktop-mobile-cont,
+html.balanced-dark .projects-board-toolbar .desktop-mobile-cont,
+html[data-theme='balanced-dark'] .projects-board-toolbar .desktop-mobile-cont {
+  border-bottom: none !important;
+}
+
+html:is(.balanced-light, .balanced-dark, [data-theme='balanced-light'], [data-theme='balanced-dark'])
+  .projects-board-toolbar
+  :is(#tour-kanban-add-board, #tour-kanban-search) {
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  width: 28px;
+  min-width: 28px;
+  margin-bottom: 2px;
+}
+
+@media (min-width: 40rem) {
+  html:is(.balanced-light, .balanced-dark, [data-theme='balanced-light'], [data-theme='balanced-dark'])
+    .projects-board-toolbar
+    #tour-kanban-search {
+    width: auto;
+    max-width: none;
+  }
 }
 
 html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),

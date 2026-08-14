@@ -42,6 +42,8 @@ function BoardsTabsTabView({
     <Tabs.Tab
       ref={tabRef}
       id={String(board.id)}
+      // @ts-expect-error RAC Tab → useTab
+      shouldSelectOnPressUp
       className={cn(
         'group relative inline-flex w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible px-2 hover:!opacity-100',
         canDrag && 'touch-none active:cursor-grabbing',

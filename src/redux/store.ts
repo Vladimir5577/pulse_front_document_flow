@@ -1,5 +1,5 @@
-import { configureStore } from '@reduxjs/toolkit';
-import authSlice from '@/redux/auth/authSlice';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import authSlice, { clearUser } from '@/redux/auth/authSlice';
 import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsSummarySlice from '@/redux/analyticsSummary/analyticsSummarySlice';
@@ -23,37 +23,44 @@ import inventorySlice from '@/redux/inventory/inventorySlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
-import { authStorageListenerMiddleware } from '@/redux/middleware/authStorageListener';
+import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
+
+const appReducer = combineReducers({
+  auth: authSlice,
+  analytics: analyticsSlice,
+  analyticsEmployees: analyticsEmployeesSlice,
+  analyticsSummary: analyticsSummarySlice,
+  analyticsAppeals: analyticsAppealsSlice,
+  analyticsTko: analyticsTkoSlice,
+  analyticsTransport: analyticsTransportSlice,
+  analyticsClientsDepartment: analyticsClientsDepartmentSlice,
+  analyticsReports: analyticsReportsSlice,
+  analyticsFilters: analyticsFiltersSlice,
+  organizations: organizationsSlice,
+  users: usersSlice,
+  projects: projectsSlice,
+  documentsFlow: documentsFlowSlice,
+  notifications: notificationsSlice,
+  news: newsSlice,
+  vacancies: vacancySlice,
+  vacanciesFeedback: vacanciesFeedbackSlice,
+  contractApplications: contractApplicationsSlice,
+  citizenAppeals: citizenAppealsSlice,
+  inventory: inventorySlice,
+  purchases: purchasesSlice,
+  myTasks: myTasksSlice,
+  helpDeskTour: helpDeskTourSlice,
+});
+
+// при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».
+// Каждый slice на это отвечает своим initialState, и в Redux попадает уже он.
+const rootReducer: typeof appReducer = (state, action) =>
+  appReducer(clearUser.match(action) ? undefined : state, action);
 
 export const store = configureStore({
-  reducer: {
-    auth: authSlice,
-    analytics: analyticsSlice,
-    analyticsEmployees: analyticsEmployeesSlice,
-    analyticsSummary: analyticsSummarySlice,
-    analyticsAppeals: analyticsAppealsSlice,
-    analyticsTko: analyticsTkoSlice,
-    analyticsTransport: analyticsTransportSlice,
-    analyticsClientsDepartment: analyticsClientsDepartmentSlice,
-    analyticsReports: analyticsReportsSlice,
-    analyticsFilters: analyticsFiltersSlice,
-    organizations: organizationsSlice,
-    users: usersSlice,
-    projects: projectsSlice,
-    documentsFlow: documentsFlowSlice,
-    notifications: notificationsSlice,
-    news: newsSlice,
-    vacancies: vacancySlice,
-    vacanciesFeedback: vacanciesFeedbackSlice,
-    contractApplications: contractApplicationsSlice,
-    citizenAppeals: citizenAppealsSlice,
-    inventory: inventorySlice,
-    purchases: purchasesSlice,
-    myTasks: myTasksSlice,
-    helpDeskTour: helpDeskTourSlice,
-  },
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) => getDefaultMiddleware()
-    .prepend(authStorageListenerMiddleware.middleware),
+    .prepend(authStorageMiddleware),
 });
 
 export type AppStore = typeof store;

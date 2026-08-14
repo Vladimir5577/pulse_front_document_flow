@@ -147,10 +147,10 @@ export function NotificationsBell() {
         !min-w-0 w-[calc(100dvw-2rem)] max-w-none shadow-sm
         rounded-xl p-2 border-none outline-none ring-0 focus:outline-none focus-visible:outline-none
         sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px]
-        max-h-[90dvh] sm:max-h-[70dvh]
+        overflow-hidden
       ">
-        <div className="flex max-h-[inherit] w-full flex-col overflow-hidden border-0 outline-none ring-0 p-0">
-          <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
+        <div className="w-full overflow-hidden border-0 outline-none ring-0 p-0">
+          <div className="flex items-center justify-between border-b px-3 py-2">
             <h6 className="text-sm font-semibold">Уведомления</h6>
             <ButtonLink
               size="sm"
@@ -169,7 +169,7 @@ export function NotificationsBell() {
             </ButtonLink>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="max-h-[60dvh] overflow-y-auto sm:max-h-[70dvh]">
             {latest.length === 0 ? (
               <div className="text-muted px-3 py-4 text-center text-sm">Нет уведомлений</div>
             ) : (
@@ -200,7 +200,7 @@ export function NotificationsBell() {
             )}
           </div>
 
-          <div className="shrink-0 border-t py-2 text-center">
+          <div className="border-t py-2 text-center">
             <Link
               href="/notifications"
               className="text-accent text-sm underline-offset-2 hover:underline"

@@ -6,6 +6,7 @@ const initialState:AuthState = {
   user: null,
   accessToken: null,
   refreshToken: null,
+  isRefreshTokenInFlight: false,
   loading: false,
   error: null,
 };
@@ -39,6 +40,9 @@ const authSlice = createSlice({
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
     },
+    setRefreshTokenInFlight: (state, action: PayloadAction<boolean>) => {
+      state.isRefreshTokenInFlight = action.payload;
+    },
     userFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
@@ -51,6 +55,7 @@ const authSlice = createSlice({
       state.user = null;
       state.accessToken = null;
       state.refreshToken = null;
+      state.isRefreshTokenInFlight = false;
       state.loading = false;
     },
     userProjectAdded: (state, action: PayloadAction<KanbanProjectNavItem>) => {
@@ -141,6 +146,7 @@ export const {
   userFetched,
   userAvatarUpdated,
   setTokens,
+  setRefreshTokenInFlight,
   userFetchError,
   clearUser,
   clearUserFetch,

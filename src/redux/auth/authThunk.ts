@@ -1,5 +1,5 @@
-import type { AppDispatch } from '../store';
-import { userFetch, userFetched, setTokens, userFetchError, clearUserFetch, clearUser } from './authSlice';
+import type { AppDispatch, RootState } from '../store';
+import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
@@ -69,18 +69,20 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
-    if (e instanceof Error) {
-      dispatch(userFetchError(e.message));
-    } else {
-      dispatch(userFetchError('An unknown error occurred'));
-    }
+    const message = e instanceof Error ? e.message : '';
+    dispatch(userFetchError(message || 'connection_error'));
   }
 };
 
-export const logout = (refreshToken: string) => async (dispatch: AppDispatch) => {
+export const logout = (refreshToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
+  if (getState().auth.isRefreshTokenInFlight) {
+    return;
+  }
+
+  dispatch(clearUser());
+
   try {
-    dispatch(clearUserFetch());
-    const data = await apiFetch<unknown>('/spa/api/logout', {
+    await fetch('/spa/api/logout', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -90,14 +92,7 @@ export const logout = (refreshToken: string) => async (dispatch: AppDispatch) =>
         refresh_token: refreshToken,
       }),
     });
-    dispatch(clearUser());
-    return data;
-  } catch (e: unknown) {
-    if (e instanceof Error) {
-      dispatch(userFetchError(e.message));
-    } else {
-      dispatch(userFetchError('An unknown error occurred'));
-    }
-    dispatch(clearUser());
+  } catch {
+    // remote revoke is best-effort; local session is already closed
   }
 };
