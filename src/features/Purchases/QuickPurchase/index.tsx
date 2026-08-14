@@ -535,7 +535,7 @@ export function QuickPurchaseKiosk() {
 
       {sectionId && sectionCategories.length > 1 ? (
         <nav
-          className="bg-surface/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm @min-[41rem]:grid-cols-4"
+          className="flex flex-wrap gap-1.5"
           aria-label="Категории"
         >
           <CategoryChip
@@ -565,20 +565,25 @@ export function QuickPurchaseKiosk() {
       ) : null}
 
       {!sectionId ? (
-        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto @xl:grid-cols-2">
+        <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-2 overflow-y-auto">
           {CATALOG_SECTIONS.map((section) => (
-            <Card key={section.id} className="overflow-hidden">
+            <Card
+              key={section.id}
+              className="w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
+            >
               <button
                 type="button"
                 className="block w-full text-left"
                 aria-label={section.name}
                 onClick={() => selectSection(section.id)}
               >
-                <div className="aspect-[16/10] overflow-hidden">
+                <div className="aspect-[3/2] overflow-hidden">
                   <SectionArt sectionId={section.id} />
                 </div>
-                <Card.Header>
-                  <Card.Title className="text-xl">{section.name}</Card.Title>
+                <Card.Header className="gap-0 px-2 py-1">
+                  <Card.Title className="truncate text-sm leading-5">
+                    {section.name}
+                  </Card.Title>
                 </Card.Header>
               </button>
             </Card>
@@ -680,7 +685,7 @@ function CategoryChip({
       size="sm"
       variant={active ? "primary" : "secondary"}
       aria-pressed={active}
-      className="h-8 w-full min-w-0 justify-center gap-1.5 whitespace-nowrap rounded-full px-3 shadow-sm"
+      className="h-7 min-w-0 justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 shadow-sm"
       onPress={onPress}
     >
       {label}
@@ -710,7 +715,7 @@ function ProductTile({
   return (
     <Card
       className={cn(
-        "group relative h-full min-w-0 flex-none overflow-hidden",
+        "group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5",
         "w-[calc((100%-0.5rem)/2)] sm:w-[calc((100%-0.75rem)/2)] @xl:w-[calc((100%-1.5rem)/3)] @4xl:w-[calc((100%-2.25rem)/4)]",
         quantity > 0 && "ring-accent ring-2",
       )}
@@ -723,10 +728,10 @@ function ProductTile({
       >
         <Tooltip delay={1000}>
           <Tooltip.Trigger className="block w-full">
-            <div className="bg-default/40 relative aspect-[4/3] overflow-hidden">
+            <div className="bg-default/40 relative aspect-[3/2] p-2">
               <ProductArt product={product} />
               {quantity > 0 ? (
-                <span className="bg-accent text-accent-foreground absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-semibold">
+                <span className="bg-accent text-accent-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold">
                   {quantity}
                 </span>
               ) : null}
@@ -734,11 +739,11 @@ function ProductTile({
           </Tooltip.Trigger>
           <Tooltip.Content>{productFullName(product)}</Tooltip.Content>
         </Tooltip>
-        <Card.Header className="gap-0.5">
-          <Card.Title className="line-clamp-2 min-h-10 text-pretty text-sm leading-5">
+        <Card.Header className="gap-0 px-1 pb-0.5">
+          <Card.Title className="line-clamp-2 text-pretty text-xs leading-4">
             {product.name}
           </Card.Title>
-          <Card.Description className="line-clamp-1 text-xs leading-4">
+          <Card.Description className="line-clamp-1 text-[11px] leading-4">
             {productMeta(product)}
           </Card.Description>
         </Card.Header>
