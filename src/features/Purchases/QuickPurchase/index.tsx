@@ -16,12 +16,9 @@ import {
   Card,
   Checkbox,
   Chip,
-  Label,
   NumberField,
   SearchField,
   Table,
-  TextArea,
-  TextField,
   Tooltip,
 } from "@heroui/react";
 import { EmptyState, Resizable } from "@heroui-pro/react";
@@ -58,9 +55,6 @@ interface CartLine {
   productId: string;
   quantity: number;
 }
-
-const DEFAULT_JUSTIFICATION =
-  "Для обеспечения деятельности отдела прошу закупить товары по перечню.";
 
 const CART_MIN_SIZE = 28;
 const CART_DEFAULT_SIZE = 34;
@@ -145,7 +139,6 @@ export function QuickPurchaseKiosk() {
     column: "index",
     direction: "ascending",
   });
-  const [justification, setJustification] = useState(DEFAULT_JUSTIFICATION);
   const [confirmed, setConfirmed] = useState(false);
   const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
@@ -271,11 +264,7 @@ export function QuickPurchaseKiosk() {
         return;
       }
       if (submitAfterSave && !confirmed) {
-        toast.error("Подтвердите пояснительную записку перед подачей");
-        return;
-      }
-      if (submitAfterSave && !justification.trim()) {
-        toast.error("Заполните пояснительную записку");
+        toast.error("Подтвердите список перед подачей");
         return;
       }
 
@@ -284,7 +273,7 @@ export function QuickPurchaseKiosk() {
           createPurchase({
             createdAs: "FAST",
             title: buildTitle(cart),
-            justification: justification.trim() || null,
+            justification: null,
             items: cart.map((line) => {
               const product = productById[line.productId];
               return {
@@ -310,7 +299,7 @@ export function QuickPurchaseKiosk() {
         // apiFetch показывает toast
       }
     },
-    [cart, confirmed, dispatch, justification, router],
+    [cart, confirmed, dispatch, router],
   );
 
   const cartPanel = (
@@ -445,19 +434,9 @@ export function QuickPurchaseKiosk() {
           </p>
         ) : null}
 
-        <TextField>
-          <Label>Пояснительная записка</Label>
-          <TextArea
-            rows={3}
-            value={justification}
-            onChange={(event) => setJustification(event.target.value)}
-            placeholder="Почему закупка необходима"
-          />
-        </TextField>
-
         <label className="flex cursor-pointer items-start gap-2 text-sm">
           <Checkbox
-            aria-label="Подтверждение пояснительной записки"
+            aria-label="Подтверждение списка"
             isSelected={confirmed}
             onChange={setConfirmed}
           >
@@ -467,10 +446,7 @@ export function QuickPurchaseKiosk() {
               </Checkbox.Control>
             </Checkbox.Content>
           </Checkbox>
-          <span>
-            Подтверждаю пояснительную записку: закупка необходима, сведения
-            достоверны
-          </span>
+          <span>Подтверждаю список</span>
         </label>
 
         <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2">
