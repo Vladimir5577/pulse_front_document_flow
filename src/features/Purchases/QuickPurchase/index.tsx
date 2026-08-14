@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ListCheck, TrashBin } from '@gravity-ui/icons';
+import { ArrowLeft, ListCheck, Minus, Plus, TrashBin } from '@gravity-ui/icons';
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   Table,
   TextArea,
   TextField,
+  Tooltip,
 } from '@heroui/react';
 import { EmptyState, Resizable } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
@@ -569,7 +570,7 @@ function ProductTile({
   return (
     <Card
       className={cn(
-        'h-full min-w-0 flex-none overflow-hidden',
+        'group relative h-full min-w-0 flex-none overflow-hidden',
         'w-[calc((100%-0.5rem)/2)] sm:w-[calc((100%-0.75rem)/2)] @xl:w-[calc((100%-1.5rem)/3)] @4xl:w-[calc((100%-2.25rem)/4)]',
         quantity > 0 && 'ring-accent ring-2',
       )}
@@ -580,14 +581,19 @@ function ProductTile({
         aria-label={`Добавить ${productFullName(product)}`}
         onClick={onAdd}
       >
-        <div className="bg-default/40 relative aspect-[4/3] overflow-hidden">
-          <ProductArt product={product} />
-          {quantity > 0 ? (
-            <span className="bg-accent text-accent-foreground absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-semibold">
-              {quantity}
-            </span>
-          ) : null}
-        </div>
+        <Tooltip delay={1000}>
+          <Tooltip.Trigger className="block w-full">
+            <div className="bg-default/40 relative aspect-[4/3] overflow-hidden">
+              <ProductArt product={product} />
+              {quantity > 0 ? (
+                <span className="bg-accent text-accent-foreground absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-semibold">
+                  {quantity}
+                </span>
+              ) : null}
+            </div>
+          </Tooltip.Trigger>
+          <Tooltip.Content>{productFullName(product)}</Tooltip.Content>
+        </Tooltip>
         <Card.Header className="gap-0.5">
           <Card.Title className="line-clamp-2 min-h-10 text-pretty text-sm leading-5">
             {product.name}
@@ -597,11 +603,29 @@ function ProductTile({
           </Card.Description>
         </Card.Header>
       </button>
-      {quantity > 0 ? (
-        <Card.Footer className="justify-center px-1 pt-0 sm:px-2">
-          <QtyField value={quantity} ariaLabel={`Количество: ${productFullName(product)}`} onChange={onQty} />
-        </Card.Footer>
-      ) : null}
+      <div className="bg-background/90 pointer-events-none absolute top-2 left-2 z-10 flex flex-col rounded-lg opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100">
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="size-8 min-w-8"
+          aria-label={`Увеличить: ${productFullName(product)}`}
+          onPress={() => onQty(quantity + 1)}
+        >
+          <Plus className="size-4" />
+        </Button>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="size-8 min-w-8"
+          aria-label={`Уменьшить: ${productFullName(product)}`}
+          isDisabled={quantity === 0}
+          onPress={() => onQty(quantity - 1)}
+        >
+          <Minus className="size-4" />
+        </Button>
+      </div>
     </Card>
   );
 }
