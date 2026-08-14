@@ -143,18 +143,21 @@ export const KanbanColumn = memo(function KanbanColumn({
           </div>
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 flex-1 rounded-t-none rounded-b-2xl !bg-transparent">
+          {/* Гаттер резервирует полосу скроллбара всегда; правый паддинг списка
+              (2px) добит до левых 10px шириной скроллбара: scrollbar-width:thin
+              в Chrome ≈ 8px и перекрывает ::-webkit-scrollbar из scrollbar.css. */}
           <div
-            className="app-scrollbar [scrollbar-gutter:stable] [overflow-anchor:none] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
+            className="app-scrollbar [scrollbar-gutter:stable] [overflow-anchor:none] min-h-0 flex-1 overflow-y-auto"
             id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
             {isAdding && (
-              <div className="pl-2.5" id="tour-kanban-add-card-form">
+              <div className="pl-2.5 pr-0.5" id="tour-kanban-add-card-form">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}
             <Kanban.CardList
               aria-label={column.title}
-              className="pb-2 pt-0 pr-0 pl-2.5"
+              className="pb-2 pt-0 pl-2.5 pr-0.5"
             >
               {cards.length === 0 ? <ColumnEmptyState isDropTarget={false} /> : null}
               {cards.map((task) => (

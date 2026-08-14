@@ -104,14 +104,23 @@ export const KanbanCard = memo(function KanbanCard({
     [task.dueDate],
   );
 
+  // low — синий: серый default-чип неотличим от карточек вовсе без приоритета.
   const priorityColor =
-    task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
+    task.priority === 'high'
+      ? 'danger'
+      : task.priority === 'medium'
+        ? 'warning'
+        : task.priority === 'low'
+          ? 'accent'
+          : 'default';
   const priorityBgColor =
     task.priority === 'high'
       ? 'bg-danger'
       : task.priority === 'medium'
         ? 'bg-warning'
-        : 'bg-default';
+        : task.priority === 'low'
+          ? 'bg-accent'
+          : 'bg-default';
 
   const handleOpen = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -284,14 +293,12 @@ export const KanbanCard = memo(function KanbanCard({
               <span
                 className={cn(
                   'inline-flex size-3.5 shrink-0 items-center justify-center rounded-md mr-0.5',
-                  task.priority === 'low' ? 'text-foreground' : priorityBgColor,
+                  priorityBgColor,
                 )}
                 aria-label="Приоритет"
                 title={i18n(task.priority)}
               >
-                <BarsAscendingAlignLeft
-                  className={cn('size-2', task.priority === 'low' ? 'text-current' : 'text-white')}
-                />
+                <BarsAscendingAlignLeft className="size-2 text-white" />
               </span>
               {i18n(task.priority)}
             </Chip>

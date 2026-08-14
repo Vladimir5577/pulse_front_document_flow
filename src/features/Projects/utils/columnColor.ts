@@ -36,9 +36,39 @@ export const KANBAN_COLOR_OPTIONS = (Object.keys(COLOR_MAP) as KanbanColorKey[])
   label: COLOR_MAP[id].label,
 }));
 
+/**
+ * Синонимы вне палитры: сиды и исторические данные хранят сырые CSS-цвета
+ * (red/blue/…), а не bg-* ключи — маппим на ближайший токен палитры.
+ */
+const RAW_COLOR_ALIASES: Record<string, KanbanColorKey> = {
+  red: 'bg-danger',
+  orange: 'bg-orange',
+  yellow: 'bg-warning',
+  green: 'bg-success',
+  blue: 'bg-primary',
+  cyan: 'bg-info',
+  purple: 'bg-lilac',
+  violet: 'bg-lilac',
+  magenta: 'bg-magenta',
+  pink: 'bg-magenta',
+  gray: 'bg-gray',
+  grey: 'bg-gray',
+};
+
 export function resolveColor(colorKey: string): string {
   const token = COLOR_MAP[colorKey as KanbanColorKey];
-  return token?.color ?? DEFAULT_KANBAN_COLOR;
+  if (token) return token.color;
+
+  const alias = RAW_COLOR_ALIASES[colorKey?.toLowerCase() ?? ''];
+  if (alias) return COLOR_MAP[alias].color;
+
+  // Валидное CSS-значение (hex, rgb(), именованный цвет) пропускаем как есть,
+  // чтобы неизвестный ключ не превращался в серый.
+  if (typeof CSS !== 'undefined' && CSS.supports?.('color', colorKey)) {
+    return colorKey;
+  }
+
+  return DEFAULT_KANBAN_COLOR;
 }
 
 export function columnColorMix(color: string, percent: number) {
