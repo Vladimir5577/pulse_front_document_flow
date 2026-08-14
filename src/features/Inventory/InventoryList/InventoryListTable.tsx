@@ -25,6 +25,7 @@ const EMPTY_FILTERS: InventoryFilters = {
   search: '',
   organizationId: '',
   categoryId: '',
+  nomenclatureId: '',
   status: '',
   ownership: '',
   assignedToId: '',
@@ -89,7 +90,11 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
     case 'inventoryNumber':
       return <span className="text-muted font-mono text-xs">{item.inventoryNumber ?? 'б/н'}</span>;
     case 'name':
-      return <span className="font-medium whitespace-normal break-words">{item.name}</span>;
+      return (
+        <span className="font-medium whitespace-normal break-words">
+          {item.nomenclature.name}
+        </span>
+      );
     case 'status':
       return <InventoryStatusChip status={item.status} statusLabel={item.statusLabel} />;
     case 'category':
@@ -103,8 +108,12 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
         </Chip>
       );
     case 'organization':
-      return (
+      return item.organization ? (
         <InventoryOrgPathCell path={item.organization.path} name={item.organization.name} />
+      ) : (
+        <Chip size="sm" color="warning" variant="soft">
+          <Chip.Label>Без организации</Chip.Label>
+        </Chip>
       );
     case 'assignedTo':
       return (

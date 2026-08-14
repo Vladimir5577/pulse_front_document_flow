@@ -19,6 +19,9 @@ export const INVENTORY_NO_CATEGORY = 'none';
 
 export const DEFAULT_INVENTORY_PAGE_SIZE = 20;
 
+/** Потолок пачки при заведении. Совпадает с проверкой в ItemController::create. */
+export const MAX_ITEM_QUANTITY = 100;
+
 /**
  * Кого пускать в модуль. Хватает одной роли: `/spa/api/me` отдаёт роли уже
  * раскрытыми по иерархии, поэтому у ROLE_ADMIN и ROLE_INVENTORY_ADMIN она тоже
