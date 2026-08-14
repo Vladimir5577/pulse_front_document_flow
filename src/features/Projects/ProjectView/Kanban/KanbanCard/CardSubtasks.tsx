@@ -85,7 +85,11 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
   const item = useAppSelector((state) =>
-    state.projects.boardView.data?.items.find((it) => it.id === cardId),
+    state.projects.boardView.data
+      ? Object.values(state.projects.boardView.data.cardsByColumnId)
+        .flat()
+        .find((it) => it.id === cardId)
+      : undefined,
   );
   const subtasks = item?.subtasks;
 

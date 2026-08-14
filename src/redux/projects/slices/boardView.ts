@@ -1,5 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import {
+  findBoardCard,
+  insertCardByPosition,
+  reuseBoardCard,
+} from '@/features/Projects/utils/boardCards';
 import type {
   BoardCardDetail,
   BoardColumn,
@@ -20,30 +25,6 @@ export const projectsBoardViewInitialState = {
   openSubtasksCardId: null as number | null,
   pendingTaskMenuId: null as number | null,
 };
-
-/**
- * Вставляет карточку в плоский массив items на правильное место внутри её колонки
- * (по status + position). Порядок массива = визуальный порядок доски, поэтому
- * любое изменение позиции должно отражаться именно перестановкой в массиве.
- */
-export function insertItemByPosition(items: KanbanItem[], item: KanbanItem): void {
-  const firstGreaterIndex = items.findIndex(
-    (it) => it.status === item.status && it.position > item.position,
-  );
-  if (firstGreaterIndex !== -1) {
-    items.splice(firstGreaterIndex, 0, item);
-    return;
-  }
-
-  const lastSameStatusIndex = [...items].reverse().findIndex((it) => it.status === item.status);
-  if (lastSameStatusIndex !== -1) {
-    const insertIndex = items.length - lastSameStatusIndex;
-    items.splice(insertIndex, 0, item);
-    return;
-  }
-
-  items.push(item);
-}
 
 const projectsBoardViewSlice = createSlice({
   name: 'projectsBoardView',
@@ -105,31 +86,39 @@ const projectsBoardViewSlice = createSlice({
       const board = state.data;
       if (!board) return;
       board.columns = board.columns.filter((col) => col.id !== action.payload);
-      board.items = board.items.filter((item) => Number(item.status) !== action.payload);
+      delete board.cardsByColumnId[String(action.payload)];
     },
     boardColumnAdded(state, action: PayloadAction<BoardColumn>) {
       const board = state.data;
       if (!board) return;
       board.columns.push(action.payload);
+      board.cardsByColumnId[String(action.payload.id)] ??= [];
     },
-    /** Полная замена массива items — порядок диктует UI. */
-    boardItemsReplaced(state, action: PayloadAction<KanbanItem[]>) {
+    /** Полная замена карточек по колонкам — порядок диктует UI. */
+    boardCardsByColumnReplaced(
+      state,
+      action: PayloadAction<ProjectBoardDetail['cardsByColumnId']>,
+    ) {
       const board = state.data;
       if (!board) return;
 
-      // Payload задаёт порядок/позиции, но кэш подзадач живёт только в Redux:
-      // при drag-and-drop сюда прилетают копии из useKanban, где subtasks
-      // отсутствуют или устарели (их не сравнивает itemNeedsUpdate). Переносим
-      // кэш из текущих items, чтобы он не терялся и не откатывался.
-      const prevSubtasksById = new Map<number, KanbanItem['subtasks']>();
-      for (const item of board.items) {
-        if (item.subtasks != null) prevSubtasksById.set(item.id, item.subtasks);
+      const prevById = new Map<number, KanbanItem>();
+      for (const cards of Object.values(board.cardsByColumnId)) {
+        for (const item of cards) {
+          prevById.set(item.id, item);
+        }
       }
 
-      board.items = action.payload.map((item) => {
-        const prevSubtasks = prevSubtasksById.get(item.id);
-        return prevSubtasks ? { ...item, subtasks: prevSubtasks } : item;
-      });
+      const next: ProjectBoardDetail['cardsByColumnId'] = {};
+      for (const [columnKey, cards] of Object.entries(action.payload)) {
+        const mapped = cards.map((item) => reuseBoardCard(prevById.get(item.id), item, columnKey));
+        const prevArr = board.cardsByColumnId[columnKey] ?? [];
+        next[columnKey] =
+          prevArr.length === mapped.length && prevArr.every((card, index) => card === mapped[index])
+            ? prevArr
+            : mapped;
+      }
+      board.cardsByColumnId = next;
     },
     /** Точечное обновление полей карточки. При наличии position в патче — переставляет карточку. */
     boardCardPatched(
@@ -156,32 +145,46 @@ const projectsBoardViewSlice = createSlice({
       const board = state.data;
       if (!board) return;
 
-      const index = board.items.findIndex((it) => it.id === card.id);
-      if (index === -1) return;
+      const found = findBoardCard(board, card.id);
+      if (!found) return;
 
-      const merged = { ...board.items[index], ...card };
+      const merged = { ...found.card, ...card };
+      const nextColumnKey =
+        card.columnId != null
+          ? String(card.columnId)
+          : card.status != null
+            ? String(card.status)
+            : found.columnKey;
+      merged.status = nextColumnKey;
+
+      board.cardsByColumnId[found.columnKey].splice(found.index, 1);
+      board.cardsByColumnId[nextColumnKey] ??= [];
 
       // position в патче шлёт только перемещение (move). Тогда карточку нужно не
-      // просто обновить на месте, а переставить в массиве по (status, position) —
-      // визуальный порядок внутри колонки определяется порядком массива items.
-      if (card.position !== undefined) {
-        board.items.splice(index, 1);
-        insertItemByPosition(board.items, merged);
+      // просто обновить на месте, а переставить в колонке по position —
+      // визуальный порядок внутри колонки определяется порядком массива.
+      if (card.position !== undefined || nextColumnKey !== found.columnKey) {
+        insertCardByPosition(board.cardsByColumnId[nextColumnKey], merged);
       } else {
-        board.items[index] = merged;
+        board.cardsByColumnId[nextColumnKey].splice(found.index, 0, merged);
       }
     },
-    /** Добавляет карточку в items с учётом position внутри её колонки. */
+    /** Добавляет карточку в колонку с учётом position. */
     boardItemAdded(state, action: PayloadAction<KanbanItem>) {
       const board = state.data;
       if (!board) return;
-      insertItemByPosition(board.items, action.payload);
+      const columnKey = action.payload.status;
+      board.cardsByColumnId[columnKey] ??= [];
+      insertCardByPosition(board.cardsByColumnId[columnKey], action.payload);
     },
-    /** Удаляет карточку из плоского списка items. */
+    /** Удаляет карточку из cardsByColumnId. */
     boardItemRemoved(state, action: PayloadAction<number>) {
       const board = state.data;
       if (!board) return;
-      board.items = board.items.filter((it) => it.id !== action.payload);
+      const found = findBoardCard(board, action.payload);
+      if (found) {
+        board.cardsByColumnId[found.columnKey].splice(found.index, 1);
+      }
 
       if (state.openSubtasksCardId === action.payload) {
         state.openSubtasksCardId = null;
@@ -202,7 +205,7 @@ export const {
   boardColumnPatched,
   boardColumnRemoved,
   boardColumnAdded,
-  boardItemsReplaced,
+  boardCardsByColumnReplaced,
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,

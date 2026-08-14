@@ -1,0 +1,21 @@
+.kanban-task[data-dnd-placeholder="clone"] {
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px dashed rgba(152, 152, 152, 0.9);
+    outline-offset: 2px;
+    box-shadow: none;
+    opacity: 0.7;
+}
+.kanban-task[data-dnd-placeholder="clone"] * {
+    visibility: hidden;
+}
+.kanban-task[data-dnd-dragging] {
+    cursor: grabbing;
+    box-shadow:
+            0 12px 30px rgba(15, 23, 42, 0.05),
+            0 2px 6px rgba(15, 23, 42, 0.08);
+    border-color: rgba(101, 101, 101, 0.7);
+}
+/* DOM-drag кладёт карточку в список раньше React — прячем empty state сразу. */
+[data-task-list]:has(.kanban-task) [data-kanban-empty] {
+    display: none;
+}

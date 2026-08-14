@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { selectVisibleCardsByColumnId } from '@/redux/projects/selectors/projectsSelector';
 import { setBoardCardAssignee } from '@/redux/projects/thunks/cards';
 import { updateBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
 import type { BoardCard } from '@/types/features/projects';
-import { filterKanbanItems } from '@/features/Projects/utils/filterKanbanItems';
-import { cn } from '@/lib/utils';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
 import { EditDialog } from './KanbanCard/EditDialog';
@@ -35,12 +35,7 @@ export function KanbanHeroUI() {
   const boardData = useAppSelector((state) => state.projects.boardView.data);
   const loading = useAppSelector((state) => state.projects.boardView.loading);
   const error = useAppSelector((state) => state.projects.boardView.error);
-  const onlyMyTasks = useAppSelector((state) => state.projects.boardView.filters.onlyMyTasks);
-  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const visibleItems = useMemo(
-    () => filterKanbanItems(boardData?.items ?? [], onlyMyTasks, currentUserId),
-    [boardData?.items, currentUserId, onlyMyTasks],
-  );
+  const visibleCardsByColumnId = useAppSelector(selectVisibleCardsByColumnId);
   const [cardMenuTask, setCardMenuTask] = useState<BoardCard | null>(null);
   const [cardMenuTriggerElement, setCardMenuTriggerElement] = useState<Element | null>(null);
   const [stickerMenuTask, setStickerMenuTask] = useState<BoardCard | null>(null);
@@ -141,7 +136,7 @@ export function KanbanHeroUI() {
 
   if (loading) {
     return (
-      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-auto px-2 md:px-6">
         <KanbanBoardSkeleton />
       </div>
     );
@@ -159,7 +154,7 @@ export function KanbanHeroUI() {
         ref={boardScrollRef}
         onPointerDown={onBoardDragScrollPointerDown}
         className={cn(
-          'app-scrollbar-bold min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6',
+          'app-scrollbar-bold min-h-0 flex-1 overflow-auto px-2 md:px-6',
           isBoardDragScrolling ? 'cursor-grabbing select-none' : '',
         )}
       >
@@ -168,7 +163,7 @@ export function KanbanHeroUI() {
           projectId={projectId}
           boardId={boardData.id}
           columns={boardData.columns}
-          items={visibleItems}
+          cardsByColumnId={visibleCardsByColumnId}
           onOpenCardMenu={openCardMenu}
           onOpenStickerMenu={openStickerMenu}
           onOpenStickerUserAssignee={openStickerUserAssignee}

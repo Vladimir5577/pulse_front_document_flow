@@ -137,7 +137,11 @@ export interface BoardCardDetail {
   subtasks?: BoardCardSubtask[];
 }
 
-/** Карточка в плоском списке доски — формат, готовый для `useKanban` из @heroui-pro/react. */
+/**
+ * Карточка на доске в `cardsByColumnId`.
+ * Колонка = ключ Record; `status` — денормализованный id колонки (строка),
+ * обновляется при перемещении (удобно для патчей/realtime).
+ */
 export interface KanbanItem extends BoardCard {
   /** Идентификатор колонки строкой (id колонки). */
   status: string;
@@ -171,14 +175,14 @@ export interface RawProjectBoardDetail {
 
 /**
  * Нормализованное состояние доски в Redux.
- * `items` — плоский список карточек со `status`, готов для `useKanban`.
+ * Карточки — по колонкам: ключ = String(columnId).
  */
 export interface ProjectBoardDetail {
   id: number;
   title: string;
   updatedAt: string | null;
   columns: BoardColumn[];
-  items: KanbanItem[];
+  cardsByColumnId: Record<string, KanbanItem[]>;
 }
 
 /** Участник проекта. */

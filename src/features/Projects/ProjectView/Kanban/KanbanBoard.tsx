@@ -1,10 +1,16 @@
 'use client';
 
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
-import { Feedback } from '@dnd-kit/dom';
-import { isSortable } from '@dnd-kit/react/sortable';
-import { useCallback, useMemo } from 'react';
-import { Kanban, useKanban } from '@heroui-pro/react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Kanban } from '@/components/Kanban';
+import { computePosition } from '@/features/Projects/utils/boardCards';
+import { commitColumnReorder } from '@/features/Projects/utils/commitColumnReorder';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { sortByPosition } from '@/features/Projects/utils/fractionalPosition';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { boardCardsByColumnReplaced, boardColumnsReplaced } from '@/redux/projects/slices';
+import { patchBoardColumn } from '@/redux/projects/thunks/columns';
+import { patchBoardCard } from '@/redux/projects/thunks/cards';
+import { selectCardsByColumnId } from '@/redux/projects/selectors/projectsSelector';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
@@ -12,41 +18,50 @@ import type { OpenStickerDueDate } from './KanbanSticker/KanbanStickerMenuDueDat
 import type { OpenStickerLabels } from './KanbanSticker/KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from './KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from './KanbanSticker/KanbanStickerMenuUserAssign';
-import { useAppDispatch } from '@/redux/hooks';
-import { boardColumnsReplaced } from '@/redux/projects/slices';
-import { patchBoardColumn } from '@/redux/projects/thunks/columns';
 import { AddColumnButton } from './AddColumnButton';
 import { KanbanColumn } from './KanbanColumn';
-import { useSyncKanbanFromRedux } from './hooks/useSyncKanbanFromRedux';
 import { useKanbanBoardRealtime } from './hooks/useKanbanBoardRealtime';
-import { commitColumnReorder } from '@/features/Projects/utils/commitColumnReorder';
-import { sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 
-const getItemKey = (item: KanbanItem) => String(item.id);
+function mergeVisibleReorder(
+  full: Record<string, KanbanItem[]>,
+  visibleNext: Record<string, KanbanItem[]>,
+  columnIds: string[],
+): Record<string, KanbanItem[]> {
+  const visibleIds = new Set<number>();
+  for (const cards of Object.values(visibleNext)) {
+    for (const card of cards) visibleIds.add(card.id);
+  }
 
-function assigneesKey(items: KanbanItem['assignees']): string {
-  return items.map((a) => a.id).join('.');
-}
+  const merged: Record<string, KanbanItem[]> = {};
+  for (const columnId of columnIds) {
+    const hidden = (full[columnId] ?? []).filter((card) => !visibleIds.has(card.id));
+    const visible = visibleNext[columnId] ?? [];
+    // Порядок visible — из DOM, его не пересортировываем по position.
+    if (hidden.length === 0) {
+      const prev = full[columnId] ?? [];
+      merged[columnId] =
+        prev.length === visible.length && prev.every((card, index) => card === visible[index])
+          ? prev
+          : visible;
+      continue;
+    }
 
-function labelsKey(items: KanbanItem['labels']): string {
-  return items.map((l) => `${l.id}:${l.color}:${l.name}`).join('.');
-}
-
-/** Сигнатура списка items из Redux — стабильна по значениям, триггерит sync при смене полей карточки. */
-export function buildItemsSignature(items: KanbanItem[]): string {
-  return items
-    .map(
-      (i) =>
-        `${i.id}:${i.status}:${i.position}:${i.title}:${i.description ?? ''}:${i.borderColor ?? ''}:${i.priority ?? ''}:${i.dueDate ?? ''}:${i.completedAt ?? ''}:${i.commentsCount}:${i.checklistDone}/${i.checklistTotal}:${i.updatedAt ?? ''}:${assigneesKey(i.assignees)}:${labelsKey(i.labels)}`,
-    )
-    .join('|');
+    const result = [...visible];
+    for (const card of sortByPosition(hidden)) {
+      const insertAt = result.findIndex((item) => item.position > card.position);
+      if (insertAt === -1) result.push(card);
+      else result.splice(insertAt, 0, card);
+    }
+    merged[columnId] = result;
+  }
+  return merged;
 }
 
 export function KanbanBoard({
   projectId,
   boardId,
   columns,
-  items,
+  cardsByColumnId,
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
@@ -58,7 +73,8 @@ export function KanbanBoard({
   projectId: number;
   boardId: number;
   columns: BoardColumn[];
-  items: KanbanItem[];
+  /** Уже отфильтрованные для отображения/DnD карточки. */
+  cardsByColumnId: Record<string, KanbanItem[]>;
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
@@ -68,17 +84,23 @@ export function KanbanBoard({
   openLabelsCardId: number | null;
 }) {
   const dispatch = useAppDispatch();
+  const fullCardsByColumnId = useAppSelector(selectCardsByColumnId);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canDragCards = isActionAllowed('card_edit', memberRole);
   const sortedColumns = useMemo(() => sortByPosition(columns), [columns]);
-  const itemsSignature = useMemo(() => buildItemsSignature(items), [items]);
+  const columnIds = useMemo(
+    () => sortedColumns.map((column) => String(column.id)),
+    [sortedColumns],
+  );
 
-  const kanban = useKanban<KanbanItem>({
-    getColumn: (item) => item.status,
-    getKey: getItemKey,
-    initialItems: items,
-    setColumn: (item, column) => ({ ...item, status: column }),
+  const fullCardsByColumnIdRef = useRef(fullCardsByColumnId);
+  const columnIdsRef = useRef(columnIds);
+
+  useEffect(() => {
+    fullCardsByColumnIdRef.current = fullCardsByColumnId;
+    columnIdsRef.current = columnIds;
   });
 
-  useSyncKanbanFromRedux(kanban.list, items, itemsSignature);
   useKanbanBoardRealtime(boardId);
 
   const reorderColumnToIndex = useCallback(
@@ -114,69 +136,98 @@ export function KanbanBoard({
     [reorderColumnToIndex, sortedColumns],
   );
 
-  const handleColumnDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      if (event.canceled) {
+  const handleCardsReorder = useCallback(
+    (visibleNext: Record<string, KanbanItem[]>, movedCardId: string) => {
+      const fullCardsByColumnId = fullCardsByColumnIdRef.current;
+      const columnIds = columnIdsRef.current;
+
+      let moved: { card: KanbanItem; columnKey: string; index: number } | null = null;
+      for (const columnKey of columnIds) {
+        const nextCards = visibleNext[columnKey] ?? [];
+        const index = nextCards.findIndex((card) => String(card.id) === movedCardId);
+        if (index === -1) continue;
+        moved = { card: nextCards[index], columnKey, index };
+        break;
+      }
+
+      const visibleWithStatus: Record<string, KanbanItem[]> = {};
+      for (const [columnKey, cards] of Object.entries(visibleNext)) {
+        visibleWithStatus[columnKey] = cards.map((card) =>
+          card.status === columnKey ? card : { ...card, status: columnKey },
+        );
+      }
+
+      if (!moved) {
+        dispatch(
+          boardCardsByColumnReplaced(
+            mergeVisibleReorder(fullCardsByColumnId, visibleWithStatus, columnIds),
+          ),
+        );
         return;
       }
 
-      const { source } = event.operation;
-      if (!source || !isSortable(source)) {
-        return;
-      }
+      const columnCards = visibleWithStatus[moved.columnKey] ?? [];
+      const newPosition = computePosition(
+        moved.index > 0 ? columnCards[moved.index - 1]?.position : undefined,
+        moved.index < columnCards.length - 1
+          ? columnCards[moved.index + 1]?.position
+          : undefined,
+      );
 
-      const columnId = Number(source.id);
-      const newIndex = source.index;
-      const oldIndex = source.initialIndex;
+      visibleWithStatus[moved.columnKey] = columnCards.map((card) =>
+        card.id === moved!.card.id
+          ? { ...card, status: moved!.columnKey, position: newPosition }
+          : card,
+      );
 
-      if (Number.isNaN(columnId) || newIndex === oldIndex) {
-        return;
-      }
-
-      reorderColumnToIndex(columnId, newIndex);
+      dispatch(
+        boardCardsByColumnReplaced(
+          mergeVisibleReorder(fullCardsByColumnId, visibleWithStatus, columnIds),
+        ),
+      );
+      void dispatch(
+        patchBoardCard(moved.card.id, {
+          position: newPosition,
+          columnId: Number(moved.columnKey),
+        }),
+      );
     },
-    [reorderColumnToIndex],
+    [dispatch],
   );
 
   return (
-    <div className="flex h-full w-max min-w-full items-start gap-4" id="tour-kanban-columns">
+    <div className="flex w-max min-w-full min-h-full gap-4 pb-4" id="tour-kanban-columns">
       <Kanban
-        hideScrollBar
-        isEnabled={false}
-        className="h-full min-h-0 items-stretch !overflow-x-visible overflow-visible ![grid-auto-columns:minmax(300px,300px)] [grid-auto-rows:1fr]"
+        id="kanban-container"
+        cardsByColumnId={cardsByColumnId}
+        columnIds={columnIds}
+        isDragDisabled={!canDragCards}
+        onCardsReorder={handleCardsReorder}
+        className="flex min-h-full items-stretch gap-4"
       >
-        <DragDropProvider
-          plugins={(defaults) =>
-            defaults.map((plugin) =>
-              plugin === Feedback
-                ? Feedback.configure({
-                  dropAnimation: { duration: 30 },
-                  keyboardTransition: { duration: 30 },
-                }) : plugin,
-            )
-          }
-          onDragEnd={handleColumnDragEnd}
-        >
-          {sortedColumns.map((col, index) => (
-            <KanbanColumn
-              key={col.id}
-              column={col}
-              sortableIndex={index}
-              kanban={kanban}
-              canMoveLeft={index > 0}
-              canMoveRight={index < sortedColumns.length - 1}
-              onMoveLeft={() => handleMoveColumn(col.id, 'left')}
-              onMoveRight={() => handleMoveColumn(col.id, 'right')}
-              onOpenCardMenu={onOpenCardMenu}
-              onOpenStickerMenu={onOpenStickerMenu}
-              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-              onOpenStickerDueDate={onOpenStickerDueDate}
-              onOpenStickerPriority={onOpenStickerPriority}
-              onOpenStickerLabels={onOpenStickerLabels}
-              openLabelsCardId={openLabelsCardId}
-            />
-          ))}
-        </DragDropProvider>
+        {sortedColumns.map((col, index) => (
+          <KanbanColumn
+            key={col.id}
+            column={col}
+            cards={cardsByColumnId[String(col.id)] ?? []}
+            columnIndex={index}
+            canMoveLeft={index > 0}
+            canMoveRight={index < sortedColumns.length - 1}
+            onMoveColumn={handleMoveColumn}
+            onOpenCardMenu={onOpenCardMenu}
+            onOpenStickerMenu={onOpenStickerMenu}
+            onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+            onOpenStickerDueDate={onOpenStickerDueDate}
+            onOpenStickerPriority={onOpenStickerPriority}
+            onOpenStickerLabels={onOpenStickerLabels}
+            openLabelsCardId={
+              openLabelsCardId != null &&
+              (cardsByColumnId[String(col.id)] ?? []).some((card) => card.id === openLabelsCardId)
+                ? openLabelsCardId
+                : null
+            }
+          />
+        ))}
       </Kanban>
       <AddColumnButton boardId={boardId} projectId={projectId} />
     </div>

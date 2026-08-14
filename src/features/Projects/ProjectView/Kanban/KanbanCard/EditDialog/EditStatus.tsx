@@ -4,13 +4,13 @@ import { Check } from '@gravity-ui/icons';
 import { Popover, Spinner } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
+import { computePosition as computeBoardPosition, findBoardCard } from '@/features/Projects/utils/boardCards';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { boardCardPatched, boardItemsReplaced } from '@/redux/projects/slices';
-import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
+import { boardCardPatched } from '@/redux/projects/slices';
 import { patchBoardCard } from '@/redux/projects/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
-import { computePosition, sortByPosition } from '../../../../utils/fractionalPosition';
+import { sortByPosition } from '../../../../utils/fractionalPosition';
 import { columnColorMix, resolveColor } from '../../../../utils/columnColor';
 
 interface EditStatusProps {
@@ -46,8 +46,8 @@ function ColumnStatusBadge({
 export function EditStatus({ card, cardId }: EditStatusProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
-  const boardItems = useAppSelector(selectBoardItems);
+  const board = useAppSelector((state) => state.projects.boardView.data);
+  const columns = useMemo(() => board?.columns ?? [], [board?.columns]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
@@ -71,37 +71,26 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
 
   const handleSelectColumn = useCallback(
     async (targetColumnId: number) => {
-      if (cardId == null || !card || card.columnId === targetColumnId || isMoving) return;
+      if (cardId == null || !card || !board || card.columnId === targetColumnId || isMoving) return;
 
       const targetColumn = sortedColumns.find((column) => column.id === targetColumnId);
       if (!targetColumn) return;
 
-      const columnItems = sortByPosition(
-        boardItems.filter((item) => Number(item.status) === targetColumnId && item.id !== cardId),
-      );
+      const found = findBoardCard(board, cardId);
+      if (!found) return;
+
+      const targetKey = String(targetColumnId);
+      const columnItems = board.cardsByColumnId[targetKey] ?? [];
       const firstItem = columnItems[0];
-      const newPosition = computePosition(undefined, firstItem?.position);
-      const previousItems = boardItems;
-      const nextStatus = String(targetColumnId);
+      const newPosition = computeBoardPosition(undefined, firstItem?.position);
+      const nextStatus = targetKey;
+      const previous = {
+        columnId: card.columnId,
+        columnTitle: card.columnTitle,
+        status: String(card.columnId),
+        position: found.card.position,
+      };
 
-      const movedItem = boardItems.find((item) => item.id === cardId);
-      if (!movedItem) return;
-
-      const patchedItem = { ...movedItem, status: nextStatus, position: newPosition };
-      const withoutMoved = boardItems.filter((item) => item.id !== cardId);
-      const insertIdx = firstItem
-        ? withoutMoved.findIndex((item) => item.id === firstItem.id)
-        : -1;
-      const updatedItems =
-        insertIdx === -1
-          ? [...withoutMoved, patchedItem]
-          : [
-            ...withoutMoved.slice(0, insertIdx),
-            patchedItem,
-            ...withoutMoved.slice(insertIdx),
-          ];
-
-      dispatch(boardItemsReplaced(updatedItems));
       dispatch(
         boardCardPatched({
           card: {
@@ -125,15 +114,11 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
           }),
         );
       } catch {
-        dispatch(boardItemsReplaced(previousItems));
         dispatch(
           boardCardPatched({
             card: {
               id: cardId,
-              columnId: card.columnId,
-              columnTitle: card.columnTitle,
-              status: String(card.columnId),
-              position: card.position,
+              ...previous,
             },
           }),
         );
@@ -142,7 +127,7 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
         setIsMoving(false);
       }
     },
-    [boardItems, card, cardId, dispatch, isMoving, sortedColumns],
+    [board, card, cardId, dispatch, isMoving, sortedColumns],
   );
 
   if (cardId == null || !columnTitle || !columnHeaderColor) {

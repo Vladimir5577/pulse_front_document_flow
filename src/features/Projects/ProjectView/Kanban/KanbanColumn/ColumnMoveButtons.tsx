@@ -10,15 +10,11 @@ export function ColumnMoveButtons({
   canMoveRight,
   onMoveLeft,
   onMoveRight,
-  handleRef,
-  canDrag,
 }: {
   canMoveLeft: boolean;
   canMoveRight: boolean;
   onMoveLeft: () => void;
   onMoveRight: () => void;
-  handleRef?: (element: Element | null) => void;
-  canDrag?: boolean;
 }) {
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEditColumn = isActionAllowed('column_edit', memberRole);
@@ -59,17 +55,10 @@ export function ColumnMoveButtons({
         >
           <ChevronLeft className="size-2.5 stroke-[1.25]" />
         </Button>
-      ) : null}
-      {canDrag ? (
-        <div
-          ref={handleRef}
-          data-kanban-column-drag-handle=""
-          aria-label="Переместить колонку"
-          className="h-5 min-w-0 flex-1 touch-none cursor-grab active:cursor-grabbing"
-        />
       ) : (
-        <span className="h-5 min-w-0 flex-1" aria-hidden />
+        <span className="h-5 w-5 shrink-0" aria-hidden />
       )}
+      <span className="h-5 min-w-0 flex-1" aria-hidden />
       {canMoveRight ? (
         <Button
           isIconOnly
@@ -81,7 +70,9 @@ export function ColumnMoveButtons({
         >
           <ChevronRight className="size-2.5 stroke-[1.25]" />
         </Button>
-      ) : null}
+      ) : (
+        <span className="h-5 w-5 shrink-0" aria-hidden />
+      )}
     </div>
   );
 }
