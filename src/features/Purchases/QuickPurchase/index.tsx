@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, ListCheck, Minus, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowDown, ArrowLeft, ArrowUp, BroomMotion, ListCheck, Minus, Plus, TrashBin } from '@gravity-ui/icons';
+import type { SortDescriptor } from '@heroui/react';
 import {
   Button,
   Card,
@@ -69,6 +70,16 @@ function buildTitle(lines: CartLine[]): string {
   return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
 }
 
+function SortHeader({ label, sortDirection }: { label: string; sortDirection?: 'ascending' | 'descending' }) {
+  return (
+    <span className="text-accent inline-flex items-center gap-1">
+      <span>{label}</span>
+      {sortDirection === 'ascending' ? <ArrowUp className="size-3.5 shrink-0" aria-hidden /> : null}
+      {sortDirection === 'descending' ? <ArrowDown className="size-3.5 shrink-0" aria-hidden /> : null}
+    </span>
+  );
+}
+
 function QtyField({
   value,
   ariaLabel,
@@ -104,6 +115,10 @@ export function QuickPurchaseKiosk() {
   const [categoryId, setCategoryId] = useState<CatalogCategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+    column: 'index',
+    direction: 'ascending',
+  });
   const [justification, setJustification] = useState(DEFAULT_JUSTIFICATION);
   const [confirmed, setConfirmed] = useState(false);
   const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
@@ -119,8 +134,14 @@ export function QuickPurchaseKiosk() {
   const setQty = useCallback((productId: string, quantity: number) => {
     const next = Math.max(0, Math.floor(quantity));
     setCart((prev) => {
-      const without = prev.filter((line) => line.productId !== productId);
-      return next > 0 ? [...without, { productId, quantity: next }] : without;
+      const index = prev.findIndex((line) => line.productId === productId);
+      if (next <= 0) {
+        return index === -1 ? prev : prev.filter((line) => line.productId !== productId);
+      }
+      if (index === -1) {
+        return [...prev, { productId, quantity: next }];
+      }
+      return prev.map((line, lineIndex) => (lineIndex === index ? { ...line, quantity: next } : line));
     });
   }, []);
 
@@ -150,6 +171,25 @@ export function QuickPurchaseKiosk() {
     setCategoryId('all');
     setQuery('');
   }, []);
+
+  const sortedCart = useMemo(() => {
+    const rows = cart.map((line, index) => ({ line, index: index + 1 }));
+    const column = String(sortDescriptor.column);
+    const dir = sortDescriptor.direction === 'descending' ? -1 : 1;
+    return [...rows].sort((a, b) => {
+      if (column === 'qty') {
+        return (a.line.quantity - b.line.quantity) * dir;
+      }
+      if (column === 'name') {
+        const leftProduct = productById[a.line.productId];
+        const rightProduct = productById[b.line.productId];
+        const left = leftProduct ? productFullName(leftProduct) : '';
+        const right = rightProduct ? productFullName(rightProduct) : '';
+        return left.localeCompare(right, 'ru') * dir;
+      }
+      return (a.index - b.index) * dir;
+    });
+  }, [cart, sortDescriptor]);
 
   const totalAmount = useMemo(
     () =>
@@ -255,9 +295,14 @@ export function QuickPurchaseKiosk() {
           <h2 className="text-base font-semibold">Состав заявки</h2>
         </div>
         {cart.length > 0 ? (
-          <Chip size="sm" variant="soft" color="accent">
-            <Chip.Label>{cart.length}</Chip.Label>
-          </Chip>
+          <div className="flex shrink-0 items-center gap-1">
+            <Chip size="sm" variant="soft" color="accent">
+              <Chip.Label>{cart.length}</Chip.Label>
+            </Chip>
+            <ButtonIcon label="Очистить список" size="sm" variant="ghost" onPress={() => setCart([])}>
+              <BroomMotion className="size-4" />
+            </ButtonIcon>
+          </div>
         ) : null}
       </div>
 
@@ -274,17 +319,29 @@ export function QuickPurchaseKiosk() {
       ) : (
         <Table className="min-h-0 flex-1">
           <Table.ScrollContainer>
-            <Table.Content aria-label="Позиции заявки">
+            <Table.Content
+              aria-label="Позиции заявки"
+              sortDescriptor={sortDescriptor}
+              onSortChange={setSortDescriptor}
+            >
               <Table.Header>
-                <Table.Column isRowHeader>Наименование</Table.Column>
-                <Table.Column>Кол-во</Table.Column>
-                <Table.Column className="w-10" />
+                <Table.Column allowsSorting id="index" className="w-12">
+                  {({ sortDirection }) => <SortHeader label="№" sortDirection={sortDirection} />}
+                </Table.Column>
+                <Table.Column allowsSorting isRowHeader id="name">
+                  {({ sortDirection }) => <SortHeader label="Наименование" sortDirection={sortDirection} />}
+                </Table.Column>
+                <Table.Column allowsSorting id="qty">
+                  {({ sortDirection }) => <SortHeader label="Кол-во" sortDirection={sortDirection} />}
+                </Table.Column>
+                <Table.Column id="actions" className="w-10" />
               </Table.Header>
               <Table.Body>
-                {cart.map((line) => {
+                {sortedCart.map(({ line, index }) => {
                   const product = productById[line.productId];
                   return (
                     <Table.Row key={line.productId} id={line.productId}>
+                      <Table.Cell className="text-muted tabular-nums">{index}</Table.Cell>
                       <Table.Cell className="min-w-0 font-medium">
                         <span className="flex min-w-0 flex-col">
                           <span className="text-pretty break-words">{product.name}</span>
