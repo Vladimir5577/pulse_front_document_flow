@@ -594,7 +594,7 @@ export function QuickPurchaseKiosk() {
           {visibleProducts.length === 0 ? (
             <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
           ) : (
-            <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap justify-center gap-2">
               {visibleProducts.map((product) => (
                 <ProductTile
                   key={product.id}
@@ -716,7 +716,7 @@ function ProductTile({
     <Card
       className={cn(
         "group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5",
-        "w-[calc((100%-0.5rem)/2)] sm:w-[calc((100%-0.75rem)/2)] @xl:w-[calc((100%-1.5rem)/3)] @4xl:w-[calc((100%-2.25rem)/4)]",
+        "w-[calc((100%-0.5rem)/2)] max-w-80",
         quantity > 0 && "ring-accent ring-2",
       )}
     >
