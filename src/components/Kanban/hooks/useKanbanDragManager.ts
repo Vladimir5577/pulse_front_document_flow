@@ -65,17 +65,19 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
             ? Feedback.configure({ feedback: 'move', dropAnimation: null })
             : plugin,
         ),
-      // Дефолт dnd-kit — Delay 200 + Distance 5. Для мыши Distance 4:
-      // drag стартует почти сразу, но микродвижение при клике не съедает клик.
+      // Дефолт dnd-kit — Delay 200 + Distance 5 и preventActivation на button/a/input.
+      // Мышь: Distance 0 (как вкладки досок) — первый пиксель, клик без сдвига живой.
+      // preventActivation выключен: карточку можно схватить с чипа/кнопки на ней.
       sensors: [
         PointerSensor.configure({
+          preventActivation: () => false,
           activationConstraints: (event) => {
             if (event.pointerType === 'touch') {
               return [
                 new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 }),
               ];
             }
-            return [new PointerActivationConstraints.Distance({ value: 4 })];
+            return [new PointerActivationConstraints.Distance({ value: 0 })];
           },
         }),
         KeyboardSensor,

@@ -116,8 +116,8 @@ export const KanbanColumn = memo(function KanbanColumn({
           borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,
         }}
       >
-        <Kanban.ColumnHeader className="flex shrink-0 items-center gap-2 !rounded-none !bg-transparent px-3 py-2.5">
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
+        <Kanban.ColumnHeader className="flex shrink-0 items-center gap-2 !rounded-none !bg-transparent px-3 py-2.5 text-[0.9375rem] font-bold tracking-[0.01em]">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
             <span
               title={column.title}
               className="max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap"
@@ -125,7 +125,7 @@ export const KanbanColumn = memo(function KanbanColumn({
               {column.title}
             </span>
           </span>
-          <span className="font-semibold opacity-85" style={{ color: accent }}>
+          <span className="tabular-nums opacity-85" style={{ color: accent }}>
             {cards.length}
           </span>
           <div className="flex items-center gap-1.5">

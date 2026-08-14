@@ -193,7 +193,6 @@ export const KanbanCard = memo(function KanbanCard({
             data-kanban-card-complete-trigger=""
             disabled={isTogglingComplete}
             title={completeButtonTitle}
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => void handleToggleComplete(e)}
           >
             <div className="absolute z-[1] -top-[7px] -right-[7px] -bottom-[7px] -left-[7px]"></div>
@@ -227,7 +226,6 @@ export const KanbanCard = memo(function KanbanCard({
                   boardOpenSubtasksCardIdSet(isSubtasksOpen ? null : task.id),
                 );
               }}
-              onPointerDown={(e) => e.stopPropagation()}
             >
               <ProgressBar
                 aria-label="Прогресс подзадач"
@@ -259,7 +257,6 @@ export const KanbanCard = memo(function KanbanCard({
                 )}
                 data-kanban-card-due-date-trigger=""
                 title={dueDateTitle}
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenStickerDueDate({ id: task.id, title: task.title }, e.currentTarget);
@@ -277,7 +274,6 @@ export const KanbanCard = memo(function KanbanCard({
           <span
             className="inline-flex shrink-0"
             data-kanban-card-priority-trigger=""
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onOpenStickerPriority({ id: task.id, title: task.title }, e.currentTarget);
@@ -317,7 +313,6 @@ export const KanbanCard = memo(function KanbanCard({
             key={label.id}
             className="inline-flex shrink-0"
             data-kanban-card-labels-trigger=""
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               openLabelsPopover();
@@ -341,7 +336,6 @@ export const KanbanCard = memo(function KanbanCard({
                 key={a.id}
                 className="cursor-pointer"
                 data-kanban-card-assignee-trigger=""
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenStickerUserAssignee(

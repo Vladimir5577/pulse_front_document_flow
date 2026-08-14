@@ -4,6 +4,7 @@
 .kanban-task {
     content-visibility: auto;
     contain-intrinsic-size: auto 100px;
+    user-select: none;
 }
 
 /* Наш собственный placeholder — слот, куда встанет карточка при отпускании. */
