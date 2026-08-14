@@ -11,7 +11,6 @@ import type { InventoryItem } from '@/types/features/inventory';
 
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { InventoryUpdPickerModal } from '../components/InventoryUpdPickerModal';
-import { INVENTORY_NO_CATEGORY } from '../constants';
 import { formatUserFull } from '../utils';
 import { DETAIL_PANEL_CLASS } from './DetailShared';
 
@@ -21,12 +20,12 @@ type AssignmentTabProps = {
   onAssign: (userId: number) => Promise<void>;
   onUnassign: () => void;
   onMove: (organizationId: number) => void;
-  onCategoryChange: (categoryId: number | null) => void;
+  onNomenclatureChange: (nomenclatureId: number) => void;
   onUpdChange: (updId: number | null) => void;
 };
 
 /**
- * Операции над позицией. Перенос и смена категории на бэкенде доступны только
+ * Операции над позицией. Перенос и смена вида на бэкенде доступны только
  * админу организации — ответственный за категорию получит отказ, поэтому блок
  * подписан явно, чтобы отказ не выглядел ошибкой интерфейса.
  */
@@ -36,16 +35,18 @@ export function AssignmentTab({
   onAssign,
   onUnassign,
   onMove,
-  onCategoryChange,
+  onNomenclatureChange,
   onUpdChange,
 }: AssignmentTabProps) {
-  const { categories } = useAppSelector((state) => state.inventory);
+  const { nomenclature } = useAppSelector((state) => state.inventory);
 
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
 
-  const organizationPath = detail.organization.path ?? detail.organization.name;
+  const organizationPath = detail.organization
+    ? (detail.organization.path ?? detail.organization.name)
+    : 'без организации';
 
   return (
     <Tabs.Panel id="assignment" className={DETAIL_PANEL_CLASS}>
@@ -102,46 +103,42 @@ export function AssignmentTab({
 
       <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">
         <div>
-          <p className="text-sm font-medium">Категория</p>
-          <p className="text-muted text-xs">Доступно администратору организации.</p>
+          <p className="text-sm font-medium">Вид товара</p>
+          <p className="text-muted text-xs">
+            Наименование и категория приходят с вида. Доступно администратору организации.
+          </p>
         </div>
 
         <Select
           className="w-full"
-          value={detail.category ? String(detail.category.id) : INVENTORY_NO_CATEGORY}
+          value={String(detail.nomenclature.id)}
           isDisabled={actionLoading}
           onChange={(next: Key | null) => {
-            const value = next ? String(next) : INVENTORY_NO_CATEGORY;
-            onCategoryChange(value === INVENTORY_NO_CATEGORY ? null : Number(value));
+            if (!next) return;
+            onNomenclatureChange(Number(next));
           }}
-          aria-label="Категория"
+          aria-label="Вид товара"
         >
-          <Label>Категория</Label>
+          <Label>Вид товара</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
           </Select.Trigger>
           <Select.Popover>
             <ListBox>
-              <ListBox.Item id={INVENTORY_NO_CATEGORY} textValue="Без категории">
-                Без категории
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-              {categories
-                .filter((category) => category.isActive || category.id === detail.category?.id)
-                .map((category) => (
-                  <ListBox.Item
-                    key={category.id}
-                    id={String(category.id)}
-                    textValue={category.name}
-                  >
-                    {category.name}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
+              {nomenclature.map((option) => (
+                <ListBox.Item key={option.id} id={String(option.id)} textValue={option.name}>
+                  {option.name}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
             </ListBox>
           </Select.Popover>
         </Select>
+
+        <p className="text-muted text-xs">
+          Категория: {detail.category?.name ?? 'без категории'}
+        </p>
       </div>
 
       <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">

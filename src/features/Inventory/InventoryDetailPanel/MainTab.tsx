@@ -64,7 +64,13 @@ export function MainTab({ detail, actionLoading, onStatusChange, onEdit }: MainT
           },
           {
             label: 'Организация',
-            value: detail.organization.path ?? detail.organization.name,
+            value: detail.organization
+              ? (detail.organization.path ?? detail.organization.name)
+              : (
+                <Chip size="sm" color="warning" variant="soft">
+                  <Chip.Label>Без организации</Chip.Label>
+                </Chip>
+              ),
           },
           {
             label: 'Статус',

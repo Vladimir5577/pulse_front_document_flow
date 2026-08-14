@@ -1,7 +1,9 @@
 'use client';
 
+import { ChevronDown } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
+  Disclosure,
   Input,
   Label,
   ListBox,
@@ -16,11 +18,21 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchInventoryList, saveInventoryItem } from '@/redux/inventory/inventoryThunk';
 import type { InventoryItem, InventoryItemPayload } from '@/types/features/inventory';
 
-import { INVENTORY_NO_CATEGORY, INVENTORY_STATUS_CHOICES } from '../constants';
+import { INVENTORY_STATUS_CHOICES, MAX_ITEM_QUANTITY } from '../constants';
+import { formatUserFull } from '../utils';
 import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
+import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
+import { InventoryNomenclaturePickerModal } from './InventoryNomenclaturePickerModal';
 import { InventoryPickerField } from './InventoryPickerField';
 import { InventorySheet } from './InventorySheet';
 import { InventoryUpdPickerModal } from './InventoryUpdPickerModal';
+
+/** Классы плашки — те же, что у сворачиваемых блоков в форме создания документа. */
+const EXTRA_PANEL_CLASS = 'border-border bg-default/30 overflow-hidden rounded-xl border sm:col-span-2';
+const EXTRA_SURFACE_CLASS =
+  '[&_[data-slot=disclosure-content]]:!bg-default/30 [&_[data-slot=disclosure-body]]:!bg-default/30';
+const EXTRA_TRIGGER_CLASS =
+  'bg-default/70 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-3 text-left';
 
 type InventoryItemFormDialogProps = {
   isOpen: boolean;
@@ -31,12 +43,20 @@ type InventoryItemFormDialogProps = {
 
 type FormState = {
   organizationId: string;
-  categoryId: string;
+  /** Вид товара из справочника: наименование и категория берутся оттуда. */
+  nomenclatureId: string;
+  /** Наименование выбранного вида: справочник в форме не держим, только выбор. */
+  nomenclatureLabel: string | null;
+  /** Владелец; пусто — позиция заводится на склад. */
+  userId: string;
+  /** ФИО выбранного владельца: список сотрудников в форме не держим, только выбор. */
+  userLabel: string | null;
   /** Документ поступления; пусто — позиция заводится без него. */
   updId: string;
   /** Подпись выбранного документа: список УПД в форме не держим, только выбор. */
   updLabel: string | null;
-  name: string;
+  /** Сколько штук завести за раз. Строкой, потому что поле ввода. */
+  quantity: string;
   inventoryNumber: string;
   serialNumber: string;
   status: string;
@@ -47,13 +67,17 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   organizationId: '',
-  categoryId: INVENTORY_NO_CATEGORY,
+  nomenclatureId: '',
+  nomenclatureLabel: null,
+  userId: '',
+  userLabel: null,
   updId: '',
   updLabel: null,
-  name: '',
+  quantity: '1',
   inventoryNumber: '',
   serialNumber: '',
-  status: 'in_stock',
+  /** Заводят обычно то, что сразу идёт в работу; на склад статус меняют осознанно. */
+  status: 'in_use',
   price: '',
   purchasedAt: '',
   description: '',
@@ -66,11 +90,15 @@ export function InventoryItemFormDialog({
 }: InventoryItemFormDialogProps) {
   const dispatch = useAppDispatch();
   const formId = useId();
-  const { categories, saveLoading } = useAppSelector((state) => state.inventory);
+  // Справочник целиком форме больше не нужен: вид выбирается пикером с поиском
+  // на сервере, а не селектом по загруженному списку.
+  const { saveLoading } = useAppSelector((state) => state.inventory);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [organizationLabel, setOrganizationLabel] = useState<string | null>(null);
+  const [isNomenclaturePickerOpen, setNomenclaturePickerOpen] = useState(false);
+  const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
 
   const isEdit = item !== null;
@@ -81,11 +109,14 @@ export function InventoryItemFormDialog({
     setForm(
       item
         ? {
-          organizationId: String(item.organization.id),
-          categoryId: item.category ? String(item.category.id) : INVENTORY_NO_CATEGORY,
+          organizationId: item.organization ? String(item.organization.id) : '',
+          nomenclatureId: String(item.nomenclature.id),
+          nomenclatureLabel: item.nomenclature.name,
+          userId: item.assignedTo ? String(item.assignedTo.id) : '',
+          userLabel: item.assignedTo ? formatUserFull(item.assignedTo) : null,
           updId: item.upd ? String(item.upd.id) : '',
           updLabel: item.upd?.label ?? null,
-          name: item.name,
+          quantity: '1',
           inventoryNumber: item.inventoryNumber ?? '',
           serialNumber: item.serialNumber ?? '',
           status: item.status,
@@ -96,13 +127,9 @@ export function InventoryItemFormDialog({
         : EMPTY_FORM,
     );
     setOrganizationLabel(
-      item ? (item.organization.path ?? item.organization.name) : null,
+      item?.organization ? (item.organization.path ?? item.organization.name) : null,
     );
   }, [isOpen, item]);
-
-  const activeCategories = categories.filter(
-    (category) => category.isActive || String(category.id) === form.categoryId,
-  );
 
   // Цену проверяем до отправки: Number('12a') даёт NaN, а JSON.stringify превращает
   // его в null — опечатка молча стирала бы уже введённую цену, и бэкенд об этом
@@ -110,37 +137,56 @@ export function InventoryItemFormDialog({
   const priceInput = form.price.trim().replace(',', '.');
   const isPriceValid = priceInput === '' || Number.isFinite(Number(priceInput));
 
+  // Потолок 100 совпадает с бэкендом: там та же проверка, здесь — чтобы человек
+  // увидел отказ до отправки, а не после.
+  const quantity = Number(form.quantity);
+  const isQuantityValid =
+    Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_ITEM_QUANTITY;
+  const isBatch = isQuantityValid && quantity > 1;
+
+  // При правке вид не трогаем — он меняется отдельной операцией, поэтому и в
+  // условии его нет: пустым он бывает только в форме создания. Организация
+  // необязательна, её пустоту разбирает бэкенд.
   const canSubmit =
-    form.name.trim().length > 0
-    && (isEdit || form.organizationId !== '')
+    (isEdit || (form.nomenclatureId !== '' && isQuantityValid))
     && isPriceValid
     && !saveLoading;
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
 
-    // При правке уходят только поля карточки: организация, категория и статус
+    // При правке уходят только поля карточки: организация, вид товара и статус
     // меняются отдельными операциями — у них другие права и своя запись в истории.
     const payload: InventoryItemPayload = {
-      name: form.name.trim(),
-      inventoryNumber: form.inventoryNumber.trim() || null,
-      serialNumber: form.serialNumber.trim() || null,
+      // У пачки номер и серийник не шлём вовсе: они у каждой штуки свои, и один
+      // на десять карточек упёрся бы в уникальный индекс на второй же.
+      inventoryNumber: isBatch ? null : form.inventoryNumber.trim() || null,
+      serialNumber: isBatch ? null : form.serialNumber.trim() || null,
       description: form.description.trim() || null,
       price: priceInput === '' ? null : Number(priceInput),
       purchasedAt: form.purchasedAt || null,
     };
 
     if (!isEdit) {
-      payload.organizationId = Number(form.organizationId);
-      payload.categoryId =
-        form.categoryId === INVENTORY_NO_CATEGORY ? null : Number(form.categoryId);
+      payload.nomenclatureId = Number(form.nomenclatureId);
+      payload.quantity = quantity;
+      // Организацию не шлём вовсе, если не выбрана: Number('') это 0, а нулём
+      // бэкенд отличить «не указали» от «указали неверно» уже не сможет.
+      if (form.organizationId) {
+        payload.organizationId = Number(form.organizationId);
+      }
+      payload.userId = form.userId ? Number(form.userId) : null;
       payload.updId = form.updId ? Number(form.updId) : null;
       payload.status = form.status as InventoryItemPayload['status'];
     }
 
     try {
       await dispatch(saveInventoryItem(item?.id ?? null, payload));
-      toast.success(isEdit ? 'Карточка сохранена' : 'Позиция добавлена');
+      if (isEdit) {
+        toast.success('Карточка сохранена');
+      } else {
+        toast.success(isBatch ? `Добавлено позиций: ${quantity}` : 'Позиция добавлена');
+      }
       onOpenChange(false);
       if (!isEdit) {
         void dispatch(fetchInventoryList());
@@ -148,96 +194,17 @@ export function InventoryItemFormDialog({
     } catch {
       // apiFetch уже показал тост с причиной отказа
     }
-  }, [canSubmit, dispatch, form, isEdit, item, onOpenChange, priceInput]);
+  }, [canSubmit, dispatch, form, isBatch, isEdit, item, onOpenChange, priceInput, quantity]);
 
-  return (
+  // Поля карточки — общие для заведения и правки, поэтому собраны один раз.
+  // При заведении они уезжают под «Дополнительные параметры», при правке лежат
+  // плоско: там кроме них в форме ничего и нет.
+  const cardFields = (
     <>
-      <InventorySheet
-        isOpen={isOpen}
-        title={isEdit ? 'Изменение карточки' : 'Новая позиция'}
-        hint={isEdit
-          ? 'Организация, категория и статус меняются отдельными операциями во вкладке «Операции».'
-          : undefined}
-        canSubmit={canSubmit}
-        isSubmitting={saveLoading}
-        contentClassName="h-full w-screen max-w-none lg:w-[52vw] lg:max-w-[760px]"
-        onOpenChange={onOpenChange}
-        onSubmit={() => void handleSubmit()}
-      >
-        <form
-          id={formId}
-          className="grid gap-4 sm:grid-cols-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSubmit();
-          }}
-        >
-          {!isEdit ? (
-            <>
-              <InventoryPickerField
-                label="Организация *"
-                value={form.organizationId ? organizationLabel : null}
-                placeholder="Организация не выбрана"
-                hint="Позиция будет числиться за этой организацией"
-                onOpen={() => setOrgPickerOpen(true)}
-              />
-
-              <Select
-                className="w-full"
-                value={form.categoryId}
-                onChange={(next: Key | null) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    categoryId: next ? String(next) : INVENTORY_NO_CATEGORY,
-                  }))}
-                aria-label="Категория"
-              >
-                <Label>Категория</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    <ListBox.Item id={INVENTORY_NO_CATEGORY} textValue="Без категории">
-                      Без категории
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                    {activeCategories.map((category) => (
-                      <ListBox.Item
-                        key={category.id}
-                        id={String(category.id)}
-                        textValue={category.name}
-                      >
-                        {category.name}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-
-              <InventoryPickerField
-                className="sm:col-span-2"
-                label="Документ поступления"
-                value={form.updLabel}
-                placeholder="Без документа"
-                hint="По какому УПД приехала позиция. Можно оставить пустым — старое имущество приехало без документа"
-                onOpen={() => setUpdPickerOpen(true)}
-              />
-            </>
-          ) : null}
-
-          <TextField isRequired className="w-full sm:col-span-2">
-            <Label>Наименование *</Label>
-            <Input
-              fullWidth
-              value={form.name}
-              placeholder="Например: Принтер HP LaserJet 1320"
-              onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-            />
-          </TextField>
-
+      {/* У пачки номера скрыты, а не заблокированы: заполненное, но игнорируемое
+          поле выглядит как потеря данных. */}
+      {!isBatch ? (
+        <>
           <TextField className="w-full">
             <Label>Инвентарный номер</Label>
             <Input
@@ -258,69 +225,174 @@ export function InventoryItemFormDialog({
                 setForm((prev) => ({ ...prev, serialNumber: event.target.value }))}
             />
           </TextField>
+        </>
+      ) : null}
 
-          {!isEdit ? (
-            <Select
-              className="w-full"
-              value={form.status}
-              onChange={(next: Key | null) =>
-                setForm((prev) => ({ ...prev, status: next ? String(next) : 'in_stock' }))}
-              aria-label="Статус"
-            >
-              <Label>Статус</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {INVENTORY_STATUS_CHOICES.map((choice) => (
-                    <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-                      {choice.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          ) : null}
+      <TextField className="w-full" isInvalid={!isPriceValid}>
+        <Label>Цена, ₽</Label>
+        <Input
+          fullWidth
+          inputMode="decimal"
+          value={form.price}
+          placeholder="Оставьте пустым, если неизвестна"
+          onChange={(event) => setForm((prev) => ({ ...prev, price: event.target.value }))}
+        />
+        {!isPriceValid ? (
+          <p className="text-danger mt-1 text-xs" role="alert">
+            Цена должна быть числом
+          </p>
+        ) : null}
+      </TextField>
 
-          <TextField className="w-full" isInvalid={!isPriceValid}>
-            <Label>Цена, ₽</Label>
-            <Input
-              fullWidth
-              inputMode="decimal"
-              value={form.price}
-              placeholder="Оставьте пустым, если неизвестна"
-              onChange={(event) => setForm((prev) => ({ ...prev, price: event.target.value }))}
-            />
-            {!isPriceValid ? (
-              <p className="text-danger mt-1 text-xs" role="alert">
-                Цена должна быть числом
-              </p>
-            ) : null}
-          </TextField>
+      <TextField className="w-full">
+        <Label>Дата приобретения</Label>
+        <Input
+          fullWidth
+          type="date"
+          value={form.purchasedAt}
+          onChange={(event) => setForm((prev) => ({ ...prev, purchasedAt: event.target.value }))}
+        />
+      </TextField>
 
-          <TextField className="w-full">
-            <Label>Дата приобретения</Label>
-            <Input
-              fullWidth
-              type="date"
-              value={form.purchasedAt}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, purchasedAt: event.target.value }))}
-            />
-          </TextField>
+      <TextField className="w-full sm:col-span-2">
+        <Label>Описание</Label>
+        <TextArea
+          value={form.description}
+          rows={3}
+          onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+        />
+      </TextField>
+    </>
+  );
 
-          <TextField className="w-full sm:col-span-2">
-            <Label>Описание</Label>
-            <TextArea
-              value={form.description}
-              rows={3}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, description: event.target.value }))}
-            />
-          </TextField>
+  return (
+    <>
+      <InventorySheet
+        isOpen={isOpen}
+        title={isEdit ? 'Изменение карточки' : 'Новая позиция'}
+        hint={isEdit
+          ? 'Наименование правится у вида товара. Организация, вид и статус меняются отдельными операциями во вкладке «Операции».'
+          : undefined}
+        canSubmit={canSubmit}
+        isSubmitting={saveLoading}
+        contentClassName="h-full w-screen max-w-none lg:w-[52vw] lg:max-w-[760px]"
+        onOpenChange={onOpenChange}
+        onSubmit={() => void handleSubmit()}
+      >
+        <form
+          id={formId}
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          {isEdit ? (
+            cardFields
+          ) : (
+            <>
+              {/* Категорию здесь не выбирают: она приезжает с видом товара. */}
+              <InventoryPickerField
+                className="sm:col-span-2"
+                label="Вид товара *"
+                value={form.nomenclatureLabel}
+                placeholder="Вид не выбран"
+                hint="Наименование позиции берётся отсюда. Поиск идёт по справочнику на сервере"
+                onOpen={() => setNomenclaturePickerOpen(true)}
+              />
+
+              <InventoryPickerField
+                label="Владелец"
+                value={form.userLabel}
+                placeholder="Не назначен"
+                hint="Без владельца позиция считается лежащей на складе"
+                onOpen={() => setUserPickerOpen(true)}
+              />
+
+              <TextField className="w-full" isInvalid={!isQuantityValid}>
+                <Label>Количество</Label>
+                <Input
+                  fullWidth
+                  inputMode="numeric"
+                  value={form.quantity}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, quantity: event.target.value }))}
+                />
+                <p
+                  className={isQuantityValid ? 'text-muted mt-1 text-xs' : 'text-danger mt-1 text-xs'}
+                  role={isQuantityValid ? undefined : 'alert'}
+                >
+                  {isQuantityValid
+                    ? (isBatch
+                      ? `Будет заведено ${quantity} отдельных карточек. Номера у них пустые — проставите по мере наклейки бирок`
+                      : 'Одинаковых вещей из одной поставки можно завести сразу несколько')
+                    : `Целое число от 1 до ${MAX_ITEM_QUANTITY}`}
+                </p>
+              </TextField>
+
+              {/* Всё, что обычно заполняют не сразу. Свёрнуто по умолчанию: на приёмке
+                  партии заполняют вид, владельца и количество, остальное дописывают
+                  потом по карточкам. */}
+              <Disclosure id="extra-params" className={EXTRA_PANEL_CLASS}>
+                <Disclosure.Heading>
+                  <Disclosure.Trigger className={EXTRA_TRIGGER_CLASS}>
+                    <span className="text-foreground inline-flex items-center gap-1.5 text-sm font-medium">
+                      <span>Дополнительные параметры</span>
+                      <Disclosure.Indicator className="text-muted ml-0 shrink-0">
+                        <ChevronDown className="size-4" />
+                      </Disclosure.Indicator>
+                    </span>
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content className={EXTRA_SURFACE_CLASS}>
+                  <Disclosure.Body className="border-border grid gap-4 border-t px-3 py-4 sm:grid-cols-2">
+                    <InventoryPickerField
+                      label="Организация"
+                      value={form.organizationId ? organizationLabel : null}
+                      placeholder="Не выбрана"
+                      hint="За кем числится позиция. Без организации её увидит только главный администратор — остальным сервер откажет при сохранении"
+                      onOpen={() => setOrgPickerOpen(true)}
+                    />
+
+                    <Select
+                      className="w-full"
+                      value={form.status}
+                      onChange={(next: Key | null) =>
+                        setForm((prev) => ({ ...prev, status: next ? String(next) : 'in_use' }))}
+                      aria-label="Статус"
+                    >
+                      <Label>Статус</Label>
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox>
+                          {INVENTORY_STATUS_CHOICES.map((choice) => (
+                            <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                              {choice.label}
+                              <ListBox.ItemIndicator />
+                            </ListBox.Item>
+                          ))}
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
+
+                    <InventoryPickerField
+                      className="sm:col-span-2"
+                      label="Документ поступления"
+                      value={form.updLabel}
+                      placeholder="Без документа"
+                      hint="По какому УПД приехала позиция. Можно оставить пустым — старое имущество приехало без документа"
+                      onOpen={() => setUpdPickerOpen(true)}
+                    />
+
+                    {cardFields}
+                  </Disclosure.Body>
+                </Disclosure.Content>
+              </Disclosure>
+            </>
+          )}
         </form>
       </InventorySheet>
 
@@ -333,6 +405,36 @@ export function InventoryItemFormDialog({
           setForm((prev) => ({ ...prev, organizationId: String(org.id) }));
         }}
         onOpenChange={setOrgPickerOpen}
+      />
+
+      <UserAssignDialog
+        title="Кому закрепить позицию"
+        description="Сотрудник должен работать в выбранной организации или её подразделении."
+        errorMessage="Не удалось выбрать владельца"
+        isOpen={isUserPickerOpen}
+        onAssign={async (user) => {
+          setForm((prev) => ({
+            ...prev,
+            userId: String(user.id),
+            userLabel: formatUserFull({
+              id: user.id,
+              lastname: user.lastname ?? '-',
+              firstname: user.firstname ?? '-',
+              patronymic: user.patronymic ?? '-',
+              login: user.login ?? null,
+            }),
+          }));
+        }}
+        onOpenChange={setUserPickerOpen}
+      />
+
+      <InventoryNomenclaturePickerModal
+        isOpen={isNomenclaturePickerOpen}
+        value={form.nomenclatureId}
+        valueLabel={form.nomenclatureLabel}
+        onApply={(nomenclatureId, nomenclatureLabel) =>
+          setForm((prev) => ({ ...prev, nomenclatureId, nomenclatureLabel }))}
+        onOpenChange={setNomenclaturePickerOpen}
       />
 
       <InventoryUpdPickerModal
