@@ -17,6 +17,7 @@ import { EmptyState, Resizable } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn } from '@/lib/utils';
@@ -35,7 +36,6 @@ import {
   type CatalogSectionId,
 } from './catalog';
 import { ProductArt, SectionArt } from './ProductArt';
-import { useRegisterQuickPurchaseCartChrome } from './QuickPurchaseCartToggle';
 
 interface CartLine {
   productId: string;
@@ -163,8 +163,6 @@ export function QuickPurchaseKiosk() {
   const closeCart = useCallback(() => {
     setCartOpen(false);
   }, []);
-
-  useRegisterQuickPurchaseCartChrome(cart.length, isCartOpen, toggleCart);
 
   useEffect(() => {
     const queryLg = window.matchMedia('(min-width: 1024px)');
@@ -377,15 +375,32 @@ export function QuickPurchaseKiosk() {
         <h1 className="text-xl font-semibold">
           {sectionId ? CATALOG_SECTIONS.find((section) => section.id === sectionId)?.name : 'Быстрая заявка на закупку'}
         </h1>
-        {sectionId ? (
-          <SearchField aria-label="Поиск позиции" className="ml-auto w-full sm:w-72" value={query} onChange={setQuery}>
-            <SearchField.Group>
-              <SearchField.SearchIcon />
-              <SearchField.Input placeholder="Найти позицию" />
-              <SearchField.ClearButton />
-            </SearchField.Group>
-          </SearchField>
-        ) : null}
+        <div className="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto">
+          {sectionId ? (
+            <SearchField aria-label="Поиск позиции" className="min-w-0 flex-1 sm:w-72" value={query} onChange={setQuery}>
+              <SearchField.Group>
+                <SearchField.SearchIcon />
+                <SearchField.Input placeholder="Найти позицию" />
+                <SearchField.ClearButton />
+              </SearchField.Group>
+            </SearchField>
+          ) : null}
+          <ButtonIcon
+            label={isCartOpen ? 'Скрыть состав заявки' : 'Состав заявки'}
+            size="sm"
+            variant="tertiary"
+            className="relative shrink-0"
+            aria-pressed={isCartOpen}
+            onPress={toggleCart}
+          >
+            <ListCheck className="size-4" />
+            {cart.length > 0 ? (
+              <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                {cart.length >= 100 ? '99+' : cart.length}
+              </span>
+            ) : null}
+          </ButtonIcon>
+        </div>
       </div>
 
       {!sectionId ? (
