@@ -471,7 +471,10 @@ export function QuickPurchaseKiosk() {
       </div>
 
       {sectionId && sectionCategories.length > 1 ? (
-        <nav className="flex flex-wrap gap-1.5" aria-label="Категории">
+        <nav
+          className="bg-surface/85 border-border/70 flex flex-wrap gap-2 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm"
+          aria-label="Категории"
+        >
           <CategoryChip
             active={categoryId === 'all'}
             label="Все"
@@ -596,18 +599,23 @@ function CategoryChip({
   onPress: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      variant={active ? 'primary' : 'secondary'}
       aria-pressed={active}
-      className="cursor-pointer rounded-full border-0 bg-transparent p-0"
-      onClick={onPress}
+      className="h-8 gap-1.5 rounded-full px-3 shadow-sm"
+      onPress={onPress}
     >
-      <Chip color="accent" size="sm" variant={active ? 'primary' : 'secondary'}>
-        <Chip.Label>
-          {label} {count}
-        </Chip.Label>
-      </Chip>
-    </button>
+      {label}
+      <span
+        className={cn(
+          'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+          active ? 'bg-white/20' : 'bg-foreground/10 text-muted',
+        )}
+      >
+        {count}
+      </span>
+    </Button>
   );
 }
 
