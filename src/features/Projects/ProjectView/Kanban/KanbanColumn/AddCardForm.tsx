@@ -5,6 +5,7 @@ import { Spinner, TextArea } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { SpeechRecognitionButton, type SpeechRecognitionHandle } from '@/components/SpeechRecognition';
+import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCard } from '@/redux/projects/thunks/cards';
 
@@ -48,7 +49,10 @@ export function AddCardForm({ columnId, onClose }: Props) {
         const trimmed = title.trim();
         if (trimmed) {
           speechRef.current?.stop();
-          void dispatch(createBoardCard(columnId, trimmed));
+          // Форма уже закрыта — об ошибке сообщаем тостом, иначе текст теряется молча.
+          dispatch(createBoardCard(columnId, trimmed)).catch(() => {
+            toast.error('Не удалось создать задачу');
+          });
           onClose();
           return;
         }

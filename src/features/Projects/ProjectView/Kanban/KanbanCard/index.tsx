@@ -23,6 +23,7 @@ import { CardSubtasks } from './CardSubtasks';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { boardOpenSubtasksCardIdSet } from '@/redux/projects/slices';
 import {
   formatDayMonthTimeHumanized,
@@ -70,13 +71,18 @@ export const KanbanCard = memo(function KanbanCard({
 }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const projectId = useAppSelector((state) => state.projects.view.data?.id);
-  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
-  const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
-  const isSubtasksOpen = openSubtasksCardId === task.id;
+  // Одна подписка вместо четырёх: на каждый dispatch стора исполняется один
+  // селектор на карточку (а не 4×200 на всей доске), сравнение — shallow по 4 полям.
+  const { projectId, boardId, isSubtasksOpen, isEditing } = useAppSelector(
+    (state) => ({
+      projectId: state.projects.view.data?.id,
+      boardId: state.projects.view.currentBoardId,
+      isSubtasksOpen: state.projects.boardView.openSubtasksCardId === task.id,
+      isEditing: state.projects.cardView.cardId === task.id,
+    }),
+    shallowEqual,
+  );
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
-  const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
-  const isEditing = editingCardId === task.id;
   const [isTogglingComplete, setIsTogglingComplete] = useState(false);
   const isCompleted = task.completedAt !== null;
 

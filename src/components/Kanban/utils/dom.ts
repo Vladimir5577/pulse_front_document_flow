@@ -25,8 +25,14 @@ export function getPlaceholderInsertPosition(params: {
 }): { insertBefore: HTMLElement | null; shouldMove: boolean } {
   const { taskList, sourceElement, placeholder, y } = params;
   const candidates: HTMLElement[] = [];
+  // Один проход: собираем кандидатов и попутно находим текущий индекс placeholder.
+  let placeholderIndex = -1;
 
-  for (const child of Array.from(taskList.children)) {
+  for (const child of taskList.children) {
+    if (child === placeholder) {
+      placeholderIndex = candidates.length;
+      continue;
+    }
     if (child === sourceElement) {
       continue;
     }
@@ -51,20 +57,6 @@ export function getPlaceholderInsertPosition(params: {
   const insertBefore = lo < candidates.length ? candidates[lo] : null;
 
   // Не дёргать DOM, если placeholder уже стоит на нужном месте.
-  let placeholderIndex = -1;
-  if (placeholder.parentElement === taskList) {
-    let scanned = 0;
-    for (const child of Array.from(taskList.children)) {
-      if (child === placeholder) {
-        placeholderIndex = scanned;
-        break;
-      }
-      if (child !== sourceElement && isTaskNode(child)) {
-        scanned++;
-      }
-    }
-  }
-
   return { insertBefore, shouldMove: placeholderIndex !== lo };
 }
 

@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, original, type PayloadAction } from '@reduxjs/toolkit';
 
 import {
   findBoardCard,
@@ -102,22 +102,34 @@ const projectsBoardViewSlice = createSlice({
       const board = state.data;
       if (!board) return;
 
+      // Сравнения ссылок должны идти raw-vs-raw: обращение к draft оборачивает
+      // вложенные объекты в immer-прокси, и prev === item всегда false — тогда
+      // ВСЕ колонки получали бы новые массивы и memo(KanbanColumn) не работал бы.
+      const base = original(board.cardsByColumnId) ?? board.cardsByColumnId;
+
       const prevById = new Map<number, KanbanItem>();
-      for (const cards of Object.values(board.cardsByColumnId)) {
+      for (const cards of Object.values(base)) {
         for (const item of cards) {
           prevById.set(item.id, item);
         }
       }
 
       const next: ProjectBoardDetail['cardsByColumnId'] = {};
+      let anyChanged = false;
       for (const [columnKey, cards] of Object.entries(action.payload)) {
         const mapped = cards.map((item) => reuseBoardCard(prevById.get(item.id), item, columnKey));
-        const prevArr = board.cardsByColumnId[columnKey] ?? [];
-        next[columnKey] =
-          prevArr.length === mapped.length && prevArr.every((card, index) => card === mapped[index])
-            ? prevArr
-            : mapped;
+        const prevArr = base[columnKey] ?? [];
+        const identical =
+          prevArr.length === mapped.length && prevArr.every((card, index) => card === mapped[index]);
+        next[columnKey] = identical ? prevArr : mapped;
+        if (!identical) anyChanged = true;
       }
+
+      const sameKeys =
+        Object.keys(next).length === Object.keys(base).length &&
+        Object.keys(next).every((key) => key in base);
+      if (!anyChanged && sameKeys) return;
+
       board.cardsByColumnId = next;
     },
     /** Точечное обновление полей карточки. При наличии position в патче — переставляет карточку. */
@@ -169,10 +181,12 @@ const projectsBoardViewSlice = createSlice({
         board.cardsByColumnId[nextColumnKey].splice(found.index, 0, merged);
       }
     },
-    /** Добавляет карточку в колонку с учётом position. */
+    /** Добавляет карточку в колонку с учётом position. Повторное добавление — no-op. */
     boardItemAdded(state, action: PayloadAction<KanbanItem>) {
       const board = state.data;
       if (!board) return;
+      // Идемпотентность: эхо realtime или двойное событие не должны дублировать карточку.
+      if (findBoardCard(board, action.payload.id)) return;
       const columnKey = action.payload.status;
       board.cardsByColumnId[columnKey] ??= [];
       insertCardByPosition(board.cardsByColumnId[columnKey], action.payload);

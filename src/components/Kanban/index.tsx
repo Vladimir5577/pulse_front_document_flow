@@ -75,6 +75,10 @@ function KanbanRoot<T extends CardLike>({
   const droppablesRef = useRef<Map<string, Droppable>>(new Map());
 
   const registerColumn = useCallback((columnId: string, element: HTMLElement | null) => {
+    if (!element) {
+      delete columnRefs.current[columnId];
+      return;
+    }
     columnRefs.current[columnId] = element;
   }, []);
 
@@ -84,16 +88,18 @@ function KanbanRoot<T extends CardLike>({
    * mount/unmount, а не на каждый рендер.
    */
   const registerCard = useCallback((cardId: string, element: HTMLElement | null) => {
-    taskRefs.current[cardId] = element;
-
     const existing = draggablesRef.current.get(cardId);
     if (!element) {
+      // Удаляем ключ целиком: иначе реестр копит null-ы всех когда-либо
+      // показанных карточек и каждый drop обходит их в Object.entries.
+      delete taskRefs.current[cardId];
       if (existing) {
         existing.destroy();
         draggablesRef.current.delete(cardId);
       }
       return;
     }
+    taskRefs.current[cardId] = element;
 
     if (existing?.element === element) {
       return;

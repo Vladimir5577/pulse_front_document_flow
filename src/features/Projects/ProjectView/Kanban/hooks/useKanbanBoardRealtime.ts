@@ -2,11 +2,15 @@
 
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { wasLocalCardActionRecent } from '@/redux/projects/cardActionGuard';
 import {
   boardCardPatched,
   boardItemAdded,
   boardItemRemoved,
+  boardViewFetched,
 } from '@/redux/projects/slices';
+import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
+import type { AppDispatch, RootState } from '@/redux/store';
 import type { KanbanItem } from '@/types/features/projects';
 import { resolveMercureUrl } from '../../../utils/mercureUrl';
 
@@ -42,6 +46,38 @@ interface CardDeletedEvent {
 }
 
 type KanbanBoardEvent = CardUpdatedEvent | CardCreatedEvent | CardDeletedEvent;
+
+let boardRefreshInFlight = false;
+
+/**
+ * true — колонка известна локально, событие можно применять. false — колонка
+ * создана вне этой вкладки; тихо (без скелетона) перезагружаем доску, иначе
+ * карточка «испарится» в невидимом ключе cardsByColumnId.
+ */
+function ensureColumnKnown(columnKey: string | undefined) {
+  return (dispatch: AppDispatch, getState: () => RootState): boolean => {
+    if (!columnKey) return true;
+    const board = getState().projects.boardView.data;
+    if (!board) return false;
+    if (board.columns.some((col) => String(col.id) === columnKey)) return true;
+
+    const projectId = getState().projects.view.data?.id;
+    if (projectId != null && !boardRefreshInFlight) {
+      boardRefreshInFlight = true;
+      void dispatch(fetchProjectBoardDetail(projectId, board.id))
+        .then((detail) => {
+          dispatch(boardViewFetched(detail));
+        })
+        .catch(() => {
+          /* следующая попытка — по следующему событию */
+        })
+        .finally(() => {
+          boardRefreshInFlight = false;
+        });
+    }
+    return false;
+  };
+}
 
 /**
  * Подписывается на realtime-обновления доски через Mercure (EventSource).
@@ -83,19 +119,37 @@ export function useKanbanBoardRealtime(boardId: number): void {
         return;
       }
 
-      // Игнорируем собственное эхо — локально это действие уже применено оптимистично.
+      // senderId у Mercure — id ПОЛЬЗОВАТЕЛЯ, вкладки он не различает. Эхо
+      // своих действий из этой вкладки отсеиваем по окну недавних локальных
+      // действий; события того же пользователя из ДРУГОЙ вкладки применяем —
+      // иначе вторая вкладка не синхронизируется вовсе.
       if (currentUserId !== null && data.senderId === currentUserId) {
-        return;
+        const cardId = data.type === 'card_deleted' ? data.cardId : data.card.id;
+        if (wasLocalCardActionRecent(cardId)) {
+          return;
+        }
       }
 
       if (data.type === 'card_updated') {
         // Частичный патч: применяем как есть, бэкенд прислал только изменённые поля
         // (включая перемещение — position и при смене колонки columnId/columnTitle/status).
+        const columnKey =
+          data.card.columnId != null
+            ? String(data.card.columnId)
+            : data.card.status != null
+              ? String(data.card.status)
+              : undefined;
+        if (!dispatch(ensureColumnKnown(columnKey))) {
+          return;
+        }
         dispatch(boardCardPatched({ card: data.card }));
         return;
       }
 
       if (data.type === 'card_created') {
+        if (!dispatch(ensureColumnKnown(data.card.status))) {
+          return;
+        }
         dispatch(boardItemAdded(data.card));
         return;
       }

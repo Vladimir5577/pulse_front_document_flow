@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/react';
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { getClientY } from '../utils/dnd';
+import { findHorizontalScrollContainer, getClientPoint } from '../utils/dnd';
 import { getPlaceholderInsertPosition, readOrderedIdsFromDOM } from '../utils/dom';
 
 type TaskRefs = Record<string, HTMLElement | null>;
@@ -85,12 +85,98 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
     let placeholder: HTMLElement | null = null;
     let sourceElement: HTMLElement | null = null;
     let activeTaskList: HTMLElement | null = null;
+    let lastPointer: { x: number; y: number } | null = null;
+    let hScroller: HTMLElement | null = null;
+    let hScrollerRect: DOMRect | null = null;
+    let edgeScrollRafId = 0;
+    let scrollFollowPending = false;
+
+    const onAnyScroll = () => {
+      // dnd-kit не шлёт dragmove при прокрутке (указатель не двигается) —
+      // догоняем placeholder сами по последним координатам указателя.
+      if (scrollFollowPending) return;
+      scrollFollowPending = true;
+      requestAnimationFrame(() => {
+        scrollFollowPending = false;
+        if (lastPointer) {
+          repositionPlaceholder(lastPointer.x, lastPointer.y);
+        }
+      });
+    };
+
+    // Автоскролл доски по горизонтали: dnd-kit скроллит только ближайший
+    // scroll-контейнер (вертикальный список колонки) и не доходит до доски.
+    const edgeScrollTick = () => {
+      if (hScroller && hScrollerRect && lastPointer) {
+        const zone = 48;
+        let dx = 0;
+        if (lastPointer.x > hScrollerRect.right - zone) {
+          dx = Math.min(16, (lastPointer.x - (hScrollerRect.right - zone)) / 3);
+        } else if (lastPointer.x < hScrollerRect.left + zone) {
+          dx = -Math.min(16, (hScrollerRect.left + zone - lastPointer.x) / 3);
+        }
+        if (dx !== 0) {
+          hScroller.scrollLeft += dx;
+        }
+      }
+      edgeScrollRafId = requestAnimationFrame(edgeScrollTick);
+    };
+
+    const stopDragFollowers = () => {
+      document.removeEventListener('scroll', onAnyScroll, { capture: true });
+      if (edgeScrollRafId) {
+        cancelAnimationFrame(edgeScrollRafId);
+        edgeScrollRafId = 0;
+      }
+      lastPointer = null;
+      hScroller = null;
+      hScrollerRect = null;
+    };
 
     const removePlaceholder = () => {
       placeholder?.remove();
       placeholder = null;
       sourceElement = null;
       activeTaskList = null;
+      stopDragFollowers();
+    };
+
+    /** Колонка под указателем — по горизонтальному попаданию x в её прямоугольник. */
+    const findColumnListByX = (x: number): HTMLElement | null => {
+      for (const element of Object.values(columnRefs.current)) {
+        if (!element) continue;
+        const rect = element.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right) {
+          return element.querySelector<HTMLElement>('[data-task-list]');
+        }
+      }
+      return null;
+    };
+
+    const repositionPlaceholder = (x: number, y: number, taskListOverride?: HTMLElement | null) => {
+      if (!placeholder || !sourceElement) {
+        return;
+      }
+      const taskList = taskListOverride ?? findColumnListByX(x);
+      if (!taskList) {
+        return;
+      }
+      activeTaskList = taskList;
+
+      const { insertBefore, shouldMove } = getPlaceholderInsertPosition({
+        taskList,
+        sourceElement,
+        placeholder,
+        y,
+      });
+      if (!shouldMove) {
+        return;
+      }
+      if (insertBefore) {
+        taskList.insertBefore(placeholder, insertBefore);
+      } else {
+        taskList.appendChild(placeholder);
+      }
     };
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -110,11 +196,21 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       placeholder.setAttribute('data-kanban-placeholder', '');
       placeholder.style.height = `${rect.height}px`;
       element.parentElement.insertBefore(placeholder, element.nextSibling);
+
+      hScroller = findHorizontalScrollContainer(element);
+      hScrollerRect = hScroller?.getBoundingClientRect() ?? null;
+      document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+      edgeScrollRafId = requestAnimationFrame(edgeScrollTick);
     };
 
     const handleDragMove = (event: DragMoveEvent) => {
       if (!placeholder || !sourceElement) {
         return;
+      }
+
+      const point = getClientPoint(event);
+      if (point) {
+        lastPointer = point;
       }
 
       const targetId = event.operation.target?.id;
@@ -130,32 +226,12 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       let taskList = activeTaskList;
       if (!taskList || !columnElement?.contains(taskList)) {
         taskList = columnElement?.querySelector<HTMLElement>('[data-task-list]') ?? null;
-        activeTaskList = taskList;
       }
-      if (!taskList) {
+      if (!taskList || !point) {
         return;
       }
 
-      const y = getClientY(event);
-      if (typeof y !== 'number') {
-        return;
-      }
-
-      const { insertBefore, shouldMove } = getPlaceholderInsertPosition({
-        taskList,
-        sourceElement,
-        placeholder,
-        y,
-      });
-      if (!shouldMove) {
-        return;
-      }
-
-      if (insertBefore) {
-        taskList.insertBefore(placeholder, insertBefore);
-      } else {
-        taskList.appendChild(placeholder);
-      }
+      repositionPlaceholder(point.x, point.y, taskList);
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
@@ -163,14 +239,27 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       const currentPlaceholder = placeholder;
       const currentSource = sourceElement;
 
+      // Отпускание вне колонок (target пуст) — отмена, как вёл себя heroui-канбан.
+      const targetId = event.operation.target?.id;
+      const hasValidTarget = typeof targetId === 'string' && targetId.startsWith('column-');
+
       if (
         event.canceled ||
+        !hasValidTarget ||
         typeof sourceId !== 'string' ||
         !currentPlaceholder ||
         !currentSource
       ) {
         removePlaceholder();
         return;
+      }
+
+      // Сенсор dnd-kit планирует dragmove через rAF: последний сдвиг указателя
+      // перед отпусканием может не успеть. Дочитываем финальные координаты
+      // из dragend и ставим placeholder в актуальный слот.
+      const endPoint = getClientPoint(event);
+      if (endPoint) {
+        repositionPlaceholder(endPoint.x, endPoint.y);
       }
 
       const next = readOrderedIdsFromDOM({

@@ -35,24 +35,6 @@ export function flattenBoardCards(cardsByColumnId: Record<string, KanbanItem[]>)
   return Object.values(cardsByColumnId).flat();
 }
 
-export function filterCardsByColumnId(
-  cardsByColumnId: Record<string, KanbanItem[]>,
-  onlyMyTasks: boolean,
-  currentUserId: number | null,
-): Record<string, KanbanItem[]> {
-  if (!onlyMyTasks || currentUserId == null) {
-    return cardsByColumnId;
-  }
-
-  const result: Record<string, KanbanItem[]> = {};
-  for (const [columnId, cards] of Object.entries(cardsByColumnId)) {
-    result[columnId] = cards.filter((card) =>
-      card.assignees.some((assignee) => assignee.id === currentUserId),
-    );
-  }
-  return result;
-}
-
 /** Переиспользует предыдущий объект карточки, если поля не изменились — критично для memo. */
 export function reuseBoardCard(
   prev: KanbanItem | undefined,

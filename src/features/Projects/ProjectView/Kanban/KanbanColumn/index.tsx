@@ -144,7 +144,7 @@ export const KanbanColumn = memo(function KanbanColumn({
         </Kanban.ColumnHeader>
         <Kanban.ColumnBody className="!min-h-0 flex-1 rounded-t-none rounded-b-2xl !bg-transparent">
           <div
-            className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
+            className="app-scrollbar [scrollbar-gutter:stable] [overflow-anchor:none] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
             id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
             {isAdding && (

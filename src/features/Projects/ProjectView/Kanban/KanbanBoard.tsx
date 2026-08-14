@@ -5,11 +5,13 @@ import { Feedback } from '@dnd-kit/dom';
 import { isSortable } from '@dnd-kit/react/sortable';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Kanban } from '@/components/Kanban';
+import { toast } from '@/components/Toast';
 import { computePosition } from '@/features/Projects/utils/boardCards';
 import { commitColumnReorder } from '@/features/Projects/utils/commitColumnReorder';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { getCardMoveSeq } from '@/redux/projects/cardActionGuard';
 import { boardCardsByColumnReplaced, boardColumnsReplaced } from '@/redux/projects/slices';
 import { patchBoardColumn } from '@/redux/projects/thunks/columns';
 import { patchBoardCard } from '@/redux/projects/thunks/cards';
@@ -211,12 +213,21 @@ export function KanbanBoard({
           mergeVisibleReorder(fullCardsByColumnId, visibleWithStatus, columnIds),
         ),
       );
-      void dispatch(
+      const movePromise = dispatch(
         patchBoardCard(moved.card.id, {
           position: newPosition,
           columnId: Number(moved.columnKey),
         }),
       );
+      // Синхронная часть thunk уже зарегистрировала move — запоминаем его номер,
+      // чтобы не откатывать состояние, если пользователь успел сделать новый drag.
+      const moveSeq = getCardMoveSeq(moved.card.id);
+      movePromise.catch(() => {
+        if (getCardMoveSeq(moved.card.id) === moveSeq) {
+          dispatch(boardCardsByColumnReplaced(fullCardsByColumnId));
+        }
+        toast.error('Не удалось переместить задачу');
+      });
     },
     [dispatch],
   );
