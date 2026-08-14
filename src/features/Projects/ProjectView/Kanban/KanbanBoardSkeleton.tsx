@@ -32,11 +32,11 @@ function KanbanColumnSkeleton({
   const emptySkeletonClassName = isDark ? '!bg-foreground/18' : '!bg-foreground/8';
 
   return (
-    <div className="group relative w-[300px] shrink-0 pt-2">
+    <div className="group relative h-full min-h-0 w-[300px] shrink-0 pt-2">
       <Kanban.Column
         id={columnId}
         className={cn(
-          'flex flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
+          'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
           isDark
             ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
             : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
@@ -78,13 +78,13 @@ export function KanbanBoardSkeleton() {
   );
 
   return (
-    <div className="w-max min-w-full pr-3 pb-4" aria-busy aria-label="Загрузка доски">
+    <div className="h-full w-max min-w-full pr-3" aria-busy aria-label="Загрузка доски">
       <Kanban
         cardsByColumnId={emptyCards}
         columnIds={SKELETON_COLUMN_COLORS.map((_, index) => String(index + 1))}
         isDragDisabled
         onCardsReorder={() => {}}
-        className="flex items-start gap-4"
+        className="flex h-full min-h-0 items-stretch gap-4"
       >
         {SKELETON_COLUMN_COLORS.map((colorKey, index) => (
           <KanbanColumnSkeleton

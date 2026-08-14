@@ -1,5 +1,5 @@
 const TASK_CLASS = 'kanban-task';
-const PLACEHOLDER_ATTR = 'data-dnd-placeholder';
+const PLACEHOLDER_ATTR = 'data-kanban-placeholder';
 
 export function isTaskNode(node: Element): node is HTMLElement {
   return (
@@ -12,12 +12,18 @@ export function isTaskNode(node: Element): node is HTMLElement {
 type TaskRefs = Record<string, HTMLElement | null>;
 type ColumnRefs = Record<string, HTMLElement | null>;
 
-export function getInsertPosition(params: {
+/**
+ * Куда переставить наш placeholder под указателем. Сам перетаскиваемый элемент
+ * в DOM не двигается (он под курсором через position:fixed), поэтому из
+ * кандидатов исключаем и его, и placeholder.
+ */
+export function getPlaceholderInsertPosition(params: {
   taskList: HTMLElement;
   sourceElement: HTMLElement;
+  placeholder: HTMLElement;
   y: number;
 }): { insertBefore: HTMLElement | null; shouldMove: boolean } {
-  const { taskList, sourceElement, y } = params;
+  const { taskList, sourceElement, placeholder, y } = params;
   const candidates: HTMLElement[] = [];
 
   for (const child of Array.from(taskList.children)) {
@@ -43,29 +49,38 @@ export function getInsertPosition(params: {
   }
 
   const insertBefore = lo < candidates.length ? candidates[lo] : null;
-  const desiredIndex = lo;
 
-  let sourceIndex = -1;
-  let scanned = 0;
-  for (const child of Array.from(taskList.children)) {
-    if (child === sourceElement) {
-      sourceIndex = scanned;
-      break;
-    }
-    if (isTaskNode(child)) {
-      scanned++;
+  // Не дёргать DOM, если placeholder уже стоит на нужном месте.
+  let placeholderIndex = -1;
+  if (placeholder.parentElement === taskList) {
+    let scanned = 0;
+    for (const child of Array.from(taskList.children)) {
+      if (child === placeholder) {
+        placeholderIndex = scanned;
+        break;
+      }
+      if (child !== sourceElement && isTaskNode(child)) {
+        scanned++;
+      }
     }
   }
 
-  return { insertBefore, shouldMove: sourceIndex !== desiredIndex };
+  return { insertBefore, shouldMove: placeholderIndex !== lo };
 }
 
+/**
+ * Итоговый порядок: все карточки в DOM-порядке, источник — не там, где его
+ * элемент (он не двигался), а в слоте placeholder-а.
+ */
 export function readOrderedIdsFromDOM(params: {
   columnIds: string[];
   taskRefs: TaskRefs;
   columnRefs: ColumnRefs;
-}): Record<string, string[]> {
-  const { columnIds, taskRefs, columnRefs } = params;
+  sourceId: string;
+  sourceElement: HTMLElement;
+  placeholder: HTMLElement;
+}): Record<string, string[]> | null {
+  const { columnIds, taskRefs, columnRefs, sourceId, sourceElement, placeholder } = params;
   const elementToId = new Map<Element, string>();
 
   for (const [id, element] of Object.entries(taskRefs)) {
@@ -74,24 +89,62 @@ export function readOrderedIdsFromDOM(params: {
     }
   }
 
-  const result: Record<string, string[]> = {};
+  const prev: Record<string, string[]> = {};
+  const next: Record<string, string[]> = {};
+  let placeholderFound = false;
+
   for (const columnId of columnIds) {
     const columnElement = columnRefs[columnId];
     const taskList = columnElement?.querySelector<HTMLElement>('[data-task-list]');
-    const ids: string[] = [];
+    const prevIds: string[] = [];
+    const nextIds: string[] = [];
+    let placeholderSlot = -1;
+
     if (taskList) {
       for (const child of Array.from(taskList.children)) {
+        if (child === placeholder) {
+          placeholderSlot = nextIds.length;
+          continue;
+        }
         if (!isTaskNode(child)) {
           continue;
         }
         const id = elementToId.get(child);
-        if (typeof id === 'string') {
-          ids.push(id);
+        if (typeof id !== 'string') {
+          continue;
+        }
+        prevIds.push(id);
+        if (child !== sourceElement) {
+          nextIds.push(id);
         }
       }
     }
-    result[columnId] = ids;
+
+    if (placeholderSlot !== -1) {
+      nextIds.splice(placeholderSlot, 0, sourceId);
+      placeholderFound = true;
+    }
+
+    prev[columnId] = prevIds;
+    next[columnId] = nextIds;
   }
 
-  return result;
+  if (!placeholderFound) {
+    return null;
+  }
+
+  for (const columnId of columnIds) {
+    const a = prev[columnId] ?? [];
+    const b = next[columnId] ?? [];
+    if (a.length !== b.length) {
+      return next;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) {
+        return next;
+      }
+    }
+  }
+
+  return null;
 }

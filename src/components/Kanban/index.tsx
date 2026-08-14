@@ -78,17 +78,30 @@ function KanbanRoot<T extends CardLike>({
     columnRefs.current[columnId] = element;
   }, []);
 
+  /**
+   * Создаёт/перепривязывает Draggable карточки. Ничего не делает, если элемент
+   * не изменился — ref-колбэки Card стабильны, поэтому вызывается только на
+   * mount/unmount, а не на каждый рендер.
+   */
   const registerCard = useCallback((cardId: string, element: HTMLElement | null) => {
     taskRefs.current[cardId] = element;
 
     const existing = draggablesRef.current.get(cardId);
-    if (existing) {
-      existing.destroy();
-      draggablesRef.current.delete(cardId);
+    if (!element) {
+      if (existing) {
+        existing.destroy();
+        draggablesRef.current.delete(cardId);
+      }
+      return;
     }
 
+    if (existing?.element === element) {
+      return;
+    }
+    existing?.destroy();
+
     const manager = managerRef.current;
-    if (!element || !manager || isDragDisabledRef.current) {
+    if (!manager || isDragDisabledRef.current) {
       return;
     }
 
@@ -132,17 +145,8 @@ function KanbanRoot<T extends CardLike>({
     onCardsReorder: handleReorder,
   });
 
-  // Порядок колонок+карточек: после drop React двигает DOM, Draggable нужно перепривязать.
-  const orderKey = useMemo(
-    () =>
-      columnIds
-        .map((columnId) =>
-          (cardsByColumnId[columnId] ?? []).map((card) => String(card.id)).join(','),
-        )
-        .join('|'),
-    [cardsByColumnId, columnIds],
-  );
-
+  // Реконсиляция dnd-сущностей с данными: добираем недостающие, убираем лишние.
+  // Массовое destroy/recreate на каждый чих здесь недопустимо — 200+ карточек.
   useEffect(() => {
     const manager = managerRef.current;
     if (!manager || isDragDisabled) {
@@ -164,7 +168,11 @@ function KanbanRoot<T extends CardLike>({
       const columnElement = columnRefs.current[columnId];
       if (!columnElement) continue;
       const existing = droppablesRef.current.get(columnId);
-      if (existing) continue;
+      if (existing) {
+        if (existing.element === columnElement) continue;
+        existing.destroy();
+        droppablesRef.current.delete(columnId);
+      }
       droppablesRef.current.set(
         columnId,
         new Droppable(
@@ -179,28 +187,40 @@ function KanbanRoot<T extends CardLike>({
       );
     }
 
-    for (const d of draggablesRef.current.values()) d.destroy();
-    draggablesRef.current.clear();
-
+    const liveCardIds = new Set<string>();
     for (const columnId of columnIds) {
       for (const card of cardsByColumnId[columnId] ?? []) {
-        const cardId = String(card.id);
-        const taskElement = taskRefs.current[cardId];
-        if (!taskElement) continue;
-        draggablesRef.current.set(
-          cardId,
-          new Draggable(
-            {
-              id: cardId,
-              element: taskElement,
-              type: 'task',
-            },
-            manager,
-          ),
-        );
+        liveCardIds.add(String(card.id));
       }
     }
-  }, [cardsByColumnId, columnIds, isDragDisabled, orderKey]);
+    for (const [cardId, draggable] of draggablesRef.current) {
+      if (!liveCardIds.has(cardId)) {
+        draggable.destroy();
+        draggablesRef.current.delete(cardId);
+      }
+    }
+    for (const cardId of liveCardIds) {
+      const taskElement = taskRefs.current[cardId];
+      if (!taskElement) continue;
+      const existing = draggablesRef.current.get(cardId);
+      if (existing) {
+        if (existing.element === taskElement) continue;
+        existing.destroy();
+        draggablesRef.current.delete(cardId);
+      }
+      draggablesRef.current.set(
+        cardId,
+        new Draggable(
+          {
+            id: cardId,
+            element: taskElement,
+            type: 'task',
+          },
+          manager,
+        ),
+      );
+    }
+  }, [cardsByColumnId, columnIds, isDragDisabled]);
 
   useEffect(() => {
     const draggables = draggablesRef.current;
@@ -234,6 +254,10 @@ type ColumnProps = HTMLAttributes<HTMLDivElement> & {
 
 function Column({ id, children, className, ...rest }: ColumnProps) {
   const { registerColumn } = useKanbanContext('Kanban.Column');
+  const handleRef = useCallback(
+    (element: HTMLElement | null) => registerColumn(id, element),
+    [id, registerColumn],
+  );
 
   return (
     <div
@@ -241,7 +265,7 @@ function Column({ id, children, className, ...rest }: ColumnProps) {
       id={`column-${id}`}
       data-kanban-column={id}
       className={cn(className)}
-      ref={(element) => registerColumn(id, element)}
+      ref={handleRef}
     >
       {children}
     </div>
@@ -284,6 +308,10 @@ type CardProps = HTMLAttributes<HTMLDivElement> & {
 
 function Card({ id, children, className, ...rest }: CardProps) {
   const { registerCard } = useKanbanContext('Kanban.Card');
+  const handleRef = useCallback(
+    (element: HTMLElement | null) => registerCard(id, element),
+    [id, registerCard],
+  );
 
   return (
     <div
@@ -291,7 +319,7 @@ function Card({ id, children, className, ...rest }: CardProps) {
       data-slot="kanban-card"
       data-kanban-card-id={id}
       className={cn('kanban-task', className)}
-      ref={(element) => registerCard(id, element)}
+      ref={handleRef}
     >
       {children}
     </div>

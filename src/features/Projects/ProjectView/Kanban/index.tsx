@@ -136,7 +136,7 @@ export function KanbanHeroUI() {
 
   if (loading) {
     return (
-      <div className="app-scrollbar min-h-0 flex-1 overflow-auto px-2 md:px-6">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6">
         <KanbanBoardSkeleton />
       </div>
     );
@@ -154,7 +154,7 @@ export function KanbanHeroUI() {
         ref={boardScrollRef}
         onPointerDown={onBoardDragScrollPointerDown}
         className={cn(
-          'app-scrollbar-bold min-h-0 flex-1 overflow-auto px-2 md:px-6',
+          'app-scrollbar-bold min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-2 md:px-6',
           isBoardDragScrolling ? 'cursor-grabbing select-none' : '',
         )}
       >

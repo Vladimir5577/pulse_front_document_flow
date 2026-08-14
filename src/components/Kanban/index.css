@@ -1,13 +1,14 @@
-.kanban-task[data-dnd-placeholder="clone"] {
+/* Наш собственный placeholder — слот, куда встанет карточка при отпускании. */
+[data-kanban-placeholder] {
+    flex-shrink: 0;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.5);
     border: 1px dashed rgba(152, 152, 152, 0.9);
-    outline-offset: 2px;
-    box-shadow: none;
     opacity: 0.7;
+    pointer-events: none;
 }
-.kanban-task[data-dnd-placeholder="clone"] * {
-    visibility: hidden;
-}
+
+/* Перетаскиваемая карточка (position:fixed под курсором, feedback: 'move'). */
 .kanban-task[data-dnd-dragging] {
     cursor: grabbing;
     box-shadow:
@@ -15,7 +16,9 @@
             0 2px 6px rgba(15, 23, 42, 0.08);
     border-color: rgba(101, 101, 101, 0.7);
 }
-/* DOM-drag кладёт карточку в список раньше React — прячем empty state сразу. */
-[data-task-list]:has(.kanban-task) [data-kanban-empty] {
+
+/* Во время drag поверх пустой колонки placeholder уже в списке —
+   прячем empty state сразу, не дожидаясь React. */
+[data-task-list]:has([data-kanban-placeholder]) [data-kanban-empty] {
     display: none;
 }

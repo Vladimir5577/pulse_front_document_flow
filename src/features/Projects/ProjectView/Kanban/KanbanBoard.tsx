@@ -1,5 +1,8 @@
 'use client';
 
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
+import { Feedback } from '@dnd-kit/dom';
+import { isSortable } from '@dnd-kit/react/sortable';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Kanban } from '@/components/Kanban';
 import { computePosition } from '@/features/Projects/utils/boardCards';
@@ -136,6 +139,30 @@ export function KanbanBoard({
     [reorderColumnToIndex, sortedColumns],
   );
 
+  const handleColumnDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      if (event.canceled) {
+        return;
+      }
+
+      const { source } = event.operation;
+      if (!source || !isSortable(source)) {
+        return;
+      }
+
+      const columnId = Number(source.id);
+      const newIndex = source.index;
+      const oldIndex = source.initialIndex;
+
+      if (Number.isNaN(columnId) || newIndex === oldIndex) {
+        return;
+      }
+
+      reorderColumnToIndex(columnId, newIndex);
+    },
+    [reorderColumnToIndex],
+  );
+
   const handleCardsReorder = useCallback(
     (visibleNext: Record<string, KanbanItem[]>, movedCardId: string) => {
       const fullCardsByColumnId = fullCardsByColumnIdRef.current;
@@ -173,7 +200,6 @@ export function KanbanBoard({
           ? columnCards[moved.index + 1]?.position
           : undefined,
       );
-
       visibleWithStatus[moved.columnKey] = columnCards.map((card) =>
         card.id === moved!.card.id
           ? { ...card, status: moved!.columnKey, position: newPosition }
@@ -196,38 +222,51 @@ export function KanbanBoard({
   );
 
   return (
-    <div className="flex w-max min-w-full min-h-full gap-4 pb-4" id="tour-kanban-columns">
+    <div className="flex h-full w-max min-w-full items-start gap-4" id="tour-kanban-columns">
       <Kanban
         id="kanban-container"
         cardsByColumnId={cardsByColumnId}
         columnIds={columnIds}
         isDragDisabled={!canDragCards}
         onCardsReorder={handleCardsReorder}
-        className="flex min-h-full items-stretch gap-4"
+        className="flex h-full min-h-0 items-stretch gap-4"
       >
-        {sortedColumns.map((col, index) => (
-          <KanbanColumn
-            key={col.id}
-            column={col}
-            cards={cardsByColumnId[String(col.id)] ?? []}
-            columnIndex={index}
-            canMoveLeft={index > 0}
-            canMoveRight={index < sortedColumns.length - 1}
-            onMoveColumn={handleMoveColumn}
-            onOpenCardMenu={onOpenCardMenu}
-            onOpenStickerMenu={onOpenStickerMenu}
-            onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-            onOpenStickerDueDate={onOpenStickerDueDate}
-            onOpenStickerPriority={onOpenStickerPriority}
-            onOpenStickerLabels={onOpenStickerLabels}
-            openLabelsCardId={
-              openLabelsCardId != null &&
-              (cardsByColumnId[String(col.id)] ?? []).some((card) => card.id === openLabelsCardId)
-                ? openLabelsCardId
-                : null
-            }
-          />
-        ))}
+        <DragDropProvider
+          plugins={(defaults) =>
+            defaults.map((plugin) =>
+              plugin === Feedback
+                ? Feedback.configure({
+                  dropAnimation: { duration: 30 },
+                  keyboardTransition: { duration: 30 },
+                }) : plugin,
+            )
+          }
+          onDragEnd={handleColumnDragEnd}
+        >
+          {sortedColumns.map((col, index) => (
+            <KanbanColumn
+              key={col.id}
+              column={col}
+              cards={cardsByColumnId[String(col.id)] ?? []}
+              columnIndex={index}
+              canMoveLeft={index > 0}
+              canMoveRight={index < sortedColumns.length - 1}
+              onMoveColumn={handleMoveColumn}
+              onOpenCardMenu={onOpenCardMenu}
+              onOpenStickerMenu={onOpenStickerMenu}
+              onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+              onOpenStickerDueDate={onOpenStickerDueDate}
+              onOpenStickerPriority={onOpenStickerPriority}
+              onOpenStickerLabels={onOpenStickerLabels}
+              openLabelsCardId={
+                openLabelsCardId != null &&
+                (cardsByColumnId[String(col.id)] ?? []).some((card) => card.id === openLabelsCardId)
+                  ? openLabelsCardId
+                  : null
+              }
+            />
+          ))}
+        </DragDropProvider>
       </Kanban>
       <AddColumnButton boardId={boardId} projectId={projectId} />
     </div>

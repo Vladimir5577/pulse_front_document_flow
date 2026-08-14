@@ -1,5 +1,6 @@
 'use client';
 
+import { useSortable } from '@dnd-kit/react/sortable';
 import { Plus } from '@gravity-ui/icons';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Kanban } from '@/components/Kanban';
@@ -61,6 +62,16 @@ export const KanbanColumn = memo(function KanbanColumn({
   const isTourAnchorColumn = columnIndex === 0;
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
+  const canReorderColumn = useMemo(() => isActionAllowed('column_edit', memberRole), [memberRole]);
+  const { ref, handleRef, isDragging } = useSortable({
+    id: column.id,
+    index: columnIndex,
+    type: 'column',
+    accept: 'column',
+    group: 'kanban-columns',
+    disabled: !canReorderColumn,
+    transition: { duration: 100 },
+  });
   const { resolvedTheme, theme } = useTheme();
   const isDark = isDarkAppTheme(normalizeAppTheme(resolvedTheme ?? theme));
   const { accent, surface } = resolveColumnAccentSurfacePair(column.headerColor, isDark);
@@ -77,7 +88,11 @@ export const KanbanColumn = memo(function KanbanColumn({
 
   return (
     <div
-      className="group relative flex min-h-full w-[300px] shrink-0 flex-col pt-2"
+      ref={ref}
+      className={cn(
+        'group relative h-full min-h-0 w-[300px] shrink-0 pt-2',
+        isDragging && 'opacity-50',
+      )}
       id={isTourAnchorColumn ? 'tour-kanban-column' : undefined}
     >
       <ColumnMoveButtons
@@ -85,85 +100,85 @@ export const KanbanColumn = memo(function KanbanColumn({
         canMoveRight={canMoveRight}
         onMoveLeft={() => onMoveColumn(column.id, 'left')}
         onMoveRight={() => onMoveColumn(column.id, 'right')}
+        handleRef={handleRef}
+        canDrag={canReorderColumn}
       />
-      {/* Высокая невидимая drop-зона; визуал колонки — во внутреннем блоке по контенту. */}
-      <Kanban.Column id={columnId} className="flex min-h-full flex-1 flex-col">
-        <div
-          className={cn(
-            'flex w-full flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
-            isDark
-              ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
-              : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
-          )}
-          style={{
-            backgroundColor: surface,
-            borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,
-          }}
-        >
-          <Kanban.ColumnHeader
-            className="sticky top-0 z-10 flex shrink-0 items-center gap-2 !rounded-none px-3 py-2.5"
-            style={{ backgroundColor: surface }}
+      <Kanban.Column
+        id={columnId}
+        className={cn(
+          'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
+          isDark
+            ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
+            : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
+        )}
+        style={{
+          backgroundColor: surface,
+          borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,
+        }}
+      >
+        <Kanban.ColumnHeader className="flex shrink-0 items-center gap-2 !rounded-none !bg-transparent px-3 py-2.5">
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
+            <span
+              title={column.title}
+              className="max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap"
+            >
+              {column.title}
+            </span>
+          </span>
+          <span className="font-semibold opacity-85" style={{ color: accent }}>
+            {cards.length}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <ColumnMenu column={column} />
+            <ButtonIcon
+              id={isTourAnchorColumn ? 'tour-kanban-add-card' : undefined}
+              label="Добавить задачу"
+              size="sm"
+              variant="ghost"
+              className="size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
+              onPress={handleAddCardPress}
+            >
+              <Plus />
+            </ButtonIcon>
+          </div>
+        </Kanban.ColumnHeader>
+        <Kanban.ColumnBody className="!min-h-0 flex-1 rounded-t-none rounded-b-2xl !bg-transparent">
+          <div
+            className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
+            id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
-            <span className="flex min-w-0 flex-1 items-center gap-2 tracking-[0.01em]">
-              <span
-                title={column.title}
-                className="text-foreground max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap text-sm font-semibold"
-              >
-                {column.title}
-              </span>
-            </span>
-            <span className="font-semibold opacity-85" style={{ color: accent }}>
-              {cards.length}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <ColumnMenu column={column} />
-              <ButtonIcon
-                id={isTourAnchorColumn ? 'tour-kanban-add-card' : undefined}
-                label="Добавить задачу"
-                size="sm"
-                variant="ghost"
-                className="size-[25px] min-h-[25px] min-w-[25px] bg-transparent hover:bg-foreground/5"
-                onPress={handleAddCardPress}
-              >
-                <Plus />
-              </ButtonIcon>
-            </div>
-          </Kanban.ColumnHeader>
-          <Kanban.ColumnBody className="rounded-t-none rounded-b-2xl !bg-transparent">
-            <div id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}>
-              {isAdding && (
-                <div className="pl-2.5 pr-2.5" id="tour-kanban-add-card-form">
-                  <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
-                </div>
-              )}
-              <Kanban.CardList
-                aria-label={column.title}
-                className="px-2.5 pb-2 pt-0"
-              >
-                {cards.length === 0 ? <ColumnEmptyState isDropTarget={false} /> : null}
-                {cards.map((task) => (
-                  <Kanban.Card
-                    key={task.id}
-                    id={String(task.id)}
-                    className="rounded-xl bg-overlay shadow-sm"
-                  >
-                    <KanbanCard
-                      task={task}
-                      canEdit={canEdit}
-                      onOpenCardMenu={onOpenCardMenu}
-                      onOpenStickerMenu={onOpenStickerMenu}
-                      onOpenStickerUserAssignee={onOpenStickerUserAssignee}
-                      onOpenStickerDueDate={onOpenStickerDueDate}
-                      onOpenStickerPriority={onOpenStickerPriority}
-                      onOpenStickerLabels={onOpenStickerLabels}
-                      openLabelsCardId={openLabelsCardId === task.id ? task.id : null}
-                    />
-                  </Kanban.Card>
-                ))}
-              </Kanban.CardList>
-            </div>
-          </Kanban.ColumnBody>
-        </div>
+            {isAdding && (
+              <div className="pl-2.5" id="tour-kanban-add-card-form">
+                <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
+              </div>
+            )}
+            <Kanban.CardList
+              aria-label={column.title}
+              className="pb-2 pt-0 pr-0 pl-2.5"
+            >
+              {cards.length === 0 ? <ColumnEmptyState isDropTarget={false} /> : null}
+              {cards.map((task) => (
+                <Kanban.Card
+                  key={task.id}
+                  id={String(task.id)}
+                  className="rounded-xl bg-overlay shadow-sm"
+                >
+                  <KanbanCard
+                    task={task}
+                    canEdit={canEdit}
+                    onOpenCardMenu={onOpenCardMenu}
+                    onOpenStickerMenu={onOpenStickerMenu}
+                    onOpenStickerUserAssignee={onOpenStickerUserAssignee}
+                    onOpenStickerDueDate={onOpenStickerDueDate}
+                    onOpenStickerPriority={onOpenStickerPriority}
+                    onOpenStickerLabels={onOpenStickerLabels}
+                    openLabelsCardId={openLabelsCardId === task.id ? task.id : null}
+                  />
+                </Kanban.Card>
+              ))}
+            </Kanban.CardList>
+          </div>
+        </Kanban.ColumnBody>
       </Kanban.Column>
     </div>
   );

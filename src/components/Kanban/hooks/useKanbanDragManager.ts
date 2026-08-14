@@ -2,8 +2,6 @@ import {
   Feedback,
   PointerActivationConstraints,
   DragDropManager,
-  Draggable,
-  Droppable,
 } from '@dnd-kit/dom';
 import {
   KeyboardSensor,
@@ -13,8 +11,8 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/react';
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { getClientY, orderedIdsShallowEqual } from '../utils/dnd';
-import { getInsertPosition, readOrderedIdsFromDOM } from '../utils/dom';
+import { getClientY } from '../utils/dnd';
+import { getPlaceholderInsertPosition, readOrderedIdsFromDOM } from '../utils/dom';
 
 type TaskRefs = Record<string, HTMLElement | null>;
 type ColumnRefs = Record<string, HTMLElement | null>;
@@ -28,6 +26,14 @@ type UseKanbanDragManagerParams = {
   onCardsReorder: (orderedIdsByColumn: Record<string, string[]>, movedCardId: string) => void;
 };
 
+/**
+ * DnD-менеджер на @dnd-kit/dom с feedback:'move' — без плейсхолдера dnd-kit
+ * и его MutationObserver-ов. Сам перетаскиваемый элемент во время drag в DOM
+ * НЕ перемещается (двигается только под курсором через position:fixed), место
+ * вставки показывает наш собственный placeholder. Так React остаётся
+ * единственным владельцем порядка карточек, а cleanup dnd-kit не может
+ * откатить DOM после коммита React (гонка, ломавшая reorder внутри колонки).
+ */
 export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
   const {
     managerRef,
@@ -56,11 +62,11 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       plugins: (defaults) =>
         defaults.map((plugin) =>
           plugin === Feedback
-            ? Feedback.configure({ feedback: 'clone', dropAnimation: null })
+            ? Feedback.configure({ feedback: 'move', dropAnimation: null })
             : plugin,
         ),
-      // Дефолт dnd-kit — Delay 200 + Distance 5. Для мыши: без Delay, Distance 0 =
-      // старт с первого пикселя движения (клик без move не активирует drag).
+      // Дефолт dnd-kit — Delay 200 + Distance 5. Для мыши Distance 4:
+      // drag стартует почти сразу, но микродвижение при клике не съедает клик.
       sensors: [
         PointerSensor.configure({
           activationConstraints: (event) => {
@@ -69,57 +75,45 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
                 new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 }),
               ];
             }
-            return [new PointerActivationConstraints.Distance({ value: 0 })];
+            return [new PointerActivationConstraints.Distance({ value: 4 })];
           },
         }),
         KeyboardSensor,
       ],
     });
 
-    let originAnchor: { parent: Node; before: Node | null; sourceId: string } | null = null;
+    let placeholder: HTMLElement | null = null;
+    let sourceElement: HTMLElement | null = null;
     let activeTaskList: HTMLElement | null = null;
+
+    const removePlaceholder = () => {
+      placeholder?.remove();
+      placeholder = null;
+      sourceElement = null;
+      activeTaskList = null;
+    };
 
     const handleDragStart = (event: DragStartEvent) => {
       const sourceId = event.operation.source?.id;
       if (typeof sourceId !== 'string') {
         return;
       }
-      const sourceElement = taskRefs.current[sourceId];
-      if (!sourceElement?.parentNode) {
+      const element = taskRefs.current[sourceId] ?? null;
+      if (!element?.parentElement) {
         return;
       }
-      originAnchor = {
-        parent: sourceElement.parentNode,
-        before: sourceElement.nextSibling,
-        sourceId,
-      };
-      // clone-feedback оставляет placeholder в списке — lock высоты не нужен
-      // (и getBoundingClientRect/scrollHeight на всём борде из 200 карт лагает).
-      activeTaskList = sourceElement.closest<HTMLElement>('[data-task-list]');
-    };
+      sourceElement = element;
+      activeTaskList = element.closest<HTMLElement>('[data-task-list]');
 
-    const restoreSourceToOrigin = () => {
-      if (!originAnchor) {
-        return;
-      }
-      const element = taskRefs.current[originAnchor.sourceId];
-      if (!element) {
-        return;
-      }
-      try {
-        originAnchor.parent.insertBefore(element, originAnchor.before);
-      } catch {
-        /* ignore */
-      }
+      const rect = element.getBoundingClientRect();
+      placeholder = document.createElement('div');
+      placeholder.setAttribute('data-kanban-placeholder', '');
+      placeholder.style.height = `${rect.height}px`;
+      element.parentElement.insertBefore(placeholder, element.nextSibling);
     };
 
     const handleDragMove = (event: DragMoveEvent) => {
-      const sourceId = event.operation.source?.id;
-      if (typeof sourceId !== 'string') {
-        return;
-      }
-      const sourceElement = taskRefs.current[sourceId];
-      if (!sourceElement) {
+      if (!placeholder || !sourceElement) {
         return;
       }
 
@@ -147,9 +141,10 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
         return;
       }
 
-      const { insertBefore, shouldMove } = getInsertPosition({
+      const { insertBefore, shouldMove } = getPlaceholderInsertPosition({
         taskList,
         sourceElement,
+        placeholder,
         y,
       });
       if (!shouldMove) {
@@ -157,19 +152,24 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       }
 
       if (insertBefore) {
-        taskList.insertBefore(sourceElement, insertBefore);
+        taskList.insertBefore(placeholder, insertBefore);
       } else {
-        taskList.appendChild(sourceElement);
+        taskList.appendChild(placeholder);
       }
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
       const sourceId = event.operation.source?.id;
+      const currentPlaceholder = placeholder;
+      const currentSource = sourceElement;
 
-      if (event.canceled) {
-        restoreSourceToOrigin();
-        originAnchor = null;
-        activeTaskList = null;
+      if (
+        event.canceled ||
+        typeof sourceId !== 'string' ||
+        !currentPlaceholder ||
+        !currentSource
+      ) {
+        removePlaceholder();
         return;
       }
 
@@ -177,22 +177,14 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
         columnIds: columnIdsRef.current,
         taskRefs: taskRefs.current,
         columnRefs: columnRefs.current,
+        sourceId,
+        sourceElement: currentSource,
+        placeholder: currentPlaceholder,
       });
 
-      restoreSourceToOrigin();
-      originAnchor = null;
-      activeTaskList = null;
+      removePlaceholder();
 
-      const prev = readOrderedIdsFromDOM({
-        columnIds: columnIdsRef.current,
-        taskRefs: taskRefs.current,
-        columnRefs: columnRefs.current,
-      });
-
-      if (
-        typeof sourceId === 'string' &&
-        !orderedIdsShallowEqual(next, prev)
-      ) {
+      if (next) {
         onCardsReorderRef.current(next, sourceId);
       }
     };
@@ -206,6 +198,7 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       manager.monitor.removeEventListener('dragstart', handleDragStart);
       manager.monitor.removeEventListener('dragmove', handleDragMove);
       manager.monitor.removeEventListener('dragend', handleDragEnd);
+      removePlaceholder();
       manager.destroy();
       managerRef.current = null;
     };
