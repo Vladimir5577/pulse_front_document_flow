@@ -1,5 +1,15 @@
 import type { CatalogCategoryId, CatalogProduct, CatalogSectionId } from './catalog';
 
+const SECTION_PHOTO: Partial<Record<CatalogSectionId, string>> = {
+  water: '/purchases/water-section.png',
+};
+
+const PRODUCT_PHOTO: Partial<Record<string, string>> = {
+  'water-20l': '/purchases/water-20l.png',
+  'water-pump': '/purchases/water-pump.png',
+  'water-empty': '/purchases/water-empty.png',
+};
+
 const FILL: Record<CatalogCategoryId, string> = {
   paper: '#e8eef7',
   writing: '#d7e8f8',
@@ -12,7 +22,12 @@ const FILL: Record<CatalogCategoryId, string> = {
 };
 
 export function ProductArt({ product }: { product: CatalogProduct }) {
-  const { categoryId, id, name } = product;
+  const photo = PRODUCT_PHOTO[product.id];
+  if (photo) {
+    return <img src={photo} alt="" className="h-full w-full object-cover" />;
+  }
+
+  const { categoryId, name } = product;
 
   return (
     <svg viewBox="0 0 160 120" className="h-full w-full" aria-hidden>
@@ -64,50 +79,15 @@ export function ProductArt({ product }: { product: CatalogProduct }) {
           <line x1="80" y1="58" x2="98" y2="58" stroke="#c45c26" strokeWidth="2" />
         </>
       ) : null}
-      {id === 'water-20l' ? (
-        <>
-          <rect x="62" y="22" width="36" height="12" rx="3" fill="#7aa7c2" />
-          <path d="M58 34 h44 v62 a10 10 0 0 1 -10 10 h-24 a10 10 0 0 1 -10 -10 z" fill="#3b8ec2" />
-          <rect x="66" y="44" width="28" height="36" rx="4" fill="#9fd0ea" opacity="0.5" />
-        </>
-      ) : null}
-      {id === 'water-pump' ? (
-        <>
-          <rect x="64" y="48" width="32" height="52" rx="8" fill="#3b8ec2" />
-          <rect x="74" y="22" width="12" height="28" fill="#5b6570" />
-          <rect x="86" y="26" width="28" height="8" rx="3" fill="#8a8f98" />
-          <circle cx="80" cy="20" r="8" fill="#c45c26" />
-        </>
-      ) : null}
-      {id === 'water-empty' ? (
-        <>
-          <rect x="62" y="22" width="36" height="12" rx="3" fill="#9aa8b5" />
-          <path
-            d="M58 34 h44 v62 a10 10 0 0 1 -10 10 h-24 a10 10 0 0 1 -10 -10 z"
-            fill="none"
-            stroke="#6b7c8a"
-            strokeWidth="3"
-          />
-        </>
-      ) : null}
       <title>{name}</title>
     </svg>
   );
 }
 
 export function SectionArt({ sectionId }: { sectionId: CatalogSectionId }) {
-  if (sectionId === 'water') {
-    return (
-      <svg viewBox="0 0 320 200" className="h-full w-full" aria-hidden>
-        <rect width="320" height="200" fill="#d4eaf4" />
-        <rect x="118" y="28" width="52" height="16" rx="4" fill="#7aa7c2" />
-        <path d="M112 44 h64 v110 a16 16 0 0 1 -16 16 h-32 a16 16 0 0 1 -16 -16 z" fill="#3b8ec2" />
-        <rect x="128" y="64" width="40" height="56" rx="6" fill="#9fd0ea" opacity="0.55" />
-        <rect x="210" y="70" width="18" height="70" rx="6" fill="#5b6570" />
-        <rect x="226" y="78" width="36" height="10" rx="3" fill="#8a8f98" />
-        <circle cx="219" cy="64" r="10" fill="#c45c26" />
-      </svg>
-    );
+  const photo = SECTION_PHOTO[sectionId];
+  if (photo) {
+    return <img src={photo} alt="" className="h-full w-full object-cover" />;
   }
 
   return (
