@@ -470,6 +470,26 @@ export function QuickPurchaseKiosk() {
         </div>
       </div>
 
+      {sectionId && sectionCategories.length > 1 ? (
+        <nav className="flex flex-wrap gap-1.5" aria-label="Категории">
+          <CategoryChip
+            active={categoryId === 'all'}
+            label="Все"
+            count={CATALOG_PRODUCTS.filter((product) => productSectionId(product) === sectionId).length}
+            onPress={() => setCategoryId('all')}
+          />
+          {sectionCategories.map((category) => (
+            <CategoryChip
+              key={category.id}
+              active={categoryId === category.id}
+              label={category.name}
+              count={CATALOG_PRODUCTS.filter((product) => product.categoryId === category.id).length}
+              onPress={() => setCategoryId(category.id)}
+            />
+          ))}
+        </nav>
+      ) : null}
+
       {!sectionId ? (
         <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto @xl:grid-cols-2">
           {CATALOG_SECTIONS.map((section) => (
@@ -491,51 +511,22 @@ export function QuickPurchaseKiosk() {
           ))}
         </div>
       ) : (
-        <div
-          className={
-            sectionCategories.length > 1
-              ? 'flex min-h-0 flex-1 flex-col gap-3 @3xl:grid @3xl:grid-cols-[11rem_minmax(0,1fr)]'
-              : 'min-h-0 flex-1'
-          }
-        >
-          {sectionCategories.length > 1 ? (
-            <nav
-              className="flex gap-1 overflow-x-auto pb-0.5 @3xl:flex-col @3xl:overflow-x-hidden @3xl:overflow-y-auto @3xl:pb-0"
-              aria-label="Категории"
-            >
-              <CategoryButton
-                active={categoryId === 'all'}
-                label="Все"
-                onPress={() => setCategoryId('all')}
-              />
-              {sectionCategories.map((category) => (
-                <CategoryButton
-                  key={category.id}
-                  active={categoryId === category.id}
-                  label={category.name}
-                  onPress={() => setCategoryId(category.id)}
+        <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {visibleProducts.length === 0 ? (
+            <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
+          ) : (
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+              {visibleProducts.map((product) => (
+                <ProductTile
+                  key={product.id}
+                  product={product}
+                  quantity={qtyById[product.id] ?? 0}
+                  onAdd={() => setQty(product.id, (qtyById[product.id] ?? 0) + 1)}
+                  onQty={(next) => setQty(product.id, next)}
                 />
               ))}
-            </nav>
-          ) : null}
-
-          <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
-            {visibleProducts.length === 0 ? (
-              <p className="text-muted p-6 text-sm">Ничего не найдено.</p>
-            ) : (
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-                {visibleProducts.map((product) => (
-                  <ProductTile
-                    key={product.id}
-                    product={product}
-                    quantity={qtyById[product.id] ?? 0}
-                    onAdd={() => setQty(product.id, (qtyById[product.id] ?? 0) + 1)}
-                    onQty={(next) => setQty(product.id, next)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -593,23 +584,30 @@ export function QuickPurchaseKiosk() {
   );
 }
 
-function CategoryButton({
+function CategoryChip({
   active,
+  count,
   label,
   onPress,
 }: {
   active: boolean;
+  count: number;
   label: string;
   onPress: () => void;
 }) {
   return (
-    <Button
-      variant={active ? 'primary' : 'secondary'}
-      className="shrink-0 @3xl:w-full @3xl:justify-start"
-      onPress={onPress}
+    <button
+      type="button"
+      aria-pressed={active}
+      className="cursor-pointer rounded-full border-0 bg-transparent p-0"
+      onClick={onPress}
     >
-      {label}
-    </Button>
+      <Chip color="accent" size="sm" variant={active ? 'primary' : 'secondary'}>
+        <Chip.Label>
+          {label} {count}
+        </Chip.Label>
+      </Chip>
+    </button>
   );
 }
 
