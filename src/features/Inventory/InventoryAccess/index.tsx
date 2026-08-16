@@ -1,6 +1,6 @@
 'use client';
 
-import { CirclePlus, Pencil, Persons, TrashBin } from '@gravity-ui/icons';
+import { Pencil, Persons, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
@@ -154,14 +154,14 @@ export default function InventoryAccessScreen() {
             </p>
           </div>
           {accessCanManage ? (
-            <ButtonIcon
-              label="Выдать доступ"
-              size="md"
-              variant="secondary"
+            <Button
+              className="shrink-0"
+              variant="primary"
+              size="sm"
               onPress={() => setDialogOpen(true)}
             >
-              <CirclePlus className="text-accent size-4" />
-            </ButtonIcon>
+              Выдать доступ
+            </Button>
           ) : null}
         </div>
 

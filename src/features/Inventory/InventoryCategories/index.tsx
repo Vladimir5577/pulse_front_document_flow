@@ -1,6 +1,6 @@
 'use client';
 
-import { CirclePlus, Pencil, Tag, TrashBin } from '@gravity-ui/icons';
+import { Pencil, Tag, TrashBin } from '@gravity-ui/icons';
 import {
   Button,
   Chip,
@@ -124,9 +124,9 @@ export default function InventoryCategories() {
               у существующих. Удалить можно только пустую.
             </p>
           </div>
-          <ButtonIcon label="Добавить категорию" size="md" variant="secondary" onPress={openCreate}>
-            <CirclePlus className="text-accent size-4" />
-          </ButtonIcon>
+          <Button className="shrink-0" variant="primary" size="sm" onPress={openCreate}>
+            Добавить категорию
+          </Button>
         </div>
 
         {categoriesLoading && categories.length === 0 ? (

@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowDownToLine, ArrowRotateRight, CirclePlus, Funnel, Xmark } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowRotateRight, Funnel, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Chip, Label, ListBox, Select } from '@heroui/react';
+import { Button, Chip, Label, ListBox, Select } from '@heroui/react';
 import { Segment } from '@heroui-pro/react';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -257,9 +257,9 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
           >
             <ArrowDownToLine className="size-4" />
           </ButtonIcon>
-          <ButtonIcon label="Добавить позицию" size="md" variant="secondary" onPress={onCreate}>
-            <CirclePlus className="text-accent size-4" />
-          </ButtonIcon>
+          <Button className="shrink-0" variant="primary" size="sm" onPress={onCreate}>
+            Добавить позицию
+          </Button>
         </div>
       </div>
 

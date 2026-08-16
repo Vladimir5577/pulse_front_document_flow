@@ -1,6 +1,6 @@
 'use client';
 
-import { CirclePlus, FileArrowLeft, Pencil, TrashBin } from '@gravity-ui/icons';
+import { FileArrowLeft, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Input, Label, SearchField, Skeleton, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
@@ -179,9 +179,9 @@ export default function InventoryUpd() {
             </p>
           </div>
           {updCanManage ? (
-            <ButtonIcon label="Завести документ" size="md" variant="secondary" onPress={openCreate}>
-              <CirclePlus className="text-accent size-4" />
-            </ButtonIcon>
+            <Button className="shrink-0" variant="primary" size="sm" onPress={openCreate}>
+              Завести документ
+            </Button>
           ) : null}
         </div>
 

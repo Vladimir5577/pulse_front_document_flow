@@ -196,36 +196,37 @@ export function InventoryItemFormDialog({
     }
   }, [canSubmit, dispatch, form, isBatch, isEdit, item, onOpenChange, priceInput, quantity]);
 
-  // Поля карточки — общие для заведения и правки, поэтому собраны один раз.
-  // При заведении они уезжают под «Дополнительные параметры», при правке лежат
-  // плоско: там кроме них в форме ничего и нет.
+  // У пачки номера скрыты, а не заблокированы: заполненное, но игнорируемое
+  // поле выглядит как потеря данных.
+  const inventoryNumberField = !isBatch ? (
+    <TextField className="w-full sm:col-span-2">
+      <Label>Инвентарный номер</Label>
+      <Input
+        fullWidth
+        value={form.inventoryNumber}
+        placeholder="Можно не заполнять"
+        onChange={(event) =>
+          setForm((prev) => ({ ...prev, inventoryNumber: event.target.value }))}
+      />
+    </TextField>
+  ) : null;
+
+  // Остальные поля карточки: при заведении — под «Дополнительные параметры»,
+  // при правке лежат плоско. Инвентарный номер при заведении основной.
   const cardFields = (
     <>
-      {/* У пачки номера скрыты, а не заблокированы: заполненное, но игнорируемое
-          поле выглядит как потеря данных. */}
-      {!isBatch ? (
-        <>
-          <TextField className="w-full">
-            <Label>Инвентарный номер</Label>
-            <Input
-              fullWidth
-              value={form.inventoryNumber}
-              placeholder="Можно не заполнять"
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, inventoryNumber: event.target.value }))}
-            />
-          </TextField>
+      {isEdit ? inventoryNumberField : null}
 
-          <TextField className="w-full">
-            <Label>Серийный номер</Label>
-            <Input
-              fullWidth
-              value={form.serialNumber}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, serialNumber: event.target.value }))}
-            />
-          </TextField>
-        </>
+      {!isBatch ? (
+        <TextField className="w-full">
+          <Label>Серийный номер</Label>
+          <Input
+            fullWidth
+            value={form.serialNumber}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, serialNumber: event.target.value }))}
+          />
+        </TextField>
       ) : null}
 
       <TextField className="w-full" isInvalid={!isPriceValid}>
@@ -291,6 +292,16 @@ export function InventoryItemFormDialog({
             cardFields
           ) : (
             <>
+              <InventoryPickerField
+                className="sm:col-span-2"
+                label="Владелец"
+                value={form.userLabel}
+                placeholder="Не назначен"
+                hint="Без владельца позиция считается лежащей на складе"
+                onOpen={() => setUserPickerOpen(true)}
+                onClear={() => setForm((prev) => ({ ...prev, userId: '', userLabel: null }))}
+              />
+
               {/* Категорию здесь не выбирают: она приезжает с видом товара. */}
               <InventoryPickerField
                 className="sm:col-span-2"
@@ -301,15 +312,7 @@ export function InventoryItemFormDialog({
                 onOpen={() => setNomenclaturePickerOpen(true)}
               />
 
-              <InventoryPickerField
-                label="Владелец"
-                value={form.userLabel}
-                placeholder="Не назначен"
-                hint="Без владельца позиция считается лежащей на складе"
-                onOpen={() => setUserPickerOpen(true)}
-              />
-
-              <TextField className="w-full" isInvalid={!isQuantityValid}>
+              <TextField className="w-full sm:col-span-2" isInvalid={!isQuantityValid}>
                 <Label>Количество</Label>
                 <Input
                   fullWidth
@@ -329,6 +332,8 @@ export function InventoryItemFormDialog({
                     : `Целое число от 1 до ${MAX_ITEM_QUANTITY}`}
                 </p>
               </TextField>
+
+              {inventoryNumberField}
 
               {/* Всё, что обычно заполняют не сразу. Свёрнуто по умолчанию: на приёмке
                   партии заполняют вид, владельца и количество, остальное дописывают
@@ -352,6 +357,10 @@ export function InventoryItemFormDialog({
                       placeholder="Не выбрана"
                       hint="За кем числится позиция. Без организации её увидит только главный администратор — остальным сервер откажет при сохранении"
                       onOpen={() => setOrgPickerOpen(true)}
+                      onClear={() => {
+                        setOrganizationLabel(null);
+                        setForm((prev) => ({ ...prev, organizationId: '' }));
+                      }}
                     />
 
                     <Select
