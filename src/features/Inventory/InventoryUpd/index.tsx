@@ -12,10 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  inventoryFiltersChanged,
-  inventoryUpdFiltersChanged,
-} from '@/redux/inventory/inventorySlice';
+import { inventoryUpdFiltersChanged } from '@/redux/inventory/inventorySlice';
 import {
   deleteInventoryUpd,
   ensureInventoryReferences,
@@ -155,11 +152,10 @@ export default function InventoryUpd() {
   /** Позиции документа показывает обычный список имущества — фильтром по документу. */
   const handleShowItems = useCallback(
     (updId: number) => {
-      dispatch(inventoryFiltersChanged({ updId: String(updId) }));
       setOpenedUpdId(null);
-      router.push('/inventory/all');
+      router.push(`/inventory/all?upd_id=${updId}`);
     },
-    [dispatch, router],
+    [router],
   );
 
   if (!canView) {

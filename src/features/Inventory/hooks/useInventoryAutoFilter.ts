@@ -8,7 +8,6 @@ import {
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryFiltersChanged } from '@/redux/inventory/inventorySlice';
-import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 import type { InventoryFilters } from '@/types/features/inventory';
 
 import { useInventoryPageUrl } from './useInventoryPageUrl';
@@ -16,7 +15,7 @@ import { useInventoryPageUrl } from './useInventoryPageUrl';
 export function useInventoryAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.inventory.filters);
-  const { pageFromUrl, setPageInUrl } = useInventoryPageUrl();
+  const { setListUrl } = useInventoryPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const isInitialMount = useRef(true);
@@ -25,16 +24,12 @@ export function useInventoryAutoFilter() {
     setSearchDraft(filters.search);
   }, [filters.search]);
 
-  /** Фильтры уже в сторе; сбрасываем page в URL или сразу грузим первую страницу. */
+  /** Фильтры уже в сторе; сбрасываем page в URL — загрузку запустит эффект списка. */
   const reloadFirstPage = useCallback(
     (filtersOverride?: Partial<InventoryFilters>) => {
-      if (pageFromUrl <= 1) {
-        void dispatch(fetchInventoryList({ page: 1, filters: filtersOverride }));
-        return;
-      }
-      setPageInUrl(1);
+      setListUrl({ ...filters, ...filtersOverride }, 1);
     },
-    [dispatch, pageFromUrl, setPageInUrl],
+    [filters, setListUrl],
   );
 
   useEffect(() => {
@@ -68,7 +63,5 @@ export function useInventoryAutoFilter() {
     filters,
     applyFilterPatch,
     reloadFirstPage,
-    pageFromUrl,
-    setPageInUrl,
   };
 }

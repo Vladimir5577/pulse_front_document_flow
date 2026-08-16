@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, ArrowRotateRight, Funnel, Xmark } from '@gravity-ui/icons';
+import { ArrowDownToLine, Funnel, FunnelXmark, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select } from '@heroui/react';
 import { Segment } from '@heroui-pro/react';
@@ -11,9 +11,7 @@ import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowT
 import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { inventoryFiltersReset } from '@/redux/inventory/inventorySlice';
-import { exportInventoryItems, fetchInventoryList } from '@/redux/inventory/inventoryThunk';
-import type { InventoryFilters } from '@/types/features/inventory';
+import { exportInventoryItems } from '@/redux/inventory/inventoryThunk';
 
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import {
@@ -24,17 +22,6 @@ import {
 } from '../constants';
 import { useInventoryAutoFilter } from '../hooks/useInventoryAutoFilter';
 import { formatUserFull } from '../utils';
-
-const EMPTY_FILTERS: InventoryFilters = {
-  search: '',
-  organizationId: '',
-  categoryId: '',
-  nomenclatureId: '',
-  status: '',
-  ownership: '',
-  assignedToId: '',
-  updId: '',
-};
 
 const ADVANCED_KEYS = [
   'organizationId',
@@ -109,8 +96,8 @@ type InventoryListFiltersProps = {
 
 export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
   const dispatch = useAppDispatch();
-  const { loading, total, categories } = useAppSelector((state) => state.inventory);
-  const { searchDraft, setSearchDraft, filters, applyFilterPatch, reloadFirstPage } =
+  const { total, categories } = useAppSelector((state) => state.inventory);
+  const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useInventoryAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -163,13 +150,8 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
   }, [assignedToLabel, categoryChoices, filters, organizationLabel]);
 
   const advancedCount = filterChips.length;
-  const hasSearch = searchDraft.trim() !== '' || filters.search.trim() !== '';
-  const canReset = advancedCount > 0 || hasSearch || Boolean(filters.status);
+  const panelOpen = filtersOpen || advancedCount > 0;
   const statusTabKey = filters.status || STATUS_ALL_KEY;
-
-  const handleRefresh = useCallback(() => {
-    void dispatch(fetchInventoryList());
-  }, [dispatch]);
 
   const handleStatusChange = useCallback(
     (key: Key) => {
@@ -191,13 +173,25 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     [applyFilterPatch],
   );
 
-  const handleResetAll = useCallback(() => {
-    setSearchDraft('');
+  const handleToggleFilters = useCallback(() => {
+    if (!panelOpen) {
+      setFiltersOpen(true);
+      return;
+    }
+
+    setFiltersOpen(false);
+    if (advancedCount === 0) return;
+
     setOrganizationLabel(null);
     setAssignedToLabel(null);
-    dispatch(inventoryFiltersReset());
-    reloadFirstPage(EMPTY_FILTERS);
-  }, [dispatch, reloadFirstPage, setSearchDraft]);
+    applyFilterPatch({
+      organizationId: '',
+      categoryId: '',
+      ownership: '',
+      assignedToId: '',
+      updId: '',
+    });
+  }, [advancedCount, applyFilterPatch, panelOpen]);
 
   const handleExport = useCallback(async () => {
     setIsExporting(true);
@@ -223,12 +217,16 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
         </div>
         <div className="relative shrink-0">
           <ButtonIcon
-            label="Фильтры"
+            label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
             size="md"
-            variant={filtersOpen ? 'secondary' : 'ghost'}
-            onPress={() => setFiltersOpen((open) => !open)}
+            variant={panelOpen ? 'secondary' : 'ghost'}
+            onPress={handleToggleFilters}
           >
-            <Funnel className="text-accent size-4" />
+            {panelOpen ? (
+              <FunnelXmark className="text-accent size-4" />
+            ) : (
+              <Funnel className="text-accent size-4" />
+            )}
           </ButtonIcon>
           {advancedCount > 0 ? (
             <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
@@ -236,15 +234,6 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
             </span>
           ) : null}
         </div>
-        <ButtonIcon
-          label={canReset ? 'Сбросить все фильтры' : 'Обновить список'}
-          size="md"
-          variant="secondary"
-          isPending={loading}
-          onPress={canReset ? handleResetAll : handleRefresh}
-        >
-          <ArrowRotateRight className="size-4" />
-        </ButtonIcon>
 
         <div className="ms-auto flex shrink-0 items-center gap-2">
           <ButtonIcon
@@ -263,13 +252,12 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
         </div>
       </div>
 
-      {filtersOpen || advancedCount > 0 ? (
+      {panelOpen ? (
         <div className="flex shrink-0 flex-col gap-3">
-          {filtersOpen ? (
-            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
               <InventoryPickerField
                 label="Организация"
-                value={filters.organizationId ? organizationLabel : null}
+                value={filters.organizationId ? organizationLabel ?? 'Организация' : null}
                 placeholder="Все организации"
                 actionLabel="Выбрать"
                 onOpen={() => setOrgPickerOpen(true)}
@@ -288,7 +276,6 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
                 onOpenChange={setOwnershipSelectOpen}
               />
             </div>
-          ) : null}
 
           {advancedCount > 0 ? (
             <div className="flex flex-wrap items-center gap-2">

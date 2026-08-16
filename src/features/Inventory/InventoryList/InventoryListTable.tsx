@@ -10,7 +10,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryFiltersReset, inventorySortChanged } from '@/redux/inventory/inventorySlice';
 import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 import type {
-  InventoryFilters,
   InventoryItem,
   InventorySortColumn,
 } from '@/types/features/inventory';
@@ -18,19 +17,8 @@ import type {
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventorySortHeader } from '../components/InventorySortHeader';
 import { InventoryStatusChip } from '../components/InventoryStatusChip';
-import { useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
+import { EMPTY_INVENTORY_FILTERS, useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
 import { formatUserShort } from '../utils';
-
-const EMPTY_FILTERS: InventoryFilters = {
-  search: '',
-  organizationId: '',
-  categoryId: '',
-  nomenclatureId: '',
-  status: '',
-  ownership: '',
-  assignedToId: '',
-  updId: '',
-};
 
 type ColumnId =
   | 'inventoryNumber'
@@ -127,27 +115,14 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
 export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryListTableProps) {
   const dispatch = useAppDispatch();
   const { items, filters, sort, loading } = useAppSelector((state) => state.inventory);
-  const { pageFromUrl, setPageInUrl } = useInventoryPageUrl();
+  const { pageFromUrl, setPageInUrl, setListUrl } = useInventoryPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
 
-  // Со второй страницы возврат на первую делает URL, и загрузку запустит эффект списка;
-  // на первой странице URL не меняется, поэтому грузим сами.
-  const reloadFirstPage = useCallback(
-    (filtersOverride?: InventoryFilters) => {
-      if (pageFromUrl <= 1) {
-        void dispatch(fetchInventoryList({ page: 1, filters: filtersOverride }));
-        return;
-      }
-      setPageInUrl(1);
-    },
-    [dispatch, pageFromUrl, setPageInUrl],
-  );
-
   const handleResetAll = useCallback(() => {
     dispatch(inventoryFiltersReset());
-    reloadFirstPage(EMPTY_FILTERS);
-  }, [dispatch, reloadFirstPage]);
+    setListUrl(EMPTY_INVENTORY_FILTERS, 1);
+  }, [dispatch, setListUrl]);
 
   const sortDescriptor = useMemo<SortDescriptor>(
     () => ({
@@ -168,9 +143,15 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
         column: column as InventorySortColumn,
         direction: descriptor.direction === 'ascending' ? 'ASC' : 'DESC',
       }));
-      reloadFirstPage();
+      // Сортировка в URL не пишется: если страница уже первая, эффект списка
+      // не сработает — грузим сами.
+      if (pageFromUrl <= 1) {
+        void dispatch(fetchInventoryList({ page: 1 }));
+        return;
+      }
+      setPageInUrl(1);
     },
-    [dispatch, reloadFirstPage],
+    [dispatch, pageFromUrl, setPageInUrl],
   );
 
   if (loading && items.length === 0) {

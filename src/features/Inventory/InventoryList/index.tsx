@@ -6,10 +6,11 @@ import { useCallback, useEffect } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { inventoryFiltersChanged } from '@/redux/inventory/inventorySlice';
 import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 
-import { useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
 import { InventoryNav } from '../components/InventoryNav';
+import { useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
 import { InventoryListFilters } from './InventoryListFilters';
 import { InventoryListTable } from './InventoryListTable';
 
@@ -22,14 +23,18 @@ type InventoryListProps = {
 export function InventoryList({ selectedItemId, onSelectItem, onCreate }: InventoryListProps) {
   const dispatch = useAppDispatch();
   const { pageSize, total, loading, error } = useAppSelector((state) => state.inventory);
-  const { pageFromUrl, setPageInUrl } = useInventoryPageUrl();
+  const { pageFromUrl, filtersFromUrl, setPageInUrl } = useInventoryPageUrl();
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const detailOpen = selectedItemId != null;
 
+  const filtersKey = JSON.stringify(filtersFromUrl);
+
   useEffect(() => {
-    void dispatch(fetchInventoryList({ page: pageFromUrl }));
-  }, [dispatch, pageFromUrl]);
+    const filters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    dispatch(inventoryFiltersChanged(filters));
+    void dispatch(fetchInventoryList({ page: pageFromUrl, filters }));
+  }, [dispatch, filtersKey, pageFromUrl]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
