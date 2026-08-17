@@ -543,9 +543,9 @@ export function PurchaseDirectorView() {
   const reviewButton = (
     <Button
       fullWidth
-      variant="primary"
+      variant={queue.length === 0 ? 'secondary' : 'primary'}
       size="lg"
-      className="mb-3 shrink-0"
+      className="mb-3 shrink-0 disabled:!opacity-100 aria-disabled:!opacity-100"
       isPending={queueLoading}
       isDisabled={queue.length === 0 && queueLoaded}
       onPress={() => setReviewOpen(true)}

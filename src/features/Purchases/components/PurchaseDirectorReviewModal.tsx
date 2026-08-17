@@ -1,10 +1,9 @@
 'use client';
 
-import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Modal, Spinner, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Modal, Spinner, Switch, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { usePrompt } from '@/components/Dialog';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchPurchaseApprovers } from '@/redux/purchases/purchaseApproversThunk';
@@ -55,15 +54,15 @@ export function PurchaseDirectorReviewModal({
   onDecided,
 }: PurchaseDirectorReviewModalProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
 
-  const [index, setIndex] = useState(0);
   const [approvers, setApprovers] = useState<PurchaseApprover[]>([]);
   const [selectedApprovers, setSelectedApprovers] = useState<number[]>([]);
   const [items, setItems] = useState<ItemDraft>({});
   const [isSaving, setSaving] = useState(false);
 
-  const purchase = queue[index];
+  const purchase = queue[0];
 
   useEffect(() => {
     if (!isOpen) {
@@ -76,7 +75,7 @@ export function PurchaseDirectorReviewModal({
       });
   }, [dispatch, isOpen]);
 
-  // Заявка сменилась (решением или стрелками) — черновик начинается заново.
+  // Заявка сменилась решением — черновик начинается заново.
   useEffect(() => {
     setItems(buildDraft(purchase));
     setSelectedApprovers([]);
@@ -89,12 +88,6 @@ export function PurchaseDirectorReviewModal({
       toast.success('Новых заявок больше нет');
     }
   }, [isLoading, isOpen, onOpenChange, queue.length]);
-
-  useEffect(() => {
-    if (index > 0 && index >= queue.length) {
-      setIndex(queue.length - 1);
-    }
-  }, [index, queue.length]);
 
   /** Сумма по отмеченным позициям и введённому количеству — считаем на лету. */
   const draftAmount = useMemo(() => {
@@ -181,10 +174,12 @@ export function PurchaseDirectorReviewModal({
     }
   }, [decide, promptDialog]);
 
-  const handleCancel = useCallback(
-    () => decide({ action: 'cancel' }, 'Заявка отменена'),
-    [decide],
-  );
+  const handleCancel = useCallback(async () => {
+    const ok = await confirmDialog({ title: 'Вы уверены?', confirmLabel: 'Отказ', danger: true });
+    if (ok) {
+      await decide({ action: 'cancel' }, 'Заявка отменена');
+    }
+  }, [confirmDialog, decide]);
 
   const handleDefer = useCallback(
     () => decide({ action: 'defer' }, 'Заявка отложена — вернётся в конец очереди'),
@@ -203,7 +198,7 @@ export function PurchaseDirectorReviewModal({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="center">
-        <Modal.Dialog className="max-w-5xl">
+        <Modal.Dialog className="max-w-7xl">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>
@@ -211,7 +206,7 @@ export function PurchaseDirectorReviewModal({
             </Modal.Heading>
             {queue.length > 0 ? (
               <span className="text-muted text-sm">
-                {index + 1} из {queue.length}
+                {queue.length} в очереди
               </span>
             ) : null}
           </Modal.Header>
@@ -222,7 +217,7 @@ export function PurchaseDirectorReviewModal({
                 <Spinner size="lg" color="accent" />
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-[1fr_280px]">
+              <div className="grid gap-4 md:grid-cols-[1fr_360px]">
                 <section className="min-w-0 space-y-4">
                   <div>
                     <h3 className="text-lg font-semibold">{purchase.title}</h3>
@@ -316,26 +311,34 @@ export function PurchaseDirectorReviewModal({
                 <aside className="space-y-4 md:border-l md:pl-4">
                   <div className="flex flex-col gap-2">
                     <Button
-                      variant="secondary"
+                      fullWidth
+                      variant="primary"
+                      className="!bg-warning !text-white hover:!bg-warning/90"
                       isPending={isSaving}
                       onPress={() => void handleRejectReasoned()}
                     >
                       Мотивированный отказ
                     </Button>
                     <Button
-                      variant="secondary"
+                      fullWidth
+                      variant="danger"
                       isPending={isSaving}
                       onPress={() => void handleCancel()}
                     >
                       Отказ
                     </Button>
-                    <Button variant="ghost" isPending={isSaving} onPress={() => void handleDefer()}>
+                    <Button
+                      fullWidth
+                      variant="danger-soft"
+                      isPending={isSaving}
+                      onPress={() => void handleDefer()}
+                    >
                       Рассмотрю позже
                     </Button>
                   </div>
 
                   <div>
-                    <h4 className="mb-2 text-sm font-semibold">Ответственные за закупку</h4>
+                    <h4 className="text-foreground mb-2 text-sm font-semibold">Ответственные за закупку</h4>
                     {offeredApprovers.length === 0 ? (
                       <p className="text-muted text-xs">
                         {approvers.length === 0
@@ -343,37 +346,32 @@ export function PurchaseDirectorReviewModal({
                           : 'Согласовать эту заявку некому: в списке только её автор.'}
                       </p>
                     ) : (
-                      <ul className="space-y-1">
+                      <ul className="flex flex-col gap-2">
                         {offeredApprovers.map((approver) => (
                           <li key={approver.id}>
-                            <label className="flex cursor-pointer items-start gap-2 text-sm">
-                              <Checkbox
-                                aria-label={approver.user.position
-                                  ? `${approver.user.name}, ${approver.user.position}`
-                                  : approver.user.name}
-                                className="mt-0.5"
-                                isSelected={
-                                  approver.user.id != null
-                                  && selectedApprovers.includes(approver.user.id)
-                                }
-                                isDisabled={isSaving}
-                                onChange={() => toggleApprover(approver.user.id)}
-                              >
-                                <Checkbox.Content>
-                                  <Checkbox.Control>
-                                    <Checkbox.Indicator />
-                                  </Checkbox.Control>
-                                </Checkbox.Content>
-                              </Checkbox>
-                              <span className="min-w-0">
-                                <span className="block truncate">{approver.user.name}</span>
-                                {approver.user.position ? (
-                                  <span className="text-muted block truncate text-xs">
-                                    {approver.user.position}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </label>
+                            <Switch
+                              className="w-full"
+                              isSelected={
+                                approver.user.id != null
+                                && selectedApprovers.includes(approver.user.id)
+                              }
+                              isDisabled={isSaving}
+                              onChange={() => toggleApprover(approver.user.id)}
+                            >
+                              <Switch.Content className="w-full flex-row items-center gap-3">
+                                <Switch.Control>
+                                  <Switch.Thumb />
+                                </Switch.Control>
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm text-foreground">{approver.user.name}</span>
+                                  {approver.user.position ? (
+                                    <span className="text-muted block truncate text-xs">
+                                      {approver.user.position}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </Switch.Content>
+                            </Switch>
                           </li>
                         ))}
                       </ul>
@@ -403,25 +401,6 @@ export function PurchaseDirectorReviewModal({
               </div>
             )}
           </Modal.Body>
-
-          <div className="flex items-center justify-between gap-2 px-6 py-4">
-            <Button
-              variant="ghost"
-              isDisabled={index === 0 || isSaving}
-              onPress={() => setIndex((current) => current - 1)}
-            >
-              <ArrowLeft className="size-4" />
-              Предыдущая
-            </Button>
-            <Button
-              variant="ghost"
-              isDisabled={index >= queue.length - 1 || isSaving}
-              onPress={() => setIndex((current) => current + 1)}
-            >
-              Следующая
-              <ArrowRight className="size-4" />
-            </Button>
-          </div>
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
