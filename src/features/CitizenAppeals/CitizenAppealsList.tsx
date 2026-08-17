@@ -21,7 +21,7 @@ import {
   Table,
 } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
@@ -35,6 +35,7 @@ import {
 } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
+  citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
   citizenAppealSortChanged,
 } from '@/redux/citizenAppeals/citizenAppealsSlice';
@@ -52,17 +53,9 @@ import {
   CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
 import { useCitizenAppealsAutoFilter } from './useCitizenAppealsAutoFilter';
+import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from './useCitizenAppealsPageUrl';
 import { useCitizenAppealsTableBreakpoints } from './useCitizenAppealsTableBreakpoints';
 import { getCitizenAppealCityLabel, getCitizenAppealTypeLabel } from './utils';
-
-const EMPTY_FILTERS: CitizenAppealFilters = {
-  search: '',
-  status: '',
-  city: '',
-  appealType: '',
-  dateFrom: '',
-  dateTo: '',
-};
 
 const ADVANCED_EMPTY: Pick<
   CitizenAppealFilters,
@@ -349,14 +342,24 @@ export function CitizenAppealsList({
   onSelectAppeal,
 }: CitizenAppealsListProps) {
   const dispatch = useAppDispatch();
-  const { items, page, pageSize, total, sort, loading, error } = useAppSelector(
+  const { items, pageSize, total, sort, loading, error } = useAppSelector(
     (state) => state.citizenAppeals,
   );
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
+  const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } =
+    useCitizenAppealsPageUrl();
   const { ref: containerRef, ...breakpoints } =
     useCitizenAppealsTableBreakpoints<HTMLDivElement>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filtersFromUrl);
+
+  useEffect(() => {
+    const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    dispatch(citizenAppealFiltersChanged(nextFilters));
+    void dispatch(fetchCitizenAppealList({ page: pageFromUrl, filters: nextFilters }));
+  }, [dispatch, filtersKey, pageFromUrl]);
 
   const hasMessagePreview = useMemo(
     () => items.some((item) => getAppealMessagePreview(item).length > 0),
@@ -427,9 +430,9 @@ export function CitizenAppealsList({
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
-      void dispatch(fetchCitizenAppealList({ page: nextPage }));
+      setPageInUrl(nextPage);
     },
-    [dispatch],
+    [setPageInUrl],
   );
 
   const handleSortChange = useCallback(
@@ -442,9 +445,10 @@ export function CitizenAppealsList({
           order: descriptor.direction === 'ascending' ? 'asc' : 'desc',
         }),
       );
+      setPageInUrl(1);
       void dispatch(fetchCitizenAppealList({ page: 1 }));
     },
-    [dispatch],
+    [dispatch, setPageInUrl],
   );
 
   const handleStatusChange = useCallback(
@@ -473,10 +477,8 @@ export function CitizenAppealsList({
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
     dispatch(citizenAppealFiltersReset());
-    void dispatch(
-      fetchCitizenAppealList({ page: 1, filters: EMPTY_FILTERS }),
-    );
-  }, [dispatch, setSearchDraft]);
+    setListUrl(EMPTY_CITIZEN_APPEAL_FILTERS, 1);
+  }, [dispatch, setListUrl, setSearchDraft]);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -673,35 +675,35 @@ export function CitizenAppealsList({
         {panelOpen ? (
           <div className="flex shrink-0 flex-col gap-3">
             <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
-                <FilterSelect
-                  label="Тип"
-                  value={filters.appealType}
-                  choices={CITIZEN_APPEAL_TYPE_CHOICES}
-                  onChange={(appealType) => applyFilterPatch({ appealType })}
+              <FilterSelect
+                label="Тип"
+                value={filters.appealType}
+                choices={CITIZEN_APPEAL_TYPE_CHOICES}
+                onChange={(appealType) => applyFilterPatch({ appealType })}
+              />
+              <FilterSelect
+                label="Город"
+                value={filters.city}
+                choices={CITIZEN_APPEAL_CITY_CHOICES}
+                onChange={(city) => applyFilterPatch({ city })}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата от</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата от"
+                  value={filters.dateFrom}
+                  onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
                 />
-                <FilterSelect
-                  label="Город"
-                  value={filters.city}
-                  choices={CITIZEN_APPEAL_CITY_CHOICES}
-                  onChange={(city) => applyFilterPatch({ city })}
-                />
-                <div className="flex flex-col gap-1.5">
-                  <Label>Дата от</Label>
-                  <DocumentsFlowDateFilter
-                    aria-label="Дата от"
-                    value={filters.dateFrom}
-                    onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Дата до</Label>
-                  <DocumentsFlowDateFilter
-                    aria-label="Дата до"
-                    value={filters.dateTo}
-                    onChange={(dateTo) => applyFilterPatch({ dateTo })}
-                  />
-                </div>
               </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата до</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата до"
+                  value={filters.dateTo}
+                  onChange={(dateTo) => applyFilterPatch({ dateTo })}
+                />
+              </div>
+            </div>
 
             {advancedCount > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -765,7 +767,7 @@ export function CitizenAppealsList({
 
         {totalPages > 1 ? (
           <Pagination
-            currentPage={page}
+            currentPage={pageFromUrl}
             totalPages={totalPages}
             totalItems={total}
             itemsPerPage={pageSize}

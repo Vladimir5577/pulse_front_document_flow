@@ -154,7 +154,12 @@ export function CitizenAppealDetailPanel({
               </p>
             </div>
             <div id="tour-citizen-appeals-detail-status" className="flex flex-col gap-2">
-              <p className="text-sm font-medium">Изменить статус</p>
+              <p
+                className="text-sm font-medium"
+                title={`Обновлено в ${formatDateTimeHumanized(detail.updatedAt)}`}
+              >
+                Изменить статус
+              </p>
               <Segment
                 aria-label="Изменить статус обращения"
                 isDisabled={updateLoading}

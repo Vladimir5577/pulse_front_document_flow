@@ -8,12 +8,14 @@ import {
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { citizenAppealFiltersChanged } from '@/redux/citizenAppeals/citizenAppealsSlice';
-import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
 import type { CitizenAppealFilters } from '@/types/features/citizenAppeals';
+
+import { useCitizenAppealsPageUrl } from './useCitizenAppealsPageUrl';
 
 export function useCitizenAppealsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.citizenAppeals.filters);
+  const { setListUrl } = useCitizenAppealsPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const isInitialMount = useRef(true);
@@ -22,9 +24,13 @@ export function useCitizenAppealsAutoFilter() {
     setSearchDraft(filters.search);
   }, [filters.search]);
 
-  useEffect(() => {
-    void dispatch(fetchCitizenAppealList());
-  }, [dispatch]);
+  /** Фильтры уже в сторе; сбрасываем page в URL — загрузку запустит эффект списка. */
+  const reloadFirstPage = useCallback(
+    (filtersOverride?: Partial<CitizenAppealFilters>) => {
+      setListUrl({ ...filters, ...filtersOverride }, 1);
+    },
+    [filters, setListUrl],
+  );
 
   useEffect(() => {
     if (isInitialMount.current) return;
@@ -33,11 +39,11 @@ export function useCitizenAppealsAutoFilter() {
 
     const timeoutId = window.setTimeout(() => {
       dispatch(citizenAppealFiltersChanged({ search: searchDraft }));
-      void dispatch(fetchCitizenAppealList({ page: 1, filters: { search: searchDraft } }));
+      reloadFirstPage({ search: searchDraft });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, filters.search, searchDraft]);
+  }, [dispatch, filters.search, reloadFirstPage, searchDraft]);
 
   useEffect(() => {
     isInitialMount.current = false;
@@ -46,9 +52,9 @@ export function useCitizenAppealsAutoFilter() {
   const applyFilterPatch = useCallback(
     (patch: Partial<CitizenAppealFilters>) => {
       dispatch(citizenAppealFiltersChanged(patch));
-      void dispatch(fetchCitizenAppealList({ page: 1, filters: patch }));
+      reloadFirstPage(patch);
     },
-    [dispatch],
+    [dispatch, reloadFirstPage],
   );
 
   return {
