@@ -38,7 +38,7 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
+import { formatUnsetMoney, isPurchaseOverdue } from './utils';
 
 /** PurchaseUserRef.name → firstname; lastname пустой (чипы диалога так показывают ФИО). */
 function approverToUserListItem(approver: PurchaseStep): UserListItem | null {
@@ -556,7 +556,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             </dd>
 
             <dt className="text-muted text-sm">Сумма</dt>
-            <dd className="text-base font-semibold">{formatPurchaseAmount(detail.totalAmount)}</dd>
+            <dd className="text-base font-semibold">{formatUnsetMoney(detail.totalAmount, true)}</dd>
 
             <dt className="text-muted text-sm">Категория</dt>
             <dd>{detail.category?.name ?? '—'}</dd>
@@ -777,16 +777,16 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <td className="py-2">{item.name}</td>
                     <td className="py-2 text-right">{Number(item.quantity)}</td>
                     <td className="py-2 text-right">{item.unit}</td>
-                    <td className="py-2 text-right tabular-nums">{formatPurchaseNumber(Number(item.estimatedPrice))}</td>
+                    <td className="py-2 text-right tabular-nums">{formatUnsetMoney(Number(item.estimatedPrice))}</td>
                     <td className="py-2 text-right tabular-nums">
-                      {formatPurchaseNumber(Number(item.quantity) * Number(item.estimatedPrice))}
+                      {formatUnsetMoney(Number(item.quantity) * Number(item.estimatedPrice))}
                     </td>
                   </tr>
                 ))}
                 <tr>
                   <td className="py-2 font-medium">Итого</td>
                   <td colSpan={3} />
-                  <td className="py-2 text-right font-medium tabular-nums">{formatPurchaseNumber(detail.totalAmount)}</td>
+                  <td className="py-2 text-right font-medium tabular-nums">{formatUnsetMoney(detail.totalAmount)}</td>
                 </tr>
               </tbody>
             </table>

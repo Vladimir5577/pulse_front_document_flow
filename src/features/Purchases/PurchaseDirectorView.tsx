@@ -36,7 +36,7 @@ import {
   DIRECTOR_STATUS_VALUES,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
+import { formatUnsetMoney, isPurchaseOverdue } from './utils';
 
 /** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
 
@@ -214,7 +214,9 @@ export function PurchaseDirectorView() {
   const handleApprove = useCallback(async (item: PurchaseListItem) => {
     const ok = await confirmDialog({
       title: `Согласовать заявку №${item.id}?`,
-      message: `«${item.title}» на ${formatPurchaseAmount(item.totalAmount)}`,
+      message: item.totalAmount === 0
+        ? `«${item.title}»`
+        : `«${item.title}» на ${formatUnsetMoney(item.totalAmount, true)}`,
       confirmLabel: 'Согласовать',
     });
     if (!ok) {
@@ -434,7 +436,7 @@ export function PurchaseDirectorView() {
                               <ListUl className="size-4 shrink-0 opacity-50" />
                               <span>
                                 {item.itemsCount} поз. ·{' '}
-                                <span className="font-semibold">{formatPurchaseAmount(item.totalAmount)}</span>
+                                <span className="font-semibold">{formatUnsetMoney(item.totalAmount, true)}</span>
                               </span>
                             </div>
 
@@ -459,7 +461,7 @@ export function PurchaseDirectorView() {
                         </Tooltip.Content>
                       </Tooltip>
                     </Table.Cell>
-                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className="text-sm tabular-nums">{formatUnsetMoney(item.totalAmount)}</Table.Cell>
                     <Table.Cell><PurchaseProgressCell status={item.status} withCounter /></Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
@@ -687,7 +689,7 @@ export function PurchaseDirectorView() {
               <Widget.Title>Заявка</Widget.Title>
             </Widget.Header>
             <Widget.Content className="!overflow-visible">
-              <InfoRow label="Цена" value={<span className="font-semibold">{formatPurchaseAmount(selectedDetail.totalAmount)}</span>} />
+              <InfoRow label="Цена" value={<span className="font-semibold">{formatUnsetMoney(selectedDetail.totalAmount, true)}</span>} />
               <InfoRow label="Департамент" value={selectedDetail.organization.path ?? selectedDetail.organization.name ?? '—'} />
               <InfoRow label="Автор" value={selectedDetail.createdBy?.name ?? '—'} />
               <InfoRow
