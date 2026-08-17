@@ -2,7 +2,6 @@
 
 import {
   ArrowDown,
-  ArrowRotateRight,
   ArrowUp,
   Comment,
   FileText,
@@ -22,7 +21,6 @@ import {
   Table,
 } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -149,7 +147,6 @@ type SortDescriptorLike = {
 };
 
 type CitizenAppealsListProps = {
-  detailPanelToggle?: ReactNode;
   /** Показать все колонки независимо от ширины (мобильный режим, таблица скроллится горизонтально). */
   forceAllColumns?: boolean;
   selectedAppealId: number | null;
@@ -347,7 +344,6 @@ function buildFilterChips(filters: CitizenAppealFilters): FilterChip[] {
 }
 
 export function CitizenAppealsList({
-  detailPanelToggle,
   forceAllColumns = false,
   selectedAppealId,
   onSelectAppeal,
@@ -405,6 +401,7 @@ export function CitizenAppealsList({
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
   const advancedCount = filterChips.length;
+  const panelOpen = filtersOpen || advancedCount > 0;
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
   );
@@ -435,10 +432,6 @@ export function CitizenAppealsList({
     [dispatch],
   );
 
-  const handleRefresh = useCallback(() => {
-    void dispatch(fetchCitizenAppealList());
-  }, [dispatch]);
-
   const handleSortChange = useCallback(
     (descriptor: SortDescriptorLike) => {
       const column = TABLE_COLUMNS.find((c) => c.id === descriptor.column);
@@ -465,6 +458,17 @@ export function CitizenAppealsList({
   const handleResetAdvanced = useCallback(() => {
     applyFilterPatch(ADVANCED_EMPTY);
   }, [applyFilterPatch]);
+
+  const handleToggleFilters = useCallback(() => {
+    if (!panelOpen) {
+      setFiltersOpen(true);
+      return;
+    }
+
+    setFiltersOpen(false);
+    if (advancedCount === 0) return;
+    handleResetAdvanced();
+  }, [advancedCount, handleResetAdvanced, panelOpen]);
 
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
@@ -619,59 +623,56 @@ export function CitizenAppealsList({
   return (
     <div
       ref={containerRef}
-      className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0"
+      className={cn(
+        'flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+        selectedAppealId != null && 'lg:pe-0',
+      )}
     >
-      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget
+        className={cn(
+          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+          selectedAppealId != null && 'rounded-e-none',
+        )}
+      >
         <div
           id="tour-citizen-appeals-filters"
-          className="flex shrink-0 flex-wrap items-start justify-between gap-3"
+          className="flex shrink-0 flex-wrap items-center gap-2"
         >
-          <div className="hidden min-w-0 lg:block">
-            <p className="text-muted text-sm">Всего: {total}</p>
+          <div className="w-full min-w-0 sm:w-64">
+            <DocumentsFlowTextFilter
+              aria-label="Поиск по обращениям"
+              placeholder="ФИО или адрес"
+              value={searchDraft}
+              onChange={setSearchDraft}
+            />
           </div>
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
-            <div className="w-full min-w-0 sm:w-64">
-              <DocumentsFlowTextFilter
-                aria-label="Поиск по обращениям"
-                placeholder="ФИО, адрес или текст"
-                value={searchDraft}
-                onChange={setSearchDraft}
-              />
-            </div>
-            <div className="relative shrink-0">
-              <ButtonIcon
-                label="Фильтры"
-                size="md"
-                variant={filtersOpen ? 'secondary' : 'ghost'}
-                onPress={() => setFiltersOpen((open) => !open)}
-              >
-                <Funnel className="text-accent size-4" />
-              </ButtonIcon>
-              {advancedCount > 0 ? (
-                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
-                  {advancedCount}
-                </span>
-              ) : null}
-            </div>
+          <div className="relative shrink-0">
             <ButtonIcon
-              label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
+              label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
               size="md"
-              variant="secondary"
-              isPending={loading}
-              onPress={
-                advancedCount > 0 ? handleResetAdvanced : handleRefresh
-              }
+              variant={panelOpen ? 'secondary' : 'ghost'}
+              onPress={handleToggleFilters}
             >
-              <ArrowRotateRight className="size-4" />
+              {panelOpen ? (
+                <FunnelXmark className="text-accent size-4" />
+              ) : (
+                <Funnel className="text-accent size-4" />
+              )}
             </ButtonIcon>
-            {detailPanelToggle}
+            {advancedCount > 0 ? (
+              <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                {advancedCount}
+              </span>
+            ) : null}
           </div>
+          <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
+            Всего: {total}
+          </p>
         </div>
 
-        {filtersOpen || advancedCount > 0 ? (
+        {panelOpen ? (
           <div className="flex shrink-0 flex-col gap-3">
-            {filtersOpen ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
                 <FilterSelect
                   label="Тип"
                   value={filters.appealType}
@@ -701,7 +702,6 @@ export function CitizenAppealsList({
                   />
                 </div>
               </div>
-            ) : null}
 
             {advancedCount > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -763,7 +763,7 @@ export function CitizenAppealsList({
           {tableBody}
         </div>
 
-        {!loading && items.length > 0 ? (
+        {totalPages > 1 ? (
           <Pagination
             currentPage={page}
             totalPages={totalPages}

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, CircleCheck, Clock, Envelope, Handset, MapPin } from '@gravity-ui/icons';
+import { CircleCheck, Clock, Envelope, Handset, MapPin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
@@ -13,7 +13,6 @@ import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -36,38 +35,13 @@ type CitizenAppealDetailPanelProps = {
   appealId: number;
   /** Skip desktop offset reserved for the list-panel toggle. */
   flushTop?: boolean;
-  /** Показать стрелку возврата к списку (мобильный режим). */
-  onBack?: () => void;
+  detailPanelToggle?: ReactNode;
 };
-
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-y-0.5 border-b border-default/20 py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(100px,140px)_1fr] sm:gap-x-3">
-      <span className="text-muted font-medium">{label}</span>
-      <span className="text-foreground break-words">{value}</span>
-    </div>
-  );
-}
-
-/** Компактная стрелка «к списку» для мобильной шапки панели. */
-function BackButton({ onBack }: { onBack: () => void }) {
-  return (
-    <ButtonIcon
-      className="-ml-2 mt-0.5 shrink-0"
-      label="Вернуться к списку"
-      size="sm"
-      variant="ghost"
-      onPress={onBack}
-    >
-      <ArrowLeft className="size-5" />
-    </ButtonIcon>
-  );
-}
 
 export function CitizenAppealDetailPanel({
   appealId,
   flushTop = false,
-  onBack,
+  detailPanelToggle,
 }: CitizenAppealDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { detail, detailLoading, detailError, updateLoading } = useAppSelector(
@@ -123,13 +97,8 @@ export function CitizenAppealDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
-        {onBack ? (
-          <div className="absolute left-4 top-4">
-            <BackButton onBack={onBack} />
-          </div>
-        ) : null}
-        <Spinner color="accent" size="lg" />
+      <div className="flex h-full items-center justify-center p-6">
+        <Spinner className="spinner-balanced" color="accent" size="lg" />
       </div>
     );
   }
@@ -137,7 +106,7 @@ export function CitizenAppealDetailPanel({
   if (!detailMatches && detailError) {
     return (
       <div className="flex flex-col items-start gap-3 px-4 py-6">
-        {onBack ? <BackButton onBack={onBack} /> : null}
+        {detailPanelToggle}
         <p className="text-danger text-sm" role="alert">
           {detailError}
         </p>
@@ -156,71 +125,65 @@ export function CitizenAppealDetailPanel({
         flushTop && 'documents-flow-detail-tabs--flush',
       )}
     >
-      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4 pb-4">
-        <div className="border-border bg-default/60 rounded-xl border p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-start gap-1">
-              {onBack ? <BackButton onBack={onBack} /> : null}
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
-                  Обращение {detail.publicId}
-                </h1>
-                <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                  {getCitizenAppealTypeLabel(detail)}
-                  {' · '}
-                  {getCitizenAppealCityLabel(detail.city)}
-                  {' · '}
-                  {formatDateTimeHumanized(detail.createdAt)}
-                </p>
-              </div>
-            </div>
-            <ButtonCopy
-              className="shrink-0"
-              textToCopy={buildCitizenAppealCopyText(detail)}
-              successMessage="Содержимое обращения скопировано"
-            />
-          </div>
-        </div>
-      </div>
-
       <div
         id="tour-citizen-appeals-detail-tabs"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 pb-4"
+        className="app-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-4"
       >
-        <div
-          id="tour-citizen-appeals-detail-status"
-          className="border-border bg-default/60 shrink-0 rounded-xl border p-3"
-        >
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">Изменить статус</p>
-            <Segment
-              aria-label="Изменить статус обращения"
-              isDisabled={updateLoading}
-              selectedKey={detail.status === 'new' ? null : detail.status}
-              onSelectionChange={(key: Key) => {
-                void handleStatusChange(String(key));
-              }}
-            >
-              {CITIZEN_APPEAL_STATUS_CHOICES.filter((choice) => choice.value !== 'new').map(
-                (choice) => {
-                  const Icon = choice.value === 'done' ? CircleCheck : Clock;
-                  return (
-                    <Segment.Item
-                      key={choice.value}
-                      className={
-                        choice.value === 'done'
-                          ? 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success'
-                          : 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning'
-                      }
-                      id={choice.value}
-                    >
-                      <Icon className="size-4" />
-                      {choice.label}
-                    </Segment.Item>
-                  );
-                },
-              )}
-            </Segment>
+        <div className="flex shrink-0 items-start gap-2">
+          {detailPanelToggle ? (
+            <div className="flex shrink-0 pt-0.5">{detailPanelToggle}</div>
+          ) : null}
+          <ButtonCopy
+            className="ms-auto shrink-0"
+            textToCopy={buildCitizenAppealCopyText(detail)}
+            successMessage="Содержимое обращения скопировано"
+          />
+        </div>
+        <div className="border-border bg-default/60 shrink-0 rounded-xl border p-3">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
+                Обращение {detail.publicId}
+              </h1>
+              <p className="text-muted text-xs leading-snug break-words sm:text-sm">
+                <span title="Тип обращения">{getCitizenAppealTypeLabel(detail)}</span>
+                {' · '}
+                <span title="Город">{getCitizenAppealCityLabel(detail.city)}</span>
+                {' · '}
+                <span title="Дата подачи обращения">{formatDateTimeHumanized(detail.createdAt)}</span>
+              </p>
+            </div>
+            <div id="tour-citizen-appeals-detail-status" className="flex flex-col gap-2">
+              <p className="text-sm font-medium">Изменить статус</p>
+              <Segment
+                aria-label="Изменить статус обращения"
+                isDisabled={updateLoading}
+                selectedKey={detail.status === 'new' ? null : detail.status}
+                onSelectionChange={(key: Key) => {
+                  void handleStatusChange(String(key));
+                }}
+              >
+                {CITIZEN_APPEAL_STATUS_CHOICES.filter((choice) => choice.value !== 'new').map(
+                  (choice) => {
+                    const Icon = choice.value === 'done' ? CircleCheck : Clock;
+                    return (
+                      <Segment.Item
+                        key={choice.value}
+                        className={
+                          choice.value === 'done'
+                            ? 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success'
+                            : 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning'
+                        }
+                        id={choice.value}
+                      >
+                        <Icon className="size-4" />
+                        {choice.label}
+                      </Segment.Item>
+                    );
+                  },
+                )}
+              </Segment>
+            </div>
           </div>
         </div>
 
