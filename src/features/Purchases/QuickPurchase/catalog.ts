@@ -4,9 +4,7 @@ export type CatalogCategoryId =
   | 'paper'
   | 'writing'
   | 'fastening'
-  | 'folders'
   | 'glue'
-  | 'notes'
   | 'tools'
   | 'water';
 
@@ -52,12 +50,10 @@ export const CATALOG_SECTIONS: CatalogSection[] = [
 ];
 
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
-  { id: 'paper', sectionId: 'stationery', name: 'Бумага' },
-  { id: 'writing', sectionId: 'stationery', name: 'Письмо' },
+  { id: 'paper', sectionId: 'stationery', name: 'Бумага и папки' },
+  { id: 'writing', sectionId: 'stationery', name: 'Для письма' },
   { id: 'fastening', sectionId: 'stationery', name: 'Скрепление' },
-  { id: 'folders', sectionId: 'stationery', name: 'Папки и файлы' },
   { id: 'glue', sectionId: 'stationery', name: 'Клей и лента' },
-  { id: 'notes', sectionId: 'stationery', name: 'Для записей' },
   { id: 'tools', sectionId: 'stationery', name: 'Инструменты' },
   { id: 'water', sectionId: 'water', name: 'Вода' },
 ];
@@ -84,16 +80,16 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
   { id: 'stapler', categoryId: 'fastening', name: 'Степлер', spec: '№24/6', unit: 'шт', estimatedPrice: 280 },
   { id: 'staples-246', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№24/6', unit: 'уп.', estimatedPrice: 42 },
   { id: 'staples-10', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№10', unit: 'уп.', estimatedPrice: 35 },
-  { id: 'files-a4', categoryId: 'folders', name: 'Файлы-вкладыши', spec: 'А4', unit: 'уп.', estimatedPrice: 95 },
-  { id: 'corner-folder', categoryId: 'folders', name: 'Папка-уголок', spec: 'А4', unit: 'шт', estimatedPrice: 15 },
-  { id: 'skoroshiv', categoryId: 'folders', name: 'Скоросшиватель', spec: `пластиковый А4`, unit: 'шт', estimatedPrice: 22 },
-  { id: 'registrator', categoryId: 'folders', name: 'Папка-регистратор', spec: `А4, 75${nb}мм`, unit: 'шт', estimatedPrice: 195 },
+  { id: 'files-a4', categoryId: 'paper', name: 'Файлы-вкладыши', spec: 'А4', unit: 'уп.', estimatedPrice: 95 },
+  { id: 'corner-folder', categoryId: 'paper', name: 'Папка-уголок', spec: 'А4', unit: 'шт', estimatedPrice: 15 },
+  { id: 'skoroshiv', categoryId: 'paper', name: 'Скоросшиватель', spec: `пластиковый А4`, unit: 'шт', estimatedPrice: 22 },
+  { id: 'registrator', categoryId: 'paper', name: 'Папка-регистратор', spec: `А4, 75${nb}мм`, unit: 'шт', estimatedPrice: 195 },
   { id: 'glue-stick', categoryId: 'glue', name: 'Клей-карандаш', unit: 'шт', estimatedPrice: 48 },
   { id: 'glue-pva', categoryId: 'glue', name: 'Клей ПВА', unit: 'шт', estimatedPrice: 78 },
   { id: 'tape', categoryId: 'glue', name: 'Скотч', spec: 'прозрачный', unit: 'шт', estimatedPrice: 72 },
-  { id: 'sticky-notes', categoryId: 'notes', name: 'Стикеры', spec: `75×75${nb}мм`, unit: 'уп.', estimatedPrice: 72 },
-  { id: 'note-block', categoryId: 'notes', name: 'Блок для записей', spec: `9×9${nb}см`, unit: 'шт', estimatedPrice: 85 },
-  { id: 'bookmarks', categoryId: 'notes', name: 'Закладки самоклеящиеся', unit: 'уп.', estimatedPrice: 68 },
+  { id: 'sticky-notes', categoryId: 'writing', name: 'Стикеры', spec: `75×75${nb}мм`, unit: 'уп.', estimatedPrice: 72 },
+  { id: 'note-block', categoryId: 'writing', name: 'Блок для записей', spec: `9×9${nb}см`, unit: 'шт', estimatedPrice: 85 },
+  { id: 'bookmarks', categoryId: 'writing', name: 'Закладки самоклеящиеся', unit: 'уп.', estimatedPrice: 68 },
   { id: 'scissors', categoryId: 'tools', name: 'Ножницы', unit: 'шт', estimatedPrice: 145 },
   { id: 'ruler', categoryId: 'tools', name: 'Линейка', spec: `15${nb}см`, unit: 'шт', estimatedPrice: 28 },
   { id: 'calculator', categoryId: 'tools', name: 'Калькулятор', unit: 'шт', estimatedPrice: 490 },
