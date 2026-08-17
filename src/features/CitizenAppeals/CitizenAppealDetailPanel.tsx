@@ -137,7 +137,9 @@ export function CitizenAppealDetailPanel({
             className="ms-auto shrink-0"
             textToCopy={buildCitizenAppealCopyText(detail)}
             successMessage="Содержимое обращения скопировано"
-          />
+          >
+            Скопировать содержимое обращения
+          </ButtonCopy>
         </div>
         <div className="border-border bg-default/60 shrink-0 rounded-xl border p-3">
           <div className="flex min-w-0 flex-col gap-3">
@@ -271,13 +273,12 @@ export function CitizenAppealDetailPanel({
             <Widget.Title>Комментарий администратора</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-3">
-            <TextField>
+            <TextField aria-label="Комментарий администратора">
               <TextArea
                 rows={6}
                 value={adminComment}
                 onChange={(event) => setAdminComment(event.target.value)}
                 placeholder="Комментарий администратора"
-                aria-label="Комментарий администратора"
               />
             </TextField>
             <div className="flex justify-end">

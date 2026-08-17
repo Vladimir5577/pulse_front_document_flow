@@ -1,7 +1,8 @@
 'use client';
 
 import { CheckDouble, Copy } from '@gravity-ui/icons';
-import { useEffect, useRef, useState } from 'react';
+import { Button } from '@heroui/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { toast } from '@/components/Toast';
 import { ButtonIcon, type ButtonIconProps } from '@/components/ButtonIcon';
@@ -12,12 +13,14 @@ export interface ButtonCopyProps extends Omit<ButtonIconProps, 'children' | 'lab
   textToCopy: string;
   successMessage: string;
   label?: string;
+  children?: ReactNode;
 }
 
 export function ButtonCopy({
   textToCopy,
   successMessage,
   label = 'Копировать',
+  children,
   onClick,
   size = 'sm',
   variant = 'tertiary',
@@ -34,41 +37,53 @@ export function ButtonCopy({
     };
   }, []);
 
+  const icon = copied ? (
+    <CheckDouble className="text-success size-4" />
+  ) : (
+    <Copy className="size-4" />
+  );
+
+  const copyProps = {
+    size,
+    variant,
+    onClick: (e: Parameters<NonNullable<ButtonIconProps['onClick']>>[0]) => {
+      e.stopPropagation();
+      onClick?.(e);
+    },
+    onPress: () => {
+      if (!textToCopy) return;
+      void navigator.clipboard.writeText(textToCopy).then(
+        () => {
+          toast.success(successMessage);
+          setCopied(true);
+          if (resetTimeoutRef.current != null) {
+            window.clearTimeout(resetTimeoutRef.current);
+          }
+          resetTimeoutRef.current = window.setTimeout(() => {
+            setCopied(false);
+            resetTimeoutRef.current = null;
+          }, COPIED_RESET_MS);
+        },
+        () => {
+          toast.error('Не удалось скопировать');
+        },
+      );
+    },
+    ...buttonProps,
+  };
+
+  if (children) {
+    return (
+      <Button {...copyProps}>
+        {icon}
+        {children}
+      </Button>
+    );
+  }
+
   return (
-    <ButtonIcon
-      label={copied ? 'Скопировано' : label}
-      size={size}
-      variant={variant}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick?.(e);
-      }}
-      onPress={() => {
-        if (!textToCopy) return;
-        void navigator.clipboard.writeText(textToCopy).then(
-          () => {
-            toast.success(successMessage);
-            setCopied(true);
-            if (resetTimeoutRef.current != null) {
-              window.clearTimeout(resetTimeoutRef.current);
-            }
-            resetTimeoutRef.current = window.setTimeout(() => {
-              setCopied(false);
-              resetTimeoutRef.current = null;
-            }, COPIED_RESET_MS);
-          },
-          () => {
-            toast.error('Не удалось скопировать');
-          },
-        );
-      }}
-      {...buttonProps}
-    >
-      {copied ? (
-        <CheckDouble className="text-success size-4" />
-      ) : (
-        <Copy className="size-4" />
-      )}
+    <ButtonIcon label={copied ? 'Скопировано' : label} {...copyProps}>
+      {icon}
     </ButtonIcon>
   );
 }
