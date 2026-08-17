@@ -8,41 +8,32 @@ export const PURCHASE_CATEGORIES_ROLES = [
 ] as const;
 
 /**
- * У каждой настройки свой владелец, и это не формальность: порог согласования
- * директор ставит СЕБЕ, а потолок быстрой заявки — регламент отдела закупок.
+ * Потолок быстрой заявки — регламент отдела закупок, он же единственная
+ * настройка модуля: маршрут больше не зависит от суммы, порога директора нет.
  * Права зеркалят бэкенд (PurchaseController::updateSettings).
  */
-export const PURCHASE_CEO_THRESHOLD_ROLES = [
-  'ROLE_PURCHASE_DIRECTOR',
-  'ROLE_ADMIN',
-] as const;
-
 export const PURCHASE_FAST_LIMIT_ROLES = [
   'ROLE_PURCHASE_DEPARTMENT',
   'ROLE_ADMIN',
 ] as const;
 
 /** Кому вообще открыт экран настроек. */
-export const PURCHASE_SETTINGS_ROLES = [
-  ...PURCHASE_CEO_THRESHOLD_ROLES,
-  ...PURCHASE_FAST_LIMIT_ROLES,
-] as const;
+export const PURCHASE_SETTINGS_ROLES = PURCHASE_FAST_LIMIT_ROLES;
 
 /** Как INVENTORY_NAV_LINK_CLASS — верхние ссылки модуля. */
 export const PURCHASE_NAV_LINK_CLASS =
   'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
 
-/** Маршруты согласования ведут отдел закупок и директор. */
-export const PURCHASE_ROUTE_TEMPLATE_ROLES = [
+/** Справочник согласантов ведут админ и отдел закупок. */
+export const PURCHASE_APPROVERS_ROLES = [
   'ROLE_PURCHASE_DEPARTMENT',
-  'ROLE_PURCHASE_DIRECTOR',
   'ROLE_ADMIN',
 ] as const;
 
 /** Админские экраны — в сайдбаре их нет, вход только отсюда. */
 export const PURCHASE_ADMIN_LINKS = [
   { href: '/purchases/categories', label: 'Категории закупок', roles: PURCHASE_CATEGORIES_ROLES },
-  { href: '/purchases/route-templates', label: 'Маршруты согласования', roles: PURCHASE_ROUTE_TEMPLATE_ROLES },
+  { href: '/purchases/approvers', label: 'Согласанты', roles: PURCHASE_APPROVERS_ROLES },
   { href: '/purchases/settings', label: 'Настройки', roles: PURCHASE_SETTINGS_ROLES },
 ] as const;
 
@@ -119,9 +110,8 @@ export const DIRECTOR_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES
  * Дефолт директорского фильтра — рабочая очередь: заявка в пути, от подачи до
  * оплаты, без завершённых и возвращённых.
  *
- * Порога по сумме здесь больше НЕТ: ниже своего порога директор в маршрутах не
- * появляется вовсе, отсекать мелочёвку отдельным числом незачем — и это число
- * перестало разъезжаться с настройкой.
+ * Порога по сумме здесь нет: обычные заявки директор видит все, отсекать
+ * мелочёвку отдельным числом незачем.
  */
 export const DIRECTOR_DEFAULT_FILTER = {
   statuses: ['ON_APPROVAL', 'APPROVED', 'INVOICE_SENT', 'INVOICE_PAID'] as string[],
@@ -148,7 +138,6 @@ export const PURCHASE_METHOD_CHOICES: readonly PurchaseChoice[] = [
 /** Тип вложения (enum PurchaseFileType на бэке). */
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [
   { value: 'TECHNICAL_SPEC', label: 'Техническое задание' },
-  { value: 'JUSTIFICATION', label: 'Пояснительная записка' },
   { value: 'CONTRACT', label: 'Договор' },
   { value: 'OTHER', label: 'Прочее' },
 ] as const;

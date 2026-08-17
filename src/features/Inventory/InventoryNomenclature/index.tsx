@@ -1,6 +1,6 @@
 'use client';
 
-import { Boxes3, CirclePlus, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Boxes3, Pencil, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -140,9 +140,9 @@ export default function InventoryNomenclature() {
               Списанные в счётчиках не участвуют.
             </p>
           </div>
-          <ButtonIcon label="Добавить вид товара" size="md" variant="secondary" onPress={openCreate}>
-            <CirclePlus className="text-accent size-4" />
-          </ButtonIcon>
+          <Button className="shrink-0" variant="primary" size="sm" onPress={openCreate}>
+            Добавить вид товара
+          </Button>
         </div>
 
         {nomenclatureLoading && nomenclature.length === 0 ? (

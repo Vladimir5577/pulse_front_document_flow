@@ -23,7 +23,6 @@ import {
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purchases';
 
-import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from './constants';
 import { formatPurchaseAmount } from './utils';
 
 const NONE_OPTION = { value: '', label: '— Не выбрано —' };
@@ -80,7 +79,7 @@ interface AttachmentDraft {
   type: string;
 }
 
-/** Дропзона с фиксированным типом файла — стоит под соответствующим полем (ТЗ, записка). */
+/** Дропзона с фиксированным типом файла — стоит под соответствующим полем (ТЗ и прочее). */
 function PurchaseFileZone({
   label,
   files,
@@ -178,21 +177,17 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
   const isEdit = purchaseId !== undefined;
 
-  /* Потолок быстрой и порог директора — из настроек. Проверку всё равно
-     дублирует сервер: спрятанная кнопка защитой не является. */
+  /* Потолок быстрой заявки — из настроек. Проверку всё равно дублирует
+     сервер: спрятанная кнопка защитой не является. */
   const [fastMaxAmount, setFastMaxAmount] = useState<number | null>(null);
-  /* Что за маршрут получится при этой кнопке и сумме. Считает бэк тем же
-     строителем, что и подача: локально по одному порогу этого не вывести —
-     в шаблоне могут стоять ответственные категорий, договор, финдиректор. */
+  /* Что за маршрут получится при этой кнопке. Считает бэк тем же строителем,
+     что и подача, — правило живёт в одном месте. */
   const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [justification, setJustification] = useState('');
   const [technicalSpec, setTechnicalSpec] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [law, setLaw] = useState('');
-  const [method, setMethod] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [items, setItems] = useState<ItemDraft[]>([emptyItem()]);
@@ -221,11 +216,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     if (isEdit && detail && detail.id === purchaseId && !prefilled) {
       setTitle(detail.title);
       setDescription(detail.description ?? '');
-      setJustification(detail.justification ?? '');
       setTechnicalSpec(detail.technicalSpec ?? '');
       setCategoryId(detail.category ? String(detail.category.id) : '');
-      setLaw(detail.law?.value ?? '');
-      setMethod(detail.method?.value ?? '');
       setDueDate(detail.dueDate ?? '');
       setItems(
         detail.items.length > 0
@@ -243,15 +235,24 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     }
   }, [detail, isEdit, purchaseId, prefilled]);
 
+  /**
+   * Выведенные из оборота категории не предлагаем — кроме той, что уже стоит
+   * в редактируемой заявке: молча слететь при сохранении она не должна.
+   */
   const categoryChoices = useMemo<PurchaseChoice[]>(
-    () => categories.map((category) => ({ value: String(category.id), label: category.name })),
-    [categories],
+    () => categories
+      .filter((category) => category.isActive || String(category.id) === categoryId)
+      .map((category) => ({ value: String(category.id), label: category.name })),
+    [categories, categoryId],
   );
 
-  /** Номенклатура выбранной категории — кнопки быстрого добавления позиций. */
+  /**
+   * Номенклатура выбранной категории — кнопки быстрого добавления позиций.
+   * `available`, а не `isActive`: выключенная категория гасит свои позиции.
+   */
   const catalogItems = useMemo(() => {
     const category = categories.find((c) => String(c.id) === categoryId);
-    return category ? category.items : [];
+    return category ? category.items.filter((item) => item.available) : [];
   }, [categories, categoryId]);
 
   const totalAmount = useMemo(
@@ -330,11 +331,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       ...(isEdit ? {} : { createdAs: (quick ? 'FAST' : 'STANDARD') as 'FAST' | 'STANDARD' }),
       title: title.trim(),
       description: description.trim() || null,
-      justification: justification.trim() || null,
       technicalSpec: technicalSpec.trim() || null,
       categoryId: categoryId ? Number(categoryId) : null,
-      law: law || null,
-      method: method || null,
       dueDate: dueDate || null,
       items: filledItems.map((item) => ({
         name: item.name.trim(),
@@ -344,7 +342,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         categoryItemId: item.categoryItemId,
       })),
     };
-  }, [categoryId, description, dueDate, isEdit, items, justification, law, method, quick, technicalSpec, title]);
+  }, [categoryId, description, dueDate, isEdit, items, quick, technicalSpec, title]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -361,12 +359,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         return;
       }
       if (submitAfterSave && !confirmed) {
-        toast.error('Подтвердите пояснительную записку перед подачей');
-        return;
-      }
-      const hasJustificationFile = attachments.some((a) => a.type === 'JUSTIFICATION');
-      if (submitAfterSave && !payload.justification && !hasJustificationFile && !isEdit) {
-        toast.error('Заполните пояснительную записку текстом или приложите её файлом');
+        toast.error('Подтвердите заявку перед подачей');
         return;
       }
 
@@ -375,8 +368,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           ? await dispatch(updatePurchase(purchaseId, payload))
           : await dispatch(createPurchase(payload));
 
-        /* Файлы грузим после создания (появился id) и до подачи —
-           бэк на submit принимает пояснительную запиской файлом. */
+        /* Файлы грузим после создания: до него у заявки нет id, а эндпоинт
+           загрузки его требует. */
         let filesFailed = 0;
         for (const attachment of attachments) {
           try {
@@ -468,15 +461,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 />
               </TextField>
 
-              <ChoiceSelect label="Закон" value={law} choices={PURCHASE_LAW_CHOICES} onChange={setLaw} />
-
-              <ChoiceSelect
-                label="Способ закупки"
-                value={method}
-                choices={PURCHASE_METHOD_CHOICES}
-                onChange={setMethod}
-              />
-
               <TextField>
                 <Label>Желаемый срок поставки</Label>
                 <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
@@ -508,31 +492,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             </>
           ) : null}
 
-          <div className="space-y-1.5">
-            <TextField>
-              <Label>Пояснительная записка</Label>
-              <TextArea
-                rows={quick ? 2 : 4}
-                value={justification}
-                onChange={(event) => setJustification(event.target.value)}
-                placeholder={quick
-                  ? 'Обоснование: почему закупка необходима.'
-                  : 'Обоснование: почему закупка необходима — текстом или файлом ниже.'}
-              />
-            </TextField>
-            {!isEdit && !quick ? (
-              <PurchaseFileZone
-                label="Файлы для пояснительной записки"
-                files={attachments.filter((a) => a.type === 'JUSTIFICATION').map((a) => a.file)}
-                onAdd={(files) => setAttachments((prev) => [
-                  ...prev,
-                  ...files.map((file) => ({ file, type: 'JUSTIFICATION' })),
-                ])}
-                onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
-                disabled={saveLoading}
-              />
-            ) : null}
-          </div>
         </Widget.Content>
       </Widget>
 
@@ -631,7 +590,17 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                       variant="secondary"
                       onPress={() => addItemFromCatalog(catalogItem)}
                     >
-                      <Plus className="size-3.5" /> {catalogItem.name}
+                      {catalogItem.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={catalogItem.imageUrl}
+                          alt=""
+                          className="size-5 shrink-0 rounded object-cover"
+                        />
+                      ) : (
+                        <Plus className="size-3.5" />
+                      )}
+                      {catalogItem.name}
                     </Button>
                   ))}
                 </div>
@@ -650,9 +619,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 Сумма превышает {formatPurchaseAmount(fastMaxAmount)} — быстрая заявка недоступна, оформите обычную.
               </p>
             ) : null}
-            {/* Показываем весь маршрут, а не «сумма выше порога — будет директор»:
-                кроме директора в цепочке бывают ответственные категорий, договор
-                и финдиректор, и они от порога не зависят. */}
+            {/* Показываем весь маршрут целиком: у обычной заявки к директору
+                добавятся согласанты, которых он сам и назначит. */}
             {!isEdit && routeSteps !== null && routeSteps.length > 0 ? (
               <p className="text-muted mt-1 text-left text-xs" role="status">
                 Маршрут согласования: {routeSteps.join(' → ')}
@@ -664,7 +632,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <Checkbox
-          aria-label="Подтверждение пояснительной записки"
+          aria-label="Подтверждение заявки"
           isSelected={confirmed}
           onChange={setConfirmed}
         >
@@ -675,7 +643,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           </Checkbox.Content>
         </Checkbox>
         <span>
-          Подтверждаю пояснительную записку: закупка необходима, сведения в заявке достоверны
+          Подтверждаю: закупка необходима, сведения в заявке достоверны
         </span>
       </label>
 

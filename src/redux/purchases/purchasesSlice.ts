@@ -6,7 +6,6 @@ import type {
   PurchaseDetail,
   PurchaseFilters,
   PurchaseListApiResponse,
-  PurchaseRouteTemplate,
   PurchasesState,
 } from '@/types/features/purchases';
 
@@ -36,9 +35,6 @@ const initialState: PurchasesState = {
   categoriesLoading: false,
   categoriesLoaded: false,
   categoriesError: null,
-  routeTemplates: [],
-  routeTemplatesLoading: false,
-  routeTemplatesLoaded: false,
 };
 
 const purchasesSlice = createSlice({
@@ -147,14 +143,6 @@ const purchasesSlice = createSlice({
     purchaseCategoryDeleted: (state, action: PayloadAction<number>) => {
       state.categories = state.categories.filter((item) => item.id !== action.payload);
     },
-    purchaseRouteTemplatesFetch: (state) => {
-      state.routeTemplatesLoading = true;
-    },
-    purchaseRouteTemplatesFetched: (state, action: PayloadAction<PurchaseRouteTemplate[]>) => {
-      state.routeTemplatesLoading = false;
-      state.routeTemplatesLoaded = true;
-      state.routeTemplates = action.payload;
-    },
   },
 });
 
@@ -179,8 +167,6 @@ export const {
   purchaseCategoriesFetchError,
   purchaseCategoryUpserted,
   purchaseCategoryDeleted,
-  purchaseRouteTemplatesFetch,
-  purchaseRouteTemplatesFetched,
 } = purchasesSlice.actions;
 
 export const purchasesReducer = purchasesSlice.reducer;
