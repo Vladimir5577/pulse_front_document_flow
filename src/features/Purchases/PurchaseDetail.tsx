@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, Persons, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -20,15 +19,12 @@ import {
   deletePurchase,
   deletePurchaseFile,
   fetchPurchaseDetail,
-  fetchPurchaseRouteTemplates,
   revokePurchaseStep,
   transitionPurchase,
-  updatePurchaseRoute,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
-import type { PurchaseDetail as PurchaseDetailType, PurchaseStep } from '@/types/features/purchases';
-import type { UserListItem } from '@/types/features/users';
+import type { PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
 
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
@@ -39,28 +35,6 @@ import {
   PURCHASE_METHOD_CHOICES,
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
-
-/** PurchaseUserRef.name → firstname; lastname пустой (чипы диалога так показывают ФИО). */
-function approverToUserListItem(approver: PurchaseStep): UserListItem | null {
-  if (approver.approverUser?.id == null) {
-    return null;
-  }
-
-  return {
-    id: approver.approverUser.id,
-    lastname: '',
-    firstname: approver.approverUser.name,
-    patronymic: '',
-    login: '',
-    phone: '',
-    profession: approver.approverUser.position ?? '',
-    status: null,
-    statusLabel: '',
-    organization: null,
-    lastSeenAt: null,
-    createdAt: null,
-  };
-}
 
 interface PurchaseDetailProps {
   purchaseId: number;
@@ -111,8 +85,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const categories = useAppSelector((state) => state.purchases.categories);
   const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
-  const routeTemplates = useAppSelector((state) => state.purchases.routeTemplates);
-  const routeTemplatesLoaded = useAppSelector((state) => state.purchases.routeTemplatesLoaded);
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
@@ -130,8 +102,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const [classifyDraft, setClassifyDraft] = useState({ categoryId: '', law: '', method: '' });
   const [classifySaving, setClassifySaving] = useState(false);
 
-  const [isApproversDialogOpen, setIsApproversDialogOpen] = useState(false);
-
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
   }, [dispatch, purchaseId]);
@@ -142,18 +112,13 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [categoriesLoaded, dispatch]);
 
-  // Заготовки маршрутов нужны только тому, кто вправе править маршрут
-  useEffect(() => {
-    if (detail?.actions.canEditRoute && !routeTemplatesLoaded) {
-      void dispatch(fetchPurchaseRouteTemplates());
-    }
-  }, [detail?.actions.canEditRoute, dispatch, routeTemplatesLoaded]);
-
   useEffect(() => {
     if (detail && detail.id === purchaseId) {
       setClassifyDraft({
         categoryId: detail.category ? String(detail.category.id) : '',
-        law: detail.law?.value ?? '',
+        // Закон по умолчанию 223-ФЗ: автор его не заполняет, а у заявок,
+        // созданных до этого правила, поле пустое.
+        law: detail.law?.value ?? 'FZ_223',
         method: detail.method?.value ?? '',
       });
     }
@@ -268,20 +233,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, detail?.actions.revokableStepId, dispatch, purchaseId]);
 
-  /** Отзыв: заявка ушла дальше, а маршрут надо переделать. Согласования сгорают. */
-  const handleRecall = useCallback(async () => {
-    const reason = await promptDialog({
-      title: 'Отозвать маршрут',
-      label: 'Причина (обязательно)',
-      placeholder: 'Почему маршрут нужно переделать?',
-      confirmLabel: 'Отозвать',
-      required: true,
-    });
-    if (reason) {
-      await runTransition('recall', { reason }, 'Маршрут отозван, заявка вернулась в отдел закупок');
-    }
-  }, [promptDialog, runTransition]);
-
   const handleClassifySave = useCallback(async () => {
     setClassifySaving(true);
     try {
@@ -297,87 +248,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
       setClassifySaving(false);
     }
   }, [classifyDraft, dispatch, purchaseId]);
-
-  /** Персональные шаги маршрута — их состав и правит диалог. Ролевые не трогаем. */
-  const initialSelectedApprovers = useMemo(
-    () =>
-      (detail?.steps ?? [])
-        .filter((step) => step.decision.value === 'PENDING' && step.approverUser != null)
-        .map(approverToUserListItem)
-        .filter((user): user is UserListItem => user != null),
-    [detail?.steps],
-  );
-
-  /**
-   * Правка состава согласантов = замена незакрытой части маршрута.
-   *
-   * Шлём весь pending целиком, а не дельту: сервер заменяет непройденную часть
-   * маршрута присланным списком. Уже принятые решения он не трогает — они аудит,
-   * их и удалить нельзя. Ролевые и обязательные шаги (директор от своего порога)
-   * всегда остаются в payload: без них PUT /route вернёт 409.
-   */
-  const handleAssignApprovers = useCallback(
-    async (users: UserListItem[]) => {
-      if (!detail) return;
-
-      const pending = detail.steps.filter((step) => step.decision.value === 'PENDING');
-      const selectedIds = new Set(users.map((user) => user.id));
-      const insertAt = (myStep?.position ?? 0) + 1;
-
-      const kept = pending.filter(
-        (step) =>
-          step.approverUser == null // ролевые шаги диалог не трогает
-          || step.mandatory
-          || step.id === myStep?.id
-          || (step.approverUser.id != null && selectedIds.has(step.approverUser.id)),
-      );
-
-      const alreadyThere = new Set(
-        kept.map((step) => step.approverUser?.id).filter((id): id is number => id != null),
-      );
-
-      const payloadSteps = [
-        ...kept.map((step) => ({
-          position: step.position,
-          kind: (step.approverUser ? 'USER' : 'ROLE') as 'USER' | 'ROLE',
-          role: step.approverRole?.value,
-          userId: step.approverUser?.id ?? undefined,
-          title: step.title,
-          requiresFileType: step.requiresFileType,
-        })),
-        ...users
-          .filter((user) => !alreadyThere.has(user.id))
-          .map((user) => ({ position: insertAt, kind: 'USER' as const, userId: user.id })),
-      ];
-
-      if (payloadSteps.length === pending.length
-        && pending.every((step) => kept.includes(step))) {
-        toast.info('Состав согласантов не изменился');
-        return;
-      }
-
-      try {
-        await dispatch(updatePurchaseRoute(purchaseId, { steps: payloadSteps }));
-        toast.success('Маршрут обновлён');
-      } catch {
-        // apiFetch показывает toast
-      }
-    },
-    [detail, dispatch, myStep, purchaseId],
-  );
-
-  /** Переключить заявку на другую заготовку маршрута. */
-  const handleSwitchTemplate = useCallback(
-    async (templateId: number) => {
-      try {
-        await dispatch(updatePurchaseRoute(purchaseId, { templateId }));
-        toast.success('Маршрут переключён');
-      } catch {
-        // apiFetch показывает toast
-      }
-    },
-    [dispatch, purchaseId],
-  );
 
   const handleCancel = useCallback(async () => {
     const ok = await confirmDialog({
@@ -581,12 +451,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
               </>
             ) : null}
 
-            {detail.justification ? (
-              <>
-                <dt className="text-muted text-sm">Пояснительная записка</dt>
-                <dd className="whitespace-pre-wrap">{detail.justification}</dd>
-              </>
-            ) : null}
           </dl>
 
           {actions.canClassify ? (
@@ -711,11 +575,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Снять согласование
               </Button>
             ) : null}
-            {actions.canRecall ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRecall()}>
-                Отозвать маршрут
-              </Button>
-            ) : null}
             {actions.canAdvance && actions.nextStatus ? (
               <Button variant="primary" size="sm" isPending={actionLoading}
                 onPress={() => void runTransition('status', { status: actions.nextStatus?.value }, 'Статус обновлён')}>
@@ -772,17 +631,44 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 </tr>
               </thead>
               <tbody>
-                {detail.items.map((item) => (
-                  <tr key={item.id ?? item.position} className="border-b last:border-0">
-                    <td className="py-2">{item.name}</td>
-                    <td className="py-2 text-right">{Number(item.quantity)}</td>
-                    <td className="py-2 text-right">{item.unit}</td>
-                    <td className="py-2 text-right tabular-nums">{formatPurchaseNumber(Number(item.estimatedPrice))}</td>
-                    <td className="py-2 text-right tabular-nums">
-                      {formatPurchaseNumber(Number(item.quantity) * Number(item.estimatedPrice))}
-                    </td>
-                  </tr>
-                ))}
+                {detail.items.map((item) => {
+                  /* Что решил директор: снятую позицию показываем зачёркнутой, а
+                     урезанное количество — рядом с заявленным. Прятать нельзя:
+                     автор должен видеть, что из его заявки согласовали не всё. */
+                  const approved = item.approvedQuantity !== null
+                    ? Number(item.approvedQuantity)
+                    : Number(item.quantity);
+                  const cut = item.approvedQuantity !== null && approved !== Number(item.quantity);
+
+                  return (
+                    <tr
+                      key={item.id ?? item.position}
+                      className={`border-b last:border-0 ${item.excluded ? 'text-muted' : ''}`}
+                    >
+                      <td className="py-2">
+                        <span className={item.excluded ? 'line-through' : ''}>{item.name}</span>
+                        {item.excluded ? (
+                          <span className="text-danger ml-2 text-xs">снята директором</span>
+                        ) : null}
+                      </td>
+                      <td className="py-2 text-right">
+                        {item.excluded ? Number(item.quantity) : approved}
+                        {cut && !item.excluded ? (
+                          <span className="text-muted ml-1 text-xs line-through">
+                            {Number(item.quantity)}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="py-2 text-right">{item.unit}</td>
+                      <td className="py-2 text-right tabular-nums">{formatPurchaseNumber(Number(item.estimatedPrice))}</td>
+                      <td className="py-2 text-right tabular-nums">
+                        {item.excluded
+                          ? '—'
+                          : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
+                      </td>
+                    </tr>
+                  );
+                })}
                 <tr>
                   <td className="py-2 font-medium">Итого</td>
                   <td colSpan={3} />
@@ -797,9 +683,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
       {detail.steps.length > 0 ? (
         <Widget className="w-full">
           <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
-            <Widget.Title>
-              Маршрут согласования{detail.routeTemplate?.name ? ` · ${detail.routeTemplate.name}` : ''}
-            </Widget.Title>
+            <Widget.Title>Маршрут согласования</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-4">
             <ol className="space-y-2">
@@ -830,11 +714,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     >
                       {step.isActive && !decided ? 'Сейчас здесь' : step.decision.label}
                     </Chip>
-                    {step.mandatory ? (
-                      <span className="text-muted text-xs" title="Удалить этот шаг нельзя">
-                        обязательный
-                      </span>
-                    ) : null}
                     {step.requiresFileType === 'CONTRACT' ? (
                       <span className="text-muted text-xs">нужен договор</span>
                     ) : null}
@@ -853,46 +732,9 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
               })}
             </ol>
 
-            {actions.canEditRoute && routeTemplates.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-                <span className="text-muted text-xs">Применить заготовку:</span>
-                {routeTemplates
-                  .filter((template) => template.active && template.id !== detail.routeTemplate?.id)
-                  .map((template) => (
-                    <Button
-                      key={template.id}
-                      size="sm"
-                      variant="secondary"
-                      isPending={actionLoading}
-                      onPress={() => void handleSwitchTemplate(template.id)}
-                    >
-                      {template.name}
-                    </Button>
-                  ))}
-              </div>
-            ) : null}
           </Widget.Content>
-          {actions.canEditRoute ? (
-            <Widget.Footer className="justify-end">
-              <Button variant="primary" onPress={() => setIsApproversDialogOpen(true)}>
-                <Persons className="size-4" />
-                Изменить состав согласантов
-              </Button>
-            </Widget.Footer>
-          ) : null}
         </Widget>
       ) : null}
-
-      <UserAssignDialog
-        mode="multiple"
-        errorMessage="Не удалось обновить состав согласантов"
-        isOpen={isApproversDialogOpen}
-        title="Согласанты"
-        description="Выберите сотрудников, которые должны согласовать заявку."
-        initialSelectedUsers={initialSelectedApprovers}
-        onAssignMany={handleAssignApprovers}
-        onOpenChange={setIsApproversDialogOpen}
-      />
 
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">

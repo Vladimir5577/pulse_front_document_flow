@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowLeft, ChevronDown, ChevronUp, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
-import { Button, Input, Spinner, Table, TextField } from '@heroui/react';
+import { ArrowLeft, ChevronDown, ChevronUp, Camera, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
+import { Button, Input, Spinner, Switch, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
@@ -14,11 +14,17 @@ import {
   createPurchaseCategory,
   createPurchaseCategoryItem,
   deletePurchaseCategory,
+  deletePurchaseCategoryImage,
   deletePurchaseCategoryItem,
+  deletePurchaseCategoryItemImage,
   fetchPurchaseCategories,
   renamePurchaseCategory,
   renamePurchaseCategoryItem,
+  setPurchaseCategoryActive,
+  setPurchaseCategoryItemActive,
   setPurchaseCategoryResponsible,
+  uploadPurchaseCategoryImage,
+  uploadPurchaseCategoryItemImage,
 } from '@/redux/purchases/purchaseCategoriesThunk';
 
 import { PURCHASE_CATEGORIES_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
@@ -204,6 +210,64 @@ export default function PurchaseCategories() {
     }
   }, [confirmDialog, dispatch]);
 
+  /**
+   * Одно скрытое поле файла на всю страницу: у категорий и позиций их были бы
+   * десятки, а нужно ровно одно — то, по которому только что кликнули.
+   */
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingTargetRef = useRef<{ categoryId: number; itemId: number | null } | null>(null);
+
+  const handlePickImage = useCallback((categoryId: number, itemId: number | null) => {
+    pendingTargetRef.current = { categoryId, itemId };
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChosen = useCallback(async (file: File | undefined) => {
+    const target = pendingTargetRef.current;
+    pendingTargetRef.current = null;
+    if (!file || !target) {
+      return;
+    }
+
+    try {
+      await dispatch(target.itemId === null
+        ? uploadPurchaseCategoryImage(target.categoryId, file)
+        : uploadPurchaseCategoryItemImage(target.categoryId, target.itemId, file));
+      toast.success('Картинка загружена');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch]);
+
+  const handleDeleteImage = useCallback(async (categoryId: number, itemId: number | null) => {
+    const ok = await confirmDialog({
+      title: 'Удалить картинку?',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+
+    try {
+      await dispatch(itemId === null
+        ? deletePurchaseCategoryImage(categoryId)
+        : deletePurchaseCategoryItemImage(categoryId, itemId));
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, dispatch]);
+
+  const handleToggleActive = useCallback(async (categoryId: number, itemId: number | null, active: boolean) => {
+    try {
+      await dispatch(itemId === null
+        ? setPurchaseCategoryActive(categoryId, active)
+        : setPurchaseCategoryItemActive(categoryId, itemId, active));
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch]);
+
   if (!canManage) {
     return (
       <div className="p-4 text-sm text-danger">
@@ -266,7 +330,8 @@ export default function PurchaseCategories() {
                     <Table.Column isRowHeader>Название</Table.Column>
                     <Table.Column>Ответственный</Table.Column>
                     <Table.Column>Позиций</Table.Column>
-                    <Table.Column className="w-40 text-right">Действия</Table.Column>
+                    <Table.Column className="w-24">В обороте</Table.Column>
+                    <Table.Column className="w-52 text-right">Действия</Table.Column>
                   </Table.Header>
                   <Table.Body>
                     {categories.map((category) => (
@@ -281,13 +346,64 @@ export default function PurchaseCategories() {
                               {expandedId === category.id
                                 ? <ChevronUp className="size-3.5" />
                                 : <ChevronDown className="size-3.5" />}
-                              {category.name}
+                              {category.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={category.imageUrl}
+                                  alt=""
+                                  className="size-8 shrink-0 rounded object-cover"
+                                />
+                              ) : (
+                                <span className="bg-default-100 text-muted flex size-8 shrink-0 items-center justify-center rounded">
+                                  <Camera className="size-4" />
+                                </span>
+                              )}
+                              <span className={category.isActive ? '' : 'text-muted'}>{category.name}</span>
                             </span>
                           </Table.Cell>
                           <Table.Cell className="text-muted text-sm">{category.responsible?.name ?? '—'}</Table.Cell>
                           <Table.Cell className="text-muted text-sm">{category.items.length}</Table.Cell>
                           <Table.Cell>
+                            {/* Клик по тумблеру не должен раскрывать строку */}
+                            <span
+                              className="inline-flex"
+                              onClick={(event) => event.stopPropagation()}
+                              onPointerDown={(event) => event.stopPropagation()}
+                            >
+                              <Switch
+                                aria-label={category.isActive ? 'Вывести категорию из оборота' : 'Вернуть категорию в оборот'}
+                                isSelected={category.isActive}
+                                onChange={(next) => void handleToggleActive(category.id, null, next)}
+                              >
+                                <Switch.Content>
+                                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                                </Switch.Content>
+                              </Switch>
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
                             <span className="flex justify-end gap-1">
+                              <Button
+                                isIconOnly
+                                aria-label={category.imageUrl ? 'Заменить картинку' : 'Загрузить картинку'}
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => handlePickImage(category.id, null)}
+                              >
+                                <Camera className="size-4" />
+                              </Button>
+                              {category.imageUrl ? (
+                                <Button
+                                  isIconOnly
+                                  aria-label="Удалить картинку категории"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="text-danger"
+                                  onPress={() => void handleDeleteImage(category.id, null)}
+                                >
+                                  <Xmark className="size-4" />
+                                </Button>
+                              ) : null}
                               <Button
                                 isIconOnly
                                 aria-label="Переименовать категорию"
@@ -312,7 +428,7 @@ export default function PurchaseCategories() {
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
-                            <Table.Cell colSpan={4} className="bg-default-50">
+                            <Table.Cell colSpan={5} className="bg-default-50">
                               <div className="space-y-2 py-1 pl-6">
                                 {/* Ответственный: автоматически приглашается согласантом при подаче заявки */}
                                 <div className="space-y-2 border-b pb-3">
@@ -385,7 +501,54 @@ export default function PurchaseCategories() {
                                   <ul className="space-y-1">
                                     {category.items.map((item) => (
                                       <li key={item.id} className="flex items-center gap-2 text-sm">
-                                        <span className="flex-1">{item.name}</span>
+                                        {item.imageUrl ? (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img
+                                            src={item.imageUrl}
+                                            alt=""
+                                            className="size-7 shrink-0 rounded object-cover"
+                                          />
+                                        ) : (
+                                          <span className="bg-default-100 text-muted flex size-7 shrink-0 items-center justify-center rounded">
+                                            <Camera className="size-3.5" />
+                                          </span>
+                                        )}
+                                        <span className={`flex-1 ${item.available ? '' : 'text-muted'}`}>
+                                          {item.name}
+                                          {item.isActive && !item.available ? (
+                                            <span className="text-muted ml-2 text-xs">(скрыта вместе с категорией)</span>
+                                          ) : null}
+                                        </span>
+                                        <Switch
+                                          aria-label={item.isActive ? 'Вывести позицию из оборота' : 'Вернуть позицию в оборот'}
+                                          isSelected={item.isActive}
+                                          onChange={(next) => void handleToggleActive(category.id, item.id, next)}
+                                        >
+                                          <Switch.Content>
+                                            <Switch.Control><Switch.Thumb /></Switch.Control>
+                                          </Switch.Content>
+                                        </Switch>
+                                        <Button
+                                          isIconOnly
+                                          aria-label={item.imageUrl ? 'Заменить картинку позиции' : 'Загрузить картинку позиции'}
+                                          size="sm"
+                                          variant="ghost"
+                                          onPress={() => handlePickImage(category.id, item.id)}
+                                        >
+                                          <Camera className="size-3.5" />
+                                        </Button>
+                                        {item.imageUrl ? (
+                                          <Button
+                                            isIconOnly
+                                            aria-label="Удалить картинку позиции"
+                                            size="sm"
+                                            variant="ghost"
+                                            className="text-danger"
+                                            onPress={() => void handleDeleteImage(category.id, item.id)}
+                                          >
+                                            <Xmark className="size-3.5" />
+                                          </Button>
+                                        ) : null}
                                         <Button
                                           isIconOnly
                                           aria-label="Переименовать позицию"
@@ -425,6 +588,18 @@ export default function PurchaseCategories() {
           ) : null}
         </Widget.Content>
       </Widget>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        className="hidden"
+        onChange={(event) => {
+          void handleFileChosen(event.target.files?.[0]);
+          // Сброс: иначе повторный выбор того же файла не даст события
+          event.target.value = '';
+        }}
+      />
     </div>
   );
 }

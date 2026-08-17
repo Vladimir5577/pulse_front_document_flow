@@ -114,3 +114,84 @@ export const deletePurchaseCategoryItem = (categoryId: number, itemId: number) =
     dispatch(purchaseCategoryUpserted(category));
     return category;
   };
+
+/** Вывести категорию из оборота или вернуть. Позиции гаснут вместе с ней сами. */
+export const setPurchaseCategoryActive = (categoryId: number, active: boolean) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/active`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: authHeaders(getState, true),
+      body: JSON.stringify({ active }),
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
+export const setPurchaseCategoryItemActive = (categoryId: number, itemId: number, active: boolean) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/items/${itemId}/active`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: authHeaders(getState, true),
+      body: JSON.stringify({ active }),
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
+/**
+ * Картинка категории: multipart, поле `image`. Повторная загрузка заменяет прежнюю.
+ * Content-Type не ставим — его с boundary подставит браузер сам.
+ */
+export const uploadPurchaseCategoryImage = (categoryId: number, file: File) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const body = new FormData();
+    body.append('image', file);
+
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/image`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState),
+      body,
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
+export const deletePurchaseCategoryImage = (categoryId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/image`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(getState),
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
+export const uploadPurchaseCategoryItemImage = (categoryId: number, itemId: number, file: File) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const body = new FormData();
+    body.append('image', file);
+
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/items/${itemId}/image`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState),
+      body,
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };
+
+export const deletePurchaseCategoryItemImage = (categoryId: number, itemId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseCategory> => {
+    const category = await apiFetch<PurchaseCategory>(`${BASE}/${categoryId}/items/${itemId}/image`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(getState),
+    });
+    dispatch(purchaseCategoryUpserted(category));
+    return category;
+  };

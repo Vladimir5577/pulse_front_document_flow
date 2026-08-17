@@ -20,13 +20,15 @@ import {
   decidePurchaseStep,
   revokePurchaseStep,
   fetchPurchaseDetail,
+  fetchPurchaseDirectorQueue,
   fetchPurchaseList,
   transitionPurchase,
 } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseListItem } from '@/types/features/purchases';
+import type { PurchaseDetail, PurchaseListItem } from '@/types/features/purchases';
 
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
+import { PurchaseDirectorReviewModal } from './components/PurchaseDirectorReviewModal';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
@@ -122,6 +124,45 @@ export function PurchaseDirectorView() {
   const [isReady, setReady] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
+
+  /**
+   * Очередь разбора живёт здесь, а не в сторе: она нужна одной кнопке и одной
+   * модалке, и её порядок задаёт сервер — держать её ещё и в редаксе нечего.
+   */
+  const [queue, setQueue] = useState<PurchaseDetail[]>([]);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [queueLoaded, setQueueLoaded] = useState(false);
+  const [isReviewOpen, setReviewOpen] = useState(false);
+
+  const loadQueue = useCallback(() => {
+    setQueueLoading(true);
+    void dispatch(fetchPurchaseDirectorQueue())
+      .then(setQueue)
+      .catch(() => {
+        // apiFetch показывает toast
+      })
+      .finally(() => {
+        setQueueLoading(false);
+        setQueueLoaded(true);
+      });
+  }, [dispatch]);
+
+  useEffect(loadQueue, [loadQueue]);
+
+  /**
+   * Решённая заявка уходит из очереди сразу, не дожидаясь перезапроса: следующая
+   * должна заехать мгновенно. Список за спиной обновляем — статус там поменялся.
+   */
+  const handleDecided = useCallback(
+    (purchaseId: number) => {
+      setQueue((current) => current.filter((item) => item.id !== purchaseId));
+      void dispatch(fetchPurchaseList({ page, filters }));
+      if (selectedId === purchaseId) {
+        void dispatch(fetchPurchaseDetail(purchaseId));
+      }
+    },
+    [dispatch, filters, page, selectedId],
+  );
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -267,6 +308,30 @@ export function PurchaseDirectorView() {
    * CEO_APPROVED, которых больше не существует, и потому был вечно неактивен.
    * Решение принимается кнопками в панели справа.
    */
+  /**
+   * Отмена из панели: у директора это право на любом нефинальном статусе, и
+   * гонять его для этого в отдельную страницу карточки незачем.
+   */
+  const handleCancel = useCallback(async (item: PurchaseListItem) => {
+    const ok = await confirmDialog({
+      title: `Отменить заявку №${item.id}?`,
+      message: 'Заявка перейдёт в статус «Отменено». Это действие необратимо.',
+      confirmLabel: 'Отменить заявку',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+
+    try {
+      await dispatch(transitionPurchase(item.id, 'cancel'));
+      void dispatch(fetchPurchaseList({ page, filters }));
+      toast.success('Заявка отменена');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [confirmDialog, dispatch, filters, page]);
+
   const handleRevoke = useCallback(async (item: PurchaseListItem, stepId: number) => {
     const ok = await confirmDialog({
       title: `Снять своё согласование по заявке №${item.id}?`,
@@ -449,10 +514,10 @@ export function PurchaseDirectorView() {
 
                             <div>
                               <div className="mb-1 text-xs font-medium uppercase tracking-wide opacity-60">
-                                Обоснование
+                                Описание
                               </div>
                               <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm leading-relaxed">
-                                {item.justification?.trim() || '—'}
+                                {item.description?.trim() || '—'}
                               </p>
                             </div>
                           </div>
@@ -475,12 +540,37 @@ export function PurchaseDirectorView() {
     );
   }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
 
+  const reviewButton = (
+    <Button
+      fullWidth
+      variant="primary"
+      size="lg"
+      className="mb-3 shrink-0"
+      isPending={queueLoading}
+      isDisabled={queue.length === 0 && queueLoaded}
+      onPress={() => setReviewOpen(true)}
+    >
+      <ListUl className="size-5" />
+      {queue.length > 0
+        ? `Просмотр новых закупок (${queue.length})`
+        : 'Новых закупок нет'}
+    </Button>
+  );
+
   const listPane = (
     <div className={cn(
       'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
       selectedId != null ? 'pr-0' : 'md:pr-6',
     )}>
       <PurchaseAdminNav />
+      {reviewButton}
+      <PurchaseDirectorReviewModal
+        isOpen={isReviewOpen}
+        queue={queue}
+        isLoading={queueLoading}
+        onDecided={handleDecided}
+        onOpenChange={setReviewOpen}
+      />
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
           selectedId != null ? 'rounded-r-none' : '',
@@ -663,22 +753,30 @@ export function PurchaseDirectorView() {
                 selectedDetail.actions.canRevokeStep ? selectedDetail.actions.revokableStepId : null,
               ) : null}
             </div>
-            {(selectedDetail.actions.canApproveStep || selectedDetail.actions.canRejectStep) && currentRow ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {selectedDetail.actions.canApproveStep ? (
-                  <Button size="sm" variant="primary" isPending={actionLoading}
-                    onPress={() => void handleApprove(currentRow)}>
-                    Согласовать
-                  </Button>
-                ) : null}
-                {selectedDetail.actions.canRejectStep ? (
-                  <Button size="sm" variant="secondary" isPending={actionLoading}
-                    onPress={() => void handleReject(currentRow)}>
-                    Вернуть на доработку
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
+            {(selectedDetail.actions.canApproveStep
+              || selectedDetail.actions.canRejectStep
+              || selectedDetail.actions.canCancel) && currentRow ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {selectedDetail.actions.canApproveStep ? (
+                    <Button size="sm" variant="primary" isPending={actionLoading}
+                      onPress={() => void handleApprove(currentRow)}>
+                      Согласовать
+                    </Button>
+                  ) : null}
+                  {selectedDetail.actions.canRejectStep ? (
+                    <Button size="sm" variant="secondary" isPending={actionLoading}
+                      onPress={() => void handleReject(currentRow)}>
+                      Вернуть на доработку
+                    </Button>
+                  ) : null}
+                  {selectedDetail.actions.canCancel ? (
+                    <Button size="sm" variant="ghost" className="text-danger" isPending={actionLoading}
+                      onPress={() => void handleCancel(currentRow)}>
+                      Отменить заявку
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
           </div>
 
           {/* Сведения */}
@@ -697,12 +795,28 @@ export function PurchaseDirectorView() {
               <InfoRow label="Категория" value={selectedDetail.category?.name ?? '—'} />
               <InfoRow label="Закон" value={selectedDetail.law?.label ?? '—'} />
               <InfoRow label="Способ закупки" value={selectedDetail.method?.label ?? '—'} />
-              <InfoRow label="Позиций" value={selectedDetail.itemsCount} />
               <InfoRow
-                label="Обоснование"
+                label="Позиций"
+                value={
+                  <span>
+                    {selectedDetail.itemsCount}
+                    {/* Состав урезан директором — иначе непонятно, почему сумма
+                        не сходится с тем, что подавал автор. */}
+                    {selectedDetail.items.some((item) => item.excluded || item.approvedQuantity !== null) ? (
+                      <span className="text-muted ml-2 text-xs">
+                        состав правил директор:{' '}
+                        {selectedDetail.items.filter((item) => !item.excluded).length} из{' '}
+                        {selectedDetail.items.length}
+                      </span>
+                    ) : null}
+                  </span>
+                }
+              />
+              <InfoRow
+                label="Описание"
                 value={
                   <span className="whitespace-pre-wrap break-words">
-                    {selectedDetail.justification?.trim() || '—'}
+                    {selectedDetail.description?.trim() || '—'}
                   </span>
                 }
               />
