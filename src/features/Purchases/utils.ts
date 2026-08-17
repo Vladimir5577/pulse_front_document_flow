@@ -91,14 +91,6 @@ export function formatPurchaseAmount(value: number): string {
   return `${formatPurchaseNumber(value)}\u00A0₽`;
 }
 
-/** 0 → «—»: цена не указана, а не «бесплатно». Пороги настроек этим не трогаем. */
-export function formatUnsetMoney(value: number, withCurrency = false): string {
-  if (value === 0) {
-    return '—';
-  }
-  return withCurrency ? formatPurchaseAmount(value) : formatPurchaseNumber(value);
-}
-
 const FINAL_STATUSES = new Set(['DONE', 'CANCELLED']);
 
 /** Срок прошёл, а заявка ещё не закрыта. */

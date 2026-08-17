@@ -27,6 +27,7 @@ export interface CatalogProduct {
   /** Формат, размер, фасовка — вторая строка вместе с единицей. */
   spec?: string;
   unit: string;
+  estimatedPrice: number;
   /** Код товара на tis-kanc.ru, если известен. */
   tisCode?: string;
 }
@@ -65,38 +66,38 @@ export function productSectionId(product: CatalogProduct): CatalogSectionId {
 
 /**
  * Популярные позиции из разбора заявок отделов.
- * Цену автор не указывает: в заявку уходит 0, сумму ставит отдел закупок.
+ * Цена 0 — автор не указывает, сумму ставит отдел закупок.
  */
 export const CATALOG_PRODUCTS: CatalogProduct[] = [
-  { id: 'paper-a4', categoryId: 'paper', name: 'Бумага офисная', spec: `А4, 500${nb}лист.`, unit: 'пачка' },
-  { id: 'pens-blue', categoryId: 'writing', name: 'Ручка шариковая', spec: 'синяя', unit: 'шт', tisCode: '144385' },
-  { id: 'pencil', categoryId: 'writing', name: 'Карандаш простой', spec: 'HB', unit: 'шт' },
-  { id: 'highlighter', categoryId: 'writing', name: 'Текстовыделитель', unit: 'шт' },
-  { id: 'eraser', categoryId: 'writing', name: 'Ластик', unit: 'шт' },
-  { id: 'corrector', categoryId: 'writing', name: 'Корректор', spec: 'ленточный', unit: 'шт' },
-  { id: 'clips', categoryId: 'fastening', name: 'Скрепки', spec: `28${nb}мм`, unit: 'уп.' },
-  { id: 'binder-clips', categoryId: 'fastening', name: 'Зажимы для бумаги', spec: `25${nb}мм`, unit: 'уп.' },
-  { id: 'stapler', categoryId: 'fastening', name: 'Степлер', spec: '№24/6', unit: 'шт' },
-  { id: 'staples-246', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№24/6', unit: 'уп.' },
-  { id: 'staples-10', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№10', unit: 'уп.' },
-  { id: 'files-a4', categoryId: 'paper', name: 'Файлы-вкладыши', spec: 'А4', unit: 'уп.' },
-  { id: 'corner-folder', categoryId: 'paper', name: 'Папка-уголок', spec: 'А4', unit: 'шт' },
-  { id: 'skoroshiv', categoryId: 'paper', name: 'Скоросшиватель', spec: `пластиковый А4`, unit: 'шт' },
-  { id: 'registrator', categoryId: 'paper', name: 'Папка-регистратор', spec: `А4, 75${nb}мм`, unit: 'шт' },
-  { id: 'glue-stick', categoryId: 'glue', name: 'Клей-карандаш', unit: 'шт' },
-  { id: 'glue-pva', categoryId: 'glue', name: 'Клей ПВА', unit: 'шт' },
-  { id: 'tape', categoryId: 'glue', name: 'Скотч', spec: 'прозрачный', unit: 'шт' },
-  { id: 'sticky-notes', categoryId: 'writing', name: 'Стикеры', spec: `75×75${nb}мм`, unit: 'уп.' },
-  { id: 'note-block', categoryId: 'writing', name: 'Блок для записей', spec: `9×9${nb}см`, unit: 'шт' },
-  { id: 'bookmarks', categoryId: 'writing', name: 'Закладки самоклеящиеся', unit: 'уп.' },
-  { id: 'scissors', categoryId: 'tools', name: 'Ножницы', unit: 'шт' },
-  { id: 'ruler', categoryId: 'tools', name: 'Линейка', spec: `15${nb}см`, unit: 'шт' },
-  { id: 'calculator', categoryId: 'tools', name: 'Калькулятор', unit: 'шт' },
-  { id: 'tray', categoryId: 'tools', name: 'Лоток для бумаг', spec: 'горизонтальный', unit: 'шт' },
-  { id: 'organizer', categoryId: 'tools', name: 'Органайзер', spec: 'настольный', unit: 'шт' },
-  { id: 'water-20l', categoryId: 'water', name: 'Бутыль питьевой воды', spec: `20${nb}л`, unit: 'шт' },
-  { id: 'water-pump', categoryId: 'water', name: 'Помпа для воды', unit: 'шт' },
-  { id: 'water-empty', categoryId: 'water', name: 'Пустой бутыль', spec: `20${nb}л`, unit: 'шт' },
+  { id: 'paper-a4', categoryId: 'paper', name: 'Бумага офисная', spec: `А4, 500${nb}лист.`, unit: 'пачка', estimatedPrice: 0 },
+  { id: 'pens-blue', categoryId: 'writing', name: 'Ручка шариковая', spec: 'синяя', unit: 'шт', estimatedPrice: 0, tisCode: '144385' },
+  { id: 'pencil', categoryId: 'writing', name: 'Карандаш простой', spec: 'HB', unit: 'шт', estimatedPrice: 0 },
+  { id: 'highlighter', categoryId: 'writing', name: 'Текстовыделитель', unit: 'шт', estimatedPrice: 0 },
+  { id: 'eraser', categoryId: 'writing', name: 'Ластик', unit: 'шт', estimatedPrice: 0 },
+  { id: 'corrector', categoryId: 'writing', name: 'Корректор', spec: 'ленточный', unit: 'шт', estimatedPrice: 0 },
+  { id: 'clips', categoryId: 'fastening', name: 'Скрепки', spec: `28${nb}мм`, unit: 'уп.', estimatedPrice: 0 },
+  { id: 'binder-clips', categoryId: 'fastening', name: 'Зажимы для бумаги', spec: `25${nb}мм`, unit: 'уп.', estimatedPrice: 0 },
+  { id: 'stapler', categoryId: 'fastening', name: 'Степлер', spec: '№24/6', unit: 'шт', estimatedPrice: 0 },
+  { id: 'staples-246', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№24/6', unit: 'уп.', estimatedPrice: 0 },
+  { id: 'staples-10', categoryId: 'fastening', name: 'Скобы для степлера', spec: '№10', unit: 'уп.', estimatedPrice: 0 },
+  { id: 'files-a4', categoryId: 'paper', name: 'Файлы-вкладыши', spec: 'А4', unit: 'уп.', estimatedPrice: 0 },
+  { id: 'corner-folder', categoryId: 'paper', name: 'Папка-уголок', spec: 'А4', unit: 'шт', estimatedPrice: 0 },
+  { id: 'skoroshiv', categoryId: 'paper', name: 'Скоросшиватель', spec: `пластиковый А4`, unit: 'шт', estimatedPrice: 0 },
+  { id: 'registrator', categoryId: 'paper', name: 'Папка-регистратор', spec: `А4, 75${nb}мм`, unit: 'шт', estimatedPrice: 0 },
+  { id: 'glue-stick', categoryId: 'glue', name: 'Клей-карандаш', unit: 'шт', estimatedPrice: 0 },
+  { id: 'glue-pva', categoryId: 'glue', name: 'Клей ПВА', unit: 'шт', estimatedPrice: 0 },
+  { id: 'tape', categoryId: 'glue', name: 'Скотч', spec: 'прозрачный', unit: 'шт', estimatedPrice: 0 },
+  { id: 'sticky-notes', categoryId: 'writing', name: 'Стикеры', spec: `75×75${nb}мм`, unit: 'уп.', estimatedPrice: 0 },
+  { id: 'note-block', categoryId: 'writing', name: 'Блок для записей', spec: `9×9${nb}см`, unit: 'шт', estimatedPrice: 0 },
+  { id: 'bookmarks', categoryId: 'writing', name: 'Закладки самоклеящиеся', unit: 'уп.', estimatedPrice: 0 },
+  { id: 'scissors', categoryId: 'tools', name: 'Ножницы', unit: 'шт', estimatedPrice: 0 },
+  { id: 'ruler', categoryId: 'tools', name: 'Линейка', spec: `15${nb}см`, unit: 'шт', estimatedPrice: 0 },
+  { id: 'calculator', categoryId: 'tools', name: 'Калькулятор', unit: 'шт', estimatedPrice: 0 },
+  { id: 'tray', categoryId: 'tools', name: 'Лоток для бумаг', spec: 'горизонтальный', unit: 'шт', estimatedPrice: 0 },
+  { id: 'organizer', categoryId: 'tools', name: 'Органайзер', spec: 'настольный', unit: 'шт', estimatedPrice: 0 },
+  { id: 'water-20l', categoryId: 'water', name: 'Бутыль питьевой воды', spec: `20${nb}л`, unit: 'шт', estimatedPrice: 0 },
+  { id: 'water-pump', categoryId: 'water', name: 'Помпа для воды', unit: 'шт', estimatedPrice: 0 },
+  { id: 'water-empty', categoryId: 'water', name: 'Пустой бутыль', spec: `20${nb}л`, unit: 'шт', estimatedPrice: 0 },
 ];
 
 export const productById = Object.fromEntries(CATALOG_PRODUCTS.map((p) => [p.id, p]));

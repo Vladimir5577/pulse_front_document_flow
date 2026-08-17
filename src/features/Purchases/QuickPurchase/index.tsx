@@ -220,6 +220,15 @@ export function QuickPurchaseKiosk() {
     });
   }, [cart, sortDescriptor]);
 
+  const totalAmount = useMemo(
+    () =>
+      cart.reduce((sum, line) => {
+        const product = productById[line.productId];
+        return product ? sum + product.estimatedPrice * line.quantity : sum;
+      }, 0),
+    [cart],
+  );
+
   const toggleCart = useCallback(() => {
     setCartOpen((open) => !open);
   }, []);
@@ -238,12 +247,15 @@ export function QuickPurchaseKiosk() {
   }, []);
 
   useEffect(() => {
-    void dispatch(fetchPurchaseRoutePreview("FAST", 0))
-      .then((preview) =>
-        setRouteSteps(preview.steps.map((step) => step.title)),
-      )
-      .catch(() => setRouteSteps(null));
-  }, [dispatch]);
+    const timer = setTimeout(() => {
+      void dispatch(fetchPurchaseRoutePreview("FAST", totalAmount))
+        .then((preview) =>
+          setRouteSteps(preview.steps.map((step) => step.title)),
+        )
+        .catch(() => setRouteSteps(null));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [dispatch, totalAmount]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -268,7 +280,7 @@ export function QuickPurchaseKiosk() {
                 name: productFullName(product),
                 quantity: line.quantity,
                 unit: product.unit,
-                estimatedPrice: 0,
+                estimatedPrice: product.estimatedPrice,
                 categoryItemId: null,
               };
             }),

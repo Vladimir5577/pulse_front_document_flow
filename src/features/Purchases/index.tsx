@@ -19,7 +19,7 @@ import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { UrgencyChip } from './components/UrgencyChip';
 import { PURCHASE_STATUS_CHOICES } from './constants';
-import { formatUnsetMoney, isPurchaseOverdue } from './utils';
+import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
@@ -120,7 +120,7 @@ export default function Purchases() {
                       <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
                     ) : null}
                     <Table.Cell><PurchaseProgressCell status={item.status} /></Table.Cell>
-                    <Table.Cell className="text-sm tabular-nums">{formatUnsetMoney(item.totalAmount)}</Table.Cell>
+                    <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                     </Table.Cell>
