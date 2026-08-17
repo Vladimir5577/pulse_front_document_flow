@@ -6,6 +6,7 @@ import { useCallback, useEffect } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { contractApplicationFiltersChanged } from '@/redux/contractApplications/contractApplicationsSlice';
 import { fetchContractApplicationList } from '@/redux/contractApplications/contractApplicationsThunk';
 
 import { useContractApplicationsPageUrl } from '../hooks/useContractApplicationsPageUrl';
@@ -25,14 +26,20 @@ export function ContractApplicationsList({
   const { pageSize, total, loading, error } = useAppSelector(
     (state) => state.contractApplications,
   );
-  const { pageFromUrl, setPageInUrl } = useContractApplicationsPageUrl();
+  const { pageFromUrl, filtersFromUrl, setPageInUrl } =
+    useContractApplicationsPageUrl();
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const detailOpen = selectedApplicationId != null;
+  const filtersKey = JSON.stringify(filtersFromUrl);
 
   useEffect(() => {
-    void dispatch(fetchContractApplicationList({ page: pageFromUrl }));
-  }, [dispatch, pageFromUrl]);
+    const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    dispatch(contractApplicationFiltersChanged(nextFilters));
+    void dispatch(
+      fetchContractApplicationList({ page: pageFromUrl, filters: nextFilters }),
+    );
+  }, [dispatch, filtersKey, pageFromUrl]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {

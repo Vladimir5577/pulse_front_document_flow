@@ -126,36 +126,36 @@ export function ContractApplicationDetailPanel({
       defaultSelectedKey="main"
     >
       <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
-        <div className="flex items-start justify-between gap-2 pb-3">
-          <div className="flex min-w-0 flex-1 items-start gap-1">
-            {onBack ? <BackButton onBack={onBack} /> : null}
-            {detailPanelToggle ? (
-              <div className="flex shrink-0 pt-0.5 ">{detailPanelToggle}</div>
-            ) : null}
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 ml-2.5">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
-                  Заявка {detail.publicId}
-                </h1>
-                <ContractApplicationStatusChip
-                  status={detail.status}
-                  statusLabel={detail.statusLabel}
-                />
-              </div>
-              <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                {detail.consumerName}
-                {' · '}
-                {detail.consumerTypeLabel}
-                {' · '}
-                {formatDateTimeHumanized(detail.createdAt)}
-              </p>
-            </div>
-          </div>
+        <div className="flex shrink-0 items-start gap-2 pb-3">
+          {onBack ? <BackButton onBack={onBack} /> : null}
+          {detailPanelToggle ? (
+            <div className="flex shrink-0 pt-0.5">{detailPanelToggle}</div>
+          ) : null}
           <ButtonCopy
-            className="shrink-0"
+            className="ms-auto shrink-0"
             textToCopy={buildContractApplicationCopyText(detail)}
             successMessage="Содержимое заявки скопировано"
-          />
+          >
+            Копировать содержимое заявки
+          </ButtonCopy>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5 pb-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
+              Заявка {detail.publicId}
+            </h1>
+            <ContractApplicationStatusChip
+              status={detail.status}
+              statusLabel={detail.statusLabel}
+            />
+          </div>
+          <p className="text-muted text-xs leading-snug break-words sm:text-sm">
+            {detail.consumerName}
+            {' · '}
+            {detail.consumerTypeLabel}
+            {' · '}
+            {formatDateTimeHumanized(detail.createdAt)}
+          </p>
         </div>
 
         <Tabs.ListContainer className="@container min-w-0 px-0">

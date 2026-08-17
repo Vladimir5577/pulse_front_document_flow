@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRotateRight, Funnel, Xmark } from '@gravity-ui/icons';
+import { Funnel, FunnelXmark, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Chip, Label, ListBox, Select } from '@heroui/react';
 import { Segment } from '@heroui-pro/react';
@@ -10,9 +10,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { formatDate } from '@/lib/utils';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { contractApplicationFiltersReset } from '@/redux/contractApplications/contractApplicationsSlice';
-import { fetchContractApplicationList } from '@/redux/contractApplications/contractApplicationsThunk';
+import { useAppSelector } from '@/redux/hooks';
 import type { ContractApplicationFilters } from '@/types/features/contractApplications';
 
 import {
@@ -21,14 +19,6 @@ import {
 } from '../constants';
 import { useContractApplicationsAutoFilter } from '../hooks/useContractApplicationsAutoFilter';
 import { getContractApplicationConsumerTypeLabel } from '../utils';
-
-const EMPTY_FILTERS: ContractApplicationFilters = {
-  search: '',
-  status: '',
-  consumerType: '',
-  dateFrom: '',
-  dateTo: '',
-};
 
 const ADVANCED_EMPTY: Pick<
   ContractApplicationFilters,
@@ -62,7 +52,7 @@ function buildFilterChips(filters: ContractApplicationFilters): FilterChip[] {
   if (filters.consumerType) {
     chips.push({
       key: 'consumerType',
-      label: getContractApplicationConsumerTypeLabel(filters.consumerType),
+      label: `Тип: ${getContractApplicationConsumerTypeLabel(filters.consumerType)}`,
     });
   }
   if (filters.dateFrom) {
@@ -95,7 +85,7 @@ function FilterSelect({
   return (
     <Select
       className="w-full"
-      placeholder="Выберите элемент"
+      placeholder="Выберите"
       value={value || null}
       onChange={(next: Key | null) => onChange(next ? String(next) : '')}
       aria-label={label}
@@ -124,22 +114,15 @@ function FilterSelect({
 }
 
 export function ContractApplicationsListFilters() {
-  const dispatch = useAppDispatch();
-  const loading = useAppSelector((state) => state.contractApplications.loading);
-  const { searchDraft, setSearchDraft, filters, applyFilterPatch, reloadFirstPage } =
+  const total = useAppSelector((state) => state.contractApplications.total);
+  const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useContractApplicationsAutoFilter();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
   const advancedCount = filterChips.length;
-  const hasSearch = searchDraft.trim() !== '' || filters.search.trim() !== '';
-  const canReset =
-    advancedCount > 0 || hasSearch || Boolean(filters.status);
+  const panelOpen = filtersOpen || advancedCount > 0;
   const statusTabKey = filters.status || STATUS_ALL_KEY;
-
-  const handleRefresh = useCallback(() => {
-    void dispatch(fetchContractApplicationList());
-  }, [dispatch]);
 
   const handleStatusChange = useCallback(
     (key: Key) => {
@@ -149,11 +132,20 @@ export function ContractApplicationsListFilters() {
     [applyFilterPatch, filters.status],
   );
 
-  const handleResetAll = useCallback(() => {
-    setSearchDraft('');
-    dispatch(contractApplicationFiltersReset());
-    reloadFirstPage(EMPTY_FILTERS);
-  }, [dispatch, reloadFirstPage, setSearchDraft]);
+  const handleResetAdvanced = useCallback(() => {
+    applyFilterPatch(ADVANCED_EMPTY);
+  }, [applyFilterPatch]);
+
+  const handleToggleFilters = useCallback(() => {
+    if (!panelOpen) {
+      setFiltersOpen(true);
+      return;
+    }
+
+    setFiltersOpen(false);
+    if (advancedCount === 0) return;
+    handleResetAdvanced();
+  }, [advancedCount, handleResetAdvanced, panelOpen]);
 
   return (
     <>
@@ -168,12 +160,16 @@ export function ContractApplicationsListFilters() {
         </div>
         <div className="relative shrink-0">
           <ButtonIcon
-            label="Фильтры"
+            label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
             size="md"
-            variant={filtersOpen ? 'secondary' : 'ghost'}
-            onPress={() => setFiltersOpen((open) => !open)}
+            variant={panelOpen ? 'secondary' : 'ghost'}
+            onPress={handleToggleFilters}
           >
-            <Funnel className="text-accent size-4" />
+            {panelOpen ? (
+              <FunnelXmark className="text-accent size-4" />
+            ) : (
+              <Funnel className="text-accent size-4" />
+            )}
           </ButtonIcon>
           {advancedCount > 0 ? (
             <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
@@ -181,45 +177,37 @@ export function ContractApplicationsListFilters() {
             </span>
           ) : null}
         </div>
-        <ButtonIcon
-          label="Сбросить все фильтры"
-          size="md"
-          variant="secondary"
-          isPending={loading}
-          onPress={canReset ? handleResetAll : handleRefresh}
-        >
-          <ArrowRotateRight className="size-4" />
-        </ButtonIcon>
+        <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
+          Всего: {total}
+        </p>
       </div>
 
-      {filtersOpen || advancedCount > 0 ? (
+      {panelOpen ? (
         <div className="flex shrink-0 flex-col gap-3">
-          {filtersOpen ? (
-            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
-              <FilterSelect
-                label="Тип потребителя"
-                value={filters.consumerType}
-                choices={CONTRACT_APPLICATION_CONSUMER_TYPE_CHOICES}
-                onChange={(consumerType) => applyFilterPatch({ consumerType })}
+          <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
+            <FilterSelect
+              label="Тип потребителя"
+              value={filters.consumerType}
+              choices={CONTRACT_APPLICATION_CONSUMER_TYPE_CHOICES}
+              onChange={(consumerType) => applyFilterPatch({ consumerType })}
+            />
+            <div className="flex flex-col gap-1.5">
+              <Label>Дата от</Label>
+              <DocumentsFlowDateFilter
+                aria-label="Дата от"
+                value={filters.dateFrom}
+                onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
               />
-              <div className="flex flex-col gap-1.5">
-                <Label>Дата от</Label>
-                <DocumentsFlowDateFilter
-                  aria-label="Дата от"
-                  value={filters.dateFrom}
-                  onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Дата до</Label>
-                <DocumentsFlowDateFilter
-                  aria-label="Дата до"
-                  value={filters.dateTo}
-                  onChange={(dateTo) => applyFilterPatch({ dateTo })}
-                />
-              </div>
             </div>
-          ) : null}
+            <div className="flex flex-col gap-1.5">
+              <Label>Дата до</Label>
+              <DocumentsFlowDateFilter
+                aria-label="Дата до"
+                value={filters.dateTo}
+                onChange={(dateTo) => applyFilterPatch({ dateTo })}
+              />
+            </div>
+          </div>
 
           {advancedCount > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
