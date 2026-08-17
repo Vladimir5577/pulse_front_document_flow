@@ -158,7 +158,7 @@ export function ContractApplicationDetailPanel({
           />
         </div>
 
-        <Tabs.ListContainer className="min-w-0 px-0">
+        <Tabs.ListContainer className="@container min-w-0 px-0">
           <Tabs.List
             aria-label="Разделы заявки"
             className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"

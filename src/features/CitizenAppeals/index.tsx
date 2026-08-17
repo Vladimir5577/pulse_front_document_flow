@@ -1,7 +1,7 @@
 'use client';
 
 import { Resizable } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
@@ -30,7 +30,6 @@ function parseAppealId(value: string | null): number | null {
 
 export default function CitizenAppeals() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedAppealId = useAppSelector((state) => state.citizenAppeals.selectedAppealId);
@@ -51,20 +50,21 @@ export default function CitizenAppeals() {
         params.delete('appeal');
       }
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      // Не router.replace: только query, без RSC-запроса маршрута.
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectAppeal = useCallback(
     (appealId: number) => {
-      dispatch(setSelectedCitizenAppeal(appealId));
       syncUrl(appealId);
       if (detailPanelRef.current?.isCollapsed()) {
         detailPanelRef.current.expand();
       }
     },
-    [dispatch, syncUrl],
+    [syncUrl],
   );
 
   const handleBackToList = useCallback(() => {
