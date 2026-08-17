@@ -1,10 +1,15 @@
 import type { PurchaseChoice } from '@/types/features/purchases';
 
-/** Роли, которым видна ссылка «Категории» и доступен справочник. */
-export const PURCHASE_CATEGORIES_ROLES = [
+/** Кто ведёт справочник (запись). ROLE_ADMIN проходит иерархией на бэке. */
+export const PURCHASE_CATEGORIES_MANAGE_ROLES = [
   'ROLE_PURCHASE_DEPARTMENT',
-  'ROLE_PURCHASE_DIRECTOR',
   'ROLE_ADMIN',
+] as const;
+
+/** Кому видна ссылка на справочник. Директор — только чтение. */
+export const PURCHASE_CATEGORIES_ROLES = [
+  ...PURCHASE_CATEGORIES_MANAGE_ROLES,
+  'ROLE_PURCHASE_DIRECTOR',
 ] as const;
 
 /**

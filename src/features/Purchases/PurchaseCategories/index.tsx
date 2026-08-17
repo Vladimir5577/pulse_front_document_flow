@@ -27,7 +27,7 @@ import {
   uploadPurchaseCategoryItemImage,
 } from '@/redux/purchases/purchaseCategoriesThunk';
 
-import { PURCHASE_CATEGORIES_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
+import { PURCHASE_CATEGORIES_MANAGE_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
 
 interface UserSearchResult {
   id: number;
@@ -44,7 +44,7 @@ export default function PurchaseCategories() {
   const { categories, categoriesLoading, categoriesError } = useAppSelector((state) => state.purchases);
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canManage = PURCHASE_CATEGORIES_ROLES.some((role) => userRoles.includes(role));
+  const canManage = PURCHASE_CATEGORIES_MANAGE_ROLES.some((role) => userRoles.includes(role));
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
   /* Поиск сотрудника для назначения ответственным — в раскрытой категории. */
@@ -94,10 +94,8 @@ export default function PurchaseCategories() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (canManage) {
-      void dispatch(fetchPurchaseCategories());
-    }
-  }, [canManage, dispatch]);
+    void dispatch(fetchPurchaseCategories());
+  }, [dispatch]);
 
   const handleCreateCategory = useCallback(async () => {
     const name = await promptDialog({
@@ -140,7 +138,7 @@ export default function PurchaseCategories() {
   const handleDeleteCategory = useCallback(async (categoryId: number, name: string) => {
     const ok = await confirmDialog({
       title: `Удалить категорию «${name}»?`,
-      message: 'Удаление возможно, только если на категорию не ссылаются заявки.',
+      message: 'Вместе с категорией удалится номенклатура. Если на неё ссылаются заявки — удаление не пройдёт, выключите тумблером.',
       confirmLabel: 'Удалить',
       danger: true,
     });
@@ -228,6 +226,10 @@ export default function PurchaseCategories() {
     if (!file || !target) {
       return;
     }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error('Картинка больше 8 МБ');
+      return;
+    }
 
     try {
       await dispatch(target.itemId === null
@@ -268,14 +270,6 @@ export default function PurchaseCategories() {
     }
   }, [dispatch]);
 
-  if (!canManage) {
-    return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для управления категориями закупок.
-      </div>
-    );
-  }
-
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
       <Button
@@ -291,9 +285,11 @@ export default function PurchaseCategories() {
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
           <Widget.Title>Категории закупок</Widget.Title>
-          <Button variant="primary" size="sm" onPress={() => void handleCreateCategory()}>
-            <Plus className="size-4" /> Добавить категорию
-          </Button>
+          {canManage ? (
+            <Button variant="primary" size="sm" onPress={() => void handleCreateCategory()}>
+              <Plus className="size-4" /> Добавить категорию
+            </Button>
+          ) : null}
         </Widget.Header>
 
         <Widget.Content className="space-y-4">
@@ -316,7 +312,9 @@ export default function PurchaseCategories() {
               <EmptyState.Header>
                 <EmptyState.Title>Категорий пока нет</EmptyState.Title>
                 <EmptyState.Description>
-                  Добавьте первую категорию, например «Канцелярия» или «Оргтехника».
+                  {canManage
+                    ? 'Добавьте первую категорию, например «Канцелярия» или «Оргтехника».'
+                    : 'Категории заводит отдел закупок.'}
                 </EmptyState.Description>
               </EmptyState.Header>
             </EmptyState>
@@ -373,6 +371,7 @@ export default function PurchaseCategories() {
                               <Switch
                                 aria-label={category.isActive ? 'Вывести категорию из оборота' : 'Вернуть категорию в оборот'}
                                 isSelected={category.isActive}
+                                isDisabled={!canManage}
                                 onChange={(next) => void handleToggleActive(category.id, null, next)}
                               >
                                 <Switch.Content>
@@ -382,6 +381,7 @@ export default function PurchaseCategories() {
                             </span>
                           </Table.Cell>
                           <Table.Cell>
+                            {canManage ? (
                             <span className="flex justify-end gap-1">
                               <Button
                                 isIconOnly
@@ -424,18 +424,19 @@ export default function PurchaseCategories() {
                                 <TrashBin className="size-4" />
                               </Button>
                             </span>
+                            ) : null}
                           </Table.Cell>
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
                             <Table.Cell colSpan={5} className="bg-default-50">
                               <div className="space-y-2 py-1 pl-6">
-                                {/* Ответственный: автоматически приглашается согласантом при подаче заявки */}
+                                {/* Ответственный — справочное поле, на маршрут пока не влияет */}
                                 <div className="space-y-2 border-b pb-3">
                                   <div className="flex flex-wrap items-center gap-2 text-sm">
                                     <span className="text-muted">Ответственный за категорию:</span>
                                     <span className="font-medium">{category.responsible?.name ?? 'не назначен'}</span>
-                                    {category.responsible ? (
+                                    {canManage && category.responsible ? (
                                       <Button
                                         isIconOnly
                                         aria-label="Снять ответственного"
@@ -448,6 +449,8 @@ export default function PurchaseCategories() {
                                       </Button>
                                     ) : null}
                                   </div>
+                                  {canManage ? (
+                                  <>
                                   <div className="flex max-w-md gap-2">
                                     <TextField
                                       aria-label="Поиск сотрудника для назначения ответственным"
@@ -490,8 +493,10 @@ export default function PurchaseCategories() {
                                         ))}
                                     </ul>
                                   ) : null}
+                                  </>
+                                  ) : null}
                                   <p className="text-muted text-xs">
-                                    Ответственный автоматически приглашается согласантом при подаче заявки с этой категорией.
+                                    Справочное поле: на маршрут заявки пока не влияет.
                                   </p>
                                 </div>
 
@@ -522,12 +527,15 @@ export default function PurchaseCategories() {
                                         <Switch
                                           aria-label={item.isActive ? 'Вывести позицию из оборота' : 'Вернуть позицию в оборот'}
                                           isSelected={item.isActive}
+                                          isDisabled={!canManage}
                                           onChange={(next) => void handleToggleActive(category.id, item.id, next)}
                                         >
                                           <Switch.Content>
                                             <Switch.Control><Switch.Thumb /></Switch.Control>
                                           </Switch.Content>
                                         </Switch>
+                                        {canManage ? (
+                                        <>
                                         <Button
                                           isIconOnly
                                           aria-label={item.imageUrl ? 'Заменить картинку позиции' : 'Загрузить картинку позиции'}
@@ -568,13 +576,17 @@ export default function PurchaseCategories() {
                                         >
                                           <TrashBin className="size-3.5" />
                                         </Button>
+                                        </>
+                                        ) : null}
                                       </li>
                                     ))}
                                   </ul>
                                 )}
+                                {canManage ? (
                                 <Button size="sm" variant="secondary" onPress={() => void handleCreateItem(category.id)}>
                                   <Plus className="size-3.5" /> Добавить позицию
                                 </Button>
+                                ) : null}
                               </div>
                             </Table.Cell>
                           </Table.Row>

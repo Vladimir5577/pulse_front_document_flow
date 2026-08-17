@@ -31,7 +31,7 @@ export interface PurchaseCategory {
   name: string;
   isActive: boolean;
   imageUrl: string | null;
-  /** Ответственный: при подаче заявки с этой категорией автоматически приглашается согласантом. */
+  /** Справочное поле: на маршрут заявки пока не влияет. */
   responsible: { id: number; name: string } | null;
   items: PurchaseCategoryItem[];
 }

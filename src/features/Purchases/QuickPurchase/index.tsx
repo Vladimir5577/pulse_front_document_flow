@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUp,
   BroomMotion,
+  Camera,
   ListCheck,
   Minus,
   Plus,
@@ -18,6 +19,7 @@ import {
   Chip,
   NumberField,
   SearchField,
+  Spinner,
   Table,
   Tooltip,
 } from "@heroui/react";
@@ -30,29 +32,21 @@ import { toast } from "@/components/Toast";
 import "@/features/DocumentsFlow/documentsFlowResizable.css";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { fetchPurchaseCategories } from "@/redux/purchases/purchaseCategoriesThunk";
 import {
   createPurchase,
   fetchPurchaseRoutePreview,
   transitionPurchase,
 } from "@/redux/purchases/purchasesThunk";
+import type {
+  PurchaseCategory,
+  PurchaseCategoryItem,
+} from "@/types/features/purchases";
 
 import { PurchaseDetailPanelToggle } from "../components/PurchaseDetailPanelToggle";
-import {
-  CATALOG_CATEGORIES,
-  CATALOG_PRODUCTS,
-  CATALOG_SECTIONS,
-  productById,
-  productFullName,
-  productMeta,
-  productSectionId,
-  type CatalogCategoryId,
-  type CatalogProduct,
-  type CatalogSectionId,
-} from "./catalog";
-import { ProductArt, SectionArt } from "./ProductArt";
 
 interface CartLine {
-  productId: string;
+  itemId: number;
   quantity: number;
 }
 
@@ -62,19 +56,43 @@ const CART_MAX_SIZE = 42;
 const CART_LIST_DEFAULT_SIZE = 100 - CART_DEFAULT_SIZE;
 const SHELL =
   "flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden";
+const ART_MOTION =
+  "h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover/art:scale-[1.06]";
 
-function buildTitle(lines: CartLine[]): string {
-  const products = lines
-    .map((line) => productById[line.productId])
-    .filter((product): product is CatalogProduct => Boolean(product));
-  const names = products.map(productFullName).slice(0, 3);
-  const sections = new Set(products.map(productSectionId));
+function findCatalogItem(
+  categories: PurchaseCategory[],
+  itemId: number,
+): PurchaseCategoryItem | undefined {
+  for (const category of categories) {
+    const item = category.items.find((entry) => entry.id === itemId);
+    if (item) {
+      return item;
+    }
+  }
+  return undefined;
+}
+
+function buildTitle(
+  lines: CartLine[],
+  categories: PurchaseCategory[],
+): string {
+  const items = lines
+    .map((line) => findCatalogItem(categories, line.itemId))
+    .filter((item): item is PurchaseCategoryItem => Boolean(item));
+  const names = items.map((item) => item.name).slice(0, 3);
+  const categoryIds = new Set(
+    items.flatMap((item) => {
+      const category = categories.find((entry) =>
+        entry.items.some((catalogItem) => catalogItem.id === item.id),
+      );
+      return category ? [category.id] : [];
+    }),
+  );
   const prefix =
-    sections.size === 1 && sections.has("water")
-      ? "Питьевая вода"
-      : sections.size === 1
-        ? "Канцтовары"
-        : "Заявка";
+    categoryIds.size === 1
+      ? (categories.find((category) => categoryIds.has(category.id))?.name ??
+        "Заявка")
+      : "Заявка";
   return names.length > 0 ? `${prefix}: ${names.join(", ")}` : prefix;
 }
 
@@ -124,15 +142,37 @@ function QtyField({
   );
 }
 
+function CatalogArt({ src }: { src: string | null }) {
+  if (!src) {
+    return (
+      <span className="bg-default/40 text-muted flex h-full w-full items-center justify-center">
+        <Camera className="size-8" />
+      </span>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className={ART_MOTION} />
+  );
+}
+
 export function QuickPurchaseKiosk() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const saveLoading = useAppSelector((state) => state.purchases.saveLoading);
-
-  const [sectionId, setSectionId] = useState<CatalogSectionId | null>(null);
-  const [categoryId, setCategoryId] = useState<CatalogCategoryId | "all">(
-    "all",
+  const categories = useAppSelector((state) => state.purchases.categories);
+  const categoriesLoaded = useAppSelector(
+    (state) => state.purchases.categoriesLoaded,
   );
+  const categoriesLoading = useAppSelector(
+    (state) => state.purchases.categoriesLoading,
+  );
+  const categoriesError = useAppSelector(
+    (state) => state.purchases.categoriesError,
+  );
+
+  const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
@@ -146,22 +186,21 @@ export function QuickPurchaseKiosk() {
   const [isReady, setReady] = useState(false);
 
   const qtyById = useMemo(
-    () =>
-      Object.fromEntries(cart.map((line) => [line.productId, line.quantity])),
+    () => Object.fromEntries(cart.map((line) => [line.itemId, line.quantity])),
     [cart],
   );
 
-  const setQty = useCallback((productId: string, quantity: number) => {
+  const setQty = useCallback((itemId: number, quantity: number) => {
     const next = Math.max(0, Math.floor(quantity));
     setCart((prev) => {
-      const index = prev.findIndex((line) => line.productId === productId);
+      const index = prev.findIndex((line) => line.itemId === itemId);
       if (next <= 0) {
         return index === -1
           ? prev
-          : prev.filter((line) => line.productId !== productId);
+          : prev.filter((line) => line.itemId !== itemId);
       }
       if (index === -1) {
-        return [...prev, { productId, quantity: next }];
+        return [...prev, { itemId, quantity: next }];
       }
       return prev.map((line, lineIndex) =>
         lineIndex === index ? { ...line, quantity: next } : line,
@@ -169,35 +208,31 @@ export function QuickPurchaseKiosk() {
     });
   }, []);
 
-  const sectionCategories = useMemo(
-    () =>
-      sectionId
-        ? CATALOG_CATEGORIES.filter(
-            (category) => category.sectionId === sectionId,
-          )
-        : [],
-    [sectionId],
+  const activeCategories = useMemo(
+    () => categories.filter((category) => category.isActive),
+    [categories],
+  );
+
+  const selectedCategory = useMemo(
+    () => activeCategories.find((category) => category.id === categoryId) ?? null,
+    [activeCategories, categoryId],
   );
 
   const visibleProducts = useMemo(() => {
-    if (!sectionId) {
+    if (!selectedCategory) {
       return [];
     }
     const q = query.trim().toLowerCase();
-    return CATALOG_PRODUCTS.filter((product) => {
-      if (productSectionId(product) !== sectionId) {
+    return selectedCategory.items.filter((item) => {
+      if (!item.available) {
         return false;
       }
-      if (categoryId !== "all" && product.categoryId !== categoryId) {
-        return false;
-      }
-      return !q || productFullName(product).toLowerCase().includes(q);
+      return !q || item.name.toLowerCase().includes(q);
     });
-  }, [categoryId, query, sectionId]);
+  }, [query, selectedCategory]);
 
-  const selectSection = useCallback((next: CatalogSectionId) => {
-    setSectionId(next);
-    setCategoryId("all");
+  const selectCategory = useCallback((next: number) => {
+    setCategoryId(next);
     setQuery("");
   }, []);
 
@@ -210,24 +245,13 @@ export function QuickPurchaseKiosk() {
         return (a.line.quantity - b.line.quantity) * dir;
       }
       if (column === "name") {
-        const leftProduct = productById[a.line.productId];
-        const rightProduct = productById[b.line.productId];
-        const left = leftProduct ? productFullName(leftProduct) : "";
-        const right = rightProduct ? productFullName(rightProduct) : "";
+        const left = findCatalogItem(categories, a.line.itemId)?.name ?? "";
+        const right = findCatalogItem(categories, b.line.itemId)?.name ?? "";
         return left.localeCompare(right, "ru") * dir;
       }
       return (a.index - b.index) * dir;
     });
-  }, [cart, sortDescriptor]);
-
-  const totalAmount = useMemo(
-    () =>
-      cart.reduce((sum, line) => {
-        const product = productById[line.productId];
-        return product ? sum + product.estimatedPrice * line.quantity : sum;
-      }, 0),
-    [cart],
-  );
+  }, [cart, categories, sortDescriptor]);
 
   const toggleCart = useCallback(() => {
     setCartOpen((open) => !open);
@@ -236,6 +260,12 @@ export function QuickPurchaseKiosk() {
   const closeCart = useCallback(() => {
     setCartOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!categoriesLoaded) {
+      void dispatch(fetchPurchaseCategories());
+    }
+  }, [categoriesLoaded, dispatch]);
 
   useEffect(() => {
     const queryLg = window.matchMedia("(min-width: 1024px)");
@@ -248,14 +278,14 @@ export function QuickPurchaseKiosk() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void dispatch(fetchPurchaseRoutePreview("FAST", totalAmount))
+      void dispatch(fetchPurchaseRoutePreview("FAST", 0))
         .then((preview) =>
           setRouteSteps(preview.steps.map((step) => step.title)),
         )
         .catch(() => setRouteSteps(null));
     }, 400);
     return () => clearTimeout(timer);
-  }, [dispatch, totalAmount]);
+  }, [dispatch]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -268,22 +298,32 @@ export function QuickPurchaseKiosk() {
         return;
       }
 
+      const items = cart.flatMap((line) => {
+        const item = findCatalogItem(categories, line.itemId);
+        return item
+          ? [
+              {
+                name: item.name,
+                quantity: line.quantity,
+                unit: "шт",
+                estimatedPrice: 0,
+                categoryItemId: item.id,
+              },
+            ]
+          : [];
+      });
+
+      if (items.length === 0) {
+        toast.error("Добавьте хотя бы одну позицию перед подачей");
+        return;
+      }
+
       try {
         const saved = await dispatch(
           createPurchase({
             createdAs: "FAST",
-            title: buildTitle(cart),
-            justification: null,
-            items: cart.map((line) => {
-              const product = productById[line.productId];
-              return {
-                name: productFullName(product),
-                quantity: line.quantity,
-                unit: product.unit,
-                estimatedPrice: product.estimatedPrice,
-                categoryItemId: null,
-              };
-            }),
+            title: buildTitle(cart, categories),
+            items,
           }),
         );
 
@@ -299,7 +339,7 @@ export function QuickPurchaseKiosk() {
         // apiFetch показывает toast
       }
     },
-    [cart, confirmed, dispatch, router],
+    [cart, categories, confirmed, dispatch, router],
   );
 
   const cartPanel = (
@@ -384,27 +424,21 @@ export function QuickPurchaseKiosk() {
               </Table.Header>
               <Table.Body>
                 {sortedCart.map(({ line, index }) => {
-                  const product = productById[line.productId];
+                  const item = findCatalogItem(categories, line.itemId);
+                  const name = item?.name ?? "Позиция";
                   return (
-                    <Table.Row key={line.productId} id={line.productId}>
+                    <Table.Row key={line.itemId} id={String(line.itemId)}>
                       <Table.Cell className="text-muted tabular-nums">
                         {index}
                       </Table.Cell>
                       <Table.Cell className="min-w-0 font-medium">
-                        <span className="flex min-w-0 flex-col">
-                          <span className="text-pretty break-words">
-                            {product.name}
-                          </span>
-                          <span className="text-muted text-xs font-normal">
-                            {productMeta(product)}
-                          </span>
-                        </span>
+                        <span className="text-pretty break-words">{name}</span>
                       </Table.Cell>
                       <Table.Cell>
                         <QtyField
                           value={line.quantity}
-                          ariaLabel={`Количество: ${productFullName(product)}`}
-                          onChange={(next) => setQty(line.productId, next)}
+                          ariaLabel={`Количество: ${name}`}
+                          onChange={(next) => setQty(line.itemId, next)}
                         />
                       </Table.Cell>
                       <Table.Cell>
@@ -412,8 +446,8 @@ export function QuickPurchaseKiosk() {
                           isIconOnly
                           size="sm"
                           variant="ghost"
-                          aria-label={`Удалить ${productFullName(product)}`}
-                          onPress={() => setQty(line.productId, 0)}
+                          aria-label={`Удалить ${name}`}
+                          onPress={() => setQty(line.itemId, 0)}
                         >
                           <TrashBin className="size-4" />
                         </Button>
@@ -479,9 +513,8 @@ export function QuickPurchaseKiosk() {
           variant="secondary"
           className="shrink-0"
           onPress={() => {
-            if (sectionId) {
-              setSectionId(null);
-              setCategoryId("all");
+            if (categoryId !== null) {
+              setCategoryId(null);
               setQuery("");
               return;
             }
@@ -491,17 +524,17 @@ export function QuickPurchaseKiosk() {
           <ArrowLeft className="size-4" /> Назад
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold md:text-xl">
-          {sectionId
-            ? CATALOG_SECTIONS.find((section) => section.id === sectionId)?.name
+          {selectedCategory
+            ? selectedCategory.name
             : "Быстрая заявка на закупку"}
         </h1>
         <div
           className={cn(
             "ml-auto flex min-w-0 items-center justify-end gap-2",
-            sectionId && "w-full basis-full sm:w-auto sm:basis-auto",
+            selectedCategory && "w-full basis-full sm:w-auto sm:basis-auto",
           )}
         >
-          {sectionId ? (
+          {selectedCategory ? (
             <SearchField
               aria-label="Поиск позиции"
               className="min-w-0 flex-1 sm:w-72"
@@ -533,62 +566,50 @@ export function QuickPurchaseKiosk() {
         </div>
       </div>
 
-      {sectionId && sectionCategories.length > 1 ? (
-        <nav
-          className="bg-surface/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm @min-[36rem]:grid-cols-3 @min-[65rem]:grid-cols-6"
-          aria-label="Категории"
-        >
-          <CategoryChip
-            active={categoryId === "all"}
-            label="Все"
-            count={
-              CATALOG_PRODUCTS.filter(
-                (product) => productSectionId(product) === sectionId,
-              ).length
-            }
-            onPress={() => setCategoryId("all")}
-          />
-          {sectionCategories.map((category) => (
-            <CategoryChip
-              key={category.id}
-              active={categoryId === category.id}
-              label={category.name}
-              count={
-                CATALOG_PRODUCTS.filter(
-                  (product) => product.categoryId === category.id,
-                ).length
-              }
-              onPress={() => setCategoryId(category.id)}
-            />
-          ))}
-        </nav>
-      ) : null}
-
-      {!sectionId ? (
-        <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-2 overflow-y-auto">
-          {CATALOG_SECTIONS.map((section) => (
-            <Card
-              key={section.id}
-              className="group/art w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
-            >
-              <button
-                type="button"
-                className="block w-full text-left"
-                aria-label={section.name}
-                onClick={() => selectSection(section.id)}
+      {!selectedCategory ? (
+        categoriesLoading && categories.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner size="lg" color="accent" />
+          </div>
+        ) : categoriesError ? (
+          <p className="text-danger p-6 text-sm" role="alert">
+            {categoriesError}
+          </p>
+        ) : activeCategories.length === 0 ? (
+          <EmptyState className="flex-1">
+            <EmptyState.Header>
+              <EmptyState.Title>Справочник пуст</EmptyState.Title>
+              <EmptyState.Description>
+                Категории и номенклатуру заводит отдел закупок.
+              </EmptyState.Description>
+            </EmptyState.Header>
+          </EmptyState>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-2 overflow-y-auto">
+            {activeCategories.map((category) => (
+              <Card
+                key={category.id}
+                className="group/art w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
               >
-                <div className="aspect-[3/2] overflow-hidden rounded-xl">
-                  <SectionArt sectionId={section.id} />
-                </div>
-                <Card.Header className="gap-0 px-2 py-1">
-                  <Card.Title className="truncate text-sm leading-5">
-                    {section.name}
-                  </Card.Title>
-                </Card.Header>
-              </button>
-            </Card>
-          ))}
-        </div>
+                <button
+                  type="button"
+                  className="block w-full text-left"
+                  aria-label={category.name}
+                  onClick={() => selectCategory(category.id)}
+                >
+                  <div className="aspect-[3/2] overflow-hidden rounded-xl">
+                    <CatalogArt src={category.imageUrl} />
+                  </div>
+                  <Card.Header className="gap-0 px-2 py-1">
+                    <Card.Title className="truncate text-sm leading-5">
+                      {category.name}
+                    </Card.Title>
+                  </Card.Header>
+                </button>
+              </Card>
+            ))}
+          </div>
+        )
       ) : (
         <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
           {visibleProducts.length === 0 ? (
@@ -669,45 +690,13 @@ export function QuickPurchaseKiosk() {
   );
 }
 
-function CategoryChip({
-  active,
-  count,
-  label,
-  onPress,
-}: {
-  active: boolean;
-  count: number;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Button
-      size="sm"
-      variant={active ? "primary" : "secondary"}
-      aria-pressed={active}
-      className="h-8 w-full min-w-0 justify-center gap-1.5 whitespace-nowrap rounded-full px-3 shadow-sm"
-      onPress={onPress}
-    >
-      {label}
-      <span
-        className={cn(
-          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
-          active ? "bg-white/20" : "bg-foreground/10 text-muted",
-        )}
-      >
-        {count}
-      </span>
-    </Button>
-  );
-}
-
 function ProductTile({
   product,
   quantity,
   onAdd,
   onQty,
 }: {
-  product: CatalogProduct;
+  product: PurchaseCategoryItem;
   quantity: number;
   onAdd: () => void;
   onQty: (next: number) => void;
@@ -723,13 +712,13 @@ function ProductTile({
       <button
         type="button"
         className="block w-full min-w-0 text-left"
-        aria-label={`Добавить ${productFullName(product)}`}
+        aria-label={`Добавить ${product.name}`}
         onClick={onAdd}
       >
         <Tooltip delay={1000}>
           <Tooltip.Trigger className="block w-full">
             <div className="bg-default/40 relative aspect-[3/2] overflow-hidden rounded-xl">
-              <ProductArt product={product} />
+              <CatalogArt src={product.imageUrl} />
               {quantity > 0 ? (
                 <span className="bg-accent text-accent-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold">
                   {quantity}
@@ -737,15 +726,12 @@ function ProductTile({
               ) : null}
             </div>
           </Tooltip.Trigger>
-          <Tooltip.Content>{productFullName(product)}</Tooltip.Content>
+          <Tooltip.Content>{product.name}</Tooltip.Content>
         </Tooltip>
         <Card.Header className="gap-0 px-1 pb-0.5">
           <Card.Title className="line-clamp-2 text-pretty text-xs leading-4">
             {product.name}
           </Card.Title>
-          <Card.Description className="line-clamp-1 text-[11px] leading-4">
-            {productMeta(product)}
-          </Card.Description>
         </Card.Header>
       </button>
       <div className="bg-background/90 pointer-events-none absolute top-2 left-2 z-10 flex flex-col rounded-lg opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100">
@@ -754,7 +740,7 @@ function ProductTile({
           size="sm"
           variant="ghost"
           className="size-8 min-w-8"
-          aria-label={`Увеличить: ${productFullName(product)}`}
+          aria-label={`Увеличить: ${product.name}`}
           onPress={() => onQty(quantity + 1)}
         >
           <Plus className="size-4" />
@@ -764,7 +750,7 @@ function ProductTile({
           size="sm"
           variant="ghost"
           className="size-8 min-w-8"
-          aria-label={`Уменьшить: ${productFullName(product)}`}
+          aria-label={`Уменьшить: ${product.name}`}
           isDisabled={quantity === 0}
           onPress={() => onQty(quantity - 1)}
         >
