@@ -1,14 +1,11 @@
 'use client';
 
-import { ArrowLeft, Envelope, Handset, MapPin } from '@gravity-ui/icons';
+import { ArrowLeft, CircleCheck, Clock, Envelope, Handset, MapPin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
-  Badge,
   Button,
-  Label,
   Spinner,
-  Tabs,
   TextArea,
   TextField,
 } from '@heroui/react';
@@ -27,13 +24,11 @@ import {
 } from '@/redux/citizenAppeals/citizenAppealsThunk';
 
 import { CitizenAppealFiles } from './CitizenAppealFiles';
-import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from './constants';
 import {
   buildCitizenAppealCopyText,
   getCitizenAppealCityLabel,
   getCitizenAppealInitials,
-  getCitizenAppealStatusColor,
   getCitizenAppealTypeLabel,
 } from './utils';
 
@@ -69,16 +64,6 @@ function BackButton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** Мягкие pill-сегменты как в документообороте: каждый статус своего цвета. */
-const STATUS_SEGMENT_ITEM_CLASS: Record<'accent' | 'warning' | 'success', string> = {
-  accent:
-    'bg-accent-soft text-accent-soft-foreground data-[selected=true]:text-accent-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-accent',
-  warning:
-    'bg-warning-soft text-warning-soft-foreground data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
-  success:
-    'bg-success-soft text-success-soft-foreground data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
-};
-
 export function CitizenAppealDetailPanel({
   appealId,
   flushTop = false,
@@ -110,6 +95,7 @@ export function CitizenAppealDetailPanel({
 
   const handleStatusChange = useCallback(
     async (status: string) => {
+      if (detail?.id === appealId && detail.status === status) return;
       try {
         await dispatch(updateCitizenAppeal(appealId, { status }));
         toast.success('Статус обновлён');
@@ -117,7 +103,7 @@ export function CitizenAppealDetailPanel({
         // apiFetch toast
       }
     },
-    [appealId, dispatch],
+    [appealId, detail, dispatch],
   );
 
   const handleSaveComment = useCallback(async () => {
@@ -164,18 +150,17 @@ export function CitizenAppealDetailPanel({
   }
 
   return (
-    <Tabs
+    <div
       className={cn(
         'documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col',
         flushTop && 'documents-flow-detail-tabs--flush',
       )}
-      defaultSelectedKey="main"
     >
-      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+      <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4 pb-4">
         <div className="border-border bg-default/60 rounded-xl border p-3">
-          <div className="flex items-start justify-between gap-2 pb-3">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-start gap-1">
-              {onBack ? <BackButton onBack={onBack}/> : null}
+              {onBack ? <BackButton onBack={onBack} /> : null}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
                   Обращение {detail.publicId}
@@ -195,145 +180,62 @@ export function CitizenAppealDetailPanel({
               successMessage="Содержимое обращения скопировано"
             />
           </div>
-
-          <Tabs.ListContainer
-            id="tour-citizen-appeals-detail-tabs"
-            className="min-w-0 px-0"
-          >
-            <Tabs.List
-              aria-label="Разделы обращения"
-              className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              <Tabs.Tab
-                id="main"
-                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
-              >
-                Основное
-                <Tabs.Indicator/>
-              </Tabs.Tab>
-              <Tabs.Tab
-                id="applicant"
-                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
-              >
-                Заявитель
-                <Tabs.Indicator/>
-              </Tabs.Tab>
-              <Tabs.Tab
-                id="comment"
-                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
-              >
-                {detail.adminComment?.trim()
-                  ? <span>Комментарий&nbsp;(1)</span>
-                  : 'Комментарий'}
-                <Tabs.Indicator/>
-              </Tabs.Tab>
-              <Tabs.Tab
-                id="files"
-                className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  Файлы
-                  {detail.files.length > 0 ? (
-                    <Badge
-                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
-                      color="accent"
-                      size="md"
-                      variant="soft"
-                    >
-                      {detail.files.length}
-                    </Badge>
-                  ) : null}
-                </span>
-                <Tabs.Indicator/>
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
         </div>
       </div>
 
-      <Tabs.Panel
-        id="main"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+      <div
+        id="tour-citizen-appeals-detail-tabs"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 pb-4"
       >
         <div
           id="tour-citizen-appeals-detail-status"
-          className="border-border bg-default/30 shrink-0 rounded-xl border p-3"
+          className="border-border bg-default/60 shrink-0 rounded-xl border p-3"
         >
           <div className="flex flex-col gap-2">
-            <Label>Изменить статус</Label>
+            <p className="text-sm font-medium">Изменить статус</p>
             <Segment
               aria-label="Изменить статус обращения"
-              className="document-status-segment w-full flex-wrap gap-2 sm:gap-4"
               isDisabled={updateLoading}
-              selectedKey={detail.status}
-              size="sm"
-              variant="ghost"
+              selectedKey={detail.status === 'new' ? null : detail.status}
               onSelectionChange={(key: Key) => {
-                const next = String(key);
-                if (next !== detail.status) void handleStatusChange(next);
+                void handleStatusChange(String(key));
               }}
             >
-              {CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => {
-                const color = getCitizenAppealStatusColor(choice.value);
-                return (
-                  <Segment.Item
-                    key={choice.value}
-                    className={cn('min-w-fit flex-1', STATUS_SEGMENT_ITEM_CLASS[color])}
-                    id={choice.value}
-                  >
-                    {choice.label}
-                  </Segment.Item>
-                );
-              })}
+              {CITIZEN_APPEAL_STATUS_CHOICES.filter((choice) => choice.value !== 'new').map(
+                (choice) => {
+                  const Icon = choice.value === 'done' ? CircleCheck : Clock;
+                  return (
+                    <Segment.Item
+                      key={choice.value}
+                      className={
+                        choice.value === 'done'
+                          ? 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success'
+                          : 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning'
+                      }
+                      id={choice.value}
+                    >
+                      <Icon className="size-4" />
+                      {choice.label}
+                    </Segment.Item>
+                  );
+                },
+              )}
             </Segment>
           </div>
         </div>
 
         <Widget className="w-full shrink-0 !overflow-visible">
           <Widget.Header>
-            <Widget.Title>Основной</Widget.Title>
+            <Widget.Title>Текст обращения</Widget.Title>
           </Widget.Header>
           <Widget.Content className="!overflow-visible">
-            <InfoRow label="№" value={detail.publicId}/>
-            <InfoRow label="Тип обращения" value={getCitizenAppealTypeLabel(detail)}/>
-            <InfoRow
-              label="Город"
-              value={getCitizenAppealCityLabel(detail.city)}
-            />
-            <InfoRow
-              label="Статус"
-              value={
-                <CitizenAppealStatusChip
-                  status={detail.status}
-                  statusLabel={detail.statusLabel}
-                />
-              }
-            />
-            <InfoRow
-              label="Дата подачи"
-              value={formatDateTimeHumanized(detail.createdAt)}
-            />
-            <InfoRow
-              label="Обновлено"
-              value={formatDateTimeHumanized(detail.updatedAt)}
-            />
-            <InfoRow
-              label="Текст"
-              value={
-                <span className="whitespace-pre-wrap break-words">
-                  {detail.message ?? 'Текст обращения отсутствует.'}
-                </span>
-              }
-            />
+            <span className="whitespace-pre-wrap break-words">
+              {detail.message ?? 'Текст обращения отсутствует.'}
+            </span>
           </Widget.Content>
         </Widget>
-      </Tabs.Panel>
 
-      <Tabs.Panel
-        id="applicant"
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
-      >
-        <Widget className="w-full">
+        <Widget className="w-full shrink-0">
           <Widget.Header>
             <Widget.Title>Заявитель</Widget.Title>
           </Widget.Header>
@@ -386,13 +288,17 @@ export function CitizenAppealDetailPanel({
             </ul>
           </Widget.Content>
         </Widget>
-      </Tabs.Panel>
 
-      <Tabs.Panel
-        id="comment"
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
-      >
-        <Widget className="w-full">
+        <Widget className="w-full shrink-0">
+          <Widget.Header>
+            <Widget.Title>Файлы</Widget.Title>
+          </Widget.Header>
+          <Widget.Content>
+            <CitizenAppealFiles files={detail.files} />
+          </Widget.Content>
+        </Widget>
+
+        <Widget className="w-full shrink-0">
           <Widget.Header>
             <Widget.Title>Комментарий администратора</Widget.Title>
           </Widget.Header>
@@ -418,14 +324,7 @@ export function CitizenAppealDetailPanel({
             </div>
           </Widget.Content>
         </Widget>
-      </Tabs.Panel>
-
-      <Tabs.Panel
-        id="files"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4"
-      >
-        <CitizenAppealFiles files={detail.files} />
-      </Tabs.Panel>
-    </Tabs>
+      </div>
+    </div>
   );
 }
