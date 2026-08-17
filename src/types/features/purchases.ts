@@ -18,14 +18,30 @@ export interface PurchaseCategoryRef {
 export interface PurchaseCategoryItem {
   id: number;
   name: string;
+  /** Положение тумблера в справочнике. */
+  isActive: boolean;
+  /** Предлагать ли в форме заявки: свой тумблер И тумблер категории. */
+  available: boolean;
+  /** Ссылка через imgproxy; null — картинки нет. */
+  imageUrl: string | null;
 }
 
 export interface PurchaseCategory {
   id: number;
   name: string;
+  isActive: boolean;
+  imageUrl: string | null;
   /** Ответственный: при подаче заявки с этой категорией автоматически приглашается согласантом. */
   responsible: { id: number; name: string } | null;
   items: PurchaseCategoryItem[];
+}
+
+/** Строка справочника согласантов: кого директор может отметить в заявке. */
+export interface PurchaseApprover {
+  id: number;
+  position: number;
+  /** position у пользователя — должность (Worker.profession), не путать с порядком в списке. */
+  user: { id: number | null; name: string; position: string | null };
 }
 
 export interface PurchaseListItem {
@@ -42,16 +58,14 @@ export interface PurchaseListItem {
   category: PurchaseCategoryRef | null;
   law: PurchaseChoice | null;
   method: PurchaseChoice | null;
-  /** Пояснительная записка — показывается директору в ховере по строке. */
-  justification: string | null;
+  /** Описание — директор читает его в ховере по строке и в разборе заявок. */
+  description: string | null;
   createdBy: PurchaseUserRef | null;
   executor: PurchaseUserRef | null;
   totalAmount: number;
   itemsCount: number;
   /** Какой кнопкой создана. Не меняется: от неё форма и потолок суммы. */
   createdAs: PurchaseChoice;
-  /** Текущий шаблон маршрута — отдел закупок мог переключить на заготовку. */
-  routeTemplate: { id: number | null; name: string | null } | null;
   /** У кого заявка сейчас. Это данные шага, а не статус. */
   currentStep: PurchaseCurrentStep | null;
   /** id моей подписи на этой заявке, если её ещё можно снять; иначе null. */
@@ -70,6 +84,10 @@ export interface PurchaseItem {
   position: number;
   /** Ссылка на номенклатуру справочника — только у позиций, добавленных подбором из категории. */
   categoryItemId: number | null;
+  /** Директор снял галочку: позиция не закупается, но в заявке видна. */
+  excluded: boolean;
+  /** Утверждённое директором количество; null — сколько просил автор. */
+  approvedQuantity: string | null;
 }
 
 export interface PurchaseComment {
@@ -94,12 +112,12 @@ export interface PurchaseFile {
   type: PurchaseChoice;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
-  /** false — вложение уже «сработало» на своей стадии (записка после подачи, договор после оплаты). */
+  /** false — вложение уже «сработало» на своей стадии (например договор после оплаты). */
   canDelete: boolean;
   downloadUrl: string;
 }
 
-export type PurchaseApproverKind = 'ROLE' | 'USER' | 'CATEGORY_RESPONSIBLE';
+export type PurchaseApproverKind = 'ROLE' | 'USER';
 export type PurchaseStepDecision = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /**
@@ -118,11 +136,11 @@ export interface PurchaseStep {
   approverUser: PurchaseUserRef | null;
   /** Шаг не закрыть, пока не приложен файл этого типа (например CONTRACT). */
   requiresFileType: string | null;
-  /** Обязательный участник: двигать можно, удалить нельзя. */
-  mandatory: boolean;
   decision: PurchaseChoice;
   decidedBy: PurchaseUserRef | null;
   decidedAt: string | null;
+  /** Директор отложил разбор: «рассмотрю позже». */
+  deferredAt: string | null;
   comment: string | null;
   /** Указатель стоит на этом шаге — по нему можно действовать прямо сейчас. */
   isActive: boolean;
@@ -154,10 +172,6 @@ export interface PurchaseActions {
   /** Снять свою подпись — только директор и только своё решение. */
   canRevokeStep: boolean;
   revokableStepId: number | null;
-  /** Маршрут правится, только пока указатель на первом шаге отдела закупок. */
-  canEditRoute: boolean;
-  /** Заявка ушла дальше — вернуть указатель можно только отзывом. */
-  canRecall: boolean;
   canClassify: boolean;
   canAdvance: boolean;
   nextStatus: PurchaseChoice | null;
@@ -168,7 +182,6 @@ export interface PurchaseActions {
 }
 
 export interface PurchaseDetail extends PurchaseListItem {
-  description: string | null;
   technicalSpec: string | null;
   steps: PurchaseStep[];
   items: PurchaseItem[];
@@ -192,37 +205,11 @@ export interface PurchaseListApiResponse {
 
 /**
  * Настройки модуля (GET/PUT /spa/api/purchases/settings).
- *
- * Два независимых числа, друг друга НЕ ограничивают: потолок быстрых 20 000
- * при пороге директора 5 000 — штатная ситуация, быстрая заявка на 8 000 просто
- * получит в маршруте его шаг. «Быстрая» — это форма, а не длина маршрута.
- * Порог правит директор, потолок — отдел закупок; читают все.
+ * Правит отдел закупок, читают все.
  */
 export interface PurchaseSettings {
-  /** От какой суммы шаг директора обязателен в маршруте. 0 — всегда. */
-  ceoApproveMinAmount: number;
   /** До какой суммы доступна короткая форма быстрой заявки. */
   fastMaxAmount: number;
-}
-
-/** Шаблон маршрута: справочник отдела закупок. */
-export interface PurchaseRouteTemplateStep {
-  id: number | null;
-  position: number;
-  kind: PurchaseApproverKind;
-  role: PurchaseChoice | null;
-  user: { id: number | null; name: string } | null;
-  title: string | null;
-  requiresFileType: string | null;
-}
-
-export interface PurchaseRouteTemplate {
-  id: number;
-  name: string;
-  /** FAST/STANDARD — стартовый шаблон под кнопку; null — заготовка. */
-  isDefaultFor: 'FAST' | 'STANDARD' | null;
-  active: boolean;
-  steps: PurchaseRouteTemplateStep[];
 }
 
 /** Превью маршрута для формы создания — считает бэк тем же строителем. */
@@ -255,7 +242,6 @@ export interface PurchaseSavePayload {
   createdAs?: 'FAST' | 'STANDARD';
   title: string;
   description?: string | null;
-  justification?: string | null;
   technicalSpec?: string | null;
   categoryId?: number | null;
   law?: string | null;
@@ -301,21 +287,15 @@ export interface PurchasesState {
   categoriesLoading: boolean;
   categoriesLoaded: boolean;
   categoriesError: string | null;
-  /** Шаблоны маршрутов: нужны переключателю у отдела закупок и справочнику. */
-  routeTemplates: PurchaseRouteTemplate[];
-  routeTemplatesLoading: boolean;
-  routeTemplatesLoaded: boolean;
 }
 
-/** Тело PUT /{id}/route: либо переключение шаблона, либо список шагов целиком. */
-export interface PurchaseRoutePayload {
-  templateId?: number;
-  steps?: Array<{
-    position: number;
-    kind: 'ROLE' | 'USER';
-    role?: string;
-    userId?: number;
-    title?: string | null;
-    requiresFileType?: string | null;
-  }>;
+/** Тело POST /{id}/director-decision — все кнопки модалки разбора. */
+export interface PurchaseDirectorDecision {
+  action: 'send' | 'reject' | 'cancel' | 'defer';
+  /** Кому отправить на согласование. Пусто — заявка идёт сразу в отдел закупок. */
+  approverIds?: number[];
+  /** Причина мотивированного отказа: обязательна при action: 'reject'. */
+  reason?: string;
+  /** Правки состава: снятые галочки и изменённое количество. */
+  items?: Array<{ id: number; included: boolean; quantity?: string }>;
 }
