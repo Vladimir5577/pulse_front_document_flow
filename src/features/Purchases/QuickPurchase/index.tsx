@@ -535,7 +535,7 @@ export function QuickPurchaseKiosk() {
 
       {sectionId && sectionCategories.length > 1 ? (
         <nav
-          className="bg-surface/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm @min-[41rem]:grid-cols-4"
+          className="bg-surface/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 shadow-sm backdrop-blur-sm @min-[36rem]:grid-cols-3 @min-[65rem]:grid-cols-6"
           aria-label="Категории"
         >
           <CategoryChip
