@@ -1,7 +1,7 @@
 'use client';
 
 import { Boxes3, Pencil, TrashBin } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
+import type { Key, SortDescriptor } from '@heroui/react';
 import {
   Button,
   Chip,
@@ -14,29 +14,34 @@ import {
   TextField,
 } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { formatDayMonthTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { inventoryNomenclatureSearchChanged } from '@/redux/inventory/inventorySlice';
+import { inventoryNomenclatureSearchChanged, inventoryNomenclatureSortChanged } from '@/redux/inventory/inventorySlice';
 import {
   deleteInventoryNomenclature,
   fetchInventoryCategories,
   fetchInventoryNomenclature,
   saveInventoryNomenclature,
 } from '@/redux/inventory/inventoryThunk';
-import type { InventoryNomenclature } from '@/types/features/inventory';
+import type { InventoryNomenclature, InventoryNomenclatureSortColumn } from '@/types/features/inventory';
 
 import { InventoryNav } from '../components/InventoryNav';
 import { InventorySheet } from '../components/InventorySheet';
+import { InventorySortHeader } from '../components/InventorySortHeader';
 import { DEFAULT_INVENTORY_PAGE_SIZE, INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../constants';
+import { useNomenclaturePageUrl } from '../hooks/useNomenclaturePageUrl';
 
 /** Как в пикере вида: пауза, чтобы набор не превратился в запрос на каждую букву. */
-const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_DEBOUNCE_MS = 500;
+
+const SORTABLE_COLUMNS = new Set<string>(['name', 'createdAt']);
 
 /**
  * Справочник видов имущества. Правит только главный администратор: справочник общий
@@ -47,46 +52,79 @@ export default function InventoryNomenclature() {
   const {
     nomenclature,
     nomenclatureLoading,
-    nomenclaturePage,
     nomenclatureTotal,
-    nomenclatureSearch,
     categories,
   } = useAppSelector((state) => state.inventory);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canManage = INVENTORY_ADMIN_ROLES.some((role) => userRoles.includes(role));
   const confirmDialog = useConfirm();
+  const { pageFromUrl, searchFromUrl, sortFromUrl, setNomenclatureUrl } = useNomenclaturePageUrl();
 
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<InventoryNomenclature | null>(null);
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState(INVENTORY_NO_CATEGORY);
   const [isSubmitting, setSubmitting] = useState(false);
-  const [searchDraft, setSearchDraft] = useState(nomenclatureSearch);
+  const [searchDraft, setSearchDraft] = useState(searchFromUrl);
   const totalPages = Math.max(1, Math.ceil(nomenclatureTotal / DEFAULT_INVENTORY_PAGE_SIZE));
+  const urlWriteRef = useRef({ searchFromUrl, sortFromUrl, setNomenclatureUrl });
+  urlWriteRef.current = { searchFromUrl, sortFromUrl, setNomenclatureUrl };
 
   useEffect(() => {
-    // Категории нужны пикеру в форме — экран открывается напрямую по ссылке,
-    // и полагаться на то, что их подгрузил соседний экран, нельзя.
+    setSearchDraft(searchFromUrl);
+  }, [searchFromUrl]);
+
+  useEffect(() => {
     void dispatch(fetchInventoryCategories());
-    void dispatch(fetchInventoryNomenclature(1));
   }, [dispatch]);
 
   useEffect(() => {
-    if (searchDraft === nomenclatureSearch) return;
+    dispatch(inventoryNomenclatureSearchChanged(searchFromUrl));
+    dispatch(inventoryNomenclatureSortChanged(sortFromUrl));
+    void dispatch(fetchInventoryNomenclature(pageFromUrl));
+  }, [dispatch, pageFromUrl, searchFromUrl, sortFromUrl.column, sortFromUrl.direction]);
+
+  useEffect(() => {
+    if (searchDraft === searchFromUrl) return;
 
     const timer = window.setTimeout(() => {
-      dispatch(inventoryNomenclatureSearchChanged(searchDraft));
-      void dispatch(fetchInventoryNomenclature(1));
+      const { sortFromUrl: sort, setNomenclatureUrl: write } = urlWriteRef.current;
+      write(searchDraft, sort, 1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [dispatch, nomenclatureSearch, searchDraft]);
+  }, [searchDraft, searchFromUrl]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
-      void dispatch(fetchInventoryNomenclature(nextPage));
+      setNomenclatureUrl(searchFromUrl, sortFromUrl, nextPage);
     },
-    [dispatch],
+    [searchFromUrl, setNomenclatureUrl, sortFromUrl],
+  );
+
+  const sortDescriptor = useMemo<SortDescriptor>(
+    () => ({
+      column: sortFromUrl.column,
+      direction: sortFromUrl.direction === 'ASC' ? 'ascending' : 'descending',
+    }),
+    [sortFromUrl.column, sortFromUrl.direction],
+  );
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptor) => {
+      const column = String(descriptor.column);
+      if (!SORTABLE_COLUMNS.has(column)) return;
+
+      setNomenclatureUrl(
+        searchFromUrl,
+        {
+          column: column as InventoryNomenclatureSortColumn,
+          direction: descriptor.direction === 'ascending' ? 'ASC' : 'DESC',
+        },
+        1,
+      );
+    },
+    [searchFromUrl, setNomenclatureUrl],
   );
 
   const openCreate = useCallback(() => {
@@ -117,13 +155,13 @@ export default function InventoryNomenclature() {
       );
       toast.success(editing ? 'Вид имущества обновлён' : 'Вид имущества добавлен');
       setDialogOpen(false);
-      void dispatch(fetchInventoryNomenclature(nomenclaturePage));
+      void dispatch(fetchInventoryNomenclature(pageFromUrl));
     } catch {
       // apiFetch уже показал тост: чаще всего имя занято другим видом
     } finally {
       setSubmitting(false);
     }
-  }, [categoryId, dispatch, editing, name, nomenclaturePage]);
+  }, [categoryId, dispatch, editing, name, pageFromUrl]);
 
   const handleDelete = useCallback(
     async (item: InventoryNomenclature) => {
@@ -140,12 +178,12 @@ export default function InventoryNomenclature() {
       try {
         await dispatch(deleteInventoryNomenclature(item.id));
         toast.success('Вид имущества удалён');
-        void dispatch(fetchInventoryNomenclature(nomenclaturePage));
+        void dispatch(fetchInventoryNomenclature(pageFromUrl));
       } catch {
         // apiFetch уже показал тост: скорее всего по виду заведено имущество
       }
     },
-    [confirmDialog, dispatch, nomenclaturePage],
+    [confirmDialog, dispatch, pageFromUrl],
   );
 
   if (!canManage) {
@@ -218,10 +256,24 @@ export default function InventoryNomenclature() {
         {nomenclature.length > 0 ? (
           <Table variant="primary">
             <Table.ScrollContainer className="overflow-x-auto">
-              <Table.Content aria-label="Виды имущества" className="w-full min-w-[760px]">
+              <Table.Content
+                aria-label="Виды имущества"
+                className="w-full min-w-[920px]"
+                sortDescriptor={sortDescriptor}
+                onSortChange={handleSortChange}
+              >
                 <Table.Header className="[&_th]:bg-surface-secondary">
-                  <Table.Column isRowHeader>Наименование</Table.Column>
+                  <Table.Column id="name" isRowHeader allowsSorting>
+                    {({ sortDirection }) => (
+                      <InventorySortHeader label="Наименование" sortDirection={sortDirection} />
+                    )}
+                  </Table.Column>
                   <Table.Column className="w-[200px]">Категория</Table.Column>
+                  <Table.Column id="createdAt" className="w-[170px]" allowsSorting>
+                    {({ sortDirection }) => (
+                      <InventorySortHeader label="Дата добавления" sortDirection={sortDirection} />
+                    )}
+                  </Table.Column>
                   <Table.Column className="w-[110px]">Всего штук</Table.Column>
                   <Table.Column className="w-[150px]">Владелец назначен</Table.Column>
                   <Table.Column className="w-[120px]">Действия</Table.Column>
@@ -240,6 +292,9 @@ export default function InventoryNomenclature() {
                             <Chip.Label>Без категории</Chip.Label>
                           </Chip>
                         )}
+                      </Table.Cell>
+                      <Table.Cell className="text-muted text-sm whitespace-nowrap">
+                        {formatDayMonthTimeHumanized(item.createdAt)}
                       </Table.Cell>
                       <Table.Cell className="tabular-nums">{item.total ?? 0}</Table.Cell>
                       <Table.Cell className="tabular-nums">
@@ -282,7 +337,7 @@ export default function InventoryNomenclature() {
 
         {totalPages > 1 ? (
           <Pagination
-            currentPage={nomenclaturePage}
+            currentPage={pageFromUrl}
             totalPages={totalPages}
             totalItems={nomenclatureTotal}
             itemsPerPage={DEFAULT_INVENTORY_PAGE_SIZE}

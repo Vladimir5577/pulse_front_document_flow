@@ -45,6 +45,7 @@ export interface InventoryNomenclature {
   total?: number;
   /** Сколько из них закреплено за сотрудниками. Остальные считаются складом. */
   assigned?: number;
+  createdAt: string | null;
 }
 
 /** Компактная ссылка на вид в карточке позиции. */
@@ -270,6 +271,13 @@ export interface InventorySort {
   direction: InventorySortDirection;
 }
 
+export type InventoryNomenclatureSortColumn = 'name' | 'createdAt';
+
+export interface InventoryNomenclatureSort {
+  column: InventoryNomenclatureSortColumn;
+  direction: InventorySortDirection;
+}
+
 export interface InventoryItemPayload {
   /** Только при заведении и обязателен: наименование берётся с вида. */
   nomenclatureId?: number;
@@ -334,6 +342,8 @@ export interface InventoryState {
   nomenclaturePage: number;
   nomenclatureTotal: number;
   nomenclatureSearch: string;
+  /** Экран справочника. Пикер это не трогает — там всегда по имени. */
+  nomenclatureSort: InventoryNomenclatureSort;
 
   /**
    * Результат поиска для пикера в форме позиции. Отдельно от `nomenclature`:

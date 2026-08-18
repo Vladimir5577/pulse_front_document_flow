@@ -316,6 +316,8 @@ export const fetchInventoryNomenclature = (page?: number) =>
         page_size: String(DEFAULT_INVENTORY_PAGE_SIZE),
       });
       if (state.nomenclatureSearch.trim()) query.set('search', state.nomenclatureSearch.trim());
+      query.set('sort', state.nomenclatureSort.column);
+      query.set('direction', state.nomenclatureSort.direction);
 
       const responseData = await apiFetch<InventoryNomenclatureListApiResponse>(
         `${BASE}/nomenclature?${query.toString()}`,

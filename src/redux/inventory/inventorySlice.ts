@@ -11,6 +11,7 @@ import type {
   InventoryMyItemsApiResponse,
   InventoryNomenclature,
   InventoryNomenclatureListApiResponse,
+  InventoryNomenclatureSort,
   InventoryOrganizationOption,
   InventorySort,
   InventoryState,
@@ -75,6 +76,7 @@ const initialState: InventoryState = {
   nomenclaturePage: 1,
   nomenclatureTotal: 0,
   nomenclatureSearch: '',
+  nomenclatureSort: { column: 'createdAt', direction: 'DESC' },
 
   nomenclatureOptions: [],
   nomenclatureOptionsLoading: false,
@@ -252,6 +254,10 @@ const inventorySlice = createSlice({
       state.nomenclatureSearch = action.payload;
       state.nomenclaturePage = 1;
     },
+    inventoryNomenclatureSortChanged: (state, action: PayloadAction<InventoryNomenclatureSort>) => {
+      state.nomenclatureSort = action.payload;
+      state.nomenclaturePage = 1;
+    },
 
     inventoryNomenclatureOptionsFetch: (state) => {
       state.nomenclatureOptionsLoading = true;
@@ -415,6 +421,7 @@ export const {
   inventoryNomenclatureFetched,
   inventoryNomenclatureFetchError,
   inventoryNomenclatureSearchChanged,
+  inventoryNomenclatureSortChanged,
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionsFetchError,

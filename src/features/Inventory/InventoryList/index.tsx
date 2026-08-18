@@ -6,7 +6,7 @@ import { useCallback, useEffect } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { inventoryFiltersChanged } from '@/redux/inventory/inventorySlice';
+import { inventoryFiltersChanged, inventorySortChanged } from '@/redux/inventory/inventorySlice';
 import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
 
 import { InventoryNav } from '../components/InventoryNav';
@@ -23,7 +23,7 @@ type InventoryListProps = {
 export function InventoryList({ selectedItemId, onSelectItem, onCreate }: InventoryListProps) {
   const dispatch = useAppDispatch();
   const { pageSize, total, loading, error } = useAppSelector((state) => state.inventory);
-  const { pageFromUrl, filtersFromUrl, setPageInUrl } = useInventoryPageUrl();
+  const { pageFromUrl, filtersFromUrl, sortFromUrl, setPageInUrl } = useInventoryPageUrl();
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const detailOpen = selectedItemId != null;
@@ -33,8 +33,9 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
   useEffect(() => {
     const filters = JSON.parse(filtersKey) as typeof filtersFromUrl;
     dispatch(inventoryFiltersChanged(filters));
+    dispatch(inventorySortChanged(sortFromUrl));
     void dispatch(fetchInventoryList({ page: pageFromUrl, filters }));
-  }, [dispatch, filtersKey, pageFromUrl]);
+  }, [dispatch, filtersKey, pageFromUrl, sortFromUrl.column, sortFromUrl.direction]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
