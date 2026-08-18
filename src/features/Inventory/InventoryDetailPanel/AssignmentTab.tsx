@@ -7,9 +7,9 @@ import { OrganizationAssignDialog } from '@/features/Organizations/modals/Organi
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import type { InventoryItem } from '@/types/features/inventory';
 
-import { InventoryNomenclaturePickerModal } from '../components/InventoryNomenclaturePickerModal';
 import { InventoryPickerField } from '../components/InventoryPickerField';
-import { InventoryUpdPickerModal } from '../components/InventoryUpdPickerModal';
+import { InventoryNomenclaturePickerModal } from '../modals/InventoryNomenclaturePickerModal';
+import { InventoryUpdPickerModal } from '../modals/InventoryUpdPickerModal';
 import { formatUserFull } from '../utils';
 import { DETAIL_PANEL_CLASS } from './DetailShared';
 

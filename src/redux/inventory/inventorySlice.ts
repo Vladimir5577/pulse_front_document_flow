@@ -266,6 +266,17 @@ const inventorySlice = createSlice({
     inventoryNomenclatureOptionsFetchError: (state) => {
       state.nomenclatureOptionsLoading = false;
     },
+    /** Только что заведённый вид — вверх текущего списка пикера, без повторного поиска. */
+    inventoryNomenclatureOptionPrepended: (
+      state,
+      action: PayloadAction<InventoryNomenclature>,
+    ) => {
+      const next = action.payload;
+      state.nomenclatureOptions = [
+        next,
+        ...state.nomenclatureOptions.filter((row) => row.id !== next.id),
+      ];
+    },
 
     inventoryOrganizationsFetch: (state) => {
       state.organizationsLoading = true;
@@ -407,6 +418,7 @@ export const {
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionsFetchError,
+  inventoryNomenclatureOptionPrepended,
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetched,
   inventoryOrganizationsFetchError,

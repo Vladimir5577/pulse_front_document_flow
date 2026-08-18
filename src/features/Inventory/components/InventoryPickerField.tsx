@@ -37,10 +37,16 @@ export function InventoryPickerField({
 }: InventoryPickerFieldProps) {
   return (
     <div
-      className={cn('border-border rounded-xl border', error && 'border-danger', className)}
+      className={cn(
+        'border-border rounded-xl border',
+        error && 'border-danger',
+        !disabled && 'hover:bg-default/20 cursor-pointer',
+        className,
+      )}
       id={id}
+      onClick={disabled ? undefined : onOpen}
     >
-      <div className={cn('rounded-xl px-3 py-3', !disabled && 'hover:bg-default/20')}>
+      <div className="rounded-xl px-3 py-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-foreground text-sm font-medium">{label}</span>
           <div className="flex shrink-0 items-center gap-2">
@@ -49,39 +55,28 @@ export function InventoryPickerField({
                 className="text-muted hover:text-foreground cursor-pointer text-xs outline-none focus-visible:outline-accent focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={disabled}
                 type="button"
-                onClick={onClear}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClear();
+                }}
               >
                 Сбросить
               </button>
             ) : null}
-            <button
-              className="text-accent inline-flex cursor-pointer items-center gap-1 text-xs outline-none focus-visible:outline-accent focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={disabled}
-              title="Нажмите, чтобы изменить"
-              type="button"
-              onClick={onOpen}
-            >
+            <span className="text-accent inline-flex items-center gap-1 text-xs">
               <Pencil className="size-3.5" />
               {actionLabel}
-            </button>
+            </span>
           </div>
         </div>
 
-        <button
-          className="focus-visible:outline-accent mt-1.5 w-full min-w-0 cursor-pointer text-left outline-none focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={disabled}
-          title="Нажмите, чтобы изменить"
-          type="button"
-          onClick={onOpen}
-        >
-          {value ? (
-            <span className="text-foreground block truncate text-sm" title={value}>
-              {value}
-            </span>
-          ) : (
-            <span className="text-muted text-sm">{placeholder}</span>
-          )}
-        </button>
+        {value ? (
+          <span className="text-foreground mt-1.5 block truncate text-sm" title={value}>
+            {value}
+          </span>
+        ) : (
+          <span className="text-muted mt-1.5 block text-sm">{placeholder}</span>
+        )}
 
         {hint ? <p className="text-muted mt-1 text-xs">{hint}</p> : null}
       </div>

@@ -129,7 +129,6 @@ export function InventoryNomenclaturePickerModal({
       pick(created);
       setCreating(false);
       toast.success('Вид имущества добавлен');
-      void dispatch(searchInventoryNomenclature(trimmed));
     } catch {
       // apiFetch уже сказал, что имя занято. Показываем занявший вид тем же поиском:
       // он встанет в список, и человек выберет его вместо того, чтобы гадать.

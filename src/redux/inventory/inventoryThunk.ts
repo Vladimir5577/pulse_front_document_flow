@@ -53,6 +53,7 @@ import {
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetchError,
   inventoryNomenclatureOptionsFetched,
+  inventoryNomenclatureOptionPrepended,
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetchError,
   inventoryOrganizationsFetched,
@@ -400,6 +401,9 @@ export const saveInventoryNomenclature = (
     );
 
     await dispatch(fetchInventoryNomenclature());
+    if (nomenclatureId === null) {
+      dispatch(inventoryNomenclatureOptionPrepended(responseData.nomenclature));
+    }
 
     return responseData.nomenclature;
   };
