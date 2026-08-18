@@ -232,6 +232,24 @@ const itemAction = (itemId: number, action: string, body?: Record<string, unknow
     }
   };
 
+/**
+ * Физическое удаление — только ROLE_ADMIN, журнал уходит каскадом.
+ * Штатное выбытие — статус written_off, эта ручка для ошибок ввода.
+ */
+export const deleteInventoryItem = (itemId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean }>(`${BASE}/items/${itemId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+
+    // Не ждём список: иначе карточка останется открытой без позиции
+    // и эффект догрузит уже удалённую по прямой ссылке.
+    void dispatch(fetchInventoryList());
+  };
+
 export const assignInventoryItem = (itemId: number, userId: number) =>
   itemAction(itemId, 'assign', { userId });
 

@@ -158,6 +158,7 @@ export default function Inventory() {
               flushTop
               onBack={handleCloseDetail}
               onEdit={handleEdit}
+              onDeleted={handleCloseDetail}
             />
           </div>
           {formDialog}
@@ -225,6 +226,7 @@ export default function Inventory() {
             flushTop
             detailPanelToggle={<InventoryDetailPanelToggle onClose={handleCloseDetail} />}
             onEdit={handleEdit}
+            onDeleted={handleCloseDetail}
           />
         </Resizable.Panel>
       </Resizable>

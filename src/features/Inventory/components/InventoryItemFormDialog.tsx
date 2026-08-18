@@ -204,7 +204,7 @@ export function InventoryItemFormDialog({
       <Input
         fullWidth
         value={form.inventoryNumber}
-        placeholder="Можно не заполнять"
+        placeholder="Внутренний номер"
         onChange={(event) =>
           setForm((prev) => ({ ...prev, inventoryNumber: event.target.value }))}
       />
