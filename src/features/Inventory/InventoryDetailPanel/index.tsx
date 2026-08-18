@@ -146,7 +146,7 @@ export function InventoryDetailPanel({
       if (!item || item.nomenclature.id === nomenclatureId) return;
       void runAction(
         dispatch(changeInventoryItemNomenclature(itemId, nomenclatureId)),
-        'Вид товара изменён',
+        'Вид имущества изменён',
       );
     },
     [item, dispatch, itemId, runAction],

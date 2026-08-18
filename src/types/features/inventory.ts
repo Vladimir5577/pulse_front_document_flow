@@ -30,7 +30,7 @@ export interface InventoryCategory {
 }
 
 /**
- * Вид товара — строка справочника, общего на всю компанию. Наименование и категория
+ * Вид имущества — строка справочника, общего на всю компанию. Наименование и категория
  * живут здесь: десять одинаковых мониторов это десять позиций с одним видом.
  */
 export interface InventoryNomenclature {
@@ -76,7 +76,7 @@ export interface InventoryUpdRef {
 
 export interface InventoryItem {
   id: number;
-  /** Вид товара. Обязателен: собственного наименования у позиции нет. */
+  /** Вид имущества. Обязателен: собственного наименования у позиции нет. */
   nomenclature: InventoryNomenclatureRef;
   /** null — у предмета нет инвентарного номера (стёртая бирка, мебель без учёта). */
   inventoryNumber: string | null;
@@ -124,7 +124,7 @@ export type InventoryHistoryAction =
   | 'moved'
   | 'nomenclature_changed'
   | 'upd_changed'
-  /** Новыми операциями не пишется: категория переехала на вид товара. Остаётся
+  /** Новыми операциями не пишется: категория переехала на вид имущества. Остаётся
    *  ради уже записанных строк журнала — их нужно уметь показать. */
   | 'category_changed';
 
@@ -219,6 +219,11 @@ export interface InventoryPagination {
   total_pages: number;
   total_items: number;
   items_per_page: number;
+}
+
+export interface InventoryNomenclatureListApiResponse {
+  nomenclature: InventoryNomenclature[];
+  pagination: InventoryPagination;
 }
 
 export interface InventoryListApiResponse {
@@ -326,6 +331,9 @@ export interface InventoryState {
   nomenclatureLoading: boolean;
   /** Флаг по той же причине, что у категорий: на свежей базе список пуст. */
   nomenclatureLoaded: boolean;
+  nomenclaturePage: number;
+  nomenclatureTotal: number;
+  nomenclatureSearch: string;
 
   /**
    * Результат поиска для пикера в форме позиции. Отдельно от `nomenclature`:

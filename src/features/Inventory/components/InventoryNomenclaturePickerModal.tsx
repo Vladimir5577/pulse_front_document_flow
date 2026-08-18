@@ -43,7 +43,7 @@ type InventoryNomenclaturePickerModalProps = {
 };
 
 /**
- * Выбор вида товара.
+ * Выбор вида имущества.
  *
  * Ищет на сервере, а не фильтрует загруженное: справочник растёт до сотен строк,
  * и тянуть его целиком ради одного выбора незачем. Отсюда же потолок выдачи —
@@ -128,7 +128,7 @@ export function InventoryNomenclaturePickerModal({
 
       pick(created);
       setCreating(false);
-      toast.success('Вид товара добавлен');
+      toast.success('Вид имущества добавлен');
       void dispatch(searchInventoryNomenclature(trimmed));
     } catch {
       // apiFetch уже сказал, что имя занято. Показываем занявший вид тем же поиском:
@@ -149,12 +149,12 @@ export function InventoryNomenclaturePickerModal({
         <Modal.Dialog className="flex h-[80dvh] w-[96vw] max-w-xl flex-col max-sm:h-dvh max-sm:w-screen max-sm:rounded-none">
           <Modal.CloseTrigger />
           <Modal.Header className="shrink-0">
-            <Modal.Heading className="pe-8 text-base">Вид товара</Modal.Heading>
+            <Modal.Heading className="pe-8 text-base">Вид имущества</Modal.Heading>
           </Modal.Header>
 
-          <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+          <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-1">
             <SearchField
-              aria-label="Поиск вида товара"
+              aria-label="Поиск вида имущества"
               className="shrink-0"
               value={search}
               onChange={setSearch}
@@ -174,7 +174,7 @@ export function InventoryNomenclaturePickerModal({
                 onPress={openCreate}
               >
                 <CirclePlus className="text-accent size-4" />
-                <span>{search.trim() ? `Завести «${search.trim()}»` : 'Завести вид товара'}</span>
+                <span>{search.trim() ? `Завести «${search.trim()}»` : 'Завести вид имущества'}</span>
               </Button>
             ) : null}
 
@@ -261,8 +261,8 @@ export function InventoryNomenclaturePickerModal({
               ) : nomenclatureOptions.length === 0 ? (
                 <p className="text-muted px-2 py-4 text-sm">
                   {search.trim()
-                    ? 'Ничего не найдено. Заводит виды главный администратор в разделе «Виды товара».'
-                    : 'Справочник пуст — заведите виды в разделе «Виды товара».'}
+                    ? 'Ничего не найдено. Заводит виды главный администратор в разделе «Виды имущества».'
+                    : 'Справочник пуст — заведите виды в разделе «Виды имущества».'}
                 </p>
               ) : (
                 <ul className="flex flex-col gap-0.5">

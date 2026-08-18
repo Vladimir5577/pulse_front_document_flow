@@ -43,7 +43,7 @@ type InventoryItemFormDialogProps = {
 
 type FormState = {
   organizationId: string;
-  /** Вид товара из справочника: наименование и категория берутся оттуда. */
+  /** Вид имущества из справочника: наименование и категория берутся оттуда. */
   nomenclatureId: string;
   /** Наименование выбранного вида: справочник в форме не держим, только выбор. */
   nomenclatureLabel: string | null;
@@ -155,7 +155,7 @@ export function InventoryItemFormDialog({
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
 
-    // При правке уходят только поля карточки: организация, вид товара и статус
+    // При правке уходят только поля карточки: организация, вид имущества и статус
     // меняются отдельными операциями — у них другие права и своя запись в истории.
     const payload: InventoryItemPayload = {
       // У пачки номер и серийник не шлём вовсе: они у каждой штуки свои, и один
@@ -272,7 +272,7 @@ export function InventoryItemFormDialog({
         isOpen={isOpen}
         title={isEdit ? 'Изменение карточки' : 'Новая позиция'}
         hint={isEdit
-          ? 'Наименование правится у вида товара. Организация, вид и статус меняются отдельными операциями во вкладке «Операции».'
+          ? 'Наименование правится у вида имущества. Организация, вид и статус меняются отдельными операциями во вкладке «Операции».'
           : undefined}
         canSubmit={canSubmit}
         isSubmitting={saveLoading}
@@ -302,10 +302,10 @@ export function InventoryItemFormDialog({
                 onClear={() => setForm((prev) => ({ ...prev, userId: '', userLabel: null }))}
               />
 
-              {/* Категорию здесь не выбирают: она приезжает с видом товара. */}
+              {/* Категорию здесь не выбирают: она приезжает с видом имущества. */}
               <InventoryPickerField
                 className="sm:col-span-2"
-                label="Вид товара *"
+                label="Вид имущества *"
                 value={form.nomenclatureLabel}
                 placeholder="Вид не выбран"
                 hint="Наименование позиции берётся отсюда. Поиск идёт по справочнику на сервере"

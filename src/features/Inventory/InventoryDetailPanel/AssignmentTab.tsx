@@ -1,14 +1,13 @@
 'use client';
 
-import type { Key } from '@heroui/react';
-import { Button, Label, ListBox, Select, Tabs } from '@heroui/react';
+import { Button, Tabs } from '@heroui/react';
 import { useState } from 'react';
 
 import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
-import { useAppSelector } from '@/redux/hooks';
 import type { InventoryItem } from '@/types/features/inventory';
 
+import { InventoryNomenclaturePickerModal } from '../components/InventoryNomenclaturePickerModal';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { InventoryUpdPickerModal } from '../components/InventoryUpdPickerModal';
 import { formatUserFull } from '../utils';
@@ -38,10 +37,9 @@ export function AssignmentTab({
   onNomenclatureChange,
   onUpdChange,
 }: AssignmentTabProps) {
-  const { nomenclature } = useAppSelector((state) => state.inventory);
-
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
+  const [isNomenclaturePickerOpen, setNomenclaturePickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
 
   const organizationPath = detail.organization
@@ -103,38 +101,18 @@ export function AssignmentTab({
 
       <div className="border-border bg-default/30 shrink-0 space-y-3 rounded-xl border p-3">
         <div>
-          <p className="text-sm font-medium">Вид товара</p>
+          <p className="text-sm font-medium">Вид имущества</p>
           <p className="text-muted text-xs">
             Наименование и категория приходят с вида. Доступно администратору организации.
           </p>
         </div>
 
-        <Select
-          className="w-full"
-          value={String(detail.nomenclature.id)}
-          isDisabled={actionLoading}
-          onChange={(next: Key | null) => {
-            if (!next) return;
-            onNomenclatureChange(Number(next));
-          }}
-          aria-label="Вид товара"
-        >
-          <Label>Вид товара</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {nomenclature.map((option) => (
-                <ListBox.Item key={option.id} id={String(option.id)} textValue={option.name}>
-                  {option.name}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <InventoryPickerField
+          label="Вид имущества"
+          value={detail.nomenclature.name}
+          disabled={actionLoading}
+          onOpen={() => setNomenclaturePickerOpen(true)}
+        />
 
         <p className="text-muted text-xs">
           Категория: {detail.category?.name ?? 'без категории'}
@@ -193,6 +171,17 @@ export function AssignmentTab({
           onMove(org.id);
         }}
         onOpenChange={setOrgPickerOpen}
+      />
+
+      <InventoryNomenclaturePickerModal
+        isOpen={isNomenclaturePickerOpen}
+        value={String(detail.nomenclature.id)}
+        valueLabel={detail.nomenclature.name}
+        onApply={(nomenclatureId) => {
+          if (!nomenclatureId) return;
+          onNomenclatureChange(Number(nomenclatureId));
+        }}
+        onOpenChange={setNomenclaturePickerOpen}
       />
 
       <InventoryUpdPickerModal

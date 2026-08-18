@@ -29,7 +29,7 @@ const NAV_LINKS: ReadonlyArray<{
 }> = [
   { href: '/inventory', label: 'Моё имущество', roles: null },
   { href: '/inventory/all', label: 'Имущество предприятия', roles: INVENTORY_ROLES },
-  { href: '/inventory/nomenclature', label: 'Виды товара', roles: INVENTORY_ADMIN_ROLES },
+  { href: '/inventory/nomenclature', label: 'Виды имущества', roles: INVENTORY_ADMIN_ROLES },
   { href: '/inventory/categories', label: 'Категории имущества', roles: INVENTORY_ADMIN_ROLES },
   { href: '/inventory/upd', label: 'Документы (УПД)', roles: INVENTORY_ROLES },
   { href: '/inventory/access', label: 'Доступы', roles: INVENTORY_ROLES },

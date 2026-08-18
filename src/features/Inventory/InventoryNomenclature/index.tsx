@@ -18,8 +18,11 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
+import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { inventoryNomenclatureSearchChanged } from '@/redux/inventory/inventorySlice';
 import {
   deleteInventoryNomenclature,
   fetchInventoryCategories,
@@ -30,17 +33,25 @@ import type { InventoryNomenclature } from '@/types/features/inventory';
 
 import { InventoryNav } from '../components/InventoryNav';
 import { InventorySheet } from '../components/InventorySheet';
-import { INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../constants';
+import { DEFAULT_INVENTORY_PAGE_SIZE, INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../constants';
+
+/** Как в пикере вида: пауза, чтобы набор не превратился в запрос на каждую букву. */
+const SEARCH_DEBOUNCE_MS = 300;
 
 /**
- * Справочник видов товара. Правит только главный администратор: справочник общий
+ * Справочник видов имущества. Правит только главный администратор: справочник общий
  * на всю компанию, и именно свободный ввод наименований он и заменяет.
  */
 export default function InventoryNomenclature() {
   const dispatch = useAppDispatch();
-  const { nomenclature, nomenclatureLoading, categories } = useAppSelector(
-    (state) => state.inventory,
-  );
+  const {
+    nomenclature,
+    nomenclatureLoading,
+    nomenclaturePage,
+    nomenclatureTotal,
+    nomenclatureSearch,
+    categories,
+  } = useAppSelector((state) => state.inventory);
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canManage = INVENTORY_ADMIN_ROLES.some((role) => userRoles.includes(role));
   const confirmDialog = useConfirm();
@@ -50,13 +61,33 @@ export default function InventoryNomenclature() {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState(INVENTORY_NO_CATEGORY);
   const [isSubmitting, setSubmitting] = useState(false);
+  const [searchDraft, setSearchDraft] = useState(nomenclatureSearch);
+  const totalPages = Math.max(1, Math.ceil(nomenclatureTotal / DEFAULT_INVENTORY_PAGE_SIZE));
 
   useEffect(() => {
-    void dispatch(fetchInventoryNomenclature());
     // Категории нужны пикеру в форме — экран открывается напрямую по ссылке,
     // и полагаться на то, что их подгрузил соседний экран, нельзя.
     void dispatch(fetchInventoryCategories());
+    void dispatch(fetchInventoryNomenclature(1));
   }, [dispatch]);
+
+  useEffect(() => {
+    if (searchDraft === nomenclatureSearch) return;
+
+    const timer = window.setTimeout(() => {
+      dispatch(inventoryNomenclatureSearchChanged(searchDraft));
+      void dispatch(fetchInventoryNomenclature(1));
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [dispatch, nomenclatureSearch, searchDraft]);
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      void dispatch(fetchInventoryNomenclature(nextPage));
+    },
+    [dispatch],
+  );
 
   const openCreate = useCallback(() => {
     setEditing(null);
@@ -84,19 +115,20 @@ export default function InventoryNomenclature() {
           categoryId: categoryId === INVENTORY_NO_CATEGORY ? null : Number(categoryId),
         }),
       );
-      toast.success(editing ? 'Вид товара обновлён' : 'Вид товара добавлен');
+      toast.success(editing ? 'Вид имущества обновлён' : 'Вид имущества добавлен');
       setDialogOpen(false);
+      void dispatch(fetchInventoryNomenclature(nomenclaturePage));
     } catch {
       // apiFetch уже показал тост: чаще всего имя занято другим видом
     } finally {
       setSubmitting(false);
     }
-  }, [categoryId, dispatch, editing, name]);
+  }, [categoryId, dispatch, editing, name, nomenclaturePage]);
 
   const handleDelete = useCallback(
     async (item: InventoryNomenclature) => {
       const ok = await confirmDialog({
-        title: 'Удалить вид товара?',
+        title: 'Удалить вид имущества?',
         message: `«${item.name}» исчезнет из справочника. Удалить получится только `
           + 'тот вид, по которому не заведено ни одной позиции — иначе сервер откажет. '
           + 'Чтобы освободить вид, переведите его позиции на другой во вкладке «Операции».',
@@ -107,18 +139,19 @@ export default function InventoryNomenclature() {
 
       try {
         await dispatch(deleteInventoryNomenclature(item.id));
-        toast.success('Вид товара удалён');
+        toast.success('Вид имущества удалён');
+        void dispatch(fetchInventoryNomenclature(nomenclaturePage));
       } catch {
         // apiFetch уже показал тост: скорее всего по виду заведено имущество
       }
     },
-    [confirmDialog, dispatch],
+    [confirmDialog, dispatch, nomenclaturePage],
   );
 
   if (!canManage) {
     return (
       <div className="p-4 text-sm text-danger">
-        Справочником видов товара распоряжается главный администратор.
+        Справочником видов имущества распоряжается главный администратор.
       </div>
     );
   }
@@ -132,16 +165,16 @@ export default function InventoryNomenclature() {
       <InventoryNav />
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4">
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <Widget.Title>Виды товара</Widget.Title>
-            <p className="text-muted text-xs">
-              Одна строка — один вид. Десять одинаковых мониторов это десять позиций
-              с одним видом. Наименование и категория позиции берутся отсюда.
-              Списанные в счётчиках не участвуют.
-            </p>
+          <div className="w-full min-w-0 sm:w-72">
+            <DocumentsFlowTextFilter
+              aria-label="Поиск вида имущества"
+              placeholder="Начните вводить наименование"
+              value={searchDraft}
+              onChange={setSearchDraft}
+            />
           </div>
-          <Button className="shrink-0" variant="primary" size="sm" onPress={openCreate}>
-            Добавить вид товара
+          <Button className="ml-auto shrink-0" variant="primary" size="sm" onPress={openCreate}>
+            Добавить вид имущества
           </Button>
         </div>
 
@@ -162,24 +195,30 @@ export default function InventoryNomenclature() {
               <EmptyState.Media variant="icon">
                 <Boxes3 className="size-6" />
               </EmptyState.Media>
-              <EmptyState.Title>Видов товара пока нет</EmptyState.Title>
+              <EmptyState.Title>
+                {searchDraft.trim() ? 'Ничего не найдено' : 'Видов имущества пока нет'}
+              </EmptyState.Title>
               <EmptyState.Description>
-                Пока справочник пуст, завести позицию нельзя — вид обязателен.
-                Начните с того, чего у вас много: «Монитор», «Клавиатура», «Стол письменный».
+                {searchDraft.trim()
+                  ? 'Попробуйте изменить запрос.'
+                  : 'Пока справочник пуст, завести позицию нельзя — вид обязателен. '
+                    + 'Начните с того, чего у вас много: «Монитор», «Клавиатура», «Стол письменный».'}
               </EmptyState.Description>
             </EmptyState.Header>
-            <EmptyState.Content>
-              <Button variant="primary" size="sm" onPress={openCreate}>
-                Добавить вид товара
-              </Button>
-            </EmptyState.Content>
+            {!searchDraft.trim() ? (
+              <EmptyState.Content>
+                <Button variant="primary" size="sm" onPress={openCreate}>
+                  Добавить вид имущества
+                </Button>
+              </EmptyState.Content>
+            ) : null}
           </EmptyState>
         ) : null}
 
         {nomenclature.length > 0 ? (
           <Table variant="primary">
             <Table.ScrollContainer className="overflow-x-auto">
-              <Table.Content aria-label="Виды товара" className="w-full min-w-[760px]">
+              <Table.Content aria-label="Виды имущества" className="w-full min-w-[760px]">
                 <Table.Header className="[&_th]:bg-surface-secondary">
                   <Table.Column isRowHeader>Наименование</Table.Column>
                   <Table.Column className="w-[200px]">Категория</Table.Column>
@@ -216,7 +255,7 @@ export default function InventoryNomenclature() {
                       <Table.Cell>
                         <div className="flex gap-1">
                           <ButtonIcon
-                            label="Изменить вид товара"
+                            label="Изменить вид имущества"
                             size="sm"
                             variant="ghost"
                             onPress={() => openEdit(item)}
@@ -224,7 +263,7 @@ export default function InventoryNomenclature() {
                             <Pencil className="size-4" />
                           </ButtonIcon>
                           <ButtonIcon
-                            label="Удалить вид товара"
+                            label="Удалить вид имущества"
                             size="sm"
                             variant="ghost"
                             onPress={() => void handleDelete(item)}
@@ -240,11 +279,22 @@ export default function InventoryNomenclature() {
             </Table.ScrollContainer>
           </Table>
         ) : null}
+
+        {totalPages > 1 ? (
+          <Pagination
+            currentPage={nomenclaturePage}
+            totalPages={totalPages}
+            totalItems={nomenclatureTotal}
+            itemsPerPage={DEFAULT_INVENTORY_PAGE_SIZE}
+            isLoading={nomenclatureLoading}
+            onPageChange={handlePageChange}
+          />
+        ) : null}
       </Widget>
 
       <InventorySheet
         isOpen={isDialogOpen}
-        title={editing ? 'Изменение вида товара' : 'Новый вид товара'}
+        title={editing ? 'Изменение вида имущества' : 'Новый вид имущества'}
         hint="Наименование уникально без учёта регистра: «Монитор Dell» и «монитор dell» — один вид. Смена категории здесь меняет её сразу у всех позиций этого вида."
         canSubmit={name.trim() !== ''}
         isSubmitting={isSubmitting}

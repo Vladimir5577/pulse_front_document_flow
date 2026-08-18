@@ -10,6 +10,7 @@ import type {
   InventoryListApiResponse,
   InventoryMyItemsApiResponse,
   InventoryNomenclature,
+  InventoryNomenclatureListApiResponse,
   InventoryOrganizationOption,
   InventorySort,
   InventoryState,
@@ -71,6 +72,9 @@ const initialState: InventoryState = {
   nomenclature: [],
   nomenclatureLoading: false,
   nomenclatureLoaded: false,
+  nomenclaturePage: 1,
+  nomenclatureTotal: 0,
+  nomenclatureSearch: '',
 
   nomenclatureOptions: [],
   nomenclatureOptionsLoading: false,
@@ -226,13 +230,27 @@ const inventorySlice = createSlice({
     inventoryNomenclatureFetch: (state) => {
       state.nomenclatureLoading = true;
     },
-    inventoryNomenclatureFetched: (state, action: PayloadAction<InventoryNomenclature[]>) => {
+    inventoryNomenclatureFetched: (
+      state,
+      action: PayloadAction<{
+        nomenclature: InventoryNomenclature[];
+        pagination?: InventoryNomenclatureListApiResponse['pagination'];
+      }>,
+    ) => {
       state.nomenclatureLoading = false;
       state.nomenclatureLoaded = true;
-      state.nomenclature = action.payload;
+      state.nomenclature = action.payload.nomenclature;
+      if (action.payload.pagination) {
+        state.nomenclaturePage = action.payload.pagination.current_page;
+        state.nomenclatureTotal = action.payload.pagination.total_items;
+      }
     },
     inventoryNomenclatureFetchError: (state) => {
       state.nomenclatureLoading = false;
+    },
+    inventoryNomenclatureSearchChanged: (state, action: PayloadAction<string>) => {
+      state.nomenclatureSearch = action.payload;
+      state.nomenclaturePage = 1;
     },
 
     inventoryNomenclatureOptionsFetch: (state) => {
@@ -385,6 +403,7 @@ export const {
   inventoryNomenclatureFetch,
   inventoryNomenclatureFetched,
   inventoryNomenclatureFetchError,
+  inventoryNomenclatureSearchChanged,
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionsFetchError,
