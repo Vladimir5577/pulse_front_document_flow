@@ -1,13 +1,14 @@
 'use client';
 
 import { ArrowLeft, ChevronDown, ChevronUp, Camera, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
-import { Button, Spinner, Switch, Table } from '@heroui/react';
+import { Button, Input, Spinner, Switch, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { apiFetch } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createPurchaseCategory,
@@ -21,13 +22,18 @@ import {
   renamePurchaseCategoryItem,
   setPurchaseCategoryActive,
   setPurchaseCategoryItemActive,
+  setPurchaseCategoryResponsible,
   uploadPurchaseCategoryImage,
   uploadPurchaseCategoryItemImage,
 } from '@/redux/purchases/purchaseCategoriesThunk';
 
-import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
-import { PURCHASE_NAV_LINK_CLASS } from '../constants';
-import { usePurchaseAccess } from '../usePurchaseAccess';
+import { PURCHASE_CATEGORIES_MANAGE_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
+
+interface UserSearchResult {
+  id: number;
+  fullName: string;
+  profession: string | null;
+}
 
 /** Справочник категорий закупок с номенклатурой. Ведёт отдел закупок. */
 export default function PurchaseCategories() {
@@ -36,20 +42,60 @@ export default function PurchaseCategories() {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const { categories, categoriesLoading, categoriesError } = useAppSelector((state) => state.purchases);
-  const { can, isLoaded: isAccessLoaded } = usePurchaseAccess();
-  const canManage = can('MANAGE_DICTIONARIES');
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const canManage = PURCHASE_CATEGORIES_MANAGE_ROLES.some((role) => userRoles.includes(role));
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  /* Поиск сотрудника для назначения ответственным — в раскрытой категории. */
+  const [responsibleQuery, setResponsibleQuery] = useState('');
+  const [responsibleResults, setResponsibleResults] = useState<UserSearchResult[]>([]);
+  const [responsibleSearching, setResponsibleSearching] = useState(false);
 
   const toggleExpanded = useCallback((categoryId: number) => {
     setExpandedId((prev) => (prev === categoryId ? null : categoryId));
+    setResponsibleQuery('');
+    setResponsibleResults([]);
   }, []);
 
-  useEffect(() => {
-    if (canManage) {
-      void dispatch(fetchPurchaseCategories());
+  const handleSearchResponsible = useCallback(async () => {
+    const query = responsibleQuery.trim();
+    if (query.length < 2) {
+      setResponsibleResults([]);
+      return;
     }
-  }, [canManage, dispatch]);
+    setResponsibleSearching(true);
+    try {
+      const data = await apiFetch<{ users: UserSearchResult[] }>(
+        `/spa/api/documents-flow/users/search?query=${encodeURIComponent(query)}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+      setResponsibleResults(data.users);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setResponsibleSearching(false);
+    }
+  }, [accessToken, responsibleQuery]);
+
+  const handleAssignResponsible = useCallback(async (categoryId: number, userId: number | null) => {
+    try {
+      await dispatch(setPurchaseCategoryResponsible(categoryId, userId));
+      setResponsibleQuery('');
+      setResponsibleResults([]);
+      toast.success(userId !== null ? 'Ответственный назначен' : 'Ответственный снят');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    void dispatch(fetchPurchaseCategories());
+  }, [dispatch]);
 
   const handleCreateCategory = useCallback(async () => {
     const name = await promptDialog({
@@ -92,7 +138,7 @@ export default function PurchaseCategories() {
   const handleDeleteCategory = useCallback(async (categoryId: number, name: string) => {
     const ok = await confirmDialog({
       title: `Удалить категорию «${name}»?`,
-      message: 'Удаление возможно, только если на категорию не ссылаются заявки.',
+      message: 'Вместе с категорией удалится номенклатура. Если на неё ссылаются заявки — удаление не пройдёт, выключите тумблером.',
       confirmLabel: 'Удалить',
       danger: true,
     });
@@ -180,6 +226,10 @@ export default function PurchaseCategories() {
     if (!file || !target) {
       return;
     }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error('Картинка больше 8 МБ');
+      return;
+    }
 
     try {
       await dispatch(target.itemId === null
@@ -220,15 +270,6 @@ export default function PurchaseCategories() {
     }
   }, [dispatch]);
 
-  if (!isAccessLoaded || !canManage) {
-    return (
-      <PurchaseAccessGate
-        isLoaded={isAccessLoaded}
-        message="Недостаточно прав для управления категориями закупок."
-      />
-    );
-  }
-
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
       <Button
@@ -244,9 +285,11 @@ export default function PurchaseCategories() {
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
           <Widget.Title>Категории закупок</Widget.Title>
-          <Button variant="primary" size="sm" onPress={() => void handleCreateCategory()}>
-            <Plus className="size-4" /> Добавить категорию
-          </Button>
+          {canManage ? (
+            <Button variant="primary" size="sm" onPress={() => void handleCreateCategory()}>
+              <Plus className="size-4" /> Добавить категорию
+            </Button>
+          ) : null}
         </Widget.Header>
 
         <Widget.Content className="space-y-4">
@@ -269,7 +312,9 @@ export default function PurchaseCategories() {
               <EmptyState.Header>
                 <EmptyState.Title>Категорий пока нет</EmptyState.Title>
                 <EmptyState.Description>
-                  Добавьте первую категорию, например «Канцелярия» или «Оргтехника».
+                  {canManage
+                    ? 'Добавьте первую категорию, например «Канцелярия» или «Оргтехника».'
+                    : 'Категории заводит отдел закупок.'}
                 </EmptyState.Description>
               </EmptyState.Header>
             </EmptyState>
@@ -281,6 +326,7 @@ export default function PurchaseCategories() {
                 <Table.Content aria-label="Категории закупок">
                   <Table.Header>
                     <Table.Column isRowHeader>Название</Table.Column>
+                    <Table.Column>Ответственный</Table.Column>
                     <Table.Column>Позиций</Table.Column>
                     <Table.Column className="w-24">В обороте</Table.Column>
                     <Table.Column className="w-52 text-right">Действия</Table.Column>
@@ -313,6 +359,7 @@ export default function PurchaseCategories() {
                               <span className={category.isActive ? '' : 'text-muted'}>{category.name}</span>
                             </span>
                           </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">{category.responsible?.name ?? '—'}</Table.Cell>
                           <Table.Cell className="text-muted text-sm">{category.items.length}</Table.Cell>
                           <Table.Cell>
                             {/* Клик по тумблеру не должен раскрывать строку */}
@@ -324,6 +371,7 @@ export default function PurchaseCategories() {
                               <Switch
                                 aria-label={category.isActive ? 'Вывести категорию из оборота' : 'Вернуть категорию в оборот'}
                                 isSelected={category.isActive}
+                                isDisabled={!canManage}
                                 onChange={(next) => void handleToggleActive(category.id, null, next)}
                               >
                                 <Switch.Content>
@@ -333,6 +381,7 @@ export default function PurchaseCategories() {
                             </span>
                           </Table.Cell>
                           <Table.Cell>
+                            {canManage ? (
                             <span className="flex justify-end gap-1">
                               <Button
                                 isIconOnly
@@ -375,12 +424,82 @@ export default function PurchaseCategories() {
                                 <TrashBin className="size-4" />
                               </Button>
                             </span>
+                            ) : null}
                           </Table.Cell>
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
-                            <Table.Cell colSpan={4} className="bg-default-50">
+                            <Table.Cell colSpan={5} className="bg-default-50">
                               <div className="space-y-2 py-1 pl-6">
+                                {/* Ответственный — справочное поле, на маршрут пока не влияет */}
+                                <div className="space-y-2 border-b pb-3">
+                                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="text-muted">Ответственный за категорию:</span>
+                                    <span className="font-medium">{category.responsible?.name ?? 'не назначен'}</span>
+                                    {canManage && category.responsible ? (
+                                      <Button
+                                        isIconOnly
+                                        aria-label="Снять ответственного"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="text-danger"
+                                        onPress={() => void handleAssignResponsible(category.id, null)}
+                                      >
+                                        <Xmark className="size-3.5" />
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                  {canManage ? (
+                                  <>
+                                  <div className="flex max-w-md gap-2">
+                                    <TextField
+                                      aria-label="Поиск сотрудника для назначения ответственным"
+                                      className="flex-1"
+                                    >
+                                      <Input
+                                        value={responsibleQuery}
+                                        onChange={(event) => setResponsibleQuery(event.target.value)}
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') {
+                                            void handleSearchResponsible();
+                                          }
+                                        }}
+                                        placeholder="Назначить: фамилия или имя сотрудника"
+                                      />
+                                    </TextField>
+                                    <Button size="sm" variant="secondary" isPending={responsibleSearching}
+                                      onPress={() => void handleSearchResponsible()}>
+                                      Найти
+                                    </Button>
+                                  </div>
+                                  {responsibleResults.length > 0 ? (
+                                    <ul className="max-w-md space-y-1">
+                                      {responsibleResults
+                                        .filter((user) => user.id !== category.responsible?.id)
+                                        .map((user) => (
+                                          <li key={user.id}>
+                                            <button
+                                              type="button"
+                                              className="hover:bg-default-100 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm"
+                                              onClick={() => void handleAssignResponsible(category.id, user.id)}
+                                            >
+                                              <Plus className="size-3.5" />
+                                              <span>{user.fullName}</span>
+                                              {user.profession ? (
+                                                <span className="text-muted text-xs">{user.profession}</span>
+                                              ) : null}
+                                            </button>
+                                          </li>
+                                        ))}
+                                    </ul>
+                                  ) : null}
+                                  </>
+                                  ) : null}
+                                  <p className="text-muted text-xs">
+                                    Справочное поле: на маршрут заявки пока не влияет.
+                                  </p>
+                                </div>
+
                                 {category.items.length === 0 ? (
                                   <div className="text-muted text-sm">Номенклатура не заполнена.</div>
                                 ) : (
@@ -408,12 +527,15 @@ export default function PurchaseCategories() {
                                         <Switch
                                           aria-label={item.isActive ? 'Вывести позицию из оборота' : 'Вернуть позицию в оборот'}
                                           isSelected={item.isActive}
+                                          isDisabled={!canManage}
                                           onChange={(next) => void handleToggleActive(category.id, item.id, next)}
                                         >
                                           <Switch.Content>
                                             <Switch.Control><Switch.Thumb /></Switch.Control>
                                           </Switch.Content>
                                         </Switch>
+                                        {canManage ? (
+                                        <>
                                         <Button
                                           isIconOnly
                                           aria-label={item.imageUrl ? 'Заменить картинку позиции' : 'Загрузить картинку позиции'}
@@ -454,13 +576,17 @@ export default function PurchaseCategories() {
                                         >
                                           <TrashBin className="size-3.5" />
                                         </Button>
+                                        </>
+                                        ) : null}
                                       </li>
                                     ))}
                                   </ul>
                                 )}
+                                {canManage ? (
                                 <Button size="sm" variant="secondary" onPress={() => void handleCreateItem(category.id)}>
                                   <Plus className="size-3.5" /> Добавить позицию
                                 </Button>
+                                ) : null}
                               </div>
                             </Table.Cell>
                           </Table.Row>

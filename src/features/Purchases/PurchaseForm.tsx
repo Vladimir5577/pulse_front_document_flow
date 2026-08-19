@@ -336,7 +336,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       title: title.trim(),
       description: description.trim() || null,
       technicalSpec: technicalSpec.trim() || null,
-      categoryId: categoryId ? Number(categoryId) : null,
       dueDate: dueDate || null,
       items: filledItems.map((item) => ({
         name: item.name.trim(),
@@ -347,7 +346,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         categoryItemId: item.categoryItemId,
       })),
     };
-  }, [categoryId, description, dueDate, isEdit, items, quick, technicalSpec, title]);
+  }, [description, dueDate, isEdit, items, quick, technicalSpec, title]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {

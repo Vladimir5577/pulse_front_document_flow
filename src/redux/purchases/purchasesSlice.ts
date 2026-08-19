@@ -139,10 +139,10 @@ const purchasesSlice = createSlice({
       const index = state.categories.findIndex((item) => item.id === action.payload.id);
       if (index === -1) {
         state.categories.push(action.payload);
-        state.categories.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
       } else {
         state.categories[index] = action.payload;
       }
+      state.categories.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     },
     purchaseCategoryDeleted: (state, action: PayloadAction<number>) => {
       state.categories = state.categories.filter((item) => item.id !== action.payload);
