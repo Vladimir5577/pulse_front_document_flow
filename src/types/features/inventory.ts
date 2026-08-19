@@ -91,7 +91,6 @@ export interface InventoryItem {
   /** null — позиция заведена без документа: первичная инвентаризация, старая мебель. */
   upd: InventoryUpdRef | null;
   status: InventoryItemStatus;
-  statusLabel: string;
   description: string | null;
   price: string | null;
   purchasedAt: string | null;
@@ -107,7 +106,6 @@ export interface InventoryMyItem {
   category: InventoryCategoryRef | null;
   organization: Pick<InventoryOrganizationRef, 'id' | 'name' | 'path'> | null;
   status: InventoryItemStatus;
-  statusLabel: string;
   description: string | null;
 }
 
@@ -134,9 +132,7 @@ export interface InventoryHistoryEntry {
   action: InventoryHistoryAction;
   actionLabel: string;
   oldStatus: InventoryItemStatus | null;
-  oldStatusLabel: string | null;
   newStatus: InventoryItemStatus | null;
-  newStatusLabel: string | null;
   oldAssignedTo: InventoryUserRef | null;
   newAssignedTo: InventoryUserRef | null;
   comment: string | null;

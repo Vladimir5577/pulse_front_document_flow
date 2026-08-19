@@ -1,6 +1,6 @@
 export const INVENTORY_STATUS_CHOICES = [
   { value: 'in_stock', label: 'На складе' },
-  { value: 'in_use', label: 'В работе' },
+  { value: 'in_use', label: 'В эксплуатации' },
   { value: 'under_repair', label: 'В ремонте' },
   { value: 'written_off', label: 'Списан' },
 ] as const;

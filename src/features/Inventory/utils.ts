@@ -80,14 +80,14 @@ export function formatFileSize(bytes: number): string {
 /** Человекочитаемая расшифровка записи истории для второй строки. */
 export function formatHistoryDetails(entry: {
   action: string;
-  oldStatusLabel: string | null;
-  newStatusLabel: string | null;
+  oldStatus: string | null;
+  newStatus: string | null;
   oldAssignedTo: InventoryUserRef | null;
   newAssignedTo: InventoryUserRef | null;
   comment: string | null;
 }): string {
-  if (entry.newStatusLabel) {
-    return `${entry.oldStatusLabel ?? '—'} → ${entry.newStatusLabel}`;
+  if (entry.newStatus) {
+    return `${entry.oldStatus ? getInventoryStatusLabel(entry.oldStatus) : '—'} → ${getInventoryStatusLabel(entry.newStatus)}`;
   }
   if (entry.action === 'assigned' || entry.action === 'unassigned') {
     return `${formatUserFull(entry.oldAssignedTo)} → ${formatUserFull(entry.newAssignedTo)}`;

@@ -29,13 +29,15 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
   const detailOpen = selectedItemId != null;
 
   const filtersKey = JSON.stringify(filtersFromUrl);
+  const sortColumn = sortFromUrl.column;
+  const sortDirection = sortFromUrl.direction;
 
   useEffect(() => {
     const filters = JSON.parse(filtersKey) as typeof filtersFromUrl;
     dispatch(inventoryFiltersChanged(filters));
-    dispatch(inventorySortChanged(sortFromUrl));
+    dispatch(inventorySortChanged({ column: sortColumn, direction: sortDirection }));
     void dispatch(fetchInventoryList({ page: pageFromUrl, filters }));
-  }, [dispatch, filtersKey, pageFromUrl, sortFromUrl.column, sortFromUrl.direction]);
+  }, [dispatch, filtersKey, pageFromUrl, sortColumn, sortDirection]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {

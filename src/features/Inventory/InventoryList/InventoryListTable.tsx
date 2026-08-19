@@ -89,7 +89,7 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
         </span>
       );
     case 'status':
-      return <InventoryStatusChip status={item.status} statusLabel={item.statusLabel} />;
+      return <InventoryStatusChip status={item.status} />;
     case 'category':
       return item.category ? (
         <span className="text-muted text-sm whitespace-normal break-words">

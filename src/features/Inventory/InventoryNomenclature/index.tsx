@@ -14,7 +14,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -67,8 +67,8 @@ export default function InventoryNomenclature() {
   const [isSubmitting, setSubmitting] = useState(false);
   const [searchDraft, setSearchDraft] = useState(searchFromUrl);
   const totalPages = Math.max(1, Math.ceil(nomenclatureTotal / DEFAULT_INVENTORY_PAGE_SIZE));
-  const urlWriteRef = useRef({ searchFromUrl, sortFromUrl, setNomenclatureUrl });
-  urlWriteRef.current = { searchFromUrl, sortFromUrl, setNomenclatureUrl };
+  const sortColumn = sortFromUrl.column;
+  const sortDirection = sortFromUrl.direction;
 
   useEffect(() => {
     setSearchDraft(searchFromUrl);
@@ -80,20 +80,19 @@ export default function InventoryNomenclature() {
 
   useEffect(() => {
     dispatch(inventoryNomenclatureSearchChanged(searchFromUrl));
-    dispatch(inventoryNomenclatureSortChanged(sortFromUrl));
+    dispatch(inventoryNomenclatureSortChanged({ column: sortColumn, direction: sortDirection }));
     void dispatch(fetchInventoryNomenclature(pageFromUrl));
-  }, [dispatch, pageFromUrl, searchFromUrl, sortFromUrl.column, sortFromUrl.direction]);
+  }, [dispatch, pageFromUrl, searchFromUrl, sortColumn, sortDirection]);
 
   useEffect(() => {
     if (searchDraft === searchFromUrl) return;
 
     const timer = window.setTimeout(() => {
-      const { sortFromUrl: sort, setNomenclatureUrl: write } = urlWriteRef.current;
-      write(searchDraft, sort, 1);
+      setNomenclatureUrl(searchDraft, sortFromUrl, 1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [searchDraft, searchFromUrl]);
+  }, [searchDraft, searchFromUrl, setNomenclatureUrl, sortFromUrl]);
 
   const handlePageChange = useCallback(
     (nextPage: number) => {

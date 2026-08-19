@@ -83,7 +83,7 @@ export function MainTab({
           },
           {
             label: 'Статус',
-            value: <InventoryStatusChip status={detail.status} statusLabel={detail.statusLabel} />,
+            value: <InventoryStatusChip status={detail.status} />,
           },
           { label: 'Владелец', value: formatUserFull(detail.assignedTo) },
           { label: 'Цена', value: formatInventoryPrice(detail.price) },

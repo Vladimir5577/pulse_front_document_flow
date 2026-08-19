@@ -5,7 +5,7 @@ import { Chip } from '@heroui/react';
 
 import { cn } from '@/lib/utils';
 
-import { getInventoryStatusColor } from '../utils';
+import { getInventoryStatusColor, getInventoryStatusLabel } from '../utils';
 
 const STATUS_ICON: Record<string, typeof CircleDashed> = {
   in_stock: CircleDashed,
@@ -16,7 +16,6 @@ const STATUS_ICON: Record<string, typeof CircleDashed> = {
 
 type InventoryStatusChipProps = {
   status: string;
-  statusLabel: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 };
@@ -28,11 +27,11 @@ type InventoryStatusChipProps = {
  */
 export function InventoryStatusChip({
   status,
-  statusLabel,
   size = 'sm',
   className,
 }: InventoryStatusChipProps) {
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
+  const statusLabel = getInventoryStatusLabel(status);
 
   return (
     <Chip
