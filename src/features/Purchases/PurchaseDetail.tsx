@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,10 +21,14 @@ import {
   fetchPurchaseDetail,
   revokePurchaseStep,
   transitionPurchase,
+  updatePurchaseSourcing,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
-import type { PurchaseDetail as PurchaseDetailType } from '@/types/features/purchases';
+import type {
+  PurchaseDetail as PurchaseDetailType,
+  PurchaseHistoryEntry,
+} from '@/types/features/purchases';
 
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
@@ -49,14 +53,32 @@ type FeedEntry = {
   createdAt: string | null;
 };
 
+/**
+ * Строка ленты. Основной текст — код события, а не смена статуса: почти всё
+ * согласование идёт внутри одного ON_APPROVAL, и по статусам лента выглядела бы
+ * как «На согласовании → На согласовании». Статусы дописываем, только если они
+ * действительно поменялись.
+ */
+function describeHistoryEntry(entry: PurchaseHistoryEntry): string {
+  const from = entry.fromStatus;
+  const movedStatus = from !== null && from.value !== entry.toStatus.value;
+
+  if (entry.action === null) {
+    // Записи, сделанные до появления кода события
+    return movedStatus ? `${from.label} → ${entry.toStatus.label}` : entry.toStatus.label;
+  }
+
+  return movedStatus
+    ? `${entry.action.label} · ${from.label} → ${entry.toStatus.label}`
+    : entry.action.label;
+}
+
 function buildActivityFeed(detail: PurchaseDetailType): FeedEntry[] {
   const history: FeedEntry[] = detail.history.map((entry) => ({
     key: `h-${entry.id}`,
     kind: 'history',
     authorName: entry.user?.name ?? '—',
-    text: entry.fromStatus
-      ? `${entry.fromStatus.label} → ${entry.toStatus.label}`
-      : `Заявка создана (${entry.toStatus.label})`,
+    text: describeHistoryEntry(entry),
     comment: entry.comment,
     createdAt: entry.createdAt,
   }));
@@ -102,6 +124,15 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const [classifyDraft, setClassifyDraft] = useState({ categoryId: '', law: '', method: '' });
   const [classifySaving, setClassifySaving] = useState(false);
 
+  /* Ресёрч: поставщик и реальные цены. Правит отдел закупок на своём шаге —
+     до подписей бухгалтерии, юристов, замов и директора, потому что подписывают
+     они именно эти цифры. Ключ в prices — id позиции. */
+  const [sourcingDraft, setSourcingDraft] = useState<{
+    supplier: string;
+    prices: Record<number, string>;
+  }>({ supplier: '', prices: {} });
+  const [sourcingSaving, setSourcingSaving] = useState(false);
+
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
   }, [dispatch, purchaseId]);
@@ -121,6 +152,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         law: detail.law?.value ?? 'FZ_223',
         method: detail.method?.value ?? '',
       });
+
+      const prices: Record<number, string> = {};
+      for (const item of detail.items) {
+        if (item.id !== null) {
+          prices[item.id] = String(Number(item.estimatedPrice));
+        }
+      }
+      setSourcingDraft({ supplier: detail.supplier ?? '', prices });
     }
   }, [detail, purchaseId]);
 
@@ -210,9 +249,33 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   }, [dispatch, myStep, promptDialog, purchaseId]);
 
   /**
-   * Снять свою подпись. Доступно только директору: у него на позиции обычно
-   * никого больше нет, подпись закрывает её сразу, и «окна на передумать» не
-   * остаётся. Сгорают и все согласования, полученные после.
+   * Вернуть заявку в отдел закупок. Отдельно от «вернуть на доработку»: те, кто
+   * идёт после закупок, бракуют пакет документов, а не саму заявку — автор этих
+   * документов не готовил и починить их не может.
+   */
+  const handleReturnToDepartment = useCallback(async () => {
+    if (!myStep) return;
+    const comment = await promptDialog({
+      title: 'Вернуть в отдел закупок',
+      label: 'Что переделать (обязательно)',
+      placeholder: 'Что не так с документами или ценами?',
+      confirmLabel: 'Вернуть в закупки',
+      required: true,
+    });
+    if (!comment) return;
+
+    try {
+      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'return', comment));
+      toast.success('Заявка возвращена в отдел закупок');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, myStep, promptDialog, purchaseId]);
+
+  /**
+   * Снять свою подпись — только собственную и только пока заявка не ушла в
+   * исполнение; право на это отдаёт бэкенд в actions. Сгорают и все
+   * согласования, полученные после.
    */
   const handleRevokeStep = useCallback(async () => {
     const stepId = detail?.actions.revokableStepId;
@@ -248,6 +311,36 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
       setClassifySaving(false);
     }
   }, [classifyDraft, dispatch, purchaseId]);
+
+  /* Пустое поле цены — «не менял», а не «ноль»: отправив пустую строку, мы
+     получили бы отказ сервера на позицию, которую никто не трогал. */
+  const handleSourcingSave = useCallback(async () => {
+    if (!detail) {
+      return;
+    }
+
+    const prices = detail.items.flatMap((item) => {
+      if (item.id === null) {
+        return [];
+      }
+      const price = (sourcingDraft.prices[item.id] ?? '').trim().replace(',', '.');
+
+      return price === '' ? [] : [{ id: item.id, estimatedPrice: price }];
+    });
+
+    setSourcingSaving(true);
+    try {
+      await dispatch(updatePurchaseSourcing(purchaseId, {
+        supplier: sourcingDraft.supplier.trim() || null,
+        items: prices,
+      }));
+      toast.success('Поставщик и цены сохранены');
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setSourcingSaving(false);
+    }
+  }, [detail, dispatch, purchaseId, sourcingDraft]);
 
   const handleCancel = useCallback(async () => {
     const ok = await confirmDialog({
@@ -419,6 +512,10 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             <dt className="text-muted text-sm">Исполнитель</dt>
             <dd>{detail.executor?.name ?? '—'}</dd>
 
+            {/* Результат ресёрча отдела закупок: автор поставщика не знает */}
+            <dt className="text-muted text-sm">Поставщик</dt>
+            <dd>{detail.supplier ?? '—'}</dd>
+
             <dt className="text-muted text-sm">Срок поставки</dt>
             <dd className={overdue ? 'text-danger font-medium' : ''}>
               {detail.dueDate ? formatDate(detail.dueDate) : '—'}
@@ -547,6 +644,56 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             </div>
           ) : null}
 
+          {/* Ресёрч закупок. Правится только на их шаге: дальше эти цифры
+              подписывают бухгалтерия, юристы, замы, директор и финдиректор. */}
+          {actions.canEditSourcing ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="text-sm font-medium">Поставщик и цены (заполняет отдел закупок)</div>
+              <p className="text-muted text-xs">
+                Меняется только пока заявка у вас: дальше по маршруту эти цифры подписывают.
+              </p>
+
+              <TextField className="max-w-md">
+                <Label>Поставщик</Label>
+                <Input
+                  value={sourcingDraft.supplier}
+                  onChange={(event) =>
+                    setSourcingDraft((prev) => ({ ...prev, supplier: event.target.value }))}
+                  placeholder="У кого закупаем"
+                />
+              </TextField>
+
+              <ul className="divide-default-200 divide-y">
+                {detail.items.filter((item) => item.id !== null).map((item) => (
+                  <li key={item.id} className="flex items-center gap-3 py-2 text-sm">
+                    <span className={`min-w-0 flex-1 truncate ${item.excluded ? 'text-muted line-through' : ''}`}>
+                      {item.name}
+                    </span>
+                    <span className="text-muted shrink-0 text-xs">
+                      {Number(item.approvedQuantity ?? item.quantity)} {item.unit}
+                    </span>
+                    <TextField aria-label={`Цена «${item.name}»`} className="w-32 shrink-0">
+                      <Input
+                        inputMode="decimal"
+                        value={sourcingDraft.prices[item.id as number] ?? ''}
+                        onChange={(event) =>
+                          setSourcingDraft((prev) => ({
+                            ...prev,
+                            prices: { ...prev.prices, [item.id as number]: event.target.value },
+                          }))}
+                        placeholder="Цена за ед."
+                      />
+                    </TextField>
+                  </li>
+                ))}
+              </ul>
+
+              <Button size="sm" variant="secondary" isPending={sourcingSaving} onPress={() => void handleSourcingSave()}>
+                Сохранить поставщика и цены
+              </Button>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap gap-2 border-t pt-4">
             {actions.canSubmit ? (
               <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSubmit()}>
@@ -570,6 +717,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Вернуть на доработку
               </Button>
             ) : null}
+            {/* Возврат внутрь маршрута: заявка остаётся на согласовании, а
+                переделывает документы отдел закупок, а не автор */}
+            {actions.canReturnToDepartment ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading}
+                onPress={() => void handleReturnToDepartment()}>
+                Вернуть в отдел закупок
+              </Button>
+            ) : null}
             {actions.canRevokeStep ? (
               <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRevokeStep()}>
                 Снять согласование
@@ -581,10 +736,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Отметить: {actions.nextStatus.label}
               </Button>
             ) : null}
+            {/* Закрытие в архив. Кнопки нет, пока не приложен УПД: бэкенд
+                такой переход не пропустит, а добыть документ потом некому. */}
             {actions.canConfirm ? (
               <Button variant="primary" size="sm" isPending={actionLoading}
-                onPress={() => void runTransition('confirm', undefined, 'Получение подтверждено')}>
-                Подтвердить получение
+                onPress={() => void runTransition('confirm', undefined, 'Заявка закрыта')}>
+                Закрыть заявку
               </Button>
             ) : null}
             {actions.canSetPriority ? (
@@ -650,6 +807,10 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                         {item.excluded ? (
                           <span className="text-danger ml-2 text-xs">снята директором</span>
                         ) : null}
+                        {/* Марка, характеристики, ссылка на аналог — по этому отдел закупок ищет */}
+                        {item.description ? (
+                          <div className="text-muted text-xs whitespace-pre-wrap">{item.description}</div>
+                        ) : null}
                       </td>
                       <td className="py-2 text-right">
                         {item.excluded ? Number(item.quantity) : approved}
@@ -714,8 +875,13 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     >
                       {step.isActive && !decided ? 'Сейчас здесь' : step.decision.label}
                     </Chip>
-                    {step.requiresFileType === 'CONTRACT' ? (
-                      <span className="text-muted text-xs">нужен договор</span>
+                    {/* Шаг не закрыть без вложения этого типа */}
+                    {step.requiresFileType ? (
+                      <span className="text-muted text-xs">
+                        нужен документ:{' '}
+                        {PURCHASE_FILE_TYPE_CHOICES.find((choice) => choice.value === step.requiresFileType)?.label
+                          ?? step.requiresFileType}
+                      </span>
                     ) : null}
                     {/* Кто фактически нажал — у ролевого шага это единственный след */}
                     {step.decidedBy ? (
@@ -776,9 +942,11 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
           ) : null}
         </Widget.Header>
         <Widget.Content>
-          {detail.status.value === 'CONTRACT_PENDING' && !detail.files.some((f) => f.type.value === 'CONTRACT') ? (
+          {/* УПД — единственное подтверждение, что закупка состоялась, и добыть
+              его потом, когда заявка уехала в архив, некому. */}
+          {detail.status.value === 'DELIVERED' && !detail.files.some((f) => f.type.value === 'UPD') ? (
             <div className="mb-2 text-sm text-warning">
-              Приложите договор — без него заявку нельзя отправить на оплату.
+              Приложите УПД — без него заявку нельзя закрыть.
             </div>
           ) : null}
           {detail.files.length === 0 ? (

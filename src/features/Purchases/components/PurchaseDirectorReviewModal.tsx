@@ -109,14 +109,56 @@ export function PurchaseDirectorReviewModal({
   const hasIncluded = Object.values(items).some((item) => item.included);
 
   /**
-   * Автора заявки в согласанты не предлагаем: сервер его всё равно отбросит
-   * («сам себе согласантом не бывает»), а директор бы этого не заметил —
-   * галочка стоит, заявка ушла, согласанта нет.
+   * Итоговое решение директора — его второй шаг в маршруте, он стоит позже
+   * отдела закупок. Замов на нём уже не назначить: их позиция позади, и сервер
+   * такое назначение отклонит. Правка состава остаётся: последнее слово по
+   * сумме за директором.
+   *
+   * Сравниваем с позицией шага ресёрча, а не с номером шага и не с ролью на нём:
+   * номера зависят от маршрута, роль могут переименовать или поменять, а
+   * «после того, кто ищет поставщика» — это назначение шага.
    */
-  const offeredApprovers = useMemo(
-    () => approvers.filter((approver) => approver.user.id !== purchase?.createdBy?.id),
-    [approvers, purchase?.createdBy?.id],
+  const isFinalDecision = useMemo(() => {
+    if (!purchase) {
+      return false;
+    }
+    const activeStep = purchase.steps.find((step) => step.id === purchase.actions.activeStepId);
+    if (!activeStep) {
+      return false;
+    }
+    const sourcingPositions = purchase.steps
+      .filter((step) => step.purpose.value === 'SOURCING')
+      .map((step) => step.position);
+
+    return sourcingPositions.length > 0
+      && activeStep.position > Math.min(...sourcingPositions);
+  }, [purchase]);
+
+  /**
+   * Кого предлагаем в замы: носителей роли профильного зама, кроме автора.
+   *
+   * Роль — потому что подписывать по готовым документам должны те, кому это
+   * поручили в админке, а не любой участник закупок; сервер отметку остальных
+   * отклонит. Автор — потому что сам себе согласантом человек не бывает, и
+   * сервер его тоже отбросит, но молча: галочка стоит, заявка ушла, согласанта
+   * нет. Обе причины лучше показать отсутствием строки, чем ошибкой после.
+   */
+  const deputies = useMemo(
+    () => approvers.filter((approver) => approver.roles.some((role) => role.code === 'PROFILE_DEPUTY')),
+    [approvers],
   );
+
+  const offeredApprovers = useMemo(
+    () => deputies.filter((approver) => approver.user.id !== purchase?.createdBy?.id),
+    [deputies, purchase?.createdBy?.id],
+  );
+
+  /**
+   * Есть ли в маршруте слот под замов. Спрашиваем бэк: при подаче слот не
+   * становится шагом (подписантов ещё нет), поэтому по шагам заявки его не
+   * видно, а маршрут настраивается в админке — слота может и не быть.
+   */
+  const canAssignApprovers = purchase?.actions.canAssignApprovers ?? false;
 
   const decide = useCallback(
     async (payload: PurchaseDirectorDecision, successMessage: string) => {
@@ -143,10 +185,19 @@ export function PurchaseDirectorReviewModal({
       return;
     }
 
+    // После первичного решения заявка всегда идёт в отдел закупок — замы
+    // подписывают позже, по готовым документам. С итогового шага — финдиректору.
+    const assigned = canAssignApprovers ? selectedApprovers : [];
+    const successMessage = isFinalDecision
+      ? 'Заявка согласована — ушла финансовому директору'
+      : assigned.length > 0
+        ? 'Заявка отправлена в отдел закупок, замы назначены'
+        : 'Заявка отправлена в отдел закупок';
+
     await decide(
       {
         action: 'send',
-        approverIds: selectedApprovers,
+        approverIds: assigned,
         items: purchase.items
           .filter((item) => item.id != null)
           .map((item) => ({
@@ -155,11 +206,9 @@ export function PurchaseDirectorReviewModal({
             quantity: items[item.id as number]?.quantity,
           })),
       },
-      selectedApprovers.length > 0
-        ? 'Заявка отправлена согласантам'
-        : 'Заявка отправлена в отдел закупок',
+      successMessage,
     );
-  }, [decide, items, purchase, selectedApprovers]);
+  }, [canAssignApprovers, decide, isFinalDecision, items, purchase, selectedApprovers]);
 
   const handleRejectReasoned = useCallback(async () => {
     const reason = await promptDialog({
@@ -180,11 +229,6 @@ export function PurchaseDirectorReviewModal({
       await decide({ action: 'cancel' }, 'Заявка отменена');
     }
   }, [confirmDialog, decide]);
-
-  const handleDefer = useCallback(
-    () => decide({ action: 'defer' }, 'Заявка отложена — вернётся в конец очереди'),
-    [decide],
-  );
 
   const toggleApprover = useCallback((userId: number | null) => {
     if (userId == null) {
@@ -327,61 +371,71 @@ export function PurchaseDirectorReviewModal({
                     >
                       Отказ
                     </Button>
-                    <Button
-                      fullWidth
-                      variant="danger-soft"
-                      isPending={isSaving}
-                      onPress={() => void handleDefer()}
-                    >
-                      Рассмотрю позже
-                    </Button>
                   </div>
 
-                  <div>
-                    <h4 className="text-foreground mb-2 text-sm font-semibold">Ответственные за закупку</h4>
-                    {offeredApprovers.length === 0 ? (
-                      <p className="text-muted text-xs">
-                        {approvers.length === 0
-                          ? 'Список пуст — заявка уйдёт сразу в отдел закупок.'
-                          : 'Согласовать эту заявку некому: в списке только её автор.'}
-                      </p>
-                    ) : (
-                      <ul className="flex flex-col gap-2">
-                        {offeredApprovers.map((approver) => (
-                          <li key={approver.id}>
-                            <Switch
-                              className="w-full"
-                              isSelected={
-                                approver.user.id != null
-                                && selectedApprovers.includes(approver.user.id)
-                              }
-                              isDisabled={isSaving}
-                              onChange={() => toggleApprover(approver.user.id)}
-                            >
-                              <Switch.Content className="w-full flex-row items-center gap-3">
-                                <Switch.Control>
-                                  <Switch.Thumb />
-                                </Switch.Control>
-                                <span className="min-w-0">
-                                  <span className="block truncate text-sm text-foreground">{approver.user.name}</span>
-                                  {approver.user.position ? (
-                                    <span className="text-muted block truncate text-xs">
-                                      {approver.user.position}
-                                    </span>
-                                  ) : null}
-                                </span>
-                              </Switch.Content>
-                            </Switch>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <p className="text-muted mt-2 text-xs">
-                      {selectedApprovers.length > 0
-                        ? 'Заявку получат все отмеченные, ждём решения каждого.'
-                        : 'Никто не отмечен — заявка уйдёт сразу в отдел закупок.'}
+                  {/* На итоговом решении замов уже не назначить — они подписали раньше */}
+                  {isFinalDecision ? (
+                    <p className="text-muted text-xs">
+                      Итоговое решение: пакет документов собран и подписан. После
+                      согласования заявка уйдёт финансовому директору на оплату.
                     </p>
-                  </div>
+                  ) : !canAssignApprovers ? (
+                    /* В маршруте нет слота под замов: назначать некуда, и
+                       предлагать отметить людей нельзя — сервер их не примет. */
+                    <p className="text-muted text-xs">
+                      Профильные замы в этом маршруте не предусмотрены — заявку подпишут
+                      только те, кто стоит в его шагах. Слот под замов добавляется в
+                      маршруте согласования.
+                    </p>
+                  ) : (
+                    <div>
+                      <h4 className="text-foreground mb-2 text-sm font-semibold">Профильные замы</h4>
+                      {offeredApprovers.length === 0 ? (
+                        <p className="text-muted text-xs">
+                          {deputies.length === 0
+                            ? 'Профильных замов пока нет: роль выдаётся на экране участников закупок.'
+                            : 'Отметить некого: единственный зам — автор заявки.'}
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-2">
+                          {offeredApprovers.map((approver) => (
+                            <li key={approver.id}>
+                              <Switch
+                                className="w-full"
+                                isSelected={
+                                  approver.user.id != null
+                                  && selectedApprovers.includes(approver.user.id)
+                                }
+                                isDisabled={isSaving}
+                                onChange={() => toggleApprover(approver.user.id)}
+                              >
+                                <Switch.Content className="w-full flex-row items-center gap-3">
+                                  <Switch.Control>
+                                    <Switch.Thumb />
+                                  </Switch.Control>
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-sm text-foreground">{approver.user.name}</span>
+                                    {approver.user.position ? (
+                                      <span className="text-muted block truncate text-xs">
+                                        {approver.user.position}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                </Switch.Content>
+                              </Switch>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {/* Замы стоят в маршруте после закупок: ответственными они
+                          становятся сразу, а подписывают уже готовые документы */}
+                      <p className="text-muted mt-2 text-xs">
+                        {selectedApprovers.length > 0
+                          ? 'Отмеченные становятся ответственными сразу, подпишут после отдела закупок.'
+                          : 'Никто не отмечен — заявку подпишут только те, кто стоит в шагах маршрута.'}
+                      </p>
+                    </div>
+                  )}
 
                   <Button
                     fullWidth
@@ -390,7 +444,7 @@ export function PurchaseDirectorReviewModal({
                     isPending={isSaving}
                     onPress={() => void handleSend()}
                   >
-                    Отправить дальше
+                    {isFinalDecision ? 'Согласовать' : 'Отправить в отдел закупок'}
                   </Button>
                   {!hasIncluded ? (
                     <p className="text-danger text-xs">

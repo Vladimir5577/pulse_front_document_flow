@@ -19,6 +19,7 @@ import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { UrgencyChip } from './components/UrgencyChip';
 import { PURCHASE_STATUS_CHOICES } from './constants';
+import { usePurchaseAccess } from './usePurchaseAccess';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
@@ -27,10 +28,16 @@ export default function Purchases() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { items, page, pageSize, total, filters, loading, error } = useAppSelector((state) => state.purchases);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const isDirector = userRoles.includes('ROLE_PURCHASE_DIRECTOR');
-  /* Менеджер видит только свои заявки — колонка «Департамент» для него шум. */
-  const showOrgColumn = userRoles.includes('ROLE_PURCHASE_DEPARTMENT');
+  /*
+   * Сплит-вид — тому, кто видит все заявки: ему нужны фильтр по статусам,
+   * департамент в строке и панель разбора. Автор видит только свои, и колонка
+   * «Департамент» для него шум.
+   *
+   * Прежде здесь спрашивали «ты директор закупок», и второй разбирающий в
+   * маршруте потребовал бы правки фронта. Теперь вопрос один — область видимости.
+   */
+  const { can, isLoaded: isAccessLoaded } = usePurchaseAccess();
+  const seesEverything = can('VIEW_ALL');
 
   const [draftFilters, setDraftFilters] = useState<PurchaseFilters>(filters);
 
@@ -93,7 +100,7 @@ export default function Purchases() {
             <Table.Header>
               <Table.Column isRowHeader>№</Table.Column>
               <Table.Column>Название</Table.Column>
-              {showOrgColumn ? <Table.Column>Департамент</Table.Column> : null}
+              {seesEverything ? <Table.Column>Департамент</Table.Column> : null}
               <Table.Column className="w-[180px]">Прогресс</Table.Column>
               <Table.Column>Сумма, ₽</Table.Column>
               <Table.Column>Срок</Table.Column>
@@ -116,7 +123,7 @@ export default function Purchases() {
                         <UrgencyChip priority={item.priority} />
                       </span>
                     </Table.Cell>
-                    {showOrgColumn ? (
+                    {seesEverything ? (
                       <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
                     ) : null}
                     <Table.Cell><PurchaseProgressCell status={item.status} /></Table.Cell>
@@ -133,10 +140,20 @@ export default function Purchases() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [items, loading, router, showOrgColumn]);
+  }, [items, loading, router, seesEverything]);
 
-  // Директору — сплит-вид со всплывающей панелью, тогглами согласования и кнопками создания
-  if (isDirector) {
+  // Пока полномочия не пришли, вид не выбираем: иначе экран мигнёт списком автора
+  // и тут же сменится сплитом.
+  if (!isAccessLoaded) {
+    return (
+      <div className="flex justify-center py-16">
+        <Spinner size="lg" color="accent" />
+      </div>
+    );
+  }
+
+  // Сплит-вид со всплывающей панелью, тогглами согласования и разбором заявок
+  if (seesEverything) {
     return <PurchaseDirectorView />;
   }
 

@@ -7,14 +7,19 @@ import type {
   PurchaseFile,
   PurchaseFilters,
   PurchaseListApiResponse,
+  PurchaseMyAccess,
   PurchaseRoutePreview,
   PurchaseSavePayload,
   PurchaseSettings,
+  PurchaseSourcingPayload,
   PurchaseTransitionAction,
 } from '@/types/features/purchases';
 
 import type { AppDispatch, RootState } from '../store';
 import {
+  purchaseAccessFetch,
+  purchaseAccessFetched,
+  purchaseAccessFetchError,
   purchaseAction,
   purchaseActionDone,
   purchaseDeleted,
@@ -86,6 +91,36 @@ export const fetchPurchaseList = (params: FetchPurchaseListParams = {}) =>
     } catch (e: unknown) {
       dispatch(purchaseListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
+    }
+  };
+
+/**
+ * Мои полномочия в модуле: по ним гейтятся экраны и вид списка.
+ *
+ * Читаем один раз на сессию стора: роли модуля меняет админ в справочнике, и
+ * перезапрашивать их на каждом переходе между экранами закупок незачем.
+ */
+export const fetchPurchaseMyAccess = () =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseMyAccess | null> => {
+    const state = getState().purchases;
+    if (state.accessLoaded || state.accessLoading) {
+      return state.access;
+    }
+
+    try {
+      dispatch(purchaseAccessFetch());
+
+      const responseData = await apiFetch<PurchaseMyAccess>('/spa/api/purchases/my-access', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      });
+
+      dispatch(purchaseAccessFetched(responseData));
+      return responseData;
+    } catch {
+      dispatch(purchaseAccessFetchError());
+      return null;
     }
   };
 
@@ -268,16 +303,47 @@ export const classifyPurchase = (purchaseId: number, payload: PurchaseClassifica
   };
 
 /**
- * Решение по шагу маршрута: согласовать или вернуть автору.
+ * Поставщик и реальные цены — результат ресёрча отдела закупок.
  *
- * Одна пара кнопок на все роли — кто вправе решать, знает сам шаг, поэтому
+ * Отдельно от classifyPurchase: классификация правится всё время рассмотрения,
+ * а цены только пока заявка стоит на шаге закупок — дальше их подписывают.
+ */
+export const updatePurchaseSourcing = (purchaseId: number, payload: PurchaseSourcingPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    dispatch(purchaseAction());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/sourcing`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      dispatch(purchaseDetailFetched(responseData));
+      return responseData;
+    } finally {
+      dispatch(purchaseActionDone());
+    }
+  };
+
+/**
+ * Решение по шагу маршрута: согласовать, вернуть автору или вернуть в закупки.
+ *
+ * Один набор кнопок на все роли — кто вправе решать, знает сам шаг, поэтому
  * отдельных «approve директора» и «confirm согласанта» больше нет.
- * У reject комментарий обязателен, сервер иначе отдаст 400.
+ *
+ * `return` — откат на шаг отдела закупок для тех, кто идёт после них: бракуют
+ * пакет документов, а не заявку, и автору её отправлять незачем. У `reject` и
+ * `return` комментарий обязателен, сервер иначе отдаст 400.
  */
 export const decidePurchaseStep = (
   purchaseId: number,
   stepId: number,
-  decision: 'approve' | 'reject',
+  decision: 'approve' | 'reject' | 'return',
   comment?: string,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {

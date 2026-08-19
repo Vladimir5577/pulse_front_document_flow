@@ -46,7 +46,7 @@ import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from '.
 
 /** Маршрут согласования пройден — заявка ушла в исполнение. */
 const ROUTE_PASSED_STATUSES = new Set([
-  'APPROVED', 'INVOICE_SENT', 'INVOICE_PAID', 'DELIVERED', 'DONE',
+  'APPROVED', 'INVOICE_PAID', 'DELIVERED', 'DONE',
 ]);
 
 const DETAIL_MIN_SIZE = 32;
@@ -101,7 +101,8 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /**
- * Вид директора закупок: сплит по паттерну «Обращений граждан».
+ * Вид для тех, кто видит все заявки (полномочие VIEW_ALL: директор, отдел
+ * закупок, финдиректор): сплит по паттерну «Обращений граждан».
  * Слева таблица (№, название, цена, департамент, срок, согласование-тоггл),
  * справа — всплывающая панель с краткими сведениями. Ховер по названию —
  * тултип «кто создал + обоснование».
@@ -551,9 +552,14 @@ export function PurchaseDirectorView() {
       onPress={() => setReviewOpen(true)}
     >
       <ListUl className="size-5" />
+      {/*
+        * Очередь — это шаги разбора, адресованные лично мне или моей роли, а не
+        * «все новые заявки». Сплит-вид открыт всем, кто видит заявки целиком, и
+        * у того, к кому разбор не адресован, она пуста всегда.
+        */}
       {queue.length > 0
-        ? `Просмотр новых закупок (${queue.length})`
-        : 'Новых закупок нет'}
+        ? `Разбор новых заявок (${queue.length})`
+        : 'Заявок на разбор нет'}
     </Button>
   );
 
