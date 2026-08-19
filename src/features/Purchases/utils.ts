@@ -4,7 +4,6 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   switch (status) {
     case 'ON_APPROVAL':
       return 'accent';
-    case 'INVOICE_SENT':
     case 'INVOICE_PAID':
       return 'warning';
     case 'APPROVED':
@@ -28,7 +27,6 @@ function getPurchaseProgressTone(status: string): PurchaseChipColor {
       return 'accent';
     // Маршрут пройден — пошли деньги
     case 'APPROVED':
-    case 'INVOICE_SENT':
       return 'warning';
     // Счёт оплачен — остаётся поставка
     case 'INVOICE_PAID':
@@ -55,7 +53,6 @@ export const PURCHASE_PROGRESS_STAGES: readonly { value: string; label: string }
   { value: 'DRAFT', label: 'Черновик' },
   { value: 'ON_APPROVAL', label: 'На согласовании' },
   { value: 'APPROVED', label: 'Согласовано' },
-  { value: 'INVOICE_SENT', label: 'Счёт на оплате' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
   { value: 'DELIVERED', label: 'Доставлено' },
   { value: 'DONE', label: 'Выполнено' },

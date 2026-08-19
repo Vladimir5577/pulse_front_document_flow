@@ -3,19 +3,18 @@
 import { Button } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 
-import { useAppSelector } from '@/redux/hooks';
-
 import {
   PURCHASE_ADMIN_LINKS,
   PURCHASE_NAV_LINK_CLASS,
 } from '../constants';
+import { usePurchaseAccess } from '../usePurchaseAccess';
 
 /** Верхние ссылки модуля закупок — как ADMIN_LINKS в /inventory. */
 export function PurchaseAdminNav() {
   const router = useRouter();
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const { can, isAdmin } = usePurchaseAccess();
   const links = PURCHASE_ADMIN_LINKS.filter((link) =>
-    link.roles.some((role) => userRoles.includes(role)),
+    link.adminOnly ? isAdmin : link.capability !== undefined && can(link.capability),
   );
 
   if (links.length === 0) {

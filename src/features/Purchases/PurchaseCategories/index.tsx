@@ -1,14 +1,13 @@
 'use client';
 
 import { ArrowLeft, ChevronDown, ChevronUp, Camera, Pencil, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
-import { Button, Input, Spinner, Switch, Table, TextField } from '@heroui/react';
+import { Button, Spinner, Switch, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import { apiFetch } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createPurchaseCategory,
@@ -22,18 +21,13 @@ import {
   renamePurchaseCategoryItem,
   setPurchaseCategoryActive,
   setPurchaseCategoryItemActive,
-  setPurchaseCategoryResponsible,
   uploadPurchaseCategoryImage,
   uploadPurchaseCategoryItemImage,
 } from '@/redux/purchases/purchaseCategoriesThunk';
 
-import { PURCHASE_CATEGORIES_ROLES, PURCHASE_NAV_LINK_CLASS } from '../constants';
-
-interface UserSearchResult {
-  id: number;
-  fullName: string;
-  profession: string | null;
-}
+import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
+import { PURCHASE_NAV_LINK_CLASS } from '../constants';
+import { usePurchaseAccess } from '../usePurchaseAccess';
 
 /** Справочник категорий закупок с номенклатурой. Ведёт отдел закупок. */
 export default function PurchaseCategories() {
@@ -42,56 +36,14 @@ export default function PurchaseCategories() {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const { categories, categoriesLoading, categoriesError } = useAppSelector((state) => state.purchases);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canManage = PURCHASE_CATEGORIES_ROLES.some((role) => userRoles.includes(role));
+  const { can, isLoaded: isAccessLoaded } = usePurchaseAccess();
+  const canManage = can('MANAGE_DICTIONARIES');
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
-  /* Поиск сотрудника для назначения ответственным — в раскрытой категории. */
-  const [responsibleQuery, setResponsibleQuery] = useState('');
-  const [responsibleResults, setResponsibleResults] = useState<UserSearchResult[]>([]);
-  const [responsibleSearching, setResponsibleSearching] = useState(false);
 
   const toggleExpanded = useCallback((categoryId: number) => {
     setExpandedId((prev) => (prev === categoryId ? null : categoryId));
-    setResponsibleQuery('');
-    setResponsibleResults([]);
   }, []);
-
-  const handleSearchResponsible = useCallback(async () => {
-    const query = responsibleQuery.trim();
-    if (query.length < 2) {
-      setResponsibleResults([]);
-      return;
-    }
-    setResponsibleSearching(true);
-    try {
-      const data = await apiFetch<{ users: UserSearchResult[] }>(
-        `/spa/api/documents-flow/users/search?query=${encodeURIComponent(query)}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-      setResponsibleResults(data.users);
-    } catch {
-      // apiFetch показывает toast
-    } finally {
-      setResponsibleSearching(false);
-    }
-  }, [accessToken, responsibleQuery]);
-
-  const handleAssignResponsible = useCallback(async (categoryId: number, userId: number | null) => {
-    try {
-      await dispatch(setPurchaseCategoryResponsible(categoryId, userId));
-      setResponsibleQuery('');
-      setResponsibleResults([]);
-      toast.success(userId !== null ? 'Ответственный назначен' : 'Ответственный снят');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [dispatch]);
 
   useEffect(() => {
     if (canManage) {
@@ -268,11 +220,12 @@ export default function PurchaseCategories() {
     }
   }, [dispatch]);
 
-  if (!canManage) {
+  if (!isAccessLoaded || !canManage) {
     return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для управления категориями закупок.
-      </div>
+      <PurchaseAccessGate
+        isLoaded={isAccessLoaded}
+        message="Недостаточно прав для управления категориями закупок."
+      />
     );
   }
 
@@ -328,7 +281,6 @@ export default function PurchaseCategories() {
                 <Table.Content aria-label="Категории закупок">
                   <Table.Header>
                     <Table.Column isRowHeader>Название</Table.Column>
-                    <Table.Column>Ответственный</Table.Column>
                     <Table.Column>Позиций</Table.Column>
                     <Table.Column className="w-24">В обороте</Table.Column>
                     <Table.Column className="w-52 text-right">Действия</Table.Column>
@@ -361,7 +313,6 @@ export default function PurchaseCategories() {
                               <span className={category.isActive ? '' : 'text-muted'}>{category.name}</span>
                             </span>
                           </Table.Cell>
-                          <Table.Cell className="text-muted text-sm">{category.responsible?.name ?? '—'}</Table.Cell>
                           <Table.Cell className="text-muted text-sm">{category.items.length}</Table.Cell>
                           <Table.Cell>
                             {/* Клик по тумблеру не должен раскрывать строку */}
@@ -428,73 +379,8 @@ export default function PurchaseCategories() {
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
-                            <Table.Cell colSpan={5} className="bg-default-50">
+                            <Table.Cell colSpan={4} className="bg-default-50">
                               <div className="space-y-2 py-1 pl-6">
-                                {/* Ответственный: автоматически приглашается согласантом при подаче заявки */}
-                                <div className="space-y-2 border-b pb-3">
-                                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                                    <span className="text-muted">Ответственный за категорию:</span>
-                                    <span className="font-medium">{category.responsible?.name ?? 'не назначен'}</span>
-                                    {category.responsible ? (
-                                      <Button
-                                        isIconOnly
-                                        aria-label="Снять ответственного"
-                                        size="sm"
-                                        variant="ghost"
-                                        className="text-danger"
-                                        onPress={() => void handleAssignResponsible(category.id, null)}
-                                      >
-                                        <Xmark className="size-3.5" />
-                                      </Button>
-                                    ) : null}
-                                  </div>
-                                  <div className="flex max-w-md gap-2">
-                                    <TextField
-                                      aria-label="Поиск сотрудника для назначения ответственным"
-                                      className="flex-1"
-                                    >
-                                      <Input
-                                        value={responsibleQuery}
-                                        onChange={(event) => setResponsibleQuery(event.target.value)}
-                                        onKeyDown={(event) => {
-                                          if (event.key === 'Enter') {
-                                            void handleSearchResponsible();
-                                          }
-                                        }}
-                                        placeholder="Назначить: фамилия или имя сотрудника"
-                                      />
-                                    </TextField>
-                                    <Button size="sm" variant="secondary" isPending={responsibleSearching}
-                                      onPress={() => void handleSearchResponsible()}>
-                                      Найти
-                                    </Button>
-                                  </div>
-                                  {responsibleResults.length > 0 ? (
-                                    <ul className="max-w-md space-y-1">
-                                      {responsibleResults
-                                        .filter((user) => user.id !== category.responsible?.id)
-                                        .map((user) => (
-                                          <li key={user.id}>
-                                            <button
-                                              type="button"
-                                              className="hover:bg-default-100 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm"
-                                              onClick={() => void handleAssignResponsible(category.id, user.id)}
-                                            >
-                                              <Plus className="size-3.5" />
-                                              <span>{user.fullName}</span>
-                                              {user.profession ? (
-                                                <span className="text-muted text-xs">{user.profession}</span>
-                                              ) : null}
-                                            </button>
-                                          </li>
-                                        ))}
-                                    </ul>
-                                  ) : null}
-                                  <p className="text-muted text-xs">
-                                    Ответственный автоматически приглашается согласантом при подаче заявки с этой категорией.
-                                  </p>
-                                </div>
-
                                 {category.items.length === 0 ? (
                                   <div className="text-muted text-sm">Номенклатура не заполнена.</div>
                                 ) : (

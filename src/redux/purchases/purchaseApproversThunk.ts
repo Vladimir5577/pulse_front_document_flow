@@ -51,6 +51,22 @@ export const removePurchaseApprover = (approverId: number) =>
   };
 
 /**
+ * Функции участника целиком, как и порядок: галочки в диалоге правят пачкой,
+ * и «добавь одну / убери одну» дало бы то же состояние в три запроса.
+ */
+export const setPurchaseApproverRoles = (approverId: number, roleCodes: string[]) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseApprover[]> => {
+    const data = await apiFetch<{ items: PurchaseApprover[] }>(`${BASE}/${approverId}/roles`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: authHeaders(getState, true),
+      body: JSON.stringify({ roleCodes }),
+    });
+
+    return data.items;
+  };
+
+/**
  * Порядок задаётся списком целиком, а не сдвигом на единицу: так одно
  * перетаскивание — один запрос, и список не разъедется, если запрос упадёт.
  */

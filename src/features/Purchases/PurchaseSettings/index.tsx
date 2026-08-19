@@ -7,14 +7,12 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useAppDispatch } from '@/redux/hooks';
 import { fetchPurchaseSettings, updatePurchaseSettings } from '@/redux/purchases/purchasesThunk';
 
-import {
-  PURCHASE_FAST_LIMIT_ROLES,
-  PURCHASE_NAV_LINK_CLASS,
-  PURCHASE_SETTINGS_ROLES,
-} from '../constants';
+import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
+import { PURCHASE_NAV_LINK_CLASS } from '../constants';
+import { usePurchaseAccess } from '../usePurchaseAccess';
 
 const parseAmount = (raw: string): number => Number(raw.replace(/\s/g, '').replace(',', '.'));
 const isValidAmount = (raw: string): boolean => {
@@ -29,10 +27,14 @@ const isValidAmount = (raw: string): boolean => {
 export default function PurchaseSettings() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const { can, isLoaded: isAccessLoaded } = usePurchaseAccess();
 
-  const canOpen = PURCHASE_SETTINGS_ROLES.some((role) => userRoles.includes(role));
-  const canEditFastLimit = PURCHASE_FAST_LIMIT_ROLES.some((role) => userRoles.includes(role));
+  /**
+   * Потолок быстрой заявки — регламент отдела закупок, он же единственная
+   * настройка модуля. Право на него то же, что на справочники: маршрут от суммы
+   * не зависит, порога директора нет.
+   */
+  const canOpen = can('MANAGE_DICTIONARIES');
 
   const [fastAmount, setFastAmount] = useState('');
   const [isLoading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export default function PurchaseSettings() {
       .finally(() => setLoading(false));
   }, [canOpen, dispatch]);
 
-  const canSubmit = canEditFastLimit && isValidAmount(fastAmount);
+  const canSubmit = isValidAmount(fastAmount);
 
   const handleSave = useCallback(async () => {
     if (!canSubmit) return;
@@ -66,11 +68,12 @@ export default function PurchaseSettings() {
     }
   }, [canSubmit, dispatch, fastAmount]);
 
-  if (!canOpen) {
+  if (!isAccessLoaded || !canOpen) {
     return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для изменения настроек закупок.
-      </div>
+      <PurchaseAccessGate
+        isLoaded={isAccessLoaded}
+        message="Недостаточно прав для изменения настроек закупок."
+      />
     );
   }
 
@@ -98,7 +101,7 @@ export default function PurchaseSettings() {
           ) : (
             <>
               <div className="space-y-2">
-                <TextField className="w-full" isDisabled={!canEditFastLimit}>
+                <TextField className="w-full">
                   <Label>Потолок быстрой заявки</Label>
                   <Input
                     fullWidth

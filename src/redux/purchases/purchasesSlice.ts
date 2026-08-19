@@ -6,6 +6,7 @@ import type {
   PurchaseDetail,
   PurchaseFilters,
   PurchaseListApiResponse,
+  PurchaseMyAccess,
   PurchasesState,
 } from '@/types/features/purchases';
 
@@ -35,6 +36,9 @@ const initialState: PurchasesState = {
   categoriesLoading: false,
   categoriesLoaded: false,
   categoriesError: null,
+  access: null,
+  accessLoading: false,
+  accessLoaded: false,
 };
 
 const purchasesSlice = createSlice({
@@ -143,6 +147,20 @@ const purchasesSlice = createSlice({
     purchaseCategoryDeleted: (state, action: PayloadAction<number>) => {
       state.categories = state.categories.filter((item) => item.id !== action.payload);
     },
+    purchaseAccessFetch: (state) => {
+      state.accessLoading = true;
+    },
+    purchaseAccessFetched: (state, action: PayloadAction<PurchaseMyAccess>) => {
+      state.accessLoading = false;
+      state.accessLoaded = true;
+      state.access = action.payload;
+    },
+    /** Ответ не пришёл — считаем, что полномочий нет: экраны покажут «недостаточно прав»,
+     *  а не будут вечно крутить спиннер. Текст ошибки уже показал apiFetch. */
+    purchaseAccessFetchError: (state) => {
+      state.accessLoading = false;
+      state.accessLoaded = true;
+    },
   },
 });
 
@@ -167,6 +185,9 @@ export const {
   purchaseCategoriesFetchError,
   purchaseCategoryUpserted,
   purchaseCategoryDeleted,
+  purchaseAccessFetch,
+  purchaseAccessFetched,
+  purchaseAccessFetchError,
 } = purchasesSlice.actions;
 
 export const purchasesReducer = purchasesSlice.reducer;

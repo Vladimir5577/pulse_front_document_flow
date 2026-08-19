@@ -152,6 +152,8 @@ interface PurchaseFormProps {
 interface ItemDraft {
   key: number;
   name: string;
+  /** Что именно нужно: марка, характеристики, ссылка на аналог — по этому отдел закупок ищет. */
+  description: string;
   quantity: string;
   unit: string;
   estimatedPrice: string;
@@ -164,6 +166,7 @@ let itemKeySeq = 1;
 const emptyItem = (): ItemDraft => ({
   key: itemKeySeq++,
   name: '',
+  description: '',
   quantity: '1',
   unit: 'шт',
   estimatedPrice: '',
@@ -224,6 +227,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           ? detail.items.map((item) => ({
             key: itemKeySeq++,
             name: item.name,
+            description: item.description ?? '',
             quantity: String(Number(item.quantity)),
             unit: item.unit,
             estimatedPrice: String(Number(item.estimatedPrice)),
@@ -336,6 +340,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       dueDate: dueDate || null,
       items: filledItems.map((item) => ({
         name: item.name.trim(),
+        description: item.description.trim() || null,
         quantity: Number(item.quantity),
         unit: item.unit.trim(),
         estimatedPrice: Number(item.estimatedPrice),
@@ -352,6 +357,12 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       }
       if (submitAfterSave && payload.items.length === 0) {
         toast.error('Добавьте хотя бы одну позицию перед подачей');
+        return;
+      }
+      // Маршрут не настроен: сервер подачу не пропустит, и заполненную форму
+      // лучше не терять на ошибке в самом конце.
+      if (submitAfterSave && routeSteps !== null && routeSteps.length === 0) {
+        toast.error('Маршрут согласования не настроен — обратитесь к администратору');
         return;
       }
       if (submitAfterSave && quick && fastMaxAmount !== null && totalAmount > fastMaxAmount) {
@@ -394,7 +405,19 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         // apiFetch показывает toast
       }
     },
-    [attachments, buildPayload, confirmed, dispatch, fastMaxAmount, isEdit, purchaseId, quick, router, totalAmount],
+    [
+      attachments,
+      buildPayload,
+      confirmed,
+      dispatch,
+      fastMaxAmount,
+      isEdit,
+      purchaseId,
+      quick,
+      routeSteps,
+      router,
+      totalAmount,
+    ],
   );
 
   if (isEdit && detailLoading && (!detail || detail.id !== purchaseId)) {
@@ -547,6 +570,18 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
               >
                 <TrashBin className="size-4" />
               </button>
+              {/* Второй строкой той же сетки: отдел закупок ищет поставщика по
+                  описанию, а не по одному наименованию. В быстрой заявке позиции
+                  берут из справочника — там номенклатура уже описывает, что нужно. */}
+              {!quick ? (
+                <TextField className="col-span-full" aria-label={`Что именно нужно: «${item.name || 'позиция'}»`}>
+                  <Input
+                    value={item.description}
+                    onChange={(event) => updateItem(item.key, { description: event.target.value })}
+                    placeholder="Марка, характеристики, ссылка на аналог — необязательно"
+                  />
+                </TextField>
+              ) : null}
             </div>
           ))}
 
@@ -624,6 +659,15 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             {!isEdit && routeSteps !== null && routeSteps.length > 0 ? (
               <p className="text-muted mt-1 text-left text-xs" role="status">
                 Маршрут согласования: {routeSteps.join(' → ')}
+              </p>
+            ) : null}
+            {/* Пустой маршрут — его не собрали в админке. Умолчания в коде нет,
+                поэтому подача заявки этого вида не пройдёт. */}
+            {!isEdit && routeSteps !== null && routeSteps.length === 0 ? (
+              <p className="text-danger mt-1 text-left text-xs" role="alert">
+                Маршрут согласования для этого вида заявок не настроен — подать заявку
+                не получится. Черновик сохранить можно, подача заработает, когда
+                администратор соберёт маршрут.
               </p>
             ) : null}
           </div>
