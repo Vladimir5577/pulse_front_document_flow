@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-import type { InventoryFilters } from '@/types/features/inventory';
+import type { InventoryFilters, InventorySort, InventorySortColumn } from '@/types/features/inventory';
 
 import { INVENTORY_NO_CATEGORY, INVENTORY_STATUS_CHOICES } from '../constants';
 
@@ -73,10 +73,35 @@ function filtersEqual(a: InventoryFilters, b: InventoryFilters): boolean {
   return FILTER_KEYS.every((key) => a[key] === b[key]);
 }
 
+const SORT_COLUMNS = new Set<InventorySortColumn>([
+  'id',
+  'name',
+  'inventoryNumber',
+  'status',
+  'createdAt',
+]);
+
+const DEFAULT_SORT: InventorySort = { column: 'createdAt', direction: 'DESC' };
+
+function parseInventorySortFromUrl(params: URLSearchParams): InventorySort {
+  const raw = params.get('sort') ?? '';
+  const column = SORT_COLUMNS.has(raw as InventorySortColumn)
+    ? (raw as InventorySortColumn)
+    : DEFAULT_SORT.column;
+  const direction = params.get('direction') === 'ASC' ? 'ASC' : 'DESC';
+  return { column, direction };
+}
+
+function applySortParams(params: URLSearchParams, sort: InventorySort): void {
+  if (sort.column !== DEFAULT_SORT.column) params.set('sort', sort.column);
+  if (sort.direction !== DEFAULT_SORT.direction) params.set('direction', sort.direction);
+}
+
 function buildInventoryListSearchParams(
   filters: InventoryFilters,
   page: number,
   itemId: string | null,
+  sort: InventorySort,
 ): URLSearchParams {
   const params = new URLSearchParams();
 
@@ -93,6 +118,7 @@ function buildInventoryListSearchParams(
   if (filters.ownership === 'unassigned') params.set('unassigned', '1');
   else if (filters.ownership === 'fired') params.set('assignee_fired', '1');
   else if (filters.assignedToId) params.set('assigned_to_id', filters.assignedToId);
+  applySortParams(params, sort);
   if (page > 1) params.set('page', String(page));
   if (itemId) params.set('item', itemId);
 
@@ -110,6 +136,11 @@ export function useInventoryPageUrl() {
 
   const filtersFromUrl = useMemo(
     () => parseInventoryFiltersFromUrl(searchParams),
+    [searchParams],
+  );
+
+  const sortFromUrl = useMemo(
+    () => parseInventorySortFromUrl(searchParams),
     [searchParams],
   );
 
@@ -136,6 +167,18 @@ export function useInventoryPageUrl() {
     [searchParams, writeUrl],
   );
 
+  const setSortInUrl = useCallback(
+    (sort: InventorySort) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('sort');
+      params.delete('direction');
+      params.delete('page');
+      applySortParams(params, sort);
+      writeUrl(params);
+    },
+    [searchParams, writeUrl],
+  );
+
   const setListUrl = useCallback(
     (filters: InventoryFilters, page: number) => {
       const itemId = searchParams.get('item');
@@ -146,10 +189,15 @@ export function useInventoryPageUrl() {
       ) {
         return;
       }
-      writeUrl(buildInventoryListSearchParams(filters, page, itemId));
+      writeUrl(buildInventoryListSearchParams(
+        filters,
+        page,
+        itemId,
+        parseInventorySortFromUrl(searchParams),
+      ));
     },
     [searchParams, writeUrl],
   );
 
-  return { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl };
+  return { pageFromUrl, filtersFromUrl, sortFromUrl, setPageInUrl, setSortInUrl, setListUrl };
 }

@@ -30,7 +30,7 @@ export interface InventoryCategory {
 }
 
 /**
- * Вид товара — строка справочника, общего на всю компанию. Наименование и категория
+ * Вид имущества — строка справочника, общего на всю компанию. Наименование и категория
  * живут здесь: десять одинаковых мониторов это десять позиций с одним видом.
  */
 export interface InventoryNomenclature {
@@ -45,6 +45,7 @@ export interface InventoryNomenclature {
   total?: number;
   /** Сколько из них закреплено за сотрудниками. Остальные считаются складом. */
   assigned?: number;
+  createdAt: string | null;
 }
 
 /** Компактная ссылка на вид в карточке позиции. */
@@ -76,7 +77,7 @@ export interface InventoryUpdRef {
 
 export interface InventoryItem {
   id: number;
-  /** Вид товара. Обязателен: собственного наименования у позиции нет. */
+  /** Вид имущества. Обязателен: собственного наименования у позиции нет. */
   nomenclature: InventoryNomenclatureRef;
   /** null — у предмета нет инвентарного номера (стёртая бирка, мебель без учёта). */
   inventoryNumber: string | null;
@@ -124,7 +125,7 @@ export type InventoryHistoryAction =
   | 'moved'
   | 'nomenclature_changed'
   | 'upd_changed'
-  /** Новыми операциями не пишется: категория переехала на вид товара. Остаётся
+  /** Новыми операциями не пишется: категория переехала на вид имущества. Остаётся
    *  ради уже записанных строк журнала — их нужно уметь показать. */
   | 'category_changed';
 
@@ -221,6 +222,11 @@ export interface InventoryPagination {
   items_per_page: number;
 }
 
+export interface InventoryNomenclatureListApiResponse {
+  nomenclature: InventoryNomenclature[];
+  pagination: InventoryPagination;
+}
+
 export interface InventoryListApiResponse {
   items: InventoryItem[];
   pagination: InventoryPagination;
@@ -262,6 +268,13 @@ export type InventorySortDirection = 'ASC' | 'DESC';
 
 export interface InventorySort {
   column: InventorySortColumn;
+  direction: InventorySortDirection;
+}
+
+export type InventoryNomenclatureSortColumn = 'name' | 'createdAt';
+
+export interface InventoryNomenclatureSort {
+  column: InventoryNomenclatureSortColumn;
   direction: InventorySortDirection;
 }
 
@@ -326,6 +339,11 @@ export interface InventoryState {
   nomenclatureLoading: boolean;
   /** Флаг по той же причине, что у категорий: на свежей базе список пуст. */
   nomenclatureLoaded: boolean;
+  nomenclaturePage: number;
+  nomenclatureTotal: number;
+  nomenclatureSearch: string;
+  /** Экран справочника. Пикер это не трогает — там всегда по имени. */
+  nomenclatureSort: InventoryNomenclatureSort;
 
   /**
    * Результат поиска для пикера в форме позиции. Отдельно от `nomenclature`:

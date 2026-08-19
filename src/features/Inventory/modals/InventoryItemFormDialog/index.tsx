@@ -18,14 +18,17 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchInventoryList, saveInventoryItem } from '@/redux/inventory/inventoryThunk';
 import type { InventoryItem, InventoryItemPayload } from '@/types/features/inventory';
 
-import { INVENTORY_STATUS_CHOICES, MAX_ITEM_QUANTITY } from '../constants';
-import { formatUserFull } from '../utils';
+import { INVENTORY_STATUS_CHOICES, MAX_ITEM_QUANTITY } from '../../constants';
+import { formatUserFull } from '../../utils';
 import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
-import { InventoryNomenclaturePickerModal } from './InventoryNomenclaturePickerModal';
-import { InventoryPickerField } from './InventoryPickerField';
-import { InventorySheet } from './InventorySheet';
-import { InventoryUpdPickerModal } from './InventoryUpdPickerModal';
+import {
+  InventoryNomenclatureMultiPickerModal,
+  type InventoryNomenclatureDraft,
+} from './InventoryNomenclatureMultiPickerModal';
+import { InventoryPickerField } from '../../components/InventoryPickerField';
+import { InventorySheet } from '../../components/InventorySheet';
+import { InventoryUpdPickerModal } from '../InventoryUpdPickerModal';
 
 /** Классы плашки — те же, что у сворачиваемых блоков в форме создания документа. */
 const EXTRA_PANEL_CLASS = 'border-border bg-default/30 overflow-hidden rounded-xl border sm:col-span-2';
@@ -43,10 +46,8 @@ type InventoryItemFormDialogProps = {
 
 type FormState = {
   organizationId: string;
-  /** Вид товара из справочника: наименование и категория берутся оттуда. */
-  nomenclatureId: string;
-  /** Наименование выбранного вида: справочник в форме не держим, только выбор. */
-  nomenclatureLabel: string | null;
+  /** Выбранные виды: один или несколько, пикер на создании multiple. */
+  nomenclatures: InventoryNomenclatureDraft[];
   /** Владелец; пусто — позиция заводится на склад. */
   userId: string;
   /** ФИО выбранного владельца: список сотрудников в форме не держим, только выбор. */
@@ -67,8 +68,7 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   organizationId: '',
-  nomenclatureId: '',
-  nomenclatureLabel: null,
+  nomenclatures: [],
   userId: '',
   userLabel: null,
   updId: '',
@@ -100,6 +100,7 @@ export function InventoryItemFormDialog({
   const [isNomenclaturePickerOpen, setNomenclaturePickerOpen] = useState(false);
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isUpdPickerOpen, setUpdPickerOpen] = useState(false);
+  const [isSubmitting, setSubmitting] = useState(false);
 
   const isEdit = item !== null;
 
@@ -110,8 +111,7 @@ export function InventoryItemFormDialog({
       item
         ? {
           organizationId: item.organization ? String(item.organization.id) : '',
-          nomenclatureId: String(item.nomenclature.id),
-          nomenclatureLabel: item.nomenclature.name,
+          nomenclatures: [{ id: String(item.nomenclature.id), label: item.nomenclature.name }],
           userId: item.assignedTo ? String(item.assignedTo.id) : '',
           userLabel: item.assignedTo ? formatUserFull(item.assignedTo) : null,
           updId: item.upd ? String(item.upd.id) : '',
@@ -143,62 +143,101 @@ export function InventoryItemFormDialog({
   const isQuantityValid =
     Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_ITEM_QUANTITY;
   const isBatch = isQuantityValid && quantity > 1;
+  const isMultiKind = form.nomenclatures.length > 1;
+  const hideItemNumbers = isBatch || isMultiKind;
 
   // При правке вид не трогаем — он меняется отдельной операцией, поэтому и в
   // условии его нет: пустым он бывает только в форме создания. Организация
   // необязательна, её пустоту разбирает бэкенд.
   const canSubmit =
-    (isEdit || (form.nomenclatureId !== '' && isQuantityValid))
+    (isEdit || (form.nomenclatures.length > 0 && (isMultiKind || isQuantityValid)))
     && isPriceValid
-    && !saveLoading;
+    && !saveLoading
+    && !isSubmitting;
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
 
-    // При правке уходят только поля карточки: организация, вид товара и статус
+    // При правке уходят только поля карточки: организация, вид имущества и статус
     // меняются отдельными операциями — у них другие права и своя запись в истории.
     const payload: InventoryItemPayload = {
       // У пачки номер и серийник не шлём вовсе: они у каждой штуки свои, и один
       // на десять карточек упёрся бы в уникальный индекс на второй же.
-      inventoryNumber: isBatch ? null : form.inventoryNumber.trim() || null,
-      serialNumber: isBatch ? null : form.serialNumber.trim() || null,
+      inventoryNumber: hideItemNumbers ? null : form.inventoryNumber.trim() || null,
+      serialNumber: hideItemNumbers ? null : form.serialNumber.trim() || null,
       description: form.description.trim() || null,
       price: priceInput === '' ? null : Number(priceInput),
       purchasedAt: form.purchasedAt || null,
     };
 
-    if (!isEdit) {
-      payload.nomenclatureId = Number(form.nomenclatureId);
-      payload.quantity = quantity;
-      // Организацию не шлём вовсе, если не выбрана: Number('') это 0, а нулём
-      // бэкенд отличить «не указали» от «указали неверно» уже не сможет.
-      if (form.organizationId) {
-        payload.organizationId = Number(form.organizationId);
+    if (isEdit) {
+      try {
+        await dispatch(saveInventoryItem(item.id, payload));
+        toast.success('Карточка сохранена');
+        onOpenChange(false);
+      } catch {
+        // apiFetch уже показал тост с причиной отказа
       }
-      payload.userId = form.userId ? Number(form.userId) : null;
-      payload.updId = form.updId ? Number(form.updId) : null;
-      payload.status = form.status as InventoryItemPayload['status'];
+      return;
     }
 
+    // Организацию не шлём вовсе, если не выбрана: Number('') это 0, а нулём
+    // бэкенд отличить «не указали» от «указали неверно» уже не сможет.
+    if (form.organizationId) {
+      payload.organizationId = Number(form.organizationId);
+    }
+    payload.userId = form.userId ? Number(form.userId) : null;
+    payload.updId = form.updId ? Number(form.updId) : null;
+    payload.status = form.status as InventoryItemPayload['status'];
+    payload.quantity = isMultiKind ? 1 : quantity;
+
+    const kinds = form.nomenclatures;
+    setSubmitting(true);
+    let created = 0;
     try {
-      await dispatch(saveInventoryItem(item?.id ?? null, payload));
-      if (isEdit) {
-        toast.success('Карточка сохранена');
-      } else {
-        toast.success(isBatch ? `Добавлено позиций: ${quantity}` : 'Позиция добавлена');
+      for (const kind of kinds) {
+        await dispatch(saveInventoryItem(null, {
+          ...payload,
+          nomenclatureId: Number(kind.id),
+        }));
+        created += 1;
       }
+      toast.success(
+        kinds.length > 1 || isBatch
+          ? `Добавлено позиций: ${isMultiKind ? kinds.length : quantity}`
+          : 'Позиция добавлена',
+      );
       onOpenChange(false);
-      if (!isEdit) {
+      void dispatch(fetchInventoryList());
+    } catch {
+      if (created > 0) {
+        toast.success(`Создано ${created} из ${kinds.length}`);
+        setForm((prev) => ({
+          ...prev,
+          nomenclatures: prev.nomenclatures.slice(created),
+        }));
         void dispatch(fetchInventoryList());
       }
-    } catch {
-      // apiFetch уже показал тост с причиной отказа
+    } finally {
+      setSubmitting(false);
     }
-  }, [canSubmit, dispatch, form, isBatch, isEdit, item, onOpenChange, priceInput, quantity]);
+  }, [
+    canSubmit,
+    dispatch,
+    form,
+    hideItemNumbers,
+    isBatch,
+    isEdit,
+    isMultiKind,
+    item,
+    onOpenChange,
+    priceInput,
+    quantity,
+  ]);
 
   // У пачки номера скрыты, а не заблокированы: заполненное, но игнорируемое
   // поле выглядит как потеря данных.
-  const inventoryNumberField = !isBatch ? (
+  const inventoryNumberField = !hideItemNumbers ? (
     <TextField className="w-full sm:col-span-2">
       <Label>Инвентарный номер</Label>
       <Input
@@ -217,7 +256,7 @@ export function InventoryItemFormDialog({
     <>
       {isEdit ? inventoryNumberField : null}
 
-      {!isBatch ? (
+      {!hideItemNumbers ? (
         <TextField className="w-full">
           <Label>Серийный номер</Label>
           <Input
@@ -272,10 +311,10 @@ export function InventoryItemFormDialog({
         isOpen={isOpen}
         title={isEdit ? 'Изменение карточки' : 'Новая позиция'}
         hint={isEdit
-          ? 'Наименование правится у вида товара. Организация, вид и статус меняются отдельными операциями во вкладке «Операции».'
+          ? 'Наименование правится у вида имущества. Организация, вид и статус меняются отдельными операциями во вкладке «Операции».'
           : undefined}
         canSubmit={canSubmit}
-        isSubmitting={saveLoading}
+        isSubmitting={saveLoading || isSubmitting}
         contentClassName="h-full w-screen max-w-none lg:w-[52vw] lg:max-w-[760px]"
         onOpenChange={onOpenChange}
         onSubmit={() => void handleSubmit()}
@@ -302,36 +341,38 @@ export function InventoryItemFormDialog({
                 onClear={() => setForm((prev) => ({ ...prev, userId: '', userLabel: null }))}
               />
 
-              {/* Категорию здесь не выбирают: она приезжает с видом товара. */}
+              {/* Категорию здесь не выбирают: она приезжает с видом имущества. */}
               <InventoryPickerField
                 className="sm:col-span-2"
-                label="Вид товара *"
-                value={form.nomenclatureLabel}
+                label="Вид имущества *"
+                value={form.nomenclatures.map((row) => row.label).join(', ') || null}
                 placeholder="Вид не выбран"
                 hint="Наименование позиции берётся отсюда. Поиск идёт по справочнику на сервере"
                 onOpen={() => setNomenclaturePickerOpen(true)}
               />
 
-              <TextField className="w-full sm:col-span-2" isInvalid={!isQuantityValid}>
-                <Label>Количество</Label>
-                <Input
-                  fullWidth
-                  inputMode="numeric"
-                  value={form.quantity}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, quantity: event.target.value }))}
-                />
-                <p
-                  className={isQuantityValid ? 'text-muted mt-1 text-xs' : 'text-danger mt-1 text-xs'}
-                  role={isQuantityValid ? undefined : 'alert'}
-                >
-                  {isQuantityValid
-                    ? (isBatch
-                      ? `Будет заведено ${quantity} отдельных карточек. Номера у них пустые — проставите по мере наклейки бирок`
-                      : 'Одинаковых вещей из одной поставки можно завести сразу несколько')
-                    : `Целое число от 1 до ${MAX_ITEM_QUANTITY}`}
-                </p>
-              </TextField>
+              {!isMultiKind ? (
+                <TextField className="w-full sm:col-span-2" isInvalid={!isQuantityValid}>
+                  <Label>Количество</Label>
+                  <Input
+                    fullWidth
+                    inputMode="numeric"
+                    value={form.quantity}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, quantity: event.target.value }))}
+                  />
+                  <p
+                    className={isQuantityValid ? 'text-muted mt-1 text-xs' : 'text-danger mt-1 text-xs'}
+                    role={isQuantityValid ? undefined : 'alert'}
+                  >
+                    {isQuantityValid
+                      ? (isBatch
+                        ? `Будет заведено ${quantity} отдельных карточек. Номера у них пустые — проставите по мере наклейки бирок`
+                        : 'Одинаковых вещей из одной поставки можно завести сразу несколько')
+                      : `Целое число от 1 до ${MAX_ITEM_QUANTITY}`}
+                  </p>
+                </TextField>
+              ) : null}
 
               {inventoryNumberField}
 
@@ -437,12 +478,10 @@ export function InventoryItemFormDialog({
         onOpenChange={setUserPickerOpen}
       />
 
-      <InventoryNomenclaturePickerModal
+      <InventoryNomenclatureMultiPickerModal
         isOpen={isNomenclaturePickerOpen}
-        value={form.nomenclatureId}
-        valueLabel={form.nomenclatureLabel}
-        onApply={(nomenclatureId, nomenclatureLabel) =>
-          setForm((prev) => ({ ...prev, nomenclatureId, nomenclatureLabel }))}
+        value={form.nomenclatures}
+        onApply={(nomenclatures) => setForm((prev) => ({ ...prev, nomenclatures }))}
         onOpenChange={setNomenclaturePickerOpen}
       />
 

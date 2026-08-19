@@ -10,6 +10,8 @@ import type {
   InventoryListApiResponse,
   InventoryMyItemsApiResponse,
   InventoryNomenclature,
+  InventoryNomenclatureListApiResponse,
+  InventoryNomenclatureSort,
   InventoryOrganizationOption,
   InventorySort,
   InventoryState,
@@ -71,6 +73,10 @@ const initialState: InventoryState = {
   nomenclature: [],
   nomenclatureLoading: false,
   nomenclatureLoaded: false,
+  nomenclaturePage: 1,
+  nomenclatureTotal: 0,
+  nomenclatureSearch: '',
+  nomenclatureSort: { column: 'createdAt', direction: 'DESC' },
 
   nomenclatureOptions: [],
   nomenclatureOptionsLoading: false,
@@ -226,13 +232,31 @@ const inventorySlice = createSlice({
     inventoryNomenclatureFetch: (state) => {
       state.nomenclatureLoading = true;
     },
-    inventoryNomenclatureFetched: (state, action: PayloadAction<InventoryNomenclature[]>) => {
+    inventoryNomenclatureFetched: (
+      state,
+      action: PayloadAction<{
+        nomenclature: InventoryNomenclature[];
+        pagination?: InventoryNomenclatureListApiResponse['pagination'];
+      }>,
+    ) => {
       state.nomenclatureLoading = false;
       state.nomenclatureLoaded = true;
-      state.nomenclature = action.payload;
+      state.nomenclature = action.payload.nomenclature;
+      if (action.payload.pagination) {
+        state.nomenclaturePage = action.payload.pagination.current_page;
+        state.nomenclatureTotal = action.payload.pagination.total_items;
+      }
     },
     inventoryNomenclatureFetchError: (state) => {
       state.nomenclatureLoading = false;
+    },
+    inventoryNomenclatureSearchChanged: (state, action: PayloadAction<string>) => {
+      state.nomenclatureSearch = action.payload;
+      state.nomenclaturePage = 1;
+    },
+    inventoryNomenclatureSortChanged: (state, action: PayloadAction<InventoryNomenclatureSort>) => {
+      state.nomenclatureSort = action.payload;
+      state.nomenclaturePage = 1;
     },
 
     inventoryNomenclatureOptionsFetch: (state) => {
@@ -247,6 +271,17 @@ const inventorySlice = createSlice({
     },
     inventoryNomenclatureOptionsFetchError: (state) => {
       state.nomenclatureOptionsLoading = false;
+    },
+    /** Только что заведённый вид — вверх текущего списка пикера, без повторного поиска. */
+    inventoryNomenclatureOptionPrepended: (
+      state,
+      action: PayloadAction<InventoryNomenclature>,
+    ) => {
+      const next = action.payload;
+      state.nomenclatureOptions = [
+        next,
+        ...state.nomenclatureOptions.filter((row) => row.id !== next.id),
+      ];
     },
 
     inventoryOrganizationsFetch: (state) => {
@@ -385,9 +420,12 @@ export const {
   inventoryNomenclatureFetch,
   inventoryNomenclatureFetched,
   inventoryNomenclatureFetchError,
+  inventoryNomenclatureSearchChanged,
+  inventoryNomenclatureSortChanged,
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionsFetchError,
+  inventoryNomenclatureOptionPrepended,
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetched,
   inventoryOrganizationsFetchError,
