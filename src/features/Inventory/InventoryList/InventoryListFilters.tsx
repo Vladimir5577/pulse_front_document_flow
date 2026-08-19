@@ -255,27 +255,27 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
       {panelOpen ? (
         <div className="flex shrink-0 flex-col gap-3">
           <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
-              <InventoryPickerField
-                label="Организация"
-                value={filters.organizationId ? organizationLabel ?? 'Организация' : null}
-                placeholder="Все организации"
-                actionLabel="Выбрать"
-                onOpen={() => setOrgPickerOpen(true)}
-              />
-              <FilterSelect
-                label="Категория"
-                value={filters.categoryId}
-                choices={categoryChoices}
-                onChange={(categoryId) => applyFilterPatch({ categoryId })}
-              />
-              <FilterSelect
-                label="Владелец"
-                value={ownershipSelectValue}
-                choices={INVENTORY_OWNERSHIP_CHOICES}
-                onChange={handleOwnershipChange}
-                onOpenChange={setOwnershipSelectOpen}
-              />
-            </div>
+            <InventoryPickerField
+              label="Организация"
+              value={filters.organizationId ? organizationLabel ?? 'Организация' : null}
+              placeholder="Все организации"
+              actionLabel="Выбрать"
+              onOpen={() => setOrgPickerOpen(true)}
+            />
+            <FilterSelect
+              label="Категория"
+              value={filters.categoryId}
+              choices={categoryChoices}
+              onChange={(categoryId) => applyFilterPatch({ categoryId })}
+            />
+            <FilterSelect
+              label="Владелец"
+              value={ownershipSelectValue}
+              choices={INVENTORY_OWNERSHIP_CHOICES}
+              onChange={handleOwnershipChange}
+              onOpenChange={setOwnershipSelectOpen}
+            />
+          </div>
 
           {advancedCount > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
