@@ -22,7 +22,6 @@ import {
 } from '@/redux/inventory/inventoryThunk';
 import type { InventoryItem, InventoryItemStatus } from '@/types/features/inventory';
 
-import { InventoryStatusChip } from '../components/InventoryStatusChip';
 import { AssignmentTab } from './AssignmentTab';
 import { BackButton, DETAIL_TAB_CLASS } from './DetailShared';
 import { HistoryTab } from './HistoryTab';

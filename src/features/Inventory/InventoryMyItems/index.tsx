@@ -150,7 +150,7 @@ export default function InventoryMyItems() {
                         )}
                       </Table.Cell>
                       <Table.Cell>
-                        <InventoryStatusChip status={item.status} statusLabel={item.statusLabel} />
+                        <InventoryStatusChip status={item.status} />
                       </Table.Cell>
                     </Table.Row>
                   ))}
