@@ -58,6 +58,8 @@ const SHELL =
   "flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden";
 const ART_MOTION =
   "h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover/art:scale-[1.06]";
+/** Карточка киоска max-w-80 (320px); API кладёт в imageUrl rs:fit:96:96. */
+const KIOSK_ART_FIT = "rs:fit:256:256";
 
 function findCatalogItem(
   categories: PurchaseCategory[],
@@ -153,7 +155,11 @@ function CatalogArt({ src }: { src: string | null }) {
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={ART_MOTION} />
+    <img
+      src={src.replace(/rs:fit:\d+:\d+/, KIOSK_ART_FIT)}
+      alt=""
+      className={ART_MOTION}
+    />
   );
 }
 
