@@ -144,9 +144,16 @@ export function CitizenAppealDetailPanel({
         <div className="border-border bg-default/60 shrink-0 rounded-xl border p-3">
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
-                Обращение {detail.publicId}
-              </h1>
+              <div className="flex min-w-0 items-center gap-1">
+                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
+                  Обращение {detail.publicId}
+                </h1>
+                <ButtonCopy
+                  className="text-muted shrink-0 ml-1"
+                  successMessage="Номер обращения скопирован"
+                  textToCopy={`Обращение ${detail.publicId}`}
+                />
+              </div>
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
                 <span title="Тип обращения">{getCitizenAppealTypeLabel(detail)}</span>
                 {' · '}
