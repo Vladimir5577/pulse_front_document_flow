@@ -1,7 +1,7 @@
 'use client';
 
 import { Resizable } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -34,7 +34,6 @@ function parseApplicationId(value: string | null): number | null {
 
 export default function ContractApplications() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedApplicationId = useAppSelector(
@@ -79,9 +78,10 @@ export default function ContractApplications() {
         params.delete('application');
       }
       const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectApplication = useCallback(

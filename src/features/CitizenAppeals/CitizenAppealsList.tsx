@@ -2,7 +2,6 @@
 
 import {
   ArrowDown,
-  ArrowRotateRight,
   ArrowUp,
   Comment,
   FileText,
@@ -22,8 +21,7 @@ import {
   Table,
 } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
@@ -37,6 +35,7 @@ import {
 } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
+  citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
   citizenAppealSortChanged,
 } from '@/redux/citizenAppeals/citizenAppealsSlice';
@@ -54,17 +53,9 @@ import {
   CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
 import { useCitizenAppealsAutoFilter } from './useCitizenAppealsAutoFilter';
+import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from './useCitizenAppealsPageUrl';
 import { useCitizenAppealsTableBreakpoints } from './useCitizenAppealsTableBreakpoints';
 import { getCitizenAppealCityLabel, getCitizenAppealTypeLabel } from './utils';
-
-const EMPTY_FILTERS: CitizenAppealFilters = {
-  search: '',
-  status: '',
-  city: '',
-  appealType: '',
-  dateFrom: '',
-  dateTo: '',
-};
 
 const ADVANCED_EMPTY: Pick<
   CitizenAppealFilters,
@@ -149,7 +140,6 @@ type SortDescriptorLike = {
 };
 
 type CitizenAppealsListProps = {
-  detailPanelToggle?: ReactNode;
   /** Показать все колонки независимо от ширины (мобильный режим, таблица скроллится горизонтально). */
   forceAllColumns?: boolean;
   selectedAppealId: number | null;
@@ -347,20 +337,29 @@ function buildFilterChips(filters: CitizenAppealFilters): FilterChip[] {
 }
 
 export function CitizenAppealsList({
-  detailPanelToggle,
   forceAllColumns = false,
   selectedAppealId,
   onSelectAppeal,
 }: CitizenAppealsListProps) {
   const dispatch = useAppDispatch();
-  const { items, page, pageSize, total, sort, loading, error } = useAppSelector(
+  const { items, pageSize, total, sort, loading, error } = useAppSelector(
     (state) => state.citizenAppeals,
   );
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
+  const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } =
+    useCitizenAppealsPageUrl();
   const { ref: containerRef, ...breakpoints } =
     useCitizenAppealsTableBreakpoints<HTMLDivElement>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filtersFromUrl);
+
+  useEffect(() => {
+    const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    dispatch(citizenAppealFiltersChanged(nextFilters));
+    void dispatch(fetchCitizenAppealList({ page: pageFromUrl, filters: nextFilters }));
+  }, [dispatch, filtersKey, pageFromUrl]);
 
   const hasMessagePreview = useMemo(
     () => items.some((item) => getAppealMessagePreview(item).length > 0),
@@ -405,6 +404,7 @@ export function CitizenAppealsList({
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
   const advancedCount = filterChips.length;
+  const panelOpen = filtersOpen || advancedCount > 0;
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
   );
@@ -430,14 +430,10 @@ export function CitizenAppealsList({
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
-      void dispatch(fetchCitizenAppealList({ page: nextPage }));
+      setPageInUrl(nextPage);
     },
-    [dispatch],
+    [setPageInUrl],
   );
-
-  const handleRefresh = useCallback(() => {
-    void dispatch(fetchCitizenAppealList());
-  }, [dispatch]);
 
   const handleSortChange = useCallback(
     (descriptor: SortDescriptorLike) => {
@@ -449,9 +445,10 @@ export function CitizenAppealsList({
           order: descriptor.direction === 'ascending' ? 'asc' : 'desc',
         }),
       );
+      setPageInUrl(1);
       void dispatch(fetchCitizenAppealList({ page: 1 }));
     },
-    [dispatch],
+    [dispatch, setPageInUrl],
   );
 
   const handleStatusChange = useCallback(
@@ -466,13 +463,22 @@ export function CitizenAppealsList({
     applyFilterPatch(ADVANCED_EMPTY);
   }, [applyFilterPatch]);
 
+  const handleToggleFilters = useCallback(() => {
+    if (!panelOpen) {
+      setFiltersOpen(true);
+      return;
+    }
+
+    setFiltersOpen(false);
+    if (advancedCount === 0) return;
+    handleResetAdvanced();
+  }, [advancedCount, handleResetAdvanced, panelOpen]);
+
   const handleResetAll = useCallback(() => {
     setSearchDraft('');
     dispatch(citizenAppealFiltersReset());
-    void dispatch(
-      fetchCitizenAppealList({ page: 1, filters: EMPTY_FILTERS }),
-    );
-  }, [dispatch, setSearchDraft]);
+    setListUrl(EMPTY_CITIZEN_APPEAL_FILTERS, 1);
+  }, [dispatch, setListUrl, setSearchDraft]);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -619,89 +625,85 @@ export function CitizenAppealsList({
   return (
     <div
       ref={containerRef}
-      className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0"
+      className={cn(
+        'flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+        selectedAppealId != null && 'lg:pe-0',
+      )}
     >
-      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget
+        className={cn(
+          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+          selectedAppealId != null && 'rounded-e-none',
+        )}
+      >
         <div
           id="tour-citizen-appeals-filters"
-          className="flex shrink-0 flex-wrap items-start justify-between gap-3"
+          className="flex shrink-0 flex-wrap items-center gap-2"
         >
-          <div className="hidden min-w-0 lg:block">
-            <p className="text-muted text-sm">Всего: {total}</p>
+          <div className="w-full min-w-0 sm:w-64">
+            <DocumentsFlowTextFilter
+              aria-label="Поиск по обращениям"
+              placeholder="ФИО или адрес"
+              value={searchDraft}
+              onChange={setSearchDraft}
+            />
           </div>
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
-            <div className="w-full min-w-0 sm:w-64">
-              <DocumentsFlowTextFilter
-                aria-label="Поиск по обращениям"
-                placeholder="ФИО, адрес или текст"
-                value={searchDraft}
-                onChange={setSearchDraft}
-              />
-            </div>
-            <div className="relative shrink-0">
-              <ButtonIcon
-                label="Фильтры"
-                size="md"
-                variant={filtersOpen ? 'secondary' : 'ghost'}
-                onPress={() => setFiltersOpen((open) => !open)}
-              >
-                <Funnel className="text-accent size-4" />
-              </ButtonIcon>
-              {advancedCount > 0 ? (
-                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
-                  {advancedCount}
-                </span>
-              ) : null}
-            </div>
+          <div className="relative shrink-0">
             <ButtonIcon
-              label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
+              label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
               size="md"
-              variant="secondary"
-              isPending={loading}
-              onPress={
-                advancedCount > 0 ? handleResetAdvanced : handleRefresh
-              }
+              variant={panelOpen ? 'secondary' : 'ghost'}
+              onPress={handleToggleFilters}
             >
-              <ArrowRotateRight className="size-4" />
+              {panelOpen ? (
+                <FunnelXmark className="text-accent size-4" />
+              ) : (
+                <Funnel className="text-accent size-4" />
+              )}
             </ButtonIcon>
-            {detailPanelToggle}
+            {advancedCount > 0 ? (
+              <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                {advancedCount}
+              </span>
+            ) : null}
           </div>
+          <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
+            Всего: {total}
+          </p>
         </div>
 
-        {filtersOpen || advancedCount > 0 ? (
+        {panelOpen ? (
           <div className="flex shrink-0 flex-col gap-3">
-            {filtersOpen ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <FilterSelect
-                  label="Тип"
-                  value={filters.appealType}
-                  choices={CITIZEN_APPEAL_TYPE_CHOICES}
-                  onChange={(appealType) => applyFilterPatch({ appealType })}
+            <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-4">
+              <FilterSelect
+                label="Тип"
+                value={filters.appealType}
+                choices={CITIZEN_APPEAL_TYPE_CHOICES}
+                onChange={(appealType) => applyFilterPatch({ appealType })}
+              />
+              <FilterSelect
+                label="Город"
+                value={filters.city}
+                choices={CITIZEN_APPEAL_CITY_CHOICES}
+                onChange={(city) => applyFilterPatch({ city })}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата от</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата от"
+                  value={filters.dateFrom}
+                  onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
                 />
-                <FilterSelect
-                  label="Город"
-                  value={filters.city}
-                  choices={CITIZEN_APPEAL_CITY_CHOICES}
-                  onChange={(city) => applyFilterPatch({ city })}
-                />
-                <div className="flex flex-col gap-1.5">
-                  <Label>Дата от</Label>
-                  <DocumentsFlowDateFilter
-                    aria-label="Дата от"
-                    value={filters.dateFrom}
-                    onChange={(dateFrom) => applyFilterPatch({ dateFrom })}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Дата до</Label>
-                  <DocumentsFlowDateFilter
-                    aria-label="Дата до"
-                    value={filters.dateTo}
-                    onChange={(dateTo) => applyFilterPatch({ dateTo })}
-                  />
-                </div>
               </div>
-            ) : null}
+              <div className="flex flex-col gap-1.5">
+                <Label>Дата до</Label>
+                <DocumentsFlowDateFilter
+                  aria-label="Дата до"
+                  value={filters.dateTo}
+                  onChange={(dateTo) => applyFilterPatch({ dateTo })}
+                />
+              </div>
+            </div>
 
             {advancedCount > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -763,9 +765,9 @@ export function CitizenAppealsList({
           {tableBody}
         </div>
 
-        {!loading && items.length > 0 ? (
+        {totalPages > 1 ? (
           <Pagination
-            currentPage={page}
+            currentPage={pageFromUrl}
             totalPages={totalPages}
             totalItems={total}
             itemsPerPage={pageSize}

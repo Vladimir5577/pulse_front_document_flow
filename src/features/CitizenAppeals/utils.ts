@@ -2,8 +2,12 @@ import type { CitizenAppealDetail } from '@/types/features/citizenAppeals';
 
 import { CITIZEN_APPEAL_CITY_CHOICES, CITIZEN_APPEAL_TYPE_CHOICES } from './constants';
 
-export function getCitizenAppealStatusColor(status: string): 'accent' | 'warning' | 'success' {
+export function getCitizenAppealStatusColor(
+  status: string,
+): 'accent' | 'warning' | 'success' | 'danger' {
   switch (status) {
+    case 'new':
+      return 'danger';
     case 'in_progress':
       return 'warning';
     case 'done':

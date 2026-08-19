@@ -11,22 +11,13 @@ import {
 } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { contractApplicationFiltersReset } from '@/redux/contractApplications/contractApplicationsSlice';
-import { fetchContractApplicationList } from '@/redux/contractApplications/contractApplicationsThunk';
-import type {
-  ContractApplicationFilters,
-  ContractApplicationListItem,
-} from '@/types/features/contractApplications';
+import type { ContractApplicationListItem } from '@/types/features/contractApplications';
 
 import { ContractApplicationStatusChip } from '../components/ContractApplicationStatusChip';
-import { useContractApplicationsPageUrl } from '../hooks/useContractApplicationsPageUrl';
-
-const EMPTY_FILTERS: ContractApplicationFilters = {
-  search: '',
-  status: '',
-  consumerType: '',
-  dateFrom: '',
-  dateTo: '',
-};
+import {
+  EMPTY_CONTRACT_APPLICATION_FILTERS,
+  useContractApplicationsPageUrl,
+} from '../hooks/useContractApplicationsPageUrl';
 
 type ColumnId = 'publicId' | 'consumerType' | 'consumerName' | 'createdAt';
 
@@ -107,7 +98,7 @@ export function ContractApplicationsListTable({
   const { items, filters, loading } = useAppSelector(
     (state) => state.contractApplications,
   );
-  const { pageFromUrl, setPageInUrl } = useContractApplicationsPageUrl();
+  const { setListUrl } = useContractApplicationsPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some(
     (value) => value.trim() !== '',
@@ -115,14 +106,8 @@ export function ContractApplicationsListTable({
 
   const handleResetAll = useCallback(() => {
     dispatch(contractApplicationFiltersReset());
-    if (pageFromUrl <= 1) {
-      void dispatch(
-        fetchContractApplicationList({ page: 1, filters: EMPTY_FILTERS }),
-      );
-      return;
-    }
-    setPageInUrl(1);
-  }, [dispatch, pageFromUrl, setPageInUrl]);
+    setListUrl(EMPTY_CONTRACT_APPLICATION_FILTERS, 1);
+  }, [dispatch, setListUrl]);
 
   if (loading && items.length === 0) {
     return <ListSkeleton />;

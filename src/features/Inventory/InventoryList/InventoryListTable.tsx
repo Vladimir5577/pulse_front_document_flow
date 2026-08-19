@@ -6,13 +6,10 @@ import { Button, Chip, Skeleton, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useMemo } from 'react';
 
+import { formatDayMonthTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { inventoryFiltersReset, inventorySortChanged } from '@/redux/inventory/inventorySlice';
-import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
-import type {
-  InventoryItem,
-  InventorySortColumn,
-} from '@/types/features/inventory';
+import { inventoryFiltersReset } from '@/redux/inventory/inventorySlice';
+import type { InventoryItem, InventorySortColumn } from '@/types/features/inventory';
 
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventorySortHeader } from '../components/InventorySortHeader';
@@ -23,6 +20,7 @@ import { formatUserShort } from '../utils';
 type ColumnId =
   | 'inventoryNumber'
   | 'name'
+  | 'createdAt'
   | 'status'
   | 'category'
   | 'organization'
@@ -44,6 +42,7 @@ type TableColumn = {
 const TABLE_COLUMNS: TableColumn[] = [
   { id: 'inventoryNumber', name: '№', className: 'w-[110px]', sortable: true },
   { id: 'name', name: 'Наименование', className: 'w-full', sortable: true },
+  { id: 'createdAt', name: 'Дата добавления', className: 'w-[170px]', sortable: true },
   { id: 'status', name: 'Статус', className: 'w-[150px]', sortable: true },
   { id: 'assignedTo', name: 'Владелец', className: 'w-[150px]' },
   { id: 'category', name: 'Категория', className: 'w-[150px]' },
@@ -83,6 +82,12 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
           {item.nomenclature.name}
         </span>
       );
+    case 'createdAt':
+      return (
+        <span className="text-muted text-sm whitespace-nowrap">
+          {formatDayMonthTimeHumanized(item.createdAt)}
+        </span>
+      );
     case 'status':
       return <InventoryStatusChip status={item.status} statusLabel={item.statusLabel} />;
     case 'category':
@@ -114,8 +119,8 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
 
 export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryListTableProps) {
   const dispatch = useAppDispatch();
-  const { items, filters, sort, loading } = useAppSelector((state) => state.inventory);
-  const { pageFromUrl, setPageInUrl, setListUrl } = useInventoryPageUrl();
+  const { items, filters, loading } = useAppSelector((state) => state.inventory);
+  const { setListUrl, setSortInUrl, sortFromUrl } = useInventoryPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
 
@@ -126,12 +131,10 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
 
   const sortDescriptor = useMemo<SortDescriptor>(
     () => ({
-      // Умолчание — createdAt, такой колонки в таблице нет: стрелка просто нигде
-      // не загорается, и это честно — «сначала новые» не привязано к колонке.
-      column: sort.column,
-      direction: sort.direction === 'ASC' ? 'ascending' : 'descending',
+      column: sortFromUrl.column,
+      direction: sortFromUrl.direction === 'ASC' ? 'ascending' : 'descending',
     }),
-    [sort],
+    [sortFromUrl.column, sortFromUrl.direction],
   );
 
   const handleSortChange = useCallback(
@@ -139,19 +142,12 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
       const column = String(descriptor.column);
       if (!SORTABLE_COLUMN_IDS.has(column)) return;
 
-      dispatch(inventorySortChanged({
+      setSortInUrl({
         column: column as InventorySortColumn,
         direction: descriptor.direction === 'ascending' ? 'ASC' : 'DESC',
-      }));
-      // Сортировка в URL не пишется: если страница уже первая, эффект списка
-      // не сработает — грузим сами.
-      if (pageFromUrl <= 1) {
-        void dispatch(fetchInventoryList({ page: 1 }));
-        return;
-      }
-      setPageInUrl(1);
+      });
     },
-    [dispatch, pageFromUrl, setPageInUrl],
+    [setSortInUrl],
   );
 
   if (loading && items.length === 0) {
@@ -203,7 +199,7 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
         <Table.Content
           aria-label="Список имущества"
-          className="w-full min-w-[930px] table-fixed"
+          className="w-full min-w-[1070px] table-fixed"
           sortDescriptor={sortDescriptor}
           onSortChange={handleSortChange}
         >

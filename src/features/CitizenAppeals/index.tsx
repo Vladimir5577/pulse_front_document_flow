@@ -1,17 +1,15 @@
 'use client';
 
 import { Resizable } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect } from 'react';
 
-import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
-import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedCitizenAppeal } from '@/redux/citizenAppeals/citizenAppealsSlice';
 
 import { CitizenAppealDetailPanel } from './CitizenAppealDetailPanel';
+import { CitizenAppealDetailPanelToggle } from './CitizenAppealDetailPanelToggle';
 import { CitizenAppealsList } from './CitizenAppealsList';
 import {
   CITIZEN_APPEAL_DETAIL_MIN_SIZE,
@@ -30,7 +28,6 @@ function parseAppealId(value: string | null): number | null {
 
 export default function CitizenAppeals() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedAppealId = useAppSelector((state) => state.citizenAppeals.selectedAppealId);
@@ -39,8 +36,6 @@ export default function CitizenAppeals() {
     userRoles.includes('ROLE_CITIZEN_APPEAL') || userRoles.includes('ROLE_ADMIN');
 
   const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useCitizenAppealLayout();
-  const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
 
   const syncUrl = useCallback(
     (appealId: number | null) => {
@@ -51,25 +46,27 @@ export default function CitizenAppeals() {
         params.delete('appeal');
       }
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      // Не router.replace: только query, без RSC-запроса маршрута.
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectAppeal = useCallback(
     (appealId: number) => {
-      dispatch(setSelectedCitizenAppeal(appealId));
       syncUrl(appealId);
-      if (detailPanelRef.current?.isCollapsed()) {
-        detailPanelRef.current.expand();
-      }
     },
-    [dispatch, syncUrl],
+    [syncUrl],
   );
 
-  const handleBackToList = useCallback(() => {
+  const handleCloseDetail = useCallback(() => {
     syncUrl(null);
   }, [syncUrl]);
+
+  const detailPanelToggle = (
+    <CitizenAppealDetailPanelToggle onClose={handleCloseDetail} />
+  );
 
   useEffect(() => {
     const appealFromUrl = parseAppealId(searchParams.get('appeal'));
@@ -99,11 +96,11 @@ export default function CitizenAppeals() {
     if (selectedAppealId) {
       return (
         <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
             <CitizenAppealDetailPanel
               appealId={selectedAppealId}
               flushTop
-              onBack={handleBackToList}
+              detailPanelToggle={detailPanelToggle}
             />
           </div>
         </div>
@@ -116,6 +113,17 @@ export default function CitizenAppeals() {
         selectedAppealId={selectedAppealId}
         onSelectAppeal={handleSelectAppeal}
       />
+    );
+  }
+
+  if (!selectedAppealId) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <CitizenAppealsList
+          selectedAppealId={selectedAppealId}
+          onSelectAppeal={handleSelectAppeal}
+        />
+      </div>
     );
   }
 
@@ -133,14 +141,6 @@ export default function CitizenAppeals() {
           minSize={100 - detailMaxSize}
         >
           <CitizenAppealsList
-            detailPanelToggle={
-              <DocumentDetailPanelToggle
-                collapseLabel="Скрыть панель обращения"
-                expandLabel="Показать панель обращения"
-                isCollapsed={isDetailCollapsed}
-                panelRef={detailPanelRef}
-              />
-            }
             selectedAppealId={selectedAppealId}
             onSelectAppeal={handleSelectAppeal}
           />
@@ -148,31 +148,21 @@ export default function CitizenAppeals() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели обращения"
-          className={isDetailCollapsed ? 'hidden' : undefined}
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id={CITIZEN_APPEAL_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          collapsible
-          collapsedSize={0}
+          className="documents-flow-detail-panel app-scrollbar rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
           defaultSize={detailDefaultSize}
-          handleRef={detailPanelRef}
           maxSize={detailMaxSize}
           minSize={CITIZEN_APPEAL_DETAIL_MIN_SIZE}
-          onCollapse={() => setDetailCollapsed(true)}
-          onExpand={() => setDetailCollapsed(false)}
         >
-          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
-            {selectedAppealId ? (
-              <CitizenAppealDetailPanel appealId={selectedAppealId} flushTop />
-            ) : (
-              <div className="text-muted flex h-full items-center justify-center gap-4 p-6 text-center text-sm">
-                Выберите обращение для просмотра
-              </div>
-            )}
-          </DocumentDetailPanelShell>
+          <CitizenAppealDetailPanel
+            appealId={selectedAppealId}
+            flushTop
+            detailPanelToggle={detailPanelToggle}
+          />
         </Resizable.Panel>
       </Resizable>
     </div>

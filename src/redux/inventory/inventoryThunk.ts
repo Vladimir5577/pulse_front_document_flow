@@ -13,6 +13,7 @@ import type {
   InventoryListApiResponse,
   InventoryMyItemsApiResponse,
   InventoryNomenclature,
+  InventoryNomenclatureListApiResponse,
   InventoryOrganizationOption,
   InventorySort,
   InventoryUpd,
@@ -52,6 +53,7 @@ import {
   inventoryNomenclatureOptionsFetch,
   inventoryNomenclatureOptionsFetchError,
   inventoryNomenclatureOptionsFetched,
+  inventoryNomenclatureOptionPrepended,
   inventoryOrganizationsFetch,
   inventoryOrganizationsFetchError,
   inventoryOrganizationsFetched,
@@ -232,6 +234,24 @@ const itemAction = (itemId: number, action: string, body?: Record<string, unknow
     }
   };
 
+/**
+ * Физическое удаление — только ROLE_ADMIN, журнал уходит каскадом.
+ * Штатное выбытие — статус written_off, эта ручка для ошибок ввода.
+ */
+export const deleteInventoryItem = (itemId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<{ success: boolean }>(`${BASE}/items/${itemId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+
+    // Не ждём список: иначе карточка останется открытой без позиции
+    // и эффект догрузит уже удалённую по прямой ссылке.
+    void dispatch(fetchInventoryList());
+  };
+
 export const assignInventoryItem = (itemId: number, userId: number) =>
   itemAction(itemId, 'assign', { userId });
 
@@ -244,7 +264,7 @@ export const moveInventoryItem = (itemId: number, organizationId: number) =>
   itemAction(itemId, 'move', { organizationId });
 
 /**
- * Смена вида товара — на месте бывшей смены категории: категория переехала на вид.
+ * Смена вида имущества — на месте бывшей смены категории: категория переехала на вид.
  * null не бывает: без вида у позиции не остаётся наименования.
  */
 export const changeInventoryItemNomenclature = (itemId: number, nomenclatureId: number) =>
@@ -271,18 +291,40 @@ export const fetchInventoryCategories = (onlyActive = false) =>
     }
   };
 
-export const fetchInventoryNomenclature = () =>
+/**
+ * Без page — весь справочник (селект в карточке позиции).
+ * С page — экран справочника: page + page_size, как у /inventory/items.
+ */
+export const fetchInventoryNomenclature = (page?: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     try {
       dispatch(inventoryNomenclatureFetch());
+      const state = getState().inventory;
       const accessToken = getState().auth.accessToken;
 
-      const responseData = await apiFetch<{ nomenclature: InventoryNomenclature[] }>(
-        `${BASE}/nomenclature`,
+      if (page == null) {
+        const responseData = await apiFetch<{ nomenclature: InventoryNomenclature[] }>(
+          `${BASE}/nomenclature`,
+          { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
+        );
+        dispatch(inventoryNomenclatureFetched({ nomenclature: responseData.nomenclature }));
+        return;
+      }
+
+      const query = new URLSearchParams({
+        page: String(page),
+        page_size: String(DEFAULT_INVENTORY_PAGE_SIZE),
+      });
+      if (state.nomenclatureSearch.trim()) query.set('search', state.nomenclatureSearch.trim());
+      query.set('sort', state.nomenclatureSort.column);
+      query.set('direction', state.nomenclatureSort.direction);
+
+      const responseData = await apiFetch<InventoryNomenclatureListApiResponse>(
+        `${BASE}/nomenclature?${query.toString()}`,
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryNomenclatureFetched(responseData.nomenclature));
+      dispatch(inventoryNomenclatureFetched(responseData));
     } catch {
       dispatch(inventoryNomenclatureFetchError());
     }
@@ -327,7 +369,7 @@ export const searchInventoryNomenclature = (search: string) =>
 
 /**
  * Оба справочника меняются редко — грузятся один раз за сессию.
- * Вид товара обязателен при заведении позиции, а форма открывается со списка,
+ * Вид имущества обязателен при заведении позиции, а форма открывается со списка,
  * поэтому он нужен везде, где нужны категории, и лежит здесь же.
  * Организации выбираются через OrganizationAssignDialog (общий API, lazy).
  */
@@ -361,6 +403,9 @@ export const saveInventoryNomenclature = (
     );
 
     await dispatch(fetchInventoryNomenclature());
+    if (nomenclatureId === null) {
+      dispatch(inventoryNomenclatureOptionPrepended(responseData.nomenclature));
+    }
 
     return responseData.nomenclature;
   };

@@ -4,6 +4,7 @@ import type { Key } from '@heroui/react';
 import { Spinner, Tabs } from '@heroui/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -13,6 +14,7 @@ import {
   changeInventoryItemNomenclature,
   changeInventoryItemStatus,
   changeInventoryItemUpd,
+  deleteInventoryItem,
   fetchInventoryHistory,
   fetchInventoryItem,
   moveInventoryItem,
@@ -32,6 +34,7 @@ type InventoryDetailPanelProps = {
   onBack?: () => void;
   detailPanelToggle?: ReactNode;
   onEdit: (item: InventoryItem) => void;
+  onDeleted: () => void;
 };
 
 export function InventoryDetailPanel({
@@ -40,8 +43,13 @@ export function InventoryDetailPanel({
   onBack,
   detailPanelToggle,
   onEdit,
+  onDeleted,
 }: InventoryDetailPanelProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
+  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  // Бэкенд пускает только ROLE_ADMIN: даже ROLE_INVENTORY_ADMIN получит 403.
+  const canDelete = userRoles.includes('ROLE_ADMIN');
   const { items, detail, detailLoading, detailError, history, historyLoading, historyItemId,
     actionLoading } = useAppSelector((state) => state.inventory);
 
@@ -49,6 +57,7 @@ export function InventoryDetailPanel({
   // не сбрасывается — если человек листает ленты подряд, возвращать его на «Основное»
   // после каждой позиции было бы издевательством.
   const [selectedTab, setSelectedTab] = useState<Key>('main');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   /**
    * Позицию берём из списка: бэкенд собирает строку списка и карточку одним и тем же
@@ -137,7 +146,7 @@ export function InventoryDetailPanel({
       if (!item || item.nomenclature.id === nomenclatureId) return;
       void runAction(
         dispatch(changeInventoryItemNomenclature(itemId, nomenclatureId)),
-        'Вид товара изменён',
+        'Вид имущества изменён',
       );
     },
     [item, dispatch, itemId, runAction],
@@ -153,6 +162,31 @@ export function InventoryDetailPanel({
     },
     [item, dispatch, itemId, runAction],
   );
+
+  const handleDelete = useCallback(async () => {
+    if (!item) return;
+    const number = item.inventoryNumber ?? 'б/н';
+    const ok = await confirmDialog({
+      title: 'Удалить позицию?',
+      message: `«${item.nomenclature.name}» (${number}) и журнал движений исчезнут безвозвратно. `
+        + 'Штатное выбытие — статус «Списан»: вещь остаётся в базе, по ней сходится инвентаризация. '
+        + 'Удаление — только для ошибок ввода.',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) return;
+
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteInventoryItem(itemId));
+      toast.success('Позиция удалена');
+      onDeleted();
+    } catch {
+      // apiFetch уже показал тост: 403, если роль не ROLE_ADMIN
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [confirmDialog, dispatch, item, itemId, onDeleted]);
 
   // Позиции нет — либо ждём дозагрузки по прямой ссылке, либо она не открылась.
   if (!item) {
@@ -234,8 +268,10 @@ export function InventoryDetailPanel({
       <MainTab
         detail={item}
         actionLoading={actionLoading}
+        isDeleting={isDeleting}
         onStatusChange={handleStatusChange}
         onEdit={() => onEdit(item)}
+        onDelete={canDelete ? handleDelete : undefined}
       />
       <AssignmentTab
         detail={item}

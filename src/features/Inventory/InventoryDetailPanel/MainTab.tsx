@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Chip, Tabs } from '@heroui/react';
+import { Button, Chip, Spinner, Tabs } from '@heroui/react';
 
 import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import type { InventoryItem, InventoryItemStatus } from '@/types/features/inventory';
@@ -13,11 +13,20 @@ import { DETAIL_PANEL_CLASS, InfoRow, SectionWidget } from './DetailShared';
 type MainTabProps = {
   detail: InventoryItem;
   actionLoading: boolean;
+  isDeleting?: boolean;
   onStatusChange: (status: InventoryItemStatus) => void;
   onEdit: () => void;
+  onDelete?: () => void;
 };
 
-export function MainTab({ detail, actionLoading, onStatusChange, onEdit }: MainTabProps) {
+export function MainTab({
+  detail,
+  actionLoading,
+  isDeleting = false,
+  onStatusChange,
+  onEdit,
+  onDelete,
+}: MainTabProps) {
   return (
     <Tabs.Panel id="main" className={DETAIL_PANEL_CLASS}>
       <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
@@ -92,9 +101,25 @@ export function MainTab({ detail, actionLoading, onStatusChange, onEdit }: MainT
         <SectionWidget title="Описание" rows={[{ label: 'Текст', value: detail.description }]} />
       ) : null}
 
-      <div className="shrink-0">
+      <div className="flex shrink-0 flex-wrap gap-2">
+        {onDelete ? (
+          <Button
+            variant="danger"
+            size="sm"
+            isPending={isDeleting}
+            isDisabled={actionLoading}
+            onPress={onDelete}
+          >
+            {({ isPending }) => (
+              <>
+                {isPending ? <Spinner color="current" size="sm" /> : null}
+                Удалить
+              </>
+            )}
+          </Button>
+        ) : null}
         <Button variant="secondary" size="sm" onPress={onEdit}>
-          Изменить карточку
+          Редактировать
         </Button>
       </div>
 

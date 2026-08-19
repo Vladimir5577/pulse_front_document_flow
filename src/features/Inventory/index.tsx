@@ -14,7 +14,7 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { InventoryDetailPanel } from './InventoryDetailPanel';
 import { InventoryList } from './InventoryList';
 import { InventoryDetailPanelToggle } from './components/InventoryDetailPanelToggle';
-import { InventoryItemFormDialog } from './components/InventoryItemFormDialog';
+import { InventoryItemFormDialog } from './modals/InventoryItemFormDialog';
 import {
   INVENTORY_DETAIL_DEFAULT_SIZE,
   INVENTORY_DETAIL_MAX_SIZE,
@@ -158,6 +158,7 @@ export default function Inventory() {
               flushTop
               onBack={handleCloseDetail}
               onEdit={handleEdit}
+              onDeleted={handleCloseDetail}
             />
           </div>
           {formDialog}
@@ -225,6 +226,7 @@ export default function Inventory() {
             flushTop
             detailPanelToggle={<InventoryDetailPanelToggle onClose={handleCloseDetail} />}
             onEdit={handleEdit}
+            onDeleted={handleCloseDetail}
           />
         </Resizable.Panel>
       </Resizable>

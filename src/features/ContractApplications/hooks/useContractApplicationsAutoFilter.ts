@@ -8,7 +8,6 @@ import {
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { contractApplicationFiltersChanged } from '@/redux/contractApplications/contractApplicationsSlice';
-import { fetchContractApplicationList } from '@/redux/contractApplications/contractApplicationsThunk';
 import type { ContractApplicationFilters } from '@/types/features/contractApplications';
 
 import { useContractApplicationsPageUrl } from './useContractApplicationsPageUrl';
@@ -16,7 +15,7 @@ import { useContractApplicationsPageUrl } from './useContractApplicationsPageUrl
 export function useContractApplicationsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.contractApplications.filters);
-  const { pageFromUrl, setPageInUrl } = useContractApplicationsPageUrl();
+  const { setListUrl } = useContractApplicationsPageUrl();
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const isInitialMount = useRef(true);
@@ -25,18 +24,12 @@ export function useContractApplicationsAutoFilter() {
     setSearchDraft(filters.search);
   }, [filters.search]);
 
-  /** Фильтры уже в сторе; сбрасываем page в URL или сразу грузим 1-ю страницу. */
+  /** Фильтры уже в сторе; сбрасываем page в URL — загрузку запустит эффект списка. */
   const reloadFirstPage = useCallback(
     (filtersOverride?: Partial<ContractApplicationFilters>) => {
-      if (pageFromUrl <= 1) {
-        void dispatch(
-          fetchContractApplicationList({ page: 1, filters: filtersOverride }),
-        );
-        return;
-      }
-      setPageInUrl(1);
+      setListUrl({ ...filters, ...filtersOverride }, 1);
     },
-    [dispatch, pageFromUrl, setPageInUrl],
+    [filters, setListUrl],
   );
 
   useEffect(() => {
@@ -69,8 +62,5 @@ export function useContractApplicationsAutoFilter() {
     setSearchDraft,
     filters,
     applyFilterPatch,
-    reloadFirstPage,
-    pageFromUrl,
-    setPageInUrl,
   };
 }

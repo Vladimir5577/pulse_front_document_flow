@@ -8,7 +8,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 
 import type { DetailRow } from '../utils';
 
-export const DETAIL_TAB_CLASS = 'min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm';
+export const DETAIL_TAB_CLASS =
+  'min-w-0 flex-1 px-2 text-xs sm:px-3 @[620px]:text-sm';
 export const DETAIL_PANEL_CLASS =
   'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3';
 
