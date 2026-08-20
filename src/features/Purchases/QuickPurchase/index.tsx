@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   ArrowDown,
@@ -10,8 +10,8 @@ import {
   Minus,
   Plus,
   TrashBin,
-} from "@gravity-ui/icons";
-import type { SortDescriptor } from "@heroui/react";
+} from '@gravity-ui/icons';
+import type { SortDescriptor } from '@heroui/react';
 import {
   Button,
   Card,
@@ -22,28 +22,28 @@ import {
   Spinner,
   Table,
   Tooltip,
-} from "@heroui/react";
-import { EmptyState, Resizable } from "@heroui-pro/react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+} from '@heroui/react';
+import { EmptyState, Resizable } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { ButtonIcon } from "@/components/ButtonIcon";
-import { toast } from "@/components/Toast";
-import "@/features/DocumentsFlow/documentsFlowResizable.css";
-import { cn } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchPurchaseCategories } from "@/redux/purchases/purchaseCategoriesThunk";
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { toast } from '@/components/Toast';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
+import { cn } from '@/lib/utils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import {
   createPurchase,
   fetchPurchaseRoutePreview,
   transitionPurchase,
-} from "@/redux/purchases/purchasesThunk";
+} from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseCategory,
   PurchaseCategoryItem,
-} from "@/types/features/purchases";
+} from '@/types/features/purchases';
 
-import { PurchaseDetailPanelToggle } from "../components/PurchaseDetailPanelToggle";
+import { PurchaseDetailPanelToggle } from '../components/PurchaseDetailPanelToggle';
 
 interface CartLine {
   itemId: number;
@@ -55,11 +55,11 @@ const CART_DEFAULT_SIZE = 34;
 const CART_MAX_SIZE = 42;
 const CART_LIST_DEFAULT_SIZE = 100 - CART_DEFAULT_SIZE;
 const SHELL =
-  "flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden";
+  'flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden';
 const ART_MOTION =
-  "h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover/art:scale-[1.06]";
+  'h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover/art:scale-[1.06]';
 /** Карточка киоска max-w-80 (320px); API кладёт в imageUrl rs:fit:96:96. */
-const KIOSK_ART_FIT = "rs:fit:256:256";
+const KIOSK_ART_FIT = 'rs:fit:256:256';
 
 function findCatalogItem(
   categories: PurchaseCategory[],
@@ -93,9 +93,9 @@ function buildTitle(
   const prefix =
     categoryIds.size === 1
       ? (categories.find((category) => categoryIds.has(category.id))?.name ??
-        "Заявка")
-      : "Заявка";
-  return names.length > 0 ? `${prefix}: ${names.join(", ")}` : prefix;
+        'Заявка')
+      : 'Заявка';
+  return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
 }
 
 function SortHeader({
@@ -103,15 +103,15 @@ function SortHeader({
   sortDirection,
 }: {
   label: string;
-  sortDirection?: "ascending" | "descending";
+  sortDirection?: 'ascending' | 'descending';
 }) {
   return (
     <span className="text-accent inline-flex items-center gap-1">
       <span>{label}</span>
-      {sortDirection === "ascending" ? (
+      {sortDirection === 'ascending' ? (
         <ArrowUp className="size-3.5 shrink-0" aria-hidden />
       ) : null}
-      {sortDirection === "descending" ? (
+      {sortDirection === 'descending' ? (
         <ArrowDown className="size-3.5 shrink-0" aria-hidden />
       ) : null}
     </span>
@@ -179,11 +179,11 @@ export function QuickPurchaseKiosk() {
   );
 
   const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: "index",
-    direction: "ascending",
+    column: 'index',
+    direction: 'ascending',
   });
   const [confirmed, setConfirmed] = useState(false);
   const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
@@ -239,21 +239,21 @@ export function QuickPurchaseKiosk() {
 
   const selectCategory = useCallback((next: number) => {
     setCategoryId(next);
-    setQuery("");
+    setQuery('');
   }, []);
 
   const sortedCart = useMemo(() => {
     const rows = cart.map((line, index) => ({ line, index: index + 1 }));
     const column = String(sortDescriptor.column);
-    const dir = sortDescriptor.direction === "descending" ? -1 : 1;
+    const dir = sortDescriptor.direction === 'descending' ? -1 : 1;
     return [...rows].sort((a, b) => {
-      if (column === "qty") {
+      if (column === 'qty') {
         return (a.line.quantity - b.line.quantity) * dir;
       }
-      if (column === "name") {
-        const left = findCatalogItem(categories, a.line.itemId)?.name ?? "";
-        const right = findCatalogItem(categories, b.line.itemId)?.name ?? "";
-        return left.localeCompare(right, "ru") * dir;
+      if (column === 'name') {
+        const left = findCatalogItem(categories, a.line.itemId)?.name ?? '';
+        const right = findCatalogItem(categories, b.line.itemId)?.name ?? '';
+        return left.localeCompare(right, 'ru') * dir;
       }
       return (a.index - b.index) * dir;
     });
@@ -274,17 +274,17 @@ export function QuickPurchaseKiosk() {
   }, [categoriesLoaded, dispatch]);
 
   useEffect(() => {
-    const queryLg = window.matchMedia("(min-width: 1024px)");
+    const queryLg = window.matchMedia('(min-width: 1024px)');
     const sync = () => setIsLg(queryLg.matches);
     sync();
     setReady(true);
-    queryLg.addEventListener("change", sync);
-    return () => queryLg.removeEventListener("change", sync);
+    queryLg.addEventListener('change', sync);
+    return () => queryLg.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void dispatch(fetchPurchaseRoutePreview("FAST", 0))
+      void dispatch(fetchPurchaseRoutePreview('FAST', 0))
         .then((preview) =>
           setRouteSteps(preview.steps.map((step) => step.title)),
         )
@@ -296,11 +296,11 @@ export function QuickPurchaseKiosk() {
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
       if (submitAfterSave && cart.length === 0) {
-        toast.error("Добавьте хотя бы одну позицию перед подачей");
+        toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
       }
       if (submitAfterSave && !confirmed) {
-        toast.error("Подтвердите список перед подачей");
+        toast.error('Подтвердите список перед подачей');
         return;
       }
 
@@ -308,36 +308,36 @@ export function QuickPurchaseKiosk() {
         const item = findCatalogItem(categories, line.itemId);
         return item
           ? [
-              {
-                name: item.name,
-                quantity: line.quantity,
-                unit: "шт",
-                estimatedPrice: 0,
-                categoryItemId: item.id,
-              },
-            ]
+            {
+              name: item.name,
+              quantity: line.quantity,
+              unit: 'шт',
+              estimatedPrice: 0,
+              categoryItemId: item.id,
+            },
+          ]
           : [];
       });
 
       if (items.length === 0) {
-        toast.error("Добавьте хотя бы одну позицию перед подачей");
+        toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
       }
 
       try {
         const saved = await dispatch(
           createPurchase({
-            createdAs: "FAST",
+            createdAs: 'FAST',
             title: buildTitle(cart, categories),
             items,
           }),
         );
 
         if (submitAfterSave) {
-          await dispatch(transitionPurchase(saved.id, "submit"));
-          toast.success("Заявка отправлена в отдел закупок");
+          await dispatch(transitionPurchase(saved.id, 'submit'));
+          toast.success('Заявка отправлена в отдел закупок');
         } else {
-          toast.success("Черновик создан");
+          toast.success('Черновик создан');
         }
 
         router.push(`/purchases/${saved.id}`);
@@ -431,7 +431,7 @@ export function QuickPurchaseKiosk() {
               <Table.Body>
                 {sortedCart.map(({ line, index }) => {
                   const item = findCatalogItem(categories, line.itemId);
-                  const name = item?.name ?? "Позиция";
+                  const name = item?.name ?? 'Позиция';
                   return (
                     <Table.Row key={line.itemId} id={String(line.itemId)}>
                       <Table.Cell className="text-muted tabular-nums">
@@ -470,7 +470,7 @@ export function QuickPurchaseKiosk() {
       <div className="border-border space-y-3 border-t pt-3">
         {routeSteps !== null && routeSteps.length > 0 ? (
           <p className="text-muted text-xs" role="status">
-            Маршрут согласования: {routeSteps.join(" → ")}
+            Маршрут согласования: {routeSteps.join(' → ')}
           </p>
         ) : null}
 
@@ -521,10 +521,10 @@ export function QuickPurchaseKiosk() {
           onPress={() => {
             if (categoryId !== null) {
               setCategoryId(null);
-              setQuery("");
+              setQuery('');
               return;
             }
-            router.push("/purchases");
+            router.push('/purchases');
           }}
         >
           <ArrowLeft className="size-4" /> Назад
@@ -532,12 +532,12 @@ export function QuickPurchaseKiosk() {
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold md:text-xl">
           {selectedCategory
             ? selectedCategory.name
-            : "Быстрая заявка на закупку"}
+            : 'Быстрая заявка на закупку'}
         </h1>
         <div
           className={cn(
-            "ml-auto flex min-w-0 items-center justify-end gap-2",
-            selectedCategory && "w-full basis-full sm:w-auto sm:basis-auto",
+            'ml-auto flex min-w-0 items-center justify-end gap-2',
+            selectedCategory && 'w-full basis-full sm:w-auto sm:basis-auto',
           )}
         >
           {selectedCategory ? (
@@ -555,7 +555,7 @@ export function QuickPurchaseKiosk() {
             </SearchField>
           ) : null}
           <ButtonIcon
-            label={isCartOpen ? "Скрыть состав заявки" : "Состав заявки"}
+            label={isCartOpen ? 'Скрыть состав заявки' : 'Состав заявки'}
             size="sm"
             variant="tertiary"
             className="relative shrink-0"
@@ -565,7 +565,7 @@ export function QuickPurchaseKiosk() {
             <ListCheck className="size-4" />
             {cart.length > 0 ? (
               <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
-                {cart.length >= 100 ? "99+" : cart.length}
+                {cart.length >= 100 ? '99+' : cart.length}
               </span>
             ) : null}
           </ButtonIcon>
@@ -710,9 +710,9 @@ function ProductTile({
   return (
     <Card
       className={cn(
-        "group/art group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5",
-        "w-[calc((100%-0.5rem)/2)] max-w-80",
-        quantity > 0 && "ring-accent ring-2",
+        'group/art group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5',
+        'w-[calc((100%-0.5rem)/2)] max-w-80',
+        quantity > 0 && 'ring-accent ring-2',
       )}
     >
       <button
