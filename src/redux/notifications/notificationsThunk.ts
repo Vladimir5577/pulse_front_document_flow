@@ -17,7 +17,7 @@ import {
 } from './notificationsSlice';
 
 const DEFAULT_NOTIFICATIONS_PAGE = 1;
-const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 10;
+const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 30;
 const DEFAULT_LATEST_LIMIT = 20;
 
 export interface FetchNotificationsListParams {
