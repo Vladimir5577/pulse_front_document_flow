@@ -31,11 +31,3 @@ export const INVENTORY_ROLES = ['ROLE_INVENTORY_MANAGER'] as const;
 
 /** Справочником категорий распоряжается главный администратор инвентаризации. */
 export const INVENTORY_ADMIN_ROLES = ['ROLE_INVENTORY_ADMIN'] as const;
-
-export const INVENTORY_DETAIL_MIN_SIZE = 30;
-export const INVENTORY_DETAIL_DEFAULT_SIZE = 50;
-export const INVENTORY_DETAIL_MAX_SIZE = 80;
-
-export const INVENTORY_RESIZABLE_AUTO_SAVE_ID = 'inventory:detail';
-export const INVENTORY_LIST_PANEL_ID = 'inventory-list';
-export const INVENTORY_DETAIL_PANEL_ID = 'inventory-detail';

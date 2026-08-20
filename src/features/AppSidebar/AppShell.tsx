@@ -8,13 +8,18 @@ import { useCallback, useMemo } from 'react';
 
 import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
+import {
+  APP_ASIDE_DEFAULT_SIZE,
+  APP_ASIDE_MAX_SIZE,
+  APP_ASIDE_MIN_SIZE,
+  AppAsideProvider,
+  AppAsideSlot,
+} from './AppAside';
 import { DashboardNavbar } from './DashboardNavbar';
 import { DashboardSidebar } from './DashboardSidebar';
 
 const HOME_GREETING = 'Добрый день!';
 
-// Combined lookup so every registered route maps to its label in O(1).
-// Hoisted per `server-hoist-static-io` — computed once at module load.
 const ROUTE_LABELS = new Map<string, string>([
   ...NAV_ITEMS.map((item) => [item.href, item.label] as const),
   ...FOOTER_ITEMS.map((item) => [item.href, item.label] as const),
@@ -36,11 +41,8 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Primitive dep (basePath) + stable `router` ref → stable callback.
   const navigate = useCallback((href: string) => router.push(basePath + href), [router, basePath]);
 
-  // Derive the navbar title from the current route during render —
-  // no useState + useEffect mirror (`rerender-derived-state-no-effect`).
   const title = useMemo(() => {
     const relative = pathname.slice(basePath.length) || '/';
 
@@ -54,14 +56,23 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   }, [pathname, basePath]);
 
   return (
-    <AppLayout
-      navbar={title ? <DashboardNavbar title={title} /> : <></>}
-      navigate={navigate}
-      sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
-      sidebarCollapsible="offcanvas"
-      toggleShortcut={false}
-    >
-      {children}
-    </AppLayout>
+    <AppAsideProvider>
+      <AppLayout
+        aside={<AppAsideSlot />}
+        asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
+        asideMaxSize={APP_ASIDE_MAX_SIZE}
+        asideMinSize={APP_ASIDE_MIN_SIZE as unknown as number}
+        // ponytail: AppLayout снимал aside Panel на 1024/768 — патч в heroui_pro .../app-layout.js (ye=b, ce=q||b)
+        asideResizable
+        defaultAsideOpen={false}
+        navbar={title ? <DashboardNavbar title={title} /> : <></>}
+        navigate={navigate}
+        sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
+        sidebarCollapsible="offcanvas"
+        toggleShortcut={false}
+      >
+        {children}
+      </AppLayout>
+    </AppAsideProvider>
   );
 }

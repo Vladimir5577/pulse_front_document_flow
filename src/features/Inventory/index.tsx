@@ -1,10 +1,9 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedInventoryItem } from '@/redux/inventory/inventorySlice';
 import { ensureInventoryReferences } from '@/redux/inventory/inventoryThunk';
@@ -15,19 +14,8 @@ import { InventoryDetailPanel } from './InventoryDetailPanel';
 import { InventoryList } from './InventoryList';
 import { InventoryDetailPanelToggle } from './components/InventoryDetailPanelToggle';
 import { InventoryItemFormDialog } from './modals/InventoryItemFormDialog';
-import {
-  INVENTORY_DETAIL_DEFAULT_SIZE,
-  INVENTORY_DETAIL_MAX_SIZE,
-  INVENTORY_DETAIL_MIN_SIZE,
-  INVENTORY_DETAIL_PANEL_ID,
-  INVENTORY_LIST_PANEL_ID,
-  INVENTORY_RESIZABLE_AUTO_SAVE_ID,
-  INVENTORY_ROLES,
-} from './constants';
+import { INVENTORY_ROLES } from './constants';
 import { useInventoryLayout } from './hooks/useInventoryLayout';
-
-const PANEL_LAYOUT_STORAGE_KEY = `react-resizable-panels:${INVENTORY_RESIZABLE_AUTO_SAVE_ID}`;
-const LIST_DEFAULT_SIZE = 100 - INVENTORY_DETAIL_DEFAULT_SIZE;
 
 function parseItemId(value: string | null): number | null {
   if (!value) return null;
@@ -45,32 +33,9 @@ export default function Inventory() {
   const canView = INVENTORY_ROLES.some((role) => userRoles.includes(role));
 
   const { isLg, isReady } = useInventoryLayout();
-  const [getPanelLayout, setPanelLayout] = useLocalStorage<Record<string, number>>(
-    PANEL_LAYOUT_STORAGE_KEY,
-  );
 
   const [isFormOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-
-  const panelStorage = useMemo(
-    () => ({
-      getItem() {
-        const layout = getPanelLayout();
-        return layout == null ? null : JSON.stringify(layout);
-      },
-      setItem(_name: string, value: string) {
-        try {
-          const parsed = JSON.parse(value) as Record<string, unknown>;
-          if (Object.values(parsed).every((entry) => typeof entry === 'number')) {
-            setPanelLayout(parsed as Record<string, number>);
-          }
-        } catch {
-          // ignore malformed layout
-        }
-      },
-    }),
-    [getPanelLayout, setPanelLayout],
-  );
 
   const syncUrl = useCallback(
     (itemId: number | null) => {
@@ -148,89 +113,44 @@ export default function Inventory() {
     return null;
   }
 
-  if (!isLg) {
-    if (selectedItemId) {
-      return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
-            <InventoryDetailPanel
-              itemId={selectedItemId}
-              flushTop
-              onBack={handleCloseDetail}
-              onEdit={handleEdit}
-              onDeleted={handleCloseDetail}
-            />
-          </div>
-          {formDialog}
-        </div>
-      );
-    }
-
-    return (
-      <>
-        <InventoryList
-          selectedItemId={selectedItemId}
-          onSelectItem={handleSelectItem}
-          onCreate={handleCreate}
-        />
-        {formDialog}
-      </>
-    );
-  }
-
-  if (!selectedItemId) {
+  if (!isLg && selectedItemId) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <InventoryList
-          selectedItemId={selectedItemId}
-          onSelectItem={handleSelectItem}
-          onCreate={handleCreate}
-        />
+        <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
+          <InventoryDetailPanel
+            itemId={selectedItemId}
+            flushTop
+            onBack={handleCloseDetail}
+            onEdit={handleEdit}
+            onDeleted={handleCloseDetail}
+          />
+        </div>
         {formDialog}
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={INVENTORY_RESIZABLE_AUTO_SAVE_ID}
-        storage={panelStorage}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={INVENTORY_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={LIST_DEFAULT_SIZE}
-          minSize={100 - INVENTORY_DETAIL_MAX_SIZE}
-        >
-          <InventoryList
-            selectedItemId={selectedItemId}
-            onSelectItem={handleSelectItem}
-            onCreate={handleCreate}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle aria-label="Изменить ширину панели позиции" type="line" withIndicator />
-
-        <Resizable.Panel
-          id={INVENTORY_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel border-separator flex min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-l shadow-sm"
-          defaultSize={INVENTORY_DETAIL_DEFAULT_SIZE}
-          maxSize={INVENTORY_DETAIL_MAX_SIZE}
-          minSize={INVENTORY_DETAIL_MIN_SIZE}
-        >
-          <InventoryDetailPanel
-            itemId={selectedItemId}
-            flushTop
-            detailPanelToggle={<InventoryDetailPanelToggle onClose={handleCloseDetail} />}
-            onEdit={handleEdit}
-            onDeleted={handleCloseDetail}
-          />
-        </Resizable.Panel>
-      </Resizable>
+    <>
+      <InventoryList
+        selectedItemId={selectedItemId}
+        onSelectItem={handleSelectItem}
+        onCreate={handleCreate}
+      />
+      {isLg && selectedItemId ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <InventoryDetailPanel
+              itemId={selectedItemId}
+              flushTop
+              detailPanelToggle={<InventoryDetailPanelToggle onClose={handleCloseDetail} />}
+              onEdit={handleEdit}
+              onDeleted={handleCloseDetail}
+            />
+          </div>
+        </AppAside>
+      ) : null}
       {formDialog}
-    </div>
+    </>
   );
 }

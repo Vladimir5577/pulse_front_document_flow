@@ -4,7 +4,6 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryFiltersChanged, inventorySortChanged } from '@/redux/inventory/inventorySlice';
 import { fetchInventoryList } from '@/redux/inventory/inventoryThunk';
@@ -26,7 +25,6 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
   const { pageFromUrl, filtersFromUrl, sortFromUrl, setPageInUrl } = useInventoryPageUrl();
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
-  const detailOpen = selectedItemId != null;
 
   const filtersKey = JSON.stringify(filtersFromUrl);
   const sortColumn = sortFromUrl.column;
@@ -47,19 +45,9 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
   );
 
   return (
-    <div
-      className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-        detailOpen ? 'pr-0' : 'md:pr-6',
-      )}
-    >
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
       <InventoryNav />
-      <Widget
-        className={cn(
-          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          detailOpen && 'rounded-e-none',
-        )}
-      >
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4">
         <InventoryListFilters onCreate={onCreate} />
 
         {error ? (
@@ -68,9 +56,7 @@ export function InventoryList({ selectedItemId, onSelectItem, onCreate }: Invent
           </p>
         ) : null}
 
-        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          <InventoryListTable selectedItemId={selectedItemId} onSelectItem={onSelectItem} />
-        </div>
+        <InventoryListTable selectedItemId={selectedItemId} onSelectItem={onSelectItem} />
 
         {totalPages > 1 ? (
           <Pagination
