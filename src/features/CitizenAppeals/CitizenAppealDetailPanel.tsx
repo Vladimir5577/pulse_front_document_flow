@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleCheck, Clock, Envelope, Handset, MapPin } from '@gravity-ui/icons';
+import { CircleCheck, Clock, Envelope, Handset, MapPin, Plus } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Avatar,
@@ -22,7 +22,8 @@ import {
   updateCitizenAppeal,
 } from '@/redux/citizenAppeals/citizenAppealsThunk';
 
-import { CitizenAppealFiles } from './CitizenAppealFiles';
+import { CitizenAppealFiles } from './components/CitizenAppealFiles';
+import { CreateTaskDialog } from './modals/CreateTaskDialog';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from './constants';
 import {
   buildCitizenAppealCopyText,
@@ -49,6 +50,7 @@ export function CitizenAppealDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchCitizenAppealDetail(appealId));
@@ -133,13 +135,24 @@ export function CitizenAppealDetailPanel({
           {detailPanelToggle ? (
             <div className="flex shrink-0 pt-0.5">{detailPanelToggle}</div>
           ) : null}
-          <ButtonCopy
-            className="ms-auto shrink-0"
-            textToCopy={buildCitizenAppealCopyText(detail)}
-            successMessage="Содержимое обращения скопировано"
-          >
-            Скопировать содержимое обращения
-          </ButtonCopy>
+          <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <ButtonCopy
+              className="shrink-0"
+              textToCopy={buildCitizenAppealCopyText(detail)}
+              successMessage="Содержимое обращения скопировано"
+            >
+              Скопировать содержимое обращения
+            </ButtonCopy>
+            {/*<Button size="sm" variant="primary" onPress={() => setCreateTaskOpen(true)}>*/}
+            {/*  <Plus className="size-4" />*/}
+            {/*  Создать задачу*/}
+            {/*</Button>*/}
+          </div>
+          <CreateTaskDialog
+            appeal={detail}
+            isOpen={createTaskOpen}
+            onOpenChange={setCreateTaskOpen}
+          />
         </div>
         <div className="border-border bg-default/60 shrink-0 rounded-xl border p-3">
           <div className="flex min-w-0 flex-col gap-3">
@@ -150,6 +163,7 @@ export function CitizenAppealDetailPanel({
                 </h1>
                 <ButtonCopy
                   className="text-muted shrink-0 ml-1"
+                  label="Скопировать номер обращения"
                   successMessage="Номер обращения скопирован"
                   textToCopy={`Обращение ${detail.publicId}`}
                 />
@@ -202,8 +216,14 @@ export function CitizenAppealDetailPanel({
         </div>
 
         <Widget className="w-full shrink-0 !overflow-visible">
-          <Widget.Header>
+          <Widget.Header className="flex h-auto flex-row items-center justify-between">
             <Widget.Title>Текст обращения</Widget.Title>
+            <ButtonCopy
+              className="text-muted shrink-0"
+              label="Скопировать текст обращения"
+              successMessage="Текст обращения скопирован"
+              textToCopy={detail.message ?? ''}
+            />
           </Widget.Header>
           <Widget.Content className="!overflow-visible">
             <span className="whitespace-pre-wrap break-words">
@@ -213,8 +233,21 @@ export function CitizenAppealDetailPanel({
         </Widget>
 
         <Widget className="w-full shrink-0">
-          <Widget.Header>
+          <Widget.Header className="flex h-auto flex-row items-center justify-between">
             <Widget.Title>Заявитель</Widget.Title>
+            <ButtonCopy
+              className="text-muted shrink-0"
+              label="Скопировать данные заявителя"
+              successMessage="Данные заявителя скопированы"
+              textToCopy={[
+                detail.fio,
+                detail.phone,
+                detail.email,
+                `${getCitizenAppealCityLabel(detail.city)}, ${detail.address}`,
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            />
           </Widget.Header>
           <Widget.Content className="space-y-4">
             <div className="flex items-center gap-3">

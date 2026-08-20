@@ -25,6 +25,7 @@ const initialState: CitizenAppealsState = {
   page: 1,
   pageSize: DEFAULT_CITIZEN_APPEAL_PAGE_SIZE,
   total: 0,
+  newAppealsCount: 0,
   filters: DEFAULT_FILTERS,
   sort: DEFAULT_SORT,
   loading: false,
@@ -51,6 +52,7 @@ const citizenAppealsSlice = createSlice({
       state.page = action.payload.pagination.page;
       state.pageSize = action.payload.pagination.limit;
       state.total = action.payload.pagination.total;
+      state.newAppealsCount = action.payload.newAppealsCount;
     },
     citizenAppealListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -114,6 +116,16 @@ const citizenAppealsSlice = createSlice({
     },
     citizenAppealUpdated: (state, action: PayloadAction<CitizenAppealDetail>) => {
       state.updateLoading = false;
+      const prevStatus =
+        state.detail?.id === action.payload.id
+          ? state.detail.status
+          : state.items.find((item) => item.id === action.payload.id)?.status;
+      const nextStatus = action.payload.status;
+      if (prevStatus === 'new' && nextStatus !== 'new') {
+        state.newAppealsCount = Math.max(0, state.newAppealsCount - 1);
+      } else if (prevStatus && prevStatus !== 'new' && nextStatus === 'new') {
+        state.newAppealsCount += 1;
+      }
       state.detail = action.payload;
       state.items = state.items.map((item) =>
         item.id === action.payload.id
