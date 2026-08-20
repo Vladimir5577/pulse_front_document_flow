@@ -1,10 +1,12 @@
 'use client';
 
-import { Spinner, Tabs } from '@heroui/react';
+import { ArrowDownToLine } from '@gravity-ui/icons';
+import { Button, Spinner, Tabs } from '@heroui/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { toast } from '@/components/Toast';
+import { downloadAuthedFile } from '@/lib/download';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetContractApplicationDetail } from '@/redux/contractApplications/contractApplicationsSlice';
@@ -41,6 +43,7 @@ export function ContractApplicationDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchContractApplicationDetail(applicationId));
@@ -73,6 +76,21 @@ export function ContractApplicationDetailPanel({
     },
     [detail, dispatch, applicationId],
   );
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (!detail || detail.id !== applicationId) return;
+    setPdfBusy(true);
+    try {
+      await downloadAuthedFile(
+        `/spa/api/contract-applications/${applicationId}/pdf`,
+        `application-${detail.publicId}.pdf`,
+      );
+    } catch {
+      // apiFetch toast
+    } finally {
+      setPdfBusy(false);
+    }
+  }, [detail, applicationId]);
 
   const handleSaveComment = useCallback(async () => {
     try {
@@ -131,13 +149,23 @@ export function ContractApplicationDetailPanel({
           {detailPanelToggle ? (
             <div className="flex shrink-0 pt-0.5">{detailPanelToggle}</div>
           ) : null}
-          <ButtonCopy
-            className="ms-auto shrink-0"
-            textToCopy={buildContractApplicationCopyText(detail)}
-            successMessage="Содержимое заявки скопировано"
-          >
-            Копировать содержимое заявки
-          </ButtonCopy>
+          <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <ButtonCopy
+              textToCopy={buildContractApplicationCopyText(detail)}
+              successMessage="Содержимое заявки скопировано"
+            >
+              Копировать содержимое заявки
+            </ButtonCopy>
+            <Button
+              size="sm"
+              variant="tertiary"
+              isPending={pdfBusy}
+              onPress={() => void handleDownloadPdf()}
+            >
+              <ArrowDownToLine className="size-4" />
+              Скачать PDF
+            </Button>
+          </div>
         </div>
         <div className="flex min-w-0 flex-col gap-0.5 pb-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
