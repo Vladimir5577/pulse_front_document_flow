@@ -1,7 +1,7 @@
 import { downloadAuthedFile } from '@/lib/download';
 import type { CitizenAppealDetail, CitizenAppealFile } from '@/types/features/citizenAppeals';
 
-import { CITIZEN_APPEAL_CITY_CHOICES, CITIZEN_APPEAL_TYPE_CHOICES } from './constants';
+import { CITIZEN_APPEAL_CITY_CHOICES, CITIZEN_APPEAL_STATUS_CHOICES, CITIZEN_APPEAL_TYPE_CHOICES } from './constants';
 
 /** Минимальная ширина панели обращения (% от группы Resizable). */
 export const CITIZEN_APPEAL_DETAIL_MIN_SIZE = 30;
@@ -28,6 +28,10 @@ export function getCitizenAppealStatusColor(
     default:
       return 'accent';
   }
+}
+
+export function getCitizenAppealStatusLabel(status: string): string {
+  return CITIZEN_APPEAL_STATUS_CHOICES.find((c) => c.value === status)?.label ?? status;
 }
 
 /** Инициалы заявителя для аватара: «Иванов Иван Иванович» → «ИИ». */

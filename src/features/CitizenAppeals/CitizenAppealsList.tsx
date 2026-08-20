@@ -233,10 +233,7 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
           <span className="text-foreground font-mono font-bold mr-1">
             {item.publicId}
           </span>
-          <CitizenAppealStatusChip
-            status={item.status}
-            statusLabel={item.statusLabel}
-          />
+          <CitizenAppealStatusChip status={item.status} />
         </span>
       );
     case 'applicant':
