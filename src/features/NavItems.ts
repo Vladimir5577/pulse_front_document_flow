@@ -160,8 +160,8 @@ export const NAV_OTHER_GROUP: NavGroup = {
   label: 'Прочее',
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
-    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
     { href: '/ai-chat', icon: Comment, label: 'ИИ-агент' },
+    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
   ],
 } as const;
 
