@@ -141,12 +141,12 @@ export function CitizenAppealDetailPanel({
               textToCopy={buildCitizenAppealCopyText(detail)}
               successMessage="Содержимое обращения скопировано"
             >
-              Скопировать содержимое обращения
+              Скопировать все
             </ButtonCopy>
-            {/*<Button size="sm" variant="primary" onPress={() => setCreateTaskOpen(true)}>*/}
-            {/*  <Plus className="size-4" />*/}
-            {/*  Создать задачу*/}
-            {/*</Button>*/}
+            <Button size="sm" variant="primary" onPress={() => setCreateTaskOpen(true)}>
+              <Plus className="size-4" />
+              Создать задачу
+            </Button>
           </div>
           <CreateTaskDialog
             appeal={detail}
