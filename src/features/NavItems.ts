@@ -4,6 +4,7 @@ import {
   Box,
   Briefcase,
   ChartColumn,
+  Comment,
   CopyTransparent,
   FaceSmile,
   FileText,
@@ -160,6 +161,7 @@ export const NAV_OTHER_GROUP: NavGroup = {
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     { href: '/rest', icon: FaceSmile, label: 'Отдых' },
+    { href: '/ai-chat', icon: Comment, label: 'ИИ-агент' },
   ],
 } as const;
 
