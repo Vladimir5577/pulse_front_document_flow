@@ -1,8 +1,7 @@
 'use client';
 
-import { ListUl, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
+import { Plus, TrashBin, Xmark } from '@gravity-ui/icons';
+import { Button, Checkbox, Input, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -19,58 +18,13 @@ import {
   updatePurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
-import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
-import type { PurchaseChoice, PurchaseSavePayload } from '@/types/features/purchases';
+import type { PurchaseSavePayload } from '@/types/features/purchases';
 
 import { formatPurchaseAmount } from './utils';
-
-const NONE_OPTION = { value: '', label: '— Не выбрано —' };
 
 /* Потолок быстрой заявки больше не константа: он живёт в настройках модуля и
    его правит отдел закупок. Зашитое здесь число разъезжалось с бэком — заявка
    проходила фронтовую проверку и уходила по другому маршруту. */
-
-/** Селект по фиксированному списку опций (закон, способ) или справочнику. */
-function ChoiceSelect({
-  label,
-  value,
-  choices,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  choices: readonly PurchaseChoice[];
-  onChange: (next: string) => void;
-}) {
-  return (
-    <Select
-      className="w-full"
-      value={value || null}
-      onChange={(next: Key | null) => onChange(next ? String(next) : '')}
-      aria-label={label}
-    >
-      <Label>{label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox aria-label={label}>
-          <ListBox.Item id={NONE_OPTION.value} textValue={NONE_OPTION.label}>
-            {NONE_OPTION.label}
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
-          {choices.map((choice) => (
-            <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-              {choice.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
-}
 
 /** Файл, выбранный до сохранения заявки: грузится после создания, когда появится id. */
 interface AttachmentDraft {
@@ -156,8 +110,6 @@ interface ItemDraft {
   quantity: string;
   unit: string;
   estimatedPrice: string;
-  /** id номенклатуры справочника — только у позиций, добавленных подбором; ручной ввод имени сбрасывает. */
-  categoryItemId: number | null;
 }
 
 let itemKeySeq = 1;
@@ -169,7 +121,6 @@ const emptyItem = (): ItemDraft => ({
   quantity: '1',
   unit: 'шт',
   estimatedPrice: '',
-  categoryItemId: null,
 });
 
 export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
@@ -186,24 +137,12 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [technicalSpec, setTechnicalSpec] = useState('');
-  const [categoryId, setCategoryId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [items, setItems] = useState<ItemDraft[]>([emptyItem()]);
-  /* В быстром режиме подбор из категории сразу раскрыт — это основной способ ввода. */
-  const [catalogOpen, setCatalogOpen] = useState(quick);
   /* Файлы до сохранения живут в памяти формы; грузятся после создания заявки. */
   const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
   const [prefilled, setPrefilled] = useState(false);
-
-  const categories = useAppSelector((state) => state.purchases.categories);
-  const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
-
-  useEffect(() => {
-    if (!categoriesLoaded) {
-      void dispatch(fetchPurchaseCategories());
-    }
-  }, [categoriesLoaded, dispatch]);
 
   useEffect(() => {
     if (isEdit && purchaseId) {
@@ -216,7 +155,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       setTitle(detail.title);
       setDescription(detail.description ?? '');
       setTechnicalSpec(detail.technicalSpec ?? '');
-      setCategoryId(detail.category ? String(detail.category.id) : '');
       setDueDate(detail.dueDate ?? '');
       setItems(
         detail.items.length > 0
@@ -227,33 +165,12 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             quantity: String(Number(item.quantity)),
             unit: item.unit,
             estimatedPrice: String(Number(item.estimatedPrice)),
-            categoryItemId: item.categoryItemId ?? null,
           }))
           : [emptyItem()],
       );
       setPrefilled(true);
     }
   }, [detail, isEdit, purchaseId, prefilled]);
-
-  /**
-   * Выведенные из оборота категории не предлагаем — кроме той, что уже стоит
-   * в редактируемой заявке: молча слететь при сохранении она не должна.
-   */
-  const categoryChoices = useMemo<PurchaseChoice[]>(
-    () => categories
-      .filter((category) => category.isActive || String(category.id) === categoryId)
-      .map((category) => ({ value: String(category.id), label: category.name })),
-    [categories, categoryId],
-  );
-
-  /**
-   * Номенклатура выбранной категории — кнопки быстрого добавления позиций.
-   * `available`, а не `isActive`: выключенная категория гасит свои позиции.
-   */
-  const catalogItems = useMemo(() => {
-    const category = categories.find((c) => String(c.id) === categoryId);
-    return category ? category.items.filter((item) => item.available) : [];
-  }, [categories, categoryId]);
 
   const totalAmount = useMemo(
     () =>
@@ -276,17 +193,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
   }, []);
 
-  /** Клик по номенклатуре: заполняем первую пустую строку, иначе добавляем новую. Сохраняем ссылку на справочник. */
-  const addItemFromCatalog = useCallback((catalogItem: { id: number; name: string }) => {
-    setItems((prev) => {
-      const blankIndex = prev.findIndex((item) => item.name.trim() === '');
-      const patch = { name: catalogItem.name, categoryItemId: catalogItem.id };
-      return blankIndex === -1
-        ? [...prev, { ...emptyItem(), ...patch }]
-        : prev.map((item, index) => (index === blankIndex ? { ...item, ...patch } : item));
-    });
-  }, []);
-
   /* Превью маршрута: этапы маршрута по умолчанию для этого вида заявки. От суммы
      не зависит — маршрут выбирается по виду заявки, поэтому дебаунса по цене
      позиций здесь нет. */
@@ -305,8 +211,11 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       return null;
     }
 
-    const filledItems = items.filter((item) => item.name.trim() !== '');
-    for (const item of filledItems) {
+    for (const [index, item] of items.entries()) {
+      if (!item.name.trim()) {
+        toast.error(`Укажите наименование позиции ${index + 1}`);
+        return null;
+      }
       const quantity = Number(item.quantity);
       const price = Number(item.estimatedPrice);
       if (!item.unit.trim() || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {
@@ -323,13 +232,12 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       description: description.trim() || null,
       technicalSpec: technicalSpec.trim() || null,
       dueDate: dueDate || null,
-      items: filledItems.map((item) => ({
+      items: items.map((item) => ({
         name: item.name.trim(),
         description: item.description.trim() || null,
         quantity: Number(item.quantity),
         unit: item.unit.trim(),
         estimatedPrice: Number(item.estimatedPrice),
-        categoryItemId: item.categoryItemId,
       })),
     };
   }, [description, dueDate, isEdit, items, quick, technicalSpec, title]);
@@ -491,23 +399,23 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         </Widget.Content>
       </Widget>
 
-      <Widget className="w-full">
-        <Widget.Header className="py-3">
-          <Widget.Title>Позиции</Widget.Title>
-        </Widget.Header>
-        <Widget.Content className="space-y-3">
-          {items.map((item, index) => (
-            <div key={item.key} className="grid grid-cols-[1fr_90px_80px_130px_36px] items-end gap-2">
+      {items.map((item, index) => (
+        <Widget key={item.key} className="w-full">
+          <Widget.Header className="py-3">
+            <Widget.Title>Позиция {index + 1}</Widget.Title>
+          </Widget.Header>
+          <Widget.Content className="space-y-3">
+            <div className="grid grid-cols-[1fr_90px_80px_130px] items-end gap-2">
               <TextField>
-                {index === 0 ? <Label>Наименование</Label> : null}
+                <Label>Наименование</Label>
                 <Input
                   value={item.name}
-                  onChange={(event) => updateItem(item.key, { name: event.target.value, categoryItemId: null })}
+                  onChange={(event) => updateItem(item.key, { name: event.target.value })}
                   placeholder="Наименование"
                 />
               </TextField>
               <TextField>
-                {index === 0 ? <Label>Кол-во</Label> : null}
+                <Label>Кол-во</Label>
                 <Input
                   type="number"
                   min="0"
@@ -517,7 +425,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 />
               </TextField>
               <TextField>
-                {index === 0 ? <Label>Ед.</Label> : null}
+                <Label>Ед.</Label>
                 <Input
                   value={item.unit}
                   onChange={(event) => updateItem(item.key, { unit: event.target.value })}
@@ -525,7 +433,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 />
               </TextField>
               <TextField>
-                {index === 0 ? <Label>Цена за ед., ₽</Label> : null}
+                <Label>Цена за ед., ₽</Label>
                 <Input
                   type="number"
                   min="0"
@@ -535,112 +443,53 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                   placeholder="0"
                 />
               </TextField>
-              <button
-                type="button"
-                aria-label="Удалить позицию"
-                className="text-muted hover:text-danger mb-2"
-                onClick={() => removeItem(item.key)}
-              >
-                <TrashBin className="size-4" />
-              </button>
-              {/* Второй строкой той же сетки: отдел закупок ищет поставщика по
-                  описанию, а не по одному наименованию. В быстрой заявке позиции
-                  берут из справочника — там номенклатура уже описывает, что нужно. */}
-              {!quick ? (
-                <TextField className="col-span-full" aria-label={`Что именно нужно: «${item.name || 'позиция'}»`}>
-                  <Input
-                    value={item.description}
-                    onChange={(event) => updateItem(item.key, { description: event.target.value })}
-                    placeholder="Марка, характеристики, ссылка на аналог — необязательно"
-                  />
-                </TextField>
-              ) : null}
             </div>
-          ))}
-
-          {/* Две точки входа рядом, там где список продолжают: из справочника или вручную. */}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant={catalogOpen ? 'primary' : 'secondary'}
-              onPress={() => setCatalogOpen((open) => !open)}
-            >
-              <ListUl className="size-4" /> Выбрать из категории
-            </Button>
-            <Button size="sm" variant="secondary" onPress={() => setItems((prev) => [...prev, emptyItem()])}>
-              <Plus className="size-4" /> Добавить позицию
-            </Button>
-          </div>
-
-          {catalogOpen ? (
-            <div className="border-border bg-default/30 space-y-2 rounded-xl border p-3">
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,260px)_1fr] sm:items-end">
-                <ChoiceSelect
-                  label="Категория"
-                  value={categoryId}
-                  choices={categoryChoices}
-                  onChange={setCategoryId}
+            {!quick ? (
+              <TextField>
+                <Label>Описание</Label>
+                <TextArea
+                  rows={2}
+                  value={item.description}
+                  onChange={(event) => updateItem(item.key, { description: event.target.value })}
+                  placeholder="Марка, характеристики, ссылка на аналог — необязательно"
                 />
-                <p className="text-muted text-xs sm:pb-2">
-                  {categoryId
-                    ? 'Нажмите на наименование — оно добавится в позиции выше.'
-                    : 'Выберите категорию, чтобы подставлять позиции из справочника.'}
-                </p>
-              </div>
-
-              {/* ponytail: плоский список кнопок со скроллом; поиск добавить, если в категории станет >30 позиций */}
-              {catalogItems.length > 0 ? (
-                <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                  {catalogItems.map((catalogItem) => (
-                    <Button
-                      key={catalogItem.id}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => addItemFromCatalog(catalogItem)}
-                    >
-                      {catalogItem.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={catalogItem.imageUrl}
-                          alt=""
-                          className="size-5 shrink-0 rounded object-cover"
-                        />
-                      ) : (
-                        <Plus className="size-3.5" />
-                      )}
-                      {catalogItem.name}
-                    </Button>
-                  ))}
-                </div>
-              ) : categoryId ? (
-                <p className="text-muted text-xs">
-                  В этой категории пока нет номенклатуры — добавьте позиции вручную.
-                </p>
+              </TextField>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              {items.length > 1 ? (
+                <Button size="sm" variant="danger-soft" onPress={() => removeItem(item.key)}>
+                  <TrashBin className="size-4" /> Удалить позицию
+                </Button>
+              ) : null}
+              {index === items.length - 1 ? (
+                <Button size="sm" variant="secondary" onPress={() => setItems((prev) => [...prev, emptyItem()])}>
+                  <Plus className="size-4" /> Добавить позицию
+                </Button>
               ) : null}
             </div>
-          ) : null}
+          </Widget.Content>
+        </Widget>
+      ))}
 
-          <div className="border-t pt-3 text-right text-sm">
-            Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
-            {/* Показываем весь маршрут целиком: у обычной заявки к директору
-                добавятся согласанты, которых он сам и назначит. */}
-            {!isEdit && routeStages !== null && routeStages.length > 0 ? (
-              <p className="text-muted mt-1 text-left text-xs" role="status">
-                Маршрут согласования: {routeStages.join(' → ')}
-              </p>
-            ) : null}
-            {/* Пустой маршрут — его не собрали в админке. Умолчания в коде нет,
-                поэтому подача заявки этого вида не пройдёт. */}
-            {!isEdit && routeStages !== null && routeStages.length === 0 ? (
-              <p className="text-danger mt-1 text-left text-xs" role="alert">
-                Маршрут согласования для этого вида заявок не настроен — подать заявку
-                не получится. Черновик сохранить можно, подача заработает, когда
-                администратор соберёт маршрут.
-              </p>
-            ) : null}
-          </div>
-        </Widget.Content>
-      </Widget>
+      <div className="px-1 text-right text-sm">
+        Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
+        {/* Показываем весь маршрут целиком: у обычной заявки к директору
+            добавятся согласанты, которых он сам и назначит. */}
+        {!isEdit && routeStages !== null && routeStages.length > 0 ? (
+          <p className="text-muted mt-1 text-left text-xs" role="status">
+            Маршрут согласования: {routeStages.join(' → ')}
+          </p>
+        ) : null}
+        {/* Пустой маршрут — его не собрали в админке. Умолчания в коде нет,
+            поэтому подача заявки этого вида не пройдёт. */}
+        {!isEdit && routeStages !== null && routeStages.length === 0 ? (
+          <p className="text-danger mt-1 text-left text-xs" role="alert">
+            Маршрут согласования для этого вида заявок не настроен — подать заявку
+            не получится. Черновик сохранить можно, подача заработает, когда
+            администратор соберёт маршрут.
+          </p>
+        ) : null}
+      </div>
 
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <Checkbox
