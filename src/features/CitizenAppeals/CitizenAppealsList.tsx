@@ -2,6 +2,7 @@
 
 import {
   ArrowDown,
+  ArrowRotateRight,
   ArrowUp,
   Comment,
   FileText,
@@ -12,6 +13,7 @@ import {
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
+  Badge,
   Button,
   Chip,
   Label,
@@ -46,15 +48,15 @@ import type {
   CitizenAppealSortField,
 } from '@/types/features/citizenAppeals';
 
-import { CitizenAppealStatusChip } from './CitizenAppealStatusChip';
+import { CitizenAppealStatusChip } from './components/CitizenAppealStatusChip';
 import {
   CITIZEN_APPEAL_CITY_CHOICES,
   CITIZEN_APPEAL_STATUS_CHOICES,
   CITIZEN_APPEAL_TYPE_CHOICES,
 } from './constants';
-import { useCitizenAppealsAutoFilter } from './useCitizenAppealsAutoFilter';
-import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from './useCitizenAppealsPageUrl';
-import { useCitizenAppealsTableBreakpoints } from './useCitizenAppealsTableBreakpoints';
+import { useCitizenAppealsAutoFilter } from './hooks/useCitizenAppealsAutoFilter';
+import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from './hooks/useCitizenAppealsPageUrl';
+import { useCitizenAppealsTableBreakpoints } from './hooks/useCitizenAppealsTableBreakpoints';
 import { getCitizenAppealCityLabel, getCitizenAppealTypeLabel } from './utils';
 
 const ADVANCED_EMPTY: Pick<
@@ -102,7 +104,7 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'publicId', name: '№', className: 'w-[96px]' },
+  { id: 'publicId', name: '№', className: 'w-[150px]' },
   { id: 'applicant', name: 'Заявитель', className: 'w-[220px]' },
   {
     id: 'messagePreview',
@@ -228,12 +230,10 @@ function renderCell(columnId: ColumnId, item: CitizenAppealListItem) {
     case 'publicId':
       return (
         <span className="flex items-center gap-1.5">
-          <CitizenAppealStatusChip
-            status={item.status}
-            statusLabel={item.statusLabel}
-            iconOnly
-          />
-          <span className="text-muted font-mono">{item.publicId}</span>
+          <span className="text-foreground font-mono font-bold mr-1">
+            {item.publicId}
+          </span>
+          <CitizenAppealStatusChip status={item.status} />
         </span>
       );
     case 'applicant':
@@ -342,9 +342,8 @@ export function CitizenAppealsList({
   onSelectAppeal,
 }: CitizenAppealsListProps) {
   const dispatch = useAppDispatch();
-  const { items, pageSize, total, sort, loading, error } = useAppSelector(
-    (state) => state.citizenAppeals,
-  );
+  const { items, pageSize, total, newAppealsCount, sort, loading, error } =
+    useAppSelector((state) => state.citizenAppeals);
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
   const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } =
@@ -434,6 +433,10 @@ export function CitizenAppealsList({
     },
     [setPageInUrl],
   );
+
+  const handleRefresh = useCallback(() => {
+    void dispatch(fetchCitizenAppealList({ page: pageFromUrl }));
+  }, [dispatch, pageFromUrl]);
 
   const handleSortChange = useCallback(
     (descriptor: SortDescriptorLike) => {
@@ -667,6 +670,15 @@ export function CitizenAppealsList({
               </span>
             ) : null}
           </div>
+          <ButtonIcon
+            label="Обновить список"
+            size="md"
+            variant="secondary"
+            isPending={loading}
+            onPress={handleRefresh}
+          >
+            <ArrowRotateRight className="size-4" />
+          </ButtonIcon>
           <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
             Всего: {total}
           </p>
@@ -746,7 +758,18 @@ export function CitizenAppealsList({
                 className="min-w-fit flex-1"
                 id={tab.value}
               >
-                {tab.label}
+                <span className="inline-flex items-center gap-1.5">
+                  {tab.label}
+                  {tab.value === 'new' && newAppealsCount > 0 ? (
+                    <Badge
+                      className="static transform-none font-semibold tabular-nums"
+                      color="danger"
+                      size="sm"
+                    >
+                      {newAppealsCount}
+                    </Badge>
+                  ) : null}
+                </span>
               </Segment.Item>
             ))}
           </Segment>

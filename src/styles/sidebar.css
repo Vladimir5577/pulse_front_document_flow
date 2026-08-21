@@ -1,0 +1,14 @@
+/* фикс левого сайдбара */
+[data-app-layout][data-resizable]:not(:has(.app-layout__sidebar-panel)) [data-slot='sidebar'],
+[data-app-layout][data-resizable]:not(:has(.app-layout__sidebar-panel)) .sidebar__offcanvas-wrapper {
+  width: var(--sidebar-width, 240px);
+}
+
+[data-app-layout][data-resizable]:not(:has(.app-layout__sidebar-panel)) .sidebar__offcanvas-wrapper[data-state='collapsed'] {
+  width: 0;
+}
+
+/* фикс хидера — всегда уезжает со скроллом */
+.app-layout__header {
+  position: static;
+}

@@ -192,11 +192,8 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
   }
 
   return (
-    <Table
-      variant="primary"
-      className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
-    >
-      <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
+    <Table variant="primary">
+      <Table.ScrollContainer className="overflow-x-auto">
         <Table.Content
           aria-label="Список имущества"
           className="w-full min-w-[1070px] table-fixed"
@@ -204,7 +201,7 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
           onSortChange={handleSortChange}
         >
           <Table.Header
-            className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
+            className="[&_th]:bg-surface-secondary"
             columns={TABLE_COLUMNS}
           >
             {(column) => (

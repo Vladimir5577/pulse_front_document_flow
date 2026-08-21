@@ -17,7 +17,7 @@ import {
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import type { CitizenAppealFile } from '@/types/features/citizenAppeals';
 
-import { downloadCitizenAppealFile } from './citizenAppealFileUtils';
+import { downloadCitizenAppealFile } from '../utils';
 
 interface CitizenAppealFilesProps {
   files: CitizenAppealFile[];

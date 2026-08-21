@@ -58,6 +58,7 @@ export interface CitizenAppealPagination {
 export interface CitizenAppealListApiResponse {
   items: CitizenAppealListItem[];
   pagination: CitizenAppealPagination;
+  newAppealsCount: number;
 }
 
 export interface CitizenAppealDetailApiResponse {
@@ -83,6 +84,7 @@ export interface CitizenAppealsState {
   page: number;
   pageSize: number;
   total: number;
+  newAppealsCount: number;
   filters: CitizenAppealFilters;
   sort: CitizenAppealSort;
   loading: boolean;

@@ -9,15 +9,15 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedCitizenAppeal } from '@/redux/citizenAppeals/citizenAppealsSlice';
 
 import { CitizenAppealDetailPanel } from './CitizenAppealDetailPanel';
-import { CitizenAppealDetailPanelToggle } from './CitizenAppealDetailPanelToggle';
+import { CitizenAppealDetailPanelToggle } from './components/CitizenAppealDetailPanelToggle';
 import { CitizenAppealsList } from './CitizenAppealsList';
 import {
   CITIZEN_APPEAL_DETAIL_MIN_SIZE,
   CITIZEN_APPEAL_DETAIL_PANEL_ID,
   CITIZEN_APPEAL_LIST_PANEL_ID,
   CITIZEN_APPEAL_RESIZABLE_AUTO_SAVE_ID,
-} from './citizenAppealLayout';
-import { useCitizenAppealLayout } from './useCitizenAppealLayout';
+} from './utils';
+import { useCitizenAppealLayout } from './hooks/useCitizenAppealLayout';
 
 function parseAppealId(value: string | null): number | null {
   if (!value) return null;
@@ -35,7 +35,8 @@ export default function CitizenAppeals() {
   const canViewAppeals =
     userRoles.includes('ROLE_CITIZEN_APPEAL') || userRoles.includes('ROLE_ADMIN');
 
-  const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useCitizenAppealLayout();
+  const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
+    useCitizenAppealLayout();
 
   const syncUrl = useCallback(
     (appealId: number | null) => {
@@ -88,6 +89,10 @@ export default function CitizenAppeals() {
         Недостаточно прав для просмотра обращений граждан.
       </div>
     );
+  }
+
+  if (!isReady) {
+    return null;
   }
 
   // Below lg: one pane at a time — list or full-screen detail (no cramped split).

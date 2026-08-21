@@ -9,7 +9,7 @@ import {
   CITIZEN_APPEAL_CITY_CHOICES,
   CITIZEN_APPEAL_STATUS_CHOICES,
   CITIZEN_APPEAL_TYPE_CHOICES,
-} from './constants';
+} from '../constants';
 
 const STATUS_VALUES = new Set<string>(
   CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => choice.value),
