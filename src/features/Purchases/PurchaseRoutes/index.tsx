@@ -1,19 +1,29 @@
 'use client';
 
-import { ArrowLeft } from '@gravity-ui/icons';
-import { Button, Spinner, Tabs } from '@heroui/react';
+import { ArrowLeft, Copy, Plus } from '@gravity-ui/icons';
+import type { Key } from '@heroui/react';
+import { Button, Chip, Label, ListBox, Select, Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
-import { fetchPurchaseRoutes, savePurchaseRoute } from '@/redux/purchases/purchaseRoutesThunk';
+import {
+  clonePurchaseRoute,
+  createPurchaseRoute,
+  fetchPurchaseRoutes,
+  savePurchaseRoute,
+  setPurchaseRouteActive,
+  setPurchaseRouteDefault,
+} from '@/redux/purchases/purchaseRoutesThunk';
 import type {
   PurchaseChoice,
   PurchaseRequestKind,
-  PurchaseRoute,
-  PurchaseRouteStepPayload,
+  PurchaseRouteDefault,
+  PurchaseRouteSavePayload,
+  PurchaseRouteTemplate,
 } from '@/types/features/purchases';
 
 import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
@@ -23,54 +33,140 @@ import { usePurchaseAccess } from '../usePurchaseAccess';
 import { PurchaseRouteEditor } from './PurchaseRouteEditor';
 
 /**
- * Маршруты согласования: из каких шагов пойдут новые заявки.
+ * Справочники для формы редактора — приходят одним запросом вместе с маршрутами.
+ *
+ * Все значения перечислений даёт сервер, а не фронт: назначения этапов и типы
+ * адресатов живут в PHP-энумах, и продублированный здесь список разъехался бы с
+ * ними на первом же новом значении.
+ */
+interface RouteDictionaries {
+  kinds: PurchaseChoice[];
+  roles: PurchaseChoice[];
+  taskRoles: PurchaseChoice[];
+  purposes: PurchaseChoice[];
+  assignmentTypes: PurchaseChoice[];
+  fileTypes: PurchaseChoice[];
+}
+
+const EMPTY_DICTIONARIES: RouteDictionaries = {
+  kinds: [],
+  roles: [],
+  taskRoles: [],
+  purposes: [],
+  assignmentTypes: [],
+  fileTypes: [],
+};
+
+const TRANSLIT: Record<string, string> = {
+  а: 'A', б: 'B', в: 'V', г: 'G', д: 'D', е: 'E', ё: 'E', ж: 'ZH', з: 'Z', и: 'I',
+  й: 'Y', к: 'K', л: 'L', м: 'M', н: 'N', о: 'O', п: 'P', р: 'R', с: 'S', т: 'T',
+  у: 'U', ф: 'F', х: 'H', ц: 'C', ч: 'CH', ш: 'SH', щ: 'SCH', ъ: '', ы: 'Y', ь: '',
+  э: 'E', ю: 'YU', я: 'YA',
+};
+
+/**
+ * Машинный код из названия: сервер принимает только A-Z, цифры и подчёркивания.
+ *
+ * Спрашивать код у админа отдельным полем незачем — он нужен логам и выбору
+ * маршрута при разборе, а не человеку. Занятый код разводим суффиксом: иначе
+ * вторая «Обычная закупка» упиралась бы в отказ сервера.
+ */
+const codeFromName = (name: string, taken: string[]): string => {
+  const base = [...name.toLowerCase()]
+    .map((char) => TRANSLIT[char] ?? char)
+    .join('')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 45) || 'ROUTE';
+
+  if (!taken.includes(base)) {
+    return base;
+  }
+
+  let suffix = 2;
+  while (taken.includes(`${base}_${suffix}`)) {
+    suffix += 1;
+  }
+
+  return `${base}_${suffix}`;
+};
+
+/**
+ * Маршруты согласования: из каких этапов пойдут новые заявки.
  *
  * Ведёт админ, а не отдел закупок: тот, кто меняет маршрут, решает, кого в
  * закупках вообще спрашивают, — это сильнее любой настройки модуля.
  *
- * Вид заявки остаётся кнопкой создания — быстрая или обычная. Здесь задаётся
- * только состав шагов каждого из двух маршрутов, выбора маршрута при подаче нет.
+ * Заготовок сколько нужно, а не по одной на вид заявки: вид задаёт лишь маршрут
+ * по умолчанию, а разбирающий вправе перевести заявку на другой. Поэтому здесь
+ * список заготовок и отдельный блок «что подставлять по умолчанию».
  */
 export default function PurchaseRoutes() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const promptDialog = usePrompt();
   const { isAdmin, isLoaded: isAccessLoaded } = usePurchaseAccess();
 
-  const [routes, setRoutes] = useState<PurchaseRoute[]>([]);
-  const [roles, setRoles] = useState<PurchaseChoice[]>([]);
-  const [purposes, setPurposes] = useState<PurchaseChoice[]>([]);
-  const [fileTypes, setFileTypes] = useState<PurchaseChoice[]>([]);
+  const [templates, setTemplates] = useState<PurchaseRouteTemplate[]>([]);
+  const [defaults, setDefaults] = useState<PurchaseRouteDefault[]>([]);
+  const [dictionaries, setDictionaries] = useState<RouteDictionaries>(EMPTY_DICTIONARIES);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isLoading, setLoading] = useState(true);
   const [isSaving, setSaving] = useState(false);
+
+  const load = useCallback(
+    async (selectId?: number) => {
+      try {
+        const data = await dispatch(fetchPurchaseRoutes());
+        setTemplates(data.items);
+        setDefaults(data.defaults);
+        setDictionaries({
+          kinds: data.kinds,
+          roles: data.roles,
+          taskRoles: data.taskRoles,
+          purposes: data.purposes,
+          assignmentTypes: data.assignmentTypes,
+          fileTypes: data.fileTypes,
+        });
+        setSelectedId((current) => selectId ?? current ?? data.items[0]?.id ?? null);
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setLoading(false);
+      }
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!isAdmin) {
       setLoading(false);
       return;
     }
-    void dispatch(fetchPurchaseRoutes())
-      .then((data) => {
-        setRoutes(data.items);
-        setRoles(data.roles);
-        setPurposes(data.purposes);
-        setFileTypes(data.fileTypes);
-      })
-      .catch(() => {
-        // apiFetch показывает toast
-      })
-      .finally(() => setLoading(false));
-  }, [dispatch, isAdmin]);
+    void load();
+  }, [isAdmin, load]);
 
-  /** Ответ приходит одним маршрутом — подменяем в списке только его. */
-  const replace = useCallback((saved: PurchaseRoute) => {
-    setRoutes((current) => current.map((route) => (route.kind === saved.kind ? saved : route)));
-  }, []);
+  const selected = useMemo(
+    () => templates.find((template) => template.id === selectedId) ?? null,
+    [selectedId, templates],
+  );
 
-  const handleSave = useCallback(
-    async (kind: PurchaseRequestKind, steps: PurchaseRouteStepPayload[]) => {
+  /**
+   * Сохранить маршрут. Тело собирает редактор и всегда целиком: сервер заменяет
+   * маршрут одним запросом. Версия едет вместе с правкой — по ней сервер видит,
+   * что админ правил тот маршрут, который открывал, а не затирает чужую правку.
+   */
+  const save = useCallback(
+    async (template: PurchaseRouteTemplate, payload: Omit<PurchaseRouteSavePayload, 'version'>) => {
       setSaving(true);
       try {
-        replace(await dispatch(savePurchaseRoute(kind, steps)));
+        const saved = await dispatch(savePurchaseRoute(template.id, {
+          ...payload,
+          version: template.version,
+        }));
+
+        setTemplates((current) => current.map((item) => (item.id === saved.id ? saved : item)));
         toast.success('Маршрут сохранён — по нему пойдут новые заявки');
       } catch {
         // apiFetch показывает toast
@@ -78,7 +174,115 @@ export default function PurchaseRoutes() {
         setSaving(false);
       }
     },
-    [dispatch, replace],
+    [dispatch],
+  );
+
+  const handleCreate = useCallback(async () => {
+    const name = await promptDialog({
+      title: 'Новый маршрут',
+      label: 'Название',
+      placeholder: 'Например: Крупная закупка с охраной',
+      confirmLabel: 'Создать',
+      required: true,
+    });
+    if (!name) {
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Скелет рабочего маршрута, а не пустышка: разбор у директора и хвост
+      // исполнения. Пустой маршрут сервер не примет, а хвост, забытый админом,
+      // означал бы заявку, которая после подписей закрывается сама, минуя оплату
+      // и поставку. Согласантов админ добавляет сам — это и есть регламент.
+      const created = await dispatch(createPurchaseRoute({
+        code: codeFromName(name, templates.map((template) => template.code)),
+        name,
+        allowedKinds: ['STANDARD'],
+        stages: [
+          { purpose: 'TRIAGE', tasks: [{ assignmentType: 'ROLE', roleCode: 'DIRECTOR' }] },
+          { purpose: 'PAYMENT', tasks: [{ assignmentType: 'ROLE', roleCode: 'PURCHASE_DEPARTMENT' }] },
+          { purpose: 'DELIVERY', tasks: [{ assignmentType: 'AUTHOR' }] },
+          { purpose: 'CLOSING', tasks: [{ assignmentType: 'ROLE', roleCode: 'PURCHASE_DEPARTMENT' }] },
+        ],
+      }));
+      await load(created.id);
+      toast.success('Маршрут создан — добавьте согласантов и включите его');
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setSaving(false);
+    }
+  }, [dispatch, load, promptDialog, templates]);
+
+  const handleClone = useCallback(
+    async (template: PurchaseRouteTemplate) => {
+      const name = await promptDialog({
+        title: 'Копия маршрута',
+        label: 'Название копии',
+        defaultValue: `${template.name} — копия`,
+        confirmLabel: 'Создать копию',
+        required: true,
+      });
+      if (!name) {
+        return;
+      }
+
+      setSaving(true);
+      try {
+        const copy = await dispatch(clonePurchaseRoute(
+          template.id,
+          codeFromName(name, templates.map((item) => item.code)),
+          name,
+        ));
+        await load(copy.id);
+        toast.success('Копия создана');
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setSaving(false);
+      }
+    },
+    [dispatch, load, promptDialog, templates],
+  );
+
+  const handleToggleActive = useCallback(
+    async (template: PurchaseRouteTemplate) => {
+      setSaving(true);
+      try {
+        const saved = await dispatch(setPurchaseRouteActive(template.id, !template.isActive));
+        setTemplates((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+        toast.success(saved.isActive ? 'Маршрут включён' : 'Маршрут выключен');
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setSaving(false);
+      }
+    },
+    [dispatch],
+  );
+
+  const handleSetDefault = useCallback(
+    async (kind: PurchaseRequestKind, templateId: number) => {
+      setSaving(true);
+      try {
+        await dispatch(setPurchaseRouteDefault(kind, templateId));
+        await load();
+        toast.success('Маршрут по умолчанию назначен');
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setSaving(false);
+      }
+    },
+    [dispatch, load],
+  );
+
+  /** Кому этот маршрут подставляется по умолчанию — показываем в списке. */
+  const defaultFor = useCallback(
+    (templateId: number): string[] =>
+      defaults.filter((item) => item.templateId === templateId).map((item) => item.name),
+    [defaults],
   );
 
   if (!isAccessLoaded || !isAdmin) {
@@ -91,7 +295,7 @@ export default function PurchaseRoutes() {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6">
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-6 md:px-6">
       <Button
         size="sm"
         variant="ghost"
@@ -102,52 +306,154 @@ export default function PurchaseRoutes() {
         <span>Закупки</span>
       </Button>
 
-      <Widget className="w-full max-w-3xl">
-        <Widget.Header className="py-3">
-          <Widget.Title>Маршруты согласования</Widget.Title>
-        </Widget.Header>
-        <Widget.Content>
-          <p className="text-muted mb-4 text-xs">
-            Маршрут определяет кнопка создания: быстрая заявка идёт по одному, обычная по
-            другому. Здесь задаётся, из каких шагов каждый состоит. Шаг адресуется роли
-            модуля, а «что на шаге делают» — то, что спрашивает логика: на ресёрче правят
-            поставщика и цены, с разбора директор назначает замов. Пока маршрут не собран,
-            заявки этого вида подать нельзя — типового маршрута в коде модуль не держит.
-          </p>
+      {isLoading ? (
+        <div className="flex justify-center py-10">
+          <Spinner size="lg" color="accent" />
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+          <div className="space-y-4">
+            {/* Что подставлять при подаче. Вид заявки задаёт кнопка создания, а
+                маршрут по умолчанию — этот блок; дальше разбирающий может его
+                сменить, если в заявке обнаружилось что-то ещё. */}
+            <Widget className="w-full">
+              <Widget.Header className="py-3">
+                <Widget.Title>По умолчанию</Widget.Title>
+              </Widget.Header>
+              <Widget.Content className="space-y-3">
+                {defaults.map((item) => (
+                  <div key={item.kind}>
+                    <Select
+                      className="w-full"
+                      isDisabled={isSaving}
+                      value={item.templateId != null ? String(item.templateId) : ''}
+                      onChange={(next: Key | null) =>
+                        next && void handleSetDefault(item.kind, Number(next))}
+                      aria-label={`Маршрут по умолчанию: ${item.name}`}
+                    >
+                      <Label>{item.name}</Label>
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox aria-label="Маршруты согласования">
+                          {templates
+                            .filter((template) => template.isActive)
+                            .map((template) => (
+                              <ListBox.Item
+                                key={template.id}
+                                id={String(template.id)}
+                                textValue={template.name}
+                              >
+                                {template.name}
+                                <ListBox.ItemIndicator />
+                              </ListBox.Item>
+                            ))}
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
+                    {!item.isConfigured ? (
+                      <p className="text-danger mt-1 text-xs">
+                        Заявки этого вида подать нельзя: годного маршрута нет, а типового
+                        в коде модуль не держит.
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </Widget.Content>
+            </Widget>
 
-          {isLoading ? (
-            <div className="flex justify-center py-10">
-              <Spinner size="lg" color="accent" />
-            </div>
+            <Widget className="w-full">
+              <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
+                <Widget.Title>Маршруты ({templates.length})</Widget.Title>
+                <Button size="sm" variant="secondary" isDisabled={isSaving}
+                  onPress={() => void handleCreate()}>
+                  <Plus className="size-4" />
+                  Новая
+                </Button>
+              </Widget.Header>
+              <Widget.Content>
+                <ul className="space-y-1">
+                  {templates.map((template) => {
+                    const usedFor = defaultFor(template.id);
+
+                    return (
+                      <li key={template.id}>
+                        <button
+                          type="button"
+                          className={`w-full rounded-lg border p-2 text-left text-sm ${
+                            template.id === selectedId ? 'border-accent' : 'border-transparent'
+                          } ${template.isActive ? '' : 'opacity-60'}`}
+                          onClick={() => setSelectedId(template.id)}
+                        >
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium">{template.name}</span>
+                            {!template.isActive ? (
+                              <Chip size="sm" variant="secondary">выключен</Chip>
+                            ) : null}
+                          </span>
+                          <span className="text-muted block text-xs">
+                            {template.stages.length > 0
+                              ? `шагов: ${template.stages.length}`
+                              : 'шагов нет'}
+                            {usedFor.length > 0 ? ` · по умолчанию: ${usedFor.join(', ')}` : ''}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Widget.Content>
+            </Widget>
+          </div>
+
+          {selected === null ? (
+            <Widget className="w-full">
+              <Widget.Content className="py-10">
+                <p className="text-muted text-center text-sm">
+                  Маршрутов пока нет. Создайте первый — по его этапам пойдут новые заявки.
+                </p>
+              </Widget.Content>
+            </Widget>
           ) : (
-            <Tabs>
-              <Tabs.ListContainer>
-                <Tabs.List aria-label="Виды заявок">
-                  {routes.map((route) => (
-                    <Tabs.Tab key={route.kind} id={route.kind}>
-                      {route.name}
-                      <Tabs.Indicator />
-                    </Tabs.Tab>
-                  ))}
-                </Tabs.List>
-              </Tabs.ListContainer>
+            <Widget className="w-full min-w-0">
+              <Widget.Header className="flex h-auto flex-row items-center justify-between gap-2 py-3">
+                <Widget.Title>{selected.name}</Widget.Title>
+                <span className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="ghost" isDisabled={isSaving}
+                    onPress={() => void handleClone(selected)}>
+                    <Copy className="size-4" />
+                    Копия
+                  </Button>
+                  {/* Удаления нет: на заготовку ссылаются прошедшие заявки, и
+                      вопрос «по какому регламенту это согласовали» должен иметь
+                      ответ. Выключенную просто больше не предлагают. */}
+                  <Button size="sm" variant="ghost" isDisabled={isSaving}
+                    className={selected.isActive ? 'text-danger' : ''}
+                    onPress={() => void handleToggleActive(selected)}>
+                    {selected.isActive ? 'Выключить' : 'Включить'}
+                  </Button>
+                </span>
+              </Widget.Header>
 
-              {routes.map((route) => (
-                <Tabs.Panel key={route.kind} id={route.kind} className="pt-4">
-                  <PurchaseRouteEditor
-                    route={route}
-                    roles={roles}
-                    purposes={purposes}
-                    fileTypes={fileTypes}
-                    isSaving={isSaving}
-                    onSave={(steps) => void handleSave(route.kind, steps)}
-                  />
-                </Tabs.Panel>
-              ))}
-            </Tabs>
+              <Widget.Content>
+                <PurchaseRouteEditor
+                  assignmentTypes={dictionaries.assignmentTypes}
+                  fileTypes={dictionaries.fileTypes}
+                  isSaving={isSaving}
+                  kinds={dictionaries.kinds}
+                  purposes={dictionaries.purposes}
+                  roles={dictionaries.roles}
+                  taskRoles={dictionaries.taskRoles}
+                  template={selected}
+                  onSave={(payload) => void save(selected, payload)}
+                />
+              </Widget.Content>
+            </Widget>
           )}
-        </Widget.Content>
-      </Widget>
+        </div>
+      )}
     </div>
   );
 }

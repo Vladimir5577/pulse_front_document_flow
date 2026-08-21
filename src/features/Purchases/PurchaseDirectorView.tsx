@@ -17,8 +17,8 @@ import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
-  decidePurchaseStep,
-  revokePurchaseStep,
+  decidePurchaseTask,
+  revokePurchaseTask,
   fetchPurchaseDetail,
   fetchPurchaseDirectorQueue,
   fetchPurchaseList,
@@ -165,6 +165,14 @@ export function PurchaseDirectorView() {
     [dispatch, filters, page, selectedId],
   );
 
+  /**
+   * Заявка изменилась, но решения ещё не получила: сменили маршрут. Из очереди
+   * не убираем — разбирающий остался на разборе, просто этапы теперь другие.
+   */
+  const handlePurchaseUpdated = useCallback((purchase: PurchaseDetail) => {
+    setQueue((current) => current.map((item) => (item.id === purchase.id ? purchase : item)));
+  }, []);
+
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
     const sync = () => setIsLg(query.matches);
@@ -263,13 +271,13 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      // Решение принимается по шагу маршрута: id активного шага знает бэк
+      // Решение принимается по задаче этапа: id активной задачи знает бэк
       const detail = await dispatch(fetchPurchaseDetail(item.id));
-      if (detail.actions.activeStepId == null) {
+      if (detail.actions.activeTaskId == null) {
         toast.error('Сейчас не ваша очередь согласовывать');
         return;
       }
-      await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'approve'));
+      await dispatch(decidePurchaseTask(item.id, detail.actions.activeTaskId, 'approve'));
       void dispatch(fetchPurchaseList());
       toast.success('Заявка согласована');
     } catch {
@@ -290,11 +298,11 @@ export function PurchaseDirectorView() {
     }
     try {
       const detail = await dispatch(fetchPurchaseDetail(item.id));
-      if (detail.actions.activeStepId == null) {
+      if (detail.actions.activeTaskId == null) {
         toast.error('Сейчас не ваша очередь');
         return;
       }
-      await dispatch(decidePurchaseStep(item.id, detail.actions.activeStepId, 'reject', comment));
+      await dispatch(decidePurchaseTask(item.id, detail.actions.activeTaskId, 'reject', comment));
       void dispatch(fetchPurchaseList());
       toast.success('Заявка возвращена на доработку');
     } catch {
@@ -302,13 +310,6 @@ export function PurchaseDirectorView() {
     }
   }, [dispatch, promptDialog]);
 
-  /**
-   * Колонка «Сейчас у кого». Раньше здесь стоял тоггл согласования, но право
-   * согласовать больше не выводится из статуса — его даёт шаг маршрута, а в
-   * строке списка шага нет. Тоггл сравнивал статус с CEO_APPROVE_PENDING и
-   * CEO_APPROVED, которых больше не существует, и потому был вечно неактивен.
-   * Решение принимается кнопками в панели справа.
-   */
   /**
    * Отмена из панели: у директора это право на любом нефинальном статусе, и
    * гонять его для этого в отдельную страницу карточки незачем.
@@ -333,7 +334,7 @@ export function PurchaseDirectorView() {
     }
   }, [confirmDialog, dispatch, filters, page]);
 
-  const handleRevoke = useCallback(async (item: PurchaseListItem, stepId: number) => {
+  const handleRevoke = useCallback(async (item: PurchaseListItem, taskId: number) => {
     const ok = await confirmDialog({
       title: `Снять своё согласование по заявке №${item.id}?`,
       message: 'Сгорят и все согласования, полученные после вашего. Участникам уйдут уведомления.',
@@ -343,7 +344,7 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      await dispatch(revokePurchaseStep(item.id, stepId));
+      await dispatch(revokePurchaseTask(item.id, taskId));
       void dispatch(fetchPurchaseList());
       toast.success('Согласование снято');
     } catch {
@@ -353,17 +354,17 @@ export function PurchaseDirectorView() {
 
   /**
    * Тоггл согласования прямо в строке — чтобы не открывать карточку ради одного
-   * клика. Включается, только когда указатель стоит на моём шаге; после
-   * включения залипает: подпись необратима, позиция закрывается и следующим
+   * клика. Включается, только когда указатель стоит на моей задаче; после
+   * включения залипает: подпись необратима, этап закрывается и следующим
    * участникам уходят уведомления, отзывать их нельзя. Отказ — кнопкой в
    * панели справа, ему нужен обязательный комментарий.
    */
-  const renderApprovalToggle = useCallback((item: PurchaseListItem, revokableStepId: number | null = null) => {
-    const isMyTurn = item.currentStep?.isMine === true;
+  const renderApprovalToggle = useCallback((item: PurchaseListItem, revokableTaskId: number | null = null) => {
+    const isMyTurn = item.currentStage?.isMine === true;
     /* id моей подписи: в панели приходит точный из карточки, в строке — из
        самого списка. Раньше строка его не знала и умела только включать. */
-    const myStepId = revokableStepId ?? item.myApprovedStepId;
-    const canRevoke = myStepId !== null;
+    const myTaskId = revokableTaskId ?? item.myApprovedTaskId;
+    const canRevoke = myTaskId !== null;
     /* Включён = я подписал. Именно моя подпись, а не «маршрут пройден»: если
        после меня стоит финдиректор, статус заявки остаётся ON_APPROVAL, и по
        статусу тоггл показывал бы «выключено» сразу после моего согласования. */
@@ -376,14 +377,14 @@ export function PurchaseDirectorView() {
         onPointerDown={(event) => event.stopPropagation()}
       >
         <Switch
-          aria-label={isOn ? 'Маршрут пройден' : isMyTurn ? 'Согласовать' : 'Не ваш шаг'}
+          aria-label={isOn ? 'Маршрут пройден' : isMyTurn ? 'Согласовать' : 'Не ваша очередь'}
           isDisabled={(!isMyTurn && !canRevoke) || actionLoading}
           isSelected={isOn}
           onChange={(next) => {
             if (next && isMyTurn) {
               void handleApprove(item);
-            } else if (!next && myStepId !== null) {
-              void handleRevoke(item, myStepId);
+            } else if (!next && myTaskId !== null) {
+              void handleRevoke(item, myTaskId);
             }
           }}
         >
@@ -391,9 +392,9 @@ export function PurchaseDirectorView() {
             <Switch.Control><Switch.Thumb /></Switch.Control>
           </Switch.Content>
         </Switch>
-        {item.currentStep ? (
+        {item.currentStage ? (
           <span className="text-muted text-xs">
-            {isMyTurn ? 'ваш шаг' : item.currentStep.labels.join(', ')}
+            {isMyTurn ? 'ваша очередь' : item.currentStage.labels.join(', ') || item.currentStage.title}
           </span>
         ) : null}
       </span>
@@ -553,7 +554,7 @@ export function PurchaseDirectorView() {
     >
       <ListUl className="size-5" />
       {/*
-        * Очередь — это шаги разбора, адресованные лично мне или моей роли, а не
+        * Очередь — это задачи разбора, адресованные лично мне или моей роли, а не
         * «все новые заявки». Сплит-вид открыт всем, кто видит заявки целиком, и
         * у того, к кому разбор не адресован, она пуста всегда.
         */}
@@ -576,6 +577,7 @@ export function PurchaseDirectorView() {
         isLoading={queueLoading}
         onDecided={handleDecided}
         onOpenChange={setReviewOpen}
+        onPurchaseUpdated={handlePurchaseUpdated}
       />
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
@@ -747,29 +749,29 @@ export function PurchaseDirectorView() {
               <div className="min-w-0">
                 <Label>Согласование</Label>
                 <p className="text-muted text-xs">
-                  {selectedDetail.actions.canApproveStep
-                    ? 'Сейчас ваш шаг — согласуйте или верните на доработку.'
-                    : selectedDetail.currentStep
-                      ? `Ждём: ${selectedDetail.currentStep.labels.join(', ')}`
+                  {selectedDetail.actions.canApproveTask
+                    ? 'Сейчас ваша очередь — согласуйте или верните на доработку.'
+                    : selectedDetail.currentStage
+                      ? `Ждём: ${selectedDetail.currentStage.labels.join(', ') || selectedDetail.currentStage.title}`
                       : 'Маршрут пройден.'}
                 </p>
               </div>
               {currentRow ? renderApprovalToggle(
                 currentRow,
-                selectedDetail.actions.canRevokeStep ? selectedDetail.actions.revokableStepId : null,
+                selectedDetail.actions.canRevokeTask ? selectedDetail.actions.revokableTaskId : null,
               ) : null}
             </div>
-            {(selectedDetail.actions.canApproveStep
-              || selectedDetail.actions.canRejectStep
+            {(selectedDetail.actions.canApproveTask
+              || selectedDetail.actions.canRejectTask
               || selectedDetail.actions.canCancel) && currentRow ? (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {selectedDetail.actions.canApproveStep ? (
+                  {selectedDetail.actions.canApproveTask ? (
                     <Button size="sm" variant="primary" isPending={actionLoading}
                       onPress={() => void handleApprove(currentRow)}>
                       Согласовать
                     </Button>
                   ) : null}
-                  {selectedDetail.actions.canRejectStep ? (
+                  {selectedDetail.actions.canRejectTask ? (
                     <Button size="sm" variant="secondary" isPending={actionLoading}
                       onPress={() => void handleReject(currentRow)}>
                       Вернуть на доработку
@@ -829,30 +831,47 @@ export function PurchaseDirectorView() {
             </Widget.Content>
           </Widget>
 
-          {/* Маршрут согласования: кого ждали и кто фактически подписал */}
-          {selectedDetail.steps.length > 0 ? (
+          {/* Маршрут: этап за этапом, кого ждали и кто фактически подписал.
+              В узкой панели по чипу на этап — задачи внутри видно в карточке. */}
+          {selectedDetail.stages.length > 0 ? (
             <Widget className="w-full shrink-0">
               <Widget.Header>
-                <Widget.Title>Маршрут ({selectedDetail.steps.length})</Widget.Title>
+                <Widget.Title>
+                  Маршрут{selectedDetail.route.name ? `: ${selectedDetail.route.name}` : ''}
+                </Widget.Title>
               </Widget.Header>
               <Widget.Content>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedDetail.steps.map((step) => {
-                    const approved = step.decision.value === 'APPROVED';
-                    const rejected = step.decision.value === 'REJECTED';
+                  {selectedDetail.stages.map((stage) => {
+                    const rejected = stage.tasks.some((task) => task.decision.value === 'REJECTED');
+                    const done = stage.status.value === 'COMPLETED';
+                    const decidedBy = [
+                      ...new Set(
+                        stage.tasks
+                          .map((task) => task.decidedBy?.name)
+                          .filter((name): name is string => Boolean(name)),
+                      ),
+                    ];
 
                     return (
                       <Chip
-                        key={step.id}
+                        key={stage.id}
                         size="sm"
-                        color={approved ? 'success' : rejected ? 'danger' : step.isActive ? 'accent' : 'default'}
+                        color={done ? 'success' : rejected ? 'danger' : stage.isActive ? 'accent' : 'default'}
                         variant="primary"
-                        className={approved || rejected ? 'text-white' : ''}
-                        title={step.decidedBy ? `Решил: ${step.decidedBy.name}` : undefined}
+                        className={done || rejected ? 'text-white' : ''}
+                        title={
+                          decidedBy.length > 0
+                            ? `Решили: ${decidedBy.join(', ')}`
+                            : stage.awaitingAssignment
+                              ? 'Ожидает назначения'
+                              : undefined
+                        }
                       >
-                        {step.title ?? step.approverRole?.label ?? step.approverUser?.name ?? '—'}
-                        {approved ? ' ✓' : ''}
+                        {stage.title}
+                        {done ? ' ✓' : ''}
                         {rejected ? ' ✕' : ''}
+                        {stage.status.value === 'SKIPPED' ? ' —' : ''}
                       </Chip>
                     );
                   })}

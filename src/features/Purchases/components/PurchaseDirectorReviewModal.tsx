@@ -1,17 +1,18 @@
 'use client';
 
-import { Button, Checkbox, Input, Modal, Spinner, Switch, TextField } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Button, Checkbox, Input, ListBox, Modal, Select, Spinner, Switch, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchPurchaseApprovers } from '@/redux/purchases/purchaseApproversThunk';
-import { sendPurchaseDirectorDecision } from '@/redux/purchases/purchasesThunk';
+import { changePurchaseRoute, sendPurchaseTriage } from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseApprover,
   PurchaseDetail,
-  PurchaseDirectorDecision,
+  PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
 import { formatPurchaseAmount, formatPurchaseNumber } from '../utils';
@@ -24,6 +25,11 @@ interface PurchaseDirectorReviewModalProps {
   isLoading: boolean;
   /** Заявка получила решение и уходит из очереди. */
   onDecided: (purchaseId: number) => void;
+  /**
+   * Заявка изменилась, но осталась в очереди: сменили маршрут. Карточка нужна
+   * свежая — от маршрута зависит, куда назначать согласантов.
+   */
+  onPurchaseUpdated: (purchase: PurchaseDetail) => void;
 }
 
 /** Правки состава: галочка и количество по каждой позиции. */
@@ -52,13 +58,15 @@ export function PurchaseDirectorReviewModal({
   queue,
   isLoading,
   onDecided,
+  onPurchaseUpdated,
 }: PurchaseDirectorReviewModalProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
 
   const [approvers, setApprovers] = useState<PurchaseApprover[]>([]);
-  const [selectedApprovers, setSelectedApprovers] = useState<number[]>([]);
+  /** Кого вешаем на каждый динамический этап: stageId → id пользователей. */
+  const [assignments, setAssignments] = useState<Record<number, number[]>>({});
   const [items, setItems] = useState<ItemDraft>({});
   const [isSaving, setSaving] = useState(false);
 
@@ -78,7 +86,7 @@ export function PurchaseDirectorReviewModal({
   // Заявка сменилась решением — черновик начинается заново.
   useEffect(() => {
     setItems(buildDraft(purchase));
-    setSelectedApprovers([]);
+    setAssignments({});
   }, [purchase]);
 
   // Очередь кончилась под нами: последняя заявка получила решение.
@@ -109,66 +117,71 @@ export function PurchaseDirectorReviewModal({
   const hasIncluded = Object.values(items).some((item) => item.included);
 
   /**
-   * Итоговое решение директора — его второй шаг в маршруте, он стоит позже
-   * отдела закупок. Замов на нём уже не назначить: их позиция позади, и сервер
-   * такое назначение отклонит. Правка состава остаётся: последнее слово по
-   * сумме за директором.
+   * Итоговое решение — разбор, стоящий позже ресёрча: пакет документов уже
+   * собран. Правка состава остаётся, последнее слово по сумме за разбирающим.
    *
-   * Сравниваем с позицией шага ресёрча, а не с номером шага и не с ролью на нём:
-   * номера зависят от маршрута, роль могут переименовать или поменять, а
-   * «после того, кто ищет поставщика» — это назначение шага.
+   * Сравниваем с позицией этапа ресёрча, а не с номером этапа и не с ролью на
+   * нём: номера зависят от маршрута, роль могут переименовать, а «после того,
+   * кто ищет поставщика» — это назначение этапа.
    */
   const isFinalDecision = useMemo(() => {
     if (!purchase) {
       return false;
     }
-    const activeStep = purchase.steps.find((step) => step.id === purchase.actions.activeStepId);
-    if (!activeStep) {
+    const activeStage = purchase.stages.find((stage) =>
+      stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
+    );
+    if (!activeStage) {
       return false;
     }
-    const sourcingPositions = purchase.steps
-      .filter((step) => step.purpose.value === 'SOURCING')
-      .map((step) => step.position);
+    const sourcingPositions = purchase.stages
+      .filter((stage) => stage.purpose.value === 'SOURCING')
+      .map((stage) => stage.position);
 
-    return sourcingPositions.length > 0
-      && activeStep.position > Math.min(...sourcingPositions);
+    return sourcingPositions.length > 0 && activeStage.position > Math.min(...sourcingPositions);
   }, [purchase]);
 
   /**
-   * Кого предлагаем в замы: носителей роли профильного зама, кроме автора.
-   *
-   * Роль — потому что подписывать по готовым документам должны те, кому это
-   * поручили в админке, а не любой участник закупок; сервер отметку остальных
-   * отклонит. Автор — потому что сам себе согласантом человек не бывает, и
-   * сервер его тоже отбросит, но молча: галочка стоит, заявка ушла, согласанта
-   * нет. Обе причины лучше показать отсутствием строки, чем ошибкой после.
+   * Куда можно назначать людей. Список даёт бэк: динамические этапы задаются в
+   * маршруте, и какая роль в каком этапе — свойство регламента, а не константа
+   * фронта. Зашитого «профильные замы» здесь больше нет: этап может ждать
+   * охрану, бухгалтерию или кого угодно ещё.
    */
-  const deputies = useMemo(
-    () => approvers.filter((approver) => approver.roles.some((role) => role.code === 'PROFILE_DEPUTY')),
-    [approvers],
-  );
-
-  const offeredApprovers = useMemo(
-    () => deputies.filter((approver) => approver.user.id !== purchase?.createdBy?.id),
-    [deputies, purchase?.createdBy?.id],
+  const assignableStages = useMemo(
+    () => purchase?.actions.assignableStages ?? [],
+    [purchase],
   );
 
   /**
-   * Есть ли в маршруте слот под замов. Спрашиваем бэк: при подаче слот не
-   * становится шагом (подписантов ещё нет), поэтому по шагам заявки его не
-   * видно, а маршрут настраивается в админке — слота может и не быть.
+   * Кого предлагать на этап: носителей роли, которую этап ждёт, кроме автора.
+   *
+   * Роль — потому что подписывать должны те, кому это поручили в админке, а не
+   * любой участник закупок; сервер отметку остальных отклонит. Автор — потому
+   * что сам себе согласантом человек не бывает, и сервер его тоже отбросит, но
+   * молча. Обе причины лучше показать отсутствием строки, чем ошибкой после.
    */
-  const canAssignApprovers = purchase?.actions.canAssignApprovers ?? false;
+  const poolFor = useCallback(
+    (candidateRoleCode: string | null): PurchaseApprover[] =>
+      approvers.filter(
+        (approver) =>
+          approver.roles.some((role) => role.code === candidateRoleCode)
+          && approver.user.id !== purchase?.createdBy?.id,
+      ),
+    [approvers, purchase?.createdBy?.id],
+  );
+
+  const canAssignApprovers = assignableStages.length > 0;
+  const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
 
   const decide = useCallback(
-    async (payload: PurchaseDirectorDecision, successMessage: string) => {
+    async (payload: PurchaseTriagePayload, successMessage: string) => {
       if (!purchase) {
         return;
       }
 
       setSaving(true);
       try {
-        await dispatch(sendPurchaseDirectorDecision(purchase.id, payload));
+        await dispatch(sendPurchaseTriage(purchase.id, payload));
         toast.success(successMessage);
         onDecided(purchase.id);
       } catch {
@@ -185,19 +198,16 @@ export function PurchaseDirectorReviewModal({
       return;
     }
 
-    // После первичного решения заявка всегда идёт в отдел закупок — замы
-    // подписывают позже, по готовым документам. С итогового шага — финдиректору.
-    const assigned = canAssignApprovers ? selectedApprovers : [];
     const successMessage = isFinalDecision
-      ? 'Заявка согласована — ушла финансовому директору'
-      : assigned.length > 0
-        ? 'Заявка отправлена в отдел закупок, замы назначены'
-        : 'Заявка отправлена в отдел закупок';
+      ? 'Заявка согласована и ушла дальше по маршруту'
+      : assignedCount > 0
+        ? 'Заявка отправлена дальше, согласанты назначены'
+        : 'Заявка отправлена дальше по маршруту';
 
     await decide(
       {
         action: 'send',
-        approverIds: assigned,
+        assignments: canAssignApprovers ? assignments : {},
         items: purchase.items
           .filter((item) => item.id != null)
           .map((item) => ({
@@ -208,7 +218,33 @@ export function PurchaseDirectorReviewModal({
       },
       successMessage,
     );
-  }, [canAssignApprovers, decide, isFinalDecision, items, purchase, selectedApprovers]);
+  }, [assignedCount, assignments, canAssignApprovers, decide, isFinalDecision, items, purchase]);
+
+  /**
+   * Сменить маршрут до отправки. Заявку это не двигает: разбор остаётся за
+   * разбирающим, но этапы пересобираются — значит и список, куда назначать
+   * людей, приходит новый.
+   */
+  const handleRouteChange = useCallback(
+    async (templateId: number) => {
+      if (!purchase) {
+        return;
+      }
+
+      setSaving(true);
+      try {
+        const updated = await dispatch(changePurchaseRoute(purchase.id, templateId));
+        setAssignments({});
+        onPurchaseUpdated(updated);
+        toast.success('Маршрут заявки изменён');
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setSaving(false);
+      }
+    },
+    [dispatch, onPurchaseUpdated, purchase],
+  );
 
   const handleRejectReasoned = useCallback(async () => {
     const reason = await promptDialog({
@@ -230,13 +266,20 @@ export function PurchaseDirectorReviewModal({
     }
   }, [confirmDialog, decide]);
 
-  const toggleApprover = useCallback((userId: number | null) => {
+  const toggleApprover = useCallback((stageId: number, userId: number | null) => {
     if (userId == null) {
       return;
     }
-    setSelectedApprovers((current) =>
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
-    );
+    setAssignments((current) => {
+      const forStage = current[stageId] ?? [];
+
+      return {
+        ...current,
+        [stageId]: forStage.includes(userId)
+          ? forStage.filter((id) => id !== userId)
+          : [...forStage, userId],
+      };
+    });
   }, []);
 
   return (
@@ -373,68 +416,117 @@ export function PurchaseDirectorReviewModal({
                     </Button>
                   </div>
 
-                  {/* На итоговом решении замов уже не назначить — они подписали раньше */}
+                  {/* Маршрут заявки. Меняется только здесь, на разборе: дальше в
+                      маршруте лежат чужие решения, и пересборка сожгла бы их. */}
+                  {purchase.actions.canChangeRoute && purchase.actions.routeOptions.length > 1 ? (
+                    <div>
+                      <h4 className="text-foreground mb-2 text-sm font-semibold">Маршрут</h4>
+                      <Select
+                        aria-label="Маршрут заявки"
+                        className="w-full"
+                        isDisabled={isSaving}
+                        value={
+                          purchase.route.templateId != null ? String(purchase.route.templateId) : ''
+                        }
+                        onChange={(next: Key | null) =>
+                          next && void handleRouteChange(Number(next))}
+                      >
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox aria-label="Заготовки маршрутов">
+                            {purchase.actions.routeOptions.map((option) => (
+                              <ListBox.Item
+                                key={option.id}
+                                id={String(option.id)}
+                                textValue={option.name}
+                              >
+                                {option.name}
+                                <ListBox.ItemIndicator />
+                              </ListBox.Item>
+                            ))}
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                      <p className="text-muted mt-1 text-xs">
+                        Смена маршрута пересобирает шаги заявки заново.
+                      </p>
+                    </div>
+                  ) : purchase.route.name ? (
+                    <p className="text-muted text-xs">Маршрут: {purchase.route.name}</p>
+                  ) : null}
+
                   {isFinalDecision ? (
                     <p className="text-muted text-xs">
                       Итоговое решение: пакет документов собран и подписан. После
-                      согласования заявка уйдёт финансовому директору на оплату.
+                      согласования заявка пойдёт дальше по маршруту.
                     </p>
                   ) : !canAssignApprovers ? (
-                    /* В маршруте нет слота под замов: назначать некуда, и
-                       предлагать отметить людей нельзя — сервер их не примет. */
+                    /* В маршруте нет шага под выбор людей: назначать некуда, и
+                       предлагать отметить кого-то нельзя — сервер не примет. */
                     <p className="text-muted text-xs">
-                      Профильные замы в этом маршруте не предусмотрены — заявку подпишут
-                      только те, кто стоит в его шагах. Слот под замов добавляется в
-                      маршруте согласования.
+                      В этом маршруте нет шагов, куда назначают согласантов — заявку
+                      подпишут только те, кто в нём прописан. Такой шаг добавляется на
+                      экране маршрутов согласования.
                     </p>
                   ) : (
-                    <div>
-                      <h4 className="text-foreground mb-2 text-sm font-semibold">Профильные замы</h4>
-                      {offeredApprovers.length === 0 ? (
-                        <p className="text-muted text-xs">
-                          {deputies.length === 0
-                            ? 'Профильных замов пока нет: роль выдаётся на экране участников закупок.'
-                            : 'Отметить некого: единственный зам — автор заявки.'}
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col gap-2">
-                          {offeredApprovers.map((approver) => (
-                            <li key={approver.id}>
-                              <Switch
-                                className="w-full"
-                                isSelected={
-                                  approver.user.id != null
-                                  && selectedApprovers.includes(approver.user.id)
-                                }
-                                isDisabled={isSaving}
-                                onChange={() => toggleApprover(approver.user.id)}
-                              >
-                                <Switch.Content className="w-full flex-row items-center gap-3">
-                                  <Switch.Control>
-                                    <Switch.Thumb />
-                                  </Switch.Control>
-                                  <span className="min-w-0">
-                                    <span className="block truncate text-sm text-foreground">{approver.user.name}</span>
-                                    {approver.user.position ? (
-                                      <span className="text-muted block truncate text-xs">
-                                        {approver.user.position}
+                    /* Шаг за шагом: маршрут может ждать людей в нескольких местах,
+                       и отметка «трёх человек» без указания шага смысла не имеет. */
+                    assignableStages.map((stage) => {
+                      const pool = poolFor(stage.candidateRoleCode);
+                      const selected = assignments[stage.id] ?? [];
+
+                      return (
+                        <div key={stage.id}>
+                          <h4 className="text-foreground mb-2 text-sm font-semibold">{stage.title}</h4>
+                          {pool.length === 0 ? (
+                            <p className="text-muted text-xs">
+                              Отметить некого: носителей нужной роли нет либо единственный
+                              из них — автор заявки. Роли выдаются на экране участников.
+                            </p>
+                          ) : (
+                            <ul className="flex flex-col gap-2">
+                              {pool.map((approver) => (
+                                <li key={approver.id}>
+                                  <Switch
+                                    className="w-full"
+                                    isSelected={
+                                      approver.user.id != null && selected.includes(approver.user.id)
+                                    }
+                                    isDisabled={isSaving}
+                                    onChange={() => toggleApprover(stage.id, approver.user.id)}
+                                  >
+                                    <Switch.Content className="w-full flex-row items-center gap-3">
+                                      <Switch.Control>
+                                        <Switch.Thumb />
+                                      </Switch.Control>
+                                      <span className="min-w-0">
+                                        <span className="block truncate text-sm text-foreground">
+                                          {approver.user.name}
+                                        </span>
+                                        {approver.user.position ? (
+                                          <span className="text-muted block truncate text-xs">
+                                            {approver.user.position}
+                                          </span>
+                                        ) : null}
                                       </span>
-                                    ) : null}
-                                  </span>
-                                </Switch.Content>
-                              </Switch>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {/* Замы стоят в маршруте после закупок: ответственными они
-                          становятся сразу, а подписывают уже готовые документы */}
-                      <p className="text-muted mt-2 text-xs">
-                        {selectedApprovers.length > 0
-                          ? 'Отмеченные становятся ответственными сразу, подпишут после отдела закупок.'
-                          : 'Никто не отмечен — заявку подпишут только те, кто стоит в шагах маршрута.'}
-                      </p>
-                    </div>
+                                    </Switch.Content>
+                                  </Switch>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {/* Никого не выбрали — шаг пропускается, а не вешает заявку */}
+                          <p className="text-muted mt-2 text-xs">
+                            {selected.length > 0
+                              ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
+                              : 'Никто не отмечен — шаг будет пропущен.'}
+                          </p>
+                        </div>
+                      );
+                    })
                   )}
 
                   <Button
@@ -444,7 +536,7 @@ export function PurchaseDirectorReviewModal({
                     isPending={isSaving}
                     onPress={() => void handleSend()}
                   >
-                    {isFinalDecision ? 'Согласовать' : 'Отправить в отдел закупок'}
+                    {isFinalDecision ? 'Согласовать' : 'Отправить дальше'}
                   </Button>
                   {!hasIncluded ? (
                     <p className="text-danger text-xs">

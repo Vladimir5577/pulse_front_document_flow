@@ -47,7 +47,7 @@ function getPurchaseProgressTone(status: string): PurchaseChipColor {
  * Согласование здесь одна веха, а не цепочка: длина маршрута у каждой заявки
  * своя, и в общем списке дробить её бессмысленно — из семи заявок на экране у
  * каждой был бы свой знаменатель. Кто именно держит заявку сейчас, показывает
- * колонка «Текущий шаг» из данных шага (currentStep), а не полоса.
+ * колонка «Текущий этап» из данных этапа (currentStage), а не полоса.
  */
 export const PURCHASE_PROGRESS_STAGES: readonly { value: string; label: string }[] = [
   { value: 'DRAFT', label: 'Черновик' },

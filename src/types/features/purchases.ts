@@ -46,7 +46,7 @@ export type PurchaseCapability =
   | 'RUN_EXECUTION'
   | 'SUPERVISE';
 
-/** Роль модуля: функция участника, адресат шага маршрута. */
+/** Роль модуля: функция участника, адресат задачи маршрута. */
 export interface PurchaseRoleRef {
   code: string;
   name: string;
@@ -86,7 +86,7 @@ export interface PurchaseApprover {
   position: number;
   /** position у пользователя — должность (Worker.profession), не путать с порядком в списке. */
   user: { id: number | null; name: string; position: string | null };
-  /** Функции в модуле: по ним маршрут адресует ролевые шаги. */
+  /** Функции в модуле: по ним маршрут адресует ролевые задачи. */
   roles: PurchaseRoleRef[];
 }
 
@@ -112,10 +112,16 @@ export interface PurchaseListItem {
   itemsCount: number;
   /** Какой кнопкой создана. Не меняется: от неё форма и потолок суммы. */
   createdAs: PurchaseChoice;
-  /** У кого заявка сейчас. Это данные шага, а не статус. */
-  currentStep: PurchaseCurrentStep | null;
+  /**
+   * По какому регламенту заявка идёт — снимок на момент подачи. Правка заготовки
+   * заявку в пути не трогает, поэтому имя маршрута хранится здесь, а не берётся
+   * из справочника.
+   */
+  route: { templateId: number | null; name: string | null };
+  /** У кого заявка сейчас. Это данные этапа, а не статус. */
+  currentStage: PurchaseCurrentStage | null;
   /** id моей подписи на этой заявке, если её ещё можно снять; иначе null. */
-  myApprovedStepId: number | null;
+  myApprovedTaskId: number | null;
   dueDate: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -149,7 +155,7 @@ export interface PurchaseComment {
  * Строка ленты истории.
  *
  * Пишется каждое действие, а не только смена статуса: всё согласование идёт
- * внутри одного ON_APPROVAL, а шаги при повторной подаче пересобираются, так
+ * внутри одного ON_APPROVAL, а этапы при повторной подаче пересобираются, так
  * что след «кто что нажал» живёт отдельно от них. Отсюда и `action`: у
  * большинства строк fromStatus совпадает с toStatus, и без кода события лента
  * выглядела бы как «На согласовании → На согласовании».
@@ -177,96 +183,151 @@ export interface PurchaseFile {
   downloadUrl: string;
 }
 
-export type PurchaseApproverKind = 'ROLE' | 'USER';
-export type PurchaseStepDecision = 'PENDING' | 'APPROVED' | 'REJECTED';
+/** Кем закрывается задача — enum PurchaseTaskAssignment на бэке. */
+export type PurchaseTaskAssignment = 'ROLE' | 'DYNAMIC_USERS' | 'AUTHOR' | 'USER';
+
+export type PurchaseTaskDecision = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /**
- * Что на шаге делают — enum PurchaseStepPurpose на бэке.
+ * Что на этапе делают — enum PurchaseStagePurpose на бэке.
  *
  * Отдельно от адресата: «разбор» и «ресёрч» остаются собой, даже если роль
- * переименуют или поставят на них другого человека.
+ * переименуют или поставят на них другого человека. Оплата, поставка и закрытие
+ * тоже этапы маршрута: раньше они были зашитой в код цепочкой статусов, и
+ * добавить между ними шаг можно было только правкой бэкенда.
  */
-export type PurchaseStepPurpose = 'TRIAGE' | 'SOURCING' | 'SIGN_OFF';
+export type PurchaseStagePurpose =
+  | 'TRIAGE'
+  | 'SOURCING'
+  | 'SIGN_OFF'
+  | 'PAYMENT'
+  | 'DELIVERY'
+  | 'CLOSING';
+
+/** Состояние этапа в живом маршруте заявки. */
+export type PurchaseStageStatus =
+  | 'PENDING'
+  | 'AWAITING_ASSIGNMENT'
+  | 'ACTIVE'
+  | 'COMPLETED'
+  | 'SKIPPED';
 
 /**
- * Адресат ролевого шага. value — код роли модуля, label — снимок названия на
- * день подписи: роль могли переименовать, а шаг должен читаться как тогда.
+ * Адресат ролевой задачи. value — код роли модуля, label — снимок названия на
+ * день подписи: роль могли переименовать, а задача должна читаться как тогда.
  */
-export interface PurchaseStepRole {
+export interface PurchaseTaskRole {
   value: string | null;
   label: string;
 }
 
 /**
- * Шаг маршрута согласования. Одна строка = одна требуемая подпись.
+ * Задача этапа. Одна задача = одна требуемая подпись.
  *
  * approverRole/approverUser — кого ЖДАЛИ, decidedBy — кто фактически нажал.
- * У ролевого шага approverUser пуст намеренно: ждали любого носителя роли,
+ * У ролевой задачи approverUser пуст намеренно: ждали любого носителя роли,
  * и затирать это подписантом нельзя, иначе теряется первый вопрос.
  */
-export interface PurchaseStep {
+export interface PurchaseTask {
   id: number;
-  /** Номер этапа: одинаковый у нескольких шагов = параллельно, ждём всех. */
-  position: number;
-  title: string | null;
-  approverRole: PurchaseStepRole | null;
+  title: string;
+  assignmentType: PurchaseTaskAssignment;
+  approverRole: PurchaseTaskRole | null;
   approverUser: PurchaseUserRef | null;
-  /** Назначение шага: по нему фронт отличает разбор и ресёрч от обычной подписи. */
-  purpose: { value: PurchaseStepPurpose; label: string };
-  /** Шаг не закрыть, пока не приложен файл этого типа (например CONTRACT). */
+  /** Задачу не закрыть, пока не приложен файл этого типа (например CONTRACT). */
   requiresFileType: string | null;
   decision: PurchaseChoice;
   decidedBy: PurchaseUserRef | null;
   decidedAt: string | null;
   comment: string | null;
-  /** Указатель стоит на этом шаге — по нему можно действовать прямо сейчас. */
+  /** Указатель стоит на этой задаче — по ней можно действовать прямо сейчас. */
   isActive: boolean;
-  /** Шаг адресован мне: лично или через мою роль. */
+  /** Задача адресована мне: лично или через мою роль. */
   isMine: boolean;
 }
 
-/** Кто держит заявку сейчас — для строки списка. */
-export interface PurchaseCurrentStep {
+/**
+ * Этап маршрута заявки: несколько задач внутри = параллельные подписи.
+ *
+ * Параллельность больше не выражается совпадением номеров у соседних строк —
+ * группировать плоский список фронт не должен, иерархию отдаёт сервер.
+ */
+export interface PurchaseStage {
+  id: number;
   position: number;
+  title: string;
+  purpose: { value: PurchaseStagePurpose; label: string };
+  /** Оплата, поставка, закрытие: согласование позади, отказа на них нет. */
+  isExecution: boolean;
+  status: { value: PurchaseStageStatus; label: string };
+  isActive: boolean;
+  /** Разбирающий ещё не выбрал людей: не пустой провал, а ожидание назначения. */
+  awaitingAssignment: boolean;
+  /** Пул, из которого выбирают людей на динамический этап. */
+  candidateRole: PurchaseTaskRole | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  tasks: PurchaseTask[];
+}
+
+/** Кто держит заявку сейчас — для строки списка. */
+export interface PurchaseCurrentStage {
+  id: number;
+  position: number;
+  title: string;
+  purpose: PurchaseStagePurpose;
   labels: string[];
   isMine: boolean;
+}
+
+/** Этап, куда разбирающий вправе назначить людей. */
+export interface PurchaseAssignableStage {
+  id: number;
+  title: string;
+  /** Из кого выбирать: код роли модуля. */
+  candidateRoleCode: string | null;
 }
 
 /**
  * Доступные текущему пользователю действия — считает бэкенд.
  *
- * Согласование больше не спрашивает «какой статус»: единственный вопрос —
- * стоит ли указатель на моём шаге, отсюда одна пара кнопок на все роли.
+ * Ни одна кнопка согласования не спрашивает «какой статус»: единственный
+ * вопрос — стоит ли указатель на моей задаче. Это касается и оплаты с поставкой:
+ * они стали задачами маршрута, поэтому зашитых canAdvance/canConfirm здесь
+ * больше нет — их место заняла обычная пара кнопок по активной задаче.
  */
 export interface PurchaseActions {
   canEdit: boolean;
   canDelete: boolean;
   canSubmit: boolean;
-  canApproveStep: boolean;
-  canRejectStep: boolean;
+  canApproveTask: boolean;
+  canRejectTask: boolean;
   /**
-   * Вернуть заявку на шаг отдела закупок, не отправляя автору. Доступно тем,
-   * кто идёт после закупок: они бракуют пакет документов, а не саму заявку.
+   * Вернуть заявку на этап ресёрча, не отправляя автору. Доступно тем, кто идёт
+   * после закупок: они бракуют пакет документов, а не саму заявку.
    */
-  canReturnToDepartment: boolean;
-  /** id шага, по которому я вправе решать; null — сейчас не моя очередь. */
-  activeStepId: number | null;
+  canReturnToSourcing: boolean;
+  /** id задачи, по которой я вправе решать; null — сейчас не моя очередь. */
+  activeTaskId: number | null;
   /** Снять свою подпись: только собственную и только до исполнения заявки. */
-  canRevokeStep: boolean;
-  revokableStepId: number | null;
+  canRevokeTask: boolean;
+  revokableTaskId: number | null;
   canClassify: boolean;
   /**
-   * Отметить профильных замов: в маршруте есть слот под них, и мой шаг разбора
-   * стоит раньше. Считает бэк — слот задаётся в маршруте, и по шагам заявки
-   * фронт его не увидит: при подаче слот не превращается в шаг.
+   * Куда назначать согласантов. Список, а не флаг: динамических этапов в
+   * маршруте может быть несколько, и модалка обязана знать, в какой именно
+   * этап кладёт людей.
    */
+  assignableStages: PurchaseAssignableStage[];
   canAssignApprovers: boolean;
-  /** Поставщик и цены: работа отдела закупок, и только пока заявка на их шаге. */
+  /**
+   * Сменить маршрут заявки. Только на разборе: дальше в маршруте уже лежат
+   * чужие решения, и пересборка сожгла бы их.
+   */
+  canChangeRoute: boolean;
+  routeOptions: Array<{ id: number; code: string; name: string }>;
+  /** Поставщик и цены: работа отдела закупок, и только пока заявка на их этапе. */
   canEditSourcing: boolean;
-  canAdvance: boolean;
-  nextStatus: PurchaseChoice | null;
-  /** Закрыть в архив. Отдел закупок и только когда приложен УПД. */
-  canConfirm: boolean;
   canCancel: boolean;
   canSetPriority: boolean;
   canComment: boolean;
@@ -276,7 +337,7 @@ export interface PurchaseDetail extends PurchaseListItem {
   technicalSpec: string | null;
   /** Результат ресёрча отдела закупок: у кого закупаем. Автор его не знает. */
   supplier: string | null;
-  steps: PurchaseStep[];
+  stages: PurchaseStage[];
   items: PurchaseItem[];
   comments: PurchaseComment[];
   history: PurchaseHistoryEntry[];
@@ -296,88 +357,146 @@ export interface PurchaseListApiResponse {
   pagination: PurchasePagination;
 }
 
-/**
- * Настройки модуля (GET/PUT /spa/api/purchases/settings).
- * Правит отдел закупок, читают все.
- */
-export interface PurchaseSettings {
-  /** До какой суммы доступна короткая форма быстрой заявки. */
-  fastMaxAmount: number;
+export type PurchaseRequestKind = 'FAST' | 'STANDARD';
+
+/** Этап превью: что получится, если подать заявку по этой заготовке. */
+export interface PurchaseRoutePreviewStage {
+  position: number;
+  title: string;
+  purpose: PurchaseStagePurpose;
+  /** Людей на этот этап выберет разбирающий — в превью их ещё нет. */
+  dynamic: boolean;
 }
 
 /** Превью маршрута для формы создания — считает бэк тем же строителем. */
 export interface PurchaseRoutePreview {
-  kind: 'FAST' | 'STANDARD';
-  steps: Array<{ position: number; title: string }>;
+  kind: PurchaseRequestKind;
+  /**
+   * Маршрут по умолчанию для этого вида собран. Пока нет — заявку подать нельзя:
+   * умолчания в коде нет, чтобы регламент не жил в двух местах.
+   */
+  isConfigured: boolean;
+  route: { id: number; name: string } | null;
+  stages: PurchaseRoutePreviewStage[];
+  /** Активные заготовки для этого вида — на случай выбора маршрута. */
+  options: Array<{ id: number; name: string }>;
 }
 
-export type PurchaseRequestKind = 'FAST' | 'STANDARD';
-
 /**
- * Шаг заготовки маршрута: кого ждём и что на шаге делают.
+ * Задача заготовки: кого ждём на этапе.
  *
- * position — порядок, а не номер по счёту: одинаковая у нескольких шагов
- * означает параллельные подписи, и заявка уходит дальше, когда закрыта вся
- * позиция.
+ * position — порядок показа внутри этапа, а не очередь: задачи одного этапа
+ * параллельны, и заявка уходит дальше, когда закрыты все.
  *
- * У слота профильных замов (approverKind: 'USER') роли нет: подписантов
- * назначает директор на разборе, а шаг при подаче только резервирует позицию.
+ * У динамической задачи (assignmentType: 'DYNAMIC_USERS') roleCode пуст, а в
+ * candidateRoleCode лежит пул: людей выбирает разбирающий, задача только
+ * резервирует место в этапе.
  */
-export interface PurchaseRouteStep {
+export interface PurchaseRouteTemplateTask {
   position: number;
-  approverKind: PurchaseApproverKind;
+  assignmentType: PurchaseTaskAssignment;
   roleCode: string | null;
-  roleName: string | null;
-  purpose: PurchaseStepPurpose;
-  purposeName: string;
+  candidateRoleCode: string | null;
   /** Свой заголовок; null — берётся название роли. Именно его правит редактор. */
   title: string | null;
-  /** Готовый заголовок: свой, иначе название роли. */
-  label: string;
   requiresFileType: string | null;
 }
 
-/**
- * Заготовка маршрута вида заявки: из каких шагов пойдут новые заявки.
- *
- * Заявки в пути правка не трогает — при подаче маршрут копируется в шаги
- * заявки и дальше живёт отдельно.
- */
-export interface PurchaseRoute {
-  kind: PurchaseRequestKind;
-  name: string;
-  /**
-   * Маршрут собран. Пока нет — заявки этого вида подать нельзя: умолчания в
-   * коде нет, чтобы регламент не жил в двух местах и не расходился сам с собой.
-   */
-  isConfigured: boolean;
-  updatedAt: string | null;
-  updatedBy: string | null;
-  steps: PurchaseRouteStep[];
+/** Этап заготовки: порядок согласования задают именно этапы. */
+export interface PurchaseRouteTemplateStage {
+  position: number;
+  title: string | null;
+  purpose: PurchaseStagePurpose;
+  /** Можно ли с этого этапа вернуть заявку автору. На исполнении — нельзя. */
+  allowsReject: boolean;
+  tasks: PurchaseRouteTemplateTask[];
 }
 
-/** GET /spa/api/purchase-routes — оба маршрута и справочники для редактора. */
+/**
+ * Заготовка маршрута: из каких этапов пойдут новые заявки.
+ *
+ * Заявки в пути правка не трогает — при подаче маршрут копируется в этапы
+ * заявки и дальше живёт отдельно.
+ */
+export interface PurchaseRouteTemplate {
+  id: number;
+  /** Машинный код: по нему маршрут узнают в логах и в выборе при разборе. */
+  code: string;
+  name: string;
+  description: string | null;
+  /** Выключенную заготовку не предложат при подаче, но прошлые заявки её помнят. */
+  isActive: boolean;
+  sortOrder: number;
+  /**
+   * Версия заготовки. Форма правки обязана вернуть её в PUT: по ней сервер
+   * видит, что админ правил тот маршрут, который открывал, и отклоняет правку,
+   * если кто-то успел сохранить свою.
+   */
+  version: number;
+  /** Для каких видов заявок годится. Пусто — годится для всех. */
+  allowedKinds: PurchaseRequestKind[];
+  updatedBy: PurchaseUserRef | null;
+  updatedAt: string | null;
+  stages: PurchaseRouteTemplateStage[];
+}
+
+/** Маршрут по умолчанию для вида заявки. */
+export interface PurchaseRouteDefault {
+  kind: PurchaseRequestKind;
+  name: string;
+  templateId: number | null;
+  /** Вид заявки без годного дефолта подать нельзя — экран говорит это прямо. */
+  isConfigured: boolean;
+  updatedAt: string | null;
+}
+
+/** GET /spa/api/purchase-routes — заготовки, дефолты и справочники для редактора. */
 export interface PurchaseRoutesApiResponse {
-  items: PurchaseRoute[];
+  items: PurchaseRouteTemplate[];
+  defaults: PurchaseRouteDefault[];
+  kinds: PurchaseChoice[];
+  /** Все роли — пул для динамического этапа. */
   roles: PurchaseChoice[];
+  /** Роли, которых можно поставить адресатом задачи. */
+  taskRoles: PurchaseChoice[];
   purposes: PurchaseChoice[];
-  approverKinds: PurchaseChoice[];
+  assignmentTypes: PurchaseChoice[];
   fileTypes: PurchaseChoice[];
   /** Регламент правит только админ: он решает, кого в закупках вообще спрашивают. */
   canManage: boolean;
 }
 
-/**
- * Шаг в теле PUT. Номера позиций бэк пересчитывает в 1..N, сохраняя группы,
- * поэтому от фронта нужен только порядок и то, какие шаги идут параллельно.
- */
-export interface PurchaseRouteStepPayload {
-  position: number;
-  approverKind: PurchaseApproverKind;
+/** Задача в теле PUT/POST заготовки. */
+export interface PurchaseRouteTaskPayload {
+  assignmentType: PurchaseTaskAssignment;
   roleCode?: string | null;
-  purpose?: PurchaseStepPurpose;
+  candidateRoleCode?: string | null;
   title?: string | null;
   requiresFileType?: string | null;
+}
+
+/**
+ * Этап в теле PUT/POST. Номера позиций бэк пересчитывает в 1..N по порядку
+ * списка, поэтому от фронта нужен только сам порядок.
+ */
+export interface PurchaseRouteStagePayload {
+  purpose: PurchaseStagePurpose;
+  title?: string | null;
+  allowsReject?: boolean;
+  tasks: PurchaseRouteTaskPayload[];
+}
+
+/** Тело PUT /purchase-routes/{id}: заготовка заменяется целиком. */
+export interface PurchaseRouteSavePayload {
+  code?: string;
+  name: string;
+  description?: string | null;
+  /** Обязательны и непусты: сервер не хранит заготовку, не применимую ни к одному виду. */
+  allowedKinds: PurchaseRequestKind[];
+  sortOrder?: number;
+  /** Версия, которую админ видел, когда открывал форму. Обязательна при правке. */
+  version?: number;
+  stages: PurchaseRouteStagePayload[];
 }
 
 export interface PurchaseFilters {
@@ -422,7 +541,7 @@ export interface PurchaseClassificationPayload {
 /**
  * Результат ресёрча отдела закупок: у кого закупаем и по каким ценам.
  *
- * Правится только пока заявка стоит на шаге закупок — дальше замы, директор и
+ * Правится только пока заявка стоит на этапе закупок — дальше замы, директор и
  * финдиректор подписывают именно эти цифры.
  */
 export interface PurchaseSourcingPayload {
@@ -432,16 +551,13 @@ export interface PurchaseSourcingPayload {
 
 /**
  * Переходы, не связанные с маршрутом. Согласование сюда не входит: решение
- * по шагу — это POST /{id}/steps/{stepId}/approve|reject, и кто вправе его
- * принять, знает сам шаг, а не список действий.
+ * по задаче — это POST /{id}/tasks/{taskId}/approve|reject, и кто вправе его
+ * принять, знает сама задача, а не список действий.
+ *
+ * Оплата и закрытие отсюда ушли: они стали этапами маршрута и закрываются той
+ * же парой кнопок, что и подпись.
  */
-export type PurchaseTransitionAction =
-  | 'submit'
-  | 'status'
-  | 'confirm'
-  | 'cancel'
-  | 'priority'
-  | 'recall';
+export type PurchaseTransitionAction = 'submit' | 'cancel' | 'priority';
 
 export interface PurchasesState {
   items: PurchaseListItem[];
@@ -470,15 +586,18 @@ export interface PurchasesState {
   accessLoaded: boolean;
 }
 
-/** Тело POST /{id}/director-decision — все кнопки модалки разбора. */
-export interface PurchaseDirectorDecision {
+/** Тело POST /{id}/triage — все кнопки модалки разбора. */
+export interface PurchaseTriagePayload {
   action: 'send' | 'reject' | 'cancel';
   /**
-   * Профильные замы, которых директор вешает на заявку. Отмечать их можно
-   * только на первичном решении: их позиция в маршруте стоит после отдела
-   * закупок, и с итогового шага сервер такое назначение отклонит.
+   * Кого вешаем на динамические этапы: { [stageId]: userId[] }.
+   *
+   * Ключом идёт этап, а не плоский список: динамических этапов в маршруте
+   * может быть несколько, и «отметить трёх человек» без указания этапа
+   * перестало иметь однозначный смысл. Годные id этапов приходят в
+   * actions.assignableStages.
    */
-  approverIds?: number[];
+  assignments?: Record<number, number[]>;
   /** Причина мотивированного отказа: обязательна при action: 'reject'. */
   reason?: string;
   /** Правки состава: снятые галочки и изменённое количество. */

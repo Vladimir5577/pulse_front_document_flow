@@ -3,16 +3,16 @@ import type {
   PurchaseClassificationPayload,
   PurchaseComment,
   PurchaseDetail,
-  PurchaseDirectorDecision,
   PurchaseFile,
   PurchaseFilters,
   PurchaseListApiResponse,
   PurchaseMyAccess,
+  PurchaseRequestKind,
   PurchaseRoutePreview,
   PurchaseSavePayload,
-  PurchaseSettings,
   PurchaseSourcingPayload,
   PurchaseTransitionAction,
+  PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
 import type { AppDispatch, RootState } from '../store';
@@ -122,38 +122,6 @@ export const fetchPurchaseMyAccess = () =>
       dispatch(purchaseAccessFetchError());
       return null;
     }
-  };
-
-/** Настройки модуля: читают все, меняют директор и админ. В стор не кладём — нужны только диалогу. */
-export const fetchPurchaseSettings = () =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseSettings> => {
-    const accessToken = getState().auth.accessToken;
-
-    return apiFetch<PurchaseSettings>('/spa/api/purchases/settings', {
-      method: 'GET',
-      credentials: 'include',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-  };
-
-/**
- * Частичное обновление: у каждой настройки свой владелец, и шлём только то,
- * что этому человеку разрешено менять. Иначе сервер ответит 403 на чужой ключ
- * и сохранение упадёт целиком.
- */
-export const updatePurchaseSettings = (payload: Partial<PurchaseSettings>) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseSettings> => {
-    const accessToken = getState().auth.accessToken;
-
-    return apiFetch<PurchaseSettings>('/spa/api/purchases/settings', {
-      method: 'PUT',
-      credentials: 'include',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
   };
 
 export const fetchPurchaseDetail = (purchaseId: number) =>
@@ -306,7 +274,7 @@ export const classifyPurchase = (purchaseId: number, payload: PurchaseClassifica
  * Поставщик и реальные цены — результат ресёрча отдела закупок.
  *
  * Отдельно от classifyPurchase: классификация правится всё время рассмотрения,
- * а цены только пока заявка стоит на шаге закупок — дальше их подписывают.
+ * а цены только пока заявка стоит на этапе закупок — дальше их подписывают.
  */
 export const updatePurchaseSourcing = (purchaseId: number, payload: PurchaseSourcingPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
@@ -331,18 +299,19 @@ export const updatePurchaseSourcing = (purchaseId: number, payload: PurchaseSour
   };
 
 /**
- * Решение по шагу маршрута: согласовать, вернуть автору или вернуть в закупки.
+ * Решение по задаче этапа: согласовать, вернуть автору или вернуть в закупки.
  *
- * Один набор кнопок на все роли — кто вправе решать, знает сам шаг, поэтому
- * отдельных «approve директора» и «confirm согласанта» больше нет.
+ * Один набор кнопок на все роли — кто вправе решать, знает сама задача, поэтому
+ * отдельных «approve директора» и «confirm согласанта» больше нет. Оплата и
+ * закрытие идут той же ручкой: они стали задачами маршрута.
  *
- * `return` — откат на шаг отдела закупок для тех, кто идёт после них: бракуют
+ * `return` — откат на этап ресёрча для тех, кто идёт после закупок: бракуют
  * пакет документов, а не заявку, и автору её отправлять незачем. У `reject` и
  * `return` комментарий обязателен, сервер иначе отдаст 400.
  */
-export const decidePurchaseStep = (
+export const decidePurchaseTask = (
   purchaseId: number,
-  stepId: number,
+  taskId: number,
   decision: 'approve' | 'reject' | 'return',
   comment?: string,
 ) =>
@@ -351,7 +320,7 @@ export const decidePurchaseStep = (
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(
-        `/spa/api/purchases/${purchaseId}/steps/${stepId}/${decision}`,
+        `/spa/api/purchases/${purchaseId}/tasks/${taskId}/${decision}`,
         {
           method: 'POST',
           credentials: 'include',
@@ -371,20 +340,19 @@ export const decidePurchaseStep = (
   };
 
 /**
- * Снять свою подпись — персональный откат для директора.
+ * Снять свою подпись.
  *
- * Сбрасывает его шаг и всё, что успело подписаться после, и возвращает
- * указатель на его позицию. Обычная подпись необратима; это исключение
- * существует потому, что директор на своей позиции один и «окна на
- * передумать» у него нет вовсе.
+ * Сбрасывает задачу и всё, что успело подписаться после, и возвращает указатель
+ * на её этап. Снять можно только собственную подпись и только пока заявка не
+ * ушла в исполнение — чью именно, проверяет сервер.
  */
-export const revokePurchaseStep = (purchaseId: number, stepId: number) =>
+export const revokePurchaseTask = (purchaseId: number, taskId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     dispatch(purchaseAction());
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(
-        `/spa/api/purchases/${purchaseId}/steps/${stepId}/revoke`,
+        `/spa/api/purchases/${purchaseId}/tasks/${taskId}/revoke`,
         {
           method: 'POST',
           credentials: 'include',
@@ -400,25 +368,47 @@ export const revokePurchaseStep = (purchaseId: number, stepId: number) =>
     }
   };
 
+/**
+ * Сменить маршрут заявки на разборе.
+ *
+ * Заявку это не двигает: разбирающий остаётся на разборе нового маршрута и
+ * отправляет её дальше обычной кнопкой. Годные варианты приходят в
+ * actions.routeOptions.
+ */
+export const changePurchaseRoute = (purchaseId: number, templateId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    dispatch(purchaseAction());
+    try {
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/route`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${getState().auth.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ templateId }),
+      });
+
+      dispatch(purchaseDetailFetched(responseData));
+      return responseData;
+    } finally {
+      dispatch(purchaseActionDone());
+    }
+  };
+
 
 
 /**
- * Превью маршрута для формы создания. Считает бэк тем же строителем, что и
- * подача: локально по двум настройкам это не вычислить — в шаблон «Быстрая»
- * могут положить кого-то ещё, и подсказка окажется неполной правдой.
+ * Превью маршрута для формы создания: этапы маршрута по умолчанию для этого вида
+ * заявки. Считает бэк тем же резолвером и строителем, что и реальная подача, —
+ * правило «какой маршрут по умолчанию» живёт в одном месте.
  */
-export const fetchPurchaseRoutePreview = (kind: 'FAST' | 'STANDARD', amount: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreview> => {
-    const accessToken = getState().auth.accessToken;
-
-    return apiFetch<PurchaseRoutePreview>(
-      `/spa/api/purchases/route-preview?kind=${kind}&amount=${encodeURIComponent(String(amount))}`,
-      {
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    );
-  };
+export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreview> =>
+    apiFetch<PurchaseRoutePreview>(`/spa/api/purchases/route-preview?kind=${kind}`, {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
 
 
 
@@ -472,13 +462,15 @@ export const fetchPurchaseDirectorQueue = () =>
     return data.items;
   };
 
-/** Решение директора из модалки разбора: правки состава и вердикт одним запросом. */
-export const sendPurchaseDirectorDecision = (
-  purchaseId: number,
-  payload: PurchaseDirectorDecision,
-) =>
+/**
+ * Разбор заявки: правки состава, назначение согласантов и вердикт одним запросом.
+ *
+ * Одной ручкой намеренно: правки состава без вердикта — это половина решения,
+ * и заявка зависала бы между «отредактировано» и «отправлено».
+ */
+export const sendPurchaseTriage = (purchaseId: number, payload: PurchaseTriagePayload) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> =>
-    apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/director-decision`, {
+    apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/triage`, {
       method: 'POST',
       credentials: 'include',
       headers: {
