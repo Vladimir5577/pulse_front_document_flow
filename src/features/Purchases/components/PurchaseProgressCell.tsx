@@ -22,7 +22,7 @@ interface PurchaseProgressCellProps {
   withCounter?: boolean;
 }
 
-/** Позиция заявки на пути: сегмент на каждый шаг степпера. Заменяет чип статуса в таблицах. */
+/** Позиция заявки на пути: сегмент на каждую веху статуса. Заменяет чип статуса в таблицах. */
 export function PurchaseProgressCell({ status, withCounter = false }: PurchaseProgressCellProps) {
   const { step, total, tone } = getPurchaseProgress(status.value);
   const done = step + 1; // CANCELLED → step -1 → ни одного залитого сегмента
@@ -32,7 +32,7 @@ export function PurchaseProgressCell({ status, withCounter = false }: PurchasePr
     <div className={cn('flex w-full flex-col gap-1', isCancelled && 'opacity-50')}>
       <span className="text-foreground truncate text-xs leading-tight">{status.label}</span>
       <span
-        aria-label={`Прогресс: ${status.label}, шаг ${done} из ${total}`}
+        aria-label={`Прогресс: ${status.label}, веха ${done} из ${total}`}
         aria-valuemax={total}
         aria-valuemin={0}
         aria-valuenow={done}

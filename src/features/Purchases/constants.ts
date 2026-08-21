@@ -22,7 +22,6 @@ interface PurchaseAdminLink {
  */
 export const PURCHASE_ADMIN_LINKS: readonly PurchaseAdminLink[] = [
   { href: '/purchases/categories', label: 'Категории закупок', capability: 'MANAGE_DICTIONARIES' },
-  { href: '/purchases/settings', label: 'Настройки', capability: 'MANAGE_DICTIONARIES' },
   { href: '/purchases/approvers', label: 'Участники', adminOnly: true },
   { href: '/purchases/routes', label: 'Маршруты согласования', adminOnly: true },
 ] as const;
@@ -30,9 +29,13 @@ export const PURCHASE_ADMIN_LINKS: readonly PurchaseAdminLink[] = [
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
 /**
- * Статусы заявки. Согласование ими больше не описывается: весь его отрезок —
- * один ON_APPROVAL, а «у кого заявка» лежит в шагах маршрута. Поэтому новый
+ * Статусы заявки. Согласование ими не описывается: весь его отрезок — один
+ * ON_APPROVAL, а «у кого заявка» лежит в этапах маршрута. Поэтому новый
  * согласующий не добавляет сюда ничего.
+ *
+ * Статусы исполнения остались: маршрут их проставляет, проходя этапы оплаты и
+ * поставки, и по ним работают фильтры и отчётность — «покажи все оплаченные»
+ * должно отвечать одинаково для заявок с разными маршрутами.
  */
 export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'DRAFT', label: 'Черновик' },
@@ -43,24 +46,6 @@ export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'DELIVERED', label: 'Доставлено' },
   { value: 'DONE', label: 'Выполнено' },
   { value: 'CANCELLED', label: 'Отменено' },
-] as const;
-
-/**
- * Хвост степпера — конвейер исполнения. Он одинаков для всех заявок и остаётся
- * статусами, потому что списки и отчётность должны работать одинаково для любой
- * заявки, а «этап номер 4» у разных маршрутов означает разное.
- *
- * Голова степпера — шаги маршрута, они приходят с бэка и у каждой заявки свои.
- *
- * Отдельного «счёт отправлен» между согласованием и оплатой нет: счёт приходит
- * в пакете документов отдела закупок ещё внутри маршрута, а платит финдиректор
- * сразу после своей подписи — отмечать нечего.
- */
-export const PURCHASE_EXECUTION_STEPS: readonly PurchaseChoice[] = [
-  { value: 'APPROVED', label: 'Согласовано' },
-  { value: 'INVOICE_PAID', label: 'Оплачено' },
-  { value: 'DELIVERED', label: 'Доставлено' },
-  { value: 'DONE', label: 'Выполнено' },
 ] as const;
 
 /** Статусы, видимые тому, кто видит все заявки — зеркало PurchaseStatus::getNonDraft()

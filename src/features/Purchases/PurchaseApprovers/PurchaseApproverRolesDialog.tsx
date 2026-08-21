@@ -47,12 +47,12 @@ export function PurchaseApproverRolesDialog({
   }, [approver]);
 
   const describe = (role: PurchaseModuleRole): string =>
-    // Зам стоит особняком: шага «для замов» в маршруте нет, под них там слот, а
-    // кто именно его займёт, директор решает по каждой заявке.
+    // Зам стоит особняком: адресатом задачи эта роль не бывает — она пул для
+    // этапа с выбором людей, а кого именно выбрать, решают по каждой заявке.
     role.code === 'PROFILE_DEPUTY'
-      ? 'Директор может назначить на заявку — подпишет по готовым документам'
+      ? 'Разбирающий может назначить на заявку — подпишет по готовым документам'
       : role.capabilities.length === 0
-        ? 'Только подпись своего шага маршрута'
+        ? 'Только подпись на своём шаге маршрута'
         : role.capabilities
           .map((code) => capabilities.find((item) => item.value === code)?.label ?? code)
           .join(', ');
@@ -68,8 +68,8 @@ export function PurchaseApproverRolesDialog({
           <Modal.Body>
             <div className="flex flex-col gap-3 p-1">
               <p className="text-muted text-xs">
-                {approver?.user.name}: на какие ролевые шаги маршрута приходят заявки и
-                какие права модуля есть вне маршрута.
+                {approver?.user.name}: на какие шаги маршрута приходят заявки и какие права
+                модуля есть вне маршрута.
               </p>
 
               {roles.map((role) => (

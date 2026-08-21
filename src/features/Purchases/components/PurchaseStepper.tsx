@@ -1,90 +1,66 @@
 'use client';
 
-import { Check, Xmark } from '@gravity-ui/icons';
+import { Check, Minus, Xmark } from '@gravity-ui/icons';
 
-import type { PurchaseStep } from '@/types/features/purchases';
-
-import { PURCHASE_EXECUTION_STEPS } from '../constants';
+import type { PurchaseStage } from '@/types/features/purchases';
 
 interface PurchaseStepperProps {
   status: string;
-  /** Шаги маршрута этой заявки; у каждой свои. */
-  steps: PurchaseStep[];
+  /** Этапы маршрута этой заявки; у каждой свои. */
+  stages: PurchaseStage[];
 }
 
 interface Cell {
   key: string;
   label: string;
   hint?: string;
-  state: 'done' | 'current' | 'rejected' | 'future';
+  state: 'done' | 'current' | 'rejected' | 'skipped' | 'future';
 }
 
 /**
- * Путь заявки одной лентой: сначала шаги маршрута согласования, затем конвейер
- * исполнения статусами.
+ * Путь заявки одной лентой: по этапу на веху.
  *
- * Две части, потому что это две разные оси. Маршрут у каждой заявки свой —
- * быстрая проходит один шаг, обычная до шести. Конвейер одинаков для всех и
- * остаётся статусами: отчётность должна уметь спросить «покажи все оплаченные»
- * независимо от того, кто их согласовывал.
+ * Оплата, поставка и закрытие тоже приходят этапами, поэтому второй, зашитой в
+ * код ленты статусов здесь больше нет: маршрут описывает весь путь до архива, и
+ * добавленный админом этап появляется в ленте сам.
  *
- * Рисовать только маршрут нельзя — после APPROVED карточка обрывалась бы, и
- * никто не видел бы, где заявка.
- *
- * Вехи считаем по фактическим позициям шагов, а не по их количеству: позиция
- * профильных замов в маршруте зарезервирована и остаётся пустой, если директор
- * никого не отметил, а бухгалтерия с юристами стоят на одной позиции вдвоём.
+ * Группировать ничего не нужно — параллельные подписи это задачи внутри этапа, и
+ * иерархию отдаёт сервер. Раньше фронт собирал вехи по совпадающим номерам, то
+ * есть повторял правило, живущее на бэкенде.
  */
-export function PurchaseStepper({ status, steps }: PurchaseStepperProps) {
+export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
   const isCancelled = status === 'CANCELLED';
-  const routeDone = !['DRAFT', 'ON_APPROVAL', 'REJECTED'].includes(status);
 
-  // Параллельные шаги (одинаковый position) — одна веха: ждём всех
-  const positions = [...new Set(steps.map((step) => step.position))].sort((a, b) => a - b);
-
-  const routeCells: Cell[] = positions.map((position) => {
-    const atPosition = steps.filter((step) => step.position === position);
-    const labels = atPosition.map(
-      (step) => step.title ?? step.approverRole?.label ?? step.approverUser?.name ?? 'Согласование',
-    );
-    const decidedBy = atPosition
-      .map((step) => step.decidedBy?.name)
+  const cells: Cell[] = stages.map((stage) => {
+    const decidedBy = stage.tasks
+      .map((task) => task.decidedBy?.name)
       .filter((name): name is string => Boolean(name));
 
     let state: Cell['state'] = 'future';
-    if (atPosition.some((step) => step.decision.value === 'REJECTED')) {
+    if (stage.tasks.some((task) => task.decision.value === 'REJECTED')) {
       state = 'rejected';
-    } else if (routeDone || atPosition.every((step) => step.decision.value === 'APPROVED')) {
+    } else if (stage.status.value === 'COMPLETED') {
       state = 'done';
-    } else if (atPosition.some((step) => step.isActive)) {
+    } else if (stage.status.value === 'SKIPPED') {
+      state = 'skipped';
+    } else if (stage.isActive) {
       state = 'current';
     }
 
     return {
-      key: `route-${position}`,
-      label: [...new Set(labels)].join(' + '),
-      hint: decidedBy.length > 0 ? decidedBy.join(', ') : undefined,
+      key: `stage-${stage.id}`,
+      label: stage.title,
+      // Пока людей не выбрали, показываем это прямо: иначе этап без задач
+      // читается как пустой провал в маршруте.
+      hint: stage.awaitingAssignment
+        ? 'ожидает назначения'
+        : decidedBy.length > 0
+          ? [...new Set(decidedBy)].join(', ')
+          : undefined,
       state,
     };
   });
 
-  const tailOrder = PURCHASE_EXECUTION_STEPS.map((step) => step.value);
-  const currentTailIndex = tailOrder.indexOf(status);
-
-  const tailCells: Cell[] = PURCHASE_EXECUTION_STEPS.map((step, index) => ({
-    key: `exec-${step.value}`,
-    label: step.label,
-    state:
-      currentTailIndex === -1
-        ? 'future'
-        : currentTailIndex > index || status === 'DONE'
-          ? 'done'
-          : currentTailIndex === index
-            ? 'current'
-            : 'future',
-  }));
-
-  const cells = [...routeCells, ...tailCells];
   if (cells.length === 0) {
     return null;
   }
@@ -97,6 +73,8 @@ export function PurchaseStepper({ status, steps }: PurchaseStepperProps) {
           circleClass = 'border-success bg-success-50 text-success';
         } else if (cell.state === 'rejected') {
           circleClass = 'border-danger bg-danger-50 text-danger';
+        } else if (cell.state === 'skipped') {
+          circleClass = 'border-default-200 bg-transparent text-muted';
         } else if (cell.state === 'current' && !isCancelled) {
           circleClass = 'border-accent bg-accent text-white';
         }
@@ -109,6 +87,7 @@ export function PurchaseStepper({ status, steps }: PurchaseStepperProps) {
             >
               {cell.state === 'done' ? <Check className="size-3.5" /> : null}
               {cell.state === 'rejected' ? <Xmark className="size-3.5" /> : null}
+              {cell.state === 'skipped' ? <Minus className="size-3.5" /> : null}
             </div>
             <div
               className={`mt-1.5 text-[11px] leading-tight ${

@@ -186,7 +186,7 @@ export function QuickPurchaseKiosk() {
     direction: 'ascending',
   });
   const [confirmed, setConfirmed] = useState(false);
-  const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
+  const [routeStages, setRouteStages] = useState<string[] | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
@@ -283,15 +283,12 @@ export function QuickPurchaseKiosk() {
     return () => queryLg.removeEventListener('change', sync);
   }, []);
 
+  // Этапы маршрута по умолчанию для быстрой заявки: от суммы не зависят, поэтому
+  // спрашиваем один раз, без дебаунса.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void dispatch(fetchPurchaseRoutePreview('FAST', 0))
-        .then((preview) =>
-          setRouteSteps(preview.steps.map((step) => step.title)),
-        )
-        .catch(() => setRouteSteps(null));
-    }, 400);
-    return () => clearTimeout(timer);
+    void dispatch(fetchPurchaseRoutePreview('FAST'))
+      .then((preview) => setRouteStages(preview.stages.map((stage) => stage.title)))
+      .catch(() => setRouteStages(null));
   }, [dispatch]);
 
   const handleSave = useCallback(
@@ -469,9 +466,9 @@ export function QuickPurchaseKiosk() {
       )}
 
       <div className="border-border space-y-3 border-t pt-3">
-        {routeSteps !== null && routeSteps.length > 0 ? (
+        {routeStages !== null && routeStages.length > 0 ? (
           <p className="text-muted text-xs" role="status">
-            Маршрут согласования: {routeSteps.join(' → ')}
+            Маршрут согласования: {routeStages.join(' → ')}
           </p>
         ) : null}
 

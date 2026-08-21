@@ -15,7 +15,6 @@ import {
   createPurchase,
   fetchPurchaseDetail,
   fetchPurchaseRoutePreview,
-  fetchPurchaseSettings,
   transitionPurchase,
   updatePurchase,
   uploadPurchaseFile,
@@ -180,12 +179,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
   const isEdit = purchaseId !== undefined;
 
-  /* Потолок быстрой заявки — из настроек. Проверку всё равно дублирует
-     сервер: спрятанная кнопка защитой не является. */
-  const [fastMaxAmount, setFastMaxAmount] = useState<number | null>(null);
   /* Что за маршрут получится при этой кнопке. Считает бэк тем же строителем,
      что и подача, — правило живёт в одном месте. */
-  const [routeSteps, setRouteSteps] = useState<string[] | null>(null);
+  const [routeStages, setRouteStages] = useState<string[] | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -291,27 +287,17 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     });
   }, []);
 
-  useEffect(() => {
-    void dispatch(fetchPurchaseSettings())
-      .then((settings) => setFastMaxAmount(settings.fastMaxAmount))
-      .catch(() => {
-        // apiFetch показывает toast; проверку потолка всё равно делает сервер
-      });
-  }, [dispatch]);
-
-  // Превью маршрута. Дебаунс: сумма меняется на каждый символ в цене позиции.
+  /* Превью маршрута: этапы маршрута по умолчанию для этого вида заявки. От суммы
+     не зависит — маршрут выбирается по виду заявки, поэтому дебаунса по цене
+     позиций здесь нет. */
   useEffect(() => {
     if (isEdit) {
       return;
     }
-    const timer = setTimeout(() => {
-      void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD', totalAmount))
-        .then((preview) => setRouteSteps(preview.steps.map((step) => step.title)))
-        .catch(() => setRouteSteps(null));
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [dispatch, isEdit, quick, totalAmount]);
+    void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD'))
+      .then((preview) => setRouteStages(preview.stages.map((stage) => stage.title)))
+      .catch(() => setRouteStages(null));
+  }, [dispatch, isEdit, quick]);
 
   const buildPayload = useCallback((): PurchaseSavePayload | null => {
     if (!title.trim()) {
@@ -331,7 +317,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
     return {
       // Какой кнопкой создали. Только при создании: потом поле не меняется,
-      // от него зависят набор полей формы и проверка потолка на сервере.
+      // от него зависят набор полей формы и маршрут по умолчанию.
       ...(isEdit ? {} : { createdAs: (quick ? 'FAST' : 'STANDARD') as 'FAST' | 'STANDARD' }),
       title: title.trim(),
       description: description.trim() || null,
@@ -360,12 +346,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       }
       // Маршрут не настроен: сервер подачу не пропустит, и заполненную форму
       // лучше не терять на ошибке в самом конце.
-      if (submitAfterSave && routeSteps !== null && routeSteps.length === 0) {
+      if (submitAfterSave && routeStages !== null && routeStages.length === 0) {
         toast.error('Маршрут согласования не настроен — обратитесь к администратору');
-        return;
-      }
-      if (submitAfterSave && quick && fastMaxAmount !== null && totalAmount > fastMaxAmount) {
-        toast.error(`Быстрая заявка — до ${formatPurchaseAmount(fastMaxAmount)}. Оформите обычную заявку.`);
         return;
       }
       if (submitAfterSave && !confirmed) {
@@ -409,13 +391,10 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       buildPayload,
       confirmed,
       dispatch,
-      fastMaxAmount,
       isEdit,
       purchaseId,
-      quick,
-      routeSteps,
+      routeStages,
       router,
-      totalAmount,
     ],
   );
 
@@ -451,11 +430,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             ? 'Быстрая заявка на закупку'
             : 'Новая заявка на закупку'}
       </h1>
-      {quick && fastMaxAmount !== null ? (
-        <p className="text-muted -mt-2 text-sm">
-          Для закупок до {formatPurchaseAmount(fastMaxAmount)}. Крупнее — через обычную заявку.
-        </p>
-      ) : null}
 
       <Widget className="w-full">
         <Widget.Header className="py-3">
@@ -648,21 +622,16 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
           <div className="border-t pt-3 text-right text-sm">
             Итого: <span className="font-semibold">{formatPurchaseAmount(totalAmount)}</span>
-            {quick && fastMaxAmount !== null && totalAmount > fastMaxAmount ? (
-              <p className="text-danger mt-1 text-xs" role="alert">
-                Сумма превышает {formatPurchaseAmount(fastMaxAmount)} — быстрая заявка недоступна, оформите обычную.
-              </p>
-            ) : null}
             {/* Показываем весь маршрут целиком: у обычной заявки к директору
                 добавятся согласанты, которых он сам и назначит. */}
-            {!isEdit && routeSteps !== null && routeSteps.length > 0 ? (
+            {!isEdit && routeStages !== null && routeStages.length > 0 ? (
               <p className="text-muted mt-1 text-left text-xs" role="status">
-                Маршрут согласования: {routeSteps.join(' → ')}
+                Маршрут согласования: {routeStages.join(' → ')}
               </p>
             ) : null}
             {/* Пустой маршрут — его не собрали в админке. Умолчания в коде нет,
                 поэтому подача заявки этого вида не пройдёт. */}
-            {!isEdit && routeSteps !== null && routeSteps.length === 0 ? (
+            {!isEdit && routeStages !== null && routeStages.length === 0 ? (
               <p className="text-danger mt-1 text-left text-xs" role="alert">
                 Маршрут согласования для этого вида заявок не настроен — подать заявку
                 не получится. Черновик сохранить можно, подача заработает, когда

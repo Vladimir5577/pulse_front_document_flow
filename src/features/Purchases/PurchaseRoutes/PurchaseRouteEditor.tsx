@@ -1,343 +1,559 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Persons, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowDown, ArrowUp, Plus, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, Chip, Input, Label, ListBox, Select, TextField } from '@heroui/react';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import type {
   PurchaseChoice,
-  PurchaseRoute,
-  PurchaseRouteStepPayload,
-  PurchaseStepPurpose,
+  PurchaseRequestKind,
+  PurchaseRouteSavePayload,
+  PurchaseRouteTemplate,
+  PurchaseStagePurpose,
+  PurchaseTaskAssignment,
 } from '@/types/features/purchases';
 
 import {
-  APPROVERS_SLOT,
+  CANDIDATE_POOL_ROLE,
+  chainSteps,
   describeProblems,
-  isSlot,
-  makeStep,
-  moveStep,
-  positionsOf,
+  isExecution,
+  makeStage,
+  makeTask,
+  move,
+  NOTHING,
   toDraft,
   toPayload,
-  type RouteDraftStep,
+  withDynamicApprovalStage,
+  type DraftStage,
+  type DraftTask,
+  type RouteDraft,
 } from './draft';
 
-interface PurchaseRouteEditorProps {
-  route: PurchaseRoute;
-  /** Роли модуля: их набор задан enum на бэке. */
-  roles: PurchaseChoice[];
-  purposes: PurchaseChoice[];
-  fileTypes: PurchaseChoice[];
-  isSaving: boolean;
-  onSave: (steps: PurchaseRouteStepPayload[]) => void;
+interface ChoiceSelectProps {
+  label: string;
+  /** Пункт «не выбрано»; null — обязательный список, такого пункта нет. */
+  noneLabel: string | null;
+  options: PurchaseChoice[];
+  value: string | null;
+  isDisabled: boolean;
+  onChange: (value: string | null) => void;
+  className?: string;
 }
 
 /**
- * Редактор одного маршрута.
+ * Список выбора из справочника сервера.
  *
- * Маршрут уходит на сервер целиком: порядок и параллельность — свойства всего
- * списка, и «сохрани один шаг» разъезжался бы с тем, что видит админ.
+ * Значение не из справочника не прячем и не подменяем молча: так выглядит
+ * настройка, сделанная в обход формы, и админ должен увидеть, что заменит её.
+ */
+function ChoiceSelect({
+  label,
+  noneLabel,
+  options,
+  value,
+  isDisabled,
+  onChange,
+  className,
+}: ChoiceSelectProps) {
+  const items = value === null || options.some((option) => option.value === value)
+    ? options
+    : [...options, { value, label: `${value} — нет в справочнике` }];
+
+  return (
+    <Select
+      className={className ?? 'w-full'}
+      isDisabled={isDisabled}
+      value={value ?? NOTHING}
+      onChange={(next: Key | null) => {
+        const picked = next === null ? NOTHING : String(next);
+        onChange(picked === NOTHING ? null : picked);
+      }}
+      aria-label={label}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox aria-label={label}>
+          {noneLabel !== null ? (
+            <ListBox.Item id={NOTHING} textValue={noneLabel}>
+              {noneLabel}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ) : null}
+          {items.map((option) => (
+            <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+              {option.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
+
+interface PurchaseRouteEditorProps {
+  template: PurchaseRouteTemplate;
+  /** Все роли модуля — пул для этапа, который заполняет разбирающий. */
+  roles: PurchaseChoice[];
+  /** Роли, которых можно поставить адресатом подписи. */
+  taskRoles: PurchaseChoice[];
+  purposes: PurchaseChoice[];
+  assignmentTypes: PurchaseChoice[];
+  kinds: PurchaseChoice[];
+  fileTypes: PurchaseChoice[];
+  isSaving: boolean;
+  onSave: (payload: Omit<PurchaseRouteSavePayload, 'version'>) => void;
+}
+
+/**
+ * Редактор маршрута: этапы по порядку, внутри каждого — подписи.
  *
- * Номера этапов не правятся руками. Админ переставляет строки и ставит галочку
- * «вместе с предыдущим», а номера считаются сами: иначе после каждой вставки в
- * середину пришлось бы перенумеровать хвост, и любая опечатка означала бы
- * молчаливую параллельность там, где её не хотели.
+ * Форма повторяет модель сервера, а не упрощает её. Плоская очередь, которая
+ * стояла здесь до этого, спрашивала меньше, но и выражала меньше: ресёрч и
+ * каждый шаг исполнения были в единственном экземпляре, а порядок исполнения
+ * зашит. Ограничения были придуманы формой — сервер их не требует.
+ *
+ * Поэтому здесь всё, что сервер принимает: назначение этапа, его заголовок,
+ * возврат автору, состав подписей и требование документа у каждой. Взамен форма
+ * обязана объяснять правила до сохранения, а не после отказа, — этим занят
+ * describeProblems.
  */
 export function PurchaseRouteEditor({
-  route,
+  template,
   roles,
+  taskRoles,
   purposes,
+  assignmentTypes,
+  kinds,
   fileTypes,
   isSaving,
   onSave,
 }: PurchaseRouteEditorProps) {
-  const [draft, setDraft] = useState<RouteDraftStep[]>(() => toDraft(route.steps));
+  const [draft, setDraft] = useState<RouteDraft>(() => toDraft(template));
 
   // Ответ сервера — новая правда: после сохранения черновик встаёт по нему.
-  // Правки при этом не теряются: объект маршрута меняется только когда ответ
-  // пришёл.
   useEffect(() => {
-    setDraft(toDraft(route.steps));
-  }, [route]);
+    setDraft(toDraft(template));
+  }, [template]);
 
-  const positions = positionsOf(draft);
   const problems = describeProblems(draft);
   const payload = toPayload(draft);
 
-  /** Что лежит на сервере — с ним же сравниваем черновик, чтобы не слать то же самое. */
-  const savedPayload = useMemo(() => toPayload(toDraft(route.steps)), [route.steps]);
+  /** Что лежит на сервере — с ним же сравниваем, чтобы не слать то же самое. */
+  const savedPayload = useMemo(() => toPayload(toDraft(template)), [template]);
   const isDirty = JSON.stringify(payload) !== JSON.stringify(savedPayload);
 
-  const labelOfRole = useCallback(
-    (code: string | null): string => roles.find((role) => role.value === code)?.label ?? '',
-    [roles],
+  const labelOf = useCallback(
+    (choices: PurchaseChoice[], value: string | null): string =>
+      choices.find((choice) => choice.value === value)?.label ?? '',
+    [],
   );
 
-  const patch = useCallback((index: number, changes: Partial<RouteDraftStep>) => {
-    setDraft((current) => current.map((step, position) => (
-      position === index ? { ...step, ...changes } : step
-    )));
+  /** Кого ждём на подписи — короткой строкой для превью. */
+  const nameOf = useCallback(
+    (task: DraftTask): string => {
+      if (task.assignmentType === 'AUTHOR') {
+        return 'Заявитель';
+      }
+      if (task.assignmentType === 'DYNAMIC_USERS') {
+        return task.candidateRoleCode === null ? '' : labelOf(roles, task.candidateRoleCode);
+      }
+
+      return task.roleCode === null ? '' : labelOf(taskRoles, task.roleCode);
+    },
+    [labelOf, roles, taskRoles],
+  );
+
+  const preview = useMemo(() => chainSteps(draft, nameOf), [draft, nameOf]);
+
+  const patchStage = useCallback((index: number, changes: Partial<DraftStage>) => {
+    setDraft((current) => ({
+      ...current,
+      stages: current.stages.map((stage, position) => (
+        position === index ? { ...stage, ...changes } : stage
+      )),
+    }));
+  }, []);
+
+  const patchTask = useCallback(
+    (stageIndex: number, taskIndex: number, changes: Partial<DraftTask>) => {
+      setDraft((current) => ({
+        ...current,
+        stages: current.stages.map((stage, position) => (
+          position === stageIndex
+            ? {
+              ...stage,
+              tasks: stage.tasks.map((task, taskPosition) => (
+                taskPosition === taskIndex ? { ...task, ...changes } : task
+              )),
+            }
+            : stage
+        )),
+      }));
+    },
+    [],
+  );
+
+  const setStages = useCallback((update: (stages: DraftStage[]) => DraftStage[]) => {
+    setDraft((current) => ({ ...current, stages: update(current.stages) }));
   }, []);
 
   /**
-   * Строка маршрута для превью: параллельные шаги склеиваются в одну.
-   * То же делает бэк в превью формы создания — здесь это проверка глазами.
+   * Смена назначения переставляет и возврат автору: отказ на исполнении смысла
+   * не имеет, деньги уже потрачены. Значение остаётся правимым — правило это
+   * умолчание, а не запрет.
    */
-  const preview = useMemo(() => {
-    const rows: string[] = [];
-    let previous = 0;
+  const changePurpose = useCallback(
+    (index: number, purpose: PurchaseStagePurpose) => {
+      patchStage(index, { purpose, allowsReject: !isExecution(purpose) });
+    },
+    [patchStage],
+  );
 
-    draft.forEach((step, index) => {
-      const title = step.title.trim() !== ''
-        ? step.title.trim()
-        : isSlot(step)
-          ? 'Профильные замы'
-          : labelOfRole(step.roleCode) || 'Шаг без роли';
-
-      if (positions[index] === previous) {
-        rows[rows.length - 1] += ` и ${title}`;
-        return;
-      }
-
-      previous = positions[index];
-      rows.push(title);
-    });
-
-    return rows;
-  }, [draft, labelOfRole, positions]);
+  /**
+   * Пул для заготовки берём из справочника сервера, а не из строки в коде: если
+   * роли там нет, этап всё равно добавится с пустым пулом, и форма скажет, что
+   * выбрать. Молча подставленный код, которого сервер не знает, дал бы отказ на
+   * сохранении и загадку вместо причины.
+   */
+  const poolRole = useMemo(
+    () => roles.find((role) => role.value === CANDIDATE_POOL_ROLE)?.value ?? null,
+    [roles],
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {route.isConfigured ? (
-          <span className="text-muted text-xs">
-            Изменён: {formatDateTimeHumanized(route.updatedAt)}
-            {route.updatedBy !== null ? `, ${route.updatedBy}` : ''}
-          </span>
-        ) : (
-          <Chip size="sm" variant="secondary" className="text-danger">Не настроен</Chip>
-        )}
-      </div>
+    <div className="space-y-6">
+      <div className="grid gap-3 md:grid-cols-2">
+        <TextField className="w-full" isDisabled={isSaving}>
+          <Label>Название маршрута</Label>
+          <Input
+            fullWidth
+            placeholder="Например: Обычная закупка с охраной"
+            value={draft.name}
+            onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
+          />
+        </TextField>
 
-      <p className={route.isConfigured ? 'text-muted text-xs' : 'text-danger text-xs'}>
-        {route.isConfigured
-          ? 'Правка касается только новых заявок: у заявки в пути шаги свои, они заморожены при подаче.'
-          : 'Заявки этого вида пока подать нельзя: собранного маршрута нет, а типового в коде модуль не держит. Добавьте шаги и сохраните.'}
-      </p>
-
-      {preview.length > 0 ? (
-        <p className="bg-surface rounded-lg p-3 text-sm">{preview.join(' → ')}</p>
-      ) : null}
-
-      <ol className="space-y-3">
-        {draft.map((step, index) => (
-          <li key={step.key} className="border-default-200 rounded-lg border p-3">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <Chip size="sm" color="accent" variant="primary" className="text-white">
-                Этап {positions[index]}
-              </Chip>
-              {isSlot(step) ? (
-                <span className="text-muted flex items-center gap-1 text-xs">
-                  <Persons className="size-3.5" />
-                  Подписантов назначает директор на разборе
-                </span>
-              ) : null}
-
-              <span className="ml-auto flex gap-1">
-                <ButtonIcon
-                  label="Выше"
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={index === 0 || isSaving}
-                  onPress={() => setDraft((current) => moveStep(current, index, -1))}
-                >
-                  <ArrowUp className="size-4" />
-                </ButtonIcon>
-                <ButtonIcon
-                  label="Ниже"
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={index === draft.length - 1 || isSaving}
-                  onPress={() => setDraft((current) => moveStep(current, index, 1))}
-                >
-                  <ArrowDown className="size-4" />
-                </ButtonIcon>
-                <ButtonIcon
-                  label="Убрать шаг"
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={isSaving}
-                  onPress={() => setDraft((current) => current
-                    .filter((_, position) => position !== index)
-                    .map((item, position) => (position === 0 ? { ...item, isParallel: false } : item)))}
-                >
-                  <TrashBin className="text-danger size-4" />
-                </ButtonIcon>
-              </span>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Select
-                className="w-full"
-                isDisabled={isSaving}
-                value={isSlot(step) ? APPROVERS_SLOT : step.roleCode}
-                onChange={(next: Key | null) => patch(
-                  index,
-                  next === APPROVERS_SLOT
-                    ? { approverKind: 'USER', roleCode: null, purpose: 'SIGN_OFF', requiresFileType: null }
-                    : { approverKind: 'ROLE', roleCode: next === null ? null : String(next) },
-                )}
-                aria-label="Кто подписывает"
-              >
-                <Label>Кто подписывает</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox aria-label="Роли модуля">
-                    {roles.map((role) => (
-                      <ListBox.Item key={role.value} id={role.value} textValue={role.label}>
-                        {role.label}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                    <ListBox.Item id={APPROVERS_SLOT} textValue="Профильные замы">
-                      Профильные замы
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-
-              <Select
-                className="w-full"
-                isDisabled={isSaving || isSlot(step)}
-                value={step.purpose}
-                onChange={(next: Key | null) => {
-                  if (next !== null) {
-                    patch(index, { purpose: String(next) as PurchaseStepPurpose });
-                  }
-                }}
-                aria-label="Что делают на шаге"
-              >
-                <Label>Что делают на шаге</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox aria-label="Назначение шага">
-                    {purposes.map((purpose) => (
-                      <ListBox.Item key={purpose.value} id={purpose.value} textValue={purpose.label}>
-                        {purpose.label}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-
-              <TextField className="w-full" isDisabled={isSaving}>
-                <Label>Заголовок шага</Label>
-                <Input
-                  fullWidth
-                  placeholder={isSlot(step) ? 'Профильные замы' : labelOfRole(step.roleCode)}
-                  value={step.title}
-                  onChange={(event) => patch(index, { title: event.target.value })}
-                />
-              </TextField>
-
-              <Select
-                className="w-full"
-                isDisabled={isSaving || isSlot(step)}
-                value={step.requiresFileType ?? ''}
-                onChange={(next: Key | null) => patch(index, {
-                  requiresFileType: next === null || next === '' ? null : String(next),
-                })}
-                aria-label="Требует документ"
-              >
-                <Label>Требует документ</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox aria-label="Типы вложений">
-                    <ListBox.Item id="" textValue="— Не требует —">
-                      — Не требует —
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                    {fileTypes.map((type) => (
-                      <ListBox.Item key={type.value} id={type.value} textValue={type.label}>
-                        {type.label}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-            </div>
-
-            {index > 0 ? (
+        <div>
+          <Label>Применять к заявкам</Label>
+          <div className="mt-1 flex flex-wrap gap-3">
+            {kinds.map((kind) => (
               <Checkbox
-                className="mt-3"
-                isSelected={step.isParallel}
+                key={kind.value}
+                isSelected={draft.allowedKinds.includes(kind.value as PurchaseRequestKind)}
                 isDisabled={isSaving}
-                onChange={(isSelected) => patch(index, { isParallel: isSelected })}
+                onChange={(isSelected) => setDraft((current) => ({
+                  ...current,
+                  allowedKinds: isSelected
+                    ? [...current.allowedKinds, kind.value as PurchaseRequestKind]
+                    : current.allowedKinds.filter((item) => item !== kind.value),
+                }))}
               >
                 <Checkbox.Content>
                   <Checkbox.Control>
                     <Checkbox.Indicator />
                   </Checkbox.Control>
-                  <span className="text-sm">
-                    Вместе с предыдущим шагом — заявка уйдёт дальше, когда подпишут оба
-                  </span>
+                  <span className="text-sm">{kind.label}</span>
                 </Checkbox.Content>
               </Checkbox>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          isDisabled={isSaving}
-          onPress={() => setDraft((current) => [...current, makeStep('ROLE')])}
-        >
-          <Plus className="size-4" />
-          Шаг согласования
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          isDisabled={isSaving}
-          onPress={() => setDraft((current) => [...current, makeStep('USER')])}
-        >
-          <Persons className="size-4" />
-          Слот профильных замов
-        </Button>
+            ))}
+          </div>
+          <p className="text-muted mt-1 text-xs">
+            Маршрут предлагается только для отмеченных видов — нужен хотя бы один.
+          </p>
+        </div>
       </div>
 
-      {problems.length > 0 ? (
-        <ul className="text-danger space-y-1 text-xs">
-          {problems.map((problem) => <li key={problem}>{problem}</li>)}
-        </ul>
+      <TextField className="w-full" isDisabled={isSaving}>
+        <Label>Описание — зачем этот маршрут</Label>
+        <Input
+          fullWidth
+          placeholder="Необязательно. Видно только в этой админке"
+          value={draft.description ?? ''}
+          onChange={(event) => setDraft((current) => ({
+            ...current,
+            description: event.target.value,
+          }))}
+        />
+      </TextField>
+
+      {preview.length > 0 ? (
+        <p className="bg-surface rounded-lg p-3 text-sm">{preview.join(' → ')}</p>
       ) : null}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      {template.updatedAt !== null ? (
+        <p className="text-muted text-xs">
+          Изменён: {formatDateTimeHumanized(template.updatedAt)}
+          {template.updatedBy !== null ? `, ${template.updatedBy.name}` : ''}
+        </p>
+      ) : null}
+
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-foreground text-sm font-semibold">Этапы по порядку</h3>
+          <p className="text-muted mt-1 text-xs">
+            Заявка идёт по этапам сверху вниз. Несколько подписей внутри одного этапа
+            собираются одновременно и в любом порядке — этап закрывается, когда собраны все.
+          </p>
+        </div>
+
+        {draft.stages.length === 0 ? (
+          <p className="text-muted text-xs">
+            Этапов нет. По такому маршруту заявку подать нельзя.
+          </p>
+        ) : (
+          <ol className="space-y-3">
+            {draft.stages.map((stage, stageIndex) => (
+              <li key={stage.key} className="border-default-200 space-y-3 rounded-lg border p-3">
+                <div className="flex flex-wrap items-start gap-2">
+                  <Chip size="sm" color="accent" variant="primary" className="mt-6 text-white">
+                    {stageIndex + 1}
+                  </Chip>
+
+                  <ChoiceSelect
+                    className="min-w-48 flex-1"
+                    isDisabled={isSaving}
+                    label="Что на этапе делают"
+                    noneLabel={null}
+                    options={purposes}
+                    value={stage.purpose}
+                    onChange={(next) => next !== null
+                      && changePurpose(stageIndex, next as PurchaseStagePurpose)}
+                  />
+
+                  <TextField className="min-w-48 flex-1" isDisabled={isSaving}>
+                    <Label>Название этапа</Label>
+                    <Input
+                      fullWidth
+                      placeholder={`По умолчанию: ${labelOf(purposes, stage.purpose)}`}
+                      value={stage.title ?? ''}
+                      onChange={(event) => patchStage(stageIndex, { title: event.target.value })}
+                    />
+                  </TextField>
+
+                  <span className="mt-6 ml-auto flex gap-1">
+                    <ButtonIcon
+                      label="Выше"
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={stageIndex === 0 || isSaving}
+                      onPress={() => setStages((stages) => move(stages, stageIndex, -1))}
+                    >
+                      <ArrowUp className="size-4" />
+                    </ButtonIcon>
+                    <ButtonIcon
+                      label="Ниже"
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={stageIndex === draft.stages.length - 1 || isSaving}
+                      onPress={() => setStages((stages) => move(stages, stageIndex, 1))}
+                    >
+                      <ArrowDown className="size-4" />
+                    </ButtonIcon>
+                    <ButtonIcon
+                      label="Убрать этап"
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={isSaving}
+                      onPress={() => setStages((stages) =>
+                        stages.filter((_, position) => position !== stageIndex))}
+                    >
+                      <TrashBin className="text-danger size-4" />
+                    </ButtonIcon>
+                  </span>
+                </div>
+
+                <Checkbox
+                  isSelected={stage.allowsReject}
+                  isDisabled={isSaving}
+                  onChange={(isSelected) => patchStage(stageIndex, { allowsReject: isSelected })}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="text-xs">С этого этапа можно вернуть заявку автору</span>
+                  </Checkbox.Content>
+                </Checkbox>
+
+                <ul className="space-y-2">
+                  {stage.tasks.map((task, taskIndex) => (
+                    <li key={task.key} className="bg-surface space-y-2 rounded-lg p-2">
+                      <div className="flex flex-wrap items-start gap-2">
+                        <ChoiceSelect
+                          className="min-w-48 flex-1"
+                          isDisabled={isSaving}
+                          label="Кто закрывает"
+                          noneLabel={null}
+                          options={assignmentTypes}
+                          value={task.assignmentType}
+                          onChange={(next) => next !== null && patchTask(stageIndex, taskIndex, {
+                            assignmentType: next as PurchaseTaskAssignment,
+                            // Код роли живёт в разных полях у ролевой и
+                            // динамической задачи — при смене адресата чужое
+                            // поле обязано опустеть, иначе уедет и то и другое.
+                            roleCode: null,
+                            candidateRoleCode: null,
+                          })}
+                        />
+
+                        {task.assignmentType === 'ROLE' ? (
+                          <ChoiceSelect
+                            className="min-w-48 flex-1"
+                            isDisabled={isSaving}
+                            label="Роль"
+                            noneLabel="— не выбрано —"
+                            options={taskRoles}
+                            value={task.roleCode}
+                            onChange={(roleCode) => patchTask(stageIndex, taskIndex, { roleCode })}
+                          />
+                        ) : null}
+
+                        {task.assignmentType === 'DYNAMIC_USERS' ? (
+                          <ChoiceSelect
+                            className="min-w-48 flex-1"
+                            isDisabled={isSaving}
+                            label="Из кого выбирает разбирающий"
+                            noneLabel="— не выбрано —"
+                            options={roles}
+                            value={task.candidateRoleCode}
+                            onChange={(candidateRoleCode) =>
+                              patchTask(stageIndex, taskIndex, { candidateRoleCode })}
+                          />
+                        ) : null}
+
+                        <ChoiceSelect
+                          className="min-w-48 flex-1"
+                          isDisabled={isSaving}
+                          label="Не закрыть без документа"
+                          noneLabel="— не требуется —"
+                          options={fileTypes}
+                          value={task.requiresFileType}
+                          onChange={(requiresFileType) =>
+                            patchTask(stageIndex, taskIndex, { requiresFileType })}
+                        />
+
+                        <ButtonIcon
+                          label="Убрать подпись"
+                          size="sm"
+                          variant="ghost"
+                          className="mt-6"
+                          isDisabled={isSaving}
+                          onPress={() => patchStage(stageIndex, {
+                            tasks: stage.tasks.filter((_, position) => position !== taskIndex),
+                          })}
+                        >
+                          <TrashBin className="text-danger size-4" />
+                        </ButtonIcon>
+                      </div>
+
+                      <TextField className="w-full md:max-w-sm" isDisabled={isSaving}>
+                        <Label>Название подписи</Label>
+                        <Input
+                          fullWidth
+                          placeholder="По умолчанию: название роли"
+                          value={task.title ?? ''}
+                          onChange={(event) =>
+                            patchTask(stageIndex, taskIndex, { title: event.target.value })}
+                        />
+                      </TextField>
+
+                      {task.assignmentType === 'DYNAMIC_USERS' ? (
+                        <p className="text-muted text-xs">
+                          Конкретных людей назовёт разбирающий — по подписи с каждого.{' '}
+                          <Link
+                            href="/purchases/approvers"
+                            className="text-accent underline underline-offset-2"
+                          >
+                            Кому выдана эта роль
+                          </Link>
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={isSaving}
+                  onPress={() => patchStage(stageIndex, { tasks: [...stage.tasks, makeTask()] })}
+                >
+                  <Plus className="size-4" />
+                  Ещё подпись на этот этап
+                </Button>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="primary"
+              isDisabled={isSaving}
+              onPress={() => setStages((stages) => withDynamicApprovalStage(stages, poolRole))}
+            >
+              <Plus className="size-4" />
+              Согласанты, которых выберет директор
+            </Button>
+            <span className="text-muted text-xs">
+              Готовый этап согласования: имена подставит разбирающий на разборе заявки.
+              Встанет перед оплатой.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={isSaving}
+              onPress={() => setStages((stages) => [...stages, makeStage()])}
+            >
+              <Plus className="size-4" />
+              Добавить этап
+            </Button>
+            <span className="text-muted text-xs">
+              Пустой этап в конец — для всего остального. Порядок меняется стрелками.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {problems.length > 0 ? (
+        <div className="text-danger space-y-1 text-xs">
+          <p className="font-medium">Так сохранить нельзя:</p>
+          <ul className="space-y-1">
+            {problems.map((problem) => <li key={problem}>{problem}</li>)}
+          </ul>
+        </div>
+      ) : null}
+
+      {/* Серая кнопка без объяснения читается как «ничего не работает», поэтому
+          причина всегда рядом с ней. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {problems.length === 0 && !isDirty && !isSaving ? (
+          <span className="text-muted text-xs">Сохранять нечего: маршрут не менялся.</span>
+        ) : null}
+        {problems.length > 0 ? (
+          <span className="text-muted text-xs">Исправьте отмеченное красным — тогда кнопка сработает.</span>
+        ) : null}
         {isDirty ? (
           <Button
             size="sm"
             variant="ghost"
             isDisabled={isSaving}
-            onPress={() => setDraft(toDraft(route.steps))}
+            onPress={() => setDraft(toDraft(template))}
           >
             Вернуть как было
           </Button>

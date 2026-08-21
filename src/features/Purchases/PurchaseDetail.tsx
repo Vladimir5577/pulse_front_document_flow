@@ -15,11 +15,11 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   addPurchaseComment,
   classifyPurchase,
-  decidePurchaseStep,
+  decidePurchaseTask,
   deletePurchase,
   deletePurchaseFile,
   fetchPurchaseDetail,
-  revokePurchaseStep,
+  revokePurchaseTask,
   transitionPurchase,
   updatePurchaseSourcing,
   uploadPurchaseFile,
@@ -110,13 +110,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
-  /* Пусто — тип ещё не выбирали руками. Подставляем тот, которого ждёт активный
-     шаг маршрута: шаг «Договор и документы» не закроется без файла CONTRACT, и
-     если залить его как «Прочее», заявка встанет намертво. Стадия договора
-     теперь свойство шага, а не статуса — статуса CONTRACT_PENDING больше нет. */
+  /* Пусто — тип ещё не выбирали руками. Подставляем тот, которого ждёт активная
+     задача маршрута: задача «Договор и документы» не закроется без файла CONTRACT,
+     и если залить его как «Прочее», заявка встанет намертво. Стадия договора —
+     свойство задачи, а не статуса: статуса CONTRACT_PENDING нет. */
   const [uploadType, setUploadType] = useState('');
-  const requiredFileType = detail?.steps.find((step) => step.isActive && step.requiresFileType)
-    ?.requiresFileType ?? null;
+  const requiredFileType = detail?.stages
+    .flatMap((stage) => stage.tasks)
+    .find((task) => task.isActive && task.requiresFileType)?.requiresFileType ?? null;
   const effectiveUploadType = uploadType || requiredFileType || 'OTHER';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -124,7 +125,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const [classifyDraft, setClassifyDraft] = useState({ categoryId: '', law: '', method: '' });
   const [classifySaving, setClassifySaving] = useState(false);
 
-  /* Ресёрч: поставщик и реальные цены. Правит отдел закупок на своём шаге —
+  /* Ресёрч: поставщик и реальные цены. Правит отдел закупок на своём этапе —
      до подписей бухгалтерии, юристов, замов и директора, потому что подписывают
      они именно эти цифры. Ключ в prices — id позиции. */
   const [sourcingDraft, setSourcingDraft] = useState<{
@@ -164,13 +165,26 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   }, [detail, purchaseId]);
 
   /**
-   * Шаг, по которому я вправе решать прямо сейчас. Не «моя строка в списке
-   * согласантов», а именно активный шаг: до своей очереди кнопок нет.
-   * Роль читается из самого шага, поэтому проверка одна на все роли.
+   * Задача, по которой я вправе решать прямо сейчас. Не «моя строка в списке
+   * согласантов», а именно активная задача: до своей очереди кнопок нет.
+   * Роль читается из самой задачи, поэтому проверка одна на все роли.
    */
-  const myStep = useMemo(
-    () => detail?.steps.find((step) => step.id === detail.actions.activeStepId) ?? null,
+  const myTask = useMemo(
+    () =>
+      detail?.stages
+        .flatMap((stage) => stage.tasks)
+        .find((task) => task.id === detail.actions.activeTaskId) ?? null,
     [detail],
+  );
+
+  /**
+   * Этап моей задачи. Нужен ради формулировки кнопки: оплату и поставку
+   * закрывают той же ручкой, что и подпись, но «согласовать оплату» — не то, что
+   * там делают.
+   */
+  const myStage = useMemo(
+    () => detail?.stages.find((stage) => stage.tasks.some((task) => task.id === myTask?.id)) ?? null,
+    [detail, myTask],
   );
 
   const feed = useMemo(() => (detail ? buildActivityFeed(detail) : []), [detail]);
@@ -208,12 +222,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   }, [confirmDialog, runTransition]);
 
   /**
-   * Согласовать свой шаг. Решение необратимо: позиция закроется и следующим
-   * участникам уйдут уведомления — отозвать это уже нельзя, только recall
-   * отделом закупок. Поэтому подтверждение обязательно.
+   * Согласовать свою задачу. Решение необратимо: этап закроется и следующим
+   * участникам уйдут уведомления. Снять можно только собственную подпись и
+   * только до исполнения, поэтому подтверждение обязательно.
    */
-  const handleApproveStep = useCallback(async () => {
-    if (!myStep) return;
+  const handleApproveTask = useCallback(async () => {
+    if (!myTask) return;
     const ok = await confirmDialog({
       title: 'Согласовать?',
       message: 'Отменить согласование потом нельзя — заявка уйдёт дальше по маршруту.',
@@ -222,15 +236,15 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     if (!ok) return;
 
     try {
-      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'approve'));
-      toast.success('Шаг согласован');
+      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'approve'));
+      toast.success('Согласовано');
     } catch {
       // apiFetch показывает toast
     }
-  }, [confirmDialog, dispatch, myStep, purchaseId]);
+  }, [confirmDialog, dispatch, myTask, purchaseId]);
 
-  const handleRejectStep = useCallback(async () => {
-    if (!myStep) return;
+  const handleRejectTask = useCallback(async () => {
+    if (!myTask) return;
     const comment = await promptDialog({
       title: 'Вернуть на доработку',
       label: 'Комментарий для автора (обязательно)',
@@ -241,20 +255,20 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     if (!comment) return;
 
     try {
-      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'reject', comment));
+      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'reject', comment));
       toast.success('Заявка возвращена на доработку');
     } catch {
       // apiFetch показывает toast
     }
-  }, [dispatch, myStep, promptDialog, purchaseId]);
+  }, [dispatch, myTask, promptDialog, purchaseId]);
 
   /**
-   * Вернуть заявку в отдел закупок. Отдельно от «вернуть на доработку»: те, кто
+   * Вернуть заявку на этап ресёрча. Отдельно от «вернуть на доработку»: те, кто
    * идёт после закупок, бракуют пакет документов, а не саму заявку — автор этих
    * документов не готовил и починить их не может.
    */
-  const handleReturnToDepartment = useCallback(async () => {
-    if (!myStep) return;
+  const handleReturnToSourcing = useCallback(async () => {
+    if (!myTask) return;
     const comment = await promptDialog({
       title: 'Вернуть в отдел закупок',
       label: 'Что переделать (обязательно)',
@@ -265,21 +279,21 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     if (!comment) return;
 
     try {
-      await dispatch(decidePurchaseStep(purchaseId, myStep.id, 'return', comment));
+      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'return', comment));
       toast.success('Заявка возвращена в отдел закупок');
     } catch {
       // apiFetch показывает toast
     }
-  }, [dispatch, myStep, promptDialog, purchaseId]);
+  }, [dispatch, myTask, promptDialog, purchaseId]);
 
   /**
    * Снять свою подпись — только собственную и только пока заявка не ушла в
    * исполнение; право на это отдаёт бэкенд в actions. Сгорают и все
    * согласования, полученные после.
    */
-  const handleRevokeStep = useCallback(async () => {
-    const stepId = detail?.actions.revokableStepId;
-    if (stepId == null) return;
+  const handleRevokeTask = useCallback(async () => {
+    const taskId = detail?.actions.revokableTaskId;
+    if (taskId == null) return;
 
     const ok = await confirmDialog({
       title: 'Снять своё согласование?',
@@ -289,12 +303,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     if (!ok) return;
 
     try {
-      await dispatch(revokePurchaseStep(purchaseId, stepId));
+      await dispatch(revokePurchaseTask(purchaseId, taskId));
       toast.success('Согласование снято');
     } catch {
       // apiFetch показывает toast
     }
-  }, [confirmDialog, detail?.actions.revokableStepId, dispatch, purchaseId]);
+  }, [confirmDialog, detail?.actions.revokableTaskId, dispatch, purchaseId]);
 
   const handleClassifySave = useCallback(async () => {
     setClassifySaving(true);
@@ -497,7 +511,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <Widget className="w-full">
         <Widget.Content className="space-y-6 py-5">
-          <PurchaseStepper status={detail.status.value} steps={detail.steps} />
+          <PurchaseStepper stages={detail.stages} status={detail.status.value} />
 
           <dl className="grid gap-3 sm:grid-cols-[180px_1fr]">
             <dt className="text-muted text-sm">Название</dt>
@@ -644,7 +658,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             </div>
           ) : null}
 
-          {/* Ресёрч закупок. Правится только на их шаге: дальше эти цифры
+          {/* Ресёрч закупок. Правится только на их этапе: дальше эти цифры
               подписывают бухгалтерия, юристы, замы, директор и финдиректор. */}
           {actions.canEditSourcing ? (
             <div className="space-y-3 rounded-lg border p-4">
@@ -701,47 +715,35 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
               </Button>
             ) : null}
             {/* Не моя очередь — говорим, кого ждём: иначе непонятно, почему нет кнопок */}
-            {detail.status.value === 'ON_APPROVAL' && !actions.canApproveStep && detail.currentStep ? (
+            {!actions.canApproveTask && detail.currentStage ? (
               <p className="text-muted w-full text-xs" role="status">
-                Ждём: {detail.currentStep.labels.join(', ')}
+                Ждём: {detail.currentStage.labels.join(', ') || detail.currentStage.title}
               </p>
             ) : null}
-            {/* Одна пара кнопок на все роли: право даёт шаг, а не статус и не роль */}
-            {actions.canApproveStep && myStep ? (
-              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleApproveStep()}>
-                {myStep.title ? `Согласовать: ${myStep.title}` : 'Согласовать'}
+            {/* Одна пара кнопок на всё: право даёт задача, а не статус и не роль.
+                Этапы исполнения закрываются ей же — оплата и поставка стали
+                задачами маршрута, и отдельных кнопок под статусы больше нет. */}
+            {actions.canApproveTask && myTask ? (
+              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleApproveTask()}>
+                {myStage?.isExecution ? `Отметить: ${myTask.title}` : `Согласовать: ${myTask.title}`}
               </Button>
             ) : null}
-            {actions.canRejectStep ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRejectStep()}>
+            {actions.canRejectTask ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRejectTask()}>
                 Вернуть на доработку
               </Button>
             ) : null}
             {/* Возврат внутрь маршрута: заявка остаётся на согласовании, а
                 переделывает документы отдел закупок, а не автор */}
-            {actions.canReturnToDepartment ? (
+            {actions.canReturnToSourcing ? (
               <Button variant="secondary" size="sm" isPending={actionLoading}
-                onPress={() => void handleReturnToDepartment()}>
+                onPress={() => void handleReturnToSourcing()}>
                 Вернуть в отдел закупок
               </Button>
             ) : null}
-            {actions.canRevokeStep ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRevokeStep()}>
+            {actions.canRevokeTask ? (
+              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRevokeTask()}>
                 Снять согласование
-              </Button>
-            ) : null}
-            {actions.canAdvance && actions.nextStatus ? (
-              <Button variant="primary" size="sm" isPending={actionLoading}
-                onPress={() => void runTransition('status', { status: actions.nextStatus?.value }, 'Статус обновлён')}>
-                Отметить: {actions.nextStatus.label}
-              </Button>
-            ) : null}
-            {/* Закрытие в архив. Кнопки нет, пока не приложен УПД: бэкенд
-                такой переход не пропустит, а добыть документ потом некому. */}
-            {actions.canConfirm ? (
-              <Button variant="primary" size="sm" isPending={actionLoading}
-                onPress={() => void runTransition('confirm', undefined, 'Заявка закрыта')}>
-                Закрыть заявку
               </Button>
             ) : null}
             {actions.canSetPriority ? (
@@ -841,63 +843,95 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         </Widget.Content>
       </Widget>
 
-      {detail.steps.length > 0 ? (
+      {detail.stages.length > 0 ? (
         <Widget className="w-full">
           <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
-            <Widget.Title>Маршрут согласования</Widget.Title>
+            <Widget.Title>Маршрут{detail.route.name ? `: ${detail.route.name}` : ''}</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-4">
+            {/* Этап, внутри — его задачи: подписи одного этапа параллельны, и
+                вложенность показывает это вместо совпадающих номеров у строк */}
             <ol className="space-y-2">
-              {detail.steps.map((step) => {
-                const decided = step.decision.value !== 'PENDING';
-                const approved = step.decision.value === 'APPROVED';
-
-                return (
-                  <li
-                    key={step.id}
-                    className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm ${
-                      step.isActive ? 'border-accent' : ''
-                    }`}
-                  >
-                    <span className="text-muted w-6 shrink-0 text-xs tabular-nums">{step.position}</span>
-                    <span className="font-medium">
-                      {step.title ?? step.approverRole?.label ?? step.approverUser?.name ?? 'Согласование'}
-                    </span>
-                    {/* Кого ждали: у ролевого шага человек не назван — подпишет любой носитель */}
-                    {step.approverUser ? (
-                      <span className="text-muted text-xs">{step.approverUser.name}</span>
-                    ) : null}
+              {detail.stages.map((stage) => (
+                <li
+                  key={stage.id}
+                  className={`rounded-lg border p-2 text-sm ${stage.isActive ? 'border-accent' : ''} ${
+                    stage.status.value === 'SKIPPED' ? 'opacity-60' : ''
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted w-6 shrink-0 text-xs tabular-nums">{stage.position}</span>
+                    <span className="font-medium">{stage.title}</span>
                     <Chip
                       size="sm"
-                      color={approved ? 'success' : step.decision.value === 'REJECTED' ? 'danger' : 'default'}
+                      color={
+                        stage.status.value === 'COMPLETED'
+                          ? 'success'
+                          : stage.isActive
+                            ? 'accent'
+                            : 'default'
+                      }
                       variant="primary"
-                      className={decided ? 'text-white' : ''}
+                      className={stage.status.value === 'COMPLETED' || stage.isActive ? 'text-white' : ''}
                     >
-                      {step.isActive && !decided ? 'Сейчас здесь' : step.decision.label}
+                      {stage.isActive ? 'Сейчас здесь' : stage.status.label}
                     </Chip>
-                    {/* Шаг не закрыть без вложения этого типа */}
-                    {step.requiresFileType ? (
+                    {/* Людей ещё не выбрали: этап без задач иначе читается как провал */}
+                    {stage.awaitingAssignment && stage.candidateRole ? (
                       <span className="text-muted text-xs">
-                        нужен документ:{' '}
-                        {PURCHASE_FILE_TYPE_CHOICES.find((choice) => choice.value === step.requiresFileType)?.label
-                          ?? step.requiresFileType}
+                        назначает разбирающий, из: {stage.candidateRole.label}
                       </span>
                     ) : null}
-                    {/* Кто фактически нажал — у ролевого шага это единственный след */}
-                    {step.decidedBy ? (
-                      <span className="text-muted ml-auto text-xs">
-                        {step.decidedBy.name}
-                        {step.decidedAt ? `, ${formatDateTimeHumanized(step.decidedAt)}` : ''}
-                      </span>
-                    ) : null}
-                    {step.comment ? (
-                      <p className="text-muted w-full text-xs">{step.comment}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
+                  </div>
 
+                  {stage.tasks.length > 0 ? (
+                    <ul className="mt-2 space-y-1 border-t pt-2 pl-6">
+                      {stage.tasks.map((task) => {
+                        const decided = task.decision.value !== 'PENDING';
+                        const approved = task.decision.value === 'APPROVED';
+
+                        return (
+                          <li key={task.id} className="flex flex-wrap items-center gap-2">
+                            <span className={task.isActive ? 'font-medium' : ''}>{task.title}</span>
+                            {/* Кого ждали: у ролевой задачи человек не назван — подпишет любой носитель */}
+                            {task.approverUser ? (
+                              <span className="text-muted text-xs">{task.approverUser.name}</span>
+                            ) : null}
+                            <Chip
+                              size="sm"
+                              color={approved ? 'success' : task.decision.value === 'REJECTED' ? 'danger' : 'default'}
+                              variant="primary"
+                              className={decided ? 'text-white' : ''}
+                            >
+                              {task.decision.label}
+                            </Chip>
+                            {/* Задачу не закрыть без вложения этого типа */}
+                            {task.requiresFileType ? (
+                              <span className="text-muted text-xs">
+                                нужен документ:{' '}
+                                {PURCHASE_FILE_TYPE_CHOICES.find(
+                                  (choice) => choice.value === task.requiresFileType,
+                                )?.label ?? task.requiresFileType}
+                              </span>
+                            ) : null}
+                            {/* Кто фактически нажал — у ролевой задачи это единственный след */}
+                            {task.decidedBy ? (
+                              <span className="text-muted ml-auto text-xs">
+                                {task.decidedBy.name}
+                                {task.decidedAt ? `, ${formatDateTimeHumanized(task.decidedAt)}` : ''}
+                              </span>
+                            ) : null}
+                            {task.comment ? (
+                              <p className="text-muted w-full text-xs">{task.comment}</p>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
           </Widget.Content>
         </Widget>
       ) : null}
