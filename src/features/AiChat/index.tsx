@@ -1,14 +1,12 @@
 'use client';
 
 import { ArrowUp, Comment, FileText, ListCheck, Paperclip, Pencil, Xmark } from '@gravity-ui/icons';
-import { Avatar, Button, Label, ScrollShadow, Spinner, TextArea, TextField } from '@heroui/react';
+import { Avatar, Button, Label, ScrollShadow, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { apiFetch } from '@/lib/api';
 import { formatFileSize } from '@/lib/utils';
-import { useAppSelector } from '@/redux/hooks';
 
 type ChatRole = 'user' | 'assistant';
 
@@ -25,12 +23,6 @@ type ChatMessage = {
   text: string;
   files?: ChatFile[];
 };
-
-type ChatReply = {
-  text: string;
-};
-
-const MAX_HISTORY = 20;
 
 function revokeSrc(src?: string) {
   if (src?.startsWith('blob:')) URL.revokeObjectURL(src);
@@ -82,12 +74,9 @@ const SUGGESTIONS = [
 ] as const;
 
 export default function AiChat() {
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
-
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attachments, setAttachments] = useState<ChatFile[]>([]);
   const [value, setValue] = useState('');
-  const [pending, setPending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -104,7 +93,7 @@ export default function AiChat() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, pending]);
+  }, [messages]);
 
   useEffect(() => {
     return () => {
@@ -114,50 +103,30 @@ export default function AiChat() {
   }, []);
 
   const send = useCallback(
-    async (next = value) => {
+    (next = value) => {
       const text = next.trim();
-      if (!text || pending || !accessToken) return;
+      if (!text) return;
 
       const pendingFiles = attachments;
-      const userMessage: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: 'user',
-        text,
-        files: pendingFiles.length ? pendingFiles : undefined,
-      };
-      const history = [...messages, userMessage].slice(-MAX_HISTORY);
-
-      setMessages(history);
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: 'user',
+          text,
+          files: pendingFiles.length ? pendingFiles : undefined,
+        },
+        {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          text: 'Ответ ИИ-агента появится здесь.',
+        },
+      ]);
       setAttachments([]);
       setValue('');
-      setPending(true);
-
-      try {
-        const reply = await apiFetch<ChatReply>('/api/ai-chat', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            messages: history.map(({ role, text: body }) => ({ role, text: body })),
-          }),
-        });
-
-        setMessages((current) => [
-          ...current,
-          { id: crypto.randomUUID(), role: 'assistant', text: reply.text },
-        ]);
-      } catch {
-        setMessages((current) => current.filter((message) => message.id !== userMessage.id));
-        setAttachments(pendingFiles);
-        setValue(text);
-      } finally {
-        setPending(false);
-        requestAnimationFrame(() => inputRef.current?.focus());
-      }
+      requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [accessToken, attachments, messages, pending, value],
+    [attachments, value],
   );
 
   const composer = (
@@ -189,7 +158,6 @@ export default function AiChat() {
             ref={inputRef}
             aria-label="Сообщение ИИ-агенту"
             className={`min-h-14 w-full resize-none border-transparent bg-transparent px-3 pb-14 shadow-none outline-none ${attachments.length ? 'pt-1' : 'pt-3'}`}
-            disabled={pending || !accessToken}
             placeholder="Напишите сообщение или прикрепите файл..."
             rows={2}
             value={value}
@@ -198,7 +166,7 @@ export default function AiChat() {
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                void send();
+                send();
               }
             }}
           />
@@ -223,7 +191,6 @@ export default function AiChat() {
           />
           <ButtonIcon
             className="pointer-events-auto"
-            isDisabled={pending || !accessToken}
             label="Прикрепить файл"
             size="sm"
             variant="ghost"
@@ -236,12 +203,12 @@ export default function AiChat() {
             isIconOnly
             aria-label="Отправить"
             className="pointer-events-auto"
-            isDisabled={pending || !accessToken || value.trim().length === 0}
+            isDisabled={value.trim().length === 0}
             variant="primary"
             onMouseDown={(event) => event.preventDefault()}
-            onPress={() => void send()}
+            onPress={() => send()}
           >
-            {pending ? <Spinner color="current" size="sm" /> : <ArrowUp className="size-4" />}
+            <ArrowUp className="size-4" />
           </Button>
         </div>
       </div>
@@ -259,7 +226,6 @@ export default function AiChat() {
             <Button
               size="sm"
               variant="tertiary"
-              isDisabled={pending}
               onPress={() => {
                 attachments.forEach((file) => revokeSrc(file.src));
                 messages.forEach((message) => message.files?.forEach((file) => revokeSrc(file.src)));
@@ -274,7 +240,7 @@ export default function AiChat() {
         ) : null}
 
         <Widget.Content className="flex min-h-0 flex-1 flex-col p-0">
-          {messages.length === 0 && !pending ? (
+          {messages.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4">
               <div className="flex w-full max-w-[780px] flex-col items-center gap-6">
                 <div className="flex flex-col items-center gap-2 text-center">
@@ -289,9 +255,8 @@ export default function AiChat() {
                     <Button
                       key={label}
                       className="h-auto min-h-0 w-full items-center justify-start rounded-[calc(var(--radius)*2)] border border-border px-4 py-3 text-start text-sm leading-snug"
-                      isDisabled={pending || !accessToken}
                       variant="ghost"
-                      onPress={() => void send(label)}
+                      onPress={() => send(label)}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2">
                         <Icon className="size-4 shrink-0" />
@@ -333,17 +298,6 @@ export default function AiChat() {
                       </div>
                     ),
                   )}
-                  {pending ? (
-                    <div className="flex w-full items-start gap-3 py-2">
-                      <Avatar className="size-8 shrink-0 self-start" size="sm">
-                        <Avatar.Fallback>ИИ</Avatar.Fallback>
-                      </Avatar>
-                      <div className="text-muted flex items-center gap-2 text-sm">
-                        <span>Думаю...</span>
-                        <Spinner size="sm" color="accent" />
-                      </div>
-                    </div>
-                  ) : null}
                   <div ref={bottomRef} />
                 </div>
               </ScrollShadow>
