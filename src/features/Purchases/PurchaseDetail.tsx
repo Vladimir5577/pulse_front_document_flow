@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Comment as CommentIcon, ArrowRight, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Comment as CommentIcon, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
@@ -474,7 +474,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     <div className="space-y-4 p-2 md:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onPress={() => router.push('/purchases')}>
-          Назад к списку
+          <ArrowLeft className="size-4" /> Назад к списку
         </Button>
       </div>
 

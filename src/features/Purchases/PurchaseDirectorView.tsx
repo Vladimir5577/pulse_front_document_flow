@@ -28,7 +28,7 @@ import type { PurchaseDetail, PurchaseListItem } from '@/types/features/purchase
 
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
-import { PurchaseDirectorReviewModal } from './components/PurchaseDirectorReviewModal';
+import { PurchaseDirectorReviewModal } from './modals/PurchaseDirectorReviewModal';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';

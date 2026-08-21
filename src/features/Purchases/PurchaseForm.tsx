@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, TrashBin, Xmark } from '@gravity-ui/icons';
+import { ArrowLeft, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
 import { Button, Checkbox, Input, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
@@ -327,7 +327,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary"
           onPress={() => router.push(isEdit ? `/purchases/${purchaseId}` : '/purchases')}>
-          Назад
+          <ArrowLeft className="size-4" /> Назад
         </Button>
       </div>
 
