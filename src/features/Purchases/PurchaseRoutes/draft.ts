@@ -80,6 +80,39 @@ export const makeStage = (purpose: PurchaseStagePurpose = 'SIGN_OFF'): DraftStag
   tasks: [makeTask()],
 });
 
+/**
+ * Роль-пул: задачу ей не адресуют, из её носителей разбирающий набирает подписи.
+ * Код известен фронту и так — на экране участников он подсвечен той же причиной.
+ */
+export const CANDIDATE_POOL_ROLE = 'PROFILE_DEPUTY';
+
+/**
+ * Собранный этап «людей назовёт разбирающий» — на своём месте, перед исполнением.
+ *
+ * Готовая заготовка, а не подсказка «сделайте так»: то, за чем в этот редактор
+ * приходят чаще всего, складывалось из трёх полей в разных местах — назначение
+ * этапа, тип подписи, пул, — и любое из трёх легко было не найти. Порядок тоже
+ * не мелочь: встань этап после оплаты, форма отказалась бы сохранять.
+ */
+export const withDynamicApprovalStage = (
+  stages: DraftStage[],
+  poolRoleCode: string | null,
+): DraftStage[] => {
+  const stage: DraftStage = {
+    key: nextKey(),
+    purpose: 'SIGN_OFF',
+    title: null,
+    allowsReject: true,
+    tasks: [makeTask({ assignmentType: 'DYNAMIC_USERS', candidateRoleCode: poolRoleCode })],
+  };
+
+  const firstExecution = stages.findIndex((existing) => isExecution(existing.purpose));
+
+  return firstExecution === -1
+    ? [...stages, stage]
+    : [...stages.slice(0, firstExecution), stage, ...stages.slice(firstExecution)];
+};
+
 export const toDraft = (template: PurchaseRouteTemplate): RouteDraft => ({
   name: template.name,
   description: template.description,

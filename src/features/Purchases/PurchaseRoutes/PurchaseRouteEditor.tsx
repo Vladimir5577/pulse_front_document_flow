@@ -18,6 +18,7 @@ import type {
 } from '@/types/features/purchases';
 
 import {
+  CANDIDATE_POOL_ROLE,
   chainSteps,
   describeProblems,
   isExecution,
@@ -27,6 +28,7 @@ import {
   NOTHING,
   toDraft,
   toPayload,
+  withDynamicApprovalStage,
   type DraftStage,
   type DraftTask,
   type RouteDraft,
@@ -215,6 +217,17 @@ export function PurchaseRouteEditor({
       patchStage(index, { purpose, allowsReject: !isExecution(purpose) });
     },
     [patchStage],
+  );
+
+  /**
+   * Пул для заготовки берём из справочника сервера, а не из строки в коде: если
+   * роли там нет, этап всё равно добавится с пустым пулом, и форма скажет, что
+   * выбрать. Молча подставленный код, которого сервер не знает, дал бы отказ на
+   * сохранении и загадку вместо причины.
+   */
+  const poolRole = useMemo(
+    () => roles.find((role) => role.value === CANDIDATE_POOL_ROLE)?.value ?? null,
+    [roles],
   );
 
   return (
@@ -483,19 +496,37 @@ export function PurchaseRouteEditor({
           </ol>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="primary"
-            isDisabled={isSaving}
-            onPress={() => setStages((stages) => [...stages, makeStage()])}
-          >
-            <Plus className="size-4" />
-            Добавить этап
-          </Button>
-          <span className="text-muted text-xs">
-            Встанет в конец. Порядок меняется стрелками, назначение — списком в этапе.
-          </span>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="primary"
+              isDisabled={isSaving}
+              onPress={() => setStages((stages) => withDynamicApprovalStage(stages, poolRole))}
+            >
+              <Plus className="size-4" />
+              Согласанты, которых выберет директор
+            </Button>
+            <span className="text-muted text-xs">
+              Готовый этап согласования: имена подставит разбирающий на разборе заявки.
+              Встанет перед оплатой.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={isSaving}
+              onPress={() => setStages((stages) => [...stages, makeStage()])}
+            >
+              <Plus className="size-4" />
+              Добавить этап
+            </Button>
+            <span className="text-muted text-xs">
+              Пустой этап в конец — для всего остального. Порядок меняется стрелками.
+            </span>
+          </div>
         </div>
       </section>
 
