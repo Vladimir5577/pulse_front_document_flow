@@ -16,6 +16,7 @@ import type {
 } from '@/types/features/purchases';
 
 import { formatPurchaseAmount, formatPurchaseNumber } from '../utils';
+import { InformationHint } from '../components/InformationHint';
 
 interface PurchaseDirectorReviewModalProps {
   isOpen: boolean;
@@ -284,7 +285,7 @@ export function PurchaseDirectorReviewModal({
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container placement="center">
+      <Modal.Container placement="top">
         <Modal.Dialog className="max-w-7xl">
           <Modal.CloseTrigger />
           <Modal.Header>
@@ -348,11 +349,14 @@ export function PurchaseDirectorReviewModal({
                             </Checkbox.Content>
                           </Checkbox>
 
-                          <span
-                            className={`min-w-0 flex-1 truncate text-sm ${included ? '' : 'text-muted line-through'}`}
-                          >
-                            {item.name}
-                          </span>
+                          <div className="flex min-w-0 flex-1 items-center gap-1">
+                            <span
+                              className={`min-w-0 truncate text-sm ${included ? 'text-foreground' : 'text-muted line-through'}`}
+                            >
+                              {item.name}
+                            </span>
+                            <InformationHint text={item.description?.trim() || 'Без описания'} />
+                          </div>
 
                           <TextField
                             aria-label={`Количество «${item.name}»`}
