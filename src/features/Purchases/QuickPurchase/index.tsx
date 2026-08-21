@@ -277,6 +277,7 @@ export function QuickPurchaseKiosk() {
     const queryLg = window.matchMedia('(min-width: 1024px)');
     const sync = () => setIsLg(queryLg.matches);
     sync();
+    setCartOpen(queryLg.matches);
     setReady(true);
     queryLg.addEventListener('change', sync);
     return () => queryLg.removeEventListener('change', sync);
