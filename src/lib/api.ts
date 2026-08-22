@@ -105,7 +105,10 @@ async function tryRefreshToken(): Promise<RefreshResult> {
   }
 }
 
-async function refreshTokenWithLock(): Promise<RefreshResult> {
+// Экспортируется для стриминга ИИ-чата: apiFetch там не подходит (он всегда
+// делает response.json()), но логику обновления токена дублировать нельзя —
+// иначе два разных механизма начнут гонять refresh параллельно.
+export async function refreshTokenWithLock(): Promise<RefreshResult> {
   if (refreshPromise) {
     return refreshPromise;
   }

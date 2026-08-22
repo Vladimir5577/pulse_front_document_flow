@@ -1,12 +1,36 @@
 'use client';
 
-import { ArrowUp, Comment, FileText, ListCheck, Paperclip, Pencil, Xmark } from '@gravity-ui/icons';
-import { Avatar, Button, Label, ScrollShadow, TextArea, TextField } from '@heroui/react';
+import {
+  ArrowUp,
+  Comment,
+  FileText,
+  ListCheck,
+  Paperclip,
+  Pencil,
+  StopFill,
+  TriangleExclamation,
+  Xmark,
+} from '@gravity-ui/icons';
+import { Avatar, Button, Label, ScrollShadow, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
+import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/Attachments';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { toast } from '@/components/Toast';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { formatFileSize } from '@/lib/utils';
+
+import { ACCEPTED_ATTACHMENTS, readAttachment } from './attachments';
+import {
+  AI_CHAT_STORAGE_KEY,
+  CONTEXT_WARNING_THRESHOLD,
+  MAX_CONTEXT_MESSAGES,
+  THINKING_WORD_INTERVAL_MS,
+  THINKING_WORDS,
+} from './constants';
+import { Markdown } from './Markdown';
+import { AiChatError, type ChatContentPart, type ChatRequestMessage, streamChat } from './streamChat';
 
 type ChatRole = 'user' | 'assistant';
 
@@ -17,15 +41,90 @@ type ChatFile = {
   src?: string;
 };
 
+/** Вложение в композере: превью для UI плюс готовая часть запроса для модели. */
+type PendingFile = ChatFile & { part: ChatContentPart };
+
 type ChatMessage = {
   id: string;
   role: ChatRole;
   text: string;
   files?: ChatFile[];
+  /**
+   * Что уходит модели, когда к сообщению приложены файлы: строка для
+   * текстовых файлов и массив частей, если среди них есть картинка.
+   * В localStorage не уезжает — там был бы base64 на несколько мегабайт.
+   */
+  content?: string | ChatContentPart[];
+  isError?: boolean;
 };
+
+/**
+ * Собирает содержимое сообщения для модели.
+ *
+ * Массив частей нужен только картинкам и PDF: содержимое текстовых файлов
+ * дописывается в сам текст. Так запрос без вложений остаётся обычной строкой,
+ * которую понимают и текстовые модели вроде deepseek.
+ */
+function buildContent(text: string, files: PendingFile[]): string | ChatContentPart[] | undefined {
+  if (!files.length) return undefined;
+
+  const prompt = files
+    .reduce(
+      (parts, file) => (file.part.type === 'text' ? [...parts, file.part.text] : parts),
+      [text],
+    )
+    .join('\n\n');
+
+  const binary = files.filter((file) => file.part.type !== 'text');
+  if (!binary.length) return prompt;
+
+  return [{ type: 'text', text: prompt }, ...binary.map((file) => file.part)];
+}
+
+/** id контейнера, на который канбановский хук вешает drag-and-drop. */
+const DROPZONE_ID = 'ai-chat-dropzone';
 
 function revokeSrc(src?: string) {
   if (src?.startsWith('blob:')) URL.revokeObjectURL(src);
+}
+
+/** Скриншоты из буфера приходят безымянным image.png — даём осмысленное имя. */
+function withReadableName(file: File): File {
+  if (file.name && file.name !== 'image.png') return file;
+  const ext = file.type.split('/')[1] ?? 'png';
+  return new File([file], `screenshot-${Date.now()}.${ext}`, { type: file.type });
+}
+
+/**
+ * Что кладём в localStorage: только текст и метаданные файлов.
+ *
+ * ponytail: содержимое файлов после перезагрузки страницы в контекст не
+ * вернётся — base64 картинок не влезает в квоту 5 МБ. Если понадобится,
+ * переносить историю в IndexedDB.
+ */
+function persistable(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map(({ id, role, text, files, isError }) => ({
+    id,
+    role,
+    text,
+    isError,
+    files: files?.map(({ id: fileId, name, size }) => ({ id: fileId, name, size })),
+  }));
+}
+
+/** История для модели: без пузырей с ошибками и без пустых ответов. */
+function toRequestMessages(messages: ChatMessage[]): ChatRequestMessage[] {
+  return messages
+    .filter((message) => !message.isError && (message.content || message.text))
+    .map(({ role, text, content }) => ({ role, content: content ?? text }));
+}
+
+function pluralMessages(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'сообщение';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'сообщения';
+  return 'сообщений';
 }
 
 function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => void }) {
@@ -40,7 +139,8 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
       }
     >
       {isImage ? (
-        <img alt="" className="size-full object-cover" src={file.src} />
+        // eslint-disable-next-line @next/next/no-img-element
+        <img alt={file.name} className="size-full object-cover" src={file.src} />
       ) : (
         <>
           <FileText className="text-muted size-5 shrink-0" />
@@ -66,6 +166,30 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
   );
 }
 
+/**
+ * Индикатор ожидания до первого чанка: генерация начинается не мгновенно,
+ * и без него экран выглядит замершим. Слова меняются, чтобы было видно,
+ * что процесс идёт, а не завис.
+ */
+function ThinkingIndicator() {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(
+      () => setIndex((current) => (current + 1) % THINKING_WORDS.length),
+      THINKING_WORD_INTERVAL_MS,
+    );
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="text-muted flex items-center gap-2 text-sm">
+      <Spinner color="accent" size="sm" />
+      <span>{THINKING_WORDS[index]}…</span>
+    </div>
+  );
+}
+
 const SUGGESTIONS = [
   { Icon: Pencil, label: 'Помоги написать служебное письмо' },
   { Icon: ListCheck, label: 'Разложи задачу на шаги' },
@@ -75,13 +199,23 @@ const SUGGESTIONS = [
 
 export default function AiChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [attachments, setAttachments] = useState<ChatFile[]>([]);
+  const [attachments, setAttachments] = useState<PendingFile[]>([]);
   const [value, setValue] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const attachmentsRef = useRef<ChatFile[]>([]);
+  const attachmentsRef = useRef<PendingFile[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const hydrated = useRef(false);
+
+  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
+
+  const remaining = MAX_CONTEXT_MESSAGES - messages.length;
+  const atLimit = remaining <= 0;
+  const showLimitWarning = !atLimit && remaining <= CONTEXT_WARNING_THRESHOLD;
+  const canSend = value.trim().length > 0 && !isStreaming && !atLimit;
 
   useEffect(() => {
     attachmentsRef.current = attachments;
@@ -96,41 +230,169 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
+    const stored = readStored();
+    if (stored?.length) setMessages(stored);
+    hydrated.current = true;
+  }, [readStored]);
+
+  // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
+  // чанк. Финальное состояние запишется, когда isStreaming станет false.
+  useEffect(() => {
+    if (!hydrated.current || isStreaming) return;
+    writeStored(persistable(messages));
+  }, [messages, isStreaming, writeStored]);
+
+  useEffect(() => {
     return () => {
+      abortRef.current?.abort();
       attachmentsRef.current.forEach((file) => revokeSrc(file.src));
       messagesRef.current.forEach((message) => message.files?.forEach((file) => revokeSrc(file.src)));
     };
   }, []);
 
-  const send = useCallback(
-    (next = value) => {
-      const text = next.trim();
-      if (!text) return;
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
+    attachments.forEach((file) => revokeSrc(file.src));
+    messages.forEach((message) => message.files?.forEach((file) => revokeSrc(file.src)));
+    setAttachments([]);
+    setMessages([]);
+    setValue('');
+    clearStored();
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [attachments, clearStored, messages]);
 
-      const pendingFiles = attachments;
+  const pickFiles = useCallback(async (selected: File[]) => {
+    const prepared: PendingFile[] = [];
+
+    for (const file of selected) {
+      try {
+        prepared.push({
+          id: crypto.randomUUID(),
+          name: file.name,
+          size: file.size,
+          src: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+          part: await readAttachment(file),
+        });
+      } catch (error) {
+        toast.error('Вложение не добавлено', {
+          description: error instanceof Error ? error.message : 'Не удалось прочитать файл',
+        });
+      }
+    }
+
+    if (prepared.length) setAttachments((current) => [...current, ...prepared]);
+  }, []);
+
+  // Тот же приём, что в чате карточки канбана: хук вешает нативные слушатели
+  // на контейнер по id и отдаёт размеры для подсветки.
+  const dropzoneRect = useAttachmentDropzone(DROPZONE_ID, pickFiles, isStreaming || atLimit);
+
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (isStreaming || atLimit) return;
+
+    const items = Array.from(event.clipboardData?.items ?? []);
+    // Обычный текст в буфере означает вставку текста: Word и Excel кладут рядом
+    // с ним картинку-превью, и без этой проверки она приезжала бы вложением.
+    if (items.some((item) => item.kind === 'string' && item.type === 'text/plain')) return;
+
+    const files = items
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null)
+      .map(withReadableName);
+
+    if (!files.length) return;
+
+    event.preventDefault();
+    void pickFiles(files);
+  };
+
+  const send = useCallback(
+    async (draft = value) => {
+      const text = draft.trim();
+      if (!text || isStreaming || atLimit) return;
+
+      const files = attachments;
+      const userMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: 'user',
+        text,
+        files: files.length ? files.map(({ id, name, size, src }) => ({ id, name, size, src })) : undefined,
+        content: buildContent(text, files),
+      };
+
+      const assistantId = crypto.randomUUID();
+      const history = toRequestMessages([...messages, userMessage]);
+
       setMessages((current) => [
         ...current,
-        {
-          id: crypto.randomUUID(),
-          role: 'user',
-          text,
-          files: pendingFiles.length ? pendingFiles : undefined,
-        },
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          text: 'Ответ ИИ-агента появится здесь.',
-        },
+        userMessage,
+        { id: assistantId, role: 'assistant', text: '' },
       ]);
       setAttachments([]);
       setValue('');
+      setIsStreaming(true);
       requestAnimationFrame(() => inputRef.current?.focus());
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      let received = '';
+
+      const replaceAssistant = (patch: Partial<ChatMessage>) =>
+        setMessages((current) =>
+          current.map((message) => (message.id === assistantId ? { ...message, ...patch } : message)),
+        );
+
+      try {
+        await streamChat({
+          messages: history,
+          signal: controller.signal,
+          onDelta: (chunk) => {
+            received += chunk;
+            replaceAssistant({ text: received });
+          },
+        });
+
+        if (!received) {
+          replaceAssistant({ text: 'ИИ-помощник вернул пустой ответ', isError: true });
+        }
+      } catch (error) {
+        // Нажали «Стоп»: недописанный ответ оставляем, пустой пузырь убираем.
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          if (!received) {
+            setMessages((current) => current.filter((message) => message.id !== assistantId));
+          }
+        } else {
+          replaceAssistant({
+            text:
+              error instanceof AiChatError
+                ? error.message
+                : 'Не удалось получить ответ ИИ-помощника',
+            isError: true,
+          });
+        }
+      } finally {
+        abortRef.current = null;
+        setIsStreaming(false);
+      }
     },
-    [attachments, value],
+    [atLimit, attachments, isStreaming, messages, value],
   );
 
   const composer = (
     <div className="mx-auto w-full max-w-[714px]">
+      {atLimit ? (
+        <div className="mb-3 flex flex-col items-center gap-2 rounded-[calc(var(--radius)*1.5)] border border-border p-3 text-center">
+          <p className="text-sm">
+            Контекст заполнен: {MAX_CONTEXT_MESSAGES} {pluralMessages(MAX_CONTEXT_MESSAGES)}. Чтобы
+            продолжить, начните новый чат.
+          </p>
+          <Button size="sm" variant="primary" onPress={reset}>
+            Новый чат
+          </Button>
+        </div>
+      ) : null}
+
       <div
         className="bg-default hover:bg-default-hover focus-within:border-[var(--field-border-focus,var(--border))] relative flex cursor-text flex-col overflow-hidden rounded-[calc(var(--radius)*2)] border border-border transition-colors"
         onClick={() => inputRef.current?.focus()}
@@ -158,15 +420,19 @@ export default function AiChat() {
             ref={inputRef}
             aria-label="Сообщение ИИ-агенту"
             className={`min-h-14 w-full resize-none border-transparent bg-transparent px-3 pb-14 shadow-none outline-none ${attachments.length ? 'pt-1' : 'pt-3'}`}
-            placeholder="Напишите сообщение или прикрепите файл..."
+            disabled={atLimit}
+            placeholder={
+              atLimit ? 'Контекст заполнен — начните новый чат' : 'Напишите сообщение или перетащите файл...'
+            }
             rows={2}
             value={value}
             variant="secondary"
             onChange={(event) => setValue(event.target.value)}
+            onPaste={handlePaste}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                send();
+                void send();
               }
             }}
           />
@@ -175,22 +441,18 @@ export default function AiChat() {
           <input
             ref={fileInputRef}
             multiple
-            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,text/markdown,.txt,.csv,.md,.pdf"
+            accept={ACCEPTED_ATTACHMENTS}
             className="hidden"
             type="file"
             onChange={(event) => {
-              const selected = Array.from(event.target.files ?? []).map((file) => ({
-                id: crypto.randomUUID(),
-                name: file.name,
-                size: file.size,
-                src: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-              }));
+              const selected = Array.from(event.target.files ?? []);
               event.target.value = '';
-              if (selected.length) setAttachments((current) => [...current, ...selected]);
+              if (selected.length) void pickFiles(selected);
             }}
           />
           <ButtonIcon
             className="pointer-events-auto"
+            isDisabled={atLimit || isStreaming}
             label="Прикрепить файл"
             size="sm"
             variant="ghost"
@@ -199,41 +461,47 @@ export default function AiChat() {
           >
             <Paperclip className="size-4" />
           </ButtonIcon>
-          <Button
-            isIconOnly
-            aria-label="Отправить"
-            className="pointer-events-auto"
-            isDisabled={value.trim().length === 0}
-            variant="primary"
-            onMouseDown={(event) => event.preventDefault()}
-            onPress={() => send()}
-          >
-            <ArrowUp className="size-4" />
-          </Button>
+          {isStreaming ? (
+            <Button
+              isIconOnly
+              aria-label="Остановить генерацию"
+              className="pointer-events-auto"
+              variant="secondary"
+              onMouseDown={(event) => event.preventDefault()}
+              onPress={() => abortRef.current?.abort()}
+            >
+              <StopFill className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              isIconOnly
+              aria-label="Отправить"
+              className="pointer-events-auto"
+              isDisabled={!canSend}
+              variant="primary"
+              onMouseDown={(event) => event.preventDefault()}
+              onPress={() => void send()}
+            >
+              <ArrowUp className="size-4" />
+            </Button>
+          )}
         </div>
       </div>
       <p className="text-muted mt-1 text-center text-xs">
-        ИИ может ошибаться. Проверяйте важную информацию.
+        {showLimitWarning
+          ? `Осталось ${remaining} ${pluralMessages(remaining)} до конца контекста — потом понадобится новый чат.`
+          : 'ИИ может ошибаться. Проверяйте важную информацию.'}
       </p>
     </div>
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col p-2 md:p-6">
+    <div className="flex h-[calc(100dvh-4rem)] flex-col p-2 md:p-6" id={DROPZONE_ID}>
+      <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <Widget className="flex min-h-0 flex-1 flex-col">
         {messages.length > 0 ? (
           <Widget.Header className="flex h-auto items-center justify-end py-2">
-            <Button
-              size="sm"
-              variant="tertiary"
-              onPress={() => {
-                attachments.forEach((file) => revokeSrc(file.src));
-                messages.forEach((message) => message.files?.forEach((file) => revokeSrc(file.src)));
-                setAttachments([]);
-                setMessages([]);
-                setValue('');
-              }}
-            >
+            <Button size="sm" variant="tertiary" onPress={reset}>
               Новый чат
             </Button>
           </Widget.Header>
@@ -256,7 +524,7 @@ export default function AiChat() {
                       key={label}
                       className="h-auto min-h-0 w-full items-center justify-start rounded-[calc(var(--radius)*2)] border border-border px-4 py-3 text-start text-sm leading-snug"
                       variant="ghost"
-                      onPress={() => send(label)}
+                      onPress={() => void send(label)}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2">
                         <Icon className="size-4 shrink-0" />
@@ -292,8 +560,17 @@ export default function AiChat() {
                         <Avatar className="size-8 shrink-0 self-start" size="sm">
                           <Avatar.Fallback>ИИ</Avatar.Fallback>
                         </Avatar>
-                        <div className="min-w-0 flex-1 pe-12 text-sm leading-relaxed whitespace-pre-wrap">
-                          {message.text}
+                        <div className="min-w-0 flex-1 pe-12 text-sm leading-relaxed">
+                          {message.isError ? (
+                            <div className="text-danger flex items-start gap-2">
+                              <TriangleExclamation className="mt-0.5 size-4 shrink-0" />
+                              <span>{message.text}</span>
+                            </div>
+                          ) : message.text ? (
+                            <Markdown text={message.text} />
+                          ) : (
+                            <ThinkingIndicator />
+                          )}
                         </div>
                       </div>
                     ),
