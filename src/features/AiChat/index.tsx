@@ -44,6 +44,21 @@ type ChatFile = {
 /** Вложение в композере: превью для UI плюс готовая часть запроса для модели. */
 type PendingFile = ChatFile & { part: ChatContentPart };
 
+let idSequence = 0;
+
+/**
+ * Ключ сообщения или вложения.
+ *
+ * Не crypto.randomUUID: он доступен только в защищённом контексте, а прод
+ * отдаётся по HTTP, и там метода просто нет. Криптостойкость тут и не нужна —
+ * идентификатор живёт в одной вкладке, на сервер не уходит и нужен лишь как
+ * ключ списка в React и якорь, в какой пузырь дописывать поток.
+ */
+function nextId(): string {
+  idSequence += 1;
+  return `${Date.now().toString(36)}-${idSequence.toString(36)}`;
+}
+
 type ChatMessage = {
   id: string;
   role: ChatRole;
@@ -267,7 +282,7 @@ export default function AiChat() {
     for (const file of selected) {
       try {
         prepared.push({
-          id: crypto.randomUUID(),
+          id: nextId(),
           name: file.name,
           size: file.size,
           src: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
@@ -314,14 +329,14 @@ export default function AiChat() {
 
       const files = attachments;
       const userMessage: ChatMessage = {
-        id: crypto.randomUUID(),
+        id: nextId(),
         role: 'user',
         text,
         files: files.length ? files.map(({ id, name, size, src }) => ({ id, name, size, src })) : undefined,
         content: buildContent(text, files),
       };
 
-      const assistantId = crypto.randomUUID();
+      const assistantId = nextId();
       const history = toRequestMessages([...messages, userMessage]);
 
       setMessages((current) => [
