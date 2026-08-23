@@ -1,6 +1,7 @@
 'use client';
 
-import { BarChart, ChartTooltip } from '@heroui-pro/react';
+import { ChartTooltip } from '@heroui-pro/react';
+import { BarChart } from '@heroui-pro/react/bar-chart';
 import { Card, Chip, Tooltip } from '@heroui/react';
 import { Cell } from 'recharts';
 
@@ -97,7 +98,7 @@ function UnresolvedPolygonsList({ polygons }: { polygons: UnresolvedPolygon[] })
       <div className="flex flex-wrap gap-2">
         {polygons.map((polygon) => (
           <Tooltip key={polygon.name} delay={300}>
-            <Tooltip.Trigger render={(props) => <span {...props} className="inline-flex" />}>
+            <Tooltip.Trigger>
               {polygon.density != null && polygon.density > 0 ? (
                 <Chip size="sm" variant="soft" color="accent">
                   {polygon.name}

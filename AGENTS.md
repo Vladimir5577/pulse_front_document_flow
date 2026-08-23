@@ -31,6 +31,26 @@ UI на русском языке.
 - Документация: skill `.cursor/skills/heroui-react/` и MCP `heroui-pro`.
 - **Pro** (`@heroui-pro/react`): Kanban, charts, navigation — отдельный пакет от OSS.
 
+### Локальные патчи `heroui_pro` (важно при обновлении пакета)
+
+Файлы в `heroui_pro/node_modules/@heroui-pro/react/` правятся вручную и **слетают при обновлении HeroUI Pro** — патчи нужно накатывать заново. См. также комментарий в `src/features/AppSidebar/AppShell.tsx`.
+
+**Файл:** `heroui_pro/node_modules/@heroui-pro/react/dist/components/app-layout/app-layout.js`
+
+Патчи под правый `AppAside` (`AppLayout` + `asideResizable`):
+
+| Что | Stock HeroUI | Наш патч | Зачем |
+|-----|--------------|----------|--------|
+| Resizable layout gate | `me=(q\|\|b)&&!ue` (выкл. на ≤768) | `me=q\|\|b` | aside/sidebar resizable не пропадают на узком viewport |
+| Aside resizable flag | `ye=b&&!ce` (выкл. на ≤1024) | `ye=b` | aside Panel не снимается на ≤1024px |
+| Aside `Panel.collapsible` | `collapsible:!0` + collapse → `setAsideOpen(false)` | `collapsible:!1` | нельзя утянуть панель в ноль драгом; закрытие только через `AppAside` unmount / `setAsideOpen` |
+| Aside sizes when closed | всегда `default/min/max` из props | `defaultSize/maxSize/minSize`: `p?…:0` (`p` = `isAsideOpen`) | закрытая панель схлопнута по размеру, без collapse API |
+| Aside class when closed | только `app-layout__aside-panel` | `+ app-layout__aside-panel--closed` если `!p` | маркер для CSS (опционально) |
+| Aside `Handle` | всегда активен | `disabled:!p` | в закрытом состоянии нет `col-resize` / нельзя ухватиться за ручку |
+| Sync open → width | `j(panel, isOpen)` expand/collapse | при `isAsideOpen`: `resize()` из `localStorage["app-layout:aside-width"]` (px если >80, иначе %, иначе `asideDefaultSize`) | ширина восстанавливается из LS (`AppAside` пишет туда же) |
+
+Связанный фронт: `src/features/AppSidebar/AppAside.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, persist width), `AppShell.tsx` (`asideMinSize` / `asideResizable`).
+
 ### Backend API
 
 Бэкенд — **микросервисы на Go** (+ инфраструктура). Общий контракт для SPA: REST под префиксом **`/spa/api/*`**.

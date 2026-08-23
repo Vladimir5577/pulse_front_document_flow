@@ -2,7 +2,7 @@
 
 import { Plus } from '@gravity-ui/icons';
 import { Button, Label, ProgressBar, Spinner, TextArea, TextField } from '@heroui/react';
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';

@@ -80,10 +80,10 @@ export function ProjectsNavbar({
                   variant="secondary"
                   className="flex items-center gap-2 text-sm text-foreground/90"
                 >
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
                   <Checkbox.Content className="flex select-none items-center text-xs sm:text-sm">
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
                     Мои задачи
                   </Checkbox.Content>
                 </Checkbox>

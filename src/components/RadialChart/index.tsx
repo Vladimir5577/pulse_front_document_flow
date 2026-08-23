@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { cn } from '@/lib/utils';

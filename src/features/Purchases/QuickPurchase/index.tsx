@@ -23,7 +23,8 @@ import {
   Table,
   Tooltip,
 } from '@heroui/react';
-import { EmptyState, Resizable } from '@heroui-pro/react';
+import { EmptyState } from '@heroui-pro/react';
+import { Resizable } from '@heroui-pro/react/resizable';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 

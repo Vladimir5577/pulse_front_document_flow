@@ -2,7 +2,7 @@
 
 import { ArrowUp, Paperclip } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
   AttachmentAddZone,

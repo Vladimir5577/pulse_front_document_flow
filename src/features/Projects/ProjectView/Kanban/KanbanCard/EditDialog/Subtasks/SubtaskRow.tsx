@@ -147,9 +147,11 @@ export function SubtaskRow({
           isSelected={subtask.isCompleted}
           onChange={handleToggle}
         >
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+          </Checkbox.Content>
         </Checkbox>
       </span>
 

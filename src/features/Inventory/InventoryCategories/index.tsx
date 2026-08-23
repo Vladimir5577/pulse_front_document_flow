@@ -233,7 +233,12 @@ export default function InventoryCategories() {
 
           {editing ? (
             <Switch isSelected={isActive} onChange={setIsActive}>
-              Активна
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                Активна
+              </Switch.Content>
             </Switch>
           ) : null}
         </div>

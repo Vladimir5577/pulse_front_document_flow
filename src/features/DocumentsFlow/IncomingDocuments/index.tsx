@@ -1,6 +1,6 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react';
+import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

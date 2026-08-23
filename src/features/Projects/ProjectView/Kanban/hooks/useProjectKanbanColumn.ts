@@ -124,7 +124,7 @@ export function useProjectKanbanColumn(
     }
   };
 
-  const { dragAndDropHooks } = useDragAndDrop({
+  const { dragAndDropHooks } = useDragAndDrop<unknown>({
     acceptedDragTypes: [dragType],
     isDisabled: !canEditCard,
     getDropOperation: () => 'move',

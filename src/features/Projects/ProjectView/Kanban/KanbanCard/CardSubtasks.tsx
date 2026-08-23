@@ -2,7 +2,7 @@
 
 import { Plus, Xmark, ChevronUp } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';

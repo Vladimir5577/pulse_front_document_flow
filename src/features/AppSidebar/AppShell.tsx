@@ -62,7 +62,8 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
         asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
         asideMaxSize={APP_ASIDE_MAX_SIZE}
         asideMinSize={APP_ASIDE_MIN_SIZE as unknown as number}
-        // ponytail: AppLayout снимал aside Panel на 1024/768 — патч в heroui_pro .../app-layout.js (ye=b, ce=q||b)
+        // ponytail: патч heroui_pro .../app-layout.js — ye=b, me=q||b; collapsible:false;
+        // aside Handle disabled={!open} → нет col-resize в закрытом состоянии
         asideResizable
         defaultAsideOpen={false}
         navbar={title ? <DashboardNavbar title={title} /> : <></>}

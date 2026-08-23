@@ -539,11 +539,51 @@ html[data-theme='balanced-dark'] .projects-board-toolbar {
   border-radius: 0 0 0 0;
 }
 
-html.balanced-light .projects-board-toolbar .desktop-mobile-cont,
-html[data-theme='balanced-light'] .projects-board-toolbar .desktop-mobile-cont,
-html.balanced-dark .projects-board-toolbar .desktop-mobile-cont,
-html[data-theme='balanced-dark'] .projects-board-toolbar .desktop-mobile-cont {
+/* Skeleton toolbar: match h-7.5 (real tabs bar is shorter on balanced) */
+html.balanced-light .projects-board-toolbar.h-8,
+html[data-theme='balanced-light'] .projects-board-toolbar.h-8,
+html.balanced-dark .projects-board-toolbar.h-8,
+html[data-theme='balanced-dark'] .projects-board-toolbar.h-8 {
+  height: calc(var(--spacing) * 7.5);
+}
+
+html.balanced-light .projects-board-toolbar .tabs__list-container,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__list-container,
+html.balanced-dark .projects-board-toolbar .tabs__list-container,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__list-container {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+html.balanced-light .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container,
+html.balanced-dark .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container {
   border-bottom: none !important;
+}
+
+/* Skeleton tabs: same as real Tabs — no bottom border on balanced */
+html.balanced-light .projects-board-toolbar .border-b,
+html[data-theme='balanced-light'] .projects-board-toolbar .border-b,
+html.balanced-dark .projects-board-toolbar .border-b,
+html[data-theme='balanced-dark'] .projects-board-toolbar .border-b {
+  border-bottom: none !important;
+}
+
+html.balanced-light .projects-board-toolbar .tabs__list-container__scroll-prev,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__list-container__scroll-prev,
+html.balanced-light .projects-board-toolbar .tabs__list-container__scroll-next,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__list-container__scroll-next {
+  color: var(--board-control-text);
+}
+
+html.balanced-light .projects-board-toolbar .tabs__list,
+html[data-theme='balanced-light'] .projects-board-toolbar .tabs__list,
+html.balanced-dark .projects-board-toolbar .tabs__list,
+html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__list {
+  min-width: 0 !important;
+  width: max-content !important;
 }
 
 html:is(.balanced-light, .balanced-dark, [data-theme='balanced-light'], [data-theme='balanced-dark'])
@@ -604,12 +644,13 @@ html[data-theme='balanced-light'] .projects-board-toolbar .tabs__indicator,
 html.balanced-dark .projects-board-toolbar .tabs__indicator,
 html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
   border-radius: 999px;
-  height: var(--board-tab-indicator-height);
+  width: auto !important;
+  height: var(--board-tab-indicator-height) !important;
   min-height: var(--board-tab-indicator-height);
-  top: auto;
+  top: auto !important;
   bottom: 0;
-  box-shadow: none;
-  background-color: var(--board-tab-indicator-color);
+  box-shadow: none !important;
+  background-color: var(--board-tab-indicator-color) !important;
 }
 
 html.balanced-light .projects-board-toolbar .button--outline,

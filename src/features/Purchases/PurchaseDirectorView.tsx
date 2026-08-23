@@ -2,7 +2,8 @@
 
 import { ArrowLeft, Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
-import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
+import { EmptyState, Widget } from '@heroui-pro/react';
+import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Selection } from 'react-aria-components';

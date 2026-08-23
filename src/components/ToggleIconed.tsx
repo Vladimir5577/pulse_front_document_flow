@@ -46,14 +46,18 @@ export function ToggleIconed({
         />
         <span className="relative z-10 flex w-full items-center justify-between px-[6px]">
           <Tooltip>
-            <Tooltip.Trigger render={(props) => <span {...props} />}>
-              <firstOption.icon className="size-4" />
+            <Tooltip.Trigger>
+              <span className="inline-flex">
+                <firstOption.icon className="size-4" />
+              </span>
             </Tooltip.Trigger>
             <Tooltip.Content>{firstOption.tooltip}</Tooltip.Content>
           </Tooltip>
           <Tooltip>
-            <Tooltip.Trigger render={(props) => <span {...props} />}>
-              <secondOption.icon className="size-4" />
+            <Tooltip.Trigger>
+              <span className="inline-flex">
+                <secondOption.icon className="size-4" />
+              </span>
             </Tooltip.Trigger>
             <Tooltip.Content>{secondOption.tooltip}</Tooltip.Content>
           </Tooltip>

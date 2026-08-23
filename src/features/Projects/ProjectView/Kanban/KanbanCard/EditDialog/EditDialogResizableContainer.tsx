@@ -1,7 +1,7 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react';
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { Resizable } from '@heroui-pro/react/resizable';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import type { ReactNode } from 'react';
 
 type EditDialogShellProps = {

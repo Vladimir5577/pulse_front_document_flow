@@ -212,10 +212,10 @@ export function NewsCreate() {
                   onChange={(value) => setIsActive(Boolean(value))}
                   className="flex items-center gap-2.5 text-sm font-semibold text-foreground/90 cursor-pointer"
                 >
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
                   <Checkbox.Content className="flex items-center select-none">
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
                     Активна сразу после создания
                   </Checkbox.Content>
                 </Checkbox>
@@ -224,10 +224,10 @@ export function NewsCreate() {
                   onChange={(value) => setIsRequiredAcknowledgment(Boolean(value))}
                   className="flex items-center gap-2.5 text-sm font-semibold text-foreground/90 cursor-pointer"
                 >
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
                   <Checkbox.Content className="flex items-center select-none">
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
                     Требует обязательного ознакомления
                   </Checkbox.Content>
                 </Checkbox>

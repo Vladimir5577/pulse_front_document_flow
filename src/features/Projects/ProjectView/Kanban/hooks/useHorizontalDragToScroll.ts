@@ -1,6 +1,6 @@
 'use client';
 
-import { useIsMobile } from '@heroui/use-is-mobile';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import {
   useCallback,
   useEffect,

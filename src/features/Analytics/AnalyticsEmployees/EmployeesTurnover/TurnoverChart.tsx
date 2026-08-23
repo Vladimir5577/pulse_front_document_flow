@@ -1,6 +1,7 @@
 'use client';
 
-import { BarChart, ChartTooltip } from '@heroui-pro/react';
+import { ChartTooltip } from '@heroui-pro/react';
+import { BarChart } from '@heroui-pro/react/bar-chart';
 import { Card } from '@heroui/react';
 import { Cell } from 'recharts';
 

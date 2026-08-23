@@ -184,17 +184,17 @@ export default function AnalyticsUniversalChart({
             <Alert.Title>Несовпадение суммы подкатегорий</Alert.Title>
             <Alert.Description>
               Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
-              <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
-                {childrenSumMismatches.map((mismatch) => (
-                  <li key={mismatch.periodLabel}>
-                    {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
-                    {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
-                    {formatValueMillionsFull(mismatch.childrenSum)}
-                    {unit ? ` ${unit}` : ''}
-                  </li>
-                ))}
-              </ul>
             </Alert.Description>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
+              {childrenSumMismatches.map((mismatch) => (
+                <li key={mismatch.periodLabel}>
+                  {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
+                  {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
+                  {formatValueMillionsFull(mismatch.childrenSum)}
+                  {unit ? ` ${unit}` : ''}
+                </li>
+              ))}
+            </ul>
           </Alert.Content>
         </Alert>
       ) : null}
@@ -205,7 +205,7 @@ export default function AnalyticsUniversalChart({
               <Card.Title className="text-xl font-semibold leading-7 tracking-tight md:text-2xl">
                 {metricTitle}
                 {sliceFocused ? (
-                  <div>
+                  <span>
                     {baseStackSeries![currentSlice].name}
                     <ButtonIcon
                       label="Сбросить выбор категории"
@@ -218,7 +218,7 @@ export default function AnalyticsUniversalChart({
                     >
                       <Xmark className="size-4" />
                     </ButtonIcon>
-                  </div>
+                  </span>
                 ) : null}
               </Card.Title>
               <Card.Description className="mb-2 mt-2">
@@ -236,10 +236,12 @@ export default function AnalyticsUniversalChart({
                   }}
                   isDisabled={!stackSeries.length}
                 >
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <span className="text-sm font-bold">Разбить по категориям</span>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    <span className="text-sm font-bold">Разбить по категориям</span>
+                  </Switch.Content>
                 </Switch>
               </div>
               <StackedChart
@@ -264,18 +266,17 @@ export default function AnalyticsUniversalChart({
             <Card.Title className="font-bold">
               Структура «{metricTitle}» на {periodLabel}
             </Card.Title>
-            <Card.Description className="mt-2">
+            <div className="mt-2">
               <Tooltip delay={300}>
                 <Tooltip.Trigger
                   aria-label={periodValueFull}
                   className="cursor-default text-lg font-bold text-foreground"
-                  render={(props) => <span {...props} />}
                 >
-                  {periodValueShort}
+                  <span>{periodValueShort}</span>
                 </Tooltip.Trigger>
                 <Tooltip.Content placement="top">{periodValueFull}</Tooltip.Content>
               </Tooltip>
-            </Card.Description>
+            </div>
           </Card.Header>
           <Card.Content className="flex-1 pb-0">
             <RadialChart

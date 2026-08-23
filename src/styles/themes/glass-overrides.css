@@ -294,6 +294,14 @@ html[data-theme='glass-dark'] .projects-board-toolbar {
   border-bottom: 1px solid var(--board-toolbar-border-bottom);
 }
 
+/* Skeleton toolbar: match h-10 */
+html.glass-light .projects-board-toolbar.h-8,
+html[data-theme='glass-light'] .projects-board-toolbar.h-8,
+html.glass-dark .projects-board-toolbar.h-8,
+html[data-theme='glass-dark'] .projects-board-toolbar.h-8 {
+  height: calc(var(--spacing) * 11.3);
+}
+
 /* glass-light: светлая панель — тёмный текст в тон градиенту окна */
 html.glass-light .projects-board-toolbar,
 html[data-theme='glass-light'] .projects-board-toolbar {

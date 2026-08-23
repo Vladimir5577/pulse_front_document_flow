@@ -1,7 +1,8 @@
 'use client';
 
 import { Card } from '@heroui/react';
-import { BarChart, ChartTooltip } from '@heroui-pro/react';
+import { ChartTooltip } from '@heroui-pro/react';
+import { BarChart } from '@heroui-pro/react/bar-chart';
 
 const SERIES = [
   { dataKey: 'desktop', label: 'Текущий период', fill: 'var(--chart-3)' },
