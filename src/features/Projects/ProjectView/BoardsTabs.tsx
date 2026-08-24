@@ -139,7 +139,7 @@ export function BoardsTabs() {
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
-      'w-max min-w-0 flex-row flex-nowrap gap-8 rounded-none !bg-transparent !p-0',
+      'w-max !min-w-0 flex-row flex-nowrap gap-8 overflow-x-clip rounded-none !bg-transparent !p-0',
   } as const;
 
   const tabsList = (
@@ -173,10 +173,10 @@ export function BoardsTabs() {
   return (
     <div className="projects-board-toolbar px-2 md:px-6">
       <div className="flex shrink-0 items-center gap-2 rounded-xl">
-        <div className="flex min-w-0 flex-1 items-end gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Tabs
             id="tour-kanban-boards"
-            className="min-w-0 flex-1"
+            className="min-w-0 w-max max-w-[calc(100%-2.5rem)]"
             orientation="horizontal"
             selectedKey={String(selectedBoardId)}
             variant="secondary"
@@ -220,11 +220,11 @@ export function BoardsTabs() {
               </DragDropProvider>
             )}
           </Tabs>
+          <ButtonAddBoard
+            className="size-[32px] min-h-[32px] min-w-[32px] shrink-0"
+            onPress={openCreateModal}
+          />
         </div>
-        <ButtonAddBoard
-          className="ml-3 size-[32px] min-h-[32px] min-w-[32px]"
-          onPress={openCreateModal}
-        />
         <KanbanCommand />
       </div>
       <CreateBoardDialog
