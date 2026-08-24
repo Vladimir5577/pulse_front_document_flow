@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   BroomMotion,
   Camera,
+  ChevronDown,
   ListCheck,
   Minus,
   Plus,
@@ -193,6 +194,9 @@ export function QuickPurchaseKiosk() {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<number[]>(
+    [],
+  );
   const [confirmed, setConfirmed] = useState(false);
   const [routeStages, setRouteStages] = useState<string[] | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
@@ -248,6 +252,12 @@ export function QuickPurchaseKiosk() {
   const selectCategory = useCallback((next: number) => {
     setCategoryId(next);
     setQuery('');
+  }, []);
+
+  const toggleCategory = useCallback((id: number) => {
+    setCollapsedCategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id],
+    );
   }, []);
 
   const groupedCart = useMemo(() => {
@@ -384,7 +394,10 @@ export function QuickPurchaseKiosk() {
               label="Очистить список"
               size="sm"
               variant="ghost"
-              onPress={() => setCart([])}
+              onPress={() => {
+                setCart([]);
+                setCollapsedCategoryIds([]);
+              }}
             >
               <BroomMotion className="size-4" />
             </ButtonIcon>
@@ -419,16 +432,31 @@ export function QuickPurchaseKiosk() {
                 <Table.Column id="actions" className="w-10" />
               </Table.Header>
               <Table.Body>
-                {groupedCart.map(({ category, rows }) => (
+                {groupedCart.map(({ category, rows }) => {
+                  const isOpen = !collapsedCategoryIds.includes(category.id);
+                  return (
                   <Fragment key={category.id}>
                     <Table.Row id={`category-${category.id}`}>
-                      <Table.Cell colSpan={4} className="bg-default/40 py-1.5">
-                        <span className="text-foreground text-sm font-semibold">
+                      <Table.Cell colSpan={4} className="bg-default/40 py-1">
+                        <button
+                          type="button"
+                          className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleCategory(category.id)}
+                        >
+                          <ChevronDown
+                            className={cn(
+                              'size-4 shrink-0 transition-transform',
+                              !isOpen && '-rotate-90',
+                            )}
+                            aria-hidden
+                          />
                           {category.name}
-                        </span>
+                        </button>
                       </Table.Cell>
                     </Table.Row>
-                    {rows.map(({ line, index }) => {
+                    {isOpen
+                      ? rows.map(({ line, index }) => {
                       const item = findCatalogItem(categories, line.itemId);
                       const name = item?.name ?? 'Позиция';
                       return (
@@ -459,9 +487,11 @@ export function QuickPurchaseKiosk() {
                           </Table.Cell>
                         </Table.Row>
                       );
-                    })}
+                    })
+                      : null}
                   </Fragment>
-                ))}
+                  );
+                })}
               </Table.Body>
             </Table.Content>
           </Table.ScrollContainer>
