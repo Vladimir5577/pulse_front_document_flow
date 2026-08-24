@@ -56,7 +56,7 @@ const SHELL =
   'flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden';
 const ART_MOTION =
   'h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover/art:scale-[1.06]';
-/** Карточка киоска max-w-80 (320px); API кладёт в imageUrl rs:fit:96:96. */
+/** Карточка киоска max-w-72 (288px); API кладёт в imageUrl rs:fit:96:96. */
 const KIOSK_ART_FIT = 'rs:fit:256:256';
 
 function findCatalogItem(
@@ -636,7 +636,7 @@ export function QuickPurchaseKiosk() {
             {activeCategories.map((category) => (
               <Card
                 key={category.id}
-                className="group/art w-[calc((100%-0.5rem)/2)] max-w-80 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
+                className="group/art w-[calc((100%-0.5rem)/2)] @min-[30rem]:w-[calc((100%-1.5rem)/4)] max-w-72 min-w-0 overflow-hidden rounded-2xl p-1.5 gap-1.5"
               >
                 <button
                   type="button"
@@ -752,7 +752,7 @@ function ProductTile({
     <Card
       className={cn(
         'group/art group relative h-full min-w-0 flex-none overflow-hidden rounded-2xl p-1.5 gap-1.5',
-        'w-[calc((100%-0.5rem)/2)] max-w-80',
+        'w-[calc((100%-0.5rem)/2)] @min-[30rem]:w-[calc((100%-1.5rem)/4)] max-w-72',
         quantity > 0 && 'ring-accent ring-2',
       )}
     >
