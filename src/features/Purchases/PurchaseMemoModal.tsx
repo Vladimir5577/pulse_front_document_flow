@@ -28,14 +28,16 @@ export function PurchaseMemoModal({
           <Modal.CloseTrigger />
           <Modal.Header className="flex-row items-center gap-2 pr-10">
             <Modal.Heading className="min-w-0 flex-1">Служебная записка</Modal.Heading>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1">
               <PurchaseMemoDownloadButton html={html} purchaseId={purchaseId} withLabel />
               <Button
+                className="ml-2 text-foreground"
                 size="sm"
-                variant="primary"
+                variant="outline"
                 onPress={() => frameRef.current?.contentWindow?.print()}
               >
-                <Printer className="size-4" /> Печать
+                <Printer className="size-4" />
+                Распечатать
               </Button>
             </div>
           </Modal.Header>

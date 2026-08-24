@@ -20,8 +20,13 @@ export function PurchaseMemoDownloadButton({
 }: PurchaseMemoDownloadButtonProps) {
   return (
     <Dropdown>
-      <Button size="sm" variant="secondary" aria-label="Скачать служебную записку">
-        <ArrowDownToLine className="size-4 text-foreground" />
+      <Button
+        size="sm"
+        variant={withLabel ? 'outline' : 'secondary'}
+        className="text-foreground"
+        aria-label="Скачать служебную записку"
+      >
+        <ArrowDownToLine className="size-4" />
         {withLabel ? 'Скачать' : null}
       </Button>
       <Dropdown.Popover>
