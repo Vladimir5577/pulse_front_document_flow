@@ -107,10 +107,7 @@ function buildGroupedCart(
   });
 }
 
-function buildTitle(
-  lines: CartLine[],
-  categories: PurchaseCategory[],
-): string {
+function buildTitle(lines: CartLine[], categories: PurchaseCategory[]): string {
   const items = lines
     .map((line) => findCatalogItem(categories, line.itemId))
     .filter((item): item is PurchaseCategoryItem => Boolean(item));
@@ -232,7 +229,8 @@ export function QuickPurchaseKiosk() {
   );
 
   const selectedCategory = useMemo(
-    () => activeCategories.find((category) => category.id === categoryId) ?? null,
+    () =>
+      activeCategories.find((category) => category.id === categoryId) ?? null,
     [activeCategories, categoryId],
   );
 
@@ -304,7 +302,9 @@ export function QuickPurchaseKiosk() {
   // спрашиваем один раз, без дебаунса.
   useEffect(() => {
     void dispatch(fetchPurchaseRoutePreview('FAST'))
-      .then((preview) => setRouteStages(preview.stages.map((stage) => stage.title)))
+      .then((preview) =>
+        setRouteStages(preview.stages.map((stage) => stage.title)),
+      )
       .catch(() => setRouteStages(null));
   }, [dispatch]);
 
@@ -435,61 +435,71 @@ export function QuickPurchaseKiosk() {
                 {groupedCart.map(({ category, rows }) => {
                   const isOpen = !collapsedCategoryIds.includes(category.id);
                   return (
-                  <Fragment key={category.id}>
-                    <Table.Row id={`category-${category.id}`}>
-                      <Table.Cell colSpan={4} className="bg-default/40 py-1">
-                        <button
-                          type="button"
-                          className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
-                          aria-expanded={isOpen}
-                          onClick={() => toggleCategory(category.id)}
-                        >
-                          <ChevronDown
-                            className={cn(
-                              'size-4 shrink-0 transition-transform',
-                              !isOpen && '-rotate-90',
-                            )}
-                            aria-hidden
-                          />
-                          {category.name}
-                        </button>
-                      </Table.Cell>
-                    </Table.Row>
-                    {isOpen
-                      ? rows.map(({ line, index }) => {
-                      const item = findCatalogItem(categories, line.itemId);
-                      const name = item?.name ?? 'Позиция';
-                      return (
-                        <Table.Row key={line.itemId} id={String(line.itemId)}>
-                          <Table.Cell className="text-muted tabular-nums">
-                            {index}
-                          </Table.Cell>
-                          <Table.Cell className="min-w-0 font-medium">
-                            <span className="text-pretty break-words">{name}</span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <QtyField
-                              value={line.quantity}
-                              ariaLabel={`Количество: ${name}`}
-                              onChange={(next) => setQty(line.itemId, next)}
+                    <Fragment key={category.id}>
+                      <Table.Row id={`category-${category.id}`}>
+                        <Table.Cell colSpan={4} className="bg-default/40 py-1">
+                          <button
+                            type="button"
+                            className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
+                            aria-expanded={isOpen}
+                            onClick={() => toggleCategory(category.id)}
+                          >
+                            <ChevronDown
+                              className={cn(
+                                'size-4 shrink-0 transition-transform',
+                                !isOpen && '-rotate-90',
+                              )}
+                              aria-hidden
                             />
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Button
-                              isIconOnly
-                              size="sm"
-                              variant="ghost"
-                              aria-label={`Удалить ${name}`}
-                              onPress={() => setQty(line.itemId, 0)}
+                            {category.name}
+                          </button>
+                        </Table.Cell>
+                      </Table.Row>
+                      {isOpen
+                        ? rows.map(({ line, index }) => {
+                          const item = findCatalogItem(
+                            categories,
+                            line.itemId,
+                          );
+                          const name = item?.name ?? 'Позиция';
+                          return (
+                            <Table.Row
+                              key={line.itemId}
+                              id={String(line.itemId)}
                             >
-                              <TrashBin className="size-4" />
-                            </Button>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })
-                      : null}
-                  </Fragment>
+                              <Table.Cell className="text-muted tabular-nums">
+                                {index}
+                              </Table.Cell>
+                              <Table.Cell className="min-w-0 font-medium">
+                                <span className="text-pretty break-words">
+                                  {name}
+                                </span>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <QtyField
+                                  value={line.quantity}
+                                  ariaLabel={`Количество: ${name}`}
+                                  onChange={(next) =>
+                                    setQty(line.itemId, next)
+                                  }
+                                />
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Button
+                                  isIconOnly
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label={`Удалить ${name}`}
+                                  onPress={() => setQty(line.itemId, 0)}
+                                >
+                                  <TrashBin className="size-4" />
+                                </Button>
+                              </Table.Cell>
+                            </Table.Row>
+                          );
+                        })
+                        : null}
+                    </Fragment>
                   );
                 })}
               </Table.Body>
@@ -535,7 +545,7 @@ export function QuickPurchaseKiosk() {
             isPending={saveLoading}
             onPress={() => void handleSave(true)}
           >
-            Подать в отдел закупок
+            Подать заявку
           </Button>
         </div>
       </div>

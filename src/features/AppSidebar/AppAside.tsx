@@ -74,7 +74,10 @@ export function AppAside({ children }: { children: ReactNode }) {
   const setAsideOpen = useAppLayout()?.setAsideOpen;
   const [, setAsideWidth] = useLocalStorage<number>(APP_ASIDE_WIDTH_KEY);
   const targetRef = useRef(target);
-  targetRef.current = target;
+
+  useLayoutEffect(() => {
+    targetRef.current = target;
+  }, [target]);
 
   useLayoutEffect(() => {
     setAsideOpen?.(true);
