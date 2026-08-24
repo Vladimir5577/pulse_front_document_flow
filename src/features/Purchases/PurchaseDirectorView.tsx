@@ -905,22 +905,22 @@ export function PurchaseDirectorView() {
             >
               Открыть полностью
             </Button>
-            <ButtonIcon
-              label="Печатная форма"
+            <Button
               size="sm"
-              variant="ghost"
+              variant="secondary"
+              aria-label="Печатная форма"
               onPress={() => setMemoOpen(true)}
             >
-              <Printer className="size-4" />
-            </ButtonIcon>
-            <ButtonIcon
-              label="Скачать служебную записку"
+              <Printer className="size-4 text-foreground" />
+            </Button>
+            <Button
               size="sm"
-              variant="ghost"
+              variant="secondary"
+              aria-label="Скачать служебную записку"
               onPress={() => downloadPurchaseMemo(memoHtml, selectedDetail.id)}
             >
-              <ArrowDownToLine className="size-4" />
-            </ButtonIcon>
+              <ArrowDownToLine className="size-4 text-foreground" />
+            </Button>
           </div>
           <PurchaseMemoModal
             html={memoHtml}

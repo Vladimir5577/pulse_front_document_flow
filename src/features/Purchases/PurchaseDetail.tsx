@@ -7,7 +7,6 @@ import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
@@ -525,22 +524,22 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{detail.id}</h1>
-        <ButtonIcon
-          label="Печатная форма"
+        <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
+          aria-label="Печатная форма"
           onPress={() => setMemoOpen(true)}
         >
-          <Printer className="size-4" />
-        </ButtonIcon>
-        <ButtonIcon
-          label="Скачать служебную записку"
+          <Printer className="size-4 text-foreground" />
+        </Button>
+        <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
+          aria-label="Скачать служебную записку"
           onPress={() => downloadPurchaseMemo(memoHtml, detail.id)}
         >
-          <ArrowDownToLine className="size-4" />
-        </ButtonIcon>
+          <ArrowDownToLine className="size-4 text-foreground" />
+        </Button>
         <StatusChip status={detail.status} />
         <UrgencyChip priority={detail.priority} />
       </div>
