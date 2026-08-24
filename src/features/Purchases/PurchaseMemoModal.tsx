@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowDownToLine, Printer } from '@gravity-ui/icons';
+import { Printer } from '@gravity-ui/icons';
 import { Button, Modal } from '@heroui/react';
 import { useRef } from 'react';
 
-import { downloadPurchaseMemo } from './printPurchaseMemo';
+import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
 
 type PurchaseMemoModalProps = {
   html: string;
@@ -29,13 +29,7 @@ export function PurchaseMemoModal({
           <Modal.Header className="flex-row items-center gap-2 pr-10">
             <Modal.Heading className="min-w-0 flex-1">Служебная записка</Modal.Heading>
             <div className="flex shrink-0 items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => downloadPurchaseMemo(html, purchaseId)}
-              >
-                <ArrowDownToLine className="size-4" /> Скачать
-              </Button>
+              <PurchaseMemoDownloadButton html={html} purchaseId={purchaseId} withLabel />
               <Button
                 size="sm"
                 variant="primary"

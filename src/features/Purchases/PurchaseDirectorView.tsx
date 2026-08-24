@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, ArrowLeft, Calendar, Hierarchy, ListUl, Person, Printer } from '@gravity-ui/icons';
+import { ArrowLeft, Calendar, Hierarchy, ListUl, Person, Printer } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -27,6 +27,7 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseListItem } from '@/types/features/purchases';
 
+import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
 import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
@@ -34,7 +35,7 @@ import { PurchaseDirectorReviewModal } from './modals/PurchaseDirectorReviewModa
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
-import { buildPurchaseMemoHtmlForDetail, downloadPurchaseMemo } from './printPurchaseMemo';
+import { buildPurchaseMemoHtmlForDetail } from './printPurchaseMemo';
 import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
@@ -913,14 +914,7 @@ export function PurchaseDirectorView() {
             >
               <Printer className="size-4 text-foreground" />
             </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Скачать служебную записку"
-              onPress={() => downloadPurchaseMemo(memoHtml, selectedDetail.id)}
-            >
-              <ArrowDownToLine className="size-4 text-foreground" />
-            </Button>
+            <PurchaseMemoDownloadButton html={memoHtml} purchaseId={selectedDetail.id} />
           </div>
           <PurchaseMemoModal
             html={memoHtml}

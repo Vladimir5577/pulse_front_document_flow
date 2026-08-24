@@ -304,10 +304,21 @@ export function buildPurchaseMemoHtml(
 </html>`;
 }
 
-/** Word открывает HTML-as-.doc без отдельной библиотеки; BOM — чтобы кириллица не поехала. */
-export function downloadPurchaseMemo(html: string, purchaseId: number): void {
+export type PurchaseMemoDownloadFormat = 'doc' | 'xls';
+
+const MEMO_DOWNLOAD_MIME: Record<PurchaseMemoDownloadFormat, string> = {
+  doc: 'application/msword;charset=utf-8',
+  xls: 'application/vnd.ms-excel;charset=utf-8',
+};
+
+/** Word/Excel открывают HTML-as-.doc/.xls без библиотеки; BOM — чтобы кириллица не поехала. */
+export function downloadPurchaseMemo(
+  html: string,
+  purchaseId: number,
+  format: PurchaseMemoDownloadFormat = 'doc',
+): void {
   triggerBrowserDownload(
-    new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' }),
-    `Служебная_записка_заявка_${purchaseId}.doc`,
+    new Blob(['\ufeff', html], { type: MEMO_DOWNLOAD_MIME[format] }),
+    `Служебная_записка_заявка_${purchaseId}.${format}`,
   );
 }

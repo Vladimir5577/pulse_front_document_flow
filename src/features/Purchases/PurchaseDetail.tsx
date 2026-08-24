@@ -30,6 +30,7 @@ import type {
   PurchaseHistoryEntry,
 } from '@/types/features/purchases';
 
+import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
 import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
@@ -42,7 +43,6 @@ import {
 import {
   OTHER_CATEGORY_ID,
   buildPurchaseMemoHtml,
-  downloadPurchaseMemo,
   groupPurchaseItems,
 } from './printPurchaseMemo';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
@@ -532,14 +532,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         >
           <Printer className="size-4 text-foreground" />
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-label="Скачать служебную записку"
-          onPress={() => downloadPurchaseMemo(memoHtml, detail.id)}
-        >
-          <ArrowDownToLine className="size-4 text-foreground" />
-        </Button>
+        <PurchaseMemoDownloadButton html={memoHtml} purchaseId={detail.id} />
         <StatusChip status={detail.status} />
         <UrgencyChip priority={detail.priority} />
       </div>
