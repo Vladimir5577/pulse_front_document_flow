@@ -59,6 +59,19 @@ const ART_MOTION =
 /** Карточка киоска max-w-72 (288px); API кладёт в imageUrl rs:fit:96:96. */
 const KIOSK_ART_FIT = 'rs:fit:256:256';
 
+/** Витрина: пишущее → скрепление/клей → папки → бумага → прочее. */
+function catalogItemRank(name: string): number {
+  const n = name.toLowerCase();
+  const has = (keys: string) => new RegExp(`(?:^|[^а-яё])(?:${keys})`, 'i').test(n);
+  if (has('бумага')) return -1;
+  if (has('степлер|скобы|скрепк|зажим|клей|скотч')) return 1;
+  if (has('ручка|карандаш|текстовыделитель|ластик|корректор|линейка')) return 0;
+  if (has('папка|скоросшиватель|файл|лоток')) return 2;
+  if (has('блок для записей|закладк|стикер')) return 3;
+  if (has('ножниц|калькулятор|органайзер')) return 4;
+  return 5;
+}
+
 function findCatalogItem(
   categories: PurchaseCategory[],
   itemId: number,
@@ -239,12 +252,18 @@ export function QuickPurchaseKiosk() {
       return [];
     }
     const q = query.trim().toLowerCase();
-    return selectedCategory.items.filter((item) => {
-      if (!item.available) {
-        return false;
-      }
-      return !q || item.name.toLowerCase().includes(q);
-    });
+    return selectedCategory.items
+      .filter((item) => {
+        if (!item.available) {
+          return false;
+        }
+        return !q || item.name.toLowerCase().includes(q);
+      })
+      .sort(
+        (a, b) =>
+          catalogItemRank(a.name) - catalogItemRank(b.name) ||
+          a.name.localeCompare(b.name, 'ru'),
+      );
   }, [query, selectedCategory]);
 
   const selectCategory = useCallback((next: number) => {
