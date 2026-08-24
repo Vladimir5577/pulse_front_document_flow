@@ -1,12 +1,13 @@
 'use client';
 
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Comment as CommentIcon, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Comment as CommentIcon, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Modal, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
@@ -40,6 +41,7 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
+import { buildPurchaseMemoHtml, downloadPurchaseMemo } from './printPurchaseMemo';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 interface PurchaseDetailProps {
@@ -169,6 +171,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   }>({ supplier: '', prices: {} });
   const [sourcingSaving, setSourcingSaving] = useState(false);
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<number[]>([]);
+  const [memoOpen, setMemoOpen] = useState(false);
+  const memoFrameRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
@@ -245,6 +249,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   }, [categories, detail]);
 
   const showItemGroups = groupedItems.some((group) => group.categoryId !== OTHER_CATEGORY_ID);
+
+  const memoHtml = useMemo(
+    () =>
+      detail
+        ? buildPurchaseMemoHtml(detail, groupedItems, showItemGroups, { toolbar: false })
+        : '',
+    [detail, groupedItems, showItemGroups],
+  );
 
   const toggleItemCategory = useCallback((id: number) => {
     setCollapsedCategoryIds((prev) =>
@@ -543,9 +555,60 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{detail.id}</h1>
+        <ButtonIcon
+          label="Печатная форма"
+          size="sm"
+          variant="ghost"
+          onPress={() => setMemoOpen(true)}
+        >
+          <Printer className="size-4" />
+        </ButtonIcon>
+        <ButtonIcon
+          label="Скачать служебную записку"
+          size="sm"
+          variant="ghost"
+          onPress={() => downloadPurchaseMemo(memoHtml, detail.id)}
+        >
+          <ArrowDownToLine className="size-4" />
+        </ButtonIcon>
         <StatusChip status={detail.status} />
         <UrgencyChip priority={detail.priority} />
       </div>
+
+      <Modal.Backdrop isOpen={memoOpen} onOpenChange={setMemoOpen}>
+        <Modal.Container>
+          <Modal.Dialog className="max-w-4xl">
+            <Modal.CloseTrigger />
+            <Modal.Header className="flex-row items-center gap-2 pr-10">
+              <Modal.Heading className="min-w-0 flex-1">Служебная записка</Modal.Heading>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => downloadPurchaseMemo(memoHtml, detail.id)}
+                >
+                  <ArrowDownToLine className="size-4" /> Скачать
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onPress={() => memoFrameRef.current?.contentWindow?.print()}
+                >
+                  <Printer className="size-4" /> Печать
+                </Button>
+              </div>
+            </Modal.Header>
+            <Modal.Body>
+              <iframe
+                ref={memoFrameRef}
+                title="Служебная записка"
+                srcDoc={memoHtml}
+                className="h-[75vh] w-full rounded-md bg-white"
+              />
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
 
       {detail.status.value === 'REJECTED' ? (
         <div className="rounded-lg border border-danger bg-danger-50 p-4 text-sm" role="alert">
