@@ -1,6 +1,6 @@
 import { triggerBrowserDownload } from '@/lib/download';
 import { formatDate } from '@/lib/utils';
-import type { PurchaseDetail, PurchaseItem } from '@/types/features/purchases';
+import type { PurchaseCategory, PurchaseDetail, PurchaseItem } from '@/types/features/purchases';
 
 import { formatPurchaseAmount, formatPurchaseNumber } from './utils';
 
@@ -42,6 +42,72 @@ export type PurchaseMemoGroup = {
   categoryName: string;
   rows: { item: PurchaseItem; index: number }[];
 };
+
+export const OTHER_CATEGORY_ID = 0;
+
+export function groupPurchaseItems(
+  items: PurchaseItem[],
+  categories: PurchaseCategory[],
+): { categoryId: number; categoryName: string; items: PurchaseItem[] }[] {
+  const order: number[] = [];
+  const byId = new Map<number, PurchaseItem[]>();
+
+  for (const item of items) {
+    const category = item.categoryItemId
+      ? categories.find((entry) =>
+          entry.items.some((catalogItem) => catalogItem.id === item.categoryItemId),
+        )
+      : undefined;
+    const id = category?.id ?? OTHER_CATEGORY_ID;
+    if (!byId.has(id)) {
+      order.push(id);
+      byId.set(id, []);
+    }
+    byId.get(id)!.push(item);
+  }
+
+  return order.map((id) => ({
+    categoryId: id,
+    categoryName:
+      id === OTHER_CATEGORY_ID
+        ? 'Прочее'
+        : (categories.find((entry) => entry.id === id)?.name ?? 'Прочее'),
+    items: byId.get(id)!,
+  }));
+}
+
+export function numberedPurchaseMemoGroups(
+  items: PurchaseItem[],
+  categories: PurchaseCategory[],
+): PurchaseMemoGroup[] {
+  const groups = groupPurchaseItems(items, categories);
+  return groups.map((group, groupIndex) => {
+    const priorCount = groups
+      .slice(0, groupIndex)
+      .reduce((sum, entry) => sum + entry.items.length, 0);
+    return {
+      categoryId: group.categoryId,
+      categoryName: group.categoryName,
+      rows: group.items.map((item, lineIndex) => ({
+        item,
+        index: priorCount + lineIndex + 1,
+      })),
+    };
+  });
+}
+
+export function buildPurchaseMemoHtmlForDetail(
+  detail: PurchaseDetail,
+  categories: PurchaseCategory[],
+): string {
+  const groups = numberedPurchaseMemoGroups(detail.items, categories);
+  return buildPurchaseMemoHtml(
+    detail,
+    groups,
+    groups.some((group) => group.categoryId !== OTHER_CATEGORY_ID),
+    { toolbar: false },
+  );
+}
 
 export function buildPurchaseMemoHtml(
   detail: PurchaseDetail,

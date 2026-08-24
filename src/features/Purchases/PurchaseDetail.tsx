@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Comment as CommentIcon, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Modal, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,12 +27,11 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import type {
-  PurchaseCategory,
   PurchaseDetail as PurchaseDetailType,
   PurchaseHistoryEntry,
-  PurchaseItem,
 } from '@/types/features/purchases';
 
+import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
@@ -41,7 +40,12 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
-import { buildPurchaseMemoHtml, downloadPurchaseMemo } from './printPurchaseMemo';
+import {
+  OTHER_CATEGORY_ID,
+  buildPurchaseMemoHtml,
+  downloadPurchaseMemo,
+  groupPurchaseItems,
+} from './printPurchaseMemo';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 interface PurchaseDetailProps {
@@ -101,39 +105,6 @@ function buildActivityFeed(detail: PurchaseDetailType): FeedEntry[] {
   );
 }
 
-const OTHER_CATEGORY_ID = 0;
-
-function groupPurchaseItems(
-  items: PurchaseItem[],
-  categories: PurchaseCategory[],
-): { categoryId: number; categoryName: string; items: PurchaseItem[] }[] {
-  const order: number[] = [];
-  const byId = new Map<number, PurchaseItem[]>();
-
-  for (const item of items) {
-    const category = item.categoryItemId
-      ? categories.find((entry) =>
-          entry.items.some((catalogItem) => catalogItem.id === item.categoryItemId),
-        )
-      : undefined;
-    const id = category?.id ?? OTHER_CATEGORY_ID;
-    if (!byId.has(id)) {
-      order.push(id);
-      byId.set(id, []);
-    }
-    byId.get(id)!.push(item);
-  }
-
-  return order.map((id) => ({
-    categoryId: id,
-    categoryName:
-      id === OTHER_CATEGORY_ID
-        ? 'Прочее'
-        : (categories.find((entry) => entry.id === id)?.name ?? 'Прочее'),
-    items: byId.get(id)!,
-  }));
-}
-
 export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -172,7 +143,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const [sourcingSaving, setSourcingSaving] = useState(false);
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<number[]>([]);
   const [memoOpen, setMemoOpen] = useState(false);
-  const memoFrameRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
@@ -575,40 +545,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
         <UrgencyChip priority={detail.priority} />
       </div>
 
-      <Modal.Backdrop isOpen={memoOpen} onOpenChange={setMemoOpen}>
-        <Modal.Container>
-          <Modal.Dialog className="max-w-4xl">
-            <Modal.CloseTrigger />
-            <Modal.Header className="flex-row items-center gap-2 pr-10">
-              <Modal.Heading className="min-w-0 flex-1">Служебная записка</Modal.Heading>
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => downloadPurchaseMemo(memoHtml, detail.id)}
-                >
-                  <ArrowDownToLine className="size-4" /> Скачать
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onPress={() => memoFrameRef.current?.contentWindow?.print()}
-                >
-                  <Printer className="size-4" /> Печать
-                </Button>
-              </div>
-            </Modal.Header>
-            <Modal.Body>
-              <iframe
-                ref={memoFrameRef}
-                title="Служебная записка"
-                srcDoc={memoHtml}
-                className="h-[75vh] w-full rounded-md bg-white"
-              />
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <PurchaseMemoModal
+        html={memoHtml}
+        isOpen={memoOpen}
+        purchaseId={detail.id}
+        onOpenChange={setMemoOpen}
+      />
 
       {detail.status.value === 'REJECTED' ? (
         <div className="rounded-lg border border-danger bg-danger-50 p-4 text-sm" role="alert">

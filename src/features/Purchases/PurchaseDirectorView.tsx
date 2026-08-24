@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowLeft, Calendar, Hierarchy, ListUl, Person, Printer } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Resizable, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowT
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
   decidePurchaseTask,
@@ -26,12 +27,14 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseListItem } from '@/types/features/purchases';
 
+import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseDirectorReviewModal } from './modals/PurchaseDirectorReviewModal';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
+import { buildPurchaseMemoHtmlForDetail, downloadPurchaseMemo } from './printPurchaseMemo';
 import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
@@ -114,7 +117,7 @@ export function PurchaseDirectorView() {
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
-  const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading } =
+  const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading, categories, categoriesLoaded } =
     useAppSelector((state) => state.purchases);
 
   const selectedId = useMemo(
@@ -134,6 +137,7 @@ export function PurchaseDirectorView() {
   const [queueLoading, setQueueLoading] = useState(false);
   const [queueLoaded, setQueueLoaded] = useState(false);
   const [isReviewOpen, setReviewOpen] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
 
   const loadQueue = useCallback(() => {
     setQueueLoading(true);
@@ -197,6 +201,16 @@ export function PurchaseDirectorView() {
       dispatch(purchaseDetailCleared());
     }
   }, [dispatch, selectedId]);
+
+  useEffect(() => {
+    setMemoOpen(false);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!categoriesLoaded) {
+      void dispatch(fetchPurchaseCategories());
+    }
+  }, [categoriesLoaded, dispatch]);
 
   // Debounce поиска, как в обращениях (автоприменение).
   useEffect(() => {
@@ -659,6 +673,9 @@ export function PurchaseDirectorView() {
 
   const selectedDetail = detail && detail.id === selectedId ? detail : null;
   const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
+  const memoHtml = selectedDetail
+    ? buildPurchaseMemoHtmlForDetail(selectedDetail, categories)
+    : '';
 
   const detailBody = (opts?: { onBack?: () => void; detailPanelToggle?: ReactNode }) => {
     if (selectedId === null) {
@@ -880,14 +897,37 @@ export function PurchaseDirectorView() {
             </Widget>
           ) : null}
 
-          <Button
-            className="shrink-0 self-start"
-            size="sm"
-            variant="secondary"
-            onPress={() => router.push(`/purchases/${selectedDetail.id}`)}
-          >
-            Открыть полностью
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => router.push(`/purchases/${selectedDetail.id}`)}
+            >
+              Открыть полностью
+            </Button>
+            <ButtonIcon
+              label="Печатная форма"
+              size="sm"
+              variant="ghost"
+              onPress={() => setMemoOpen(true)}
+            >
+              <Printer className="size-4" />
+            </ButtonIcon>
+            <ButtonIcon
+              label="Скачать служебную записку"
+              size="sm"
+              variant="ghost"
+              onPress={() => downloadPurchaseMemo(memoHtml, selectedDetail.id)}
+            >
+              <ArrowDownToLine className="size-4" />
+            </ButtonIcon>
+          </div>
+          <PurchaseMemoModal
+            html={memoHtml}
+            isOpen={memoOpen}
+            purchaseId={selectedDetail.id}
+            onOpenChange={setMemoOpen}
+          />
         </div>
       </div>
     );
