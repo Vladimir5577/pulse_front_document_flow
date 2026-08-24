@@ -1,9 +1,7 @@
 'use client';
 
 import {
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
   BroomMotion,
   Camera,
   ListCheck,
@@ -11,7 +9,6 @@ import {
   Plus,
   TrashBin,
 } from '@gravity-ui/icons';
-import type { SortDescriptor } from '@heroui/react';
 import {
   Button,
   Card,
@@ -25,7 +22,7 @@ import {
 } from '@heroui/react';
 import { EmptyState, Resizable } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
@@ -74,6 +71,41 @@ function findCatalogItem(
   return undefined;
 }
 
+function findCatalogCategory(
+  categories: PurchaseCategory[],
+  itemId: number,
+): PurchaseCategory | undefined {
+  return categories.find((category) =>
+    category.items.some((entry) => entry.id === itemId),
+  );
+}
+
+function buildGroupedCart(
+  cart: CartLine[],
+  categories: PurchaseCategory[],
+): { category: PurchaseCategory; lines: CartLine[] }[] {
+  const categoryOrder: number[] = [];
+  const byCategory = new Map<number, CartLine[]>();
+
+  for (const line of cart) {
+    const category = findCatalogCategory(categories, line.itemId);
+    if (!category) {
+      continue;
+    }
+    if (!byCategory.has(category.id)) {
+      categoryOrder.push(category.id);
+      byCategory.set(category.id, []);
+    }
+    byCategory.get(category.id)!.push(line);
+  }
+
+  return categoryOrder.flatMap((categoryId) => {
+    const category = categories.find((entry) => entry.id === categoryId);
+    const lines = byCategory.get(categoryId);
+    return category && lines ? [{ category, lines }] : [];
+  });
+}
+
 function buildTitle(
   lines: CartLine[],
   categories: PurchaseCategory[],
@@ -96,26 +128,6 @@ function buildTitle(
         'Заявка')
       : 'Заявка';
   return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
-}
-
-function SortHeader({
-  label,
-  sortDirection,
-}: {
-  label: string;
-  sortDirection?: 'ascending' | 'descending';
-}) {
-  return (
-    <span className="text-accent inline-flex items-center gap-1">
-      <span>{label}</span>
-      {sortDirection === 'ascending' ? (
-        <ArrowUp className="size-3.5 shrink-0" aria-hidden />
-      ) : null}
-      {sortDirection === 'descending' ? (
-        <ArrowDown className="size-3.5 shrink-0" aria-hidden />
-      ) : null}
-    </span>
-  );
 }
 
 function QtyField({
@@ -181,10 +193,6 @@ export function QuickPurchaseKiosk() {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'index',
-    direction: 'ascending',
-  });
   const [confirmed, setConfirmed] = useState(false);
   const [routeStages, setRouteStages] = useState<string[] | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
@@ -242,22 +250,21 @@ export function QuickPurchaseKiosk() {
     setQuery('');
   }, []);
 
-  const sortedCart = useMemo(() => {
-    const rows = cart.map((line, index) => ({ line, index: index + 1 }));
-    const column = String(sortDescriptor.column);
-    const dir = sortDescriptor.direction === 'descending' ? -1 : 1;
-    return [...rows].sort((a, b) => {
-      if (column === 'qty') {
-        return (a.line.quantity - b.line.quantity) * dir;
-      }
-      if (column === 'name') {
-        const left = findCatalogItem(categories, a.line.itemId)?.name ?? '';
-        const right = findCatalogItem(categories, b.line.itemId)?.name ?? '';
-        return left.localeCompare(right, 'ru') * dir;
-      }
-      return (a.index - b.index) * dir;
+  const groupedCart = useMemo(() => {
+    const groups = buildGroupedCart(cart, categories);
+    return groups.map((group, groupIndex) => {
+      const priorCount = groups
+        .slice(0, groupIndex)
+        .reduce((sum, entry) => sum + entry.lines.length, 0);
+      return {
+        category: group.category,
+        rows: group.lines.map((line, lineIndex) => ({
+          line,
+          index: priorCount + lineIndex + 1,
+        })),
+      };
     });
-  }, [cart, categories, sortDescriptor]);
+  }, [cart, categories]);
 
   const toggleCart = useCallback(() => {
     setCartOpen((open) => !open);
@@ -400,65 +407,61 @@ export function QuickPurchaseKiosk() {
       ) : (
         <Table className="min-h-0 flex-1">
           <Table.ScrollContainer>
-            <Table.Content
-              aria-label="Позиции заявки"
-              sortDescriptor={sortDescriptor}
-              onSortChange={setSortDescriptor}
-            >
+            <Table.Content aria-label="Позиции заявки">
               <Table.Header>
-                <Table.Column allowsSorting id="index" className="w-12">
-                  {({ sortDirection }) => (
-                    <SortHeader label="№" sortDirection={sortDirection} />
-                  )}
+                <Table.Column id="index" className="w-12">
+                  №
                 </Table.Column>
-                <Table.Column allowsSorting isRowHeader id="name">
-                  {({ sortDirection }) => (
-                    <SortHeader
-                      label="Наименование"
-                      sortDirection={sortDirection}
-                    />
-                  )}
+                <Table.Column isRowHeader id="name">
+                  Наименование
                 </Table.Column>
-                <Table.Column allowsSorting id="qty">
-                  {({ sortDirection }) => (
-                    <SortHeader label="Кол-во" sortDirection={sortDirection} />
-                  )}
-                </Table.Column>
+                <Table.Column id="qty">Кол-во</Table.Column>
                 <Table.Column id="actions" className="w-10" />
               </Table.Header>
               <Table.Body>
-                {sortedCart.map(({ line, index }) => {
-                  const item = findCatalogItem(categories, line.itemId);
-                  const name = item?.name ?? 'Позиция';
-                  return (
-                    <Table.Row key={line.itemId} id={String(line.itemId)}>
-                      <Table.Cell className="text-muted tabular-nums">
-                        {index}
-                      </Table.Cell>
-                      <Table.Cell className="min-w-0 font-medium">
-                        <span className="text-pretty break-words">{name}</span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <QtyField
-                          value={line.quantity}
-                          ariaLabel={`Количество: ${name}`}
-                          onChange={(next) => setQty(line.itemId, next)}
-                        />
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Button
-                          isIconOnly
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Удалить ${name}`}
-                          onPress={() => setQty(line.itemId, 0)}
-                        >
-                          <TrashBin className="size-4" />
-                        </Button>
+                {groupedCart.map(({ category, rows }) => (
+                  <Fragment key={category.id}>
+                    <Table.Row id={`category-${category.id}`}>
+                      <Table.Cell colSpan={4} className="bg-default/40 py-1.5">
+                        <span className="text-foreground text-sm font-semibold">
+                          {category.name}
+                        </span>
                       </Table.Cell>
                     </Table.Row>
-                  );
-                })}
+                    {rows.map(({ line, index }) => {
+                      const item = findCatalogItem(categories, line.itemId);
+                      const name = item?.name ?? 'Позиция';
+                      return (
+                        <Table.Row key={line.itemId} id={String(line.itemId)}>
+                          <Table.Cell className="text-muted tabular-nums">
+                            {index}
+                          </Table.Cell>
+                          <Table.Cell className="min-w-0 font-medium">
+                            <span className="text-pretty break-words">{name}</span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <QtyField
+                              value={line.quantity}
+                              ariaLabel={`Количество: ${name}`}
+                              onChange={(next) => setQty(line.itemId, next)}
+                            />
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Удалить ${name}`}
+                              onPress={() => setQty(line.itemId, 0)}
+                            >
+                              <TrashBin className="size-4" />
+                            </Button>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Fragment>
+                ))}
               </Table.Body>
             </Table.Content>
           </Table.ScrollContainer>
