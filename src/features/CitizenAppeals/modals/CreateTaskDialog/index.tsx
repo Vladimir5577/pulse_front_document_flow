@@ -100,7 +100,7 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
     setIsLoadingFiles(false);
     setLoadingBoards(false);
     setIsSubmitting(false);
-  }, [isOpen]);
+  }, [isOpen, appeal]);
 
   const handleSelectProject = useCallback(
     async (project: KanbanProjectNavItem) => {

@@ -55,8 +55,8 @@ export function groupPurchaseItems(
   for (const item of items) {
     const category = item.categoryItemId
       ? categories.find((entry) =>
-          entry.items.some((catalogItem) => catalogItem.id === item.categoryItemId),
-        )
+        entry.items.some((catalogItem) => catalogItem.id === item.categoryItemId),
+      )
       : undefined;
     const id = category?.id ?? OTHER_CATEGORY_ID;
     if (!byId.has(id)) {
@@ -263,9 +263,9 @@ export function buildPurchaseMemoHtml(
     <table class="fields">${rows.join('')}</table>
     <h2>Позиции</h2>
     ${
-      groups.length === 0
-        ? '<p>Позиции не добавлены.</p>'
-        : `<table class="items">
+  groups.length === 0
+    ? '<p>Позиции не добавлены.</p>'
+    : `<table class="items">
         <thead>
           <tr>
             <th>№</th>
@@ -284,7 +284,7 @@ export function buildPurchaseMemoHtml(
           </tr>
         </tbody>
       </table>`
-    }
+}
     <table class="signs">
       <tr>
         <td>

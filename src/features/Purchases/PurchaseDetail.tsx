@@ -895,60 +895,60 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                           ) : null}
                           {isOpen || !showItemGroups
                             ? rows.map(({ item, index }) => {
-                                /* Что решил директор: снятую позицию показываем зачёркнутой, а
+                              /* Что решил директор: снятую позицию показываем зачёркнутой, а
                                    урезанное количество — рядом с заявленным. Прятать нельзя:
                                    автор должен видеть, что из его заявки согласовали не всё. */
-                                const approved = item.approvedQuantity !== null
-                                  ? Number(item.approvedQuantity)
-                                  : Number(item.quantity);
-                                const cut =
+                              const approved = item.approvedQuantity !== null
+                                ? Number(item.approvedQuantity)
+                                : Number(item.quantity);
+                              const cut =
                                   item.approvedQuantity !== null
                                   && approved !== Number(item.quantity);
 
-                                return (
-                                  <Table.Row
-                                    key={item.id ?? item.position}
-                                    id={String(item.id ?? `pos-${item.position}`)}
-                                    className={item.excluded ? 'text-muted' : undefined}
-                                  >
-                                    <Table.Cell className="text-muted tabular-nums">
-                                      {index}
-                                    </Table.Cell>
-                                    <Table.Cell className="min-w-0 font-medium">
-                                      <span className={item.excluded ? 'line-through' : 'text-pretty break-words'}>
-                                        {item.name}
-                                      </span>
-                                      {item.excluded ? (
-                                        <span className="text-danger ml-2 text-xs font-normal">
+                              return (
+                                <Table.Row
+                                  key={item.id ?? item.position}
+                                  id={String(item.id ?? `pos-${item.position}`)}
+                                  className={item.excluded ? 'text-muted' : undefined}
+                                >
+                                  <Table.Cell className="text-muted tabular-nums">
+                                    {index}
+                                  </Table.Cell>
+                                  <Table.Cell className="min-w-0 font-medium">
+                                    <span className={item.excluded ? 'line-through' : 'text-pretty break-words'}>
+                                      {item.name}
+                                    </span>
+                                    {item.excluded ? (
+                                      <span className="text-danger ml-2 text-xs font-normal">
                                           снята директором
-                                        </span>
-                                      ) : null}
-                                      {item.description ? (
-                                        <div className="text-muted text-xs font-normal whitespace-pre-wrap">
-                                          {item.description}
-                                        </div>
-                                      ) : null}
-                                    </Table.Cell>
-                                    <Table.Cell className="text-right tabular-nums">
-                                      {item.excluded ? Number(item.quantity) : approved}
-                                      {cut && !item.excluded ? (
-                                        <span className="text-muted ml-1 text-xs line-through">
-                                          {Number(item.quantity)}
-                                        </span>
-                                      ) : null}
-                                    </Table.Cell>
-                                    <Table.Cell className="text-muted">{item.unit}</Table.Cell>
-                                    <Table.Cell className="text-right tabular-nums">
-                                      {formatPurchaseNumber(Number(item.estimatedPrice))}
-                                    </Table.Cell>
-                                    <Table.Cell className="text-right tabular-nums">
-                                      {item.excluded
-                                        ? '—'
-                                        : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
-                                    </Table.Cell>
-                                  </Table.Row>
-                                );
-                              })
+                                      </span>
+                                    ) : null}
+                                    {item.description ? (
+                                      <div className="text-muted text-xs font-normal whitespace-pre-wrap">
+                                        {item.description}
+                                      </div>
+                                    ) : null}
+                                  </Table.Cell>
+                                  <Table.Cell className="text-right tabular-nums">
+                                    {item.excluded ? Number(item.quantity) : approved}
+                                    {cut && !item.excluded ? (
+                                      <span className="text-muted ml-1 text-xs line-through">
+                                        {Number(item.quantity)}
+                                      </span>
+                                    ) : null}
+                                  </Table.Cell>
+                                  <Table.Cell className="text-muted">{item.unit}</Table.Cell>
+                                  <Table.Cell className="text-right tabular-nums">
+                                    {formatPurchaseNumber(Number(item.estimatedPrice))}
+                                  </Table.Cell>
+                                  <Table.Cell className="text-right tabular-nums">
+                                    {item.excluded
+                                      ? '—'
+                                      : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
+                                  </Table.Cell>
+                                </Table.Row>
+                              );
+                            })
                             : null}
                         </Fragment>
                       );
