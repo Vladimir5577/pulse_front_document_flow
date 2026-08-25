@@ -1,5 +1,68 @@
 const TASK_CLASS = 'kanban-task';
 const PLACEHOLDER_ATTR = 'data-kanban-placeholder';
+const FLIP_MS = 200;
+const FLIP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Визуальные top карточек до мутации DOM — для FLIP вместо Motion layout. */
+export function captureTaskTops(
+  lists: Array<HTMLElement | null | undefined>,
+  exclude?: HTMLElement | null,
+): Map<HTMLElement, number> {
+  const tops = new Map<HTMLElement, number>();
+  if (prefersReducedMotion()) {
+    return tops;
+  }
+
+  const seen = new Set<HTMLElement>();
+  const vh = window.innerHeight;
+  for (const list of lists) {
+    if (!list || seen.has(list)) continue;
+    seen.add(list);
+    for (const child of list.children) {
+      if (child === exclude || !isTaskNode(child)) continue;
+      const rect = child.getBoundingClientRect();
+      if (rect.height === 0 || rect.bottom < -80 || rect.top > vh + 80) continue;
+      tops.set(child, rect.top);
+    }
+  }
+  return tops;
+}
+
+export function playTaskFlip(first: Map<HTMLElement, number>): void {
+  if (first.size === 0) {
+    return;
+  }
+
+  const plays: Array<[HTMLElement, number]> = [];
+  for (const [el, visualTop] of first) {
+    if (!el.isConnected) continue;
+    for (const anim of el.getAnimations()) anim.cancel();
+    el.style.transform = '';
+    const dy = visualTop - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    plays.push([el, dy]);
+  }
+  for (const [el, dy] of plays) {
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], {
+      duration: FLIP_MS,
+      easing: FLIP_EASING,
+    });
+  }
+}
+
+export function flipTasks(
+  lists: Array<HTMLElement | null | undefined>,
+  exclude: HTMLElement | null | undefined,
+  mutate: () => void,
+): void {
+  const first = captureTaskTops(lists, exclude);
+  mutate();
+  playTaskFlip(first);
+}
 
 export function isTaskNode(node: Element): node is HTMLElement {
   return (
