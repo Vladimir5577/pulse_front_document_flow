@@ -67,10 +67,13 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
         ),
       // Дефолт dnd-kit — Delay 200 + Distance 5 и preventActivation на button/a/input.
       // Мышь: Distance 0 (как вкладки досок) — первый пиксель, клик без сдвига живой.
-      // preventActivation выключен: карточку можно схватить с чипа/кнопки на ней.
+      // preventActivation почти выключен: карточку можно схватить с чипа/кнопки.
+      // Блок подзадач — исключение: там свой UI (инпут, чекбоксы), drag карточки мешает.
       sensors: [
         PointerSensor.configure({
-          preventActivation: () => false,
+          preventActivation: (event) =>
+            event.target instanceof Element &&
+            Boolean(event.target.closest('[data-kanban-card-subtasks]')),
           activationConstraints: (event) => {
             if (event.pointerType === 'touch') {
               return [

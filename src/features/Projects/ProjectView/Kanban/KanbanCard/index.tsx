@@ -84,7 +84,7 @@ export const KanbanCard = memo(function KanbanCard({
   );
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
   const [isTogglingComplete, setIsTogglingComplete] = useState(false);
-  const isCompleted = task.completedAt !== null;
+  const isCompleted = Boolean(task.completedAt);
 
   const completeButtonTitle = useMemo(
     () =>
