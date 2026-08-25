@@ -16,7 +16,6 @@ export function AddStickerTrigger({ task, showStickerLabel, onOpenStickerMenu }:
     <span
       className="relative shrink-0 md:opacity-0 group-hover/card:opacity-100 data-sticker-menu-open:opacity-100"
       data-kanban-card-sticker=""
-      onPointerDown={(e) => e.stopPropagation()}
     >
       <button
         type="button"

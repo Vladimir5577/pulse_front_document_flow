@@ -6,6 +6,7 @@ import type {
   KanbanItem,
 } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
+import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '../cardActionGuard';
 import { toggleCardLabel } from './labels';
 import { addProjectMember } from './members';
 import {
@@ -30,6 +31,7 @@ export interface PatchBoardCardPayload {
  */
 export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+    const moveSeq = beginCardMove(cardId);
     const accessToken = getState().auth.accessToken;
 
     const body: Record<string, unknown> = {
@@ -55,8 +57,16 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       body: JSON.stringify(body),
     });
 
+    // Карточку успели переместить ещё раз, пока летел этот запрос: применять
+    // его ответ нельзя — он вернул бы карточку на устаревшую позицию.
+    if (!isCardMoveCurrent(cardId, moveSeq)) {
+      return null;
+    }
+
     const board = getState().projects.boardView.data;
-    const existing = board?.items.find((it) => it.id === cardId);
+    const existing = board
+      ? Object.values(board.cardsByColumnId).flat().find((it) => it.id === cardId)
+      : undefined;
     if (!existing) {
       return null;
     }
@@ -67,11 +77,17 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       getState().projects.cardView.data?.columnTitle ??
       '';
 
+    // Сервер подтвердил ровно то, что мы отправили — обновляем поля НА МЕСТЕ,
+    // без перестановки по position: оптимистичный порядок уже верен, а вставка
+    // по значению position при дублях позиций может «отбросить» карточку.
+    const serverCorrected =
+      moveResult.position !== payload.position || moveResult.columnId !== payload.columnId;
+
     dispatch(
       boardCardPatched({
         card: {
           id: cardId,
-          position: moveResult.position,
+          ...(serverCorrected && { position: moveResult.position }),
           updatedAt: moveResult.updatedAt,
           columnId,
           columnTitle,
@@ -131,6 +147,7 @@ export const createBoardCard = (columnId: number, title: string) =>
       status: String(created.columnId),
     };
 
+    markLocalCardAction(item.id);
     dispatch(boardItemAdded(item));
     return item;
   };
@@ -432,7 +449,12 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
 
     if (!addToCurrentBoard) return null;
 
-    return getState().projects.boardView.data?.items.find((item) => item.id === newCardId) ?? (created as KanbanItem);
+    const boardAfter = getState().projects.boardView.data;
+    return (
+      (boardAfter
+        ? Object.values(boardAfter.cardsByColumnId).flat().find((item) => item.id === newCardId)
+        : undefined) ?? (created as KanbanItem)
+    );
   };
 
 interface ArchiveBoardCardResponse {
@@ -486,6 +508,7 @@ export const archiveBoardCard = (cardId: number) =>
     });
 
     if (result.isArchived) {
+      markLocalCardAction(cardId);
       dispatch(boardItemRemoved(cardId));
     }
 
@@ -503,5 +526,6 @@ export const deleteBoardCard = (cardId: number) =>
       headers: { Authorization: `Bearer ${accessToken}` },
     });
 
+    markLocalCardAction(cardId);
     dispatch(boardItemRemoved(cardId));
   };

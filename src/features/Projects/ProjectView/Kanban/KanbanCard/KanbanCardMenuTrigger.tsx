@@ -18,7 +18,7 @@ export function KanbanCardMenuTrigger({ task, onOpenCardMenu }: KanbanCardMenuTr
   const isPending = pendingTaskMenuId === task.id;
 
   return (
-    <span className="shrink-0" data-kanban-card-menu="" onPointerDown={(e) => e.stopPropagation()}>
+    <span className="shrink-0" data-kanban-card-menu="">
       <button
         type="button"
         aria-label="Параметры задачи"

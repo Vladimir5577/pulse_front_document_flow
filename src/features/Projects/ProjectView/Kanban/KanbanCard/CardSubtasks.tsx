@@ -84,9 +84,17 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
   const isMobile = useIsMobile();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
-  const item = useAppSelector((state) =>
-    state.projects.boardView.data?.items.find((it) => it.id === cardId),
-  );
+  // Без .flat(): инлайн-селектор исполняется на каждый dispatch стора, пока
+  // открыта панель — аллокация полного массива доски тут ни к чему.
+  const item = useAppSelector((state) => {
+    const board = state.projects.boardView.data;
+    if (!board) return undefined;
+    for (const cards of Object.values(board.cardsByColumnId)) {
+      const found = cards.find((it) => it.id === cardId);
+      if (found) return found;
+    }
+    return undefined;
+  });
   const subtasks = item?.subtasks;
 
   const [isLoading, setIsLoading] = useState(subtasks == null);

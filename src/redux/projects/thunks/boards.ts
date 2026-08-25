@@ -1,6 +1,5 @@
 import { apiFetch } from '@/lib/api';
 import type {
-  KanbanItem,
   ProjectBoard,
   ProjectBoardDetail,
   RawProjectBoardDetail,
@@ -16,23 +15,24 @@ import {
   projectBoardRenamed,
 } from '../slices';
 
-/** Преобразует ответ API во внутренний нормализованный формат с плоским items. */
+/** Преобразует ответ API во внутренний формат с карточками по колонкам. */
 function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {
   const sortedColumns = [...raw.columns].sort((a, b) => a.position - b.position);
 
   const columns = sortedColumns.map(({ cards: _cards, ...meta }) => meta);
-  const items: KanbanItem[] = sortedColumns.flatMap((col) =>
-    [...col.cards]
+  const cardsByColumnId: ProjectBoardDetail['cardsByColumnId'] = {};
+  for (const col of sortedColumns) {
+    cardsByColumnId[String(col.id)] = [...col.cards]
       .sort((a, b) => a.position - b.position)
-      .map((card) => ({ ...card, status: String(col.id) })),
-  );
+      .map((card) => ({ ...card, status: String(col.id) }));
+  }
 
   return {
     id: raw.id,
     title: raw.title,
     updatedAt: raw.updatedAt,
     columns,
-    items,
+    cardsByColumnId,
   };
 }
 

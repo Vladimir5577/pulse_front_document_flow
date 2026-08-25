@@ -10,7 +10,7 @@ import type { OpenStickerDueDate } from '../KanbanSticker/KanbanStickerMenuDueDa
 import type { OpenStickerLabels } from '../KanbanSticker/KanbanStickerMenuLabels';
 import type { OpenStickerPriority } from '../KanbanSticker/KanbanStickerMenuPriority';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
-import { Kanban } from '@heroui-pro/react';
+import { Kanban } from '@/components/Kanban';
 import { useRouter } from 'next/navigation';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -23,6 +23,7 @@ import { CardSubtasks } from './CardSubtasks';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
 import { AddStickerTrigger } from './AddStickerTrigger';
 import { memo, useMemo, useRef, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { boardOpenSubtasksCardIdSet } from '@/redux/projects/slices';
 import {
   formatDayMonthTimeHumanized,
@@ -70,13 +71,18 @@ export const KanbanCard = memo(function KanbanCard({
 }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const projectId = useAppSelector((state) => state.projects.view.data?.id);
-  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
-  const openSubtasksCardId = useAppSelector((state) => state.projects.boardView.openSubtasksCardId);
-  const isSubtasksOpen = openSubtasksCardId === task.id;
+  // Одна подписка вместо четырёх: на каждый dispatch стора исполняется один
+  // селектор на карточку (а не 4×200 на всей доске), сравнение — shallow по 4 полям.
+  const { projectId, boardId, isSubtasksOpen, isEditing } = useAppSelector(
+    (state) => ({
+      projectId: state.projects.view.data?.id,
+      boardId: state.projects.view.currentBoardId,
+      isSubtasksOpen: state.projects.boardView.openSubtasksCardId === task.id,
+      isEditing: state.projects.cardView.cardId === task.id,
+    }),
+    shallowEqual,
+  );
   const labelsAnchorRef = useRef<HTMLSpanElement>(null);
-  const editingCardId = useAppSelector((state) => state.projects.cardView.cardId);
-  const isEditing = editingCardId === task.id;
   const [isTogglingComplete, setIsTogglingComplete] = useState(false);
   const isCompleted = task.completedAt !== null;
 
@@ -98,14 +104,23 @@ export const KanbanCard = memo(function KanbanCard({
     [task.dueDate],
   );
 
+  // low — синий: серый default-чип неотличим от карточек вовсе без приоритета.
   const priorityColor =
-    task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
+    task.priority === 'high'
+      ? 'danger'
+      : task.priority === 'medium'
+        ? 'warning'
+        : task.priority === 'low'
+          ? 'accent'
+          : 'default';
   const priorityBgColor =
     task.priority === 'high'
       ? 'bg-danger'
       : task.priority === 'medium'
         ? 'bg-warning'
-        : 'bg-default';
+        : task.priority === 'low'
+          ? 'bg-accent'
+          : 'bg-default';
 
   const handleOpen = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -178,7 +193,6 @@ export const KanbanCard = memo(function KanbanCard({
             data-kanban-card-complete-trigger=""
             disabled={isTogglingComplete}
             title={completeButtonTitle}
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => void handleToggleComplete(e)}
           >
             <div className="absolute z-[1] -top-[7px] -right-[7px] -bottom-[7px] -left-[7px]"></div>
@@ -187,7 +201,7 @@ export const KanbanCard = memo(function KanbanCard({
         </div>
         <span
           className={cn(
-            'line-clamp-3 min-w-0 flex-1 overflow-hidden leading-snug',
+            'line-clamp-3 min-w-0 flex-1 overflow-hidden text-sm leading-snug',
             isEditing ? 'underline underline-offset-2' : 'text-foreground',
             isCompleted && 'text-muted line-through',
           )}
@@ -212,7 +226,6 @@ export const KanbanCard = memo(function KanbanCard({
                   boardOpenSubtasksCardIdSet(isSubtasksOpen ? null : task.id),
                 );
               }}
-              onPointerDown={(e) => e.stopPropagation()}
             >
               <ProgressBar
                 aria-label="Прогресс подзадач"
@@ -244,7 +257,6 @@ export const KanbanCard = memo(function KanbanCard({
                 )}
                 data-kanban-card-due-date-trigger=""
                 title={dueDateTitle}
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenStickerDueDate({ id: task.id, title: task.title }, e.currentTarget);
@@ -262,7 +274,6 @@ export const KanbanCard = memo(function KanbanCard({
           <span
             className="inline-flex shrink-0"
             data-kanban-card-priority-trigger=""
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onOpenStickerPriority({ id: task.id, title: task.title }, e.currentTarget);
@@ -278,14 +289,12 @@ export const KanbanCard = memo(function KanbanCard({
               <span
                 className={cn(
                   'inline-flex size-3.5 shrink-0 items-center justify-center rounded-md mr-0.5',
-                  task.priority === 'low' ? 'text-foreground' : priorityBgColor,
+                  priorityBgColor,
                 )}
                 aria-label="Приоритет"
                 title={i18n(task.priority)}
               >
-                <BarsAscendingAlignLeft
-                  className={cn('size-2', task.priority === 'low' ? 'text-current' : 'text-white')}
-                />
+                <BarsAscendingAlignLeft className="size-2 text-white" />
               </span>
               {i18n(task.priority)}
             </Chip>
@@ -304,7 +313,6 @@ export const KanbanCard = memo(function KanbanCard({
             key={label.id}
             className="inline-flex shrink-0"
             data-kanban-card-labels-trigger=""
-            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               openLabelsPopover();
@@ -328,7 +336,6 @@ export const KanbanCard = memo(function KanbanCard({
                 key={a.id}
                 className="cursor-pointer"
                 data-kanban-card-assignee-trigger=""
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenStickerUserAssignee(

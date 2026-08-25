@@ -3,15 +3,13 @@
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Plus } from '@gravity-ui/icons';
 import { ButtonIcon } from '@/components/ButtonIcon';
-import type { UseKanbanColumnReturn, UseKanbanReturn } from '@heroui-pro/react';
-import { Kanban, useKanbanCardPlaceholder } from '@heroui-pro/react';
+import { Kanban } from '@/components/Kanban';
 import { useTheme } from 'next-themes';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { cn } from '@/lib/utils';
 import { isDarkAppTheme, normalizeAppTheme } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
-import { useProjectKanbanColumn } from '../hooks/useProjectKanbanColumn';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from '../KanbanCard/KanbanCardMenu';
 import type { OpenStickerMenu } from '../KanbanSticker/KanbanStickerMenu';
@@ -31,14 +29,13 @@ import { ColumnMoveButtons } from './ColumnMoveButtons';
 
 export type { KanbanItem };
 
-export function KanbanColumn({
+export const KanbanColumn = memo(function KanbanColumn({
   column,
-  sortableIndex,
-  kanban,
+  cards,
+  columnIndex,
   canMoveLeft,
   canMoveRight,
-  onMoveLeft,
-  onMoveRight,
+  onMoveColumn,
   onOpenCardMenu,
   onOpenStickerMenu,
   onOpenStickerUserAssignee,
@@ -48,12 +45,11 @@ export function KanbanColumn({
   openLabelsCardId,
 }: {
   column: BoardColumn;
-  sortableIndex: number;
-  kanban: UseKanbanReturn<KanbanItem>;
+  cards: KanbanItem[];
+  columnIndex: number;
   canMoveLeft: boolean;
   canMoveRight: boolean;
-  onMoveLeft: () => void;
-  onMoveRight: () => void;
+  onMoveColumn: (columnId: number, direction: 'left' | 'right') => void;
   onOpenCardMenu: OpenCardMenu;
   onOpenStickerMenu: OpenStickerMenu;
   onOpenStickerUserAssignee: OpenStickerUserAssignee;
@@ -63,13 +59,13 @@ export function KanbanColumn({
   openLabelsCardId: number | null;
 }) {
   const [isAdding, setIsAdding] = useState(false);
-  const isTourAnchorColumn = sortableIndex === 0;
+  const isTourAnchorColumn = columnIndex === 0;
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = useMemo(() => isActionAllowed('card_edit', memberRole), [memberRole]);
   const canReorderColumn = useMemo(() => isActionAllowed('column_edit', memberRole), [memberRole]);
   const { ref, handleRef, isDragging } = useSortable({
     id: column.id,
-    index: sortableIndex,
+    index: columnIndex,
     type: 'column',
     accept: 'column',
     group: 'kanban-columns',
@@ -79,12 +75,6 @@ export function KanbanColumn({
   const { resolvedTheme, theme } = useTheme();
   const isDark = isDarkAppTheme(normalizeAppTheme(resolvedTheme ?? theme));
   const { accent, surface } = resolveColumnAccentSurfacePair(column.headerColor, isDark);
-  const { renderDropIndicator } = useKanbanCardPlaceholder({
-    renderIndicator: (target) => <Kanban.DropIndicator className="border-accent" target={target} />,
-  });
-  const { dragAndDropHooks, items } = useProjectKanbanColumn(kanban, String(column.id), {
-    renderDropIndicator,
-  });
 
   const handleAddCardPress = () => {
     if (!isActionAllowed('card_add', memberRole)) {
@@ -94,11 +84,13 @@ export function KanbanColumn({
     setIsAdding((v) => !v);
   };
 
+  const columnId = String(column.id);
+
   return (
     <div
       ref={ref}
       className={cn(
-        'group relative h-full min-h-0 min-w-0 pt-2',
+        'group relative h-full min-h-0 w-[300px] shrink-0 pt-2',
         isDragging && 'opacity-50',
       )}
       id={isTourAnchorColumn ? 'tour-kanban-column' : undefined}
@@ -106,14 +98,15 @@ export function KanbanColumn({
       <ColumnMoveButtons
         canMoveLeft={canMoveLeft}
         canMoveRight={canMoveRight}
-        onMoveLeft={onMoveLeft}
-        onMoveRight={onMoveRight}
+        onMoveLeft={() => onMoveColumn(column.id, 'left')}
+        onMoveRight={() => onMoveColumn(column.id, 'right')}
         handleRef={handleRef}
         canDrag={canReorderColumn}
       />
       <Kanban.Column
+        id={columnId}
         className={cn(
-          'h-full min-h-0 gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
+          'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
           isDark
             ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
             : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
@@ -123,17 +116,19 @@ export function KanbanColumn({
           borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,
         }}
       >
-        <Kanban.ColumnHeader className="shrink-0 !rounded-none !bg-transparent px-3 py-2.5">
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-bold tracking-[0.01em]">
-            <Kanban.ColumnIndicator className="sr-only" style={{ backgroundColor: accent }} />
-            <Kanban.ColumnTitle title={column.title} className="max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap">
+        <Kanban.ColumnHeader className="flex shrink-0 items-center gap-2 !rounded-none !bg-transparent px-3 py-2.5">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span
+              title={column.title}
+              className="max-w-[135px] cursor-default overflow-hidden text-ellipsis text-nowrap text-sm font-semibold tracking-[0.01em]"
+            >
               {column.title}
-            </Kanban.ColumnTitle>
+            </span>
           </span>
-          <Kanban.ColumnCount className="font-semibold opacity-85" style={{ color: accent }}>
-            {items.length}
-          </Kanban.ColumnCount>
-          <Kanban.ColumnActions className="flex items-center gap-1.5 !opacity-100">
+          <span className="text-xs font-semibold tabular-nums opacity-85" style={{ color: accent }}>
+            {cards.length}
+          </span>
+          <div className="flex items-center gap-1.5">
             <ColumnMenu column={column} />
             <ButtonIcon
               id={isTourAnchorColumn ? 'tour-kanban-add-card' : undefined}
@@ -145,34 +140,31 @@ export function KanbanColumn({
             >
               <Plus />
             </ButtonIcon>
-          </Kanban.ColumnActions>
+          </div>
         </Kanban.ColumnHeader>
-        <Kanban.ColumnBody className="!min-h-0 rounded-t-none rounded-b-2xl !bg-transparent">
+        <Kanban.ColumnBody className="!min-h-0 flex-1 rounded-t-none rounded-b-2xl !bg-transparent">
+          {/* Гаттер резервирует полосу скроллбара всегда; правый паддинг списка
+              (2px) добит до левых 10px шириной скроллбара: scrollbar-width:thin
+              в Chrome ≈ 8px и перекрывает ::-webkit-scrollbar из scrollbar.css. */}
           <div
-            className="app-scrollbar [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto pr-2.5 md:pr-0"
+            className="app-scrollbar [scrollbar-gutter:stable] [overflow-anchor:none] min-h-0 flex-1 overflow-y-auto"
             id={isTourAnchorColumn ? 'tour-kanban-cards' : undefined}
           >
             {isAdding && (
-              <div className="pl-2.5" id="tour-kanban-add-card-form">
+              <div className="pl-2.5 pr-0.5 pointer-coarse:pr-2.5" id="tour-kanban-add-card-form">
                 <AddCardForm columnId={column.id} onClose={() => setIsAdding(false)} />
               </div>
             )}
             <Kanban.CardList
               aria-label={column.title}
-              className="pb-2 pt-0 pr-0 pl-2.5 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!sr-only [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!size-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!overflow-hidden [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!p-0 [&_[data-slot=kanban-card][data-focus-visible=true]_[data-slot=kanban-drag-handle]]:!opacity-0 [&[data-empty]]:items-stretch [&[data-empty]]:justify-start [&_[data-slot=kanban-empty]]:w-full [&_[data-slot=kanban-empty]]:p-0"
-              dragAndDropHooks={
-                dragAndDropHooks as UseKanbanColumnReturn<KanbanItem>['dragAndDropHooks']
-              }
-              items={items}
-              renderEmptyState={({ isDropTarget }) => (
-                <ColumnEmptyState isDropTarget={isDropTarget} />
-              )}
+              className="pb-2 pt-0 pl-2.5 pr-0.5 pointer-coarse:pr-2.5"
             >
-              {(task) => (
+              {cards.length === 0 ? <ColumnEmptyState isDropTarget={false} /> : null}
+              {cards.map((task) => (
                 <Kanban.Card
-                  className="[&_[data-slot=kanban-card-content]]:!p-0 shadow-sm"
+                  key={task.id}
                   id={String(task.id)}
-                  textValue={task.title}
+                  className="rounded-xl bg-overlay shadow-sm"
                 >
                   <KanbanCard
                     task={task}
@@ -183,14 +175,14 @@ export function KanbanColumn({
                     onOpenStickerDueDate={onOpenStickerDueDate}
                     onOpenStickerPriority={onOpenStickerPriority}
                     onOpenStickerLabels={onOpenStickerLabels}
-                    openLabelsCardId={openLabelsCardId}
+                    openLabelsCardId={openLabelsCardId === task.id ? task.id : null}
                   />
                 </Kanban.Card>
-              )}
+              ))}
             </Kanban.CardList>
           </div>
         </Kanban.ColumnBody>
       </Kanban.Column>
     </div>
   );
-}
+});
