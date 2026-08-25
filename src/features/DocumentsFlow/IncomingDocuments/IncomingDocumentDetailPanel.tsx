@@ -93,10 +93,10 @@ export function IncomingDocumentDetailPanel({
   return (
     <Tabs
       id="tour-incoming-detail"
-      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex w-full flex-col"
+      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
       defaultSelectedKey="main"
     >
-      <div className="documents-flow-detail sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+      <div className="min-w-0 shrink-0 px-4 pt-4">
         <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex min-w-0 items-start gap-1 pb-3">
             {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
