@@ -2,18 +2,16 @@
 
 import { ArrowLeft, Plus } from '@gravity-ui/icons';
 import { Button, Modal, Spinner } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { toast } from '@/components/Toast';
+import { sortBoards } from '@/features/Projects/utils/boardReorder';
 import { apiFetch } from '@/lib/api';
 import { fetchAuthedBlob } from '@/lib/download';
-import { sortBoards } from '@/features/Projects/utils/boardReorder';
 import { useAppSelector } from '@/redux/hooks';
-import type { CitizenAppealDetail, CitizenAppealFile } from '@/types/features/citizenAppeals';
 import type { BoardColumn, ProjectBoard, ProjectDetail, ProjectMember } from '@/types/features/projects';
 import type { KanbanProjectNavItem } from '@/types/global';
 
-import { buildCitizenAppealCopyText } from '../../utils';
 import { SelectBoard } from './SelectBoard';
 import { SelectColumn } from './SelectColumn';
 import { SelectProject } from './SelectProject';
@@ -21,9 +19,21 @@ import { TaskDetails } from './TaskDetails';
 
 type Step = 'project' | 'board' | 'column' | 'details';
 
-function defaultTitle(appeal: CitizenAppealDetail): string {
-  return `Обращение ${appeal.publicId} · ${appeal.fio}`.slice(0, 500);
-}
+export type DialogCreateTaskSourceFile = {
+  url: string;
+  originalName: string;
+  mimeType?: string;
+};
+
+export type DialogCreateTaskProps = {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  defaultTitle?: string;
+  defaultDescription?: string;
+  sourceFiles?: DialogCreateTaskSourceFile[];
+  sourceFilesLabel?: string;
+  sourceFilesPreview?: ReactNode;
+};
 
 function dateFromLocal(value: string): string | null {
   if (!value) return null;
@@ -32,7 +42,7 @@ function dateFromLocal(value: string): string | null {
   return date.toISOString();
 }
 
-async function downloadAppealFiles(files: CitizenAppealFile[]): Promise<File[]> {
+async function downloadSourceFiles(files: DialogCreateTaskSourceFile[]): Promise<File[]> {
   return Promise.all(
     files.map(async (file) => {
       const blob = await fetchAuthedBlob(`${file.url}?download=1`);
@@ -60,13 +70,15 @@ async function uploadCardAttachments(
   }
 }
 
-type CreateTaskDialogProps = {
-  appeal: CitizenAppealDetail;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-};
-
-export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDialogProps) {
+export function DialogCreateTask({
+  isOpen,
+  onOpenChange,
+  defaultTitle = '',
+  defaultDescription = '',
+  sourceFiles = [],
+  sourceFilesLabel,
+  sourceFilesPreview,
+}: DialogCreateTaskProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [step, setStep] = useState<Step>('project');
@@ -79,7 +91,7 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
   const [dueDateInput, setDueDateInput] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [appealFiles, setAppealFiles] = useState<File[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [loadingBoards, setLoadingBoards] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -94,13 +106,13 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
     setSelectedColumn(null);
     setSelectedAssigneeId(null);
     setDueDateInput('');
-    setTitle(defaultTitle(appeal));
-    setDescription(buildCitizenAppealCopyText(appeal));
-    setAppealFiles([]);
+    setTitle(defaultTitle.slice(0, 500));
+    setDescription(defaultDescription);
+    setAttachedFiles([]);
     setIsLoadingFiles(false);
     setLoadingBoards(false);
     setIsSubmitting(false);
-  }, [isOpen, appeal]);
+  }, [isOpen, defaultTitle, defaultDescription]);
 
   const handleSelectProject = useCallback(
     async (project: KanbanProjectNavItem) => {
@@ -162,14 +174,14 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
     setStep('column');
   }, []);
 
-  const handleAddAppealFiles = async () => {
-    if (isLoadingFiles || appealFiles.length > 0 || appeal.files.length === 0) return;
+  const handleAddSourceFiles = async () => {
+    if (isLoadingFiles || attachedFiles.length > 0 || sourceFiles.length === 0) return;
 
     setIsLoadingFiles(true);
     try {
-      setAppealFiles(await downloadAppealFiles(appeal.files));
+      setAttachedFiles(await downloadSourceFiles(sourceFiles));
     } catch {
-      toast.error('Не удалось скачать файлы обращения');
+      toast.error('Не удалось скачать файлы');
     } finally {
       setIsLoadingFiles(false);
     }
@@ -219,9 +231,9 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
           isCustomErrorHandler: true,
         });
       }
-      if (appealFiles.length > 0) {
+      if (attachedFiles.length > 0) {
         try {
-          await uploadCardAttachments(created.id, appealFiles, accessToken);
+          await uploadCardAttachments(created.id, attachedFiles, accessToken);
         } catch {
           toast.error('Задача создана, но не удалось прикрепить файлы');
           onOpenChange(false);
@@ -254,6 +266,8 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
       : step === 'column'
         ? handleBackToBoards
         : handleBackToProjects;
+
+  const filesLabel = sourceFilesLabel ?? `Добавить файлы (${sourceFiles.length} шт.)`;
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -300,14 +314,16 @@ export function CreateTaskDialog({ appeal, isOpen, onOpenChange }: CreateTaskDia
                 title={title}
                 description={description}
                 disabled={isSubmitting}
-                files={appeal.files}
-                filesAdded={appealFiles.length > 0}
+                sourceFilesCount={sourceFiles.length}
+                sourceFilesLabel={filesLabel}
+                sourceFilesPreview={sourceFilesPreview}
+                filesAdded={attachedFiles.length > 0}
                 filesLoading={isLoadingFiles}
                 onAssigneeChange={setSelectedAssigneeId}
                 onDueDateChange={setDueDateInput}
                 onTitleChange={setTitle}
                 onDescriptionChange={setDescription}
-                onAddAppealFiles={() => void handleAddAppealFiles()}
+                onAddSourceFiles={() => void handleAddSourceFiles()}
               />
             ) : null}
           </Modal.Body>

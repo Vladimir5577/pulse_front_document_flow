@@ -629,8 +629,8 @@ export function CitizenAppealsList({
     <div
       ref={containerRef}
       className={cn(
-        'flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-        selectedAppealId != null && 'lg:pe-0',
+        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+        selectedAppealId != null ? 'pr-0' : 'md:pr-6',
       )}
     >
       <Widget
@@ -655,13 +655,13 @@ export function CitizenAppealsList({
             <ButtonIcon
               label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
               size="md"
-              variant={panelOpen ? 'secondary' : 'ghost'}
+              variant="secondary"
               onPress={handleToggleFilters}
             >
               {panelOpen ? (
-                <FunnelXmark className="text-accent size-4" />
+                <FunnelXmark className="size-4" />
               ) : (
-                <Funnel className="text-accent size-4" />
+                <Funnel className="size-4" />
               )}
             </ButtonIcon>
             {advancedCount > 0 ? (

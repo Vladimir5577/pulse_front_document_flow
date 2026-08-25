@@ -13,6 +13,7 @@ import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
+import { DialogCreateTask } from '@/components/DialogCreateTask';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -23,7 +24,6 @@ import {
 } from '@/redux/citizenAppeals/citizenAppealsThunk';
 
 import { CitizenAppealFiles } from './components/CitizenAppealFiles';
-import { CreateTaskDialog } from './modals/CreateTaskDialog';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from './constants';
 import {
   buildCitizenAppealCopyText,
@@ -148,10 +148,14 @@ export function CitizenAppealDetailPanel({
               Создать задачу
             </Button>
           </div>
-          <CreateTaskDialog
-            appeal={detail}
+          <DialogCreateTask
             isOpen={createTaskOpen}
             onOpenChange={setCreateTaskOpen}
+            defaultTitle={`Обращение ${detail.publicId} · ${detail.fio}`}
+            defaultDescription={buildCitizenAppealCopyText(detail)}
+            sourceFiles={detail.files}
+            sourceFilesLabel={`Добавить файлы из обращения (${detail.files.length} шт.)`}
+            sourceFilesPreview={<CitizenAppealFiles files={detail.files} />}
           />
         </div>
         <div className="border-border bg-default/60 shrink-0 rounded-xl border p-3">

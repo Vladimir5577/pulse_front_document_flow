@@ -3,13 +3,10 @@
 import { Paperclip } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Input, Label, ListBox, Select, Spinner, TextArea, TextField } from '@heroui/react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
-import type { CitizenAppealFile } from '@/types/features/citizenAppeals';
 import type { ProjectMember } from '@/types/features/projects';
-
-import { CitizenAppealFiles } from '../../components/CitizenAppealFiles';
 
 const UNASSIGNED_KEY = 'none';
 
@@ -31,14 +28,16 @@ export function TaskDetails({
   title,
   description,
   disabled,
-  files,
+  sourceFilesCount,
+  sourceFilesLabel,
+  sourceFilesPreview,
   filesAdded,
   filesLoading,
   onAssigneeChange,
   onDueDateChange,
   onTitleChange,
   onDescriptionChange,
-  onAddAppealFiles,
+  onAddSourceFiles,
 }: {
   projectName: string;
   boardTitle: string;
@@ -49,14 +48,16 @@ export function TaskDetails({
   title: string;
   description: string;
   disabled?: boolean;
-  files: CitizenAppealFile[];
+  sourceFilesCount: number;
+  sourceFilesLabel: string;
+  sourceFilesPreview?: ReactNode;
   filesAdded: boolean;
   filesLoading: boolean;
   onAssigneeChange: (userId: number | null) => void;
   onDueDateChange: (value: string) => void;
   onTitleChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
-  onAddAppealFiles: () => void;
+  onAddSourceFiles: () => void;
 }) {
   const memberOptions = useMemo(
     () => members.filter((member): member is ProjectMember & { userId: number } => member.userId != null),
@@ -155,19 +156,19 @@ export function TaskDetails({
         />
       </TextField>
 
-      {files.length > 0 && !filesAdded ? (
+      {sourceFilesCount > 0 && !filesAdded ? (
         <Button
           type="button"
           variant="secondary"
           className="w-full"
           isDisabled={disabled || filesLoading}
-          onPress={onAddAppealFiles}
+          onPress={onAddSourceFiles}
         >
           {filesLoading ? <Spinner size="sm" color="current" /> : <Paperclip className="size-4" />}
-          Добавить файлы из обращения ({files.length} шт.)
+          {sourceFilesLabel}
         </Button>
       ) : null}
-      {filesAdded ? <CitizenAppealFiles files={files} /> : null}
+      {filesAdded ? sourceFilesPreview : null}
     </div>
   );
 }
