@@ -9,7 +9,7 @@ import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Plus } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type WheelEvent } from 'react';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/slices';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchProjectBoardPosition } from '@/redux/projects/thunks/boards';
@@ -21,7 +21,25 @@ import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/util
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { commitBoardReorder, sortBoards } from '../utils/boardReorder';
 
-/** Inline-кнопка «Добавить доску». */
+/** Вертикальное колесо → горизонтальная лента табов (скроллер HeroUI). */
+function handleTabsWheel(event: WheelEvent<HTMLDivElement>) {
+  if (event.deltaY === 0) return;
+
+  const scroller = event.currentTarget.querySelector<HTMLElement>(
+    ':scope > .tabs__list-container__scroller',
+  );
+  if (!scroller) return;
+
+  const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
+  const canScroll =
+    maxScrollLeft > 0 &&
+    ((event.deltaY > 0 && scroller.scrollLeft < maxScrollLeft) ||
+      (event.deltaY < 0 && scroller.scrollLeft > 0));
+  if (!canScroll) return;
+
+  event.preventDefault();
+  scroller.scrollBy({ left: event.deltaY, behavior: 'auto' });
+}
 
 export function BoardsTabs() {
   const dispatch = useAppDispatch();
@@ -165,7 +183,7 @@ export function BoardsTabs() {
   );
 
   const tabsListContainer = (
-    <Tabs.ListContainer className="min-w-0">
+    <Tabs.ListContainer className="min-w-0" onWheel={handleTabsWheel}>
       {tabsList}
     </Tabs.ListContainer>
   );
