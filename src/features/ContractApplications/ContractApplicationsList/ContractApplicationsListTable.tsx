@@ -28,7 +28,7 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'publicId', name: '№', className: 'w-[96px]' },
+  { id: 'publicId', name: '№', className: 'w-[190px]' },
   { id: 'consumerType', name: 'Тип', className: 'w-[170px]' },
   { id: 'consumerName', name: 'Наименование', className: 'w-full' },
   { id: 'createdAt', name: 'Дата', className: 'w-[130px]' },
@@ -58,12 +58,13 @@ function renderCell(columnId: ColumnId, item: ContractApplicationListItem) {
     case 'publicId':
       return (
         <span className="flex items-center gap-1.5">
+          <span className="text-foreground font-mono font-bold mr-1">
+            {item.publicId}
+          </span>
           <ContractApplicationStatusChip
             status={item.status}
             statusLabel={item.statusLabel}
-            iconOnly
           />
-          <span className="text-muted font-mono text-xs">{item.publicId}</span>
         </span>
       );
     case 'consumerType':

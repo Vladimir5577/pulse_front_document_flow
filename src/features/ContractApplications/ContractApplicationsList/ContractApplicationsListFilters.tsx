@@ -162,13 +162,13 @@ export function ContractApplicationsListFilters() {
           <ButtonIcon
             label={panelOpen ? 'Сбросить фильтры' : 'Фильтры'}
             size="md"
-            variant={panelOpen ? 'secondary' : 'ghost'}
+            variant="secondary"
             onPress={handleToggleFilters}
           >
             {panelOpen ? (
-              <FunnelXmark className="text-accent size-4" />
+              <FunnelXmark className="size-4" />
             ) : (
-              <Funnel className="text-accent size-4" />
+              <Funnel className="size-4" />
             )}
           </ButtonIcon>
           {advancedCount > 0 ? (
