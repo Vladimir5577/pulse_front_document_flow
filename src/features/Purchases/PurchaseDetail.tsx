@@ -1,16 +1,16 @@
 'use client';
 
-import { ArrowDownToLine, ArrowLeft, ArrowRight, Comment as CommentIcon, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Comment as CommentIcon, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
-import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
+import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   addPurchaseComment,
@@ -30,6 +30,8 @@ import type {
   PurchaseHistoryEntry,
 } from '@/types/features/purchases';
 
+import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
+import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
 import { UrgencyChip } from './components/UrgencyChip';
@@ -38,6 +40,11 @@ import {
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
 } from './constants';
+import {
+  OTHER_CATEGORY_ID,
+  buildPurchaseMemoHtml,
+  groupPurchaseItems,
+} from './printPurchaseMemo';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 interface PurchaseDetailProps {
@@ -133,6 +140,8 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     prices: Record<number, string>;
   }>({ supplier: '', prices: {} });
   const [sourcingSaving, setSourcingSaving] = useState(false);
+  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<number[]>([]);
+  const [memoOpen, setMemoOpen] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));
@@ -188,6 +197,41 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   );
 
   const feed = useMemo(() => (detail ? buildActivityFeed(detail) : []), [detail]);
+
+  const groupedItems = useMemo(() => {
+    if (!detail) {
+      return [];
+    }
+    const groups = groupPurchaseItems(detail.items, categories);
+    return groups.map((group, groupIndex) => {
+      const priorCount = groups
+        .slice(0, groupIndex)
+        .reduce((sum, entry) => sum + entry.items.length, 0);
+      return {
+        ...group,
+        rows: group.items.map((item, lineIndex) => ({
+          item,
+          index: priorCount + lineIndex + 1,
+        })),
+      };
+    });
+  }, [categories, detail]);
+
+  const showItemGroups = groupedItems.some((group) => group.categoryId !== OTHER_CATEGORY_ID);
+
+  const memoHtml = useMemo(
+    () =>
+      detail
+        ? buildPurchaseMemoHtml(detail, groupedItems, showItemGroups, { toolbar: false })
+        : '',
+    [detail, groupedItems, showItemGroups],
+  );
+
+  const toggleItemCategory = useCallback((id: number) => {
+    setCollapsedCategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id],
+    );
+  }, []);
 
   const lastRejectComment = useMemo(() => {
     if (!detail || detail.status.value !== 'REJECTED') {
@@ -480,9 +524,25 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{detail.id}</h1>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label="Печатная форма"
+          onPress={() => setMemoOpen(true)}
+        >
+          <Printer className="size-4 text-foreground" />
+        </Button>
+        <PurchaseMemoDownloadButton html={memoHtml} purchaseId={detail.id} />
         <StatusChip status={detail.status} />
         <UrgencyChip priority={detail.priority} />
       </div>
+
+      <PurchaseMemoModal
+        html={memoHtml}
+        isOpen={memoOpen}
+        purchaseId={detail.id}
+        onOpenChange={setMemoOpen}
+      />
 
       {detail.status.value === 'REJECTED' ? (
         <div className="rounded-lg border border-danger bg-danger-50 p-4 text-sm" role="alert">
@@ -772,73 +832,139 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
       </Widget>
 
       <Widget className="w-full">
-        <Widget.Header>
-          <Widget.Title>Позиции ({detail.items.length})</Widget.Title>
+        <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
+          <Widget.Title>Позиции</Widget.Title>
+          {detail.items.length > 0 ? (
+            <Chip size="sm" variant="primary" color="accent">
+              <Chip.Label>{detail.items.length}</Chip.Label>
+            </Chip>
+          ) : null}
         </Widget.Header>
         <Widget.Content>
           {detail.items.length === 0 ? (
             <div className="text-muted text-sm">Позиции не добавлены.</div>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted border-b text-left text-xs">
-                  <th className="py-2 font-normal">Наименование</th>
-                  <th className="py-2 text-right font-normal">Кол-во</th>
-                  <th className="py-2 text-right font-normal">Ед.</th>
-                  <th className="py-2 text-right font-normal">Цена, ₽</th>
-                  <th className="py-2 text-right font-normal">Итого, ₽</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detail.items.map((item) => {
-                  /* Что решил директор: снятую позицию показываем зачёркнутой, а
-                     урезанное количество — рядом с заявленным. Прятать нельзя:
-                     автор должен видеть, что из его заявки согласовали не всё. */
-                  const approved = item.approvedQuantity !== null
-                    ? Number(item.approvedQuantity)
-                    : Number(item.quantity);
-                  const cut = item.approvedQuantity !== null && approved !== Number(item.quantity);
+            <Table>
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Позиции заявки">
+                  <Table.Header>
+                    <Table.Column id="index" className="w-12">
+                      №
+                    </Table.Column>
+                    <Table.Column isRowHeader id="name">
+                      Наименование
+                    </Table.Column>
+                    <Table.Column id="qty" className="w-20 text-right">
+                      Кол-во
+                    </Table.Column>
+                    <Table.Column id="unit" className="w-16">
+                      Ед.
+                    </Table.Column>
+                    <Table.Column id="price" className="w-28 text-right">
+                      Цена, ₽
+                    </Table.Column>
+                    <Table.Column id="sum" className="w-28 text-right">
+                      Итого, ₽
+                    </Table.Column>
+                  </Table.Header>
+                  <Table.Body>
+                    {groupedItems.map(({ categoryId, categoryName, rows }) => {
+                      const isOpen = !collapsedCategoryIds.includes(categoryId);
+                      return (
+                        <Fragment key={categoryId}>
+                          {showItemGroups ? (
+                            <Table.Row id={`category-${categoryId}`}>
+                              <Table.Cell colSpan={6} className="bg-default/40 py-1">
+                                <button
+                                  type="button"
+                                  className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
+                                  aria-expanded={isOpen}
+                                  onClick={() => toggleItemCategory(categoryId)}
+                                >
+                                  <ChevronDown
+                                    className={cn(
+                                      'size-4 shrink-0 transition-transform',
+                                      !isOpen && '-rotate-90',
+                                    )}
+                                    aria-hidden
+                                  />
+                                  {categoryName}
+                                </button>
+                              </Table.Cell>
+                            </Table.Row>
+                          ) : null}
+                          {isOpen || !showItemGroups
+                            ? rows.map(({ item, index }) => {
+                                /* Что решил директор: снятую позицию показываем зачёркнутой, а
+                                   урезанное количество — рядом с заявленным. Прятать нельзя:
+                                   автор должен видеть, что из его заявки согласовали не всё. */
+                                const approved = item.approvedQuantity !== null
+                                  ? Number(item.approvedQuantity)
+                                  : Number(item.quantity);
+                                const cut =
+                                  item.approvedQuantity !== null
+                                  && approved !== Number(item.quantity);
 
-                  return (
-                    <tr
-                      key={item.id ?? item.position}
-                      className={`border-b last:border-0 ${item.excluded ? 'text-muted' : ''}`}
-                    >
-                      <td className="py-2">
-                        <span className={item.excluded ? 'line-through' : ''}>{item.name}</span>
-                        {item.excluded ? (
-                          <span className="text-danger ml-2 text-xs">снята директором</span>
-                        ) : null}
-                        {/* Марка, характеристики, ссылка на аналог — по этому отдел закупок ищет */}
-                        {item.description ? (
-                          <div className="text-muted text-xs whitespace-pre-wrap">{item.description}</div>
-                        ) : null}
-                      </td>
-                      <td className="py-2 text-right">
-                        {item.excluded ? Number(item.quantity) : approved}
-                        {cut && !item.excluded ? (
-                          <span className="text-muted ml-1 text-xs line-through">
-                            {Number(item.quantity)}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-2 text-right">{item.unit}</td>
-                      <td className="py-2 text-right tabular-nums">{formatPurchaseNumber(Number(item.estimatedPrice))}</td>
-                      <td className="py-2 text-right tabular-nums">
-                        {item.excluded
-                          ? '—'
-                          : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
-                      </td>
-                    </tr>
-                  );
-                })}
-                <tr>
-                  <td className="py-2 font-medium">Итого</td>
-                  <td colSpan={3} />
-                  <td className="py-2 text-right font-medium tabular-nums">{formatPurchaseNumber(detail.totalAmount)}</td>
-                </tr>
-              </tbody>
-            </table>
+                                return (
+                                  <Table.Row
+                                    key={item.id ?? item.position}
+                                    id={String(item.id ?? `pos-${item.position}`)}
+                                    className={item.excluded ? 'text-muted' : undefined}
+                                  >
+                                    <Table.Cell className="text-muted tabular-nums">
+                                      {index}
+                                    </Table.Cell>
+                                    <Table.Cell className="min-w-0 font-medium">
+                                      <span className={item.excluded ? 'line-through' : 'text-pretty break-words'}>
+                                        {item.name}
+                                      </span>
+                                      {item.excluded ? (
+                                        <span className="text-danger ml-2 text-xs font-normal">
+                                          снята директором
+                                        </span>
+                                      ) : null}
+                                      {item.description ? (
+                                        <div className="text-muted text-xs font-normal whitespace-pre-wrap">
+                                          {item.description}
+                                        </div>
+                                      ) : null}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-right tabular-nums">
+                                      {item.excluded ? Number(item.quantity) : approved}
+                                      {cut && !item.excluded ? (
+                                        <span className="text-muted ml-1 text-xs line-through">
+                                          {Number(item.quantity)}
+                                        </span>
+                                      ) : null}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-muted">{item.unit}</Table.Cell>
+                                    <Table.Cell className="text-right tabular-nums">
+                                      {formatPurchaseNumber(Number(item.estimatedPrice))}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-right tabular-nums">
+                                      {item.excluded
+                                        ? '—'
+                                        : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
+                                    </Table.Cell>
+                                  </Table.Row>
+                                );
+                              })
+                            : null}
+                        </Fragment>
+                      );
+                    })}
+                    <Table.Row id="items-total">
+                      <Table.Cell colSpan={5} className="font-medium">
+                        Итого
+                      </Table.Cell>
+                      <Table.Cell className="text-right font-medium tabular-nums">
+                        {formatPurchaseNumber(detail.totalAmount)}
+                      </Table.Cell>
+                    </Table.Row>
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
           )}
         </Widget.Content>
       </Widget>
