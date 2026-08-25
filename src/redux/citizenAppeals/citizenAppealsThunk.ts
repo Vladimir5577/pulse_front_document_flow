@@ -71,7 +71,7 @@ export const fetchCitizenAppealList = (params: FetchCitizenAppealListParams = {}
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<CitizenAppealListApiResponse>(
-        `/spa/api/citizen-appeals?${buildCitizenAppealListQuery(page, filters, sort)}`,
+        `/spa/api/external-api/citizen-appeals?${buildCitizenAppealListQuery(page, filters, sort)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -94,7 +94,7 @@ export const fetchCitizenAppealDetail = (appealId: number) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<CitizenAppealDetailApiResponse>(
-        `/spa/api/citizen-appeals/${appealId}`,
+        `/spa/api/external-api/citizen-appeals/${appealId}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -117,7 +117,7 @@ export const updateCitizenAppeal = (appealId: number, payload: CitizenAppealUpda
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<CitizenAppealDetailApiResponse>(
-        `/spa/api/citizen-appeals/${appealId}`,
+        `/spa/api/external-api/citizen-appeals/${appealId}`,
         {
           method: 'PATCH',
           credentials: 'include',

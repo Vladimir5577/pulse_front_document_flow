@@ -62,7 +62,7 @@ export const fetchVacancyFeedbackList = (params: FetchVacancyFeedbackListParams 
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<VacancyFeedbackListApiResponse>(
-        `/spa/api/vacancy-applications?${buildListQuery(page, filters)}`,
+        `/spa/api/external-api/vacancy-applications?${buildListQuery(page, filters)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -89,7 +89,7 @@ export const fetchVacancyFeedbackDetail = (feedbackId: number) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<VacancyFeedbackDetailApiResponse>(
-        `/spa/api/vacancy-applications/${feedbackId}`,
+        `/spa/api/external-api/vacancy-applications/${feedbackId}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -119,7 +119,7 @@ export const updateVacancyFeedback = (
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<VacancyFeedbackDetailApiResponse>(
-        `/spa/api/vacancy-applications/${feedbackId}`,
+        `/spa/api/external-api/vacancy-applications/${feedbackId}`,
         {
           method: 'PATCH',
           credentials: 'include',

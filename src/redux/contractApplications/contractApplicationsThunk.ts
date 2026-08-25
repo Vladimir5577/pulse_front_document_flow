@@ -67,7 +67,7 @@ export const fetchContractApplicationList = (
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<ContractApplicationListApiResponse>(
-        `/spa/api/contract-applications?${buildListQuery(page, filters)}`,
+        `/spa/api/external-api/contract-applications?${buildListQuery(page, filters)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -94,7 +94,7 @@ export const fetchContractApplicationDetail = (applicationId: number) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<ContractApplicationDetailApiResponse>(
-        `/spa/api/contract-applications/${applicationId}`,
+        `/spa/api/external-api/contract-applications/${applicationId}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -127,7 +127,7 @@ export const updateContractApplication = (
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<ContractApplicationDetailApiResponse>(
-        `/spa/api/contract-applications/${applicationId}`,
+        `/spa/api/external-api/contract-applications/${applicationId}`,
         {
           method: 'PATCH',
           credentials: 'include',

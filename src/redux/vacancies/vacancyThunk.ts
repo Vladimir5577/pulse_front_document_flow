@@ -65,7 +65,7 @@ export const fetchVacancyList = (params: FetchVacancyListParams = {}) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<VacancyListApiResponse>(
-        `/spa/api/vacancies?${buildVacancyListQuery(page, filters)}`,
+        `/spa/api/external-api/vacancies?${buildVacancyListQuery(page, filters)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -88,7 +88,7 @@ export const fetchVacancyDetail = (vacancyId: number) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<VacancyDetailApiResponse>(
-        `/spa/api/vacancies/${vacancyId}`,
+        `/spa/api/external-api/vacancies/${vacancyId}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -111,7 +111,7 @@ export const publishVacancy = (vacancyId: number, isPublished: boolean) =>
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<VacancyDetailApiResponse>(
-        `/spa/api/vacancies/${vacancyId}/publish`,
+        `/spa/api/external-api/vacancies/${vacancyId}/publish`,
         {
           method: 'PATCH',
           credentials: 'include',
@@ -137,7 +137,7 @@ export const createVacancy = (payload: VacancyPayload) =>
 
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<VacancyDetailApiResponse>('/spa/api/vacancies', {
+      const responseData = await apiFetch<VacancyDetailApiResponse>('/spa/api/external-api/vacancies', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -162,7 +162,7 @@ export const updateVacancy = (vacancyId: number, payload: VacancyPayload) =>
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<VacancyDetailApiResponse>(
-        `/spa/api/vacancies/${vacancyId}`,
+        `/spa/api/external-api/vacancies/${vacancyId}`,
         {
           method: 'PATCH',
           credentials: 'include',
