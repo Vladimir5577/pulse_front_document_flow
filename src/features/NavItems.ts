@@ -15,7 +15,8 @@ import {
   Shield,
   Envelope,
   FileArrowLeft,
-  FileArrowRightOut
+  FileArrowRightOut,
+  Handset,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -132,6 +133,12 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
       href: '/citizen-appeals',
       icon: Envelope,
       label: 'Обращения граждан',
+      requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
+    },
+    {
+      href: '/voicemail',
+      icon: Handset,
+      label: 'Голосовая почта',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
     {
