@@ -2,11 +2,19 @@
 
 import {
   ArrowUp,
+  Briefcase,
+  ChartColumn,
   Comment,
+  CopyTransparent,
+  Envelope,
+  Eye,
+  FileArrowRightOut,
   FileText,
   ListCheck,
   Paperclip,
   Pencil,
+  Person,
+  Persons,
   StopFill,
   TriangleExclamation,
   Xmark,
@@ -216,9 +224,17 @@ function ThinkingIndicator() {
 
 const SUGGESTIONS = [
   { Icon: Pencil, label: 'Помоги написать служебное письмо' },
-  { Icon: ListCheck, label: 'Разложи задачу на шаги' },
-  { Icon: FileText, label: 'Сформулируй краткое резюме' },
   { Icon: Comment, label: 'Подскажи, как вежливо ответить' },
+  { Icon: FileText, label: 'Сформулируй краткое резюме' },
+  { Icon: ListCheck, label: 'Разложи задачу на шаги' },
+  { Icon: CopyTransparent, label: 'Перепиши официальнее, без воды' },
+  { Icon: Person, label: 'Объясни проще, как для коллеги' },
+  { Icon: Persons, label: 'Собери протокол совещания по пунктам' },
+  { Icon: FileArrowRightOut, label: 'Напиши сопроводительную к документу' },
+  { Icon: Briefcase, label: 'Помоги обосновать закупку' },
+  { Icon: Envelope, label: 'Набросай ответ на обращение' },
+  { Icon: ChartColumn, label: 'Составь статус для руководителя' },
+  { Icon: Eye, label: 'Проверь текст перед отправкой: тон и ясность' },
 ] as const;
 
 export default function AiChat() {
@@ -533,7 +549,7 @@ export default function AiChat() {
 
         <Widget.Content className="flex min-h-0 flex-1 flex-col p-0">
           {messages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-6">
               <div className="flex w-full max-w-[780px] flex-col items-center gap-6">
                 <div className="flex flex-col items-center gap-2 text-center">
                   <h1 className="text-2xl font-semibold tracking-tight">Чем помочь?</h1>
@@ -542,7 +558,7 @@ export default function AiChat() {
                   </p>
                 </div>
                 {composer}
-                <div className="grid w-full max-w-[560px] grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid w-full max-w-[714px] grid-cols-1 gap-2 sm:grid-cols-2">
                   {SUGGESTIONS.map(({ Icon, label }) => (
                     <Button
                       key={label}
@@ -553,9 +569,9 @@ export default function AiChat() {
                         requestAnimationFrame(() => inputRef.current?.focus());
                       }}
                     >
-                      <span className="inline-flex min-w-0 items-center gap-2">
-                        <Icon className="size-4 shrink-0" />
-                        <span className="truncate">{label}</span>
+                      <span className="inline-flex min-w-0 items-start gap-2">
+                        <Icon className="mt-0.5 size-4 shrink-0" />
+                        <span className="text-wrap">{label}</span>
                       </span>
                     </Button>
                   ))}
