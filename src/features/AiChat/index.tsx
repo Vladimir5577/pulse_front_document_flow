@@ -190,7 +190,6 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
 }
 
 function randomThinkingPhrase(except?: string): string {
-  if (THINKING_WORDS.length === 1) return THINKING_WORDS[0];
   let phrase: string;
   do {
     phrase = THINKING_WORDS[Math.floor(Math.random() * THINKING_WORDS.length)];
