@@ -11,8 +11,13 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/react';
 import { useEffect, useRef, type MutableRefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { findHorizontalScrollContainer, getClientPoint } from '../utils/dnd';
-import { getPlaceholderInsertPosition, readOrderedIdsFromDOM } from '../utils/dom';
+import {
+  flipTasks,
+  getPlaceholderInsertPosition,
+  readOrderedIdsFromDOM,
+} from '../utils/dom';
 
 type TaskRefs = Record<string, HTMLElement | null>;
 type ColumnRefs = Record<string, HTMLElement | null>;
@@ -138,12 +143,21 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       hScrollerRect = null;
     };
 
-    const removePlaceholder = () => {
-      placeholder?.remove();
-      placeholder = null;
-      sourceElement = null;
-      activeTaskList = null;
-      stopDragFollowers();
+    const removePlaceholder = (animate = false) => {
+      const lists = [activeTaskList];
+      const exclude = sourceElement;
+      const collapse = () => {
+        placeholder?.remove();
+        placeholder = null;
+        sourceElement = null;
+        activeTaskList = null;
+        stopDragFollowers();
+      };
+      if (animate) {
+        flipTasks(lists, exclude, collapse);
+        return;
+      }
+      collapse();
     };
 
     /** Колонка под указателем — по горизонтальному попаданию x в её прямоугольник. */
@@ -158,7 +172,12 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       return null;
     };
 
-    const repositionPlaceholder = (x: number, y: number, taskListOverride?: HTMLElement | null) => {
+    const repositionPlaceholder = (
+      x: number,
+      y: number,
+      taskListOverride?: HTMLElement | null,
+      animate = true,
+    ) => {
       if (!placeholder || !sourceElement) {
         return;
       }
@@ -166,6 +185,7 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       if (!taskList) {
         return;
       }
+      const fromList = activeTaskList;
       activeTaskList = taskList;
 
       const { insertBefore, shouldMove } = getPlaceholderInsertPosition({
@@ -177,11 +197,19 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       if (!shouldMove) {
         return;
       }
-      if (insertBefore) {
-        taskList.insertBefore(placeholder, insertBefore);
-      } else {
-        taskList.appendChild(placeholder);
+      const slot = placeholder;
+      const move = () => {
+        if (insertBefore) {
+          taskList.insertBefore(slot, insertBefore);
+        } else {
+          taskList.appendChild(slot);
+        }
+      };
+      if (animate) {
+        flipTasks([fromList, taskList], sourceElement, move);
+        return;
       }
+      move();
     };
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -199,8 +227,15 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       const rect = element.getBoundingClientRect();
       placeholder = document.createElement('div');
       placeholder.setAttribute('data-kanban-placeholder', '');
-      placeholder.style.height = `${rect.height}px`;
+      // Карточка уже уехала в position:fixed — слот сразу на её высоту,
+      // иначе соседи сначала схлопнутся и потом отскочат вверх.
+      const alreadyLifted = getComputedStyle(element).position === 'fixed';
+      placeholder.style.height = alreadyLifted ? '0px' : `${rect.height}px`;
       element.parentElement.insertBefore(placeholder, element.nextSibling);
+      if (alreadyLifted) {
+        void placeholder.offsetHeight;
+        placeholder.style.height = `${rect.height}px`;
+      }
 
       hScroller = findHorizontalScrollContainer(element);
       hScrollerRect = hScroller?.getBoundingClientRect() ?? null;
@@ -255,7 +290,7 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
         !currentPlaceholder ||
         !currentSource
       ) {
-        removePlaceholder();
+        removePlaceholder(true);
         return;
       }
 
@@ -264,7 +299,7 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
       // из dragend и ставим placeholder в актуальный слот.
       const endPoint = getClientPoint(event);
       if (endPoint) {
-        repositionPlaceholder(endPoint.x, endPoint.y);
+        repositionPlaceholder(endPoint.x, endPoint.y, undefined, false);
       }
 
       const next = readOrderedIdsFromDOM({
@@ -276,11 +311,12 @@ export function useKanbanDragManager(params: UseKanbanDragManagerParams): void {
         placeholder: currentPlaceholder,
       });
 
-      removePlaceholder();
-
       if (next) {
-        onCardsReorderRef.current(next, sourceId);
+        flushSync(() => {
+          onCardsReorderRef.current(next, sourceId);
+        });
       }
+      removePlaceholder();
     };
 
     manager.monitor.addEventListener('dragstart', handleDragStart);
