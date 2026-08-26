@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRotateRight } from '@gravity-ui/icons';
+import { ArrowRotateRight, BackwardStep, ForwardStep, Pause, Play } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Label, ListBox, Select } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
@@ -12,7 +12,7 @@ import { useAppSelector } from '@/redux/hooks';
 import type { VoicemailMailbox, VoicemailRow } from '@/types/features/voicemail';
 
 import { fetchVoicemailMailboxes, fetchVoicemailMessages } from './api';
-import { formatVoicemailCaller, toVoicemailRows, voicemailDownloadName } from './utils';
+import { formatVoicemailCaller, formatVoicemailDuration, toVoicemailRows, voicemailDownloadName } from './utils';
 import { VoicemailTable } from './VoicemailTable';
 
 const ALL_MAILBOXES = 'all';
@@ -32,10 +32,11 @@ export default function Voicemail() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const objectUrlsRef = useRef(new Map<string, string>());
-  const visibleRowsRef = useRef<VoicemailRow[]>([]);
 
   const totalNew = mailboxes.reduce((sum, item) => sum + item.newCount, 0);
   const visibleRows = useMemo(
@@ -45,8 +46,10 @@ export default function Voicemail() {
         : rows.filter((row) => row.mailbox === mailboxFilter),
     [mailboxFilter, rows],
   );
-  visibleRowsRef.current = visibleRows;
   const currentRow = rows.find((row) => row.id === currentId) ?? null;
+  const currentIndex = visibleRows.findIndex((row) => row.id === currentId);
+  const prevRow = currentIndex > 0 ? visibleRows[currentIndex - 1] : undefined;
+  const nextRow = currentIndex >= 0 ? visibleRows[currentIndex + 1] : undefined;
   const mailboxLabel =
     mailboxFilter === ALL_MAILBOXES
       ? 'Все ящики'
@@ -105,6 +108,8 @@ export default function Voicemail() {
       }
       audio.src = src;
       setCurrentId(row.id);
+      setCurrentTime(0);
+      setDuration(0);
       await audio.play();
     } finally {
       setLoadingId(null);
@@ -119,17 +124,6 @@ export default function Voicemail() {
       setDownloadingId(null);
     }
   }, []);
-
-  const handleEnded = useCallback(() => {
-    const list = visibleRowsRef.current;
-    const index = list.findIndex((row) => row.id === currentId);
-    const next = index >= 0 ? list[index + 1] : undefined;
-    if (next) {
-      void playRow(next);
-      return;
-    }
-    setIsPlaying(false);
-  }, [currentId, playRow]);
 
   if (!canView) {
     return (
@@ -224,15 +218,70 @@ export default function Voicemail() {
               {currentRow ? `${currentRow.mailboxName} · ${currentRow.mailbox}` : ' '}
             </p>
           </div>
-          <audio
-            ref={audioRef}
-            className="min-w-0 w-full flex-1"
-            controls
-            preload="none"
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={handleEnded}
-          />
+          <div className="border-border bg-default/60 flex min-w-0 w-full flex-1 items-center gap-1 rounded-xl border px-1.5 py-1">
+            <ButtonIcon
+              label="Предыдущая запись"
+              size="sm"
+              variant="tertiary"
+              isDisabled={!prevRow || loadingId !== null}
+              onPress={() => prevRow && void playRow(prevRow)}
+            >
+              <BackwardStep className="size-4" />
+            </ButtonIcon>
+            <ButtonIcon
+              label="Следующая запись"
+              size="sm"
+              variant="tertiary"
+              isDisabled={!nextRow || loadingId !== null}
+              onPress={() => nextRow && void playRow(nextRow)}
+            >
+              <ForwardStep className="size-4" />
+            </ButtonIcon>
+            <ButtonIcon
+              label={isPlaying ? 'Пауза' : 'Слушать'}
+              size="sm"
+              variant="tertiary"
+              isDisabled={!currentRow || loadingId !== null}
+              isPending={loadingId !== null}
+              onPress={() => currentRow && void playRow(currentRow)}
+            >
+              {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
+            </ButtonIcon>
+            <audio
+              ref={audioRef}
+              className="hidden"
+              preload="none"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+              onDurationChange={(event) => setDuration(event.currentTarget.duration)}
+              onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+            />
+            <input
+              type="range"
+              min={0}
+              max={Number.isFinite(duration) && duration > 0 ? duration : 0}
+              step={0.1}
+              value={Number.isFinite(currentTime) ? currentTime : 0}
+              disabled={!currentRow || !Number.isFinite(duration) || duration <= 0}
+              aria-label="Позиция записи"
+              className="accent-accent min-w-0 h-1 flex-1 cursor-pointer disabled:cursor-default disabled:opacity-40"
+              onChange={(event) => {
+                const time = Number(event.target.value);
+                const audio = audioRef.current;
+                if (audio) audio.currentTime = time;
+                setCurrentTime(time);
+              }}
+            />
+            <span className="text-muted shrink-0 font-mono text-xs tabular-nums">
+              {formatVoicemailDuration(currentTime)}
+              {' / '}
+              {formatVoicemailDuration(
+                Number.isFinite(duration) && duration > 0 ? duration : (currentRow?.durationSec ?? 0),
+              )}
+            </span>
+          </div>
         </div>
       </Widget>
     </div>
