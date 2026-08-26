@@ -96,8 +96,8 @@ export default function OutgoingDocuments() {
   if (!isLg) {
     if (selectedDocumentId) {
       return (
-        <div className="h-[calc(100dvh-4rem)] overflow-y-auto">
-          <div className="documents-flow-detail-panel rounded-none">
+        <div className="h-[calc(100dvh-4rem)] min-h-0 overflow-hidden">
+          <div className="documents-flow-detail-panel h-full min-h-0 overflow-hidden rounded-none">
             <OutgoingDocumentDetailPanel
               documentId={selectedDocumentId}
               onBack={handleBackToList}
@@ -148,7 +148,7 @@ export default function OutgoingDocuments() {
         />
         <Resizable.Panel
           id={OUTGOING_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-y-auto border-l shadow-sm"
+          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col !overflow-hidden border-l shadow-sm"
           collapsible
           collapsedSize={0}
           defaultSize={detailDefaultSize}

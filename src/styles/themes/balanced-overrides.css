@@ -357,17 +357,6 @@ html[data-theme='balanced-dark'] .documents-flow-detail-panel {
   --balanced-detail-surface: lab(22.28% 0 0 / 0.1);
 }
 
-/* Sticky-шапка наследует стеклянную поверхность панели: blur скрывает
-   прокручиваемый контент под заголовком, стилизация сохраняется. */
-html.balanced-light .documents-flow-detail-sticky,
-html[data-theme='balanced-light'] .documents-flow-detail-sticky,
-html.balanced-dark .documents-flow-detail-sticky,
-html[data-theme='balanced-dark'] .documents-flow-detail-sticky {
-  background-color: var(--balanced-detail-surface);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
 html.balanced-light .documents-flow-detail-tabs,
 html[data-theme='balanced-light'] .documents-flow-detail-tabs,
 html.balanced-dark .documents-flow-detail-tabs,
