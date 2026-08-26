@@ -540,7 +540,7 @@ export default function AiChat() {
       <Widget className="flex min-h-0 flex-1 flex-col">
         {messages.length > 0 ? (
           <Widget.Header className="flex h-auto items-center justify-end py-2">
-            <Button size="sm" variant="tertiary" onPress={reset}>
+            <Button size="sm" variant="primary" onPress={reset}>
               Новый чат
             </Button>
           </Widget.Header>
