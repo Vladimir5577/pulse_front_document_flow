@@ -36,6 +36,7 @@ const ORDER_BY_VALUES = new Set<BoardArchiveOrderBy>([
   'column',
   'archived_at',
   'created_at',
+  'completed_at',
 ]);
 
 const ORDER_VALUES = new Set<BoardArchiveOrder>(['ASC', 'DESC']);

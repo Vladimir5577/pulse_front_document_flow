@@ -26,13 +26,14 @@ import { fetchProjectById } from '@/redux/projects/thunks/project';
 import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
 import { i18n } from '@/localization';
 
-type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt';
+type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt' | 'completedAt';
 
 const ORDER_BY_TO_COLUMN: Record<BoardArchiveOrderBy, SortableColumnId> = {
   title: 'title',
   column: 'column',
   archived_at: 'archivedAt',
   created_at: 'createdAt',
+  completed_at: 'completedAt',
 };
 
 const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
@@ -40,13 +41,17 @@ const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
   column: 'column',
   archivedAt: 'archived_at',
   createdAt: 'created_at',
+  completedAt: 'completed_at',
 };
 
 const TABLE_COLUMNS = [
   { id: 'title', name: 'Задача', className: 'min-w-[200px]', sortable: true },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]', sortable: true },
   { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: false },
+  { id: 'completedBy', name: 'Выполнил', className: 'min-w-[140px]', sortable: false },
+  { id: 'archivedBy', name: 'Архивировал(а)', className: 'min-w-[140px]', sortable: false },
   { id: 'createdAt', name: 'Время создания задачи', className: 'min-w-[140px]', sortable: true },
+  { id: 'completedAt', name: 'Время выполнения', className: 'min-w-[140px]', sortable: true },
   { id: 'archivedAt', name: 'Время архивации', className: 'min-w-[140px]', sortable: true },
   { id: 'actions', name: '', className: 'w-[1%] text-end', sortable: false },
 ] as const;
@@ -350,7 +355,16 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
                             {formatAssignees(card.assignees)}
                           </Table.Cell>
                           <Table.Cell className="text-muted text-sm">
+                            {card.completedBy?.name || '—'}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
+                            {card.archivedBy?.name || '—'}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
                             {formatDateTimeHumanized(card.createdAt)}
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-sm">
+                            {formatDateTimeHumanized(card.completedAt)}
                           </Table.Cell>
                           <Table.Cell className="text-muted text-sm">
                             {formatDateTimeHumanized(card.archivedAt)}

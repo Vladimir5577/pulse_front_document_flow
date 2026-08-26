@@ -244,6 +244,8 @@ export interface ArchivedBoardCard {
   createdAt: string | null;
   archivedAt: string | null;
   archivedBy: BoardCardAssignee | null;
+  completedAt: string | null;
+  completedBy: BoardCardAssignee | null;
   assignees: BoardCardAssignee[];
 }
 
@@ -258,7 +260,8 @@ export type BoardArchiveOrderBy =
   | 'title'
   | 'column'
   | 'archived_at'
-  | 'created_at';
+  | 'created_at'
+  | 'completed_at';
 
 export type BoardArchiveOrder = 'ASC' | 'DESC';
 
