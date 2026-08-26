@@ -138,7 +138,7 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
     {
       href: '/voicemail',
       icon: Handset,
-      label: 'Голосовая почта',
+      label: 'Обращения голосовые',
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ADMIN'],
     },
     {
