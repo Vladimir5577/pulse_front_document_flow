@@ -157,7 +157,7 @@ export function BoardsTabs() {
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
-      'w-max !min-w-0 flex-row flex-nowrap gap-8 overflow-x-clip rounded-none !bg-transparent !p-0',
+      'w-max !min-w-0 flex-row flex-nowrap gap-8 overflow-x-clip rounded-none !bg-transparent !px-0 py-[3px]',
   } as const;
 
   const tabsList = (
