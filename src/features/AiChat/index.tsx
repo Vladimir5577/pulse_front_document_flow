@@ -539,7 +539,10 @@ export default function AiChat() {
                       key={label}
                       className="h-auto min-h-0 w-full items-center justify-start rounded-[calc(var(--radius)*2)] border border-border px-4 py-3 text-start text-sm leading-snug"
                       variant="ghost"
-                      onPress={() => void send(label)}
+                      onPress={() => {
+                        setValue(label);
+                        requestAnimationFrame(() => inputRef.current?.focus());
+                      }}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2">
                         <Icon className="size-4 shrink-0" />
