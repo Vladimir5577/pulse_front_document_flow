@@ -181,17 +181,26 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
   );
 }
 
+function randomThinkingPhrase(except?: string): string {
+  if (THINKING_WORDS.length === 1) return THINKING_WORDS[0];
+  let phrase: string;
+  do {
+    phrase = THINKING_WORDS[Math.floor(Math.random() * THINKING_WORDS.length)];
+  } while (phrase === except);
+  return phrase;
+}
+
 /**
  * Индикатор ожидания до первого чанка: генерация начинается не мгновенно,
  * и без него экран выглядит замершим. Слова меняются, чтобы было видно,
  * что процесс идёт, а не завис.
  */
 function ThinkingIndicator() {
-  const [index, setIndex] = useState(0);
+  const [phrase, setPhrase] = useState(() => randomThinkingPhrase());
 
   useEffect(() => {
     const timer = setInterval(
-      () => setIndex((current) => (current + 1) % THINKING_WORDS.length),
+      () => setPhrase((current) => randomThinkingPhrase(current)),
       THINKING_WORD_INTERVAL_MS,
     );
     return () => clearInterval(timer);
@@ -200,7 +209,7 @@ function ThinkingIndicator() {
   return (
     <div className="text-muted flex items-center gap-2 text-sm">
       <Spinner color="accent" size="sm" />
-      <span>{THINKING_WORDS[index]}…</span>
+      <span>{phrase}…</span>
     </div>
   );
 }
