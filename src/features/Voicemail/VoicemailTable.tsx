@@ -1,16 +1,15 @@
 'use client';
 
-import { ArrowDownToLine, Handset, Pause, Play } from '@gravity-ui/icons';
-import { Skeleton, Table } from '@heroui/react';
+import { ArrowDownToLine, Handset, Play, Plus } from '@gravity-ui/icons';
+import { Button, Skeleton, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatDateTimeCompact, formatDateTimeHumanized } from '@/lib/utils';
 import type { VoicemailRow } from '@/types/features/voicemail';
 
-import { formatVoicemailCaller, formatVoicemailDuration } from './utils';
+import { formatVoicemailCaller, formatVoicemailDuration, formatVoicemailId } from './utils';
 
-type ColumnId = 'play' | 'receivedAt' | 'caller' | 'mailbox' | 'duration' | 'download';
+type ColumnId = 'id' | 'receivedAt' | 'caller' | 'mailbox' | 'duration' | 'actions';
 
 type TableColumn = {
   id: ColumnId;
@@ -19,12 +18,12 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'play', name: '', className: 'w-[56px]' },
+  { id: 'id', name: 'ID', className: 'w-[100px]' },
   { id: 'receivedAt', name: 'Когда', className: 'w-[150px]' },
   { id: 'caller', name: 'Звонящий', className: 'min-w-[180px]' },
   { id: 'mailbox', name: 'Ящик', className: 'min-w-[180px]' },
   { id: 'duration', name: 'Длительность', className: 'w-[120px]' },
-  { id: 'download', name: '', className: 'w-[56px]' },
+  { id: 'actions', name: '', className: 'w-[420px]' },
 ];
 
 function ListSkeleton({ rows = 8 }: { rows?: number }) {
@@ -46,22 +45,20 @@ type VoicemailTableProps = {
   rows: VoicemailRow[];
   loading: boolean;
   currentId: string | null;
-  isPlaying: boolean;
-  loadingId: string | null;
   downloadingId: string | null;
   onPlay: (row: VoicemailRow) => void;
   onDownload: (row: VoicemailRow) => void;
+  onCreateTask: (row: VoicemailRow) => void;
 };
 
 export function VoicemailTable({
   rows,
   loading,
   currentId,
-  isPlaying,
-  loadingId,
   downloadingId,
   onPlay,
   onDownload,
+  onCreateTask,
 }: VoicemailTableProps) {
   if (loading && rows.length === 0) {
     return <ListSkeleton />;
@@ -85,9 +82,9 @@ export function VoicemailTable({
   }
 
   return (
-    <Table variant="primary" className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
+    <Table variant="primary" className="p-0 lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
-        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[720px] table-fixed">
+        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1180px] table-fixed">
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
             columns={TABLE_COLUMNS}
@@ -97,13 +94,7 @@ export function VoicemailTable({
                 id={column.id}
                 className={column.className}
                 isRowHeader={column.id === 'caller'}
-                aria-label={
-                  column.id === 'play'
-                    ? 'Прослушать'
-                    : column.id === 'download'
-                      ? 'Скачать'
-                      : undefined
-                }
+                aria-label={column.id === 'actions' ? 'Действия' : undefined}
               >
                 {column.name}
               </Table.Column>
@@ -126,20 +117,10 @@ export function VoicemailTable({
                     .join(' ')}
                   onAction={() => onPlay(row)}
                 >
-                  <Table.Cell className="w-[56px]">
-                    <ButtonIcon
-                      label={isCurrent && isPlaying ? 'Пауза' : 'Слушать'}
-                      size="sm"
-                      variant={isCurrent ? 'primary' : 'secondary'}
-                      isPending={loadingId === row.id}
-                      onPress={() => onPlay(row)}
-                    >
-                      {isCurrent && isPlaying ? (
-                        <Pause className="size-4" />
-                      ) : (
-                        <Play className="size-4" />
-                      )}
-                    </ButtonIcon>
+                  <Table.Cell className="w-[100px]">
+                    <span className="font-mono text-sm tabular-nums" title={row.id}>
+                      {formatVoicemailId(row.id)}
+                    </span>
                   </Table.Cell>
                   <Table.Cell className="w-[150px]">
                     <span
@@ -165,16 +146,30 @@ export function VoicemailTable({
                       {formatVoicemailDuration(row.durationSec)}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[56px]">
-                    <ButtonIcon
-                      label="Скачать MP3"
-                      size="sm"
-                      variant="tertiary"
-                      isPending={downloadingId === row.id}
-                      onPress={() => onDownload(row)}
+                  <Table.Cell className="w-[420px]">
+                    <div
+                      className="flex items-center justify-end gap-1"
+                      onClick={(event) => event.stopPropagation()}
+                      onPointerDown={(event) => event.stopPropagation()}
                     >
-                      <ArrowDownToLine className="size-4" />
-                    </ButtonIcon>
+                      <Button size="sm" variant="tertiary" onPress={() => onPlay(row)}>
+                        <Play className="size-4" />
+                        Воспр.
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="tertiary"
+                        isPending={downloadingId === row.id}
+                        onPress={() => onDownload(row)}
+                      >
+                        <ArrowDownToLine className="size-4" />
+                        Скачать
+                      </Button>
+                      <Button size="sm" variant="primary" onPress={() => onCreateTask(row)}>
+                        <Plus className="size-4" />
+                        Создать задачу
+                      </Button>
+                    </div>
                   </Table.Cell>
                 </Table.Row>
               );

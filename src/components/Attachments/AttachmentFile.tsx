@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowDownToLine, File, FileLetterP, FileLetterW, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, File, FileLetterP, FileLetterW, MusicNote, TrashBin } from '@gravity-ui/icons';
 import { Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useState, type KeyboardEvent } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
+import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
@@ -15,6 +16,7 @@ import {
   downloadKanbanAttachment,
   isDocxAttachment,
   isImageAttachment,
+  isMp3Attachment,
   isPdfAttachment,
   kanbanAttachmentDownloadPath,
 } from './utils';
@@ -40,16 +42,19 @@ export function AttachmentFile({
   const isImage = isImageAttachment(attachment);
   const isDocx = isDocxAttachment(attachment);
   const isPdf = isPdfAttachment(attachment);
+  const isMp3 = isMp3Attachment(attachment);
   const disabled = actionsDisabled || isDownloading || isDeleting;
   const showImagePreview = isImage && Boolean(attachment.previewUrl);
-  const canOpenPreview = (isImage || isDocx || isPdf) && !disabled;
+  const canOpenPreview = (isImage || isDocx || isPdf || isMp3) && !disabled;
   const actionVariant = isCardHovered ? 'primary' : 'ghost';
-  const FileIcon = isPdf ? FileLetterP : isDocx ? FileLetterW : File;
+  const FileIcon = isPdf ? FileLetterP : isDocx ? FileLetterW : isMp3 ? MusicNote : File;
   const fileIconClassName = isPdf
     ? 'text-danger size-10'
     : isDocx
       ? 'text-blue-600 size-10'
-      : 'text-muted size-10';
+      : isMp3
+        ? 'text-accent size-10'
+        : 'text-muted size-10';
 
   const openPreview = () => {
     if (canOpenPreview) {
@@ -214,6 +219,16 @@ export function AttachmentFile({
 
       {isPdf ? (
         <DialogPdfPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isMp3 ? (
+        <DialogAudioPreview
           downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
