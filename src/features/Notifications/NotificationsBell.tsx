@@ -9,11 +9,14 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import {
   BROWSER_NOTIFICATIONS_STORAGE_KEY,
+  DEFAULT_FAVICON_HREF,
   isBrowserNotificationsActive,
   isPageInactive,
   markNotificationIdsAsSeen,
+  setDocumentFavicon,
   shouldShowBrowserNotification,
   showBrowserNotification,
+  unreadCountFaviconHref,
 } from '@/features/Notifications/utils/notificationUtils';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -23,7 +26,7 @@ import {
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
 
-const POLL_INTERVAL_MS = 3 * 60 * 1000;
+const POLL_INTERVAL_MS = 60 * 1000;
 
 function formatNotificationTime(createdAt: string): string {
   const date = new Date(createdAt);
@@ -100,6 +103,37 @@ export function NotificationsBell() {
 
     return unreadCount >= 100 ? '99+' : String(unreadCount);
   }, [unreadCount]);
+
+  useEffect(() => {
+    const baseTitle = 'Корпоративный портал';
+    if (!badgeText) {
+      document.title = baseTitle;
+      setDocumentFavicon(DEFAULT_FAVICON_HREF);
+      return;
+    }
+
+    const badgeHref = unreadCountFaviconHref(badgeText);
+    const unreadTitle = `${badgeText} уведомлений`;
+    let showBadge = true;
+    const apply = () => {
+      document.title = showBadge ? unreadTitle : baseTitle;
+      setDocumentFavicon(showBadge ? badgeHref : DEFAULT_FAVICON_HREF);
+    };
+    apply();
+    const kickId = window.setTimeout(apply, 50);
+
+    const intervalId = window.setInterval(() => {
+      showBadge = !showBadge;
+      apply();
+    }, 2000);
+
+    return () => {
+      window.clearTimeout(kickId);
+      window.clearInterval(intervalId);
+      document.title = baseTitle;
+      setDocumentFavicon(DEFAULT_FAVICON_HREF);
+    };
+  }, [badgeText]);
 
   const handleMarkAllAsRead = () => {
     setReadAllProcess(true);

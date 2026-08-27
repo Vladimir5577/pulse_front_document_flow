@@ -21,7 +21,7 @@ import {
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { CommentsTimeline } from './CommentsTimeline';
 
-const COMMENT_POLL_INTERVAL_MS = 3 * 60 * 1000;
+const COMMENT_POLL_INTERVAL_MS = 60 * 1000;
 
 function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();

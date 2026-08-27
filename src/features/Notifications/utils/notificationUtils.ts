@@ -1,4 +1,45 @@
 export const BROWSER_NOTIFICATIONS_STORAGE_KEY = 'browserNotificationsEnabled';
+export const DEFAULT_FAVICON_HREF = '/logo/logo.svg';
+
+const FAVICON_SIZE = 64;
+
+export function unreadCountFaviconHref(label: string): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = FAVICON_SIZE;
+  canvas.height = FAVICON_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return DEFAULT_FAVICON_HREF;
+  }
+
+  ctx.beginPath();
+  ctx.arc(FAVICON_SIZE / 2, FAVICON_SIZE / 2, FAVICON_SIZE / 2, 0, Math.PI * 2);
+  ctx.fillStyle = '#01AA2C';
+  ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${label.length >= 3 ? 26 : label.length === 2 ? 34 : 42}px system-ui,Segoe UI,sans-serif`;
+  ctx.fillText(label, FAVICON_SIZE / 2, FAVICON_SIZE / 2 + 1);
+
+  return canvas.toDataURL('image/png');
+}
+
+export function setDocumentFavicon(href: string): void {
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]');
+  if (links.length === 0) {
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.href = href;
+    document.head.appendChild(link);
+    return;
+  }
+
+  for (const link of links) {
+    link.href = href;
+  }
+}
 
 const knownNotificationIds = new Set<number>();
 
