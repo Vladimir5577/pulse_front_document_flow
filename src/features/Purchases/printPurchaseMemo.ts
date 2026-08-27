@@ -514,6 +514,10 @@ function sheetXml(html: string): string {
     pushCells([{ text: blockText(child) }]);
   }
 
+  const mergeXml = merges.length
+    ? `<mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
+    : '';
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="${SS_NS}">
   <cols>
@@ -522,11 +526,7 @@ function sheetXml(html: string): string {
     <col min="3" max="6" width="14" customWidth="1"/>
   </cols>
   <sheetData>${rowsXml.join('')}</sheetData>
-  ${
-    merges.length
-      ? `<mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
-      : ''
-  }
+  ${mergeXml}
 </worksheet>`;
 }
 
