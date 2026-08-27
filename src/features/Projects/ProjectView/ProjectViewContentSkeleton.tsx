@@ -17,14 +17,14 @@ export function ProjectViewContentSkeleton() {
     <div className="flex h-[calc(100dvh-4rem)] flex-col gap-1" aria-busy aria-label="Загрузка проекта">
       <div
         aria-hidden
-        className="projects-board-toolbar flex h-8 shrink-0 items-center gap-2 px-2 md:px-6"
+        className="projects-board-toolbar flex h-7.75 shrink-0 items-center gap-2 px-2 md:px-6"
       >
         <div className="flex min-w-0 flex-1 items-end gap-2">
           <div className="min-w-0 flex-1 border-b border-border">
             {Array.from({ length: TAB_SKELETON_COUNT }, (_, index) => (
               <Skeleton
                 key={index}
-                className={cn('h-6 w-[150px] shrink-0 rounded', skeletonClassName)}
+                className={cn('h-6 w-37.5 shrink-0 rounded', skeletonClassName)}
               />
             ))}
           </div>

@@ -157,7 +157,7 @@ export function BoardsTabs() {
   const tabListProps = {
     'aria-label': 'Доски проекта',
     className:
-      'w-max !min-w-0 flex-row flex-nowrap gap-8 overflow-x-clip rounded-none !bg-transparent !px-0 py-[3px]',
+      'w-max !min-w-0 flex-row flex-nowrap gap-8 overflow-hidden rounded-none !bg-transparent !px-0 py-[3px]',
   } as const;
 
   const tabsList = (
@@ -183,7 +183,7 @@ export function BoardsTabs() {
   );
 
   const tabsListContainer = (
-    <Tabs.ListContainer className="min-w-0" onWheel={handleTabsWheel}>
+    <Tabs.ListContainer className="min-w-0 overflow-y-hidden" onWheel={handleTabsWheel}>
       {tabsList}
     </Tabs.ListContainer>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { RestrictToHorizontalAxis } from '@dnd-kit/abstract/modifiers';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Tabs } from '@heroui/react';
 import type { Ref } from 'react';
@@ -90,6 +91,7 @@ export function BoardsTabsSortableTab(props: BoardsTabsTabProps) {
     type: 'board',
     accept: 'board',
     group: 'project-boards',
+    modifiers: [RestrictToHorizontalAxis],
     transition: { duration: 100 },
   });
 
