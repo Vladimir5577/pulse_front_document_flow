@@ -1,8 +1,9 @@
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
 import type { PurchaseDetail, PurchaseItem } from '@/types/features/purchases';
 
-import { buildPurchaseMemoHtml } from './printPurchaseMemo';
+import { buildPurchaseMemoHtml, buildPurchaseMemoOfficeFile } from './printPurchaseMemo';
 
 const item = (partial: Partial<PurchaseItem> & Pick<PurchaseItem, 'name'>): PurchaseItem => ({
   id: 1,
@@ -76,5 +77,32 @@ describe('buildPurchaseMemoHtml', () => {
     expect(html).not.toContain('Поставщик');
     expect(html).not.toContain('Срок поставки');
     expect(html).not.toContain('Категория закупки');
+  });
+
+  it('packs a real docx/xlsx zip from the same memo html', async () => {
+    const html = buildPurchaseMemoHtml(
+      detail,
+      [
+        {
+          categoryId: 0,
+          categoryName: 'Прочее',
+          rows: [{ item: item({ name: 'Ноутбук <script>', estimatedPrice: '1000', quantity: '2' }), index: 1 }],
+        },
+      ],
+      false,
+      { toolbar: false },
+    );
+
+    const docx = await JSZip.loadAsync(await buildPurchaseMemoOfficeFile(html, 'docx'));
+    const word = await docx.file('word/document.xml')!.async('string');
+    expect(word).toContain('Служебная записка');
+    expect(word).toContain('Ноутбук &lt;script&gt;');
+    expect(word).not.toContain('<script>');
+
+    const xlsx = await JSZip.loadAsync(await buildPurchaseMemoOfficeFile(html, 'xlsx'));
+    const sheet = await xlsx.file('xl/worksheets/sheet1.xml')!.async('string');
+    expect(sheet).toContain('Служебная записка');
+    expect(sheet).toContain('Ноутбук &lt;script&gt;');
+    expect(sheet).toContain('<v>2000</v>');
   });
 });

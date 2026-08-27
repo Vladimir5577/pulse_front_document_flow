@@ -33,16 +33,16 @@ export function PurchaseMemoDownloadButton({
         <Dropdown.Menu
           aria-label="Формат файла"
           onAction={(key) => {
-            if (key === 'doc' || key === 'xls') {
-              downloadPurchaseMemo(html, purchaseId, key);
+            if (key === 'docx' || key === 'xlsx') {
+              void downloadPurchaseMemo(html, purchaseId, key);
             }
           }}
         >
-          <Dropdown.Item id="doc" textValue="Word">
-            <Label>Word (.doc)</Label>
+          <Dropdown.Item id="docx" textValue="Word">
+            <Label>Word (.docx)</Label>
           </Dropdown.Item>
-          <Dropdown.Item id="xls" textValue="Excel">
-            <Label>Excel (.xls)</Label>
+          <Dropdown.Item id="xlsx" textValue="Excel">
+            <Label>Excel (.xlsx)</Label>
           </Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>

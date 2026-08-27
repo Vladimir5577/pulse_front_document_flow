@@ -304,21 +304,323 @@ export function buildPurchaseMemoHtml(
 </html>`;
 }
 
-export type PurchaseMemoDownloadFormat = 'doc' | 'xls';
+export type PurchaseMemoDownloadFormat = 'docx' | 'xlsx';
 
 const MEMO_DOWNLOAD_MIME: Record<PurchaseMemoDownloadFormat, string> = {
-  doc: 'application/msword;charset=utf-8',
-  xls: 'application/vnd.ms-excel;charset=utf-8',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
-/** Word/Excel открывают HTML-as-.doc/.xls без библиотеки; BOM — чтобы кириллица не поехала. */
-export function downloadPurchaseMemo(
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const SS_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const PKG_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const CT_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
+const OD_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function xmlT(value: string, tag: 'w:t' | 't'): string {
+  const escaped = escapeXml(value);
+  const space = /^(?:\s|\u00A0)|(?:\s|\u00A0)$/.test(value) || value.includes('\n')
+    ? ' xml:space="preserve"'
+    : '';
+  return `<${tag}${space}>${escaped}</${tag}>`;
+}
+
+function memoRoot(html: string): Element {
+  const document = new DOMParser().parseFromString(html, 'text/html');
+  return document.querySelector('.sheet') ?? document.body;
+}
+
+function wordRuns(node: Node, rPrInner = ''): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent ?? '';
+    if (!text) return '';
+    const pr = rPrInner ? `<w:rPr>${rPrInner}</w:rPr>` : '';
+    return `<w:r>${pr}${xmlT(text, 'w:t')}</w:r>`;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return '';
+  const el = node as Element;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'br') return '<w:r><w:br/></w:r>';
+  const next =
+    rPrInner +
+    (tag === 'b' || tag === 'strong' ? '<w:b/>' : '') +
+    (el.classList.contains('muted') ? '<w:color w:val="555555"/><w:sz w:val="22"/>' : '');
+  const kids = Array.from(el.childNodes).map((child) => wordRuns(child, next)).join('');
+  if (tag === 'div' || tag === 'p') {
+    return `<w:r><w:br/></w:r>${kids}`;
+  }
+  return kids;
+}
+
+function wordParagraph(el: Element, pPr: string, rPrInner = ''): string {
+  const runs = Array.from(el.childNodes).map((child) => wordRuns(child, rPrInner)).join('');
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${runs || '<w:r><w:t/></w:r>'}</w:p>`;
+}
+
+function wordTable(table: HTMLTableElement): string {
+  const bordered = table.classList.contains('items');
+  const colCount = Math.max(
+    1,
+    ...Array.from(table.rows).map((row) =>
+      Array.from(row.cells).reduce((sum, cell) => sum + (cell.colSpan || 1), 0),
+    ),
+  );
+  const borders = bordered
+    ? `<w:tblBorders>${
+      ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+        .map((edge) => `<w:${edge} w:val="single" w:sz="4" w:space="0" w:color="222222"/>`)
+        .join('')
+    }</w:tblBorders>`
+    : '';
+  const rows = Array.from(table.rows)
+    .map((row) => {
+      const strike = row.classList.contains('excluded') ? '<w:strike/>' : '';
+      const shade = row.classList.contains('group') ? 'EFEFEF' : '';
+      const cells = Array.from(row.cells)
+        .map((cell) => {
+          const header = cell.tagName === 'TH' && cell.closest('thead') !== null;
+          const span = cell.colSpan > 1 ? `<w:gridSpan w:val="${cell.colSpan}"/>` : '';
+          const fill = header ? 'F3F3F3' : shade;
+          const align = header
+            ? 'center'
+            : cell.classList.contains('num')
+              ? 'right'
+              : '';
+          const pPr = align ? `<w:jc w:val="${align}"/>` : '';
+          const rPr = (header ? '<w:b/>' : '') + strike;
+          return `<w:tc><w:tcPr>${span}${
+            fill ? `<w:shd w:val="clear" w:fill="${fill}"/>` : ''
+          }<w:vAlign w:val="top"/></w:tcPr>${wordParagraph(cell, pPr, rPr)}</w:tc>`;
+        })
+        .join('');
+      return `<w:tr>${cells}</w:tr>`;
+    })
+    .join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${borders}</w:tblPr><w:tblGrid>${
+    Array.from({ length: colCount }, () => `<w:gridCol w:w="${Math.floor(9000 / colCount)}"/>`).join('')
+  }</w:tblGrid>${rows}</w:tbl>`;
+}
+
+function wordDocumentXml(html: string): string {
+  const parts: string[] = [];
+  for (const child of Array.from(memoRoot(html).children)) {
+    if (child.classList.contains('noprint')) continue;
+    if (child.tagName === 'TABLE') {
+      parts.push(wordTable(child as HTMLTableElement));
+      continue;
+    }
+    const pPr =
+      child.tagName === 'H1' || child.classList.contains('meta')
+        ? '<w:jc w:val="center"/>'
+        : child.classList.contains('lead')
+          ? '<w:jc w:val="both"/>'
+          : child.classList.contains('to')
+            ? '<w:ind w:left="3600"/>'
+            : '';
+    const rPr = child.tagName === 'H1' || child.tagName === 'H2' ? '<w:b/>' : '';
+    parts.push(wordParagraph(child, pPr, rPr));
+  }
+  parts.push(
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1418"/></w:sectPr>',
+  );
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}"><w:body>${parts.join('')}</w:body></w:document>`;
+}
+
+function colLetter(index: number): string {
+  let n = index;
+  let out = '';
+  while (n >= 0) {
+    out = String.fromCharCode((n % 26) + 65) + out;
+    n = Math.floor(n / 26) - 1;
+  }
+  return out;
+}
+
+function parseRuNumber(raw: string): number | null {
+  const normalized = raw.replace(/\u00A0/g, '').replace(/\s/g, '').replace(',', '.');
+  if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
+  return Number(normalized);
+}
+
+function blockText(el: Element): string {
+  const parts: string[] = [];
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parts.push(node.textContent ?? '');
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const child = node as Element;
+    if (child.tagName === 'BR') {
+      parts.push('\n');
+      return;
+    }
+    if ((child.tagName === 'DIV' || child.tagName === 'P') && parts.length && !parts[parts.length - 1].endsWith('\n')) {
+      parts.push('\n');
+    }
+    Array.from(child.childNodes).forEach(walk);
+  };
+  walk(el);
+  return parts.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function sheetXml(html: string): string {
+  const merges: string[] = [];
+  const rowsXml: string[] = [];
+  let rowIndex = 0;
+
+  const pushCells = (cells: { text: string; span?: number; num?: number | null }[]) => {
+    rowIndex += 1;
+    let col = 0;
+    const xml = cells
+      .map((cell) => {
+        const span = cell.span ?? 1;
+        const ref = `${colLetter(col)}${rowIndex}`;
+        if (span > 1) merges.push(`${ref}:${colLetter(col + span - 1)}${rowIndex}`);
+        col += span;
+        if (cell.num !== null && cell.num !== undefined) {
+          return `<c r="${ref}"><v>${cell.num}</v></c>`;
+        }
+        if (!cell.text) return '';
+        return `<c r="${ref}" t="inlineStr"><is>${xmlT(cell.text, 't')}</is></c>`;
+      })
+      .join('');
+    rowsXml.push(`<row r="${rowIndex}">${xml}</row>`);
+  };
+
+  for (const child of Array.from(memoRoot(html).children)) {
+    if (child.classList.contains('noprint')) continue;
+    if (child.tagName === 'TABLE') {
+      for (const row of Array.from((child as HTMLTableElement).rows)) {
+        pushCells(
+          Array.from(row.cells).map((cell) => ({
+            text: blockText(cell),
+            span: cell.colSpan > 1 ? cell.colSpan : undefined,
+            num: cell.classList.contains('num') ? parseRuNumber(blockText(cell)) : null,
+          })),
+        );
+      }
+      pushCells([]);
+      continue;
+    }
+    pushCells([{ text: blockText(child) }]);
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="${SS_NS}">
+  <cols>
+    <col min="1" max="1" width="8" customWidth="1"/>
+    <col min="2" max="2" width="42" customWidth="1"/>
+    <col min="3" max="6" width="14" customWidth="1"/>
+  </cols>
+  <sheetData>${rowsXml.join('')}</sheetData>
+  ${
+    merges.length
+      ? `<mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
+      : ''
+  }
+</worksheet>`;
+}
+
+async function zipOffice(files: Record<string, string>, mime: string): Promise<Blob> {
+  const { default: JSZip } = await import('jszip');
+  const zip = new JSZip();
+  for (const [path, content] of Object.entries(files)) {
+    zip.file(path, content);
+  }
+  return zip.generateAsync({ type: 'blob', mimeType: mime, compression: 'DEFLATE' });
+}
+
+/** Настоящие OOXML: HTML-as-.docx/.xlsx Word/Excel не откроют. jszip уже в зависимостях. */
+export async function buildPurchaseMemoOfficeFile(
+  html: string,
+  format: PurchaseMemoDownloadFormat,
+): Promise<Blob> {
+  if (format === 'docx') {
+    return zipOffice(
+      {
+        '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${CT_NS}">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`,
+        '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${PKG_NS}">
+  <Relationship Id="rId1" Type="${OD_REL}/officeDocument" Target="word/document.xml"/>
+</Relationships>`,
+        'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${PKG_NS}">
+  <Relationship Id="rId1" Type="${OD_REL}/styles" Target="styles.xml"/>
+</Relationships>`,
+        'word/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="${W_NS}">
+  <w:docDefaults><w:rPrDefault><w:rPr>
+    <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>
+    <w:sz w:val="28"/><w:szCs w:val="28"/>
+  </w:rPr></w:rPrDefault></w:docDefaults>
+</w:styles>`,
+        'word/document.xml': wordDocumentXml(html),
+      },
+      MEMO_DOWNLOAD_MIME.docx,
+    );
+  }
+
+  return zipOffice(
+    {
+      '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${CT_NS}">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`,
+      '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${PKG_NS}">
+  <Relationship Id="rId1" Type="${OD_REL}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`,
+      'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="${SS_NS}" xmlns:r="${OD_REL}">
+  <sheets><sheet name="Служебная записка" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`,
+      'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${PKG_NS}">
+  <Relationship Id="rId1" Type="${OD_REL}/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="${OD_REL}/styles" Target="styles.xml"/>
+</Relationships>`,
+      'xl/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="${SS_NS}">
+  <fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>
+  <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf/></cellStyleXfs>
+  <cellXfs count="1"><xf xfId="0"/></cellXfs>
+</styleSheet>`,
+      'xl/worksheets/sheet1.xml': sheetXml(html),
+    },
+    MEMO_DOWNLOAD_MIME.xlsx,
+  );
+}
+
+export async function downloadPurchaseMemo(
   html: string,
   purchaseId: number,
-  format: PurchaseMemoDownloadFormat = 'doc',
-): void {
+  format: PurchaseMemoDownloadFormat = 'docx',
+): Promise<void> {
   triggerBrowserDownload(
-    new Blob(['\ufeff', html], { type: MEMO_DOWNLOAD_MIME[format] }),
+    await buildPurchaseMemoOfficeFile(html, format),
     `Служебная_записка_заявка_${purchaseId}.${format}`,
   );
 }
