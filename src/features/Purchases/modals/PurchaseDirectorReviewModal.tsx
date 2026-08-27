@@ -377,7 +377,6 @@ export function PurchaseDirectorReviewModal({
                                 }))}
                             />
                           </TextField>
-                          <span className="text-muted w-12 text-xs">{item.unit}</span>
                           <span className="w-28 text-right text-sm">
                             {formatPurchaseAmount(Number(item.estimatedPrice))}
                           </span>
