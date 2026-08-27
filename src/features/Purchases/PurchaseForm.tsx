@@ -218,8 +218,8 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       }
       const quantity = Number(item.quantity);
       const price = Number(item.estimatedPrice);
-      if (!item.unit.trim() || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {
-        toast.error(`Проверьте позицию «${item.name}»: количество, единицу и цену`);
+      if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {
+        toast.error(`Проверьте позицию «${item.name}»: количество и цену`);
         return null;
       }
     }
@@ -236,7 +236,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         name: item.name.trim(),
         description: item.description.trim() || null,
         quantity: Number(item.quantity),
-        unit: item.unit.trim(),
+        unit: item.unit.trim() || 'шт',
         estimatedPrice: Number(item.estimatedPrice),
       })),
     };
@@ -405,7 +405,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             <Widget.Title>Позиция {index + 1}</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-3">
-            <div className="grid grid-cols-[1fr_90px_80px_130px] items-end gap-2">
+            <div className="grid grid-cols-[1fr_90px_130px] items-end gap-2">
               <TextField>
                 <Label>Наименование</Label>
                 <Input
@@ -422,14 +422,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                   step="any"
                   value={item.quantity}
                   onChange={(event) => updateItem(item.key, { quantity: event.target.value })}
-                />
-              </TextField>
-              <TextField>
-                <Label>Ед.</Label>
-                <Input
-                  value={item.unit}
-                  onChange={(event) => updateItem(item.key, { unit: event.target.value })}
-                  placeholder="шт"
                 />
               </TextField>
               <TextField>

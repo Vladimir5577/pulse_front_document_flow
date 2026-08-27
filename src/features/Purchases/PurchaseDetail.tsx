@@ -744,7 +744,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                       {item.name}
                     </span>
                     <span className="text-muted shrink-0 text-xs">
-                      {Number(item.approvedQuantity ?? item.quantity)} {item.unit}
+                      {Number(item.approvedQuantity ?? item.quantity)}
                     </span>
                     <TextField aria-label={`Цена «${item.name}»`} className="w-32 shrink-0">
                       <Input
@@ -857,9 +857,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <Table.Column id="qty" className="w-20 text-right">
                       Кол-во
                     </Table.Column>
-                    <Table.Column id="unit" className="w-16">
-                      Ед.
-                    </Table.Column>
                     <Table.Column id="price" className="w-28 text-right">
                       Цена, ₽
                     </Table.Column>
@@ -874,7 +871,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                         <Fragment key={categoryId}>
                           {showItemGroups ? (
                             <Table.Row id={`category-${categoryId}`}>
-                              <Table.Cell colSpan={6} className="bg-default/40 py-1">
+                              <Table.Cell colSpan={5} className="bg-default/40 py-1">
                                 <button
                                   type="button"
                                   className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
@@ -937,7 +934,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                                       </span>
                                     ) : null}
                                   </Table.Cell>
-                                  <Table.Cell className="text-muted">{item.unit}</Table.Cell>
                                   <Table.Cell className="text-right tabular-nums">
                                     {formatPurchaseNumber(Number(item.estimatedPrice))}
                                   </Table.Cell>
@@ -954,7 +950,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                       );
                     })}
                     <Table.Row id="items-total">
-                      <Table.Cell colSpan={5} className="font-medium">
+                      <Table.Cell colSpan={4} className="font-medium">
                         Итого
                       </Table.Cell>
                       <Table.Cell className="text-right font-medium tabular-nums">

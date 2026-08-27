@@ -150,7 +150,7 @@ export function buildPurchaseMemoHtml(
   const itemRows = groups.flatMap((group) => {
     const header =
       showGroups
-        ? `<tr class="group"><td colspan="6">${escapeHtml(group.categoryName)}</td></tr>`
+        ? `<tr class="group"><td colspan="5">${escapeHtml(group.categoryName)}</td></tr>`
         : '';
     const lines = group.rows
       .map(({ item, index }) => {
@@ -163,7 +163,6 @@ export function buildPurchaseMemoHtml(
           <td class="num">${index}</td>
           <td>${escapeHtml(item.name)}${note}${description}</td>
           <td class="num">${itemQty(item)}</td>
-          <td>${escapeHtml(item.unit)}</td>
           <td class="num">${formatPurchaseNumber(Number(item.estimatedPrice))}</td>
           <td class="num">${sum === null ? '—' : formatPurchaseNumber(sum)}</td>
         </tr>`;
@@ -271,7 +270,6 @@ export function buildPurchaseMemoHtml(
             <th>№</th>
             <th>Наименование</th>
             <th>Кол-во</th>
-            <th>Ед.</th>
             <th>Цена, ₽</th>
             <th>Итого, ₽</th>
           </tr>
@@ -279,7 +277,7 @@ export function buildPurchaseMemoHtml(
         <tbody>
           ${itemRows}
           <tr>
-            <td colspan="5"><b>Итого</b></td>
+            <td colspan="4"><b>Итого</b></td>
             <td class="num"><b>${formatPurchaseNumber(detail.totalAmount)}</b></td>
           </tr>
         </tbody>
