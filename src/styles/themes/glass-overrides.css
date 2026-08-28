@@ -278,6 +278,13 @@ html[data-theme='glass-dark'] .glass-panel .tabs--secondary .tabs__indicator {
   box-shadow: none;
 }
 
+html.glass-light [data-slot='tabs-indicator'],
+html.glass-dark [data-slot='tabs-indicator'],
+html[data-theme='glass-light'] [data-slot='tabs-indicator'],
+html[data-theme='glass-dark'] [data-slot='tabs-indicator'] {
+  display: none !important;
+}
+
 /* Projects: board toolbar visually attached to app chrome header */
 html.glass-light .projects-board-toolbar,
 html[data-theme='glass-light'] .projects-board-toolbar,

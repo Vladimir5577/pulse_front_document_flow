@@ -1,0 +1,6 @@
+html.light [data-slot='tabs-indicator'],
+html.dark [data-slot='tabs-indicator'],
+html[data-theme='light'] [data-slot='tabs-indicator'],
+html[data-theme='dark'] [data-slot='tabs-indicator'] {
+  bottom: -3px !important;
+}
