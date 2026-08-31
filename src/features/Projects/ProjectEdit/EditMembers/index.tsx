@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@heroui/react';
+import { Button, SearchField } from '@heroui/react';
 import { Persons } from '@gravity-ui/icons';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -42,6 +42,7 @@ function memberToUserListItem(member: ProjectMember): UserListItem | null {
 export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMembersProps) {
   const dispatch = useAppDispatch();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [search, setSearch] = useState('');
 
   const initialSelectedMembers = useMemo(
     () =>
@@ -78,8 +79,23 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
   return (
     <>
       <div className="flex w-full flex-col gap-4">
-        {isProjectAdmin ? (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {project.members.length > 0 ? (
+            <SearchField
+              aria-label="Поиск участников"
+              className="mr-auto min-w-[240px] max-w-md flex-1"
+              value={search}
+              variant="primary"
+              onChange={setSearch}
+            >
+              <SearchField.Group className="w-full">
+                <SearchField.SearchIcon />
+                <SearchField.Input className="w-full" placeholder="ФИО, логин…" />
+                <SearchField.ClearButton />
+              </SearchField.Group>
+            </SearchField>
+          ) : null}
+          {isProjectAdmin ? (
             <Button
               className="min-w-[210px]"
               variant="primary"
@@ -88,12 +104,13 @@ export function EditMembers({ project, currentUserId, isProjectAdmin }: EditMemb
               <Persons className="size-4" />
               Изменить состав участников
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         <ProjectMembersTable
           project={project}
           currentUserId={currentUserId}
           isProjectAdmin={isProjectAdmin}
+          search={search}
         />
       </div>
 

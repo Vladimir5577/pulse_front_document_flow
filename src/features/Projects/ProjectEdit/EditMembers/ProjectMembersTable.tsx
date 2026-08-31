@@ -3,7 +3,7 @@
 import type { Key } from '@heroui/react';
 import { Chip, ListBox, Select, Spinner, Table } from '@heroui/react';
 import { PersonXmark } from '@gravity-ui/icons';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -24,6 +24,20 @@ interface ProjectMembersTableProps {
   project: ProjectDetail;
   currentUserId: number | null;
   isProjectAdmin: boolean;
+  search?: string;
+}
+
+function memberMatchesSearch(member: ProjectMember, query: string): boolean {
+  const haystack = [
+    formatProjectMemberName(member),
+    member.login,
+    member.profession,
+    member.roleLabel,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(query);
 }
 
 function canChangeMemberRole(member: ProjectMember): boolean {
@@ -40,15 +54,24 @@ export function ProjectMembersTable({
   project,
   currentUserId,
   isProjectAdmin,
+  search = '',
 }: ProjectMembersTableProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const [updatingMemberUserId, setUpdatingMemberUserId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const members = project.members;
+  const query = search.trim().toLowerCase();
+  const members = useMemo(() => {
+    if (!query) return project.members;
+    return project.members.filter((member) => memberMatchesSearch(member, query));
+  }, [project.members, query]);
   const totalPages = Math.max(1, Math.ceil(members.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageMembers = members.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
 
   const handleRoleChange = async (member: ProjectMember, role: string) => {
     if (member.userId == null || updatingMemberUserId != null) {
@@ -107,7 +130,11 @@ export function ProjectMembersTable({
   };
 
   if (members.length === 0) {
-    return <p className="text-muted text-sm">Нет участников в проекте.</p>;
+    return (
+      <p className="text-muted text-sm">
+        {query ? 'Никого не найдено.' : 'Нет участников в проекте.'}
+      </p>
+    );
   }
 
   return (
