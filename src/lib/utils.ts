@@ -93,8 +93,8 @@ export function formatDateTimeHumanized(iso: string | null | undefined): string 
 }
 
 /**
- * Компактный формат для списков: «сегодня, 21:04» / «вчера, 19:30» /
- * «22 июл., 21:04» (текущий год) / «22 июл. 2025, 21:04» (другой год).
+ * Компактный формат для списков: «сегодня 21:04» / «вчера 19:30» /
+ * «22 июл. 21:04» (текущий год) / «22 июл. 2025 21:04» (другой год).
  */
 export function formatDateTimeCompact(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -113,12 +113,12 @@ export function formatDateTimeCompact(iso: string | null | undefined): string {
     (startOfToday.getTime() - startOfDate.getTime()) / (24 * 60 * 60 * 1000),
   );
 
-  if (diffDays === 0) return `сегодня, ${time}`;
-  if (diffDays === 1) return `вчера, ${time}`;
+  if (diffDays === 0) return `сегодня ${time}`;
+  if (diffDays === 1) return `вчера ${time}`;
   if (date.getFullYear() === now.getFullYear()) {
-    return `${formatDayMonthHumanized(iso)}, ${time}`;
+    return `${formatDayMonthHumanized(iso)} ${time}`;
   }
-  return formatDateTimeHumanized(iso);
+  return formatDateTimeHumanized(iso).replace(',', '');
 }
 
 export function formatDayMonthHumanized(iso: string | null | undefined): string {

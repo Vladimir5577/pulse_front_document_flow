@@ -4,7 +4,7 @@ import { ArrowDownToLine, Handset, Play, Plus } from '@gravity-ui/icons';
 import { Button, Skeleton, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 
-import { formatDateTimeCompact, formatDateTimeHumanized } from '@/lib/utils';
+import { formatDateTimeHumanized, formatDayMonthTimeHumanized } from '@/lib/utils';
 import type { VoicemailRow } from '@/types/features/voicemail';
 
 import { formatVoicemailCaller, formatVoicemailDuration, formatVoicemailId } from './utils';
@@ -127,7 +127,7 @@ export function VoicemailTable({
                       className="text-muted whitespace-nowrap text-xs"
                       title={formatDateTimeHumanized(row.receivedAt)}
                     >
-                      {formatDateTimeCompact(row.receivedAt)}
+                      {formatDayMonthTimeHumanized(row.receivedAt)}
                     </span>
                   </Table.Cell>
                   <Table.Cell className="min-w-[180px]">
