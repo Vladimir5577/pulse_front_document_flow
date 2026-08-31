@@ -23,6 +23,8 @@ export type DialogCreateTaskSourceFile = {
   url: string;
   originalName: string;
   mimeType?: string;
+  /** Прямой URL скачивания. Если нет — к `url` добавляется `?download=1`. */
+  downloadUrl?: string;
 };
 
 export type DialogCreateTaskProps = {
@@ -45,7 +47,7 @@ function dateFromLocal(value: string): string | null {
 async function downloadSourceFiles(files: DialogCreateTaskSourceFile[]): Promise<File[]> {
   return Promise.all(
     files.map(async (file) => {
-      const blob = await fetchAuthedBlob(`${file.url}?download=1`);
+      const blob = await fetchAuthedBlob(file.downloadUrl ?? `${file.url}?download=1`);
       return new File([blob], file.originalName, { type: file.mimeType || blob.type });
     }),
   );

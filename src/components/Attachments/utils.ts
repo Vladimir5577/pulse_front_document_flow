@@ -54,6 +54,11 @@ export function isPdfAttachment(att: BoardCardAttachment): boolean {
   return att.filename.split('.').pop()?.toLowerCase() === 'pdf';
 }
 
+export function isMp3Attachment(att: BoardCardAttachment): boolean {
+  if (att.contentType === 'audio/mpeg' || att.contentType === 'audio/mp3') return true;
+  return att.filename.split('.').pop()?.toLowerCase() === 'mp3';
+}
+
 export function sortAttachmentsNewestFirst(
   attachments: BoardCardAttachment[],
 ): BoardCardAttachment[] {

@@ -23,6 +23,7 @@ export {
   getOversizedAttachmentFiles,
   isDocxAttachment,
   isImageAttachment,
+  isMp3Attachment,
   isPdfAttachment,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
   sortAttachmentsNewestFirst,

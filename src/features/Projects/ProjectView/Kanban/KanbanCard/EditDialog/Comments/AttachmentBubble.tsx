@@ -8,10 +8,12 @@ import {
   downloadKanbanAttachment,
   isDocxAttachment,
   isImageAttachment,
+  isMp3Attachment,
   isPdfAttachment,
   kanbanAttachmentDownloadPath,
 } from '@/components/Attachments/utils';
 import { useConfirm } from '@/components/Dialog';
+import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
@@ -43,8 +45,9 @@ export function AttachmentBubble({
   const isImage = isImageAttachment(attachment);
   const isDocx = isDocxAttachment(attachment);
   const isPdf = isPdfAttachment(attachment);
-  const canPreview = isImage || isDocx || isPdf;
-  const showPreviewUnderline = isDocx || isPdf;
+  const isMp3 = isMp3Attachment(attachment);
+  const canPreview = isImage || isDocx || isPdf || isMp3;
+  const showPreviewUnderline = isDocx || isPdf || isMp3;
   const previewUrl = attachment.previewUrl;
 
   const authorColor = getAuthorColor(authorName);
@@ -206,6 +209,16 @@ export function AttachmentBubble({
 
       {isPdf ? (
         <DialogPdfPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isMp3 ? (
+        <DialogAudioPreview
           downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
