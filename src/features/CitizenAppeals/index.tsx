@@ -104,7 +104,6 @@ export default function CitizenAppeals() {
           <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
             <CitizenAppealDetailPanel
               appealId={selectedAppealId}
-              flushTop
               detailPanelToggle={detailPanelToggle}
             />
           </div>
@@ -114,7 +113,6 @@ export default function CitizenAppeals() {
 
     return (
       <CitizenAppealsList
-        forceAllColumns
         selectedAppealId={selectedAppealId}
         onSelectAppeal={handleSelectAppeal}
       />
@@ -165,7 +163,6 @@ export default function CitizenAppeals() {
         >
           <CitizenAppealDetailPanel
             appealId={selectedAppealId}
-            flushTop
             detailPanelToggle={detailPanelToggle}
           />
         </Resizable.Panel>

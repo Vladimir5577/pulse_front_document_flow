@@ -8,14 +8,6 @@ export interface CitizenAppealListItem {
   status: string;
   statusLabel: string;
   createdAt: string;
-  /** Превью текста обращения (опционально, зависит от бэкенда). */
-  messagePreview?: string | null;
-  /** Полный текст, если бэкенд отдаёт его в списке (fallback для превью). */
-  message?: string | null;
-  /** Количество приложенных файлов (опционально, зависит от бэкенда). */
-  filesCount?: number;
-  /** Количество комментариев (опционально, зависит от бэкенда). */
-  commentsCount?: number;
 }
 
 /** Поля, по которым список можно сортировать на бэкенде. */

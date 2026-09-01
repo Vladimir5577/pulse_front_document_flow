@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
 import { toast } from '@/components/Toast';
-import { cn, formatDateTimeHumanized } from '@/lib/utils';
+import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetCitizenAppealDetail } from '@/redux/citizenAppeals/citizenAppealsSlice';
 import {
@@ -34,14 +34,11 @@ import {
 
 type CitizenAppealDetailPanelProps = {
   appealId: number;
-  /** Skip desktop offset reserved for the list-panel toggle. */
-  flushTop?: boolean;
   detailPanelToggle?: ReactNode;
 };
 
 export function CitizenAppealDetailPanel({
   appealId,
-  flushTop = false,
   detailPanelToggle,
 }: CitizenAppealDetailPanelProps) {
   const dispatch = useAppDispatch();
@@ -121,12 +118,7 @@ export function CitizenAppealDetailPanel({
   }
 
   return (
-    <div
-      className={cn(
-        'documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col',
-        flushTop && 'documents-flow-detail-tabs--flush',
-      )}
-    >
+    <div className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex min-h-0 w-full flex-1 flex-col">
       <div
         id="tour-citizen-appeals-detail-tabs"
         className="app-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-4"
