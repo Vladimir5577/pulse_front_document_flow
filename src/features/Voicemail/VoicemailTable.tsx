@@ -1,25 +1,16 @@
 'use client';
 
-import { ArrowDownToLine, FunnelXmark, Handset, Pencil, Play, Plus } from '@gravity-ui/icons';
+import { FunnelXmark, Handset } from '@gravity-ui/icons';
 import { Button, Skeleton, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 
-import { formatDateTimeHumanized, formatDayMonthTimeHumanized } from '@/lib/utils';
+import { formatDateTimeCompact, formatDateTimeHumanized } from '@/lib/utils';
 import type { VoicemailRow } from '@/types/features/voicemail';
 
 import { formatVoicemailCaller, formatVoicemailDuration, formatVoicemailId } from './utils';
 import { VoicemailStatusChip } from './VoicemailStatusChip';
 
-type ColumnId =
-  | 'id'
-  | 'receivedAt'
-  | 'caller'
-  | 'mailbox'
-  | 'duration'
-  | 'status'
-  | 'comment'
-  | 'updatedBy'
-  | 'actions';
+type ColumnId = 'id' | 'caller' | 'mailbox' | 'receivedAt' | 'duration';
 
 type TableColumn = {
   id: ColumnId;
@@ -28,15 +19,11 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[80px]' },
-  { id: 'receivedAt', name: 'Когда', className: 'w-[140px]' },
-  { id: 'caller', name: 'Звонящий', className: 'min-w-[160px]' },
-  { id: 'mailbox', name: 'Ящик', className: 'min-w-[180px]' },
-  { id: 'duration', name: 'Длительность', className: 'w-[110px]' },
-  { id: 'status', name: 'Статус', className: 'w-[150px]' },
-  { id: 'comment', name: 'Комментарий', className: 'min-w-[180px]' },
-  { id: 'updatedBy', name: 'Кто менял', className: 'min-w-[160px]' },
-  { id: 'actions', name: '', className: 'w-[460px]' },
+  { id: 'id', name: '№', className: 'w-[150px]' },
+  { id: 'caller', name: 'Звонящий', className: 'w-[220px]' },
+  { id: 'mailbox', name: 'Ящик', className: 'w-[180px]' },
+  { id: 'receivedAt', name: 'Когда', className: 'w-[120px]' },
+  { id: 'duration', name: 'Длит.', className: 'w-[80px]' },
 ];
 
 function ListSkeleton({ rows = 8 }: { rows?: number }) {
@@ -59,12 +46,8 @@ type VoicemailTableProps = {
   loading: boolean;
   hasFilters: boolean;
   statusFilter: string;
-  currentId: number | null;
-  downloadingId: number | null;
-  onPlay: (row: VoicemailRow) => void;
-  onDownload: (row: VoicemailRow) => void;
-  onProcess: (row: VoicemailRow) => void;
-  onCreateTask: (row: VoicemailRow) => void;
+  selectedId: number | null;
+  onSelect: (row: VoicemailRow) => void;
   onResetFilters: () => void;
 };
 
@@ -73,12 +56,8 @@ export function VoicemailTable({
   loading,
   hasFilters,
   statusFilter,
-  currentId,
-  downloadingId,
-  onPlay,
-  onDownload,
-  onProcess,
-  onCreateTask,
+  selectedId,
+  onSelect,
   onResetFilters,
 }: VoicemailTableProps) {
   if (loading && rows.length === 0) {
@@ -125,7 +104,7 @@ export function VoicemailTable({
   return (
     <Table variant="primary" className="p-0 lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
-        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1480px] table-fixed">
+        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[780px]">
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
             columns={TABLE_COLUMNS}
@@ -134,8 +113,7 @@ export function VoicemailTable({
               <Table.Column
                 id={column.id}
                 className={column.className}
-                isRowHeader={column.id === 'caller'}
-                aria-label={column.id === 'actions' ? 'Действия' : undefined}
+                isRowHeader={column.id === 'id'}
               >
                 {column.name}
               </Table.Column>
@@ -143,114 +121,54 @@ export function VoicemailTable({
           </Table.Header>
           <Table.Body>
             {rows.map((row, index) => {
-              const isCurrent = row.id === currentId;
+              const isSelected = row.id === selectedId;
               const caller = formatVoicemailCaller(row.callerNumber, row.callerName);
-              const comment = row.adminComment?.trim() ?? '';
               return (
                 <Table.Row
                   key={row.id}
                   id={String(row.id)}
                   className={[
                     'cursor-pointer',
-                    isCurrent ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20' : '',
+                    isSelected ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20' : '',
                     index === rows.length - 1 ? '[&_td]:border-b-0' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  onAction={() => {
-                    if (row.hasAudio) onPlay(row);
-                    else onProcess(row);
-                  }}
+                  onAction={() => onSelect(row)}
                 >
-                  <Table.Cell className="w-[80px]">
-                    <span className="font-mono text-sm tabular-nums" title={row.recordId}>
-                      {formatVoicemailId(row.id)}
+                  <Table.Cell className="w-[150px]">
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className="text-foreground mr-1 font-mono font-bold"
+                        title={row.recordId}
+                      >
+                        {formatVoicemailId(row.id)}
+                      </span>
+                      <VoicemailStatusChip status={row.status} />
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[140px]">
-                    <span
-                      className="text-muted whitespace-nowrap text-xs"
-                      title={formatDateTimeHumanized(row.receivedAt)}
-                    >
-                      {formatDayMonthTimeHumanized(row.receivedAt)}
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell className="min-w-[160px]">
+                  <Table.Cell className="w-[220px]">
                     <span className="block truncate font-medium" title={caller}>
                       {caller}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="min-w-[180px]">
+                  <Table.Cell className="w-[180px]">
                     <span className="text-muted block truncate text-sm" title={row.mailbox}>
                       {row.mailboxName}
-                      <span className="text-muted/80 ms-1 font-mono text-xs">{row.mailbox}</span>
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[110px]">
+                  <Table.Cell className="w-[120px]">
+                    <span
+                      className="text-muted whitespace-nowrap text-xs"
+                      title={formatDateTimeHumanized(row.receivedAt)}
+                    >
+                      {formatDateTimeCompact(row.receivedAt)}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell className="w-[80px]">
                     <span className="font-mono text-sm tabular-nums">
                       {formatVoicemailDuration(row.durationSec)}
                     </span>
-                  </Table.Cell>
-                  <Table.Cell className="w-[150px]">
-                    <VoicemailStatusChip status={row.status} />
-                  </Table.Cell>
-                  <Table.Cell className="min-w-[180px]">
-                    <span className="text-muted block truncate text-sm" title={comment || undefined}>
-                      {comment || '—'}
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell className="min-w-[160px]">
-                    <span
-                      className="text-muted block truncate text-sm"
-                      title={row.updatedBy?.name || undefined}
-                    >
-                      {row.updatedBy?.name || '—'}
-                    </span>
-                    {row.updatedAt ? (
-                      <span
-                        className="text-muted/80 block truncate text-xs"
-                        title={formatDateTimeHumanized(row.updatedAt)}
-                      >
-                        {formatDayMonthTimeHumanized(row.updatedAt)}
-                      </span>
-                    ) : null}
-                  </Table.Cell>
-                  <Table.Cell className="w-[460px]">
-                    <div
-                      className="flex items-center justify-end gap-1"
-                      onClick={(event) => event.stopPropagation()}
-                      onPointerDown={(event) => event.stopPropagation()}
-                    >
-                      {row.hasAudio ? (
-                        <>
-                          <Button size="sm" variant="tertiary" onPress={() => onPlay(row)}>
-                            <Play className="size-4" />
-                            Воспр.
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="tertiary"
-                            isPending={downloadingId === row.id}
-                            onPress={() => onDownload(row)}
-                          >
-                            <ArrowDownToLine className="size-4" />
-                            Скачать
-                          </Button>
-                        </>
-                      ) : (
-                        <span className="text-muted px-2 text-xs" title={row.audioError}>
-                          Нет записи
-                        </span>
-                      )}
-                      <Button size="sm" variant="tertiary" onPress={() => onProcess(row)}>
-                        <Pencil className="size-4" />
-                        Обработать
-                      </Button>
-                      <Button size="sm" variant="primary" onPress={() => onCreateTask(row)}>
-                        <Plus className="size-4" />
-                        Создать задачу
-                      </Button>
-                    </div>
                   </Table.Cell>
                 </Table.Row>
               );

@@ -1,18 +1,16 @@
 'use client';
 
-import { ArrowRotateRight } from '@gravity-ui/icons';
+import { Resizable } from '@heroui-pro/react/resizable';
 import type { Key } from '@heroui/react';
-import { Label, ListBox, Select } from '@heroui/react';
-import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
-import { DialogAudioPreview } from '@/components/DialogAudioPreview';
-import { DialogCreateTask } from '@/components/DialogCreateTask';
-import { Pagination } from '@/components/Pagination';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { toast } from '@/components/Toast';
-import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
-import { downloadAuthedFile } from '@/lib/download';
+import {
+  DOCUMENTS_FILTER_DEBOUNCE_MS,
+  effectiveTextFilter,
+  shouldApplyTextFilter,
+} from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppSelector } from '@/redux/hooks';
 import type {
   VoicemailMailbox,
@@ -20,34 +18,25 @@ import type {
   VoicemailRow,
 } from '@/types/features/voicemail';
 
-import {
-  fetchVoicemailMailboxes,
-  fetchVoicemailMessages,
-  patchVoicemailMessage,
-} from './api';
+import { fetchVoicemailMailboxes, fetchVoicemailMessages, patchVoicemailMessage } from './api';
 import {
   ALL_VOICEMAIL_MAILBOXES,
   ALL_VOICEMAIL_STATUSES,
   DEFAULT_VOICEMAIL_PAGE_SIZE,
-  VOICEMAIL_STATUS_CHOICES,
+  VOICEMAIL_SEARCH_SCAN_LIMIT,
 } from './constants';
+import { useVoicemailLayout } from './hooks/useVoicemailLayout';
 import {
-  buildVoicemailTaskText,
-  buildVoicemailTaskTitle,
   formatVoicemailUserName,
+  matchesVoicemailSearch,
   toVoicemailRow,
-  voicemailDownloadName,
+  VOICEMAIL_DETAIL_MIN_SIZE,
+  VOICEMAIL_DETAIL_PANEL_ID,
+  VOICEMAIL_LIST_PANEL_ID,
+  VOICEMAIL_RESIZABLE_AUTO_SAVE_ID,
 } from './utils';
-import { VoicemailProcessDialog } from './VoicemailProcessDialog';
-import { VoicemailTable } from './VoicemailTable';
-
-const STATUS_TABS = [
-  { value: ALL_VOICEMAIL_STATUSES, label: 'Все' },
-  ...VOICEMAIL_STATUS_CHOICES.map((choice) => ({
-    value: choice.value,
-    label: choice.label,
-  })),
-] as const;
+import { VoicemailDetailPanel } from './VoicemailDetailPanel';
+import { VoicemailList } from './VoicemailList';
 
 export default function Voicemail() {
   const user = useAppSelector((state) => state.auth.user);
@@ -56,6 +45,9 @@ export default function Voicemail() {
     userRoles.includes('ROLE_CITIZEN_APPEAL') ||
     userRoles.includes('ROLE_ANALYTIC') ||
     userRoles.includes('ROLE_ADMIN');
+
+  const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
+    useVoicemailLayout();
 
   const [mailboxes, setMailboxes] = useState<VoicemailMailbox[]>([]);
   const [rows, setRows] = useState<VoicemailRow[]>([]);
@@ -66,16 +58,18 @@ export default function Voicemail() {
   const [mailboxFilter, setMailboxFilter] = useState(ALL_VOICEMAIL_MAILBOXES);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
-  const [previewRow, setPreviewRow] = useState<VoicemailRow | null>(null);
-  const [processRow, setProcessRow] = useState<VoicemailRow | null>(null);
-  const [createTaskRow, setCreateTaskRow] = useState<VoicemailRow | null>(null);
+  const [selectedRow, setSelectedRow] = useState<VoicemailRow | null>(null);
 
   const hasFilters =
-    mailboxFilter !== ALL_VOICEMAIL_MAILBOXES || Boolean(dateFrom) || Boolean(dateTo);
+    mailboxFilter !== ALL_VOICEMAIL_MAILBOXES ||
+    Boolean(dateFrom) ||
+    Boolean(dateTo) ||
+    Boolean(search);
   const mailboxLabel =
     mailboxFilter === ALL_VOICEMAIL_MAILBOXES
       ? 'Все ящики'
@@ -88,20 +82,40 @@ export default function Voicemail() {
     setLoading(true);
     setError(null);
     try {
+      const appliedSearch = effectiveTextFilter(search);
       const [summary, pack] = await Promise.all([
         fetchVoicemailMailboxes(),
-        fetchVoicemailMessages(page, {
-          status: statusFilter === ALL_VOICEMAIL_STATUSES ? undefined : statusFilter,
-          mailbox: mailboxFilter === ALL_VOICEMAIL_MAILBOXES ? undefined : mailboxFilter,
-          dateFrom: dateFrom || undefined,
-          dateTo: dateTo || undefined,
-        }, DEFAULT_VOICEMAIL_PAGE_SIZE),
+        fetchVoicemailMessages(
+          appliedSearch ? 1 : page,
+          {
+            status: statusFilter === ALL_VOICEMAIL_STATUSES ? undefined : statusFilter,
+            mailbox: mailboxFilter === ALL_VOICEMAIL_MAILBOXES ? undefined : mailboxFilter,
+            dateFrom: dateFrom || undefined,
+            dateTo: dateTo || undefined,
+          },
+          appliedSearch ? VOICEMAIL_SEARCH_SCAN_LIMIT : DEFAULT_VOICEMAIL_PAGE_SIZE,
+        ),
       ]);
+      let nextRows = pack.items.map(toVoicemailRow);
+      let nextTotal = pack.pagination.total;
+      let nextPages = pack.pagination.pages;
+      if (appliedSearch) {
+        nextRows = nextRows.filter((row) =>
+          matchesVoicemailSearch(row.callerNumber, row.callerName, appliedSearch),
+        );
+        nextTotal = nextRows.length;
+        nextPages = 1;
+      }
       setMailboxes(summary.items);
-      setRows(pack.items.map(toVoicemailRow));
-      setTotal(pack.pagination.total);
-      setPages(pack.pagination.pages);
+      setRows(nextRows);
+      setTotal(nextTotal);
+      setPages(nextPages);
+      setSelectedRow((current) => {
+        if (!current) return current;
+        return nextRows.find((row) => row.id === current.id) ?? current;
+      });
       if (
+        !appliedSearch &&
         page > 1 &&
         pack.items.length === 0 &&
         pack.pagination.pages > 0 &&
@@ -114,18 +128,31 @@ export default function Voicemail() {
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, mailboxFilter, page, statusFilter]);
+  }, [dateFrom, dateTo, mailboxFilter, page, search, statusFilter]);
 
   useEffect(() => {
     if (!canView) return;
     void loadList();
   }, [canView, loadList]);
 
+  useEffect(() => {
+    if (!shouldApplyTextFilter(searchDraft)) return;
+    const nextSearch = effectiveTextFilter(searchDraft);
+    if (nextSearch === search) return;
+    const timeoutId = window.setTimeout(() => {
+      setSearch(nextSearch);
+      setPage(1);
+    }, DOCUMENTS_FILTER_DEBOUNCE_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [search, searchDraft]);
+
   const resetFilters = useCallback(() => {
     setStatusFilter('new');
     setMailboxFilter(ALL_VOICEMAIL_MAILBOXES);
     setDateFrom('');
     setDateTo('');
+    setSearchDraft('');
+    setSearch('');
     setPage(1);
   }, []);
 
@@ -134,23 +161,13 @@ export default function Voicemail() {
     setPage(1);
   }, []);
 
-  const handleDownload = useCallback(async (row: VoicemailRow) => {
-    if (!row.hasAudio) return;
-    setDownloadingId(row.id);
-    try {
-      await downloadAuthedFile(row.audioUrl, voicemailDownloadName(row));
-    } finally {
-      setDownloadingId(null);
-    }
-  }, []);
-
-  const handleSaveProcess = useCallback(
+  const handlePatch = useCallback(
     async (payload: VoicemailPatchPayload) => {
-      if (!processRow) return;
+      if (!selectedRow) return;
       const updatedByName = formatVoicemailUserName(user);
       setSaving(true);
       try {
-        const updated = await patchVoicemailMessage(processRow.id, {
+        const updated = await patchVoicemailMessage(selectedRow.id, {
           ...payload,
           ...(updatedByName ? { updatedByName } : {}),
         });
@@ -158,16 +175,15 @@ export default function Voicemail() {
         setRows((current) =>
           current.map((row) => (row.id === nextRow.id ? nextRow : row)),
         );
-        setProcessRow(null);
-        toast.success('Обращение обновлено');
-        void loadList();
+        setSelectedRow(nextRow);
+        toast.success(payload.status ? 'Статус обновлён' : 'Комментарий сохранён');
       } catch {
         // apiFetch toast
       } finally {
         setSaving(false);
       }
     },
-    [loadList, processRow, user],
+    [selectedRow, user],
   );
 
   if (!canView) {
@@ -178,185 +194,108 @@ export default function Voicemail() {
     );
   }
 
-  return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden px-2 pt-3 pb-0 md:px-6">
-      <Widget className="flex w-full min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4">
-        <Widget.Header className="flex h-auto flex-col gap-3 py-0 pl-0">
-          <div className="flex w-full flex-wrap items-end gap-2">
-            <Select
-              className="min-w-0 flex-1 sm:min-w-[260px] sm:max-w-[320px] sm:flex-none"
-              value={mailboxFilter}
-              onChange={(value: Key | null) => {
-                if (value == null) return;
-                setMailboxFilter(String(value));
-                setPage(1);
-              }}
-              aria-label="Ящик голосовой почты"
-            >
-              <Label>Ящик</Label>
-              <Select.Trigger>
-                <Select.Value>{mailboxLabel}</Select.Value>
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover className="rounded-xl">
-                <ListBox>
-                  <ListBox.Item id={ALL_VOICEMAIL_MAILBOXES} textValue="Все ящики">
-                    Все ящики
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                  {mailboxes.map((item) => (
-                    <ListBox.Item
-                      key={item.mailbox}
-                      id={item.mailbox}
-                      textValue={`${item.name} ${item.mailbox}`}
-                    >
-                      {item.name}
-                      <span className="text-muted ms-1 font-mono text-xs">{item.mailbox}</span>
-                      {item.total > 0 ? ` · ${item.total}` : ''}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-            <div className="flex min-w-[160px] flex-1 flex-col gap-1.5 sm:max-w-[200px] sm:flex-none">
-              <Label>Дата от</Label>
-              <DocumentsFlowDateFilter
-                aria-label="Дата от"
-                value={dateFrom}
-                onChange={(value) => {
-                  setDateFrom(value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div className="flex min-w-[160px] flex-1 flex-col gap-1.5 sm:max-w-[200px] sm:flex-none">
-              <Label>Дата до</Label>
-              <DocumentsFlowDateFilter
-                aria-label="Дата до"
-                value={dateTo}
-                onChange={(value) => {
-                  setDateTo(value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <ButtonIcon
-              label="Обновить список"
-              size="md"
-              variant="secondary"
-              isPending={loading}
-              onPress={() => void loadList()}
-            >
-              <ArrowRotateRight className="size-4" />
-            </ButtonIcon>
-            <Widget.Description className="shrink-0 sm:ms-auto sm:text-end">
-              Всего: {total}
-            </Widget.Description>
+  if (!isReady) {
+    return null;
+  }
+
+  const list = (
+    <VoicemailList
+      selectedId={selectedRow?.id ?? null}
+      mailboxes={mailboxes}
+      mailboxFilter={mailboxFilter}
+      mailboxLabel={mailboxLabel}
+      dateFrom={dateFrom}
+      dateTo={dateTo}
+      searchDraft={searchDraft}
+      statusFilter={statusFilter}
+      rows={rows}
+      loading={loading}
+      error={error}
+      total={total}
+      pages={pages}
+      page={page}
+      hasFilters={hasFilters}
+      onSelect={setSelectedRow}
+      onMailboxChange={(mailbox) => {
+        setMailboxFilter(mailbox);
+        setPage(1);
+      }}
+      onDateFromChange={(value) => {
+        setDateFrom(value);
+        setPage(1);
+      }}
+      onDateToChange={(value) => {
+        setDateTo(value);
+        setPage(1);
+      }}
+      onSearchDraftChange={setSearchDraft}
+      onStatusChange={handleStatusChange}
+      onRefresh={() => void loadList()}
+      onResetFilters={resetFilters}
+      onPageChange={setPage}
+    />
+  );
+
+  const detail = selectedRow ? (
+    <VoicemailDetailPanel
+      row={selectedRow}
+      saving={saving}
+      onClose={() => setSelectedRow(null)}
+      onPatch={handlePatch}
+    />
+  ) : null;
+
+  if (!isLg) {
+    if (selectedRow) {
+      return (
+        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+          <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+            {detail}
           </div>
-          <Segment
-            aria-label="Фильтр по статусу"
-            className="w-full"
-            selectedKey={statusFilter}
-            size="sm"
-            onSelectionChange={handleStatusChange}
-          >
-            {STATUS_TABS.map((tab) => (
-              <Segment.Item key={tab.value} className="min-w-fit flex-1" id={tab.value}>
-                {tab.label}
-              </Segment.Item>
-            ))}
-          </Segment>
-        </Widget.Header>
-
-        {error ? (
-          <p className="text-danger shrink-0 text-sm" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
-          <VoicemailTable
-            rows={rows}
-            loading={loading}
-            hasFilters={hasFilters}
-            statusFilter={statusFilter}
-            currentId={previewRow?.id ?? processRow?.id ?? null}
-            downloadingId={downloadingId}
-            onPlay={setPreviewRow}
-            onDownload={(row) => void handleDownload(row)}
-            onProcess={setProcessRow}
-            onCreateTask={setCreateTaskRow}
-            onResetFilters={resetFilters}
-          />
         </div>
+      );
+    }
+    return list;
+  }
 
-        {pages > 1 ? (
-          <Pagination
-            currentPage={page}
-            totalPages={pages}
-            totalItems={total}
-            itemsPerPage={DEFAULT_VOICEMAIL_PAGE_SIZE}
-            isLoading={loading}
-            onPageChange={setPage}
-          />
-        ) : null}
-      </Widget>
-      {previewRow?.hasAudio ? (
-        <DialogAudioPreview
-          filename={voicemailDownloadName(previewRow)}
-          url={previewRow.audioUrl}
-          downloadUrl={previewRow.audioUrl}
-          isOpen
-          onOpenChange={(open) => {
-            if (!open) setPreviewRow(null);
-          }}
+  if (!selectedRow) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        {list}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+      <Resizable
+        autoSaveId={VOICEMAIL_RESIZABLE_AUTO_SAVE_ID}
+        className="documents-flow-resizable h-full min-h-0"
+        orientation="horizontal"
+      >
+        <Resizable.Panel
+          id={VOICEMAIL_LIST_PANEL_ID}
+          className="flex min-h-0 min-w-0 flex-col"
+          defaultSize={listDefaultSize}
+          minSize={100 - detailMaxSize}
+        >
+          {list}
+        </Resizable.Panel>
+        <Resizable.Handle
+          aria-label="Изменить ширину панели обращения"
+          type="line"
+          withIndicator
         />
-      ) : null}
-      <VoicemailProcessDialog
-        row={processRow}
-        isOpen={processRow != null}
-        saving={saving}
-        onOpenChange={(open) => {
-          if (!open) setProcessRow(null);
-        }}
-        onSave={handleSaveProcess}
-      />
-      {createTaskRow ? (
-        <DialogCreateTask
-          isOpen
-          onOpenChange={(open) => {
-            if (!open) setCreateTaskRow(null);
-          }}
-          defaultTitle={buildVoicemailTaskTitle(createTaskRow)}
-          defaultDescription={buildVoicemailTaskText(createTaskRow)}
-          sourceFiles={
-            createTaskRow.hasAudio
-              ? [
-                  {
-                    url: createTaskRow.audioUrl,
-                    downloadUrl: createTaskRow.audioUrl,
-                    originalName: voicemailDownloadName(createTaskRow),
-                    mimeType: 'audio/mpeg',
-                  },
-                ]
-              : []
-          }
-          sourceFilesLabel="Добавить запись голосового обращения"
-          sourceFilesPreview={
-            createTaskRow.hasAudio ? (
-              <div className="border-border bg-default flex items-center gap-3 rounded-xl border p-2">
-                <span className="bg-violet-500 flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase">
-                  mp3
-                </span>
-                <span className="text-foreground min-w-0 truncate text-sm font-medium">
-                  {voicemailDownloadName(createTaskRow)}
-                </span>
-              </div>
-            ) : undefined
-          }
-        />
-      ) : null}
+        <Resizable.Panel
+          id={VOICEMAIL_DETAIL_PANEL_ID}
+          className="documents-flow-detail-panel app-scrollbar rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
+          defaultSize={detailDefaultSize}
+          maxSize={detailMaxSize}
+          minSize={VOICEMAIL_DETAIL_MIN_SIZE}
+        >
+          {detail}
+        </Resizable.Panel>
+      </Resizable>
     </div>
   );
 }
