@@ -27,6 +27,8 @@ import { ListSkeleton } from './ListSkeleton';
 
 const STATUS_ALL_KEY = 'all';
 
+let lastCitizenAppealListKey = '';
+
 const STATUS_TABS = [
   { value: STATUS_ALL_KEY, label: 'Все' },
   ...CITIZEN_APPEAL_STATUS_CHOICES.map((choice) => ({
@@ -94,6 +96,10 @@ export function CitizenAppealsList({
 
   useEffect(() => {
     const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    const key = `${filtersKey}|${pageFromUrl}`;
+    // list remounts when the detail pane opens/closes; skip the same query
+    if (key === lastCitizenAppealListKey) return;
+    lastCitizenAppealListKey = key;
     dispatch(citizenAppealFiltersChanged(nextFilters));
     void dispatch(fetchCitizenAppealList({ page: pageFromUrl, filters: nextFilters }));
   }, [dispatch, filtersKey, pageFromUrl]);
