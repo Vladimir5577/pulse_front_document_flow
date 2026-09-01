@@ -2,42 +2,63 @@ import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
 import type {
   VoicemailMailboxesResponse,
+  VoicemailMessage,
+  VoicemailMessageFilters,
   VoicemailMessagesResponse,
+  VoicemailPatchPayload,
 } from '@/types/features/voicemail';
 
-const PREFIX = '/spa/api/external-api/voicemail';
-const BUSY_RETRY_MS = 1500;
+export const VOICEMAIL_PREFIX = '/spa/api/external-api/voicemail';
 
 function authHeaders(): HeadersInit {
   const accessToken = store.getState().auth.accessToken;
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
-function isBusy(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === 409;
-}
-
-async function voicemailGet<T>(url: string): Promise<T> {
-  const options = { method: 'GET' as const, credentials: 'include' as const, headers: authHeaders() };
-  try {
-    return await apiFetch<T>(url, options);
-  } catch (error) {
-    if (!isBusy(error)) throw error;
-    await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS));
-    return apiFetch<T>(url, { ...options, headers: authHeaders() });
-  }
+export function voicemailAudioUrl(id: number): string {
+  return `${VOICEMAIL_PREFIX}/messages/${id}/audio`;
 }
 
 export function fetchVoicemailMailboxes(): Promise<VoicemailMailboxesResponse> {
-  return voicemailGet(`${PREFIX}/mailboxes`);
+  return apiFetch<VoicemailMailboxesResponse>(`${VOICEMAIL_PREFIX}/mailboxes`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
 }
 
 export function fetchVoicemailMessages(
-  mailbox: string,
-  limit = 50,
+  page: number,
+  filters: VoicemailMessageFilters = {},
+  limit = 20,
 ): Promise<VoicemailMessagesResponse> {
-  const query = new URLSearchParams({ audio: '0', limit: String(limit) });
-  return voicemailGet(
-    `${PREFIX}/mailboxes/${encodeURIComponent(mailbox)}/messages?${query}`,
-  );
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (filters.status) query.set('status', filters.status);
+  if (filters.mailbox) query.set('mailbox', filters.mailbox);
+  if (filters.dateFrom) query.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) query.set('dateTo', filters.dateTo);
+
+  return apiFetch<VoicemailMessagesResponse>(`${VOICEMAIL_PREFIX}/messages?${query}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export function patchVoicemailMessage(
+  id: number,
+  payload: VoicemailPatchPayload,
+): Promise<VoicemailMessage> {
+  return apiFetch<VoicemailMessage>(`${VOICEMAIL_PREFIX}/messages/${id}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
 }

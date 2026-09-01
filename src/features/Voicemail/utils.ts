@@ -1,5 +1,9 @@
 import { formatDateTimeHumanized } from '@/lib/utils';
-import type { VoicemailMailbox, VoicemailMessage, VoicemailRow } from '@/types/features/voicemail';
+import type { User } from '@/types/global';
+import type { VoicemailMessage, VoicemailRow } from '@/types/features/voicemail';
+
+import { voicemailAudioUrl } from './api';
+import { VOICEMAIL_STATUS_CHOICES } from './constants';
 
 export function formatVoicemailDuration(seconds: number): string {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
@@ -16,22 +20,38 @@ export function formatVoicemailCaller(number: string, name: string): string {
   return callerNumber || callerName || 'Номер не определён';
 }
 
-function hexToDecimal(value: string): string | null {
-  const hex = value.trim().replace(/^0x/i, '');
-  if (!hex || !/^[0-9a-fA-F]+$/.test(hex)) return null;
-  return BigInt(`0x${hex}`).toString(10);
+export function formatVoicemailId(id: number): string {
+  return String(id);
 }
 
-/** Вторая половина Asterisk-id (после `-` или правая половина hex) в десятичном виде. */
-export function formatVoicemailId(id: string): string {
-  const raw = id.trim();
-  const hex = raw.replace(/^0x/i, '');
-  const tail = raw.includes('-')
-    ? raw.slice(raw.indexOf('-') + 1)
-    : hex.length >= 2 && hex.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(hex)
-      ? hex.slice(hex.length / 2)
-      : null;
-  return (tail && hexToDecimal(tail)) || raw;
+export function getVoicemailStatusLabel(status: string): string {
+  return VOICEMAIL_STATUS_CHOICES.find((choice) => choice.value === status)?.label ?? status;
+}
+
+export function getVoicemailStatusColor(
+  status: string,
+): 'accent' | 'warning' | 'success' | 'danger' | 'default' {
+  switch (status) {
+    case 'new':
+      return 'danger';
+    case 'in_progress':
+      return 'warning';
+    case 'done':
+      return 'success';
+    case 'spam':
+      return 'default';
+    default:
+      return 'accent';
+  }
+}
+
+export function formatVoicemailUserName(user: User | null | undefined): string {
+  if (!user) return '';
+  const name = [user.lastname, user.firstname, user.patronymic]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ');
+  return name || user.login || '';
 }
 
 export function voicemailDownloadName(row: VoicemailRow): string {
@@ -49,15 +69,13 @@ export function buildVoicemailTaskText(row: VoicemailRow): string {
     `Ящик: ${row.mailboxName} (${row.mailbox})`,
     `Когда: ${formatDateTimeHumanized(row.receivedAt)}`,
     `Длительность: ${formatVoicemailDuration(row.durationSec)}`,
-  ].join('\n');
+    `Статус: ${getVoicemailStatusLabel(row.status)}`,
+    row.adminComment ? `Комментарий: ${row.adminComment}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
-export function toVoicemailRows(
-  messages: VoicemailMessage[],
-  mailboxes: VoicemailMailbox[],
-): VoicemailRow[] {
-  const names = new Map(mailboxes.map((item) => [item.mailbox, item.name]));
-  return messages
-    .map((item) => ({ ...item, mailboxName: names.get(item.mailbox) || item.mailbox }))
-    .sort((left, right) => right.receivedEpoch - left.receivedEpoch);
+export function toVoicemailRow(message: VoicemailMessage): VoicemailRow {
+  return { ...message, audioUrl: voicemailAudioUrl(message.id) };
 }

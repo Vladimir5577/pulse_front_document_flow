@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Handset, Play, Plus } from '@gravity-ui/icons';
+import { ArrowDownToLine, FunnelXmark, Handset, Pencil, Play, Plus } from '@gravity-ui/icons';
 import { Button, Skeleton, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 
@@ -8,8 +8,17 @@ import { formatDateTimeHumanized, formatDayMonthTimeHumanized } from '@/lib/util
 import type { VoicemailRow } from '@/types/features/voicemail';
 
 import { formatVoicemailCaller, formatVoicemailDuration, formatVoicemailId } from './utils';
+import { VoicemailStatusChip } from './VoicemailStatusChip';
 
-type ColumnId = 'id' | 'receivedAt' | 'caller' | 'mailbox' | 'duration' | 'actions';
+type ColumnId =
+  | 'id'
+  | 'receivedAt'
+  | 'caller'
+  | 'mailbox'
+  | 'duration'
+  | 'status'
+  | 'comment'
+  | 'actions';
 
 type TableColumn = {
   id: ColumnId;
@@ -18,12 +27,14 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: 'ID', className: 'w-[100px]' },
-  { id: 'receivedAt', name: 'Когда', className: 'w-[150px]' },
-  { id: 'caller', name: 'Звонящий', className: 'min-w-[180px]' },
+  { id: 'id', name: 'ID', className: 'w-[80px]' },
+  { id: 'receivedAt', name: 'Когда', className: 'w-[140px]' },
+  { id: 'caller', name: 'Звонящий', className: 'min-w-[160px]' },
   { id: 'mailbox', name: 'Ящик', className: 'min-w-[180px]' },
-  { id: 'duration', name: 'Длительность', className: 'w-[120px]' },
-  { id: 'actions', name: '', className: 'w-[420px]' },
+  { id: 'duration', name: 'Длительность', className: 'w-[110px]' },
+  { id: 'status', name: 'Статус', className: 'w-[150px]' },
+  { id: 'comment', name: 'Комментарий', className: 'min-w-[180px]' },
+  { id: 'actions', name: '', className: 'w-[460px]' },
 ];
 
 function ListSkeleton({ rows = 8 }: { rows?: number }) {
@@ -44,21 +55,29 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
 type VoicemailTableProps = {
   rows: VoicemailRow[];
   loading: boolean;
-  currentId: string | null;
-  downloadingId: string | null;
+  hasFilters: boolean;
+  statusFilter: string;
+  currentId: number | null;
+  downloadingId: number | null;
   onPlay: (row: VoicemailRow) => void;
   onDownload: (row: VoicemailRow) => void;
+  onProcess: (row: VoicemailRow) => void;
   onCreateTask: (row: VoicemailRow) => void;
+  onResetFilters: () => void;
 };
 
 export function VoicemailTable({
   rows,
   loading,
+  hasFilters,
+  statusFilter,
   currentId,
   downloadingId,
   onPlay,
   onDownload,
+  onProcess,
   onCreateTask,
+  onResetFilters,
 }: VoicemailTableProps) {
   if (loading && rows.length === 0) {
     return <ListSkeleton />;
@@ -69,14 +88,34 @@ export function VoicemailTable({
       <EmptyState>
         <EmptyState.Header>
           <EmptyState.Media variant="icon">
-            <Handset className="size-6" />
+            {hasFilters ? (
+              <FunnelXmark className="size-6" />
+            ) : (
+              <Handset className="size-6" />
+            )}
           </EmptyState.Media>
-          <EmptyState.Title>Новых записей нет</EmptyState.Title>
+          <EmptyState.Title>
+            {hasFilters
+              ? 'Ничего не найдено'
+              : statusFilter === 'new'
+                ? 'Новых записей нет'
+                : 'Обращений нет'}
+          </EmptyState.Title>
           <EmptyState.Description>
-            Новые обращения на голосовую почту появятся здесь. Архив API
-            списком не отдаёт.
+            {hasFilters
+              ? 'По текущим фильтрам записей нет. Измените условия или сбросьте фильтры.'
+              : statusFilter === 'new'
+                ? 'Новые обращения появятся после ночной выгрузки с АТС. Архив — во вкладках «Все» и «Отработано».'
+                : 'Обращения с АТС появятся здесь после ночной выгрузки.'}
           </EmptyState.Description>
         </EmptyState.Header>
+        {hasFilters ? (
+          <EmptyState.Content>
+            <Button variant="secondary" size="sm" onPress={onResetFilters}>
+              Сбросить фильтры
+            </Button>
+          </EmptyState.Content>
+        ) : null}
       </EmptyState>
     );
   }
@@ -84,7 +123,7 @@ export function VoicemailTable({
   return (
     <Table variant="primary" className="p-0 lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
-        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1180px] table-fixed">
+        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1320px] table-fixed">
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
             columns={TABLE_COLUMNS}
@@ -104,10 +143,11 @@ export function VoicemailTable({
             {rows.map((row, index) => {
               const isCurrent = row.id === currentId;
               const caller = formatVoicemailCaller(row.callerNumber, row.callerName);
+              const comment = row.adminComment?.trim() ?? '';
               return (
                 <Table.Row
-                  key={`${row.mailbox}-${row.id}`}
-                  id={`${row.mailbox}-${row.id}`}
+                  key={row.id}
+                  id={String(row.id)}
                   className={[
                     'cursor-pointer',
                     isCurrent ? '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20' : '',
@@ -115,14 +155,17 @@ export function VoicemailTable({
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  onAction={() => onPlay(row)}
+                  onAction={() => {
+                    if (row.hasAudio) onPlay(row);
+                    else onProcess(row);
+                  }}
                 >
-                  <Table.Cell className="w-[100px]">
-                    <span className="font-mono text-sm tabular-nums" title={row.id}>
+                  <Table.Cell className="w-[80px]">
+                    <span className="font-mono text-sm tabular-nums" title={row.recordId}>
                       {formatVoicemailId(row.id)}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[150px]">
+                  <Table.Cell className="w-[140px]">
                     <span
                       className="text-muted whitespace-nowrap text-xs"
                       title={formatDateTimeHumanized(row.receivedAt)}
@@ -130,7 +173,7 @@ export function VoicemailTable({
                       {formatDayMonthTimeHumanized(row.receivedAt)}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="min-w-[180px]">
+                  <Table.Cell className="min-w-[160px]">
                     <span className="block truncate font-medium" title={caller}>
                       {caller}
                     </span>
@@ -141,29 +184,49 @@ export function VoicemailTable({
                       <span className="text-muted/80 ms-1 font-mono text-xs">{row.mailbox}</span>
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[120px]">
+                  <Table.Cell className="w-[110px]">
                     <span className="font-mono text-sm tabular-nums">
                       {formatVoicemailDuration(row.durationSec)}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[420px]">
+                  <Table.Cell className="w-[150px]">
+                    <VoicemailStatusChip status={row.status} />
+                  </Table.Cell>
+                  <Table.Cell className="min-w-[180px]">
+                    <span className="text-muted block truncate text-sm" title={comment || undefined}>
+                      {comment || '—'}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell className="w-[460px]">
                     <div
                       className="flex items-center justify-end gap-1"
                       onClick={(event) => event.stopPropagation()}
                       onPointerDown={(event) => event.stopPropagation()}
                     >
-                      <Button size="sm" variant="tertiary" onPress={() => onPlay(row)}>
-                        <Play className="size-4" />
-                        Воспр.
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        isPending={downloadingId === row.id}
-                        onPress={() => onDownload(row)}
-                      >
-                        <ArrowDownToLine className="size-4" />
-                        Скачать
+                      {row.hasAudio ? (
+                        <>
+                          <Button size="sm" variant="tertiary" onPress={() => onPlay(row)}>
+                            <Play className="size-4" />
+                            Воспр.
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="tertiary"
+                            isPending={downloadingId === row.id}
+                            onPress={() => onDownload(row)}
+                          >
+                            <ArrowDownToLine className="size-4" />
+                            Скачать
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="text-muted px-2 text-xs" title={row.audioError}>
+                          Нет записи
+                        </span>
+                      )}
+                      <Button size="sm" variant="tertiary" onPress={() => onProcess(row)}>
+                        <Pencil className="size-4" />
+                        Обработать
                       </Button>
                       <Button size="sm" variant="primary" onPress={() => onCreateTask(row)}>
                         <Plus className="size-4" />

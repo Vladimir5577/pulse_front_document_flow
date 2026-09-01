@@ -1,0 +1,12 @@
+import type { VoicemailStatus } from '@/types/features/voicemail';
+
+export const VOICEMAIL_STATUS_CHOICES = [
+  { value: 'new', label: 'Новое' },
+  { value: 'in_progress', label: 'В работе' },
+  { value: 'spam', label: 'Спам' },
+  { value: 'done', label: 'Отработано' },
+] as const satisfies ReadonlyArray<{ value: VoicemailStatus; label: string }>;
+
+export const DEFAULT_VOICEMAIL_PAGE_SIZE = 20;
+export const ALL_VOICEMAIL_MAILBOXES = 'all';
+export const ALL_VOICEMAIL_STATUSES = 'all';
