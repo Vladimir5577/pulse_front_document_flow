@@ -6,6 +6,7 @@ import type {
 } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
 import {
+  boardDoneColumnIdSet,
   boardViewFetch,
   boardViewFetched,
   boardViewFetchError,
@@ -31,6 +32,7 @@ function normalizeBoardDetail(raw: RawProjectBoardDetail): ProjectBoardDetail {
     id: raw.id,
     title: raw.title,
     updatedAt: raw.updatedAt,
+    doneColumnId: raw.doneColumnId ?? null,
     columns,
     cardsByColumnId,
   };
@@ -63,7 +65,12 @@ export const createProjectBoard = (
       isCustomErrorHandler: true,
     });
 
-    dispatch(projectBoardAdded(board));
+    dispatch(
+      projectBoardAdded({
+        ...board,
+        doneColumnId: board.doneColumnId ?? null,
+      }),
+    );
     return board;
   };
 
@@ -85,6 +92,42 @@ export const renameProjectBoard = (projectId: number, boardId: number, title: st
     );
 
     dispatch(projectBoardRenamed(board));
+    return board;
+  };
+
+export const patchProjectBoardDoneColumn = (
+  projectId: number,
+  boardId: number,
+  doneColumnId: number | null,
+) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const board = await apiFetch<ProjectBoard>(
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ doneColumnId: doneColumnId ?? 0 }),
+      },
+    );
+
+    dispatch(
+      projectBoardPatched({
+        board: {
+          id: board.id,
+          doneColumnId: board.doneColumnId ?? null,
+          updatedAt: board.updatedAt,
+        },
+      }),
+    );
+    if (getState().projects.boardView.data?.id === boardId) {
+      dispatch(boardDoneColumnIdSet(board.doneColumnId ?? null));
+    }
     return board;
   };
 

@@ -146,7 +146,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
             <ProjectBoardsList
               projectId={id}
               boards={project.boards}
-              isProjectAdmin={isProjectAdmin}
+              isProjectAdmin={isProjectAdmin || project.isOwner}
             />
           </Tabs.Panel>
         </Tabs>

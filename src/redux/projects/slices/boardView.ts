@@ -87,6 +87,14 @@ const projectsBoardViewSlice = createSlice({
       if (!board) return;
       board.columns = board.columns.filter((col) => col.id !== action.payload);
       delete board.cardsByColumnId[String(action.payload)];
+      if (board.doneColumnId === action.payload) {
+        board.doneColumnId = null;
+      }
+    },
+    boardDoneColumnIdSet(state, action: PayloadAction<number | null>) {
+      if (state.data) {
+        state.data.doneColumnId = action.payload;
+      }
     },
     boardColumnAdded(state, action: PayloadAction<BoardColumn>) {
       const board = state.data;
@@ -218,6 +226,7 @@ export const {
   boardColumnsReplaced,
   boardColumnPatched,
   boardColumnRemoved,
+  boardDoneColumnIdSet,
   boardColumnAdded,
   boardCardsByColumnReplaced,
   boardCardPatched,

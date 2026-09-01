@@ -9,6 +9,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
+import { DoneColumnSelect } from '@/features/Projects/components/DoneColumnSelect';
 import { CreateBoardDialog } from '@/features/Projects/modals/CreateBoardDialog';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
@@ -82,10 +83,11 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
           <>
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Доски проекта" className="min-w-[480px]">
+                <Table.Content aria-label="Доски проекта" className="min-w-[720px]">
                   <Table.Header
                     columns={[
                       { id: 'board', name: 'Название доски' },
+                      { id: 'doneColumn', name: 'Автоперемещение задач (при отметке выполненной ✅)' },
                       { id: 'updated', name: 'Обновлено' },
                       ...(isProjectAdmin
                         ? [{ id: 'actions', name: 'Действия', className: 'w-[100px] text-end' }]
@@ -126,6 +128,15 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                               <LayoutHeaderColumns className="text-accent size-5 shrink-0" />
                               <span className="truncate">{board.title}</span>
                             </div>
+                          </Table.Cell>
+                          <Table.Cell>
+                            {isProjectAdmin ? (
+                              <DoneColumnSelect projectId={projectId} board={board} />
+                            ) : (
+                              <span className="text-muted relative z-[1] text-sm pointer-events-none">
+                                {board.doneColumnId != null ? 'Выбрана' : 'Не выбрана'}
+                              </span>
+                            )}
                           </Table.Cell>
                           <Table.Cell>
                             <span className="text-muted relative z-[1] text-sm pointer-events-none">
