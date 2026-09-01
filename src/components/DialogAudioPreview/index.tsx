@@ -150,9 +150,15 @@ export function DialogAudioPreview({
                     ref={audioRef}
                     className="hidden"
                     src={blobUrl}
-                    onDurationChange={(event) => setDuration(event.currentTarget.duration)}
+                    onDurationChange={(event) => {
+                      const next = event.currentTarget.duration;
+                      if (Number.isFinite(next) && next > 0) setDuration(next);
+                    }}
                     onEnded={() => setIsPlaying(false)}
-                    onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+                    onLoadedMetadata={(event) => {
+                      const next = event.currentTarget.duration;
+                      if (Number.isFinite(next) && next > 0) setDuration(next);
+                    }}
                     onPause={() => setIsPlaying(false)}
                     onPlay={() => setIsPlaying(true)}
                     onTimeUpdate={(event) => {

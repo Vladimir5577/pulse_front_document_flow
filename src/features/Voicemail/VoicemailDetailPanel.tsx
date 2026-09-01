@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowDownToLine, CircleCheck, CircleXmark, Clock, Plus } from '@gravity-ui/icons';
+import { ArrowDownToLine, CircleCheck, CircleXmark, Clock, Pause, Play, Plus } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, IconChevronRight, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, IconChevronRight, Slider, Spinner, TextArea, TextField } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -234,7 +234,7 @@ export function VoicemailDetailPanel({
           </Widget.Header>
           <Widget.Content>
             {row.hasAudio ? (
-              <VoicemailAudioPlayer url={row.audioUrl} />
+              <VoicemailAudioPlayer durationSec={row.durationSec} url={row.audioUrl} />
             ) : (
               <p className="text-danger text-sm" role="alert">
                 {row.audioError || 'Записи нет'}
@@ -280,10 +280,15 @@ export function VoicemailDetailPanel({
   );
 }
 
-function VoicemailAudioPlayer({ url }: { url: string }) {
+function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: string }) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(durationSec);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const seekingRef = useRef(false);
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -292,6 +297,9 @@ function VoicemailAudioPlayer({ url }: { url: string }) {
     setBlobUrl(null);
     setFailed(false);
     setLoading(true);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(durationSec);
 
     void fetchAuthedBlob(url)
       .then((blob) => {
@@ -313,7 +321,26 @@ function VoicemailAudioPlayer({ url }: { url: string }) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [url]);
+  }, [durationSec, url]);
+
+  const durationSafe = Number.isFinite(duration) && duration > 0 ? duration : 0;
+
+  const seekTo = (value: number | number[]) => {
+    const time = Array.isArray(value) ? value[0] : value;
+    const audio = audioRef.current;
+    if (audio) audio.currentTime = time;
+    setCurrentTime(time);
+  };
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      await audio.play();
+    } else {
+      audio.pause();
+    }
+  };
 
   if (loading) {
     return (
@@ -331,5 +358,59 @@ function VoicemailAudioPlayer({ url }: { url: string }) {
     );
   }
 
-  return <audio className="w-full" controls preload="metadata" src={blobUrl} />;
+  return (
+    <div className="border-border bg-default/60 flex w-full items-center gap-2 rounded-xl border px-2 py-2">
+      <ButtonIcon
+        label={isPlaying ? 'Пауза' : 'Слушать'}
+        size="sm"
+        variant="tertiary"
+        onPress={() => void togglePlay()}
+      >
+        {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
+      </ButtonIcon>
+      <audio
+        ref={audioRef}
+        className="hidden"
+        src={blobUrl}
+        onDurationChange={(event) => {
+          const next = event.currentTarget.duration;
+          if (Number.isFinite(next) && next > 0) setDuration(next);
+        }}
+        onEnded={() => setIsPlaying(false)}
+        onLoadedMetadata={(event) => {
+          const next = event.currentTarget.duration;
+          if (Number.isFinite(next) && next > 0) setDuration(next);
+        }}
+        onPause={() => setIsPlaying(false)}
+        onPlay={() => setIsPlaying(true)}
+        onTimeUpdate={(event) => {
+          if (!seekingRef.current) setCurrentTime(event.currentTarget.currentTime);
+        }}
+      />
+      <Slider
+        aria-label="Позиция записи"
+        className="min-w-0 flex-1"
+        isDisabled={durationSafe <= 0}
+        maxValue={durationSafe || 1}
+        minValue={0}
+        step={0.1}
+        value={Number.isFinite(currentTime) ? currentTime : 0}
+        onChange={(value) => {
+          seekingRef.current = true;
+          seekTo(value);
+        }}
+        onChangeEnd={() => {
+          seekingRef.current = false;
+        }}
+      >
+        <Slider.Track>
+          <Slider.Fill />
+          <Slider.Thumb />
+        </Slider.Track>
+      </Slider>
+      <span className="text-muted shrink-0 font-mono text-xs tabular-nums">
+        {formatVoicemailDuration(currentTime)} / {formatVoicemailDuration(durationSafe)}
+      </span>
+    </div>
+  );
 }
