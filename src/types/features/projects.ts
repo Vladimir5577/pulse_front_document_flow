@@ -15,6 +15,7 @@ export interface ProjectBoard {
   title: string;
   position: number;
   updatedAt: string | null;
+  doneColumnId: number | null;
 }
 
 export interface BoardCardLabel {
@@ -170,6 +171,7 @@ export interface RawProjectBoardDetail {
   id: number;
   title: string;
   updatedAt: string | null;
+  doneColumnId: number | null;
   columns: RawBoardColumn[];
 }
 
@@ -181,6 +183,7 @@ export interface ProjectBoardDetail {
   id: number;
   title: string;
   updatedAt: string | null;
+  doneColumnId: number | null;
   columns: BoardColumn[];
   cardsByColumnId: Record<string, KanbanItem[]>;
 }

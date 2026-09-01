@@ -1,3 +1,5 @@
+import { toast } from '@/components/Toast';
+import { computePosition, findBoardCard } from '@/features/Projects/utils/boardCards';
 import { apiFetch } from '@/lib/api';
 import type {
   BoardCardAssignee,
@@ -493,8 +495,62 @@ export const completeBoardCard = (cardId: number) =>
       }),
     );
 
+    if (result.completedAt) {
+      await moveCompletedCardToDoneColumn(dispatch, getState, cardId);
+    }
+
     return result;
   };
+
+async function moveCompletedCardToDoneColumn(
+  dispatch: AppDispatch,
+  getState: () => RootState,
+  cardId: number,
+) {
+  const board = getState().projects.boardView.data;
+  if (!board?.doneColumnId) return;
+
+  const found = findBoardCard(board, cardId);
+  if (!found || found.columnKey === String(board.doneColumnId)) return;
+
+  const targetColumn = board.columns.find((column) => column.id === board.doneColumnId);
+  if (!targetColumn) return;
+
+  const targetKey = String(board.doneColumnId);
+  const firstItem = (board.cardsByColumnId[targetKey] ?? [])[0];
+  const newPosition = computePosition(undefined, firstItem?.position);
+  const previous = {
+    columnId: Number(found.columnKey),
+    columnTitle: board.columns.find((column) => String(column.id) === found.columnKey)?.title ?? '',
+    status: found.columnKey,
+    position: found.card.position,
+  };
+
+  dispatch(
+    boardCardPatched({
+      card: {
+        id: cardId,
+        columnId: board.doneColumnId,
+        columnTitle: targetColumn.title,
+        status: targetKey,
+        position: newPosition,
+      },
+    }),
+  );
+
+  try {
+    await dispatch(
+      patchBoardCard(cardId, {
+        position: newPosition,
+        columnId: board.doneColumnId,
+        prevUpdatedAt: found.card.updatedAt,
+      }),
+    );
+  } catch {
+    dispatch(boardCardPatched({ card: { id: cardId, ...previous } }));
+    toast.error('Не удалось переместить задачу в колонку выполненных');
+  }
+}
 
 /** Переключает архив карточки через `PATCH /spa/api/kanban/cards/{id}/archive`. */
 export const archiveBoardCard = (cardId: number) =>
