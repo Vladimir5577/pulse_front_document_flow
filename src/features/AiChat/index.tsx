@@ -535,7 +535,7 @@ export default function AiChat() {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col p-2 md:p-6" id={DROPZONE_ID}>
+    <div className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col overflow-x-hidden p-2 md:p-6" id={DROPZONE_ID}>
       <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <Widget className="flex min-h-0 flex-1 flex-col">
         {messages.length > 0 ? (
@@ -548,7 +548,10 @@ export default function AiChat() {
 
         <Widget.Content className="flex min-h-0 flex-1 flex-col p-0">
           {messages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-6">
+            <div
+              className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-6"
+              style={{ justifyContent: 'safe center' }}
+            >
               <div className="flex w-full max-w-[780px] flex-col items-center gap-6">
                 <div className="flex flex-col items-center gap-2 text-center">
                   <h1 className="text-2xl font-semibold tracking-tight">Чем помочь?</h1>
@@ -592,7 +595,7 @@ export default function AiChat() {
                           </div>
                         ) : null}
                         {message.text ? (
-                          <div className="bg-default max-w-[80%] rounded-[calc(var(--radius)*2)] px-4 py-2 text-sm leading-relaxed whitespace-pre-wrap">
+                          <div className="bg-default max-w-[80%] min-w-0 break-words rounded-[calc(var(--radius)*2)] px-4 py-2 text-sm leading-relaxed whitespace-pre-wrap">
                             {message.text}
                           </div>
                         ) : null}
@@ -602,7 +605,7 @@ export default function AiChat() {
                         <Avatar className="size-8 shrink-0 self-start" size="sm">
                           <Avatar.Fallback>ИИ</Avatar.Fallback>
                         </Avatar>
-                        <div className="min-w-0 flex-1 pe-12 text-sm leading-relaxed">
+                        <div className="min-w-0 flex-1 pe-2 text-sm leading-relaxed break-words md:pe-12">
                           {message.isError ? (
                             <div className="text-danger flex items-start gap-2">
                               <TriangleExclamation className="mt-0.5 size-4 shrink-0" />

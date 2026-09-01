@@ -134,7 +134,7 @@ function parseBlocks(text: string): Block[] {
 
 export function Markdown({ text }: { text: string }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3 break-words">
       {parseBlocks(text).map((block, index) => {
         const key = `${block.kind}-${index}`;
 

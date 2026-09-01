@@ -33,8 +33,7 @@ import {
 } from './constants';
 import {
   buildVoicemailTaskText,
-  formatVoicemailCaller,
-  formatVoicemailId,
+  buildVoicemailTaskTitle,
   formatVoicemailUserName,
   toVoicemailRow,
   voicemailDownloadName,
@@ -329,7 +328,7 @@ export default function Voicemail() {
           onOpenChange={(open) => {
             if (!open) setCreateTaskRow(null);
           }}
-          defaultTitle={`Голосовое обращение ${formatVoicemailId(createTaskRow.id)} · ${formatVoicemailCaller(createTaskRow.callerNumber, createTaskRow.callerName)}`}
+          defaultTitle={buildVoicemailTaskTitle(createTaskRow)}
           defaultDescription={buildVoicemailTaskText(createTaskRow)}
           sourceFiles={
             createTaskRow.hasAudio

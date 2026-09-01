@@ -60,6 +60,10 @@ export function voicemailDownloadName(row: VoicemailRow): string {
   return `voicemail-${row.mailbox}-${caller || 'unknown'}-${stamp}.mp3`;
 }
 
+export function buildVoicemailTaskTitle(row: VoicemailRow): string {
+  return `Голосовое обращение ${formatVoicemailId(row.id)} · ${row.mailbox} · ${formatVoicemailCaller(row.callerNumber, row.callerName)}`;
+}
+
 export function buildVoicemailTaskText(row: VoicemailRow): string {
   return [
     'Голосовое обращение',

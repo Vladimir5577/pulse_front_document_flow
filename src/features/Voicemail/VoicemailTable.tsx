@@ -18,6 +18,7 @@ type ColumnId =
   | 'duration'
   | 'status'
   | 'comment'
+  | 'updatedBy'
   | 'actions';
 
 type TableColumn = {
@@ -34,6 +35,7 @@ const TABLE_COLUMNS: TableColumn[] = [
   { id: 'duration', name: 'Длительность', className: 'w-[110px]' },
   { id: 'status', name: 'Статус', className: 'w-[150px]' },
   { id: 'comment', name: 'Комментарий', className: 'min-w-[180px]' },
+  { id: 'updatedBy', name: 'Кто менял', className: 'min-w-[160px]' },
   { id: 'actions', name: '', className: 'w-[460px]' },
 ];
 
@@ -123,7 +125,7 @@ export function VoicemailTable({
   return (
     <Table variant="primary" className="p-0 lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
-        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1320px] table-fixed">
+        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[1480px] table-fixed">
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
             columns={TABLE_COLUMNS}
@@ -196,6 +198,22 @@ export function VoicemailTable({
                     <span className="text-muted block truncate text-sm" title={comment || undefined}>
                       {comment || '—'}
                     </span>
+                  </Table.Cell>
+                  <Table.Cell className="min-w-[160px]">
+                    <span
+                      className="text-muted block truncate text-sm"
+                      title={row.updatedBy?.name || undefined}
+                    >
+                      {row.updatedBy?.name || '—'}
+                    </span>
+                    {row.updatedAt ? (
+                      <span
+                        className="text-muted/80 block truncate text-xs"
+                        title={formatDateTimeHumanized(row.updatedAt)}
+                      >
+                        {formatDayMonthTimeHumanized(row.updatedAt)}
+                      </span>
+                    ) : null}
                   </Table.Cell>
                   <Table.Cell className="w-[460px]">
                     <div
