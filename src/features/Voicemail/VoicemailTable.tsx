@@ -19,11 +19,11 @@ type TableColumn = {
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'id', name: '№', className: 'w-[150px]' },
-  { id: 'caller', name: 'Звонящий', className: 'w-[220px]' },
-  { id: 'mailbox', name: 'Ящик', className: 'w-[180px]' },
+  { id: 'id', name: '№', className: 'w-[160px]' },
+  { id: 'caller', name: 'Звонящий', className: 'w-[140px]' },
+  { id: 'mailbox', name: 'Ящик', className: 'w-full min-w-0' },
   { id: 'receivedAt', name: 'Когда', className: 'w-[120px]' },
-  { id: 'duration', name: 'Длит.', className: 'w-[80px]' },
+  { id: 'duration', name: 'Длит.', className: 'w-[72px]' },
 ];
 
 function ListSkeleton({ rows = 8 }: { rows?: number }) {
@@ -104,7 +104,7 @@ export function VoicemailTable({
   return (
     <Table variant="primary" className="p-0 lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]">
       <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
-        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[780px]">
+        <Table.Content aria-label="Голосовая почта" className="w-full min-w-[640px] table-fixed">
           <Table.Header
             className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
             columns={TABLE_COLUMNS}
@@ -136,7 +136,7 @@ export function VoicemailTable({
                     .join(' ')}
                   onAction={() => onSelect(row)}
                 >
-                  <Table.Cell className="w-[150px]">
+                  <Table.Cell className="w-[160px]">
                     <span className="flex items-center gap-1.5">
                       <span
                         className="text-foreground mr-1 font-mono font-bold"
@@ -147,12 +147,12 @@ export function VoicemailTable({
                       <VoicemailStatusChip status={row.status} />
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[220px]">
+                  <Table.Cell className="w-[140px]">
                     <span className="block truncate font-medium" title={caller}>
                       {caller}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[180px]">
+                  <Table.Cell className="w-full min-w-0">
                     <span className="text-muted block truncate text-sm" title={row.mailbox}>
                       {row.mailboxName}
                     </span>
@@ -165,8 +165,8 @@ export function VoicemailTable({
                       {formatDateTimeCompact(row.receivedAt)}
                     </span>
                   </Table.Cell>
-                  <Table.Cell className="w-[80px]">
-                    <span className="font-mono text-sm tabular-nums">
+                  <Table.Cell className="w-[72px]">
+                    <span className="font-mono text-sm whitespace-nowrap tabular-nums">
                       {formatVoicemailDuration(row.durationSec)}
                     </span>
                   </Table.Cell>
