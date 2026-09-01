@@ -34,7 +34,7 @@ const STATUS_ICON = {
 const STATUS_SEGMENT_CLASS = {
   in_progress:
     'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
-  spam: 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-foreground',
+  spam: 'data-[selected=true]:text-background [&[data-selected=true]_[data-slot=segment-indicator]]:bg-foreground',
   done: 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
 } as const;
 

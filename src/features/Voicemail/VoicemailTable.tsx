@@ -153,13 +153,13 @@ export function VoicemailTable({
                     </span>
                   </Table.Cell>
                   <Table.Cell className="w-full min-w-0">
-                    <span className="text-muted block truncate text-sm" title={row.mailbox}>
+                    <span className="text-foreground block truncate text-sm" title={row.mailbox}>
                       {row.mailboxName}
                     </span>
                   </Table.Cell>
                   <Table.Cell className="w-[120px]">
                     <span
-                      className="text-muted whitespace-nowrap text-xs"
+                      className="text-foreground whitespace-nowrap text-xs"
                       title={formatDateTimeHumanized(row.receivedAt)}
                     >
                       {formatDateTimeCompact(row.receivedAt)}
