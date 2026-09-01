@@ -84,7 +84,7 @@ export function voicemailDownloadName(row: VoicemailRow): string {
 }
 
 export function buildVoicemailTaskTitle(row: VoicemailRow): string {
-  return `Голосовое обращение ${formatVoicemailId(row.id)} · ${row.mailbox} · ${formatVoicemailCaller(row.callerNumber, row.callerName)}`;
+  return `${row.mailbox} · Голосовое обращение ${formatVoicemailId(row.id)} · ${formatVoicemailCaller(row.callerNumber, row.callerName)}`;
 }
 
 export function buildVoicemailTaskText(row: VoicemailRow): string {
