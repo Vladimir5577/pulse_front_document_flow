@@ -3,6 +3,8 @@
 import { CircleCheck, CircleDashed, CircleXmark, Clock } from '@gravity-ui/icons';
 import { Chip } from '@heroui/react';
 
+import { cn } from '@/lib/utils';
+
 import { getVoicemailStatusColor, getVoicemailStatusLabel } from './utils';
 
 const STATUS_ICON = {
@@ -28,7 +30,10 @@ export function VoicemailStatusChip({ status, size = 'sm' }: VoicemailStatusChip
       variant="primary"
       title={label}
       aria-label={label}
-      className="max-w-full shrink-0 flex-nowrap whitespace-nowrap"
+      className={cn(
+        'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
+        status === 'spam' && 'bg-foreground',
+      )}
     >
       <StatusIcon className="size-3.5 shrink-0 text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]" />
       <Chip.Label className="whitespace-nowrap text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]">
