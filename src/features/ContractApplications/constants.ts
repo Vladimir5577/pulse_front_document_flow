@@ -3,6 +3,7 @@ export const CONTRACT_APPLICATION_STATUS_CHOICES = [
   { value: 'in_review', label: 'На проверке' },
   { value: 'contract_sent', label: 'Договор отправлен' },
   { value: 'signed', label: 'Подписан' },
+  { value: 'other', label: 'Другие вопросы' },
   { value: 'rejected', label: 'Отклонена' },
 ] as const;
 

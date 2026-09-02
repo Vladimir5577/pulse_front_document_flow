@@ -3,7 +3,8 @@ export type ContractApplicationStatus =
   | 'in_review'
   | 'contract_sent'
   | 'signed'
-  | 'rejected';
+  | 'rejected'
+  | 'other';
 
 export type ContractApplicationConsumerType = 'legal' | 'ip' | 'person';
 

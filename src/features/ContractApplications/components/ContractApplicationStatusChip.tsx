@@ -3,6 +3,7 @@
 import {
   CircleCheck,
   CircleDashed,
+  CircleQuestion,
   CircleXmark,
   Clock,
   PaperPlane,
@@ -19,6 +20,7 @@ const STATUS_ICON: Record<string, typeof CircleDashed> = {
   contract_sent: PaperPlane,
   signed: CircleCheck,
   rejected: CircleXmark,
+  other: CircleQuestion,
 };
 
 type ContractApplicationStatusChipProps = {
@@ -33,7 +35,12 @@ export function ContractApplicationStatusChip({
   size = 'sm',
 }: ContractApplicationStatusChipProps) {
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
-  const isLilac = status === 'contract_sent';
+  const customBg =
+    status === 'contract_sent'
+      ? 'bg-[#AD71DD] text-white'
+      : status === 'other'
+        ? 'bg-[#777] text-white'
+        : null;
 
   return (
     <Chip
@@ -45,13 +52,13 @@ export function ContractApplicationStatusChip({
       className={cn(
         'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
         // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
-        isLilac && 'bg-[#AD71DD] text-white',
+        customBg,
       )}
     >
       <StatusIcon
         className={cn(
           'size-3.5 shrink-0',
-          isLilac
+          customBg
             ? 'text-white'
             : 'text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]',
         )}
@@ -59,7 +66,7 @@ export function ContractApplicationStatusChip({
       <Chip.Label
         className={cn(
           'whitespace-nowrap',
-          isLilac
+          customBg
             ? 'text-white'
             : 'text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]',
         )}

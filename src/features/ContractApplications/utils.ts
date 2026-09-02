@@ -33,6 +33,8 @@ export function getContractApplicationStatusColor(
       return 'success';
     case 'rejected':
       return 'danger';
+    case 'other':
+      return 'default';
     default:
       return 'accent';
   }
@@ -50,6 +52,8 @@ export function getContractApplicationStatusButtonClass(status: string): string 
       return 'bg-success text-white hover:bg-success';
     case 'rejected':
       return 'bg-danger text-white hover:bg-danger';
+    case 'other':
+      return 'bg-[#777] text-white hover:bg-[#999]';
     default:
       return 'bg-accent text-white hover:bg-accent';
   }
