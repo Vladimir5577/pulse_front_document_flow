@@ -130,7 +130,8 @@ export function EditDialog({
                           <Tabs.ListContainer>
                             <Tabs.List aria-label="Разделы задачи" className="bg-transparent">
                               <Tabs.Tab id="comments" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Комментарии
+                                <span className="sm:hidden">Коммент.</span>
+                                <span className="hidden sm:inline">Комментарии</span>
                                 <Tabs.Indicator />
                               </Tabs.Tab>
                               <Tabs.Tab id="description" className="text-xs sm:text-sm px-3 sm:px-5">

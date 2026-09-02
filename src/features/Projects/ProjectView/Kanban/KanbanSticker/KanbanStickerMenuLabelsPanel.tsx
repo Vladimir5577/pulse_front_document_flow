@@ -23,6 +23,7 @@ export interface CardLabelsPickerPanelProps {
   cardId: number;
   cardLabels: BoardCardLabel[];
   isDisabled?: boolean;
+  memberRole?: string | null;
 }
 
 export function KanbanStickerMenuLabelsPanel({
@@ -31,10 +32,17 @@ export function KanbanStickerMenuLabelsPanel({
   cardId,
   cardLabels,
   isDisabled = false,
+  memberRole: memberRoleProp,
 }: CardLabelsPickerPanelProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
-  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const viewMemberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const memberRole = memberRoleProp ?? viewMemberRole;
+  const cachedLabels = useAppSelector((state) => {
+    const board = state.projects.boardView.data;
+    if (!board || board.id !== boardId || board.labels == null) return undefined;
+    return board.labels;
+  });
 
   const cardLabelIds = useMemo(
     () => new Set(cardLabels.map((label) => label.id)),
@@ -60,8 +68,12 @@ export function KanbanStickerMenuLabelsPanel({
   }, [boardId, dispatch, projectId]);
 
   useEffect(() => {
+    if (cachedLabels != null) {
+      setBoardLabels(cachedLabels);
+      return;
+    }
     void loadBoardLabels();
-  }, [loadBoardLabels]);
+  }, [cachedLabels, loadBoardLabels]);
 
   const handleToggleLabel = async (label: BoardCardLabel) => {
     if (isToggling || isDisabled) return;

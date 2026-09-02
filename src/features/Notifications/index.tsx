@@ -4,46 +4,112 @@ import { Bell } from '@gravity-ui/icons';
 import { Chip, Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ButtonLink } from '@/components/ButtonLink';
 import { Pagination } from '@/components/Pagination';
-import { formatDateTimeHumanized } from '@/lib/utils';
+import { AppAside } from '@/features/AppSidebar/AppAside';
+import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
+import { Tasks } from '@/features/Tasks';
+import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchNotificationsList,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
+import { setEditDialogActiveTab, setRightsDeniedModalOpen } from '@/redux/projects/slices';
+import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
+
+const PAGE_SEARCH_PARAM = 'page';
+const LG_MEDIA = '(min-width: 1024px)';
+
+function parsePage(value: string | null): number {
+  const page = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(page) && page > 0 ? page : 1;
+}
 
 export default function Notifications() {
   const dispatch = useAppDispatch();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { items, page, pageSize, total, loading, error } = useAppSelector((state) => state.notifications);
+  const isRightsModalOpen = useAppSelector((state) => state.projects.rightsDeniedModalOpen);
   const [readAllProcess, setReadAllProcess] = useState(false);
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+
+  const pageFromUrl = parsePage(searchParams.get(PAGE_SEARCH_PARAM));
 
   useEffect(() => {
-    void dispatch(fetchNotificationsList());
-  }, [dispatch]);
+    const lgQuery = window.matchMedia(LG_MEDIA);
+    const sync = () => setIsLg(lgQuery.matches);
+    sync();
+    setReady(true);
+    lgQuery.addEventListener('change', sync);
+    return () => lgQuery.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    void dispatch(fetchNotificationsList({ page: pageFromUrl }));
+  }, [dispatch, pageFromUrl]);
+
+  useEffect(() => {
+    if (selectedCardId == null) {
+      dispatch(closeTask());
+      return;
+    }
+    void dispatch(openTask(selectedCardId));
+    dispatch(setEditDialogActiveTab('comments'));
+  }, [dispatch, selectedCardId]);
+
+  useEffect(
+    () => () => {
+      dispatch(closeTask());
+    },
+    [dispatch],
+  );
+
+  const syncPageUrl = useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('task');
+      if (nextPage <= 1) {
+        params.delete(PAGE_SEARCH_PARAM);
+      } else {
+        params.set(PAGE_SEARCH_PARAM, String(nextPage));
+      }
+      const query = params.toString();
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+    },
+    [pathname, searchParams],
+  );
+
+  const handleCloseDetail = useCallback(() => setSelectedCardId(null), []);
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
+      syncPageUrl(nextPage);
       void dispatch(fetchNotificationsList({ page: nextPage }));
     },
-    [dispatch],
+    [dispatch, syncPageUrl],
   );
 
   const handleMarkAllAsRead = useCallback(() => {
     setReadAllProcess(true);
     void dispatch(markAllNotificationsAsRead())
       .then(() => {
+        syncPageUrl(1);
         void dispatch(fetchNotificationsList({ page: 1 }));
       })
       .finally(() => {
         setReadAllProcess(false);
       });
-  }, [dispatch]);
+  }, [dispatch, syncPageUrl]);
 
   const handleNotificationClick = useCallback(
     (notificationId: number | null) => {
@@ -83,14 +149,26 @@ export default function Notifications() {
       <div className="divide-divider divide-y">
         {items.map((notification) => {
           const href = notification.link || '#';
+          const taskMatch = /\/task-(\d+)/.exec(href);
+          const taskId = taskMatch ? Number(taskMatch[1]) : null;
           const isRead = notification.isRead;
+          const isSelected = taskId != null && taskId === selectedCardId;
 
           return (
             <Link
               key={notification.id ?? `${notification.createdAt}-${notification.title}`}
               href={href}
-              className={`block px-4 py-3 transition-colors hover:bg-default/50 ${isRead ? 'opacity-60' : ''}`}
-              onClick={() => handleNotificationClick(notification.id)}
+              className={cn(
+                'block px-4 py-3 transition-colors hover:bg-default/50',
+                isRead && 'opacity-60',
+                isSelected && 'bg-default/40',
+              )}
+              onClick={(event) => {
+                handleNotificationClick(notification.id);
+                if (taskId == null) return;
+                event.preventDefault();
+                setSelectedCardId(taskId);
+              }}
             >
               <div className="mb-1 flex items-center justify-between gap-3">
                 <Chip size="sm" variant="secondary">
@@ -109,9 +187,9 @@ export default function Notifications() {
     );
   };
 
-  return (
-    <div className="p-2 md:p-6">
-      <Widget className="w-full">
+  const list = (
+    <div className={cn('p-2 md:p-6', selectedCardId != null && 'pr-0 md:pr-0')}>
+      <Widget className={cn('w-full', selectedCardId != null && 'rounded-e-none')}>
         <Widget.Header className="flex items-center justify-between gap-3">
           <Widget.Description>Всего: {total}</Widget.Description>
           <ButtonLink
@@ -155,5 +233,39 @@ export default function Notifications() {
         ) : null}
       </Widget>
     </div>
+  );
+
+  const rightsModal = (
+    <RightsDeniedModal
+      isOpen={isRightsModalOpen}
+      onOpenChange={(open) => dispatch(setRightsDeniedModalOpen(open))}
+    />
+  );
+
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg && selectedCardId) {
+    return (
+      <div className="bg-background flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <Tasks onClose={handleCloseDetail} />
+        {rightsModal}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {list}
+      {isLg && selectedCardId ? (
+        <AppAside>
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+            <Tasks onClose={handleCloseDetail} />
+          </div>
+        </AppAside>
+      ) : null}
+      {rightsModal}
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type { ProjectMember } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
+import { tasksMembersReplaced } from '@/redux/tasks/tasksSlice';
 import {
   projectMemberRemoved,
   projectMembersReplaced,
@@ -57,6 +58,9 @@ export const replaceProjectMembers = (projectId: number, members: ProjectMemberI
     );
 
     dispatch(projectMembersReplaced(response.members));
+    if (getState().tasks.projectId === projectId) {
+      dispatch(tasksMembersReplaced(response.members));
+    }
 
     return response;
   };
@@ -68,12 +72,19 @@ export const addProjectMember = (
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ReplaceProjectMembersResponse> => {
     const project = getState().projects.view.data;
+    const tasks = getState().tasks;
+    const members =
+      project?.id === projectId
+        ? project.members
+        : tasks.projectId === projectId
+          ? tasks.members
+          : null;
 
-    if (!project || project.id !== projectId) {
+    if (!members) {
       throw new Error('Проект не загружен');
     }
 
-    const currentMembers = project.members
+    const currentMembers = members
       .map(toMemberInput)
       .filter((member): member is ProjectMemberInput => member != null);
 

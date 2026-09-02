@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api';
 import type { BoardCardLabel } from '@/types/features/projects';
 import { flattenBoardCards } from '@/features/Projects/utils/boardCards';
 import type { AppDispatch, RootState } from '../../store';
-import { boardCardPatched } from '../slices';
+import { boardCardPatched, boardLabelsReplaced } from '../slices';
 
 function boardLabelsPath(projectId: number, boardId: number): string {
   return `/spa/api/kanban/projects/${projectId}/boards/${boardId}/labels`;
@@ -36,7 +36,7 @@ export const createBoardLabel = (
   boardId: number,
   payload: CreateBoardLabelPayload,
 ) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardLabel | null> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardLabel | null> => {
     const name = payload.name.trim();
     if (!name) return null;
 
@@ -47,7 +47,7 @@ export const createBoardLabel = (
       body.color = payload.color;
     }
 
-    return apiFetch<BoardCardLabel>(boardLabelsPath(projectId, boardId), {
+    const created = await apiFetch<BoardCardLabel>(boardLabelsPath(projectId, boardId), {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -56,6 +56,13 @@ export const createBoardLabel = (
       },
       body: JSON.stringify(body),
     });
+
+    const labels = getState().projects.boardView.data?.labels;
+    if (labels) {
+      dispatch(boardLabelsReplaced([...labels, created]));
+    }
+
+    return created;
   };
 
 /**
@@ -74,6 +81,10 @@ export const deleteBoardLabel = (projectId: number, boardId: number, labelId: nu
 
     const board = getState().projects.boardView.data;
     if (!board) return;
+
+    if (board.labels) {
+      dispatch(boardLabelsReplaced(board.labels.filter((label) => label.id !== labelId)));
+    }
 
     for (const item of flattenBoardCards(board.cardsByColumnId)) {
       if (!item.labels.some((label) => label.id === labelId)) continue;

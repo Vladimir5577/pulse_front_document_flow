@@ -186,6 +186,21 @@ export interface ProjectBoardDetail {
   doneColumnId: number | null;
   columns: BoardColumn[];
   cardsByColumnId: Record<string, KanbanItem[]>;
+  /** Все метки доски. Есть после `GET /cards/{id}/standalone`; с полной доски может не прийти. */
+  labels?: BoardCardLabel[];
+}
+
+/** Ответ `GET /spa/api/kanban/cards/{id}/standalone`. */
+export interface BoardCardStandalone {
+  card: BoardCardDetail;
+  projectId: number;
+  memberRole: string;
+  isOwner: boolean;
+  isProjectAdmin: boolean;
+  doneColumnId: number | null;
+  columns: BoardColumn[];
+  members: ProjectMember[];
+  labels: BoardCardLabel[];
 }
 
 /** Участник проекта. */

@@ -3,12 +3,9 @@
 import { CircleCheck } from '@gravity-ui/icons';
 import { Spinner, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
 
 import { MyTasksTableCell } from '@/features/MyTasks/MyTasksTableCell';
-import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import type { MyTasksTableColumnId, MyTasksTableItem } from '@/types/features/myTasks';
-import type { EditDialogActiveTab } from '@/types/features/projects';
 
 interface TableColumnDef {
   id: MyTasksTableColumnId;
@@ -25,24 +22,21 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'type', name: 'Тип', className: 'min-w-[110px]' },
 ];
 
-function taskHref(
-  projectId: number,
-  boardId: number,
-  cardId: number,
-  tab?: EditDialogActiveTab,
-): string {
-  const path = projectTaskPath(projectId, boardId, cardId);
-  return tab ? `${path}?tab=${tab}` : path;
-}
-
 export interface MyTasksTableProps {
   items: MyTasksTableItem[];
   loading: boolean;
   isClosed: boolean;
+  selectedCardId: number | null;
+  onSelectItem: (item: MyTasksTableItem) => void;
 }
 
-export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
-  const router = useRouter();
+export function MyTasksTable({
+  items,
+  loading,
+  isClosed,
+  selectedCardId,
+  onSelectItem,
+}: MyTasksTableProps) {
 
   if (loading && items.length === 0) {
     return (
@@ -89,14 +83,10 @@ export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
           </Table.Header>
           <Table.Body>
             {items.map((item, index) => {
-              const href = taskHref(
-                item.projectId,
-                item.boardId,
-                item.cardId,
-                item.kind === 'subtask' ? 'subtasks' : undefined,
-              );
+              const isSelected = item.cardId === selectedCardId;
               const rowClassName = [
                 'group cursor-pointer',
+                isSelected ? '[&_td]:!bg-accent/7 hover:[&_td]:!bg-accent/7' : '',
                 index === items.length - 1 ? '[&_td]:border-b-0' : '',
               ]
                 .filter(Boolean)
@@ -107,7 +97,7 @@ export function MyTasksTable({ items, loading, isClosed }: MyTasksTableProps) {
                   key={item.rowId}
                   id={item.rowId}
                   className={rowClassName}
-                  onAction={() => router.push(href)}
+                  onAction={() => onSelectItem(item)}
                 >
                   {TABLE_COLUMNS.map((column) => (
                     <Table.Cell key={column.id}>

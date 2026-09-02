@@ -7,6 +7,7 @@ import {
 } from '@/features/Projects/utils/boardCards';
 import type {
   BoardCardDetail,
+  BoardCardLabel,
   BoardColumn,
   BoardViewFilters,
   KanbanItem,
@@ -60,6 +61,10 @@ const projectsBoardViewSlice = createSlice({
     },
     boardPendingTaskMenuIdSet(state, action: PayloadAction<number | null>) {
       state.pendingTaskMenuId = action.payload;
+    },
+    boardLabelsReplaced(state, action: PayloadAction<BoardCardLabel[]>) {
+      if (!state.data) return;
+      state.data.labels = action.payload;
     },
     /** Полная замена массива columns — порядок диктует UI. */
     boardColumnsReplaced(state, action: PayloadAction<ProjectBoardDetail['columns']>) {
@@ -220,6 +225,7 @@ export const {
   boardViewFetched,
   boardViewFetchError,
   resetBoardView,
+  boardLabelsReplaced,
   boardViewFiltersChanged,
   boardOpenSubtasksCardIdSet,
   boardPendingTaskMenuIdSet,

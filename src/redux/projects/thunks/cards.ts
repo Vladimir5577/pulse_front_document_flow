@@ -7,6 +7,7 @@ import type {
   BoardCardSubtask,
   KanbanItem,
 } from '@/types/features/projects';
+import { resetTasks } from '@/redux/tasks/tasksSlice';
 import type { AppDispatch, RootState } from '../../store';
 import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '../cardActionGuard';
 import { toggleCardLabel } from './labels';
@@ -69,14 +70,16 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
     const existing = board
       ? Object.values(board.cardsByColumnId).flat().find((it) => it.id === cardId)
       : undefined;
-    if (!existing) {
+    const card = getState().projects.cardView.data;
+    if (!existing && card?.id !== cardId) {
       return null;
     }
 
     const columnId = moveResult.columnId;
     const columnTitle =
       board?.columns.find((col) => col.id === columnId)?.title ??
-      getState().projects.cardView.data?.columnTitle ??
+      getState().tasks.columns.find((col) => col.id === columnId)?.title ??
+      card?.columnTitle ??
       '';
 
     // Сервер подтвердил ровно то, что мы отправили — обновляем поля НА МЕСТЕ,
@@ -97,6 +100,10 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
         },
       }),
     );
+
+    if (!existing) {
+      return null;
+    }
 
     return {
       ...existing,
@@ -194,6 +201,7 @@ export const updateBoardCardTitle = (cardId: number, title: string) =>
 /** Открывает сайдбар карточки и загружает детали `GET /spa/api/kanban/cards/{id}`. */
 export const openBoardCard = (cardId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
+    dispatch(resetTasks());
     dispatch(openCardView(cardId));
 
     try {
@@ -214,6 +222,7 @@ export const openBoardCard = (cardId: number) =>
   };
 
 export const closeBoardCardView = () => (dispatch: AppDispatch) => {
+  dispatch(resetTasks());
   dispatch(resetCardView());
 };
 
@@ -292,14 +301,17 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardAssignee[]> => {
     if (userId != null) {
       const project = getState().projects.view.data;
+      const tasks = getState().tasks;
+      const projectId = project?.id ?? tasks.projectId;
+      const members = project ? project.members : tasks.members;
 
-      if (!project) {
+      if (projectId == null) {
         throw new Error('Проект не загружен');
       }
 
-      const isMember = project.members.some((member) => member.userId === userId);
+      const isMember = members.some((member) => member.userId === userId);
       if (!isMember) {
-        await dispatch(addProjectMember(project.id, userId, 'KANBAN_EDITOR'));
+        await dispatch(addProjectMember(projectId, userId, 'KANBAN_EDITOR'));
       }
     }
 
@@ -508,29 +520,37 @@ async function moveCompletedCardToDoneColumn(
   cardId: number,
 ) {
   const board = getState().projects.boardView.data;
-  if (!board?.doneColumnId) return;
+  const tasks = getState().tasks;
+  const card = getState().projects.cardView.data;
+  const doneColumnId = board ? board.doneColumnId : tasks.doneColumnId;
+  const columns = board ? board.columns : tasks.columns;
+  if (doneColumnId == null) return;
 
-  const found = findBoardCard(board, cardId);
-  if (!found || found.columnKey === String(board.doneColumnId)) return;
+  const found = board ? findBoardCard(board, cardId) : null;
+  const columnKey = found?.columnKey ?? (card?.id === cardId ? String(card.columnId) : null);
+  const position = found?.card.position ?? (card?.id === cardId ? card.position : null);
+  const updatedAt = found?.card.updatedAt ?? (card?.id === cardId ? card.updatedAt : null);
+  if (columnKey == null || position == null) return;
+  if (columnKey === String(doneColumnId)) return;
 
-  const targetColumn = board.columns.find((column) => column.id === board.doneColumnId);
+  const targetColumn = columns.find((column) => column.id === doneColumnId);
   if (!targetColumn) return;
 
-  const targetKey = String(board.doneColumnId);
-  const firstItem = (board.cardsByColumnId[targetKey] ?? [])[0];
+  const targetKey = String(doneColumnId);
+  const firstItem = board ? (board.cardsByColumnId[targetKey] ?? [])[0] : undefined;
   const newPosition = computePosition(undefined, firstItem?.position);
   const previous = {
-    columnId: Number(found.columnKey),
-    columnTitle: board.columns.find((column) => String(column.id) === found.columnKey)?.title ?? '',
-    status: found.columnKey,
-    position: found.card.position,
+    columnId: Number(columnKey),
+    columnTitle: columns.find((column) => String(column.id) === columnKey)?.title ?? '',
+    status: columnKey,
+    position,
   };
 
   dispatch(
     boardCardPatched({
       card: {
         id: cardId,
-        columnId: board.doneColumnId,
+        columnId: doneColumnId,
         columnTitle: targetColumn.title,
         status: targetKey,
         position: newPosition,
@@ -542,8 +562,8 @@ async function moveCompletedCardToDoneColumn(
     await dispatch(
       patchBoardCard(cardId, {
         position: newPosition,
-        columnId: board.doneColumnId,
-        prevUpdatedAt: found.card.updatedAt,
+        columnId: doneColumnId,
+        prevUpdatedAt: updatedAt,
       }),
     );
   } catch {
