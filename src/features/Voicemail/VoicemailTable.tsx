@@ -20,9 +20,9 @@ type TableColumn = {
 
 const TABLE_COLUMNS: TableColumn[] = [
   { id: 'id', name: '№', className: 'w-[160px]' },
-  { id: 'caller', name: 'Звонящий', className: 'w-[140px]' },
+  { id: 'caller', name: 'Телефон абонента', className: 'w-[160px]' },
   { id: 'mailbox', name: 'Ящик', className: 'w-full min-w-0' },
-  { id: 'receivedAt', name: 'Когда', className: 'w-[120px]' },
+  { id: 'receivedAt', name: 'Когда звонили', className: 'w-[120px]' },
   { id: 'duration', name: 'Длит.', className: 'w-[72px]' },
 ];
 
@@ -154,7 +154,7 @@ export function VoicemailTable({
                   </Table.Cell>
                   <Table.Cell className="w-full min-w-0">
                     <span className="text-foreground block truncate text-sm" title={row.mailbox}>
-                      {row.mailboxName}
+                      {row.mailboxName} ({row.mailbox})
                     </span>
                   </Table.Cell>
                   <Table.Cell className="w-[120px]">
