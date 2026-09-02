@@ -5,13 +5,14 @@ import { useSelector } from 'react-redux';
 import Auth from '@/features/Auth';
 import ConnectionError from '@/features/Auth/ConnectionError';
 import { Spinner } from '@heroui/react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
-import { selectUserSlice } from '@/redux/auth/authSelector';
+import { applyMustChangePasswordForUser, PASSWORD_CHANGE_PATH } from '@/lib/mustChangePassword';
+import { selectMustChangePassword, selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
-import { setTokens } from '@/redux/auth/authSlice';
+import { setMustChangePassword, setTokens } from '@/redux/auth/authSlice';
 import type { RootState } from '@/redux/store';
 
 interface Props {
@@ -21,7 +22,9 @@ interface Props {
 export const AuthProvider = ({ children }: Props) => {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
+  const router = useRouter();
   const meUser = useSelector(selectUserSlice);
+  const mustChangePassword = useSelector(selectMustChangePassword);
   const accessToken = useSelector((state: RootState) => state.auth.accessToken);
   const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
   const authError = useSelector((state: RootState) => state.auth.error);
@@ -40,6 +43,9 @@ export const AuthProvider = ({ children }: Props) => {
   };
   const sessionLoadFailed = Boolean(
     accessToken && refreshToken && !meUser && authError && !isSharedPath(),
+  );
+  const needsPasswordRedirect = Boolean(
+    meUser && mustChangePassword && pathname !== PASSWORD_CHANGE_PATH,
   );
 
   useEffect(() => {
@@ -79,6 +85,7 @@ export const AuthProvider = ({ children }: Props) => {
       // Тихий refresh: пользователь уже в сторе, повторный fetchMe не нужен.
       if (meUser) {
         lastFetchedTokenRef.current = accessToken;
+        dispatch(setMustChangePassword(applyMustChangePasswordForUser(meUser.id)));
         setReady(true);
         return;
       }
@@ -103,6 +110,14 @@ export const AuthProvider = ({ children }: Props) => {
     setReady(true);
   }, [accessToken, dispatch, hydrated, meUser, refreshToken, pathname]);
 
+  useEffect(() => {
+    if (!needsPasswordRedirect) {
+      return;
+    }
+
+    router.replace(PASSWORD_CHANGE_PATH);
+  }, [needsPasswordRedirect, router]);
+
   return (
     <>
       {ready ? (
@@ -110,6 +125,10 @@ export const AuthProvider = ({ children }: Props) => {
           <ConnectionError />
         ) : isAuthRequired() ? (
           <Auth />
+        ) : needsPasswordRedirect ? (
+          <div className="flex min-h-screen flex-col items-center justify-center p-4">
+            <Spinner size="lg" color="accent" />
+          </div>
         ) : (
           children
         )

@@ -1,6 +1,7 @@
 import type { AppDispatch, RootState } from '../store';
-import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
+import { userFetch, userFetched, setTokens, setMustChangePassword, userFetchError, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
+import { applyMustChangePasswordForUser } from '@/lib/mustChangePassword';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
 export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
@@ -67,6 +68,9 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
     responseData.projects = projects;
 
     dispatch(userFetched(responseData));
+    if (responseData.id != null) {
+      dispatch(setMustChangePassword(applyMustChangePasswordForUser(responseData.id)));
+    }
     return responseData;
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : '';

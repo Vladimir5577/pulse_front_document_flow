@@ -6,6 +6,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { login } from '@/redux/auth/authThunk';
+import {
+  clearPendingMustChangePassword,
+  isSimplePassword,
+  setPendingMustChangePassword,
+} from '@/lib/mustChangePassword';
 
 const inputClassName =
   'flex h-10 items-center gap-2 rounded-xl border border-border bg-field px-3 text-muted shadow-field transition focus-within:border-accent focus-within:border-2';
@@ -23,8 +28,10 @@ export default function LoginForm() {
     setIsSubmitting(true);
 
     try {
+      setPendingMustChangePassword(isSimplePassword(username, password));
       await dispatch(login(username, password));
     } catch {
+      clearPendingMustChangePassword();
       setError('Неверные логин или пароль');
     } finally {
       setIsSubmitting(false);

@@ -32,6 +32,22 @@ describe('profileFormUtils', () => {
     expect(getProfileFormValidationError('pass123', 'pass123')).toBeNull();
   });
 
+  it('requires password in forced mode', () => {
+    expect(getProfileFormValidationError('', '', { required: true })).toBe('Задайте новый пароль.');
+  });
+
+  it('rejects short password in forced mode', () => {
+    expect(getProfileFormValidationError('pass123', 'pass123', { required: true })).toBe(
+      'Новый пароль должен быть не короче 8 символов.',
+    );
+  });
+
+  it('rejects denylisted password in forced mode', () => {
+    expect(getProfileFormValidationError('12345678', '12345678', { required: true, login: 'ivan' })).toBe(
+      'Пароль слишком простой. Задайте другой.',
+    );
+  });
+
   it('allows valid avatar image file', () => {
     const file = createFile('image/png', 1024);
     expect(isAllowedAvatarFile(file)).toBe(true);

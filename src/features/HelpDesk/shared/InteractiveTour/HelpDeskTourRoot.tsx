@@ -7,7 +7,8 @@ import {
   helpDeskTourDomainSet,
   helpDeskTourHydrated,
 } from '@/redux/helpDesk/helpDeskTourSlice';
-import { useAppDispatch } from '@/redux/hooks';
+import { selectMustChangePassword } from '@/redux/auth/authSelector';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 import { getHelpDeskTourDomainForPath } from './tourCatalog';
 import { TourHighlight } from './TourHighlight';
@@ -19,6 +20,7 @@ import { TourWidget } from './TourWidget';
 export function HelpDeskTourRoot() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
+  const mustChangePassword = useAppSelector(selectMustChangePassword);
 
   useEffect(() => {
     dispatch(helpDeskTourHydrated());
@@ -27,6 +29,10 @@ export function HelpDeskTourRoot() {
   useEffect(() => {
     dispatch(helpDeskTourDomainSet(getHelpDeskTourDomainForPath(pathname)));
   }, [dispatch, pathname]);
+
+  if (mustChangePassword) {
+    return null;
+  }
 
   return (
     <>

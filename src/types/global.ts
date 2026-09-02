@@ -35,6 +35,7 @@ export interface AuthState {
   isRefreshTokenInFlight: boolean;
   loading: boolean;
   error: string | null;
+  mustChangePassword: boolean;
 }
 
 export interface LoginApiResponse {

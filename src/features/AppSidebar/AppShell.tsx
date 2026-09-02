@@ -6,6 +6,10 @@ import { AppLayout } from '@heroui-pro/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
+import { PASSWORD_CHANGE_PATH } from '@/lib/mustChangePassword';
+import { selectMustChangePassword } from '@/redux/auth/authSelector';
+import { useAppSelector } from '@/redux/hooks';
+
 import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
 import {
@@ -40,10 +44,23 @@ export interface AppShellProps {
 export function AppShell({ basePath = '', children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const mustChangePassword = useAppSelector(selectMustChangePassword);
 
-  const navigate = useCallback((href: string) => router.push(basePath + href), [router, basePath]);
+  const navigate = useCallback(
+    (href: string) => {
+      if (mustChangePassword) {
+        router.replace(basePath + PASSWORD_CHANGE_PATH);
+        return;
+      }
+
+      router.push(basePath + href);
+    },
+    [basePath, mustChangePassword, router],
+  );
 
   const title = useMemo(() => {
+    if (mustChangePassword) return 'Смена пароля';
+
     const relative = pathname.slice(basePath.length) || '/';
 
     if (relative === '/' || relative === '') return HOME_GREETING;
@@ -53,7 +70,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
     const mainRoutePath = '/' + relative.split('/')[1];
 
     return ROUTE_LABELS.get(mainRoutePath) ?? '';
-  }, [pathname, basePath]);
+  }, [basePath, mustChangePassword, pathname]);
 
   return (
     <AppAsideProvider>
@@ -66,9 +83,13 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
         // aside Handle disabled={!open} → нет col-resize в закрытом состоянии
         asideResizable
         defaultAsideOpen={false}
-        navbar={title ? <DashboardNavbar title={title} /> : <></>}
+        navbar={title ? <DashboardNavbar chromeLocked={mustChangePassword} title={title} /> : <></>}
         navigate={navigate}
-        sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
+        sidebar={
+          <div inert={mustChangePassword || undefined}>
+            <DashboardSidebar basePath={basePath} pathname={pathname} />
+          </div>
+        }
         sidebarCollapsible="offcanvas"
         toggleShortcut={false}
       >

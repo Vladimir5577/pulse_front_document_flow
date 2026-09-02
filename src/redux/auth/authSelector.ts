@@ -4,6 +4,8 @@ import type { RootState } from '../store';
 
 export const selectUserSlice = (state: RootState) => state.auth.user;
 
+export const selectMustChangePassword = (state: RootState) => state.auth.mustChangePassword;
+
 export const selectSortedProjectsNav = createSelector(selectUserSlice, (user) => {
   if (!user) {
     return [];

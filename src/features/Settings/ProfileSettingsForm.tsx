@@ -4,7 +4,8 @@ import { Button, Input, Label, ListBox, Select, Spinner, TextField } from '@hero
 import React, { useMemo } from 'react';
 
 import { toast } from '@/components/Toast';
-import { userAvatarUpdated } from '@/redux/auth/authSlice';
+import { persistMustChangePassword } from '@/lib/mustChangePassword';
+import { setMustChangePassword, userAvatarUpdated } from '@/redux/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchProfileData,
@@ -29,9 +30,14 @@ const DEFAULT_FORM_STATE: ProfileFormState = {
   passwordRepeat: '',
 };
 
-export function ProfileSettingsForm() {
+interface ProfileSettingsFormProps {
+  passwordRequired?: boolean;
+}
+
+export function ProfileSettingsForm({ passwordRequired = false }: ProfileSettingsFormProps) {
   const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const userId = useAppSelector((state) => state.auth.user?.id);
   const [form, setForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
   const [initialForm, setInitialForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
   const [statusOptions, setStatusOptions] = React.useState<ProfileStatusOption[]>([]);
@@ -104,6 +110,10 @@ export function ProfileSettingsForm() {
     );
   }, [avatarFile, form, initialForm]);
 
+  const canSave = passwordRequired
+    ? form.password.trim().length > 0 && form.passwordRepeat.trim().length > 0
+    : hasChanges;
+
   const setField = (key: keyof ProfileFormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -145,7 +155,10 @@ export function ProfileSettingsForm() {
       return;
     }
 
-    const validationError = getProfileFormValidationError(form.password, form.passwordRepeat);
+    const validationError = getProfileFormValidationError(form.password, form.passwordRepeat, {
+      required: passwordRequired,
+      login: form.login,
+    });
     if (validationError) {
       toast.error('Ошибка валидации', { description: validationError });
       return;
@@ -177,7 +190,12 @@ export function ProfileSettingsForm() {
       setInitialAvatarUrl(savedProfile.avatarUrl);
       dispatch(userAvatarUpdated(savedProfile.avatarUrl));
 
-      toast.success('Профиль сохранен');
+      if (passwordRequired && userId != null && form.password.trim().length > 0) {
+        persistMustChangePassword(userId, false);
+        dispatch(setMustChangePassword(false));
+      }
+
+      toast.success(passwordRequired ? 'Пароль обновлен' : 'Профиль сохранен');
     } finally {
       setIsSaving(false);
     }
@@ -261,7 +279,7 @@ export function ProfileSettingsForm() {
       </TextField>
 
       <TextField className="w-full" name="profile-new-password">
-        <Label>Новый пароль</Label>
+        <Label>{passwordRequired ? 'Новый пароль (обязательно)' : 'Новый пароль'}</Label>
         <Input
           type="password"
           autoComplete="new-password"
@@ -286,7 +304,7 @@ export function ProfileSettingsForm() {
         <Button variant="tertiary" isDisabled={isSaving || !hasChanges} onPress={handleCancel}>
           Отмена
         </Button>
-        <Button variant="primary" isDisabled={isSaving || !hasChanges} onPress={() => void handleSave()}>
+        <Button variant="primary" isDisabled={isSaving || !canSave} onPress={() => void handleSave()}>
           {isSaving ? <Spinner size="sm" color="current" /> : 'Сохранить'}
         </Button>
       </div>

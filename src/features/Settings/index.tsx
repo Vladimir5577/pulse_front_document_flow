@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, Card, Spinner, Tabs } from '@heroui/react';
+import { Alert, Button, Card, Spinner, Tabs } from '@heroui/react';
+import { selectMustChangePassword } from '@/redux/auth/authSelector';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -33,6 +34,7 @@ export default function Settings() {
   const dispatch = useAppDispatch();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const isRefreshTokenInFlight = useAppSelector((state) => state.auth.isRefreshTokenInFlight);
+  const mustChangePassword = useAppSelector(selectMustChangePassword);
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
@@ -56,6 +58,32 @@ export default function Settings() {
     <main className="box-border flex w-full justify-center px-4 py-6 sm:px-6 sm:py-10">
       <Card className="settings-panel glass-panel w-full max-w-xl shrink-0 rounded-xl border border-separator shadow-sm">
         <Card.Content>
+          {mustChangePassword ? (
+            <div className="flex flex-col gap-5">
+              <Alert status="warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>Необходимо сменить пароль</Alert.Title>
+                  <Alert.Description>
+                    Сейчас используется простой пароль. Задайте новый, чтобы продолжить работу.
+                    Выйти из системы можно без смены пароля.
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+              <ProfileSettingsForm passwordRequired />
+              <div className="flex justify-end">
+                <Button
+                  className="w-[9.375rem] font-semibold"
+                  isDisabled={isLogoutLoading || isRefreshTokenInFlight}
+                  type="button"
+                  variant="tertiary"
+                  onPress={() => void logout()}
+                >
+                  {isLogoutLoading ? <Spinner color="current" size="sm" /> : 'Выйти'}
+                </Button>
+              </div>
+            </div>
+          ) : (
           <Tabs className="w-full" defaultSelectedKey="basic" variant="secondary">
             <Tabs.ListContainer className="px-0">
               <Tabs.List aria-label="Разделы настроек">
@@ -105,6 +133,7 @@ export default function Settings() {
               <ProfileSettingsForm />
             </Tabs.Panel>
           </Tabs>
+          )}
         </Card.Content>
       </Card>
     </main>
