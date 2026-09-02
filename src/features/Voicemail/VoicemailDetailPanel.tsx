@@ -118,13 +118,13 @@ export function VoicemailDetailPanel({
             sourceFiles={
               row.hasAudio
                 ? [
-                    {
-                      url: row.audioUrl,
-                      downloadUrl: row.audioUrl,
-                      originalName: filename,
-                      mimeType: 'audio/mpeg',
-                    },
-                  ]
+                  {
+                    url: row.audioUrl,
+                    downloadUrl: row.audioUrl,
+                    originalName: filename,
+                    mimeType: 'audio/mpeg',
+                  },
+                ]
                 : []
             }
             sourceFilesLabel="Добавить запись голосового обращения"
@@ -250,7 +250,7 @@ export function VoicemailDetailPanel({
           <Widget.Content className="space-y-3">
             {row.updatedBy || row.updatedAt ? (
               <p className="text-muted text-xs">
-                Менял {row.updatedBy?.name ?? '—'}
+                Изменил(а) {row.updatedBy?.name ?? '—'}
                 {row.updatedAt ? ` · ${formatDateTimeHumanized(row.updatedAt)}` : ''}
               </p>
             ) : null}

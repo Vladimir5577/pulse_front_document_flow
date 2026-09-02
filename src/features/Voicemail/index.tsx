@@ -27,6 +27,11 @@ import {
 } from './constants';
 import { useVoicemailLayout } from './hooks/useVoicemailLayout';
 import {
+  EMPTY_VOICEMAIL_FILTERS,
+  useVoicemailPageUrl,
+  type VoicemailListFilters,
+} from './hooks/useVoicemailPageUrl';
+import {
   formatVoicemailUserName,
   matchesVoicemailSearch,
   toVoicemailRow,
@@ -48,18 +53,25 @@ export default function Voicemail() {
 
   const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
     useVoicemailLayout();
+  const {
+    pageFromUrl,
+    filtersFromUrl,
+    messageFromUrl,
+    setPageInUrl,
+    setListUrl,
+    setMessageInUrl,
+  } = useVoicemailPageUrl();
+
+  const statusFilter = filtersFromUrl.status || ALL_VOICEMAIL_STATUSES;
+  const mailboxFilter = filtersFromUrl.mailbox || ALL_VOICEMAIL_MAILBOXES;
+  const { dateFrom, dateTo } = filtersFromUrl;
+  const search = filtersFromUrl.search;
 
   const [mailboxes, setMailboxes] = useState<VoicemailMailbox[]>([]);
   const [rows, setRows] = useState<VoicemailRow[]>([]);
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<string>('new');
-  const [mailboxFilter, setMailboxFilter] = useState(ALL_VOICEMAIL_MAILBOXES);
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [searchDraft, setSearchDraft] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchDraft, setSearchDraft] = useState(search);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +86,16 @@ export default function Voicemail() {
     mailboxFilter === ALL_VOICEMAIL_MAILBOXES
       ? 'Все ящики'
       : (() => {
-          const item = mailboxes.find((mailbox) => mailbox.mailbox === mailboxFilter);
-          return item ? `${item.name} · ${item.mailbox}` : mailboxFilter;
-        })();
+        const item = mailboxes.find((mailbox) => mailbox.mailbox === mailboxFilter);
+        return item ? `${item.name} · ${item.mailbox}` : mailboxFilter;
+      })();
+
+  const applyFilters = useCallback(
+    (patch: Partial<VoicemailListFilters>) => {
+      setListUrl({ ...filtersFromUrl, ...patch }, 1);
+    },
+    [filtersFromUrl, setListUrl],
+  );
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -86,10 +105,10 @@ export default function Voicemail() {
       const [summary, pack] = await Promise.all([
         fetchVoicemailMailboxes(),
         fetchVoicemailMessages(
-          appliedSearch ? 1 : page,
+          appliedSearch ? 1 : pageFromUrl,
           {
-            status: statusFilter === ALL_VOICEMAIL_STATUSES ? undefined : statusFilter,
-            mailbox: mailboxFilter === ALL_VOICEMAIL_MAILBOXES ? undefined : mailboxFilter,
+            status: filtersFromUrl.status || undefined,
+            mailbox: filtersFromUrl.mailbox || undefined,
             dateFrom: dateFrom || undefined,
             dateTo: dateTo || undefined,
           },
@@ -110,25 +129,21 @@ export default function Voicemail() {
       setRows(nextRows);
       setTotal(nextTotal);
       setPages(nextPages);
-      setSelectedRow((current) => {
-        if (!current) return current;
-        return nextRows.find((row) => row.id === current.id) ?? current;
-      });
       if (
         !appliedSearch &&
-        page > 1 &&
+        pageFromUrl > 1 &&
         pack.items.length === 0 &&
         pack.pagination.pages > 0 &&
-        pack.pagination.pages !== page
+        pack.pagination.pages !== pageFromUrl
       ) {
-        setPage(pack.pagination.pages);
+        setPageInUrl(pack.pagination.pages);
       }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Не удалось загрузить голосовую почту');
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, mailboxFilter, page, search, statusFilter]);
+  }, [dateFrom, dateTo, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search, setPageInUrl]);
 
   useEffect(() => {
     if (!canView) return;
@@ -136,30 +151,55 @@ export default function Voicemail() {
   }, [canView, loadList]);
 
   useEffect(() => {
+    setSearchDraft(search);
+  }, [search]);
+
+  useEffect(() => {
     if (!shouldApplyTextFilter(searchDraft)) return;
     const nextSearch = effectiveTextFilter(searchDraft);
     if (nextSearch === search) return;
     const timeoutId = window.setTimeout(() => {
-      setSearch(nextSearch);
-      setPage(1);
+      applyFilters({ search: nextSearch });
     }, DOCUMENTS_FILTER_DEBOUNCE_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [search, searchDraft]);
+  }, [applyFilters, search, searchDraft]);
+
+  useEffect(() => {
+    if (messageFromUrl == null) {
+      setSelectedRow(null);
+      return;
+    }
+    setSelectedRow((current) => {
+      const fromList = rows.find((row) => row.id === messageFromUrl);
+      if (fromList) return fromList;
+      return current?.id === messageFromUrl ? current : null;
+    });
+  }, [messageFromUrl, rows]);
 
   const resetFilters = useCallback(() => {
-    setStatusFilter('new');
-    setMailboxFilter(ALL_VOICEMAIL_MAILBOXES);
-    setDateFrom('');
-    setDateTo('');
     setSearchDraft('');
-    setSearch('');
-    setPage(1);
-  }, []);
+    setListUrl(EMPTY_VOICEMAIL_FILTERS, 1);
+  }, [setListUrl]);
 
-  const handleStatusChange = useCallback((key: Key) => {
-    setStatusFilter(String(key));
-    setPage(1);
-  }, []);
+  const handleStatusChange = useCallback(
+    (key: Key) => {
+      const next = String(key);
+      applyFilters({ status: next === ALL_VOICEMAIL_STATUSES ? '' : next });
+    },
+    [applyFilters],
+  );
+
+  const handleSelect = useCallback(
+    (row: VoicemailRow) => {
+      setSelectedRow(row);
+      setMessageInUrl(row.id);
+    },
+    [setMessageInUrl],
+  );
+
+  const handleCloseDetail = useCallback(() => {
+    setMessageInUrl(null);
+  }, [setMessageInUrl]);
 
   const handlePatch = useCallback(
     async (payload: VoicemailPatchPayload) => {
@@ -213,34 +253,32 @@ export default function Voicemail() {
       error={error}
       total={total}
       pages={pages}
-      page={page}
+      page={pageFromUrl}
       hasFilters={hasFilters}
-      onSelect={setSelectedRow}
+      onSelect={handleSelect}
       onMailboxChange={(mailbox) => {
-        setMailboxFilter(mailbox);
-        setPage(1);
+        applyFilters({ mailbox: mailbox === ALL_VOICEMAIL_MAILBOXES ? '' : mailbox });
       }}
       onDateFromChange={(value) => {
-        setDateFrom(value);
-        setPage(1);
+        applyFilters({ dateFrom: value });
       }}
       onDateToChange={(value) => {
-        setDateTo(value);
-        setPage(1);
+        applyFilters({ dateTo: value });
       }}
       onSearchDraftChange={setSearchDraft}
       onStatusChange={handleStatusChange}
       onRefresh={() => void loadList()}
       onResetFilters={resetFilters}
-      onPageChange={setPage}
+      onPageChange={setPageInUrl}
     />
   );
 
   const detail = selectedRow ? (
     <VoicemailDetailPanel
+      key={selectedRow.id}
       row={selectedRow}
       saving={saving}
-      onClose={() => setSelectedRow(null)}
+      onClose={handleCloseDetail}
       onPatch={handlePatch}
     />
   ) : null;
