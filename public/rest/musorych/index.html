@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Мусорыч</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" width="960" height="540" tabindex="0"></canvas>
+      <div id="leaderboard" class="leaderboard">
+        <div class="title">ТОП 10</div>
+        <ol id="leaderboard-list"></ol>
+      </div>
+      <div id="score" class="score">
+        <div class="title">СЧЁТ</div>
+        <div class="num">0</div>
+        <div class="levels">УРОВЕНЬ 1</div>
+      </div>
+      <div class="popup-container">
+        <div id="start" class="popup active">
+          <div class="title">ИГРА МУСОРЫЧ</div>
+          <div class="info">
+            <ul>
+              <li>Ходи и прыгай — стрелки или WASD, пробел</li>
+              <li>Собирай кучки: от них растёт тело</li>
+              <li>Последняя кучка открывает босса</li>
+              <li>На боссе кидай кучки как зелья — X или клик</li>
+              <li>Последний удар взрывает босса — следующий уровень</li>
+              <li>Размер и сила на боссе не меняются</li>
+              <li>ESC — пауза</li>
+            </ul>
+          </div>
+          <div class="button-container">
+            <div class="button" id="start-btn">СТАРТ</div>
+          </div>
+        </div>
+        <div id="stop" class="popup">
+          <div class="title">ПАУЗА</div>
+          <div class="info">ДВОР САМ СЕБЯ НЕ УБЕРЁТ!</div>
+          <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+          <div class="button-container">
+            <div class="button" id="resume-btn">ПРОДОЛЖИТЬ</div>
+            <div class="button button-2" id="reset-btn">ЗАНОВО</div>
+          </div>
+        </div>
+        <div id="final" class="popup">
+          <div class="title">СВАЛКА ПОБЕДИЛА</div>
+          <div class="info">
+            УРОВНЕЙ: <span class="lv">0</span><br />
+            ОЧКОВ: <span class="num">0</span>
+          </div>
+          <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+          <div class="button-container">
+            <div class="button" id="again-btn">ЗАНОВО</div>
+          </div>
+        </div>
+        <div class="mask"></div>
+      </div>
+    </div>
+    <script src="index.js"></script>
+  </body>
+</html>

@@ -17,6 +17,7 @@ import {
   FileArrowLeft,
   FileArrowRightOut,
   Handset,
+  TrashBin,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -26,6 +27,8 @@ export type NavItem = {
   readonly icon?: ComponentType<{ className?: string }>;
   readonly badge?: string;
   readonly disabled?: boolean;
+  /** Подсветка только при точном пути — иначе `/rest` загорается на `/rest/musorych`. */
+  readonly exact?: boolean;
   /** Пункт виден, если у пользователя есть хотя бы одна из ролей (ROLE_ADMIN видит всегда). */
   readonly requiredRoles?: readonly string[];
 };
@@ -168,7 +171,15 @@ export const NAV_OTHER_GROUP: NavGroup = {
   items: [
     { href: '/', icon: CopyTransparent, label: 'Новости компании' },
     { href: '/ai-chat', icon: Comment, label: 'ИИ-агент' },
-    { href: '/rest', icon: FaceSmile, label: 'Отдых' },
+  ],
+} as const;
+
+export const NAV_REST_GROUP: NavGroup = {
+  id: 'rest',
+  label: 'Отдых',
+  items: [
+    { href: '/rest', icon: FaceSmile, label: 'Лягуш', exact: true },
+    { href: '/rest/musorych', icon: TrashBin, label: 'Мусорыч' },
   ],
 } as const;
 
@@ -179,6 +190,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_ANALYTICS_GROUP,
   NAV_INVENTORY_GROUP,
   NAV_OTHER_GROUP,
+  NAV_REST_GROUP,
 ] as const;
 
 /** Плоский список для обратной совместимости. */
@@ -188,6 +200,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_ANALYTICS_GROUP.items,
   ...NAV_INVENTORY_GROUP.items,
   ...NAV_OTHER_GROUP.items,
+  ...NAV_REST_GROUP.items,
 ] as const;
 
 export const FOOTER_ITEMS: readonly NavItem[] = [

@@ -23,7 +23,7 @@ export function DashboardSidebarItem({
   const isCurrent =
     item.href === '/'
       ? pathname === fullHref || pathname === basePath || pathname === `${basePath}/`
-      : pathname === fullHref || pathname.startsWith(`${fullHref}/`);
+      : pathname === fullHref || (!item.exact && pathname.startsWith(`${fullHref}/`));
 
   const isItemDisabled = Boolean(item.disabled);
 
