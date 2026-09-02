@@ -34,6 +34,24 @@ const myTasksSlice = createSlice({
     myTasksStatusFilterChanged: (state, action: PayloadAction<MyTasksStatusFilter>) => {
       state.statusFilter = action.payload;
     },
+    myTasksItemRemoved: (
+      state,
+      action: PayloadAction<{ kind: 'card' | 'subtask'; id: number }>,
+    ) => {
+      if (action.payload.kind === 'subtask') {
+        state.assignedSubtasks = state.assignedSubtasks.filter(
+          (item) => item.id !== action.payload.id,
+        );
+        return;
+      }
+      for (const project of state.assignedCards) {
+        for (const board of project.boards ?? []) {
+          for (const column of board.columns ?? []) {
+            column.cards = (column.cards ?? []).filter((card) => card.id !== action.payload.id);
+          }
+        }
+      }
+    },
     myTasksReset: () => initialState,
   },
 });
@@ -43,6 +61,7 @@ export const {
   myTasksListFetched,
   myTasksListFetchError,
   myTasksStatusFilterChanged,
+  myTasksItemRemoved,
   myTasksReset,
 } = myTasksSlice.actions;
 

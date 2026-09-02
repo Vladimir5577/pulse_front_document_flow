@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { fetchMyTasks } from '@/redux/myTasks/myTasksThunk';
+import { myTasksItemRemoved } from '@/redux/myTasks/myTasksSlice';
 import { completeBoardCard } from '@/redux/projects/thunks/cards';
 import { updateBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
 import type { MyTasksTableItem } from '@/types/features/myTasks';
@@ -33,7 +33,7 @@ export function MyTasksCompleteToggle({ item, isClosed }: MyTasksCompleteToggleP
           updateBoardCardSubtask(item.cardId, item.id, { isCompleted: !isClosed }),
         );
       }
-      await dispatch(fetchMyTasks());
+      dispatch(myTasksItemRemoved({ kind: item.kind, id: item.id }));
     } finally {
       setIsToggling(false);
     }
