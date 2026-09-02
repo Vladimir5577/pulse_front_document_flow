@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, CircleCheck, CircleXmark, Clock, Pause, Play, Plus } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, IconChevronRight, Slider, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, IconChevronRight, Slider, TextArea, TextField } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -283,45 +283,26 @@ export function VoicemailDetailPanel({
 function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: string }) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(durationSec);
   const audioRef = useRef<HTMLAudioElement>(null);
   const seekingRef = useRef(false);
+  const blobUrlRef = useRef<string | null>(null);
+  const playAfterLoadRef = useRef(false);
 
   useEffect(() => {
-    let objectUrl: string | null = null;
-    let cancelled = false;
-
-    setBlobUrl(null);
-    setFailed(false);
-    setLoading(true);
-    setIsPlaying(false);
-    setCurrentTime(0);
-    setDuration(durationSec);
-
-    void fetchAuthedBlob(url)
-      .then((blob) => {
-        if (cancelled) return;
-        const audioBlob = blob.type.startsWith('audio/')
-          ? blob
-          : new Blob([blob], { type: 'audio/mpeg' });
-        objectUrl = URL.createObjectURL(audioBlob);
-        setBlobUrl(objectUrl);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
     return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
     };
-  }, [durationSec, url]);
+  }, []);
+
+  useEffect(() => {
+    if (!blobUrl || !playAfterLoadRef.current) return;
+    playAfterLoadRef.current = false;
+    void audioRef.current?.play().catch(() => undefined);
+  }, [blobUrl]);
 
   const durationSafe = Number.isFinite(duration) && duration > 0 ? duration : 0;
 
@@ -333,30 +314,33 @@ function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: 
   };
 
   const togglePlay = async () => {
+    if (loading) return;
     const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      await audio.play();
-    } else {
-      audio.pause();
+    if (audio) {
+      if (audio.paused) await audio.play();
+      else audio.pause();
+      return;
+    }
+
+    playAfterLoadRef.current = true;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const blob = await fetchAuthedBlob(url);
+      const audioBlob = blob.type.startsWith('audio/')
+        ? blob
+        : new Blob([blob], { type: 'audio/mpeg' });
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      const objectUrl = URL.createObjectURL(audioBlob);
+      blobUrlRef.current = objectUrl;
+      setBlobUrl(objectUrl);
+    } catch {
+      playAfterLoadRef.current = false;
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center py-4">
-        <Spinner className="spinner-balanced" color="accent" size="md" />
-      </div>
-    );
-  }
-
-  if (failed || !blobUrl) {
-    return (
-      <p className="text-muted text-sm" role="alert">
-        Не удалось загрузить аудио
-      </p>
-    );
-  }
 
   return (
     <div className="border-border bg-default/60 flex w-full items-center gap-2 rounded-xl border px-2 py-2">
@@ -364,50 +348,59 @@ function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: 
         label={isPlaying ? 'Пауза' : 'Слушать'}
         size="sm"
         variant="tertiary"
+        isPending={loading}
         onPress={() => void togglePlay()}
       >
         {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
       </ButtonIcon>
-      <audio
-        ref={audioRef}
-        className="hidden"
-        src={blobUrl}
-        onDurationChange={(event) => {
-          const next = event.currentTarget.duration;
-          if (Number.isFinite(next) && next > 0) setDuration(next);
-        }}
-        onEnded={() => setIsPlaying(false)}
-        onLoadedMetadata={(event) => {
-          const next = event.currentTarget.duration;
-          if (Number.isFinite(next) && next > 0) setDuration(next);
-        }}
-        onPause={() => setIsPlaying(false)}
-        onPlay={() => setIsPlaying(true)}
-        onTimeUpdate={(event) => {
-          if (!seekingRef.current) setCurrentTime(event.currentTarget.currentTime);
-        }}
-      />
-      <Slider
-        aria-label="Позиция записи"
-        className="min-w-0 flex-1"
-        isDisabled={durationSafe <= 0}
-        maxValue={durationSafe || 1}
-        minValue={0}
-        step={0.1}
-        value={Number.isFinite(currentTime) ? currentTime : 0}
-        onChange={(value) => {
-          seekingRef.current = true;
-          seekTo(value);
-        }}
-        onChangeEnd={() => {
-          seekingRef.current = false;
-        }}
-      >
-        <Slider.Track>
-          <Slider.Fill />
-          <Slider.Thumb />
-        </Slider.Track>
-      </Slider>
+      {blobUrl ? (
+        <audio
+          ref={audioRef}
+          className="hidden"
+          src={blobUrl}
+          onDurationChange={(event) => {
+            const next = event.currentTarget.duration;
+            if (Number.isFinite(next) && next > 0) setDuration(next);
+          }}
+          onEnded={() => setIsPlaying(false)}
+          onLoadedMetadata={(event) => {
+            const next = event.currentTarget.duration;
+            if (Number.isFinite(next) && next > 0) setDuration(next);
+          }}
+          onPause={() => setIsPlaying(false)}
+          onPlay={() => setIsPlaying(true)}
+          onTimeUpdate={(event) => {
+            if (!seekingRef.current) setCurrentTime(event.currentTarget.currentTime);
+          }}
+        />
+      ) : null}
+      {failed ? (
+        <p className="text-muted flex-1 text-sm" role="alert">
+          Не удалось загрузить аудио
+        </p>
+      ) : (
+        <Slider
+          aria-label="Позиция записи"
+          className="min-w-0 flex-1"
+          isDisabled={!blobUrl || durationSafe <= 0}
+          maxValue={durationSafe || 1}
+          minValue={0}
+          step={0.1}
+          value={Number.isFinite(currentTime) ? currentTime : 0}
+          onChange={(value) => {
+            seekingRef.current = true;
+            seekTo(value);
+          }}
+          onChangeEnd={() => {
+            seekingRef.current = false;
+          }}
+        >
+          <Slider.Track>
+            <Slider.Fill />
+            <Slider.Thumb />
+          </Slider.Track>
+        </Slider>
+      )}
       <span className="text-muted shrink-0 font-mono text-xs tabular-nums">
         {formatVoicemailDuration(currentTime)} / {formatVoicemailDuration(durationSafe)}
       </span>

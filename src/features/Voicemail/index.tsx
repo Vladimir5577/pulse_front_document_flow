@@ -2,7 +2,7 @@
 
 import { Resizable } from '@heroui-pro/react/resizable';
 import type { Key } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { toast } from '@/components/Toast';
@@ -97,6 +97,12 @@ export default function Voicemail() {
     [filtersFromUrl, setListUrl],
   );
 
+  // setPageInUrl closes over searchParams — keep it out of loadList or a row click refetches the list.
+  const setPageInUrlRef = useRef(setPageInUrl);
+  useEffect(() => {
+    setPageInUrlRef.current = setPageInUrl;
+  });
+
   const loadList = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -136,14 +142,14 @@ export default function Voicemail() {
         pack.pagination.pages > 0 &&
         pack.pagination.pages !== pageFromUrl
       ) {
-        setPageInUrl(pack.pagination.pages);
+        setPageInUrlRef.current(pack.pagination.pages);
       }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Не удалось загрузить голосовую почту');
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search, setPageInUrl]);
+  }, [dateFrom, dateTo, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search]);
 
   useEffect(() => {
     if (!canView) return;
