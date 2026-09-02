@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ландер</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Orbitron:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
+      <div id="leaderboard" class="leaderboard">
+        <div class="title">ТОП 10</div>
+        <ol id="leaderboard-list"></ol>
+      </div>
+      <div id="score" class="score">
+        <div class="title">СЧЁТ</div>
+        <div class="num">0</div>
+        <div class="levels">ПЛОЩАДКА 1</div>
+      </div>
+      <div id="pads" class="pads" hidden>
+        <button type="button" id="pad-left" aria-label="Левый двигатель">◄</button>
+        <button type="button" id="pad-main" aria-label="Основной двигатель">▲</button>
+        <button type="button" id="pad-boost" aria-label="Форсаж">⚡</button>
+        <button type="button" id="pad-right" aria-label="Правый двигатель">►</button>
+      </div>
+      <div class="popup-container">
+        <div id="start" class="popup active wide">
+          <div class="title">ЛАНДЕР</div>
+          <div class="info">
+            В духе Lander 1990: боковые сопла, без крена. Гаси скорость и садись на ровное или на светящуюся площадку.
+            <ul>
+              <li>W / пробел / ▲ — тяга, Shift — форсаж, A D — боковые</li>
+              <li>Посадка: горизонт ≤ 1 м/с, спуск ≤ 10 м/с, склон ≤ 10°</li>
+              <li>ESC — пауза</li>
+            </ul>
+          </div>
+          <div class="worlds" id="worlds"></div>
+          <div class="opts">
+            <label>Топливо <b id="fuel-val">1000</b> кг
+              <input id="opt-fuel" type="range" min="200" max="2000" step="200" value="1000" />
+            </label>
+            <label>Тяга <b id="thrust-val">10000</b> Н
+              <input id="opt-thrust" type="range" min="5000" max="22500" step="2500" value="10000" />
+            </label>
+            <label>Гравитация <b id="g-val">3.0</b> м/с²
+              <input id="opt-g" type="range" min="0.3" max="9" step="0.1" value="3" />
+            </label>
+          </div>
+          <label class="check"><input id="opt-newton" type="checkbox" /> Как в 1990: сопло вправо толкает влево</label>
+          <div class="button-container">
+            <button type="button" class="button" id="start-btn">СТАРТ</button>
+          </div>
+        </div>
+        <div id="stop" class="popup">
+          <div class="title">ПАУЗА</div>
+          <div class="info">Двигатели заглушены. Местность ждёт.</div>
+          <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+          <div class="button-container">
+            <button type="button" class="button" id="resume-btn">ПРОДОЛЖИТЬ</button>
+            <button type="button" class="button button-2" id="reset-btn">ЗАНОВО</button>
+          </div>
+        </div>
+        <div id="win" class="popup">
+          <div class="title">ПОСАДКА ПРИНЯТА</div>
+          <div class="info">
+            <span class="grade">—</span><br />
+            ОЧКИ ЗА ПОСАДКУ: <span class="gain">0</span><br />
+            ВСЕГО: <span class="num">0</span>
+          </div>
+          <div class="button-container">
+            <button type="button" class="button" id="next-btn">СЛЕДУЮЩАЯ ПЛОЩАДКА</button>
+            <button type="button" class="button button-2" id="cash-btn">ЗАБРАТЬ СЧЁТ</button>
+          </div>
+        </div>
+        <div id="final" class="popup">
+          <div class="title">МОДУЛЬ РАЗБИТ</div>
+          <div class="info">
+            ПЛОЩАДОК: <span class="lv">0</span><br />
+            ОЧКОВ: <span class="num">0</span>
+          </div>
+          <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+          <div class="button-container">
+            <button type="button" class="button" id="again-btn">ЗАНОВО</button>
+            <button type="button" class="button button-2" id="menu-btn">В МЕНЮ</button>
+          </div>
+        </div>
+        <div class="mask"></div>
+      </div>
+    </div>
+    <script src="index.js"></script>
+  </body>
+</html>

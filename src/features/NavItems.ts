@@ -9,6 +9,7 @@ import {
   FaceSmile,
   FileText,
   Gear,
+  Rocket,
   ListCheck,
   Person,
   Persons,
@@ -180,6 +181,7 @@ export const NAV_REST_GROUP: NavGroup = {
   items: [
     { href: '/rest', icon: FaceSmile, label: 'Лягуш', exact: true },
     { href: '/rest/musorych', icon: TrashBin, label: 'Мусорыч' },
+    { href: '/rest/lander', icon: Rocket, label: 'Ландер' },
   ],
 } as const;
 
