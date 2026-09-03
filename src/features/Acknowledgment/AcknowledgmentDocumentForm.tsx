@@ -9,6 +9,11 @@ import { useMemo, useState } from 'react';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
+import {
+  getExtensionBadgeClass,
+  getFileExtension,
+} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { formatFileSize } from '@/lib/utils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import type { AckAssignee, AckAudience, AckCategory, AckDocumentPayload } from '@/types/features/acknowledgment';
 import type { UserListItem } from '@/types/features/users';
@@ -207,27 +212,42 @@ export function AcknowledgmentDocumentForm({
         <div className="flex w-full flex-col gap-2">
           <Label>Файлы документа</Label>
           {pendingFiles && pendingFiles.length > 0 ? (
-            <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
-              {pendingFiles.map((file, index) => (
-                <li
-                  key={`${file.name}-${file.size}-${file.lastModified}`}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
-                >
-                  <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
-                  <Button
-                    isIconOnly
-                    aria-label={`Удалить файл ${file.name}`}
-                    isDisabled={pendingFilesDisabled}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() =>
-                      onPendingFilesChange(pendingFiles.filter((_, fileIndex) => fileIndex !== index))
-                    }
+            <ul className="border-border bg-default flex flex-col rounded-xl border p-2">
+              {pendingFiles.map((file, index) => {
+                const ext = getFileExtension(file.name) || 'file';
+                return (
+                  <li
+                    key={`${file.name}-${file.size}-${file.lastModified}`}
+                    className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2"
                   >
-                    <Xmark className="size-3" />
-                  </Button>
-                </li>
-              ))}
+                    <span
+                      className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.name)}`}
+                    >
+                      {ext.slice(0, 4)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-foreground block truncate text-sm font-medium">
+                        {file.name}
+                      </span>
+                      <span className="text-muted block truncate text-xs">
+                        {formatFileSize(file.size)}
+                      </span>
+                    </span>
+                    <Button
+                      isIconOnly
+                      aria-label={`Удалить файл ${file.name}`}
+                      isDisabled={pendingFilesDisabled}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() =>
+                        onPendingFilesChange(pendingFiles.filter((_, fileIndex) => fileIndex !== index))
+                      }
+                    >
+                      <Xmark className="size-3.5" />
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           <AttachmentAddZone

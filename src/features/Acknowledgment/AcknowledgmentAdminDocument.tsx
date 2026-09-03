@@ -363,19 +363,16 @@ export function AcknowledgmentAdminDocumentDetailPanel({
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
-        <Widget className="flex flex-col gap-3 p-4">
-          <Widget.Title>Файлы</Widget.Title>
-          <AcknowledgmentFiles
-            documentId={document.id}
-            files={files}
-            canUpload={isDraft}
-            isUploading={uploading}
-            onUpload={isDraft ? handleUpload : undefined}
-            onDelete={
-              isDraft ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id)) : undefined
-            }
-          />
-        </Widget>
+        <AcknowledgmentFiles
+          documentId={document.id}
+          files={files}
+          canUpload={isDraft}
+          isUploading={uploading}
+          onUpload={isDraft ? handleUpload : undefined}
+          onDelete={
+            isDraft ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id)) : undefined
+          }
+        />
       </Tabs.Panel>
 
       {showReport ? (

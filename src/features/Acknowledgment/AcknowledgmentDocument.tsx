@@ -233,13 +233,12 @@ export function AcknowledgmentDocumentDetailPanel({
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
-        <Widget className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Widget.Title>Файлы</Widget.Title>
+        {files.length > 0 ? (
+          <div className="flex justify-end">
             <AcknowledgmentDownloadAllButton documentId={document.id} files={files} />
           </div>
-          <AcknowledgmentFiles documentId={document.id} files={files} />
-        </Widget>
+        ) : null}
+        <AcknowledgmentFiles documentId={document.id} files={files} />
       </Tabs.Panel>
     </Tabs>
   );

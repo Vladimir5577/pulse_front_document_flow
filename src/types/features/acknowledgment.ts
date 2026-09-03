@@ -16,6 +16,7 @@ export interface AckFile {
   id: number;
   name: string;
   createdAt: string;
+  size?: number | null;
 }
 
 export interface AckStats {

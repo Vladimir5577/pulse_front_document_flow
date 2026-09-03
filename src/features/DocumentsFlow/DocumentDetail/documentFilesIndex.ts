@@ -18,10 +18,10 @@ export type DocumentIndexedFile = {
   commentId?: number;
 };
 
-export type DocumentFilesMonthGroup = {
+export type DocumentFilesMonthGroup<T = DocumentIndexedFile> = {
   key: string;
   label: string;
-  files: DocumentIndexedFile[];
+  files: T[];
 };
 
 type FileKindInput = {
@@ -146,9 +146,9 @@ function monthGroupLabel(date: Date): string {
 }
 
 /** Группы по месяцу (новые месяцы первыми). Без даты — «Без даты». */
-export function groupDocumentFilesByMonth(
-  files: DocumentIndexedFile[],
-): DocumentFilesMonthGroup[] {
+export function groupDocumentFilesByMonth<T extends { createdAt?: string | null }>(
+  files: T[],
+): DocumentFilesMonthGroup<T>[] {
   const buckets = new Map<string, DocumentFilesMonthGroup>();
 
   for (const file of files) {

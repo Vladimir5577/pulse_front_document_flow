@@ -55,27 +55,9 @@ export function isAckStatusFinal(status: AckStatus | string | null | undefined):
   return status === 'ACKNOWLEDGED' || status === 'DISAGREED';
 }
 
-export function ackFileExt(name: string): string {
-  const dot = name.lastIndexOf('.');
-  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
-}
-
 export function ackFileDownloadPath(documentId: number, fileId: number, inline = false): string {
   const base = `/spa/api/acknowledgment/documents/${documentId}/files/${fileId}/download`;
   return inline ? `${base}?inline=1` : base;
-}
-
-export function isAckPdf(name: string): boolean {
-  return ackFileExt(name) === 'pdf';
-}
-
-export function isAckImage(name: string): boolean {
-  const ext = ackFileExt(name);
-  return ext === 'jpg' || ext === 'jpeg' || ext === 'png';
-}
-
-export function isAckDocx(name: string): boolean {
-  return ackFileExt(name) === 'docx';
 }
 
 export function ackCoveragePercent(done: number, total: number): number {
