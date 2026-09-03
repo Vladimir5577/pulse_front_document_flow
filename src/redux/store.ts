@@ -20,6 +20,7 @@ import vacanciesFeedbackSlice from '@/redux/vacanciesFeedback/vacanciesFeedbackS
 import contractApplicationsSlice from '@/redux/contractApplications/contractApplicationsSlice';
 import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import inventorySlice from '@/redux/inventory/inventorySlice';
+import acknowledgmentSlice from '@/redux/acknowledgment/acknowledgmentSlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
 import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import tasksSlice from '@/redux/tasks/tasksSlice';
@@ -48,6 +49,7 @@ const appReducer = combineReducers({
   contractApplications: contractApplicationsSlice,
   citizenAppeals: citizenAppealsSlice,
   inventory: inventorySlice,
+  acknowledgment: acknowledgmentSlice,
   purchases: purchasesSlice,
   myTasks: myTasksSlice,
   tasks: tasksSlice,

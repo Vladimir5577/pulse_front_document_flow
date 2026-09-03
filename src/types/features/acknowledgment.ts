@@ -1,0 +1,123 @@
+/** Документы к ознакомлению. Контракт — `/spa/api/acknowledgment`. */
+
+export type AckAudience = 'ALL' | 'SELECTED';
+
+export type AckStatus = 'ACKNOWLEDGED' | 'DISAGREED' | 'LATER';
+
+export type AckReportFilter = 'ACKNOWLEDGED' | 'DISAGREED' | 'LATER' | 'pending';
+
+export interface AckCategory {
+  id: number;
+  name: string;
+  sort: number;
+}
+
+export interface AckFile {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export interface AckStats {
+  total: number;
+  done: number;
+  acknowledged: number;
+  disagreed: number;
+  later: number;
+  pending: number;
+}
+
+export interface AckDocument {
+  id: number;
+  title: string;
+  description: string | null;
+  category: AckCategory | null;
+  audience: AckAudience;
+  deadline: string | null;
+  isOverdue?: boolean;
+  isDraft?: boolean;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  filesCount?: number;
+  files?: AckFile[];
+  stats?: AckStats;
+  myStatus?: AckStatus | null;
+  myStatusLabel?: string | null;
+  myComment?: string | null;
+  myActedAt?: string | null;
+}
+
+export interface AckListResponse {
+  items: AckDocument[];
+  total: number;
+  page?: number;
+  limit?: number;
+}
+
+export interface AckReportRow {
+  userId: number;
+  name: string;
+  status: AckStatus | null;
+  statusLabel: string | null;
+  comment: string | null;
+  actedAt: string | null;
+}
+
+export interface AckReportResponse {
+  document: AckDocument;
+  items: AckReportRow[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AckDocumentPayload {
+  categoryId: number;
+  title: string;
+  description?: string | null;
+  audience?: AckAudience;
+  deadline?: string | null;
+  userIds?: number[];
+}
+
+export interface AckAssignee {
+  id: number;
+  name: string;
+}
+
+export interface AcknowledgmentState {
+  pendingCount: number;
+
+  myItems: AckDocument[];
+  myTotal: number;
+  myPage: number;
+  myLimit: number;
+  myLoading: boolean;
+  myError: string | null;
+
+  document: AckDocument | null;
+  documentLoading: boolean;
+  documentError: string | null;
+
+  categories: AckCategory[];
+  categoriesLoading: boolean;
+
+  adminItems: AckDocument[];
+  adminTotal: number;
+  adminPage: number;
+  adminLimit: number;
+  adminLoading: boolean;
+  adminError: string | null;
+
+  adminDocument: AckDocument | null;
+  adminDocumentLoading: boolean;
+  adminDocumentError: string | null;
+
+  reportItems: AckReportRow[];
+  reportTotal: number;
+  reportPage: number;
+  reportLimit: number;
+  reportLoading: boolean;
+
+  actionLoading: boolean;
+}

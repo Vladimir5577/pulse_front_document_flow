@@ -3,6 +3,8 @@
 import { Chip } from '@heroui/react';
 import { Sidebar } from '@heroui-pro/react';
 
+import { useAppSelector } from '@/redux/hooks';
+
 import type { NavItem } from '../NavItems';
 
 interface DashboardSidebarItemProps {
@@ -12,12 +14,17 @@ interface DashboardSidebarItemProps {
   pathname: string;
 }
 
+function badgeText(count: number): string {
+  return count >= 100 ? '99+' : String(count);
+}
+
 export function DashboardSidebarItem({
   basePath,
   idPrefix,
   item,
   pathname,
 }: DashboardSidebarItemProps) {
+  const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
   const Icon = item.icon;
   const fullHref = basePath + item.href;
   const isCurrent =
@@ -26,6 +33,8 @@ export function DashboardSidebarItem({
       : pathname === fullHref || pathname.startsWith(`${fullHref}/`);
 
   const isItemDisabled = Boolean(item.disabled);
+  const isAckItem = item.href === '/acknowledgment';
+  const shownBadge = isAckItem && pendingCount > 0 ? badgeText(pendingCount) : item.badge;
 
   return (
     <Sidebar.MenuItem
@@ -42,10 +51,15 @@ export function DashboardSidebarItem({
       <Sidebar.MenuLabel>
         <span className="sidebar-menu-label-text">{item.label}</span>
       </Sidebar.MenuLabel>
-      {item.badge ? (
+      {shownBadge ? (
         <Sidebar.MenuChip>
-          <Chip color="success" size="sm" variant="soft">
-            {item.badge}
+          <Chip
+            color={isAckItem ? 'warning' : 'success'}
+            size="sm"
+            variant={isAckItem ? 'primary' : 'soft'}
+            className={isAckItem ? 'font-bold text-white' : undefined}
+          >
+            {shownBadge}
           </Chip>
         </Sidebar.MenuChip>
       ) : null}

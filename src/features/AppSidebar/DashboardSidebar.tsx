@@ -2,10 +2,12 @@
 
 import { Sidebar, useSidebar } from '@heroui-pro/react';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
+import { ACK_PENDING_POLL_MS } from '@/features/Acknowledgment/constants';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
 
 import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
@@ -23,8 +25,19 @@ export function DashboardSidebar({
   basePath,
   pathname,
 }: DashboardSidebarProps) {
+  const dispatch = useAppDispatch();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { isMobile, setMobileOpen } = useSidebar();
+
+  useEffect(() => {
+    if (!accessToken) return;
+    void dispatch(fetchAckPendingCount());
+    const timer = window.setInterval(() => {
+      void dispatch(fetchAckPendingCount());
+    }, ACK_PENDING_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {
     if (isMobile) {
