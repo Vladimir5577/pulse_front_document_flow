@@ -3,7 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { archiveCardRemoved } from '@/redux/projects/slices/archiveView';
 import { boardCardPatched, boardItemRemoved } from '@/redux/projects/slices/boardView';
 import type { BoardCardActivity, BoardCardDetail } from '@/types/features/projects';
-import type { TaskViewCardPatch, TaskViewCardState } from '@/types/features/taskView';
+import type { TaskViewActiveTab, TaskViewCardPatch, TaskViewCardState } from '@/types/features/taskView';
 
 export const initialCardActivities = {
   items: [] as BoardCardActivity[],
@@ -20,6 +20,7 @@ export const taskCardInitialState: TaskViewCardState = {
   data: null,
   loading: false,
   error: null,
+  activeTab: 'comments',
   activities: initialCardActivities,
 };
 
@@ -47,6 +48,7 @@ const taskCardSlice = createSlice({
       state.data = taskCardInitialState.data;
       state.loading = taskCardInitialState.loading;
       state.error = taskCardInitialState.error;
+      state.activeTab = taskCardInitialState.activeTab;
       state.activities = taskCardInitialState.activities;
     },
     cardActivitiesLoading(state, action: PayloadAction<{ append: boolean }>) {
@@ -90,6 +92,9 @@ const taskCardSlice = createSlice({
         state.data = { ...state.data, ...action.payload };
       }
     },
+    setTaskViewActiveTab(state, action: PayloadAction<TaskViewActiveTab>) {
+      state.activeTab = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -122,6 +127,7 @@ export const {
   cardActivitiesFetchError,
   resetCardActivities,
   cardPatched,
+  setTaskViewActiveTab,
 } = taskCardSlice.actions;
 
 export default taskCardSlice.reducer;

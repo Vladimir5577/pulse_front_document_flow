@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 
 import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
+import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import {
   APP_ASIDE_DEFAULT_SIZE,
   APP_ASIDE_MAX_SIZE,
@@ -74,6 +75,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
       >
         {children}
       </AppLayout>
+      <RightsDeniedModal />
     </AppAsideProvider>
   );
 }

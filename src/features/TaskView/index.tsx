@@ -34,7 +34,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
   const error = useAppSelector((state) => state.taskView.card.error);
   const projectId = useAppSelector((state) => state.taskView.context.projectId);
   const memberRole = useAppSelector((state) => state.taskView.context.memberRole);
-  const selectedTab = useAppSelector((state) => state.taskView.activeTab);
+  const selectedTab = useAppSelector((state) => state.taskView.card.activeTab);
   const viewedProjectId = useAppSelector((state) => state.projects.view.data?.id);
   const canEditCard = isActionAllowed('card_edit', memberRole);
   const commentsPanelRef = useRef<HTMLDivElement>(null);

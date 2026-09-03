@@ -10,7 +10,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Pagination } from '@/components/Pagination';
 import { AppAside } from '@/features/AppSidebar/AppAside';
-import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import { TaskView } from '@/features/TaskView';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -19,7 +18,7 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
-import { setRightsDeniedModalOpen, setTaskViewActiveTab } from '@/redux/taskView/slices';
+import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
 
 const PAGE_SEARCH_PARAM = 'page';
@@ -35,7 +34,6 @@ export default function Notifications() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { items, page, pageSize, total, loading, error } = useAppSelector((state) => state.notifications);
-  const isRightsModalOpen = useAppSelector((state) => state.taskView.rightsDeniedModalOpen);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
@@ -235,13 +233,6 @@ export default function Notifications() {
     </div>
   );
 
-  const rightsModal = (
-    <RightsDeniedModal
-      isOpen={isRightsModalOpen}
-      onOpenChange={(open) => dispatch(setRightsDeniedModalOpen(open))}
-    />
-  );
-
   if (!isReady) {
     return null;
   }
@@ -250,7 +241,6 @@ export default function Notifications() {
     return (
       <div className="bg-background flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
         <TaskView onClose={handleCloseDetail} />
-        {rightsModal}
       </div>
     );
   }
@@ -265,7 +255,6 @@ export default function Notifications() {
           </div>
         </AppAside>
       ) : null}
-      {rightsModal}
     </>
   );
 }

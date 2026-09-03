@@ -9,12 +9,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppAside } from '@/features/AppSidebar/AppAside';
 import { buildTasksTableItems } from '@/features/Tasks/utils/buildTasksTableItems';
 import { TasksTable } from '@/features/Tasks/TasksTable';
-import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import { TaskView } from '@/features/TaskView';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { TASK_VIEW_CHANGED, type TaskViewChangedDetail } from '@/redux/taskView/events';
-import { setRightsDeniedModalOpen, setTaskViewActiveTab } from '@/redux/taskView/slices';
+import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { tasksCardPatched, tasksItemRemoved, tasksStatusFilterChanged } from '@/redux/tasks/tasksSlice';
 import { closeTask, fetchTasks, openTask } from '@/redux/tasks/tasksThunk';
 import type { TasksStatusFilter, TasksTableItem } from '@/types/features/tasks';
@@ -48,8 +47,6 @@ export default function Tasks() {
   const { assignedCards, assignedSubtasks, statusFilter, loading, error } = useAppSelector(
     (state) => state.tasks,
   );
-  const isRightsModalOpen = useAppSelector((state) => state.taskView.rightsDeniedModalOpen);
-
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
 
@@ -217,13 +214,6 @@ export default function Tasks() {
     </div>
   );
 
-  const rightsModal = (
-    <RightsDeniedModal
-      isOpen={isRightsModalOpen}
-      onOpenChange={(open) => dispatch(setRightsDeniedModalOpen(open))}
-    />
-  );
-
   if (!isReady) {
     return null;
   }
@@ -232,7 +222,6 @@ export default function Tasks() {
     return (
       <div className="bg-background flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
         <TaskView onClose={handleCloseDetail} />
-        {rightsModal}
       </div>
     );
   }
@@ -247,7 +236,6 @@ export default function Tasks() {
           </div>
         </AppAside>
       ) : null}
-      {rightsModal}
     </>
   );
 }

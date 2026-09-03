@@ -26,6 +26,7 @@ export interface TaskViewCardState {
   data: BoardCardDetail | null;
   loading: boolean;
   error: string | null;
+  activeTab: TaskViewActiveTab;
   activities: {
     items: BoardCardActivity[];
     loading: boolean;
@@ -40,6 +41,4 @@ export interface TaskViewCardState {
 export interface TaskViewState {
   card: TaskViewCardState;
   context: TaskViewContextState;
-  activeTab: TaskViewActiveTab;
-  rightsDeniedModalOpen: boolean;
 }
