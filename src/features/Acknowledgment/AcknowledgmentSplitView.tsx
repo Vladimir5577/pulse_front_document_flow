@@ -2,7 +2,7 @@
 
 import { Resizable } from '@heroui-pro/react/resizable';
 import type { ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
 import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
@@ -39,7 +39,7 @@ export function AcknowledgmentSplitView({
 }: AcknowledgmentSplitViewProps) {
   const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
   const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
+  const [isDetailCollapsed, setDetailCollapsed] = useState(!selectedDocumentId);
 
   const handleSelectDocument = (documentId: number) => {
     onSelectDocument(documentId);
@@ -47,6 +47,17 @@ export function AcknowledgmentSplitView({
       detailPanelRef.current.expand();
     }
   };
+
+  useLayoutEffect(() => {
+    const panel = detailPanelRef.current;
+    if (!panel) return;
+    if (selectedDocumentId) {
+      if (panel.isCollapsed()) panel.expand();
+      else setDetailCollapsed(false);
+      return;
+    }
+    if (!panel.isCollapsed()) panel.collapse();
+  }, [isLg, selectedDocumentId]);
 
   if (!isLg) {
     if (selectedDocumentId) {
@@ -72,7 +83,7 @@ export function AcknowledgmentSplitView({
         <Resizable.Panel
           id={listPanelId}
           className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
+          defaultSize={selectedDocumentId ? listDefaultSize : 100}
           minSize={100 - detailMaxSize}
         >
           {list({
@@ -95,7 +106,7 @@ export function AcknowledgmentSplitView({
           className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col !overflow-hidden border-l shadow-sm"
           collapsible
           collapsedSize={0}
-          defaultSize={detailDefaultSize}
+          defaultSize={selectedDocumentId ? detailDefaultSize : 0}
           handleRef={detailPanelRef}
           maxSize={detailMaxSize}
           minSize={ACK_DETAIL_MIN_SIZE}
