@@ -117,11 +117,16 @@ export function AcknowledgmentFiles({
     <div className="flex flex-col gap-4">
       {files.length > 0 ? (
         <div className="border-border bg-default flex flex-col gap-4 rounded-xl border p-2">
-          {groups.map((group) => (
+          {groups.map((group, index) => (
             <section key={group.key} className="flex flex-col gap-1">
-              <h3 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
-                {group.label}
-              </h3>
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h3 className="text-muted text-xs font-medium tracking-wide uppercase">
+                  {group.label}
+                </h3>
+                {index === 0 ? (
+                  <AcknowledgmentDownloadAllButton documentId={documentId} files={files} />
+                ) : null}
+              </div>
               <ul className="flex flex-col">
                 {group.files.map((file) => {
                   const ext = getFileExtension(file.name) || 'file';
@@ -262,7 +267,7 @@ export function AcknowledgmentFiles({
   );
 }
 
-export function AcknowledgmentDownloadAllButton({
+function AcknowledgmentDownloadAllButton({
   documentId,
   files,
 }: {
@@ -276,7 +281,7 @@ export function AcknowledgmentDownloadAllButton({
   return (
     <Button
       size="sm"
-      variant="secondary"
+      variant="tertiary"
       isDisabled={busy}
       onPress={async () => {
         setBusy(true);
