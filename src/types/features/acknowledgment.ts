@@ -87,6 +87,8 @@ export interface AckAssignee {
 
 export interface AcknowledgmentState {
   pendingCount: number;
+  selectedDocumentId: number | null;
+  adminSelectedDocumentId: number | null;
 
   myItems: AckDocument[];
   myTotal: number;

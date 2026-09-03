@@ -1,7 +1,16 @@
-'use client';
+import { AcknowledgmentDocumentRedirect } from '@/features/Acknowledgment/AcknowledgmentDocumentRedirect';
 
-import AcknowledgmentDocument from '@/features/Acknowledgment/AcknowledgmentDocument';
+type PageProps = {
+  params: Promise<{ id: string }>;
+};
 
-export default function AcknowledgmentDocumentPage() {
-  return <AcknowledgmentDocument />;
+export default async function AcknowledgmentDocumentPage({ params }: PageProps) {
+  const { id } = await params;
+  const documentId = Number.parseInt(id, 10);
+
+  if (!Number.isFinite(documentId) || documentId <= 0) {
+    return <p className="p-4 text-sm">Некорректный идентификатор документа</p>;
+  }
+
+  return <AcknowledgmentDocumentRedirect documentId={documentId} href="/acknowledgment" />;
 }

@@ -21,18 +21,30 @@ const STATUS_COLOR_BY_VALUE: Record<string, StatusChipColor> = {
   DONE: 'completed',
   COMPLETED: 'completed',
   CANCELLED: 'default',
+  ACKNOWLEDGED: 'success',
+  DISAGREED: 'danger',
+  LATER: 'warning',
+  PUBLISHED: 'success',
+  ARCHIVED: 'default',
 };
 
 function resolveFromStatusText(text: string): StatusChipColor | null {
   if (text.includes('утверж')) return 'success';
   if (text.includes('отклон')) return 'danger';
+  if (text.includes('не соглас')) return 'danger';
   if (text.includes('рассмотр') || text.includes('согласован')) return 'warning';
   if (text.includes('чернов')) return 'warning';
+  if (text.includes('позже')) return 'warning';
+  if (text.includes('ознакомл')) return 'success';
+  if (text.includes('опублик')) return 'success';
   if (text.includes('работ')) return 'accent';
   if (text.includes('выполн')) return 'completed';
   if (text.includes('нов')) return 'accent';
   if (text.includes('просмотр')) return 'default';
   if (text.includes('отмен')) return 'default';
+  if (text.includes('архив')) return 'default';
+  if (text.includes('не отмечен')) return 'default';
+  if (text.includes('просроч')) return 'danger';
 
   return null;
 }

@@ -18,6 +18,20 @@ export const ACK_STATUS_LABELS: Record<string, string> = {
   LATER: 'Ознакомлюсь позже',
 };
 
+export const ACK_STATUS_ACTIONS = [
+  { value: 'ACKNOWLEDGED', label: 'Ознакомлен' },
+  { value: 'DISAGREED', label: 'Ознакомлен, не согласен' },
+  { value: 'LATER', label: 'Ознакомлюсь позже' },
+] as const;
+
+export const ACK_REPORT_FILTERS = [
+  { id: '', label: 'Все' },
+  { id: 'pending', label: 'Не отмечены' },
+  { id: 'ACKNOWLEDGED', label: 'Ознакомлены' },
+  { id: 'DISAGREED', label: 'Не согласны' },
+  { id: 'LATER', label: 'Позже' },
+] as const;
+
 export function hasAckOfficeRole(roles: readonly string[]): boolean {
   return ACK_OFFICE_ROLES.some((role) => roles.includes(role));
 }

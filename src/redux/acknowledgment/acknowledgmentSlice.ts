@@ -12,6 +12,8 @@ import type {
 
 const initialState: AcknowledgmentState = {
   pendingCount: 0,
+  selectedDocumentId: null,
+  adminSelectedDocumentId: null,
 
   myItems: [],
   myTotal: 0,
@@ -60,6 +62,12 @@ const acknowledgmentSlice = createSlice({
   reducers: {
     ackPendingCountFetched: (state, action: PayloadAction<number>) => {
       state.pendingCount = action.payload;
+    },
+    setAckSelectedDocument: (state, action: PayloadAction<number | null>) => {
+      state.selectedDocumentId = action.payload;
+    },
+    setAckAdminSelectedDocument: (state, action: PayloadAction<number | null>) => {
+      state.adminSelectedDocumentId = action.payload;
     },
 
     ackMyFetch: (state) => {
@@ -169,6 +177,9 @@ const acknowledgmentSlice = createSlice({
       if (state.adminDocument?.id === action.payload) {
         state.adminDocument = null;
       }
+      if (state.adminSelectedDocumentId === action.payload) {
+        state.adminSelectedDocumentId = null;
+      }
       state.actionLoading = false;
     },
     ackAdminFileAdded: (state, action: PayloadAction<AckFile>) => {
@@ -218,6 +229,8 @@ const acknowledgmentSlice = createSlice({
 
 export const {
   ackPendingCountFetched,
+  setAckSelectedDocument,
+  setAckAdminSelectedDocument,
   ackMyFetch,
   ackMyFetched,
   ackMyFetchError,

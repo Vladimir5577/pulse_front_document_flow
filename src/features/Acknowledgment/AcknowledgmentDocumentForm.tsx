@@ -13,6 +13,7 @@ import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import type { AckAssignee, AckAudience, AckCategory, AckDocumentPayload } from '@/types/features/acknowledgment';
 import type { UserListItem } from '@/types/features/users';
 
+import { AcknowledgmentLifecycleChip } from './AcknowledgmentStatusChip';
 import { ACK_FILES_HINT, ACK_MAX_FILE_SIZE_BYTES } from './constants';
 
 type AcknowledgmentDocumentFormProps = {
@@ -84,6 +85,13 @@ export function AcknowledgmentDocumentForm({
 
   return (
     <div className="flex flex-col gap-4">
+      {onPendingFilesChange ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <AcknowledgmentLifecycleChip document={{ isDraft: true, publishedAt: null, archivedAt: null }} />
+          <p className="text-muted text-xs">Документ создаётся как черновик</p>
+        </div>
+      ) : null}
+
       <TextField isRequired className="w-full">
         <Label>Название</Label>
         <Input

@@ -1,15 +1,18 @@
 'use client';
 
-import { ArrowLeft } from '@gravity-ui/icons';
-import { Button, Chip, Skeleton, Table } from '@heroui/react';
+import { Badge, Button, Skeleton, Spinner, Table, Tabs } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import { formatDateTimeHumanized } from '@/lib/utils';
+import {
+  getDocumentStatusSegmentItemClass,
+  resolveDocumentStatusChipColor,
+} from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
+import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ackAdminDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
@@ -26,29 +29,31 @@ import {
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckAssignee, AckAudience, AckReportFilter } from '@/types/features/acknowledgment';
 
-import { ACK_REPORT_PAGE_SIZE, hasAckOfficeRole } from './constants';
+import { ACK_REPORT_FILTERS, ACK_REPORT_PAGE_SIZE } from './constants';
+import { AcknowledgmentDetailHeader } from './AcknowledgmentDetailHeader';
 import { AcknowledgmentDocumentForm, buildAckDocumentPayload } from './AcknowledgmentDocumentForm';
 import { AcknowledgmentFiles } from './AcknowledgmentFiles';
-import { AcknowledgmentNav } from './AcknowledgmentNav';
-import { AcknowledgmentLifecycleChip, AcknowledgmentStatusChip } from './AcknowledgmentStatusChip';
-import { ackCoveragePercent, ackLifecycle } from './utils';
+import {
+  AcknowledgmentLifecycleChip,
+  AcknowledgmentOverdueChip,
+  AcknowledgmentStatsChips,
+  AcknowledgmentStatusChip,
+} from './AcknowledgmentStatusChip';
+import { ackCoveragePercent, ackLifecycle, ackReportFilterCount } from './utils';
 
-const REPORT_FILTERS: ReadonlyArray<{ id: '' | AckReportFilter; label: string }> = [
-  { id: '', label: 'Все' },
-  { id: 'pending', label: 'Молчат' },
-  { id: 'ACKNOWLEDGED', label: 'Ознакомлены' },
-  { id: 'DISAGREED', label: 'Не согласны' },
-  { id: 'LATER', label: 'Позже' },
-];
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
-export default function AcknowledgmentAdminDocument() {
+type AcknowledgmentAdminDocumentDetailPanelProps = {
+  documentId: number;
+  onBack?: () => void;
+};
+
+export function AcknowledgmentAdminDocumentDetailPanel({
+  documentId,
+  onBack,
+}: AcknowledgmentAdminDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const confirmDialog = useConfirm();
-  const params = useParams<{ id: string }>();
-  const documentId = Number.parseInt(params.id, 10);
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const canManage = hasAckOfficeRole(userRoles);
   const {
     adminDocument: document,
     adminDocumentLoading,
@@ -71,25 +76,30 @@ export default function AcknowledgmentAdminDocument() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    if (!canManage || !Number.isFinite(documentId) || documentId <= 0) return;
+    setReportFilter('');
     void dispatch(fetchAckCategories());
     void dispatch(fetchAckAdminDocument(documentId));
+  }, [dispatch, documentId]);
+
+  useEffect(() => {
     return () => {
       dispatch(ackAdminDocumentCleared());
     };
-  }, [canManage, dispatch, documentId]);
+  }, [dispatch]);
 
   useEffect(() => {
-    if (!document) return;
+    if (!document || document.id !== documentId) return;
     setTitle(document.title);
     setDescription(document.description ?? '');
     setCategoryId(document.category?.id ?? null);
     setAudience(document.audience);
     setDeadline(document.deadline ?? '');
-  }, [document]);
+  }, [document, documentId]);
 
   useEffect(() => {
-    if (!document || document.audience !== 'SELECTED' || !document.isDraft) return;
+    if (!document || document.id !== documentId || document.audience !== 'SELECTED' || !document.isDraft) {
+      return;
+    }
     let cancelled = false;
     void dispatch(fetchAckSelectedAssignees(document.id)).then((people) => {
       if (!cancelled) setAssignees(people);
@@ -97,18 +107,18 @@ export default function AcknowledgmentAdminDocument() {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, document]);
+  }, [dispatch, document, documentId]);
 
-  if (!canManage) {
-    return <div className="p-4 text-sm text-danger">Реестр доступен только делопроизводству.</div>;
-  }
-
-  const life = document ? ackLifecycle(document) : null;
+  const life = document && document.id === documentId ? ackLifecycle(document) : null;
   const isDraft = life?.key === 'draft';
   const isPublished = life?.key === 'published';
   const files = document?.files ?? [];
   const stats = document?.stats;
-  const showReport = document && (isPublished || life?.key === 'archived' || document.audience === 'SELECTED');
+  const showReport =
+    document &&
+    document.id === documentId &&
+    (isPublished || life?.key === 'archived' || document.audience === 'SELECTED');
+  const detailMatches = document?.id === documentId;
 
   const handleSave = async () => {
     if (!document) return;
@@ -194,7 +204,7 @@ export default function AcknowledgmentAdminDocument() {
     try {
       await dispatch(deleteAckDocument(document.id));
       toast.success('Черновик удалён');
-      router.push('/acknowledgment/admin');
+      onBack?.();
     } catch {
       // apiFetch
     }
@@ -205,121 +215,171 @@ export default function AcknowledgmentAdminDocument() {
     void dispatch(fetchAckAdminReport(document.id, { page, filter }));
   };
 
+  if (!detailMatches && (adminDocumentLoading || !adminDocumentError)) {
+    return (
+      <div className="flex min-h-full flex-1 items-center justify-center p-6">
+        <Spinner color="accent" size="lg" />
+      </div>
+    );
+  }
+
+  if (!detailMatches && adminDocumentError) {
+    return (
+      <p className="text-danger px-4 py-6 text-sm" role="alert">
+        Документ не найден.
+      </p>
+    );
+  }
+
+  if (!document) return null;
+
   return (
-    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-6 md:px-6">
-      <AcknowledgmentNav />
-      <div className="mb-3">
-        <Button size="sm" variant="ghost" onPress={() => router.push('/acknowledgment/admin')}>
-          <ArrowLeft className="size-4" />
-          В реестр
-        </Button>
+    <Tabs
+      key={documentId}
+      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
+      defaultSelectedKey="main"
+    >
+      <div className="min-w-0 shrink-0 px-4 pt-4">
+        <AcknowledgmentDetailHeader
+          title={document.title}
+          meta={[
+            `№ ${document.id}`,
+            document.category?.name,
+            document.deadline ? `Срок: ${formatDate(document.deadline)}` : 'Без срока',
+            isDraft
+              ? 'Правится целиком. Публикация — когда есть файл.'
+              : 'Файлы и аудитория после публикации не меняются.',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+          chips={
+            <>
+              <AcknowledgmentLifecycleChip document={document} />
+              {document.isOverdue ? <AcknowledgmentOverdueChip /> : null}
+            </>
+          }
+        >
+          <Tabs.ListContainer className="min-w-0 px-0">
+            <Tabs.List
+              aria-label="Разделы документа"
+              className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <Tabs.Tab id="main" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+                Основное
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+                <span className="inline-flex items-center gap-1.5">
+                  Файлы
+                  {files.length > 0 ? (
+                    <Badge
+                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                      color="accent"
+                      size="md"
+                      variant="soft"
+                    >
+                      {files.length}
+                    </Badge>
+                  ) : null}
+                </span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              {showReport ? (
+                <Tabs.Tab id="report" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
+                  Отчёт
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ) : null}
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </AcknowledgmentDetailHeader>
       </div>
 
-      {adminDocumentLoading && !document ? (
-        <Widget className="flex flex-col gap-3 p-4">
-          <Skeleton className="h-7 w-2/3 rounded" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-        </Widget>
-      ) : null}
-
-      {adminDocumentError && !document ? (
-        <Widget className="p-4">
-          <p className="text-danger text-sm" role="alert">
-            Документ не найден.
+      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
+        <Widget className="flex flex-col gap-4 p-4">
+          <p className="text-muted text-xs">
+            {isDraft
+              ? 'Черновик правится целиком. Публикация — отдельным действием, когда есть файл.'
+              : 'Название, описание, срок и категорию ещё можно поправить. Файлы и аудитория — нет.'}
           </p>
-        </Widget>
-      ) : null}
-
-      {document ? (
-        <div className="flex flex-col gap-4">
-          <Widget className="flex flex-col gap-4 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <Widget.Title>{isDraft ? 'Черновик' : 'Документ'}</Widget.Title>
-                <p className="text-muted text-xs">
-                  {isDraft
-                    ? 'Правится целиком. Публикация — отдельным действием, когда есть файл.'
-                    : 'Название, описание, срок и категорию ещё можно поправить. Файлы и аудитория — нет.'}
-                </p>
-              </div>
-              <AcknowledgmentLifecycleChip document={document} />
-            </div>
-
-            <AcknowledgmentDocumentForm
-              categories={categories}
-              title={title}
-              description={description}
-              categoryId={categoryId}
-              audience={audience}
-              deadline={deadline}
-              assignees={assignees}
-              audienceLocked={!isDraft}
-              onTitleChange={setTitle}
-              onDescriptionChange={setDescription}
-              onCategoryIdChange={setCategoryId}
-              onAudienceChange={setAudience}
-              onDeadlineChange={setDeadline}
-              onAssigneesChange={setAssignees}
-            />
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button
-                className="w-full sm:w-auto"
-                variant="primary"
-                isDisabled={actionLoading || !title.trim() || !categoryId}
-                onPress={() => void handleSave()}
-              >
-                Сохранить
-              </Button>
-              {isDraft ? (
-                <>
-                  <Button
-                    className="w-full sm:w-auto"
-                    variant="secondary"
-                    isDisabled={actionLoading || files.length === 0}
-                    onPress={() => void handlePublish()}
-                  >
-                    Опубликовать
-                  </Button>
-                  <Button
-                    className="w-full sm:w-auto"
-                    variant="danger"
-                    isDisabled={actionLoading}
-                    onPress={() => void handleDelete()}
-                  >
-                    Удалить черновик
-                  </Button>
-                </>
-              ) : null}
-              {isPublished ? (
+          <AcknowledgmentDocumentForm
+            categories={categories}
+            title={title}
+            description={description}
+            categoryId={categoryId}
+            audience={audience}
+            deadline={deadline}
+            assignees={assignees}
+            audienceLocked={!isDraft}
+            onTitleChange={setTitle}
+            onDescriptionChange={setDescription}
+            onCategoryIdChange={setCategoryId}
+            onAudienceChange={setAudience}
+            onDeadlineChange={setDeadline}
+            onAssigneesChange={setAssignees}
+          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button
+              className="w-full sm:w-auto"
+              variant="primary"
+              isDisabled={actionLoading || !title.trim() || !categoryId}
+              onPress={() => void handleSave()}
+            >
+              Сохранить
+            </Button>
+            {isDraft ? (
+              <>
+                <Button
+                  className="w-full sm:w-auto"
+                  variant="secondary"
+                  isDisabled={actionLoading || files.length === 0}
+                  onPress={() => void handlePublish()}
+                >
+                  Опубликовать
+                </Button>
                 <Button
                   className="w-full sm:w-auto"
                   variant="danger"
                   isDisabled={actionLoading}
-                  onPress={() => void handleArchive()}
+                  onPress={() => void handleDelete()}
                 >
-                  В архив
+                  Удалить черновик
                 </Button>
-              ) : null}
-            </div>
-          </Widget>
+              </>
+            ) : null}
+            {isPublished ? (
+              <Button
+                className="w-full sm:w-auto"
+                variant="danger"
+                isDisabled={actionLoading}
+                onPress={() => void handleArchive()}
+              >
+                В архив
+              </Button>
+            ) : null}
+          </div>
+        </Widget>
+      </Tabs.Panel>
 
-          <Widget className="flex flex-col gap-3 p-4">
-            <Widget.Title>Файлы</Widget.Title>
-            <AcknowledgmentFiles
-              documentId={document.id}
-              files={files}
-              canUpload={isDraft}
-              isUploading={uploading}
-              onUpload={isDraft ? handleUpload : undefined}
-              onDelete={
-                isDraft
-                  ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id))
-                  : undefined
-              }
-            />
-          </Widget>
+      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
+        <Widget className="flex flex-col gap-3 p-4">
+          <Widget.Title>Файлы</Widget.Title>
+          <AcknowledgmentFiles
+            documentId={document.id}
+            files={files}
+            canUpload={isDraft}
+            isUploading={uploading}
+            onUpload={isDraft ? handleUpload : undefined}
+            onDelete={
+              isDraft ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id)) : undefined
+            }
+          />
+        </Widget>
+      </Tabs.Panel>
 
+      {showReport ? (
+        <Tabs.Panel id="report" className="flex flex-col gap-3 px-4 py-3">
           {stats && !isDraft ? (
             <Widget className="flex flex-col gap-3 p-4">
               <Widget.Title>Охват</Widget.Title>
@@ -332,20 +392,7 @@ export default function AcknowledgmentAdminDocument() {
                   style={{ width: `${ackCoveragePercent(stats.done, stats.total)}%` }}
                 />
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <Chip size="sm" color="success" variant="soft">
-                  <Chip.Label>ознакомлены {stats.acknowledged}</Chip.Label>
-                </Chip>
-                <Chip size="sm" color="danger" variant="soft">
-                  <Chip.Label>не согласны {stats.disagreed}</Chip.Label>
-                </Chip>
-                <Chip size="sm" color="warning" variant="soft">
-                  <Chip.Label>позже {stats.later}</Chip.Label>
-                </Chip>
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>молчат {stats.pending}</Chip.Label>
-                </Chip>
-              </div>
+              <AcknowledgmentStatsChips stats={stats} />
               {document.audience === 'ALL' ? (
                 <p className="text-muted text-xs">
                   Знаменатель живой: завтра принятый сотрудник сам попадёт в отчёт.
@@ -354,80 +401,103 @@ export default function AcknowledgmentAdminDocument() {
             </Widget>
           ) : null}
 
-          {showReport ? (
-            <Widget className="flex flex-col gap-3 p-4">
-              <Widget.Title>Отчёт</Widget.Title>
-              <Segment
-                aria-label="Фильтр отчёта"
-                className="w-full"
-                selectedKey={reportFilter || 'all'}
-                size="sm"
-                onSelectionChange={(key) => {
-                  const next = String(key) === 'all' ? '' : (String(key) as AckReportFilter);
-                  setReportFilter(next);
-                  loadReport(1, next);
-                }}
-              >
-                {REPORT_FILTERS.map((item) => (
-                  <Segment.Item key={item.id || 'all'} className="min-w-fit flex-1" id={item.id || 'all'}>
-                    {item.label}
+          <Widget className="flex flex-col gap-3 p-4">
+            <Widget.Title>Отчёт</Widget.Title>
+            <Segment
+              aria-label="Фильтр отчёта"
+              className="document-status-segment w-full"
+              selectedKey={reportFilter || 'all'}
+              size="sm"
+              onSelectionChange={(key) => {
+                const next = String(key) === 'all' ? '' : (String(key) as AckReportFilter);
+                setReportFilter(next);
+                loadReport(1, next);
+              }}
+            >
+              {ACK_REPORT_FILTERS.map((item) => {
+                const count = ackReportFilterCount(stats, item.id);
+                const color = resolveDocumentStatusChipColor(item.id || null, item.label);
+
+                return (
+                  <Segment.Item
+                    key={item.id || 'all'}
+                    className={cn('min-w-fit flex-1', getDocumentStatusSegmentItemClass(color))}
+                    id={item.id || 'all'}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {item.label}
+                      {count != null ? (
+                        <Badge
+                          className="static transform-none font-semibold tabular-nums"
+                          color={color === 'completed' ? 'default' : color}
+                          size="sm"
+                          variant="soft"
+                        >
+                          {count}
+                        </Badge>
+                      ) : null}
+                    </span>
                   </Segment.Item>
-                ))}
-              </Segment>
+                );
+              })}
+            </Segment>
 
-              {reportLoading && reportItems.length === 0 ? (
-                <Skeleton className="h-40 w-full rounded-xl" />
-              ) : null}
+            {reportLoading && reportItems.length === 0 ? (
+              <Skeleton className="h-40 w-full rounded-xl" />
+            ) : null}
 
-              {reportItems.length > 0 ? (
-                <Table variant="primary">
-                  <Table.ScrollContainer className="overflow-x-auto">
-                    <Table.Content aria-label="Отчёт по ознакомлению" className="w-full min-w-[640px]">
-                      <Table.Header className="[&_th]:bg-surface-secondary">
-                        <Table.Column isRowHeader>Сотрудник</Table.Column>
-                        <Table.Column className="w-[200px]">Статус</Table.Column>
-                        <Table.Column>Комментарий</Table.Column>
-                        <Table.Column className="w-[160px]">Когда</Table.Column>
-                      </Table.Header>
-                      <Table.Body>
-                        {reportItems.map((row) => (
-                          <Table.Row key={row.userId} id={String(row.userId)}>
-                            <Table.Cell className="font-medium">{row.name}</Table.Cell>
-                            <Table.Cell>
-                              <AcknowledgmentStatusChip status={row.status} label={row.statusLabel} />
-                            </Table.Cell>
-                            <Table.Cell>
-                              <span className="line-clamp-2 text-sm">{row.comment || '—'}</span>
-                            </Table.Cell>
-                            <Table.Cell className="text-muted text-xs">
-                              {row.actedAt ? formatDateTimeHumanized(row.actedAt) : '—'}
-                            </Table.Cell>
-                          </Table.Row>
-                        ))}
-                      </Table.Body>
-                    </Table.Content>
-                  </Table.ScrollContainer>
-                </Table>
-              ) : !reportLoading ? (
-                <p className="text-muted text-sm">В этом срезе никого нет.</p>
-              ) : null}
+            {reportItems.length > 0 ? (
+              <Table variant="primary">
+                <Table.ScrollContainer className="overflow-x-auto">
+                  <Table.Content aria-label="Отчёт по ознакомлению" className="w-full min-w-[640px]">
+                    <Table.Header className="[&_th]:bg-surface-secondary">
+                      <Table.Column isRowHeader>Сотрудник</Table.Column>
+                      <Table.Column className="w-[220px]">Статус</Table.Column>
+                      <Table.Column>Комментарий</Table.Column>
+                      <Table.Column className="w-[160px]">Когда</Table.Column>
+                    </Table.Header>
+                    <Table.Body>
+                      {reportItems.map((row) => (
+                        <Table.Row key={row.userId} id={String(row.userId)}>
+                          <Table.Cell className="font-medium">{row.name}</Table.Cell>
+                          <Table.Cell>
+                            <AcknowledgmentStatusChip status={row.status} label={row.statusLabel} />
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="line-clamp-2 text-sm">{row.comment || '—'}</span>
+                          </Table.Cell>
+                          <Table.Cell className="text-muted text-xs">
+                            {row.actedAt ? formatDateTimeHumanized(row.actedAt) : '—'}
+                          </Table.Cell>
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Content>
+                </Table.ScrollContainer>
+              </Table>
+            ) : !reportLoading ? (
+              <p className="text-muted text-sm">В этом срезе никого нет.</p>
+            ) : null}
 
-              {reportTotal > ACK_REPORT_PAGE_SIZE ? (
-                <Pagination
-                  currentPage={reportPage}
-                  totalPages={Math.max(1, Math.ceil(reportTotal / ACK_REPORT_PAGE_SIZE))}
-                  totalItems={reportTotal}
-                  itemsPerPage={ACK_REPORT_PAGE_SIZE}
-                  isLoading={reportLoading}
-                  onPageChange={(page) => loadReport(page, reportFilter)}
-                />
-              ) : null}
+            {reportTotal > ACK_REPORT_PAGE_SIZE ? (
+              <Pagination
+                currentPage={reportPage}
+                totalPages={Math.max(1, Math.ceil(reportTotal / ACK_REPORT_PAGE_SIZE))}
+                totalItems={reportTotal}
+                itemsPerPage={ACK_REPORT_PAGE_SIZE}
+                isLoading={reportLoading}
+                onPageChange={(page) => loadReport(page, reportFilter)}
+              />
+            ) : null}
 
-              <p className="text-muted text-xs">Выгрузка в файл не предусмотрена — при необходимости печать из браузера.</p>
-            </Widget>
-          ) : null}
-        </div>
+            <p className="text-muted text-xs">
+              Выгрузка в файл не предусмотрена — при необходимости печать из браузера.
+            </p>
+          </Widget>
+        </Tabs.Panel>
       ) : null}
-    </div>
+    </Tabs>
   );
 }
+
+export default AcknowledgmentAdminDocumentDetailPanel;

@@ -1,4 +1,10 @@
-import type { AckDocument, AckStatus } from '@/types/features/acknowledgment';
+import type {
+  AckAudience,
+  AckDocument,
+  AckReportFilter,
+  AckStats,
+  AckStatus,
+} from '@/types/features/acknowledgment';
 
 import { ACK_STATUS_LABELS } from './constants';
 
@@ -24,6 +30,25 @@ export function ackLifecycle(doc: Pick<AckDocument, 'publishedAt' | 'archivedAt'
   if (doc.archivedAt) return { key: 'archived', label: 'Архив', color: 'default' };
   if (doc.isDraft || !doc.publishedAt) return { key: 'draft', label: 'Черновик', color: 'warning' };
   return { key: 'published', label: 'Опубликован', color: 'success' };
+}
+
+export function ackAudienceLabel(audience: AckAudience | string | null | undefined): string {
+  if (audience === 'ALL') return 'Все сотрудники';
+  if (audience === 'SELECTED') return 'Выбранные сотрудники';
+  return '—';
+}
+
+export function ackReportFilterCount(
+  stats: AckStats | null | undefined,
+  filter: '' | AckReportFilter,
+): number | null {
+  if (!stats) return null;
+  if (filter === '') return stats.total;
+  if (filter === 'pending') return stats.pending;
+  if (filter === 'ACKNOWLEDGED') return stats.acknowledged;
+  if (filter === 'DISAGREED') return stats.disagreed;
+  if (filter === 'LATER') return stats.later;
+  return null;
 }
 
 export function isAckStatusFinal(status: AckStatus | string | null | undefined): boolean {

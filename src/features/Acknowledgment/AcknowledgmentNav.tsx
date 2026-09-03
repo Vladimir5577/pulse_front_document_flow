@@ -40,7 +40,7 @@ const NAV_LINKS: ReadonlyArray<{
   },
 ];
 
-export function AcknowledgmentNav() {
+export function AcknowledgmentNav({ className }: { className?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
@@ -51,7 +51,7 @@ export function AcknowledgmentNav() {
   if (links.length <= 1) return null;
 
   return (
-    <nav className="mb-3 flex flex-wrap gap-2" aria-label="К ознакомлению">
+    <nav className={cn('flex flex-wrap gap-2', className)} aria-label="К ознакомлению">
       {links.map((link) => {
         const isActive = link.match(current);
 
