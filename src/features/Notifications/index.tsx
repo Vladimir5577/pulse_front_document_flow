@@ -11,7 +11,7 @@ import { ButtonLink } from '@/components/ButtonLink';
 import { Pagination } from '@/components/Pagination';
 import { AppAside } from '@/features/AppSidebar/AppAside';
 import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
-import { Tasks } from '@/features/Tasks';
+import { TaskView } from '@/features/TaskView';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -19,7 +19,7 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
-import { setEditDialogActiveTab, setRightsDeniedModalOpen } from '@/redux/projects/slices';
+import { setRightsDeniedModalOpen, setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
 
 const PAGE_SEARCH_PARAM = 'page';
@@ -35,7 +35,7 @@ export default function Notifications() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { items, page, pageSize, total, loading, error } = useAppSelector((state) => state.notifications);
-  const isRightsModalOpen = useAppSelector((state) => state.projects.rightsDeniedModalOpen);
+  const isRightsModalOpen = useAppSelector((state) => state.taskView.rightsDeniedModalOpen);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
@@ -62,7 +62,7 @@ export default function Notifications() {
       return;
     }
     void dispatch(openTask(selectedCardId));
-    dispatch(setEditDialogActiveTab('comments'));
+    dispatch(setTaskViewActiveTab('comments'));
   }, [dispatch, selectedCardId]);
 
   useEffect(
@@ -249,7 +249,7 @@ export default function Notifications() {
   if (!isLg && selectedCardId) {
     return (
       <div className="bg-background flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <Tasks onClose={handleCloseDetail} />
+        <TaskView onClose={handleCloseDetail} />
         {rightsModal}
       </div>
     );
@@ -261,7 +261,7 @@ export default function Notifications() {
       {isLg && selectedCardId ? (
         <AppAside>
           <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
-            <Tasks onClose={handleCloseDetail} />
+            <TaskView onClose={handleCloseDetail} />
           </div>
         </AppAside>
       ) : null}

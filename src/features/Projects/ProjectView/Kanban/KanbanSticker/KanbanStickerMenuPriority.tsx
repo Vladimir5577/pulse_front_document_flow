@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { updateBoardCard } from '@/redux/projects/thunks/cards';
+import { updateBoardCard } from '@/redux/taskView/thunks/cards';
 import { selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 
 const optionButtonClassName =

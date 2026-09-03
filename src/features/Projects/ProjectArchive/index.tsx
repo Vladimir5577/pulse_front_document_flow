@@ -13,15 +13,16 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
 import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
-import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
+import { TaskView } from '@/features/TaskView';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
-import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
+import { archiveBoardCard, closeTask, deleteBoardCard, openTask } from '@/redux/taskView/thunks/cards';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
 import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
 import { i18n } from '@/localization';
@@ -96,6 +97,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   const { data: project, loading: projectLoading, error: projectError } = useAppSelector(
     (state) => state.projects.view,
   );
+  const cardId = useAppSelector((state) => state.taskView.card.cardId);
   const memberRole = project?.memberRole;
   const canManageArchive = isActionAllowed('card_delete', memberRole);
 
@@ -155,7 +157,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   );
 
   const handleOpenCard = (cardId: number) => {
-    void dispatch(openBoardCard(cardId));
+    void dispatch(openTask(cardId));
   };
 
   const handleRestore = async (cardId: number, title: string) => {
@@ -422,7 +424,13 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : null}
         </div>
       </div>
-      <EditDialog />
+      {cardId != null ? (
+        <AppAside>
+          <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
+            <TaskView onClose={() => dispatch(closeTask())} />
+          </div>
+        </AppAside>
+      ) : null}
     </>
   );
 }

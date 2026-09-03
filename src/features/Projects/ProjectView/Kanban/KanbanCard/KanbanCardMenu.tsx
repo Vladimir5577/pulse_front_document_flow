@@ -13,7 +13,7 @@ import {
   duplicateBoardCard,
   updateBoardCard,
   updateBoardCardTitle,
-} from '@/redux/projects/thunks/cards';
+} from '@/redux/taskView/thunks/cards';
 import type { BoardCard } from '@/types/features/projects';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { CardColorPalette, normalizeCardBorderColor } from './CardColorPalette';

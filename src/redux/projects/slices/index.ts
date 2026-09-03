@@ -1,3 +1,4 @@
+import { resetCardContext, resetCardView } from '@/redux/taskView/slices';
 import { combineReducers } from '@reduxjs/toolkit';
 
 import type { AppDispatch, RootState } from '../../store';
@@ -30,16 +31,6 @@ import projectsBoardViewReducer, {
   boardViewFiltersChanged,
   resetBoardView as resetBoardViewAction,
 } from './boardView';
-import projectsCardViewReducer, {
-  cardActivitiesFetchError,
-  cardActivitiesFetched,
-  cardActivitiesLoading,
-  cardViewFetchError,
-  cardViewFetched,
-  openCardView,
-  resetCardActivities,
-  resetCardView,
-} from './cardView';
 import projectsListReducer, {
   projectsListFetch,
   projectsListFetched,
@@ -47,12 +38,6 @@ import projectsListReducer, {
   resetProjectsList,
   setProjectsListQuery,
 } from './list';
-import {
-  editDialogActiveTabReducer,
-  rightsDeniedModalOpenReducer,
-  setEditDialogActiveTab,
-  setRightsDeniedModalOpen,
-} from './ui';
 import projectsViewReducer, {
   projectBoardAdded,
   projectBoardPatched,
@@ -72,19 +57,24 @@ import projectsViewReducer, {
 
 type ProjectsThunk = (dispatch: AppDispatch, getState: () => RootState) => void;
 
-/** Смена текущей доски: сброс cardView и UI-состояния доски при смене id. */
+function resetOpenTask(dispatch: AppDispatch) {
+  dispatch(resetCardView());
+  dispatch(resetCardContext());
+}
+
+/** Смена текущей доски: сброс открытой задачи и UI-состояния доски при смене id. */
 export const setCurrentBoardId =
   (boardId: number | null): ProjectsThunk =>
     (dispatch, getState) => {
       if (getState().projects.view.currentBoardId !== boardId) {
-        dispatch(resetCardView());
+        resetOpenTask(dispatch);
         dispatch(boardOpenSubtasksCardIdSet(null));
         dispatch(boardPendingTaskMenuIdSet(null));
       }
       dispatch(setCurrentBoardIdAction(boardId));
     };
 
-/** Удаление доски из проекта: переключение currentBoardId и сброс cardView при необходимости. */
+/** Удаление доски из проекта: переключение currentBoardId и сброс card при необходимости. */
 export const projectBoardRemoved =
   (deletedBoardId: number): ProjectsThunk =>
     (dispatch, getState) => {
@@ -96,7 +86,7 @@ export const projectBoardRemoved =
       const boards = view.data.boards;
 
       if (view.currentBoardId === deletedBoardId) {
-        dispatch(resetCardView());
+        resetOpenTask(dispatch);
         dispatch(boardOpenSubtasksCardIdSet(null));
         dispatch(boardPendingTaskMenuIdSet(null));
         const deletedIndex = boards.findIndex((board) => board.id === deletedBoardId);
@@ -114,17 +104,17 @@ export const projectBoardRemoved =
 
 export const resetProjectView = (): ProjectsThunk => (dispatch) => {
   dispatch(resetProjectViewAction());
-  dispatch(resetCardView());
+  resetOpenTask(dispatch);
 };
 
 export const resetBoardView = (): ProjectsThunk => (dispatch) => {
   dispatch(resetBoardViewAction());
-  dispatch(resetCardView());
+  resetOpenTask(dispatch);
 };
 
 export const resetArchiveView = (): ProjectsThunk => (dispatch) => {
   dispatch(resetArchiveViewAction());
-  dispatch(resetCardView());
+  resetOpenTask(dispatch);
 };
 
 export {
@@ -151,12 +141,6 @@ export {
   boardViewFetched,
   boardViewFetchError,
   boardViewFiltersChanged,
-  cardActivitiesFetchError,
-  cardActivitiesFetched,
-  cardActivitiesLoading,
-  cardViewFetchError,
-  cardViewFetched,
-  openCardView,
   projectBoardAdded,
   projectBoardPatched,
   projectBoardRenamed,
@@ -171,12 +155,8 @@ export {
   projectsListFetch,
   projectsListFetched,
   projectsListFetchError,
-  resetCardActivities,
-  resetCardView,
   resetProjectsList,
-  setEditDialogActiveTab,
   setProjectsListQuery,
-  setRightsDeniedModalOpen,
 };
 
 export const projectsActions = {
@@ -203,12 +183,6 @@ export const projectsActions = {
   boardViewFetched,
   boardViewFetchError,
   boardViewFiltersChanged,
-  cardActivitiesFetchError,
-  cardActivitiesFetched,
-  cardActivitiesLoading,
-  cardViewFetchError,
-  cardViewFetched,
-  openCardView,
   projectBoardAdded,
   projectBoardPatched,
   projectBoardRemoved,
@@ -226,14 +200,10 @@ export const projectsActions = {
   projectsListFetchError,
   resetArchiveView,
   resetBoardView,
-  resetCardActivities,
-  resetCardView,
   resetProjectView,
   resetProjectsList,
   setCurrentBoardId,
-  setEditDialogActiveTab,
   setProjectsListQuery,
-  setRightsDeniedModalOpen,
 };
 
 export const projectsReducer = combineReducers({
@@ -241,9 +211,6 @@ export const projectsReducer = combineReducers({
   archiveView: projectsArchiveViewReducer,
   view: projectsViewReducer,
   boardView: projectsBoardViewReducer,
-  cardView: projectsCardViewReducer,
-  rightsDeniedModalOpen: rightsDeniedModalOpenReducer,
-  editDialogActiveTab: editDialogActiveTabReducer,
 });
 
 export default projectsReducer;

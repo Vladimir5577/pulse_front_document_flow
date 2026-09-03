@@ -290,8 +290,6 @@ export interface BoardArchiveFilters {
   dateTo: string;
 }
 
-export type EditDialogActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
-
 export interface BoardViewFilters {
   onlyMyTasks: boolean;
 }
@@ -329,23 +327,4 @@ export interface ProjectsState {
     /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */
     pendingTaskMenuId: number | null;
   };
-  /** Детали открытой карточки (сайдбар задачи), `GET /spa/api/kanban/cards/{id}`. */
-  cardView: {
-    cardId: number | null;
-    data: BoardCardDetail | null;
-    loading: boolean;
-    error: string | null;
-    /** Ленивая лента активности — `GET /spa/api/kanban/cards/{id}/activities`. */
-    activities: {
-      items: BoardCardActivity[];
-      loading: boolean;
-      loadingMore: boolean;
-      error: string | null;
-      hasMore: boolean;
-      nextOffset: number;
-      loaded: boolean;
-    };
-  };
-  rightsDeniedModalOpen: boolean;
-  editDialogActiveTab: EditDialogActiveTab;
 }

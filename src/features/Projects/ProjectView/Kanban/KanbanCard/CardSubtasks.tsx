@@ -12,9 +12,9 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createBoardCardSubtask,
   fetchBoardCardSubtasks,
-} from '@/redux/projects/thunks/subtasks';
+} from '@/redux/taskView/thunks/subtasks';
 import type { OpenStickerUserAssignee } from '../KanbanSticker/KanbanStickerMenuUserAssign';
-import { SubtaskRow } from './EditDialog/Subtasks/SubtaskRow';
+import { SubtaskRow } from '@/features/TaskView/Subtasks/SubtaskRow';
 
 interface CardSubtasksProps {
   cardId: number;

@@ -4,14 +4,14 @@ import { useCallback, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectVisibleCardsByColumnId } from '@/redux/projects/selectors/projectsSelector';
-import { setBoardCardAssignee } from '@/redux/projects/thunks/cards';
-import { updateBoardCardSubtask } from '@/redux/projects/thunks/subtasks';
+import { setBoardCardAssignee } from '@/redux/taskView/thunks/cards';
+import { updateBoardCardSubtask } from '@/redux/taskView/thunks/subtasks';
 import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
 import { KanbanBoardSkeleton } from './KanbanBoardSkeleton';
-import { EditDialog } from './KanbanCard/EditDialog';
 import { KanbanCardMenu, type OpenCardMenu } from './KanbanCard/KanbanCardMenu';
 import { useHorizontalDragToScroll } from './hooks/useHorizontalDragToScroll';
+import { useTaskViewBoardSync } from './hooks/useTaskViewBoardSync';
 import { KanbanStickerMenu, type OpenStickerMenu } from './KanbanSticker/KanbanStickerMenu';
 import {
   KanbanStickerMenuDueDate,
@@ -28,6 +28,7 @@ import { KanbanStickerMenuUserAssign, type KanbanStickerUserAssignTask, type Ope
 
 export function KanbanHeroUI() {
   const dispatch = useAppDispatch();
+  useTaskViewBoardSync();
   const boardScrollRef = useRef<HTMLDivElement>(null);
   const { isDragging: isBoardDragScrolling, onPointerDown: onBoardDragScrollPointerDown } =
     useHorizontalDragToScroll(boardScrollRef);
@@ -173,10 +174,6 @@ export function KanbanHeroUI() {
           openLabelsCardId={stickerLabelsTask?.id ?? null}
         />
       </div>
-      <EditDialog
-        onOpenStickerPriority={openStickerPriority}
-        onOpenStickerUserAssignee={openStickerUserAssignee}
-      />
       <KanbanCardMenu
         task={cardMenuTask}
         triggerElement={cardMenuTriggerElement}

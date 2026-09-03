@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import type { Key } from 'react-aria-components';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
-import { openBoardCard } from '@/redux/projects/thunks/cards';
+import { openTask } from '@/redux/taskView/thunks/cards';
 
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
 export function KanbanCommand() {
@@ -32,7 +32,7 @@ export function KanbanCommand() {
 
   const handleAction = (key: Key) => {
     setOpen(false);
-    void dispatch(openBoardCard(Number(key)));
+    void dispatch(openTask(Number(key)));
   };
 
   return (

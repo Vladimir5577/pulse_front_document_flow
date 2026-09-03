@@ -67,12 +67,12 @@ UI на русском языке.
 
 ## Именование (обязательно)
 
-- Папки фич и UI-модулей — **PascalCase**: `src/features/HelpDesk/`, `src/features/MyTasks/`, `…/InteractiveTour/`.
-- React-компоненты и их файлы — **PascalCase**: `MyTasksTable.tsx`, `EditDialog/`.
+- Папки фич и UI-модулей — **PascalCase**: `src/features/HelpDesk/`, `src/features/Tasks/`, `…/InteractiveTour/`.
+- React-компоненты и их файлы — **PascalCase**: `TasksTable.tsx`, `EditDialog/`.
 - **Не** использовать camelCase для папок фич/компонентов (`helpDesk`, `interactiveTour` и т.п.).
 - Регистр в git **должен совпадать** с импортами (`@/features/HelpDesk/...`). На Windows FS регистр часто «невидим», а в Linux/Docker (Turbopack) — ломает сборку. Смена только регистра: двухшаговый `git mv` (через временное имя) или `git mv` по файлам.
 
-Допустимо camelCase для утилит/хелперов без UI-папки компонента: `buildMyTasksTableItems.ts`, `api.ts`, `utils.ts`.
+Допустимо camelCase для утилит/хелперов без UI-папки компонента: `buildTasksTableItems.ts`, `api.ts`, `utils.ts`.
 
 ## Реализация фич
 
@@ -156,7 +156,7 @@ npm run lintfix  # ESLint --fix
 ```
 src/
   app/              # Next.js App Router, (dashboard) layout
-  features/         # фичи UI (PascalCase: HelpDesk, MyTasks, Projects, …)
+  features/         # фичи UI (PascalCase: HelpDesk, Tasks, Projects, …)
   components/       # переиспользуемые UI (charts, pagination)
   redux/            # store, slices, thunks, middleware
   types/features/   # доменные TypeScript-типы

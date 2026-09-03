@@ -14,7 +14,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { getCardMoveSeq } from '@/redux/projects/cardActionGuard';
 import { boardCardsByColumnReplaced, boardColumnsReplaced } from '@/redux/projects/slices';
 import { patchBoardColumn } from '@/redux/projects/thunks/columns';
-import { patchBoardCard } from '@/redux/projects/thunks/cards';
+import { patchBoardCard } from '@/redux/taskView/thunks/cards';
 import { selectCardsByColumnId } from '@/redux/projects/selectors/projectsSelector';
 import type { BoardColumn, KanbanItem } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCard/KanbanCardMenu';
