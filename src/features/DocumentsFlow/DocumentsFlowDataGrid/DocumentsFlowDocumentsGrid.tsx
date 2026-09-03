@@ -4,6 +4,7 @@ import {
   DataGrid,
   type DataGridColumn,
   type DataGridSelection,
+  type DataGridSortDescriptor,
 } from '@heroui-pro/react';
 import { useMemo } from 'react';
 
@@ -16,7 +17,9 @@ type DocumentsFlowDocumentsGridProps<T extends object> = {
   disabledKeys?: Iterable<string | number>;
   getRowId: (item: T) => string | number;
   selectedRowKeys?: DataGridSelection;
+  sortDescriptor?: DataGridSortDescriptor;
   onRowSelect?: (key: string | number) => void;
+  onSortChange?: (descriptor: DataGridSortDescriptor) => void;
 };
 
 export function DocumentsFlowDocumentsGrid<T extends object>({
@@ -26,7 +29,9 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
   disabledKeys,
   getRowId,
   selectedRowKeys,
+  sortDescriptor,
   onRowSelect,
+  onSortChange,
 }: DocumentsFlowDocumentsGridProps<T>) {
   const gridStructureKey = useMemo(
     () =>
@@ -51,7 +56,9 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
       selectionBehavior="replace"
       selectionMode={onRowSelect ? 'single' : 'none'}
       selectedKeys={selectedRowKeys}
+      sortDescriptor={sortDescriptor}
       onRowAction={onRowSelect}
+      onSortChange={onSortChange}
       onSelectionChange={(keys) => {
         if (!onRowSelect || keys === 'all') return;
         const key = [...keys][0];

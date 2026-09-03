@@ -4,11 +4,10 @@ import { ArrowRotateRight, CircleCheck, Funnel, Xmark } from '@gravity-ui/icons'
 import { Button, Chip, Spinner } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
-import { DocumentsFlowDocumentsGrid } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
@@ -16,6 +15,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckCategories, fetchAckMyDocuments } from '@/redux/acknowledgment/acknowledgmentThunk';
 
 import { ACK_INBOX_GRID_COLUMNS } from './acknowledgmentInboxGridColumns';
+import { AcknowledgmentGroupedDocumentsGrid } from './AcknowledgmentGroupedDocumentsGrid';
 import { AcknowledgmentNav } from './AcknowledgmentNav';
 import { ACK_MY_HISTORY_PAGE_SIZE } from './constants';
 
@@ -57,19 +57,6 @@ export function AcknowledgmentInboxList({
       return true;
     });
   }, [categoryId, myItems, nameDraft]);
-
-  const selectedRowKeys = useMemo(() => {
-    if (selectedDocumentId == null) return new Set<string | number>();
-    return new Set([selectedDocumentId]);
-  }, [selectedDocumentId]);
-
-  const handleRowSelect = useCallback(
-    (key: string | number) => {
-      const docId = Number(key);
-      if (Number.isFinite(docId)) onSelectDocument(docId);
-    },
-    [onSelectDocument],
-  );
 
   const handleRefresh = () => {
     void dispatch(fetchAckMyDocuments({ history: tab === 'history', page: tab === 'history' ? myPage : 1 }));
@@ -225,13 +212,12 @@ export function AcknowledgmentInboxList({
           ) : null}
 
           {visibleItems.length > 0 ? (
-            <DocumentsFlowDocumentsGrid
+            <AcknowledgmentGroupedDocumentsGrid
               ariaLabel="Документы к ознакомлению"
               columns={columns}
-              data={visibleItems}
-              getRowId={(row) => row.id}
-              selectedRowKeys={selectedRowKeys}
-              onRowSelect={handleRowSelect}
+              documents={visibleItems}
+              selectedDocumentId={selectedDocumentId}
+              onSelectDocument={onSelectDocument}
             />
           ) : null}
         </div>

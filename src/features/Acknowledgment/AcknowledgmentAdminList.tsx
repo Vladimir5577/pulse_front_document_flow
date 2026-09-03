@@ -5,12 +5,11 @@ import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select, Spinner, Switch } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
-import { DocumentsFlowDocumentsGrid } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
@@ -25,6 +24,7 @@ import {
 import type { AckAssignee, AckAudience } from '@/types/features/acknowledgment';
 
 import { ACK_ADMIN_GRID_COLUMNS } from './acknowledgmentAdminGridColumns';
+import { AcknowledgmentGroupedDocumentsGrid } from './AcknowledgmentGroupedDocumentsGrid';
 import { AcknowledgmentDocumentForm, buildAckDocumentPayload } from './AcknowledgmentDocumentForm';
 import { AcknowledgmentNav } from './AcknowledgmentNav';
 import { ACK_ADMIN_PAGE_SIZE } from './constants';
@@ -71,19 +71,6 @@ export function AcknowledgmentAdminList({
     if (!query) return adminItems;
     return adminItems.filter((item) => item.title.toLowerCase().includes(query));
   }, [adminItems, nameDraft]);
-
-  const selectedRowKeys = useMemo(() => {
-    if (selectedDocumentId == null) return new Set<string | number>();
-    return new Set([selectedDocumentId]);
-  }, [selectedDocumentId]);
-
-  const handleRowSelect = useCallback(
-    (key: string | number) => {
-      const docId = Number(key);
-      if (Number.isFinite(docId)) onSelectDocument(docId);
-    },
-    [onSelectDocument],
-  );
 
   const handleRefresh = () => {
     void dispatch(fetchAckAdminDocuments({ page: adminPage, categoryId, includeArchived }));
@@ -323,13 +310,12 @@ export function AcknowledgmentAdminList({
           ) : null}
 
           {visibleItems.length > 0 ? (
-            <DocumentsFlowDocumentsGrid
+            <AcknowledgmentGroupedDocumentsGrid
               ariaLabel="Реестр документов к ознакомлению"
               columns={columns}
-              data={visibleItems}
-              getRowId={(row) => row.id}
-              selectedRowKeys={selectedRowKeys}
-              onRowSelect={handleRowSelect}
+              documents={visibleItems}
+              selectedDocumentId={selectedDocumentId}
+              onSelectDocument={onSelectDocument}
             />
           ) : null}
         </div>
