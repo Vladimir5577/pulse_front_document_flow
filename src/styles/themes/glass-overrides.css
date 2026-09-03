@@ -12,6 +12,12 @@ html[data-theme='glass-dark'] {
   --default-foreground: var(--snow);
   --field-foreground: var(--foreground);
   --muted: oklch(70.5% 0.015 286.067);
+  /* пакет оставляет светлые --*-soft (15% + transparent) — грязь и ореол на тёмном стекле */
+  --accent-soft: color-mix(in oklab, var(--accent) 36%, var(--background));
+  --success-soft: color-mix(in oklab, var(--success) 36%, var(--background));
+  --warning-soft: color-mix(in oklab, var(--warning) 36%, var(--background));
+  --danger-soft: color-mix(in oklab, var(--danger) 32%, var(--background));
+  --default-soft: color-mix(in oklab, var(--foreground) 14%, var(--background));
   --border: oklch(28% 0.006 286.033);
   --link: var(--foreground);
   --board-toolbar-bg: oklch(100% 0 0 / 0.045);
