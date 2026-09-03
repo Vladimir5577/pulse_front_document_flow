@@ -239,7 +239,10 @@ export default function Notifications() {
 
   if (!isLg && selectedCardId) {
     return (
-      <div className="bg-background flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+      <div
+        className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden"
+        data-fullscreen-detail=""
+      >
         <TaskView onClose={handleCloseDetail} />
       </div>
     );

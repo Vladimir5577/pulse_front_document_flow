@@ -93,9 +93,11 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                       Открыть в проекте
                     </Link>
                   ) : null}
-                  <EditStatus card={card} cardId={cardId} />
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <EditCompletion card={card} cardId={cardId} />
+                    <EditStatus card={card} cardId={cardId} />
+                  </div>
                 </div>
-                <EditCompletion card={card} cardId={cardId} />
               </div>
 
               {card ? (

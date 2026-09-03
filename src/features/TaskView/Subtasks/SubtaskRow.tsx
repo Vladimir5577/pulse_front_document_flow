@@ -243,50 +243,6 @@ export function SubtaskRow({
           {assignVariant === 'avatar' ? (
             <span className="inline-flex shrink-0">
               {onOpenStickerUserAssignee ? (
-              <span
-                aria-label="Исполнитель подзадачи"
-                className={cn(
-                  'inline-flex shrink-0',
-                  canEdit && !isSaving && 'cursor-pointer',
-                )}
-                data-kanban-card-subtask-assignee-trigger=""
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!canEdit || isSaving) return;
-                  onOpenStickerUserAssignee(
-                    {
-                      id: cardId,
-                      subtaskId: subtask.id,
-                      selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
-                    },
-                    e.currentTarget,
-                  );
-                }}
-              >
-                {subtask.userId != null && subtask.userName ? (
-                  <AvatarWithNameLetters name={subtask.userName} avatarUrl={assignedAvatarUrl} />
-                ) : (
-                  <span
-                    className="border-separator text-muted flex size-5 items-center justify-center rounded-full border border-dashed"
-                    title="Назначить исполнителя"
-                  >
-                    <Person className="size-3" />
-                  </span>
-                )}
-              </span>
-              ) : (
-              <AssigneePicker
-                isSubtask
-                selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
-                onAssign={async (userId) => {
-                  await dispatch(
-                    updateBoardCardSubtask(cardId, subtask.id, {
-                      userId: userId != null ? Number(userId) : null,
-                    }),
-                  );
-                }}
-              >
                 <span
                   aria-label="Исполнитель подзадачи"
                   className={cn(
@@ -294,6 +250,19 @@ export function SubtaskRow({
                     canEdit && !isSaving && 'cursor-pointer',
                   )}
                   data-kanban-card-subtask-assignee-trigger=""
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!canEdit || isSaving) return;
+                    onOpenStickerUserAssignee(
+                      {
+                        id: cardId,
+                        subtaskId: subtask.id,
+                        selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                      },
+                      e.currentTarget,
+                    );
+                  }}
                 >
                   {subtask.userId != null && subtask.userName ? (
                     <AvatarWithNameLetters name={subtask.userName} avatarUrl={assignedAvatarUrl} />
@@ -306,73 +275,61 @@ export function SubtaskRow({
                     </span>
                   )}
                 </span>
-              </AssigneePicker>
+              ) : (
+                <AssigneePicker
+                  isSubtask
+                  selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
+                  onAssign={async (userId) => {
+                    await dispatch(
+                      updateBoardCardSubtask(cardId, subtask.id, {
+                        userId: userId != null ? Number(userId) : null,
+                      }),
+                    );
+                  }}
+                >
+                  <span
+                    aria-label="Исполнитель подзадачи"
+                    className={cn(
+                      'inline-flex shrink-0',
+                      canEdit && !isSaving && 'cursor-pointer',
+                    )}
+                    data-kanban-card-subtask-assignee-trigger=""
+                  >
+                    {subtask.userId != null && subtask.userName ? (
+                      <AvatarWithNameLetters name={subtask.userName} avatarUrl={assignedAvatarUrl} />
+                    ) : (
+                      <span
+                        className="border-separator text-muted flex size-5 items-center justify-center rounded-full border border-dashed"
+                        title="Назначить исполнителя"
+                      >
+                        <Person className="size-3" />
+                      </span>
+                    )}
+                  </span>
+                </AssigneePicker>
               )}
             </span>
           ) : (
             <div className="select w-1/2 min-w-24 max-w-48 text-xs">
               {onOpenStickerUserAssignee ? (
-              <button
-                type="button"
-                aria-label="Исполнитель подзадачи"
-                aria-haspopup="listbox"
-                disabled={!canEdit || isSaving}
-                className="select__trigger select__trigger--full-width w-full disabled:pointer-events-none disabled:opacity-50"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenStickerUserAssignee(
-                    {
-                      id: cardId,
-                      subtaskId: subtask.id,
-                      selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
-                    },
-                    e.currentTarget,
-                  );
-                }}
-              >
-                <span
-                  className={cn(
-                    'select__value flex min-w-0 items-center gap-2',
-                    !subtask.userName && 'text-field-placeholder',
-                  )}
-                >
-                  {subtask.userId != null &&subtask.userName ? (
-                    <>
-                      <AvatarWithNameLetters
-                        name={subtask.userName}
-                        avatarUrl={assignedAvatarUrl}
-                        className="shrink-0"
-                      />
-                      <span className="truncate">{subtask.userName}</span>
-                    </>
-                  ) : (
-                    'Не назначен'
-                  )}
-                </span>
-                <span aria-hidden className="select__indicator">
-                  <ChevronDown className="size-4" />
-                </span>
-              </button>
-              ) : (
-              <AssigneePicker
-                isSubtask
-                className="w-full"
-                selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
-                onAssign={async (userId) => {
-                  await dispatch(
-                    updateBoardCardSubtask(cardId, subtask.id, {
-                      userId: userId != null ? Number(userId) : null,
-                    }),
-                  );
-                }}
-              >
                 <button
                   type="button"
                   aria-label="Исполнитель подзадачи"
                   aria-haspopup="listbox"
                   disabled={!canEdit || isSaving}
                   className="select__trigger select__trigger--full-width w-full disabled:pointer-events-none disabled:opacity-50"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenStickerUserAssignee(
+                      {
+                        id: cardId,
+                        subtaskId: subtask.id,
+                        selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                      },
+                      e.currentTarget,
+                    );
+                  }}
                 >
                   <span
                     className={cn(
@@ -380,7 +337,7 @@ export function SubtaskRow({
                       !subtask.userName && 'text-field-placeholder',
                     )}
                   >
-                    {subtask.userId != null && subtask.userName ? (
+                    {subtask.userId != null &&subtask.userName ? (
                       <>
                         <AvatarWithNameLetters
                           name={subtask.userName}
@@ -397,7 +354,50 @@ export function SubtaskRow({
                     <ChevronDown className="size-4" />
                   </span>
                 </button>
-              </AssigneePicker>
+              ) : (
+                <AssigneePicker
+                  isSubtask
+                  className="w-full"
+                  selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
+                  onAssign={async (userId) => {
+                    await dispatch(
+                      updateBoardCardSubtask(cardId, subtask.id, {
+                        userId: userId != null ? Number(userId) : null,
+                      }),
+                    );
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label="Исполнитель подзадачи"
+                    aria-haspopup="listbox"
+                    disabled={!canEdit || isSaving}
+                    className="select__trigger select__trigger--full-width w-full disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <span
+                      className={cn(
+                        'select__value flex min-w-0 items-center gap-2',
+                        !subtask.userName && 'text-field-placeholder',
+                      )}
+                    >
+                      {subtask.userId != null && subtask.userName ? (
+                        <>
+                          <AvatarWithNameLetters
+                            name={subtask.userName}
+                            avatarUrl={assignedAvatarUrl}
+                            className="shrink-0"
+                          />
+                          <span className="truncate">{subtask.userName}</span>
+                        </>
+                      ) : (
+                        'Не назначен'
+                      )}
+                    </span>
+                    <span aria-hidden className="select__indicator">
+                      <ChevronDown className="size-4" />
+                    </span>
+                  </button>
+                </AssigneePicker>
               )}
             </div>
           )}

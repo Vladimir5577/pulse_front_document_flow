@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
+import { Button, Spinner, Tooltip } from '@heroui/react';
 import { useMemo, useState } from 'react';
 
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -50,26 +50,33 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
   }
 
   return (
-    <button
-      type="button"
-      aria-busy={isToggling}
-      aria-label={isCompleted ? 'Снять отметку выполнения' : 'Отметить выполненной'}
-      className={cn(
-        'mt-1.5 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md',
-        isToggling && 'pointer-events-none',
-        isCompleted ? 'text-success' : 'text-muted hover:text-foreground',
-      )}
-      data-kanban-edit-complete-trigger=""
-      title={completeButtonTitle}
-      onClick={() => void handleToggleComplete()}
-    >
-      {isToggling ? (
-        <Spinner aria-label="Сохранение" color="accent" size="md" />
-      ) : isCompleted ? (
-        <CircleCheckFill className="size-6" />
-      ) : (
-        <CircleCheck aria-hidden className="size-6" />
-      )}
-    </button>
+    <Tooltip delay={300}>
+      <Button
+        aria-busy={isToggling}
+        aria-label={isCompleted ? 'Снять отметку выполнения' : 'Отметить выполненной'}
+        className={cn(
+          // h-7 = высота бейджа статуса (text-sm + py-1), size="sm" даёт h-9/md:h-8.
+          'h-7 shrink-0',
+          isToggling && 'pointer-events-none',
+          // У Button нет варианта success — повторяем danger на токенах success.
+          isCompleted &&
+            '[--button-bg:var(--success)] [--button-bg-hover:var(--success-hover)] [--button-bg-pressed:var(--success-hover)] [--button-fg:var(--background)]',
+        )}
+        size="sm"
+        variant="tertiary"
+        onPress={() => void handleToggleComplete()}
+      >
+        {isToggling ? (
+          // size-3: иконки в .button получают -mx-0.5, спиннер — нет, так ширина не скачет.
+          <Spinner aria-label="Сохранение" className="size-3" color="current" size="sm" />
+        ) : isCompleted ? (
+          <CircleCheckFill className="size-4" />
+        ) : (
+          <CircleCheck aria-hidden className="size-4" />
+        )}
+        Выполнено
+      </Button>
+      <Tooltip.Content>{completeButtonTitle}</Tooltip.Content>
+    </Tooltip>
   );
 }

@@ -136,9 +136,10 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
         <button
           type="button"
           aria-label="Изменить статус задачи"
-          className="inline-flex cursor-pointer rounded-[calc(var(--radius)*infinity)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[calc(var(--radius)*infinity)] disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isMoving}
         >
+          <span className="text-muted text-sm">Колонка:</span>
           {isMoving ? (
             <span className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm">
               <Spinner color="current" size="sm" />

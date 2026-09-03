@@ -12,3 +12,51 @@
 .app-layout__header {
   position: static;
 }
+
+.app-layout__resizable {
+  overflow: visible;
+}
+
+.app-layout__resizable .resizable__handle--horizontal:has(+ .app-layout__aside-panel) {
+  z-index: 2;
+  overflow: visible;
+}
+
+/* HeroUI ставит col-resize на сам handle, а react-resizable-panels при наведении
+   вкидывает глобальный `*{cursor: ew-resize !important}` — получаются 2 разные иконки */
+.app-layout__resizable .resizable__handle--horizontal {
+  cursor: default;
+}
+
+.app-layout__resizable .resizable__handle--horizontal:has(+ .app-layout__aside-panel--closed) {
+  width: 0;
+  pointer-events: none;
+}
+
+/* Матовая полоса на ручке aside (тема balanced красит её ::before) — только если фича
+   попросила её через <AppAside decorativeResizeHandle>. Иначе — стоковый прозрачный
+   hit-area: ручку по-прежнему можно ухватить, но полосы над контентом нет.
+   Закрытая панель маркер не ставит (AppAside размонтирован) и попадает сюда же.
+   .app-layout__aside-panel лежит внутри обёртки [data-slot="resizable-panel"],
+   соседка ручки — обёртка, поэтому `+ .app-layout__aside-panel` не сработает. */
+.app-layout__resizable
+  .resizable__handle--horizontal:has(+ [data-slot='resizable-panel'] .app-layout__aside-panel):not(
+    :has(+ [data-slot='resizable-panel'] [data-decorative-handle])
+  )::before {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* react-resizable-panels пишет панели инлайновый overflow:auto и перебивает им
+   стоковые .resizable__panel / .app-layout__aside-panel (там hidden). Из-за этого
+   поверх собственного скролла контента появляется второй скроллбар — самой панели. */
+.app-layout__resizable .app-layout__aside-panel {
+  overflow: hidden !important;
+}
+
+/* Страница отдала весь экран детали (мобильная ветка фичи) — хидер приложения не нужен.
+   Маркер ставит сама фича, поэтому состояние не приходится тянуть в AppShell. */
+.app-layout__body:has([data-fullscreen-detail]) .app-layout__header {
+  display: none;
+}

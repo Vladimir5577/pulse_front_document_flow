@@ -59,6 +59,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   return (
     <AppAsideProvider>
       <AppLayout
+        className="projects-resizable"
         aside={<AppAsideSlot />}
         asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
         asideMaxSize={APP_ASIDE_MAX_SIZE}

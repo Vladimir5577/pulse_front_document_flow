@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@heroui/react';
+import { Button, useMediaQuery } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/slices';
@@ -22,6 +22,8 @@ import type { TaskViewActiveTab } from '@/types/features/taskView';
 
 const TAB_SEARCH_PARAM = 'tab';
 
+const LG_MEDIA = '(min-width: 1024px)';
+
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
 
 function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
@@ -41,6 +43,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
+  const isLg = useMediaQuery(LG_MEDIA);
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
@@ -199,6 +202,25 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     }
   };
 
+  const handleCloseTask = () => {
+    if (currentBoardId != null) {
+      router.push(projectBoardPath(project.id, currentBoardId), { scroll: false });
+      return;
+    }
+    dispatch(closeTask());
+  };
+
+  // Ниже lg правой панели нет (asideMobile="hidden") — деталь на весь экран.
+  // h-dvh, а не 100dvh-4rem как в Tasks: на страницах проекта хидер рисует
+  // ProjectsNavbar (у роута нет title → AppShell отдаёт пустой navbar), а тут его нет.
+  if (!isLg && cardId != null) {
+    return (
+      <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden">
+        <TaskView onClose={handleCloseTask} />
+      </div>
+    );
+  }
+
   return (
     <>
       <ProjectsNavbar
@@ -224,17 +246,9 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
         {currentBoard ? <KanbanHeroUI /> : null}
       </div>
       {cardId != null ? (
-        <AppAside>
+        <AppAside decorativeResizeHandle>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
-            <TaskView
-              onClose={() => {
-                if (currentBoardId != null) {
-                  router.push(projectBoardPath(project.id, currentBoardId), { scroll: false });
-                  return;
-                }
-                dispatch(closeTask());
-              }}
-            />
+            <TaskView onClose={handleCloseTask} />
           </div>
         </AppAside>
       ) : null}
