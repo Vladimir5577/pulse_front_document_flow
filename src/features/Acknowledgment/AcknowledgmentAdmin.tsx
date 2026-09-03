@@ -16,6 +16,7 @@ import {
   createAckDocument,
   fetchAckAdminDocuments,
   fetchAckCategories,
+  uploadAckDocumentFile,
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckAssignee, AckAudience, AckDocument } from '@/types/features/acknowledgment';
 
@@ -66,6 +67,8 @@ export default function AcknowledgmentAdmin() {
   const [audience, setAudience] = useState<AckAudience>('ALL');
   const [deadline, setDeadline] = useState('');
   const [assignees, setAssignees] = useState<AckAssignee[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!canManage) return;
@@ -86,6 +89,7 @@ export default function AcknowledgmentAdmin() {
     setAudience('ALL');
     setDeadline('');
     setAssignees([]);
+    setPendingFiles([]);
   };
 
   const handleCreate = async () => {
@@ -103,13 +107,32 @@ export default function AcknowledgmentAdmin() {
       return;
     }
 
+    setCreating(true);
     try {
       const created = await dispatch(createAckDocument(payload));
-      toast.success('Черновик создан', { description: 'Добавьте файлы и опубликуйте.' });
+      let filesUploaded = pendingFiles.length === 0;
+      if (pendingFiles.length > 0) {
+        try {
+          for (const file of pendingFiles) {
+            await dispatch(uploadAckDocumentFile(created.id, file));
+          }
+          filesUploaded = true;
+        } catch {
+          toast.warning('Черновик создан, но не все файлы удалось загрузить');
+        }
+      }
+      if (filesUploaded) {
+        toast.success(
+          pendingFiles.length > 0 ? 'Черновик создан, файлы загружены' : 'Черновик создан',
+          { description: pendingFiles.length > 0 ? undefined : 'Добавьте файлы и опубликуйте.' },
+        );
+      }
       setCreateOpen(false);
       router.push(`/acknowledgment/admin/${created.id}`);
     } catch {
       // apiFetch
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -308,10 +331,10 @@ export default function AcknowledgmentAdmin() {
       <InventorySheet
         isOpen={createOpen}
         title="Новый документ"
-        hint="Файлы добавите на следующем шаге. Пока файла нет, публиковать нечего."
+        hint="Пока файла нет, публиковать нечего — его можно приложить здесь или на карточке черновика."
         submitLabel="Создать черновик"
         canSubmit={Boolean(title.trim() && formCategoryId)}
-        isSubmitting={actionLoading}
+        isSubmitting={creating || actionLoading}
         onOpenChange={setCreateOpen}
         onSubmit={() => void handleCreate()}
       >
@@ -323,12 +346,15 @@ export default function AcknowledgmentAdmin() {
           audience={audience}
           deadline={deadline}
           assignees={assignees}
+          pendingFiles={pendingFiles}
+          pendingFilesDisabled={creating || actionLoading}
           onTitleChange={setTitle}
           onDescriptionChange={setDescription}
           onCategoryIdChange={setFormCategoryId}
           onAudienceChange={setAudience}
           onDeadlineChange={setDeadline}
           onAssigneesChange={setAssignees}
+          onPendingFilesChange={setPendingFiles}
         />
       </InventorySheet>
     </div>

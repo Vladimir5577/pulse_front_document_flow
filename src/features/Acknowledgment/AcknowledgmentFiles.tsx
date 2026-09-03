@@ -14,6 +14,7 @@ import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import type { AckFile } from '@/types/features/acknowledgment';
 
+import { ACK_FILES_HINT } from './constants';
 import { ackFileDownloadPath, isAckDocx, isAckImage, isAckPdf } from './utils';
 
 type PreviewKind = 'pdf' | 'image' | 'docx';
@@ -169,11 +170,7 @@ export function AcknowledgmentFiles({
         />
       ) : null}
 
-      {canUpload ? (
-        <p className="text-muted text-xs">
-          PDF, Word, Excel, JPEG, PNG. Не больше 25 МБ. После публикации файлы не меняются.
-        </p>
-      ) : null}
+      {canUpload ? <p className="text-muted text-xs">{ACK_FILES_HINT}</p> : null}
     </div>
   );
 }

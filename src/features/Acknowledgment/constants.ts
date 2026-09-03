@@ -7,6 +7,11 @@ export const ACK_REPORT_PAGE_SIZE = 50;
 
 export const ACK_PENDING_POLL_MS = 60_000;
 
+/** Совпадает с бэкендом (`ack_file_too_large`). */
+export const ACK_MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
+
+export const ACK_FILES_HINT = 'PDF, Word, Excel, JPEG, PNG. Не больше 25 МБ. После публикации файлы не меняются.';
+
 export const ACK_STATUS_LABELS: Record<string, string> = {
   ACKNOWLEDGED: 'Ознакомлен',
   DISAGREED: 'Ознакомлен, не согласен',

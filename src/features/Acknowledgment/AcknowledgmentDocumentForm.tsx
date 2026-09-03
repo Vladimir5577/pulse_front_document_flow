@@ -6,10 +6,14 @@ import { Button, Chip, Input, Label, ListBox, Select, TextArea, TextField } from
 import { Segment } from '@heroui-pro/react';
 import { useMemo, useState } from 'react';
 
+import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { toast } from '@/components/Toast';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import type { AckAssignee, AckAudience, AckCategory, AckDocumentPayload } from '@/types/features/acknowledgment';
 import type { UserListItem } from '@/types/features/users';
+
+import { ACK_FILES_HINT, ACK_MAX_FILE_SIZE_BYTES } from './constants';
 
 type AcknowledgmentDocumentFormProps = {
   categories: AckCategory[];
@@ -20,12 +24,16 @@ type AcknowledgmentDocumentFormProps = {
   deadline: string;
   assignees: AckAssignee[];
   audienceLocked?: boolean;
+  /** Локальные файлы до создания черновика. На карточке документа зона уже есть отдельно. */
+  pendingFiles?: File[];
+  pendingFilesDisabled?: boolean;
   onTitleChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onCategoryIdChange: (value: number | null) => void;
   onAudienceChange: (value: AckAudience) => void;
   onDeadlineChange: (value: string) => void;
   onAssigneesChange: (value: AckAssignee[]) => void;
+  onPendingFilesChange?: (files: File[]) => void;
 };
 
 function assigneeToUser(assignee: AckAssignee): UserListItem {
@@ -60,12 +68,15 @@ export function AcknowledgmentDocumentForm({
   deadline,
   assignees,
   audienceLocked = false,
+  pendingFiles,
+  pendingFilesDisabled = false,
   onTitleChange,
   onDescriptionChange,
   onCategoryIdChange,
   onAudienceChange,
   onDeadlineChange,
   onAssigneesChange,
+  onPendingFilesChange,
 }: AcknowledgmentDocumentFormProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const categoryValue = categoryId ? String(categoryId) : null;
@@ -181,6 +192,54 @@ export function AcknowledgmentDocumentForm({
               ))}
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {onPendingFilesChange ? (
+        <div className="flex w-full flex-col gap-2">
+          <Label>Файлы документа</Label>
+          {pendingFiles && pendingFiles.length > 0 ? (
+            <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
+              {pendingFiles.map((file, index) => (
+                <li
+                  key={`${file.name}-${file.size}-${file.lastModified}`}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+                >
+                  <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
+                  <Button
+                    isIconOnly
+                    aria-label={`Удалить файл ${file.name}`}
+                    isDisabled={pendingFilesDisabled}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() =>
+                      onPendingFilesChange(pendingFiles.filter((_, fileIndex) => fileIndex !== index))
+                    }
+                  >
+                    <Xmark className="size-3" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <AttachmentAddZone
+            disabled={pendingFilesDisabled}
+            onAttachmentAdd={(picked) => {
+              const oversized = picked.filter((file) => file.size > ACK_MAX_FILE_SIZE_BYTES);
+              if (oversized.length > 0) {
+                const names = oversized.map((file) => `«${file.name}»`).join(', ');
+                toast.error('Файл слишком большой', {
+                  description:
+                    oversized.length === 1
+                      ? `${names} больше 25 МБ. Загрузка отменена.`
+                      : `${names} больше 25 МБ. Загрузка всех файлов отменена.`,
+                });
+                return;
+              }
+              onPendingFilesChange([...(pendingFiles ?? []), ...picked]);
+            }}
+          />
+          <p className="text-muted text-xs">{ACK_FILES_HINT}</p>
         </div>
       ) : null}
 
