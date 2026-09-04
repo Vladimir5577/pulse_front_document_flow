@@ -155,10 +155,12 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
       refreshResult = await refreshTokenWithLock();
       if (refreshResult === 'ok') {
-        const newInit = { ...init, headers: {
-          ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
-        } };
-        response = await fetch(url, newInit);
+        // Через spread переживал только plain object: Headers и массив кортежей
+        // (тоже валидный HeadersInit) давали пустой объект, и на повторе
+        // пропадали Content-Type и прочие заголовки вызывающего.
+        const headers = new Headers(init.headers);
+        headers.set('Authorization', `Bearer ${store.getState().auth.accessToken}`);
+        response = await fetch(url, { ...init, headers });
       }
     }
 
@@ -173,8 +175,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
 
       let message = '';
       try {
-        const errorData = (await response.json()) as { error?: string };
-        message = errorData?.error || '';
+        const errorData = (await response.json()) as { error?: string; message?: string };
+        // Часть эндпоинтов (login и не только) отвечает { message }: раньше от
+        // них приходила пустая, ни о чём не говорящая ошибка.
+        message = errorData?.error || errorData?.message || '';
       } catch {
         message = '';
       }
@@ -208,7 +212,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
             description,
           });
         }
-      } else if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      } else if (error instanceof TypeError) {
+        // Сверка с 'Failed to fetch' ловила только Chrome: у Firefox, Safari и
+        // локализованных сборок текст другой, и они получали «Неверные
+        // параметры запроса». Из fetch() TypeError и означает сетевой сбой.
         toast.error('Сетевая ошибка', {
           description: 'Не удалось подключиться к серверу. Проверьте ваше интернет-соединение.',
         });
