@@ -58,10 +58,10 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
       key={cardId ?? 'task'}
       id="kanban-card-edit"
       aria-labelledby="card-dialog-title"
-      className="projects-detail-panel bg-background flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+      className="projects-detail-panel bg-background flex h-full min-h-0 flex-1 flex-col overflow-hidden overscroll-none"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-4 px-4 py-4 max-h-full">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4">
           <div className="flex items-center gap-2">
             <ButtonIcon
               id="tour-kanban-edit-close"
@@ -103,7 +103,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
               {card ? (
                 <Tabs
                   id="tour-kanban-edit-tabs"
-                  className="w-full overflow-y-auto"
+                  className="flex min-h-0 w-full flex-1 flex-col overflow-hidden"
                   selectedKey={selectedTab}
                   variant="secondary"
                   onSelectionChange={(key) => {
@@ -135,7 +135,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                   <Tabs.Panel
                     ref={commentsPanelRef}
                     id="comments"
-                    className="app-scrollbar overflow-y-auto p-1"
+                    className="app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-none p-1"
                   >
                     {selectedTab === 'comments' ? (
                       <EditChat
@@ -145,7 +145,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                       />
                     ) : null}
                   </Tabs.Panel>
-                  <Tabs.Panel id="description" className="relative overflow-y-auto p-1">
+                  <Tabs.Panel id="description" className="relative min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
                     {selectedTab === 'description' ? (
                       <div className="flex flex-col gap-4">
                         <EditDescription card={card} cardId={cardId} />
@@ -160,7 +160,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                       />
                     ) : null}
                   </Tabs.Panel>
-                  <Tabs.Panel id="subtasks" className="relative overflow-y-auto p-1">
+                  <Tabs.Panel id="subtasks" className="relative min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
                     {selectedTab === 'subtasks' ? (
                       <EditSubtasks card={card} cardId={cardId} />
                     ) : null}
@@ -172,7 +172,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                       />
                     ) : null}
                   </Tabs.Panel>
-                  <Tabs.Panel id="info" className="relative overflow-y-auto p-1">
+                  <Tabs.Panel id="info" className="relative min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
                     {selectedTab === 'info' ? <EditInfo /> : null}
                     {!canEditCard && selectedTab === 'info' ? (
                       <div

@@ -244,7 +244,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
         // Канбан не размонтируем: иначе скролл колонок сбрасывается и
         // task-view-changed никто не слушает. Оверлей как у /my.
         <div
-          className="bg-background fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden"
+          className="bg-background fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden overscroll-none"
           data-fullscreen-detail=""
         >
           <TaskView onClose={handleCloseTask} />
