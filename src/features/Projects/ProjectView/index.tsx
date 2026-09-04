@@ -1,27 +1,32 @@
 'use client';
 
-import { Button } from '@heroui/react';
+import { Button, useMediaQuery } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { resetBoardView, resetProjectView, setCurrentBoardId, setEditDialogActiveTab } from '@/redux/projects/slices';
+import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/slices';
+import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { fetchProjectBoard } from '@/redux/projects/thunks/boards';
-import { closeBoardCardView, openBoardCard } from '@/redux/projects/thunks/cards';
+import { closeTask, openTask } from '@/redux/taskView/thunks/cards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
+import { TaskView } from '@/features/TaskView';
 import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
 import { projectBoardPath, projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
 import { i18n } from '@/localization';
-import type { EditDialogActiveTab } from '@/types/features/projects';
+import type { TaskViewActiveTab } from '@/types/features/taskView';
 
 const TAB_SEARCH_PARAM = 'tab';
 
-const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
+const LG_MEDIA = '(min-width: 1024px)';
 
-function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
+const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
+
+function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
   return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
 }
 
@@ -38,11 +43,12 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isDeleting, setIsDeleting] = useState(false);
+  const isLg = useMediaQuery(LG_MEDIA);
 
   const { data: project, loading, error, currentBoardId } = useAppSelector(
     (state) => state.projects.view,
   );
-  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
+  const cardId = useAppSelector((state) => state.taskView.card.cardId);
   const sidebarProjectName = useAppSelector(
     (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
   );
@@ -127,20 +133,20 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     if (taskIdFromPath != null) {
       const isNewCard = taskIdFromPath !== cardIdRef.current;
       if (isNewCard) {
-        void dispatch(openBoardCard(taskIdFromPath));
+        void dispatch(openTask(taskIdFromPath));
       }
 
       const tabParam = searchParams.get(TAB_SEARCH_PARAM);
-      if (isEditDialogTab(tabParam)) {
-        dispatch(setEditDialogActiveTab(tabParam));
+      if (isTaskViewTab(tabParam)) {
+        dispatch(setTaskViewActiveTab(tabParam));
       } else if (isNewCard) {
-        dispatch(setEditDialogActiveTab('comments'));
+        dispatch(setTaskViewActiveTab('comments'));
       }
       return;
     }
 
     if (cardIdRef.current != null) {
-      dispatch(closeBoardCardView());
+      dispatch(closeTask());
     }
   }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams, taskIdFromPath]);
 
@@ -196,6 +202,14 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     }
   };
 
+  const handleCloseTask = () => {
+    if (currentBoardId != null && taskIdFromPath != null) {
+      router.push(projectBoardPath(project.id, currentBoardId), { scroll: false });
+      return;
+    }
+    dispatch(closeTask());
+  };
+
   return (
     <>
       <ProjectsNavbar
@@ -220,6 +234,22 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
 
         {currentBoard ? <KanbanHeroUI /> : null}
       </div>
+      {!cardId ? null : isLg ? (
+        <AppAside decorativeResizeHandle>
+          <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
+            <TaskView onClose={handleCloseTask} />
+          </div>
+        </AppAside>
+      ) : (
+        // Канбан не размонтируем: иначе скролл колонок сбрасывается и
+        // task-view-changed никто не слушает. Оверлей как у /my.
+        <div
+          className="bg-background fixed inset-0 z-10 flex h-dvh min-h-0 flex-col overflow-hidden overscroll-none"
+          data-fullscreen-detail=""
+        >
+          <TaskView onClose={handleCloseTask} />
+        </div>
+      )}
     </>
   );
 }

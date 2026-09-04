@@ -1,213 +1,244 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
-import { Spinner, Tabs } from '@heroui/react';
-import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { emitTaskChanged } from '@/features/Tasks/taskChanged';
+import type { Key } from '@heroui/react';
+import { Label, ListBox, Select } from '@heroui/react';
+import { Widget } from '@heroui-pro/react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { AppAside } from '@/features/AppSidebar/AppAside';
+import { buildTasksTableItems } from '@/features/Tasks/utils/buildTasksTableItems';
+import { TasksTable } from '@/features/Tasks/TasksTable';
+import { TaskView } from '@/features/TaskView';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { closeTask } from '@/redux/tasks/tasksThunk';
-import { setEditDialogActiveTab } from '@/redux/projects/slices';
-import { ButtonIcon } from '@/components/ButtonIcon';
-import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
-import { EditAttachments } from './EditAttachments';
-import { EditChat } from './Comments';
-import { EditCompletion } from './EditCompletion';
-import { EditDescription } from './EditDescription';
-import { EditInfo } from './EditInfo';
-import { EditStatus } from './EditStatus';
-import { EditTitle } from './EditTitle';
-import { EditSubtasks } from './Subtasks';
-import type { EditDialogActiveTab } from '@/types/features/projects';
+import { TASK_VIEW_CHANGED, type TaskViewChangedDetail } from '@/redux/taskView/events';
+import { setTaskViewActiveTab } from '@/redux/taskView/slices';
+import { tasksCardPatched, tasksItemRemoved, tasksStatusFilterChanged } from '@/redux/tasks/tasksSlice';
+import { closeTask, fetchTasks, openTask } from '@/redux/tasks/tasksThunk';
+import type { TasksStatusFilter, TasksTableItem } from '@/types/features/tasks';
+import type { TaskViewActiveTab } from '@/types/features/taskView';
 
-const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly EditDialogActiveTab[];
+const FILTER_OPTIONS: { value: TasksStatusFilter; label: string }[] = [
+  { value: 'open', label: 'Активные' },
+  { value: 'closed', label: 'Выполненные' },
+];
 
-function isEditDialogTab(value: unknown): value is EditDialogActiveTab {
+const TASK_SEARCH_PARAM = 'task';
+const TAB_SEARCH_PARAM = 'tab';
+const LG_MEDIA = '(min-width: 1024px)';
+const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
+
+function parseTaskId(value: string | null): number | null {
+  if (!value) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  return id;
+}
+
+function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
   return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
 }
 
-export function Tasks({ onClose }: { onClose?: () => void }) {
+export default function Tasks() {
   const dispatch = useAppDispatch();
-  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
-  const card = useAppSelector((state) => state.projects.cardView.data);
-  const loading = useAppSelector((state) => state.projects.cardView.loading);
-  const error = useAppSelector((state) => state.projects.cardView.error);
-  const projectId = useAppSelector((state) => state.tasks.projectId);
-  const memberRole = useAppSelector((state) => state.tasks.memberRole);
-  const selectedTab = useAppSelector((state) => state.projects.editDialogActiveTab);
-  const canEditCard = isActionAllowed('card_edit', memberRole);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { assignedCards, assignedSubtasks, statusFilter, loading, error } = useAppSelector(
+    (state) => state.tasks,
+  );
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
-  const commentsPanelRef = useRef<HTMLDivElement>(null);
-  const lastEmittedKeyRef = useRef<string>('');
+  const selectedCardId = parseTaskId(searchParams.get(TASK_SEARCH_PARAM));
+  const tabParam = searchParams.get(TAB_SEARCH_PARAM);
 
   useEffect(() => {
-    if (!card) return;
-    const key = `${card.id}\0${card.title}\0${card.priority}\0${card.dueDate}\0${card.columnId}\0${card.columnTitle}\0${card.completedAt}`;
-    if (lastEmittedKeyRef.current === key) return;
-    const prev = lastEmittedKeyRef.current;
-    lastEmittedKeyRef.current = key;
-    if (!prev.startsWith(`${card.id}\0`)) return;
-    emitTaskChanged({
-      cardId: card.id,
-      title: card.title,
-      priority: card.priority,
-      dueDate: card.dueDate,
-      columnId: card.columnId,
-      columnTitle: card.columnTitle,
-      completedAt: card.completedAt,
-    });
-  }, [card]);
+    const lgQuery = window.matchMedia(LG_MEDIA);
+    const sync = () => setIsLg(lgQuery.matches);
+    sync();
+    setReady(true);
+    lgQuery.addEventListener('change', sync);
+    return () => lgQuery.removeEventListener('change', sync);
+  }, []);
 
-  const handleTabChange = (key: string) => {
-    if (!isEditDialogTab(key)) return;
-    dispatch(setEditDialogActiveTab(key));
-  };
+  useEffect(() => {
+    void dispatch(fetchTasks());
+  }, [dispatch]);
 
-  const handleClose = () => {
-    if (onClose) {
-      onClose();
+  const items = useMemo(
+    () => buildTasksTableItems(assignedCards, assignedSubtasks),
+    [assignedCards, assignedSubtasks],
+  );
+
+  const syncUrl = useCallback(
+    (cardId: number | null, tab?: TaskViewActiveTab) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (cardId) {
+        params.set(TASK_SEARCH_PARAM, String(cardId));
+        if (tab) {
+          params.set(TAB_SEARCH_PARAM, tab);
+        } else {
+          params.delete(TAB_SEARCH_PARAM);
+        }
+      } else {
+        params.delete(TASK_SEARCH_PARAM);
+        params.delete(TAB_SEARCH_PARAM);
+      }
+      const query = params.toString();
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+    },
+    [pathname, searchParams],
+  );
+
+  const handleSelectItem = useCallback(
+    (item: TasksTableItem) => {
+      syncUrl(item.cardId, item.kind === 'subtask' ? 'subtasks' : undefined);
+    },
+    [syncUrl],
+  );
+  const handleCloseDetail = useCallback(() => syncUrl(null), [syncUrl]);
+
+  useEffect(() => {
+    if (selectedCardId == null) {
+      dispatch(closeTask());
       return;
     }
-    dispatch(closeTask());
-  };
+    void dispatch(openTask(selectedCardId));
+  }, [dispatch, selectedCardId]);
+
+  useEffect(() => {
+    if (selectedCardId == null) return;
+    dispatch(setTaskViewActiveTab(isTaskViewTab(tabParam) ? tabParam : 'comments'));
+  }, [dispatch, selectedCardId, tabParam]);
+
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const detail = (event as CustomEvent<TaskViewChangedDetail>).detail;
+      if (detail.kind === 'cardRemoved') {
+        dispatch(tasksItemRemoved({ kind: 'card', id: detail.cardId }));
+        return;
+      }
+      if (detail.kind !== 'card') return;
+      const { id, title, priority, dueDate, columnId, columnTitle, completedAt } = detail.card;
+      dispatch(
+        tasksCardPatched({
+          cardId: id,
+          title,
+          priority,
+          dueDate,
+          columnId,
+          columnTitle,
+          completedAt,
+        }),
+      );
+    };
+    window.addEventListener(TASK_VIEW_CHANGED, onChanged);
+    return () => window.removeEventListener(TASK_VIEW_CHANGED, onChanged);
+  }, [dispatch]);
+
+  useEffect(
+    () => () => {
+      dispatch(closeTask());
+    },
+    [dispatch],
+  );
+
+  const isClosed = statusFilter === 'closed';
+  const totalItems = items.length;
+  const filterLabel =
+    FILTER_OPTIONS.find((option) => option.value === statusFilter)?.label ?? 'Активные';
+
+  const handleFilterChange = useCallback(
+    (value: Key | null) => {
+      if (value === null) return;
+      const next = String(value) as TasksStatusFilter;
+      if (next === statusFilter) return;
+      if (next !== 'open' && next !== 'closed') return;
+      dispatch(tasksStatusFilterChanged(next));
+      void dispatch(fetchTasks({ statusFilter: next }));
+    },
+    [dispatch, statusFilter],
+  );
+
+  const list = (
+    <div className={cn('p-2 md:p-6', selectedCardId != null && 'pr-0 md:pr-0')}>
+      <Widget className={cn('w-full', selectedCardId != null && 'rounded-e-none')}>
+        <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <Widget.Description className="shrink-0">
+            Всего задач: {totalItems}
+          </Widget.Description>
+
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+            <Select
+              className="w-full sm:min-w-[200px] sm:max-w-[240px]"
+              value={statusFilter}
+              onChange={handleFilterChange}
+              aria-label="Фильтр задач"
+            >
+              <Label className="sr-only">Статус</Label>
+              <Select.Trigger>
+                <Select.Value>{filterLabel}</Select.Value>
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover className="rounded-xl">
+                <ListBox>
+                  {FILTER_OPTIONS.map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+          </div>
+        </Widget.Header>
+
+        {error ? (
+          <div className="text-danger px-4 pb-2 text-sm" role="alert">
+            {error}
+          </div>
+        ) : null}
+
+        <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
+          <TasksTable
+            items={items}
+            loading={loading}
+            isClosed={isClosed}
+            selectedCardId={selectedCardId}
+            onSelectItem={handleSelectItem}
+          />
+        </Widget.Content>
+      </Widget>
+    </div>
+  );
+
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg && selectedCardId) {
+    return (
+      <div
+        className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden"
+        data-fullscreen-detail=""
+      >
+        <TaskView onClose={handleCloseDetail} />
+      </div>
+    );
+  }
 
   return (
-    <aside
-      key={cardId ?? 'task'}
-      aria-labelledby="card-dialog-title"
-      className="projects-detail-panel bg-background flex h-full min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-4 px-4 py-4 max-h-full">
-          <div className="flex items-center gap-2">
-            <ButtonIcon
-              id="tour-kanban-edit-close"
-              label="Закрыть редактор задачи"
-              size="sm"
-              variant="primary"
-              onPress={handleClose}
-            >
-              <Xmark className="size-4" />
-            </ButtonIcon>
+    <>
+      {list}
+      {isLg && selectedCardId ? (
+        <AppAside>
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+            <TaskView onClose={handleCloseDetail} />
           </div>
-
-          {error ? (
-            <p className="text-danger text-sm">{error}</p>
-          ) : loading || cardId == null ? (
-            <div className="flex justify-center py-8">
-              <Spinner color="accent" size="lg" />
-            </div>
-          ) : (
-            <>
-              <div className="flex min-w-0 items-start gap-2" id="tour-kanban-edit-title">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <EditTitle card={card} cardId={cardId} />
-                  {projectId != null && card ? (
-                    <Link
-                      href={projectTaskPath(projectId, card.boardId, card.id)}
-                      className="text-accent w-fit px-1 mb-2 text-sm hover:underline"
-                    >
-                      Открыть в проекте
-                    </Link>
-                  ) : null}
-                  <EditStatus card={card} cardId={cardId} />
-                </div>
-                <EditCompletion card={card} cardId={cardId} />
-              </div>
-
-              {card && (
-                <>
-                  <Tabs
-                    id="tour-kanban-edit-tabs"
-                    className="w-full overflow-y-auto"
-                    selectedKey={selectedTab}
-                    variant="secondary"
-                    onSelectionChange={(key) => {
-                      if (key == null) return;
-                      handleTabChange(String(key));
-                    }}
-                  >
-                    <Tabs.ListContainer>
-                      <Tabs.List aria-label="Разделы задачи" className="bg-transparent">
-                        <Tabs.Tab id="comments" className="text-xs sm:text-sm px-3 sm:px-5">
-                          <span className="sm:hidden">Коммент.</span>
-                          <span className="hidden sm:inline">Комментарии</span>
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="description" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Описание
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="subtasks" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Подзадачи
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="info" className="text-xs sm:text-sm px-3 sm:px-5">
-                                Параметры
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      </Tabs.List>
-                    </Tabs.ListContainer>
-                    <Tabs.Panel
-                      ref={commentsPanelRef}
-                      id="comments"
-                      className="app-scrollbar p-1 overflow-y-auto"
-                    >
-                      {selectedTab === 'comments' ? (
-                        <EditChat
-                          card={card}
-                          cardId={cardId}
-                          scrollContainerRef={commentsPanelRef}
-                        />
-                      ) : null}
-                    </Tabs.Panel>
-                    <Tabs.Panel id="description" className="relative p-1 overflow-y-auto">
-                      {selectedTab === 'description' ? (
-                        <div className="flex flex-col gap-4">
-                          <EditDescription card={card} cardId={cardId} />
-                          <EditAttachments card={card} cardId={cardId} />
-                        </div>
-                      ) : null}
-                      {!canEditCard && selectedTab === 'description' ? (
-                        <div
-                          aria-hidden
-                          className="absolute inset-0 z-10 cursor-not-allowed"
-                          onClick={() => showRightsDeniedModal(true)}
-                        />
-                      ) : null}
-                    </Tabs.Panel>
-                    <Tabs.Panel id="subtasks" className="relative p-1 overflow-y-auto">
-                      {selectedTab === 'subtasks' ? (
-                        <EditSubtasks card={card} cardId={cardId} />
-                      ) : null}
-                      {!canEditCard && selectedTab === 'subtasks' ? (
-                        <div
-                          aria-hidden
-                          className="absolute inset-0 z-10 cursor-not-allowed"
-                          onClick={() => showRightsDeniedModal(true)}
-                        />
-                      ) : null}
-                    </Tabs.Panel>
-                    <Tabs.Panel id="info" className="relative p-1 overflow-y-auto">
-                      {selectedTab === 'info' ? (
-                        <EditInfo />
-                      ) : null}
-                      {!canEditCard && selectedTab === 'info' ? (
-                        <div
-                          aria-hidden
-                          className="absolute inset-0 z-10 cursor-not-allowed"
-                          onClick={() => showRightsDeniedModal(true)}
-                        />
-                      ) : null}
-                    </Tabs.Panel>
-                  </Tabs>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </aside>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

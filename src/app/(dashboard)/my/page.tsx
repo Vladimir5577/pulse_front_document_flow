@@ -1,7 +1,7 @@
 'use client';
 
-import MyTasks from '@/features/MyTasks';
+import Tasks from '@/features/Tasks';
 
 export default function MyTasksPage() {
-  return <MyTasks />;
+  return <Tasks />;
 }

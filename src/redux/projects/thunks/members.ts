@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type { ProjectMember } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
-import { tasksMembersReplaced } from '@/redux/tasks/tasksSlice';
+import { cardContextMembersReplaced } from '@/redux/taskView/slices';
 import {
   projectMemberRemoved,
   projectMembersReplaced,
@@ -58,8 +58,8 @@ export const replaceProjectMembers = (projectId: number, members: ProjectMemberI
     );
 
     dispatch(projectMembersReplaced(response.members));
-    if (getState().tasks.projectId === projectId) {
-      dispatch(tasksMembersReplaced(response.members));
+    if (getState().taskView.context.projectId === projectId) {
+      dispatch(cardContextMembersReplaced(response.members));
     }
 
     return response;
@@ -72,12 +72,12 @@ export const addProjectMember = (
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ReplaceProjectMembersResponse> => {
     const project = getState().projects.view.data;
-    const tasks = getState().tasks;
+    const ctx = getState().taskView.context;
     const members =
-      project?.id === projectId
-        ? project.members
-        : tasks.projectId === projectId
-          ? tasks.members
+      ctx.projectId === projectId
+        ? ctx.members
+        : project?.id === projectId
+          ? project.members
           : null;
 
     if (!members) {
@@ -173,6 +173,12 @@ export const updateProjectMemberRole = (projectId: number, userId: number, role:
     );
 
     dispatch(projectMemberUpdated(response.member));
+    if (getState().taskView.context.projectId === projectId) {
+      const members = getState().taskView.context.members.map((member) =>
+        member.userId === userId ? response.member : member,
+      );
+      dispatch(cardContextMembersReplaced(members));
+    }
 
     return response;
   };
@@ -191,6 +197,13 @@ export const removeProjectMember = (projectId: number, userId: number) =>
     );
 
     dispatch(projectMemberRemoved(userId));
+    if (getState().taskView.context.projectId === projectId) {
+      dispatch(
+        cardContextMembersReplaced(
+          getState().taskView.context.members.filter((member) => member.userId !== userId),
+        ),
+      );
+    }
 
     return response;
   };

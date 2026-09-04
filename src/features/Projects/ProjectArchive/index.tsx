@@ -1,7 +1,7 @@
 'use client';
 
 import { Archive, ArrowRotateLeft, FunnelXmark, TrashBin } from '@gravity-ui/icons';
-import { Chip, Spinner, Table } from '@heroui/react';
+import { Chip, Spinner, Table, useMediaQuery } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
@@ -13,18 +13,21 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
 import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
-import { EditDialog } from '@/features/Projects/ProjectView/Kanban/KanbanCard/EditDialog';
+import { TaskView } from '@/features/TaskView';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
-import { archiveBoardCard, deleteBoardCard, openBoardCard } from '@/redux/projects/thunks/cards';
+import { archiveBoardCard, closeTask, deleteBoardCard, openTask } from '@/redux/taskView/thunks/cards';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
 import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
 import { i18n } from '@/localization';
+
+const LG_MEDIA = '(min-width: 1024px)';
 
 type SortableColumnId = 'title' | 'column' | 'archivedAt' | 'createdAt' | 'completedAt';
 
@@ -77,6 +80,7 @@ function formatAssignees(assignees: { name: string }[] | null | undefined): stri
 export default function ProjectArchive({ projectId, boardId }: ProjectArchiveProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
+  const isLg = useMediaQuery(LG_MEDIA);
   const {
     applyQuery,
     titleDraft,
@@ -96,6 +100,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   const { data: project, loading: projectLoading, error: projectError } = useAppSelector(
     (state) => state.projects.view,
   );
+  const cardId = useAppSelector((state) => state.taskView.card.cardId);
   const memberRole = project?.memberRole;
   const canManageArchive = isActionAllowed('card_delete', memberRole);
 
@@ -155,7 +160,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   );
 
   const handleOpenCard = (cardId: number) => {
-    void dispatch(openBoardCard(cardId));
+    void dispatch(openTask(cardId));
   };
 
   const handleRestore = async (cardId: number, title: string) => {
@@ -227,6 +232,16 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
       <ProjectsNavbar projectId={project.id} projectName={project.name} />
       <div className="analytics-layout flex min-h-[calc(100dvh-4rem)] p-2 md:p-6">Доска не найдена</div>
     </>;
+  }
+
+  // Ниже lg правой панели нет (asideMobile="hidden") — деталь на весь экран.
+  // h-dvh: на страницах проекта хидер приложения пустой, его рисует ProjectsNavbar.
+  if (!isLg && cardId != null) {
+    return (
+      <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden">
+        <TaskView onClose={() => dispatch(closeTask())} />
+      </div>
+    );
   }
 
   return (
@@ -422,7 +437,13 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : null}
         </div>
       </div>
-      <EditDialog />
+      {cardId != null ? (
+        <AppAside>
+          <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
+            <TaskView onClose={() => dispatch(closeTask())} />
+          </div>
+        </AppAside>
+      ) : null}
     </>
   );
 }

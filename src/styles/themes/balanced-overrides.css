@@ -368,7 +368,7 @@ html[data-theme='balanced-dark'] .documents-flow-detail-tabs > .border-separator
   background-color: transparent;
 }
 
-/* Projects: the same semi-transparent resizable treatment as DocumentsFlow */
+/* Projects + AppAside: frosted handle via existing ::before hit-area */
 html.balanced-light .projects-resizable,
 html[data-theme='balanced-light'] .projects-resizable {
   --balanced-flow-chrome: lab(22.28% 0 0 / 0.1);
@@ -381,37 +381,42 @@ html[data-theme='balanced-dark'] .projects-resizable {
   --balanced-detail-surface: lab(15.34% 0 0 / 0.3);
 }
 
-html.balanced-light .projects-resizable .resizable__handle--horizontal,
-html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal,
-html.balanced-dark .projects-resizable .resizable__handle--horizontal,
-html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal {
-  width: var(--resizable-handle-hit-area, 8px);
+html.balanced-light .projects-resizable .resizable__handle--horizontal::before,
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal::before,
+html.balanced-dark .projects-resizable .resizable__handle--horizontal::before,
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal::before {
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 8px);
+  right: auto;
+  width: 8px;
+  z-index: 1;
   background-color: var(--balanced-flow-chrome);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 
 @media (hover: hover) {
-  html.balanced-light .projects-resizable .resizable__handle--horizontal:hover,
-  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal:hover,
-  html.balanced-dark .projects-resizable .resizable__handle--horizontal:hover,
-  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal:hover,
-  html.balanced-light .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
-  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
-  html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-hovered='true'],
-  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-hovered='true'] {
+  html.balanced-light .projects-resizable .resizable__handle--horizontal:hover::before,
+  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal:hover::before,
+  html.balanced-dark .projects-resizable .resizable__handle--horizontal:hover::before,
+  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal:hover::before,
+  html.balanced-light .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before,
+  html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before,
+  html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before,
+  html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before {
     background-color: color-mix(in oklab, var(--balanced-flow-chrome) 88%, white 12%);
   }
 }
 
-html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
-html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
-html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
-html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active],
-html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
-html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
-html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'],
-html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag'] {
+html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-active]::before,
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active]::before,
+html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-active]::before,
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-active]::before,
+html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before,
+html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before,
+html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before,
+html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before {
   background-color: color-mix(in oklab, var(--balanced-flow-chrome) 82%, white 18%);
 }
 

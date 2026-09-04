@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import { boardPendingTaskMenuIdSet } from '@/redux/projects/slices';
-import { deleteBoardCard, duplicateBoardCard } from '@/redux/projects/thunks/cards';
+import { deleteBoardCard, duplicateBoardCard } from '@/redux/taskView/thunks/cards';
 import type { ProjectBoard } from '@/types/features/projects';
 import { SelectBoard } from './SelectBoard';
 import { SelectColumn } from './SelectColumn';

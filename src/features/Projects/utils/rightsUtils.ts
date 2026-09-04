@@ -1,6 +1,6 @@
 import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
-import { setRightsDeniedModalOpen } from '@/redux/projects/slices';
-import { store } from '@/redux/store';
+
+export { showRightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 
 /** Действия с досками проекта в Kanban. */
 export const KANBAN_BOARD_ACTIONS = ['board_add', 'board_edit', 'board_delete'] as const;
@@ -70,8 +70,4 @@ export function isActionAllowed(
 
   const minRole = ACTION_MIN_ROLE[action];
   return ROLE_LEVEL[userRole] >= ROLE_LEVEL[minRole];
-}
-
-export function showRightsDeniedModal(isOpen: boolean): void {
-  store.dispatch(setRightsDeniedModalOpen(isOpen));
 }

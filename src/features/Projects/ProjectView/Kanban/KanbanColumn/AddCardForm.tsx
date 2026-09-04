@@ -7,7 +7,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { SpeechRecognitionButton, type SpeechRecognitionHandle } from '@/components/SpeechRecognition';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
-import { createBoardCard } from '@/redux/projects/thunks/cards';
+import { createBoardCard } from '@/redux/taskView/thunks/cards';
 
 interface Props {
   columnId: number;

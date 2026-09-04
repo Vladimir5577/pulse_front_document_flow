@@ -69,7 +69,14 @@ export function AppAsideSlot() {
   return <div ref={ref} className="flex h-full min-h-0 flex-col" />;
 }
 
-export function AppAside({ children }: { children: ReactNode }) {
+export function AppAside({
+  children,
+  decorativeResizeHandle = false,
+}: {
+  children: ReactNode;
+  /** Матовая полоса ресайза (::before ручки). Нужна канбану, лишняя над списком. */
+  decorativeResizeHandle?: boolean;
+}) {
   const { target } = useAppAsideContext();
   const setAsideOpen = useAppLayout()?.setAsideOpen;
   const [, setAsideWidth] = useLocalStorage<number>(APP_ASIDE_WIDTH_KEY);
@@ -86,6 +93,14 @@ export function AppAside({ children }: { children: ReactNode }) {
       setAsideOpen?.(false);
     };
   }, [setAsideOpen, setAsideWidth]);
+
+  useLayoutEffect(() => {
+    if (!target || !decorativeResizeHandle) return;
+    target.setAttribute('data-decorative-handle', '');
+    return () => {
+      target.removeAttribute('data-decorative-handle');
+    };
+  }, [decorativeResizeHandle, target]);
 
   useLayoutEffect(() => {
     if (!target) return;

@@ -22,8 +22,8 @@ import citizenAppealsSlice from '@/redux/citizenAppeals/citizenAppealsSlice';
 import inventorySlice from '@/redux/inventory/inventorySlice';
 import acknowledgmentSlice from '@/redux/acknowledgment/acknowledgmentSlice';
 import purchasesSlice from '@/redux/purchases/purchasesSlice';
-import myTasksSlice from '@/redux/myTasks/myTasksSlice';
 import tasksSlice from '@/redux/tasks/tasksSlice';
+import taskViewSlice from '@/redux/taskView/slices';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
 
@@ -51,8 +51,8 @@ const appReducer = combineReducers({
   inventory: inventorySlice,
   acknowledgment: acknowledgmentSlice,
   purchases: purchasesSlice,
-  myTasks: myTasksSlice,
   tasks: tasksSlice,
+  taskView: taskViewSlice,
   helpDeskTour: helpDeskTourSlice,
 });
 

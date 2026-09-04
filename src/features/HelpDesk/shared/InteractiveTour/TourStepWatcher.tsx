@@ -33,7 +33,7 @@ export function TourStepWatcher() {
   const activeStep = useAppSelector(selectHelpDeskActiveStep);
   const activeLessonId = useAppSelector(selectHelpDeskTourActiveLessonId);
   const domain = useAppSelector(selectHelpDeskTourDomain);
-  const cardId = useAppSelector((state) => state.projects.cardView.cardId);
+  const cardId = useAppSelector((state) => state.taskView.card.cardId);
 
   // Docs create-lesson: keep the tour on the creation page
   useEffect(() => {

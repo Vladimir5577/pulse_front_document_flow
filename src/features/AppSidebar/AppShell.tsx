@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 
 import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
+import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import {
   APP_ASIDE_DEFAULT_SIZE,
   APP_ASIDE_MAX_SIZE,
@@ -58,6 +59,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   return (
     <AppAsideProvider>
       <AppLayout
+        className="projects-resizable"
         aside={<AppAsideSlot />}
         asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
         asideMaxSize={APP_ASIDE_MAX_SIZE}
@@ -74,6 +76,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
       >
         {children}
       </AppLayout>
+      <RightsDeniedModal />
     </AppAsideProvider>
   );
 }
