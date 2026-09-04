@@ -88,11 +88,12 @@ export function AcknowledgmentInboxList({
           selectedDocumentId != null && 'rounded-e-none',
         )}
       >
-        <AcknowledgmentNav className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-3">
+          <AcknowledgmentNav />
+          <p className="text-muted ms-auto hidden text-sm lg:block">Всего: {myTotal}</p>
+        </div>
 
-        <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-          <p className="text-muted hidden text-sm lg:block">Всего: {myTotal}</p>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {filtersOpen && categories.length > 0 && tab === 'pending' ? (
               <Select
                 className="order-2 min-w-0 w-full sm:order-none sm:w-52 sm:flex-none"
@@ -159,7 +160,6 @@ export function AcknowledgmentInboxList({
               </ButtonIcon>
               {detailPanelToggle}
             </div>
-          </div>
         </div>
 
         <Segment

@@ -152,11 +152,12 @@ export function AcknowledgmentAdminList({
           selectedDocumentId != null && 'rounded-e-none',
         )}
       >
-        <AcknowledgmentNav className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-3">
+          <AcknowledgmentNav />
+          <p className="text-muted ms-auto hidden text-sm lg:block">Всего: {adminTotal}</p>
+        </div>
 
-        <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-          <p className="text-muted hidden text-sm lg:block">Всего: {adminTotal}</p>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {filtersOpen ? (
               <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 sm:contents">
                 <Switch isSelected={includeArchived} onChange={setIncludeArchived} className="shrink-0">
@@ -245,7 +246,6 @@ export function AcknowledgmentAdminList({
               </ButtonIcon>
               {detailPanelToggle}
             </div>
-          </div>
         </div>
 
         {categories.length === 0 ? (
