@@ -99,7 +99,7 @@ export const fetchAckMyDocuments = (params: { history?: boolean; page?: number }
 
 export const fetchAckDocument = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(ackDocumentFetch());
+    dispatch(ackDocumentFetch(id));
     try {
       const data = await apiFetch<AckDocument>(`${BASE}/documents/${id}`, {
         method: 'GET',
@@ -109,12 +109,10 @@ export const fetchAckDocument = (id: number) =>
       dispatch(ackDocumentFetched(data));
       return data;
     } catch (error) {
-      const cached = getState().acknowledgment.myItems.find((row) => row.id === id);
-      if (cached) {
-        dispatch(ackDocumentFetched(cached));
-        return cached;
-      }
-      dispatch(ackDocumentFetchError(errorMessage(error)));
+      // Раньше здесь строка из списка выдавалась за полностью загруженный
+      // документ: ошибка (403/404/сеть) молча пряталась, человек работал с
+      // неполными данными. Ошибку показываем, превью подставляет сама панель.
+      dispatch(ackDocumentFetchError({ id, message: errorMessage(error) }));
       throw error;
     }
   };
@@ -250,7 +248,7 @@ export const updateAckDocument = (id: number, payload: Partial<AckDocumentPayloa
 
 export const fetchAckAdminDocument = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(ackAdminDocumentFetch());
+    dispatch(ackAdminDocumentFetch(id));
     try {
       const accessToken = getState().auth.accessToken;
       const card = await apiFetch<AckDocument>(`${BASE}/documents/${id}`, {
@@ -283,7 +281,7 @@ export const fetchAckAdminDocument = (id: number) =>
       dispatch(ackReportFetched(report));
       return merged;
     } catch (error) {
-      dispatch(ackAdminDocumentFetchError(errorMessage(error)));
+      dispatch(ackAdminDocumentFetchError({ id, message: errorMessage(error) }));
       throw error;
     }
   };
