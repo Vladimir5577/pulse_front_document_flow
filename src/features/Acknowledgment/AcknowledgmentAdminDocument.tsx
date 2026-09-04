@@ -78,7 +78,9 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   useEffect(() => {
     setReportFilter('');
     setAssignees([]);
-    void dispatch(fetchAckAdminDocument(documentId));
+    void dispatch(fetchAckAdminDocument(documentId)).catch(() => {
+      // Ошибка уже в adminDocumentError
+    });
   }, [dispatch, documentId]);
 
   useEffect(() => {

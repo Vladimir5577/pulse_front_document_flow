@@ -42,7 +42,9 @@ export function AcknowledgmentDocumentDetailPanel({
 
   useEffect(() => {
     setComment('');
-    void dispatch(fetchAckDocument(documentId));
+    void dispatch(fetchAckDocument(documentId)).catch(() => {
+      // Ошибка уже в documentError; без catch она уходила в unhandledrejection
+    });
   }, [dispatch, documentId]);
 
   useEffect(() => {
@@ -52,17 +54,10 @@ export function AcknowledgmentDocumentDetailPanel({
   }, [dispatch]);
 
   const listPreview = myItems.find((row) => row.id === documentId);
-  const document =
-    storeDocument?.id === documentId
-      ? storeDocument
-      : listPreview
-        ? {
-          ...listPreview,
-          description: listPreview.description ?? storeDocument?.description ?? null,
-          files: listPreview.files ?? storeDocument?.files,
-        }
-        : storeDocument;
   const detailReady = storeDocument?.id === documentId;
+  // Пока detail не пришёл, показываем только строку из списка. Подмешивать сюда
+  // поля из storeDocument нельзя: там может лежать другой документ.
+  const document = detailReady ? storeDocument : (listPreview ?? null);
 
   const handleStatus = async (status: AckStatus) => {
     if (!document || !detailReady) return;
@@ -87,7 +82,7 @@ export function AcknowledgmentDocumentDetailPanel({
     }
   };
 
-  const files = storeDocument?.files ?? [];
+  const files = (detailReady ? storeDocument?.files : listPreview?.files) ?? [];
 
   if (!document) {
     if (documentError) {
@@ -115,6 +110,13 @@ export function AcknowledgmentDocumentDetailPanel({
       defaultSelectedKey="main"
     >
       <div className="min-w-0 w-full shrink-0 px-4 pt-4">
+        {!detailReady && documentError ? (
+          <p className="text-danger mb-3 text-sm" role="alert">
+            {documentError === 'access_denied'
+              ? 'Этот документ вам не адресован — показаны только данные из списка.'
+              : 'Не удалось загрузить документ целиком — показаны только данные из списка.'}
+          </p>
+        ) : null}
         <AcknowledgmentDetailHeader
           title={document.title}
           meta={[
@@ -243,7 +245,7 @@ export function AcknowledgmentDocumentDetailPanel({
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
-        <AcknowledgmentFiles documentId={storeDocument?.id ?? document.id} files={files} />
+        <AcknowledgmentFiles documentId={documentId} files={files} />
       </Tabs.Panel>
     </Tabs>
   );
