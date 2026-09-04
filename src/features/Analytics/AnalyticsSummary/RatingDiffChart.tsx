@@ -6,6 +6,8 @@ import { Card } from '@heroui/react';
 import { Cell } from 'recharts';
 
 interface RatingDiffChartItem extends Record<string, string | number> {
+  /** Полное имя филиала: уникально, поэтому годится в React key. */
+  id: string;
   branch: string;
   ratingDiff: number;
 }
@@ -33,6 +35,7 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
   const chartData: RatingDiffChartItem[] = [...data]
     .filter((row) => row.ratingDiff !== null)
     .map((row) => ({
+      id: row.name,
       branch: row.name.split(' ')[0] ?? row.name,
       ratingDiff: row.ratingDiff!,
     }))
@@ -62,13 +65,14 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
               }
 
               const value = typeof payload[0]?.value === 'number' ? payload[0].value : null;
-              const index = typeof label === 'string'
-                ? chartData.findIndex((item) => item.branch === label)
-                : -1;
+              // По сокращённому имени находился первый совпавший филиал — и цвет
+              // индикатора брался от чужой строки.
+              const item = (payload[0]?.payload as RatingDiffChartItem | undefined) ?? null;
+              const index = item ? chartData.indexOf(item) : -1;
 
               return (
                 <ChartTooltip>
-                  <ChartTooltip.Header>{label}</ChartTooltip.Header>
+                  <ChartTooltip.Header>{item?.id ?? label}</ChartTooltip.Header>
                   <ChartTooltip.Item>
                     <ChartTooltip.Indicator
                       color={index >= 0 ? ratingDiffBarColor(index, chartData.length) : 'var(--color-accent)'}
@@ -88,7 +92,7 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
           >
             {chartData.map((item, index) => (
               <Cell
-                key={item.branch}
+                key={item.id}
                 fill={ratingDiffBarColor(index, chartData.length)}
               />
             ))}

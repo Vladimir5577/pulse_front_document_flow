@@ -14,6 +14,11 @@ import {
 const DENSITY_UNIT = 'кг/м³';
 
 function colorByValue(value: number, min: number, max: number, index: number): string {
+  // Одинаковые значения: (value - min) / 0 = NaN, и success-ветка не срабатывала,
+  // хотя это и есть максимум.
+  if (max === min) {
+    return 'var(--color-success)';
+  }
 
   const normalized = (value - min) / (max - min);
   if (normalized > 7 / 8) {
@@ -24,6 +29,8 @@ function colorByValue(value: number, min: number, max: number, index: number): s
 }
 
 interface GarbageTrucksBarChartDatum extends Record<string, string | number> {
+  /** Полное имя полигона: уникально, поэтому годится в React key. */
+  id: string;
   polygon: string;
   density: number;
   volume: number;
@@ -75,6 +82,7 @@ function buildChartData(data: AnalyticsTkoWeekPolygonsApiResponse): {
     }
 
     chartData.push({
+      id: row.name,
       polygon: row.name.split(' ')[0],
       density: Number(density!.toFixed(2)),
       volume: volume!,
@@ -162,14 +170,15 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
 
               const current = payload[0];
               const value = typeof current?.value === 'number' ? current.value : null;
-              const index = typeof label === 'string' ? chartData.findIndex((item) => item.polygon === label) : -1;
-              const item = index >= 0 ? chartData[index] : null;
+              // Поиск по короткому имени возвращал чужую точку, когда два полигона
+              // начинаются одинаково. Recharts и так кладёт сюда саму точку.
+              const item = (current?.payload as GarbageTrucksBarChartDatum | undefined) ?? null;
               const indicatorColor =
-                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity, index);
+                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity, 0);
 
               return (
                 <ChartTooltip>
-                  <ChartTooltip.Header>{label}</ChartTooltip.Header>
+                  <ChartTooltip.Header>{item?.id ?? label}</ChartTooltip.Header>
                   <ChartTooltip.Item>
                     <ChartTooltip.Indicator color={indicatorColor} />
                     <ChartTooltip.Label>Удельный вес</ChartTooltip.Label>
@@ -198,7 +207,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
           <BarChart.Bar barSize={28} dataKey="density" minPointSize={10} name="Удельный вес" radius={[3, 3, 0, 0]}>
             {chartData.map((item, index) => (
               <Cell
-                key={item.polygon}
+                key={item.id}
                 fill={colorByValue(item.density, minDensity, maxDensity, index)}
               />
             ))}

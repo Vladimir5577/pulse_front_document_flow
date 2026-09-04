@@ -91,8 +91,9 @@ export default function TkoPolygonDetail() {
         polygonId,
       }),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openItemKey, dashboardData, dispatch]);
+    // offset/limit участвуют в расчёте периода: без них смена диапазона при
+    // открытом полигоне оставляла в детализации даты и данные прошлого периода.
+  }, [openItemKey, dashboardData, dispatch, offset, limit]);
 
   return (
     <>
