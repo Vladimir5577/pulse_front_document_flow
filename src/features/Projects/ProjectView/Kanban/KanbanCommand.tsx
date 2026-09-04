@@ -3,8 +3,10 @@
 import { Button } from '@heroui/react';
 import { Command } from '@heroui-pro/react';
 import { Magnifier } from '@gravity-ui/icons';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { Key } from 'react-aria-components';
+import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
 import { openTask } from '@/redux/taskView/thunks/cards';
@@ -12,8 +14,11 @@ import { openTask } from '@/redux/taskView/thunks/cards';
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
 export function KanbanCommand() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const items = useAppSelector(selectBoardItems);
   const columns = useAppSelector(selectBoardColumns);
+  const projectId = useAppSelector((state) => state.projects.view.data?.id);
+  const boardId = useAppSelector((state) => state.projects.boardView.data?.id);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -32,7 +37,11 @@ export function KanbanCommand() {
 
   const handleAction = (key: Key) => {
     setOpen(false);
-    void dispatch(openTask(Number(key)));
+    const cardId = Number(key);
+    void dispatch(openTask(cardId));
+    if (projectId != null && boardId != null) {
+      router.push(projectTaskPath(projectId, boardId, cardId), { scroll: false });
+    }
   };
 
   return (

@@ -203,7 +203,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   };
 
   const handleCloseTask = () => {
-    if (currentBoardId != null) {
+    if (currentBoardId != null && taskIdFromPath != null) {
       router.push(projectBoardPath(project.id, currentBoardId), { scroll: false });
       return;
     }
