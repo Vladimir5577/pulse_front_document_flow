@@ -9,22 +9,25 @@ export function getProfileFormValidationError(
   password: string,
   passwordRepeat: string,
 ): string | null {
-  const trimmedPassword = password.trim();
-  const trimmedPasswordRepeat = passwordRepeat.trim();
+  // Trim только для «поле не заполнено»: сравнивать и мерить длину нужно те же
+  // строки, что уходят на сервер, иначе 'secret' и 'secret ' проходят проверку
+  // как одинаковые, а API получает разные пароли.
+  const passwordFilled = password.trim().length > 0;
+  const passwordRepeatFilled = passwordRepeat.trim().length > 0;
 
-  if (trimmedPassword.length === 0 && trimmedPasswordRepeat.length === 0) {
+  if (!passwordFilled && !passwordRepeatFilled) {
     return null;
   }
 
-  if (trimmedPassword.length === 0 || trimmedPasswordRepeat.length === 0) {
+  if (!passwordFilled || !passwordRepeatFilled) {
     return 'Для смены пароля заполните оба поля.';
   }
 
-  if (trimmedPassword !== trimmedPasswordRepeat) {
+  if (password !== passwordRepeat) {
     return 'Пароли не совпадают.';
   }
 
-  if (trimmedPassword.length < 6) {
+  if (password.length < 6) {
     return 'Новый пароль должен быть не короче 6 символов.';
   }
 
