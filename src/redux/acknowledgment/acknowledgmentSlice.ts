@@ -151,6 +151,8 @@ const acknowledgmentSlice = createSlice({
     ackAdminDocumentFetch: (state) => {
       state.adminDocumentLoading = true;
       state.adminDocumentError = null;
+      state.reportItems = [];
+      state.reportTotal = 0;
     },
     ackAdminDocumentFetched: (state, action: PayloadAction<AckDocument>) => {
       state.adminDocumentLoading = false;

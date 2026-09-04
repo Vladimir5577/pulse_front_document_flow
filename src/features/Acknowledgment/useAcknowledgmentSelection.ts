@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -15,7 +15,6 @@ export function useAcknowledgmentSelection({
   setSelected: (id: number | null) => void;
   onClear?: () => void;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -28,9 +27,11 @@ export function useAcknowledgmentSelection({
         params.delete('doc');
       }
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      // Не router.replace: только query, без RSC-запроса и remount Suspense.
+      window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectDocument = useCallback(

@@ -35,9 +35,8 @@ export function AcknowledgmentDocumentDetailPanel({
   onBack,
 }: AcknowledgmentDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
-  const { document, documentLoading, documentError, actionLoading } = useAppSelector(
-    (state) => state.acknowledgment,
-  );
+  const { document: storeDocument, documentLoading, documentError, actionLoading, myItems } =
+    useAppSelector((state) => state.acknowledgment);
   const [comment, setComment] = useState('');
   const [requisitesExpanded, setRequisitesExpanded] = useState(true);
 
@@ -52,8 +51,14 @@ export function AcknowledgmentDocumentDetailPanel({
     };
   }, [dispatch]);
 
+  const document =
+    storeDocument?.id === documentId
+      ? storeDocument
+      : (myItems.find((row) => row.id === documentId) ?? storeDocument);
+  const detailReady = storeDocument?.id === documentId;
+
   const handleStatus = async (status: AckStatus) => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     const trimmed = comment.trim();
     if (status === 'DISAGREED' && !trimmed) {
       toast.error('Нужен комментарий', {
@@ -75,32 +80,30 @@ export function AcknowledgmentDocumentDetailPanel({
     }
   };
 
-  const detailMatches = document?.id === documentId;
   const files = document?.files ?? [];
 
-  if (!detailMatches && (documentLoading || !documentError)) {
-    return (
-      <div className="flex min-h-full flex-1 items-center justify-center p-6">
-        <Spinner color="accent" size="lg" />
-      </div>
-    );
+  if (!document) {
+    if (documentError) {
+      return (
+        <p className="text-danger px-4 py-6 text-sm" role="alert">
+          {documentError === 'access_denied'
+            ? 'Этот документ вам не адресован.'
+            : 'Документ не найден или уже удалён.'}
+        </p>
+      );
+    }
+    if (documentLoading || !documentError) {
+      return (
+        <div className="flex min-h-full flex-1 items-center justify-center p-6">
+          <Spinner color="accent" size="lg" />
+        </div>
+      );
+    }
+    return null;
   }
-
-  if (!detailMatches && documentError) {
-    return (
-      <p className="text-danger px-4 py-6 text-sm" role="alert">
-        {documentError === 'access_denied'
-          ? 'Этот документ вам не адресован.'
-          : 'Документ не найден или уже удалён.'}
-      </p>
-    );
-  }
-
-  if (!document) return null;
 
   return (
     <Tabs
-      key={documentId}
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
       defaultSelectedKey="main"
     >
@@ -172,7 +175,7 @@ export function AcknowledgmentDocumentDetailPanel({
               allowedStatuses={[...ACK_STATUS_ACTIONS]}
               currentStatus={document.myStatus ?? null}
               label="Ваша отметка"
-              saving={actionLoading}
+              saving={actionLoading || !detailReady}
               onSelectStatus={(status) => void handleStatus(status as AckStatus)}
             />
             <TextField className="mt-3 w-full">

@@ -2,7 +2,7 @@
 
 import { Badge, Button, Skeleton, Spinner, Table, Tabs } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useConfirm } from '@/components/Dialog';
@@ -21,7 +21,6 @@ import {
   deleteAckDocumentFile,
   fetchAckAdminDocument,
   fetchAckAdminReport,
-  fetchAckCategories,
   fetchAckSelectedAssignees,
   publishAckDocument,
   updateAckDocument,
@@ -55,10 +54,11 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const {
-    adminDocument: document,
+    adminDocument: storeDocument,
     adminDocumentLoading,
     adminDocumentError,
     categories,
+    adminItems,
     reportItems,
     reportTotal,
     reportPage,
@@ -77,7 +77,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
 
   useEffect(() => {
     setReportFilter('');
-    void dispatch(fetchAckCategories());
+    setAssignees([]);
     void dispatch(fetchAckAdminDocument(documentId));
   }, [dispatch, documentId]);
 
@@ -87,7 +87,13 @@ export function AcknowledgmentAdminDocumentDetailPanel({
     };
   }, [dispatch]);
 
-  useEffect(() => {
+  const document =
+    storeDocument?.id === documentId
+      ? storeDocument
+      : (adminItems.find((row) => row.id === documentId) ?? storeDocument);
+  const detailReady = storeDocument?.id === documentId;
+
+  useLayoutEffect(() => {
     if (!document || document.id !== documentId) return;
     setTitle(document.title);
     setDescription(document.description ?? '');
@@ -118,10 +124,9 @@ export function AcknowledgmentAdminDocumentDetailPanel({
     document &&
     document.id === documentId &&
     (isPublished || life?.key === 'archived' || document.audience === 'SELECTED');
-  const detailMatches = document?.id === documentId;
 
   const handleSave = async () => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     const payload = buildAckDocumentPayload({
       title,
       description,
@@ -141,7 +146,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   };
 
   const handleUpload = async (picked: File[]) => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     setUploading(true);
     try {
       for (const file of picked) {
@@ -155,7 +160,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   };
 
   const handlePublish = async () => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     if (files.length === 0) {
       toast.error('Нужен файл', { description: 'Ознакомление без документа публиковать нельзя.' });
       return;
@@ -176,7 +181,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   };
 
   const handleArchive = async () => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     const ok = await confirmDialog({
       title: 'Отправить в архив?',
       message: 'Документ утратит силу: пропадёт из списков сотрудников. Разархивирования нет.',
@@ -193,7 +198,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   };
 
   const handleDelete = async () => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     const ok = await confirmDialog({
       title: 'Удалить черновик?',
       message: `«${document.title}» будет удалён. Опубликованный документ удалить нельзя — только архив.`,
@@ -211,31 +216,30 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   };
 
   const loadReport = (page: number, filter: '' | AckReportFilter) => {
-    if (!document) return;
+    if (!document || !detailReady) return;
     void dispatch(fetchAckAdminReport(document.id, { page, filter }));
   };
 
-  if (!detailMatches && (adminDocumentLoading || !adminDocumentError)) {
-    return (
-      <div className="flex min-h-full flex-1 items-center justify-center p-6">
-        <Spinner color="accent" size="lg" />
-      </div>
-    );
+  if (!document) {
+    if (adminDocumentError) {
+      return (
+        <p className="text-danger px-4 py-6 text-sm" role="alert">
+          Документ не найден.
+        </p>
+      );
+    }
+    if (adminDocumentLoading || !adminDocumentError) {
+      return (
+        <div className="flex min-h-full flex-1 items-center justify-center p-6">
+          <Spinner color="accent" size="lg" />
+        </div>
+      );
+    }
+    return null;
   }
-
-  if (!detailMatches && adminDocumentError) {
-    return (
-      <p className="text-danger px-4 py-6 text-sm" role="alert">
-        Документ не найден.
-      </p>
-    );
-  }
-
-  if (!document) return null;
 
   return (
     <Tabs
-      key={documentId}
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
       defaultSelectedKey="main"
     >
@@ -323,7 +327,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
             <Button
               className="w-full sm:w-auto"
               variant="primary"
-              isDisabled={actionLoading || !title.trim() || !categoryId}
+              isDisabled={actionLoading || !detailReady || !title.trim() || !categoryId}
               onPress={() => void handleSave()}
             >
               Сохранить
@@ -333,7 +337,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
                 <Button
                   className="w-full sm:w-auto"
                   variant="secondary"
-                  isDisabled={actionLoading || files.length === 0}
+                  isDisabled={actionLoading || !detailReady || files.length === 0}
                   onPress={() => void handlePublish()}
                 >
                   Опубликовать
@@ -341,7 +345,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
                 <Button
                   className="w-full sm:w-auto"
                   variant="danger"
-                  isDisabled={actionLoading}
+                  isDisabled={actionLoading || !detailReady}
                   onPress={() => void handleDelete()}
                 >
                   Удалить черновик
@@ -352,7 +356,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
               <Button
                 className="w-full sm:w-auto"
                 variant="danger"
-                isDisabled={actionLoading}
+                isDisabled={actionLoading || !detailReady}
                 onPress={() => void handleArchive()}
               >
                 В архив
