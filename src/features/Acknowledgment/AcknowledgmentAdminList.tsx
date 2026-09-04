@@ -2,7 +2,7 @@
 
 import { ArrowRotateRight, FileText, Funnel, Plus, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Label, ListBox, Select, Spinner, Switch } from '@heroui/react';
+import { Chip, Label, ListBox, Select, Spinner, Switch } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -180,8 +180,9 @@ export function AcknowledgmentAdminList({
             >
               <ArrowRotateRight className="size-4" />
             </ButtonIcon>
-            <Button
-              size="sm"
+            <ButtonIcon
+              label="Новый документ"
+              size="md"
               variant="primary"
               isDisabled={categories.length === 0}
               onPress={() => {
@@ -190,8 +191,7 @@ export function AcknowledgmentAdminList({
               }}
             >
               <Plus className="size-4" />
-              Новый документ
-            </Button>
+            </ButtonIcon>
             {detailPanelToggle}
           </div>
         </div>
