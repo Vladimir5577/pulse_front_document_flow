@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, Person } from '@gravity-ui/icons';
+import { Eye, EyeSlash, Lock, Person } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ const inputClassName =
 export default function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dispatch = useAppDispatch();
@@ -24,8 +25,9 @@ export default function LoginForm() {
 
     try {
       await dispatch(login(username, password));
-    } catch {
-      setError('Неверные логин или пароль');
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      setError(message && message !== 'Invalid credentials.' ? message : 'Неверные логин или пароль');
     } finally {
       setIsSubmitting(false);
     }
@@ -69,7 +71,7 @@ export default function LoginForm() {
             <input
               id="password"
               name="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Пароль"
@@ -77,6 +79,15 @@ export default function LoginForm() {
               required
               className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-muted"
             />
+            <button
+              type="button"
+              title="Показать пароль"
+              aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              onClick={() => setShowPassword((visible) => !visible)}
+              className="shrink-0 opacity-70 transition hover:opacity-100"
+            >
+              {showPassword ? <EyeSlash className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </label>
 
           <div className="pt-0.5 text-center">

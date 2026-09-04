@@ -177,7 +177,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   return (
     <h2
-      className="group hover:bg-default/20 flex w-full cursor-text items-start gap-1.5 rounded px-1 text-start text-lg font-semibold transition-colors"
+      className="hover:bg-default/20 w-full cursor-text rounded px-1 text-start text-lg font-semibold transition-colors"
       id="card-dialog-title"
       role="button"
       tabIndex={0}
@@ -189,11 +189,11 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
         }
       }}
     >
-      <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
+      <span className="break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
       <ButtonCopy
-        className="text-muted mt-0.5 hidden shrink-0 opacity-0 transition-opacity group-hover:opacity-100 sm:inline-flex"
+        className="text-muted ms-1 inline-flex align-middle"
         successMessage="Название задачи скопировано"
-        textToCopy={title || card?.title || ''}
+        textToCopy={cardId != null ? `#${cardId} ${title || card?.title || ''}` : title || card?.title || ''}
       />
     </h2>
   );

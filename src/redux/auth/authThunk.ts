@@ -7,7 +7,8 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   try {
     dispatch(userFetch());
 
-    const responseData = await apiFetch<LoginApiResponse>('/spa/api/login_check', {
+    // TODO: login_check returns `{ message }`, apiFetch only reads `error`. Switch back when the API matches the rest.
+    const response = await fetch('/spa/api/login_check', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -17,8 +18,14 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
         login,
         password,
       }),
-      isCustomErrorHandler: true
     });
+
+    if (!response.ok) {
+      const data = (await response.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(data?.message ?? '');
+    }
+
+    const responseData = (await response.json()) as LoginApiResponse;
 
     dispatch(setTokens({
       accessToken: responseData.token,
