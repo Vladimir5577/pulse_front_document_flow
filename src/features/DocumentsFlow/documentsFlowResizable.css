@@ -86,6 +86,12 @@
   overflow: visible;
 }
 
+/* ponytail: HeroUI will-change+translateZ + widget backdrop-blur = ореол на pill */
+.documents-flow-detail-panel .button:not(:active):not([data-pressed='true']) {
+  transform: none;
+  will-change: auto;
+}
+
 /* Обёртка (sticky header) между .tabs--secondary и .tabs__list-container ломает
    прямые селекторы HeroUI — дублируем secondary-стили через потомков. */
 .documents-flow-detail-tabs.tabs--secondary .tabs__tab[data-selected='true'] {

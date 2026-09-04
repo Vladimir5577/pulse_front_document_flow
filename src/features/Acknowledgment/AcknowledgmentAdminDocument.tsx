@@ -329,7 +329,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
             <Button
               className="w-full sm:w-auto"
               variant="primary"
-              isDisabled={actionLoading || !detailReady || !title.trim() || !categoryId}
+              isDisabled={actionLoading || !title.trim() || !categoryId}
               onPress={() => void handleSave()}
             >
               Сохранить
@@ -339,7 +339,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
                 <Button
                   className="w-full sm:w-auto"
                   variant="secondary"
-                  isDisabled={actionLoading || !detailReady || files.length === 0}
+                  isDisabled={actionLoading || files.length === 0}
                   onPress={() => void handlePublish()}
                 >
                   Опубликовать
@@ -347,7 +347,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
                 <Button
                   className="w-full sm:w-auto"
                   variant="danger"
-                  isDisabled={actionLoading || !detailReady}
+                  isDisabled={actionLoading}
                   onPress={() => void handleDelete()}
                 >
                   Удалить черновик
@@ -358,7 +358,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
               <Button
                 className="w-full sm:w-auto"
                 variant="danger"
-                isDisabled={actionLoading || !detailReady}
+                isDisabled={actionLoading}
                 onPress={() => void handleArchive()}
               >
                 В архив
