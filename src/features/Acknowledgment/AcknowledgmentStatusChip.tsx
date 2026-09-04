@@ -55,14 +55,10 @@ export function AcknowledgmentStatusChip({
       variant="soft"
       title={text}
       aria-label={text}
-      className={cn(
-        'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
-        getDocumentStatusChipClassName(color),
-        className,
-      )}
+      className={cn('max-w-full', getDocumentStatusChipClassName(color), className)}
     >
       <StatusIcon className="size-3.5 shrink-0" />
-      <Chip.Label className="whitespace-nowrap">{text}</Chip.Label>
+      <Chip.Label>{text}</Chip.Label>
     </Chip>
   );
 }
