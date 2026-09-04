@@ -61,6 +61,13 @@ const notificationsSlice = createSlice({
     notificationsMarkAsReadOptimistic: (state, action: PayloadAction<number>) => {
       const targetId = action.payload;
 
+      // Счётчик уменьшаем только если уведомление и правда было непрочитанным:
+      // повторный клик по уже прочитанной строке иначе занижал бейдж.
+      // В latest лежат только непрочитанные — поэтому попадание туда само по
+      // себе означает «было непрочитано».
+      const listed = state.items.find((item) => item.id === targetId);
+      const wasUnread = listed ? !listed.isRead : state.latest.some((item) => item.id === targetId);
+
       state.items = state.items.map((item) => {
         if (item.id !== targetId || item.isRead) {
           return item;
@@ -70,7 +77,10 @@ const notificationsSlice = createSlice({
       });
 
       state.latest = state.latest.filter((item) => item.id !== targetId);
-      state.unreadCount = Math.max(0, state.unreadCount - 1);
+
+      if (wasUnread) {
+        state.unreadCount = Math.max(0, state.unreadCount - 1);
+      }
     },
     notificationsMarkAllAsReadOptimistic: (state) => {
       state.items = state.items.map((item) => ({ ...item, isRead: true }));

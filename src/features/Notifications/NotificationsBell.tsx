@@ -50,11 +50,26 @@ export function NotificationsBell() {
   const hasInitializedSeenIdsRef = useRef(false);
 
   useEffect(() => {
-    void dispatch(fetchNotificationsLatest());
+    // Базу «уже видели» ставим по факту первого УДАЧНОГО ответа, а не на первом
+    // рендере: тогда latest ещё пуст, отметка уходила в пустоту, и первые же 20
+    // уже существующих уведомлений уезжали в браузерные пуши как новые.
+    // Если первый запрос упал, базу поставит следующий опрос.
+    const poll = () => {
+      void dispatch(fetchNotificationsLatest())
+        .then((data) => {
+          // Ошибку thunk не пробрасывает, а возвращает undefined — базу ставим
+          // только по настоящему ответу, иначе следующий опрос сочтёт всё новым.
+          if (!data || hasInitializedSeenIdsRef.current) return;
+          markNotificationIdsAsSeen(data.notifications.map((notification) => notification.id));
+          hasInitializedSeenIdsRef.current = true;
+        })
+        .catch(() => {
+          // apiFetch здесь с isCustomErrorHandler: ошибка уже лежит в state
+        });
+    };
 
-    const intervalId = window.setInterval(() => {
-      void dispatch(fetchNotificationsLatest());
-    }, POLL_INTERVAL_MS);
+    poll();
+    const intervalId = window.setInterval(poll, POLL_INTERVAL_MS);
 
     return () => {
       window.clearInterval(intervalId);
@@ -62,9 +77,8 @@ export function NotificationsBell() {
   }, [dispatch]);
 
   useEffect(() => {
+    // До первого ответа базы ещё нет — показывать нечего и отмечать нечего.
     if (!hasInitializedSeenIdsRef.current) {
-      markNotificationIdsAsSeen(latest.map((notification) => notification.id));
-      hasInitializedSeenIdsRef.current = true;
       return;
     }
 
@@ -138,8 +152,9 @@ export function NotificationsBell() {
   const handleMarkAllAsRead = () => {
     setReadAllProcess(true);
     void dispatch(markAllNotificationsAsRead())
-      .then(() => {
-        void dispatch(fetchNotificationsLatest());
+      .then(() => dispatch(fetchNotificationsLatest()))
+      .catch(() => {
+        // Без catch отказ уходил в unhandledrejection: .finally() rejection не гасит
       })
       .finally(() => {
         setReadAllProcess(false);
@@ -153,8 +168,9 @@ export function NotificationsBell() {
 
     setMarkReadProcessId(notificationId);
     void dispatch(markNotificationAsRead(notificationId))
-      .then(() => {
-        void dispatch(fetchNotificationsLatest());
+      .then(() => dispatch(fetchNotificationsLatest()))
+      .catch(() => {
+        // apiFetch уже показал тост
       })
       .finally(() => {
         setMarkReadProcessId(null);

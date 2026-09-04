@@ -91,23 +91,32 @@ export default function Notifications() {
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
+      // Источник правды один — URL: смену подхватит эффект по pageFromUrl.
+      // Прямой fetch рядом с ним слал тот же запрос вторым и добавлял шанс,
+      // что ответы придут не в том порядке.
       syncPageUrl(nextPage);
-      void dispatch(fetchNotificationsList({ page: nextPage }));
     },
-    [dispatch, syncPageUrl],
+    [syncPageUrl],
   );
 
   const handleMarkAllAsRead = useCallback(() => {
     setReadAllProcess(true);
     void dispatch(markAllNotificationsAsRead())
       .then(() => {
+        if (pageFromUrl === 1) {
+          // URL не меняется — эффект не сработает, обновляем список сами.
+          return dispatch(fetchNotificationsList({ page: 1 }));
+        }
         syncPageUrl(1);
-        void dispatch(fetchNotificationsList({ page: 1 }));
+        return undefined;
+      })
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
       })
       .finally(() => {
         setReadAllProcess(false);
       });
-  }, [dispatch, syncPageUrl]);
+  }, [dispatch, pageFromUrl, syncPageUrl]);
 
   const handleNotificationClick = useCallback(
     (notificationId: number | null) => {
@@ -115,7 +124,9 @@ export default function Notifications() {
         return;
       }
 
-      void dispatch(markNotificationAsRead(notificationId));
+      void dispatch(markNotificationAsRead(notificationId)).catch(() => {
+        // apiFetch уже показал тост
+      });
     },
     [dispatch],
   );
