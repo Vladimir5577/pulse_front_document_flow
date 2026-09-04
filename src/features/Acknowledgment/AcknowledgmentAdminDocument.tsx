@@ -410,7 +410,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
             <Widget.Title>Отчёт</Widget.Title>
             <Segment
               aria-label="Фильтр отчёта"
-              className="document-status-segment w-full"
+              className="document-status-segment w-full min-w-0 flex-wrap gap-2"
               selectedKey={reportFilter || 'all'}
               size="sm"
               onSelectionChange={(key) => {
