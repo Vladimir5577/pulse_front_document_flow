@@ -1,7 +1,7 @@
 'use client';
 
 import { Resizable } from '@heroui-pro/react/resizable';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PanelImperativeHandle } from 'react-resizable-panels';
 
@@ -12,6 +12,12 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
 import { ACK_DETAIL_MIN_SIZE } from './acknowledgmentLayout';
 
+type AcknowledgmentListProps = {
+  detailPanelToggle?: ReactNode;
+  selectedDocumentId: number | null;
+  onSelectDocument: (documentId: number) => void;
+};
+
 type AcknowledgmentSplitViewProps = {
   autoSaveId: string;
   listPanelId: string;
@@ -19,11 +25,7 @@ type AcknowledgmentSplitViewProps = {
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
   onBack: () => void;
-  list: (args: {
-    detailPanelToggle?: ReactNode;
-    selectedDocumentId: number | null;
-    onSelectDocument: (documentId: number) => void;
-  }) => ReactNode;
+  list: ComponentType<AcknowledgmentListProps>;
   detail: (documentId: number, onBack?: () => void) => ReactNode;
 };
 
@@ -34,19 +36,12 @@ export function AcknowledgmentSplitView({
   selectedDocumentId,
   onSelectDocument,
   onBack,
-  list,
+  list: List,
   detail,
 }: AcknowledgmentSplitViewProps) {
   const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
   const detailPanelRef = useRef<PanelImperativeHandle>(null);
   const [isDetailCollapsed, setDetailCollapsed] = useState(!selectedDocumentId);
-
-  const handleSelectDocument = (documentId: number) => {
-    onSelectDocument(documentId);
-    if (detailPanelRef.current?.isCollapsed()) {
-      detailPanelRef.current.expand();
-    }
-  };
 
   useLayoutEffect(() => {
     const panel = detailPanelRef.current;
@@ -70,7 +65,7 @@ export function AcknowledgmentSplitView({
       );
     }
 
-    return list({ selectedDocumentId, onSelectDocument: handleSelectDocument });
+    return <List selectedDocumentId={selectedDocumentId} onSelectDocument={onSelectDocument} />;
   }
 
   return (
@@ -86,13 +81,13 @@ export function AcknowledgmentSplitView({
           defaultSize={selectedDocumentId ? listDefaultSize : 100}
           minSize={100 - detailMaxSize}
         >
-          {list({
-            detailPanelToggle: (
+          <List
+            detailPanelToggle={
               <DocumentDetailPanelToggle isCollapsed={isDetailCollapsed} panelRef={detailPanelRef} />
-            ),
-            selectedDocumentId,
-            onSelectDocument: handleSelectDocument,
-          })}
+            }
+            selectedDocumentId={selectedDocumentId}
+            onSelectDocument={onSelectDocument}
+          />
         </Resizable.Panel>
 
         <Resizable.Handle

@@ -94,7 +94,7 @@ export default function AcknowledgmentCategories() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-4">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden px-2 pt-3 pb-0 md:px-6">
       <Widget className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
         <AcknowledgmentNav className="shrink-0" />
         <div className="flex flex-wrap items-center gap-2">

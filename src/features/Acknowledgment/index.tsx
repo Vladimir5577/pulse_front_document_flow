@@ -47,7 +47,7 @@ export default function AcknowledgmentInbox() {
       selectedDocumentId={selectedDocumentId}
       onSelectDocument={handleSelectDocument}
       onBack={handleBackToList}
-      list={(props) => <AcknowledgmentInboxList {...props} />}
+      list={AcknowledgmentInboxList}
       detail={(documentId, onBack) => (
         <AcknowledgmentDocumentDetailPanel documentId={documentId} onBack={onBack} />
       )}

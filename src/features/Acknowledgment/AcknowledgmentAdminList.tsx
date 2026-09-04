@@ -14,6 +14,7 @@ import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsF
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createAckDocument,
@@ -139,8 +140,18 @@ export function AcknowledgmentAdminList({
   const selectedCategory = categories.find((category) => category.id === categoryId);
 
   return (
-    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
-      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+    <div
+      className={cn(
+        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+        selectedDocumentId != null ? 'pr-0' : 'md:pr-6',
+      )}
+    >
+      <Widget
+        className={cn(
+          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
+          selectedDocumentId != null && 'rounded-e-none',
+        )}
+      >
         <AcknowledgmentNav className="shrink-0" />
 
         <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">

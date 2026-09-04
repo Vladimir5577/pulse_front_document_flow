@@ -54,7 +54,7 @@ export default function AcknowledgmentAdmin() {
       selectedDocumentId={selectedDocumentId}
       onSelectDocument={handleSelectDocument}
       onBack={handleBackToList}
-      list={(props) => <AcknowledgmentAdminList {...props} />}
+      list={AcknowledgmentAdminList}
       detail={(documentId, onBack) => (
         <AcknowledgmentAdminDocumentDetailPanel documentId={documentId} onBack={onBack} />
       )}

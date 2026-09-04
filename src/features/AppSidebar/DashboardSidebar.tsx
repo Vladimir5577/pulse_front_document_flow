@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ACK_PENDING_POLL_MS } from '@/features/Acknowledgment/constants';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
+import { startActivePoll } from '@/lib/pollWhileActive';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
 
@@ -32,11 +33,9 @@ export function DashboardSidebar({
 
   useEffect(() => {
     if (!accessToken) return;
-    void dispatch(fetchAckPendingCount());
-    const timer = window.setInterval(() => {
+    return startActivePoll(() => {
       void dispatch(fetchAckPendingCount());
     }, ACK_PENDING_POLL_MS);
-    return () => window.clearInterval(timer);
   }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {

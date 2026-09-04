@@ -57,10 +57,10 @@ export function AcknowledgmentDocumentDetailPanel({
       ? storeDocument
       : listPreview
         ? {
-            ...listPreview,
-            description: listPreview.description ?? storeDocument?.description ?? null,
-            files: listPreview.files ?? storeDocument?.files,
-          }
+          ...listPreview,
+          description: listPreview.description ?? storeDocument?.description ?? null,
+          files: listPreview.files ?? storeDocument?.files,
+        }
         : storeDocument;
   const detailReady = storeDocument?.id === documentId;
 
