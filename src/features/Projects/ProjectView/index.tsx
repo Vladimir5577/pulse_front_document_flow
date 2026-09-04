@@ -210,17 +210,6 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     dispatch(closeTask());
   };
 
-  // Ниже lg правой панели нет (asideMobile="hidden") — деталь на весь экран.
-  // h-dvh, а не 100dvh-4rem как в Tasks: на страницах проекта хидер рисует
-  // ProjectsNavbar (у роута нет title → AppShell отдаёт пустой navbar), а тут его нет.
-  if (!isLg && cardId != null) {
-    return (
-      <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden">
-        <TaskView onClose={handleCloseTask} />
-      </div>
-    );
-  }
-
   return (
     <>
       <ProjectsNavbar
@@ -245,13 +234,22 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
 
         {currentBoard ? <KanbanHeroUI /> : null}
       </div>
-      {cardId != null ? (
+      {!cardId ? null : isLg ? (
         <AppAside decorativeResizeHandle>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
             <TaskView onClose={handleCloseTask} />
           </div>
         </AppAside>
-      ) : null}
+      ) : (
+        // Канбан не размонтируем: иначе скролл колонок сбрасывается и
+        // task-view-changed никто не слушает. Оверлей как у /my.
+        <div
+          className="bg-background fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden"
+          data-fullscreen-detail=""
+        >
+          <TaskView onClose={handleCloseTask} />
+        </div>
+      )}
     </>
   );
 }
