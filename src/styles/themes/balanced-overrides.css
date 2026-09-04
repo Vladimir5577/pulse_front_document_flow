@@ -48,7 +48,7 @@ html[data-board-style='b'][data-theme='balanced-dark'] {
 html.balanced-light body,
 html[data-theme='balanced-light'] body {
   background-color: transparent;
-  background-image: url(/dashboard-background.png),
+  background-image: url(/dashboard-background.svg),
     linear-gradient(75deg, #b1d3e6, #697a91);
   background-repeat: repeat;
   background-blend-mode: soft-light;
@@ -236,7 +236,7 @@ html[data-theme='balanced-dark'] {
 html.balanced-dark body,
 html[data-theme='balanced-dark'] body {
   background-color: transparent;
-  background-image: url(/dashboard-background.png),
+  background-image: url(/dashboard-background.svg),
     linear-gradient(75deg, #1a3348, #0d1824);
   background-repeat: repeat;
   background-blend-mode: soft-light;
