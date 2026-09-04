@@ -213,7 +213,14 @@ const acknowledgmentSlice = createSlice({
       state.reportPage = action.payload.page;
       state.reportLimit = action.payload.limit;
       if (state.adminDocument) {
-        state.adminDocument = { ...state.adminDocument, ...action.payload.document };
+        const prev = state.adminDocument;
+        const next = action.payload.document;
+        state.adminDocument = {
+          ...prev,
+          ...next,
+          files: next.files ?? prev.files,
+          description: next.description ?? prev.description,
+        };
       }
     },
     ackReportFetchError: (state) => {

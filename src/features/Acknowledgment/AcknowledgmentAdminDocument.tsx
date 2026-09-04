@@ -96,11 +96,13 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   useLayoutEffect(() => {
     if (!document || document.id !== documentId) return;
     setTitle(document.title);
-    setDescription(document.description ?? '');
     setCategoryId(document.category?.id ?? null);
     setAudience(document.audience);
     setDeadline(document.deadline ?? '');
-  }, [document, documentId]);
+    if (storeDocument?.id === documentId) {
+      setDescription(storeDocument.description ?? '');
+    }
+  }, [document, documentId, storeDocument]);
 
   useEffect(() => {
     if (!document || document.id !== documentId || document.audience !== 'SELECTED' || !document.isDraft) {
@@ -118,7 +120,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   const life = document && document.id === documentId ? ackLifecycle(document) : null;
   const isDraft = life?.key === 'draft';
   const isPublished = life?.key === 'published';
-  const files = document?.files ?? [];
+  const files = storeDocument?.files ?? [];
   const stats = document?.stats;
   const showReport =
     document &&
@@ -368,13 +370,15 @@ export function AcknowledgmentAdminDocumentDetailPanel({
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
         <AcknowledgmentFiles
-          documentId={document.id}
+          documentId={storeDocument?.id ?? document.id}
           files={files}
-          canUpload={isDraft}
+          canUpload={Boolean(isDraft && detailReady)}
           isUploading={uploading}
-          onUpload={isDraft ? handleUpload : undefined}
+          onUpload={isDraft && detailReady ? handleUpload : undefined}
           onDelete={
-            isDraft ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id)) : undefined
+            isDraft && detailReady
+              ? (file) => dispatch(deleteAckDocumentFile(document.id, file.id))
+              : undefined
           }
         />
       </Tabs.Panel>

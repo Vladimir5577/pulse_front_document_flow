@@ -260,11 +260,11 @@ export const fetchAckAdminDocument = (id: number) =>
       });
       const isDraft = !card.publishedAt && !card.archivedAt;
       const needReport = !isDraft || card.audience === 'SELECTED';
+      const withFiles: AckDocument = { ...card, isDraft, files: card.files ?? [] };
+      dispatch(ackAdminDocumentFetched(withFiles));
 
       if (!needReport) {
-        const draft: AckDocument = { ...card, isDraft: true, files: card.files ?? [] };
-        dispatch(ackAdminDocumentFetched(draft));
-        return draft;
+        return withFiles;
       }
 
       const report = await apiFetch<AckReportResponse>(`${ADMIN}/${id}/report?page=1`, {
@@ -273,9 +273,10 @@ export const fetchAckAdminDocument = (id: number) =>
         headers: authHeaders(accessToken),
       });
       const merged: AckDocument = {
+        ...withFiles,
         ...report.document,
         description: card.description ?? report.document.description,
-        files: card.files ?? [],
+        files: card.files ?? withFiles.files,
         isOverdue: card.isOverdue,
       };
       dispatch(ackAdminDocumentFetched(merged));

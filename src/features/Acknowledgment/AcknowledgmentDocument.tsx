@@ -51,10 +51,17 @@ export function AcknowledgmentDocumentDetailPanel({
     };
   }, [dispatch]);
 
+  const listPreview = myItems.find((row) => row.id === documentId);
   const document =
     storeDocument?.id === documentId
       ? storeDocument
-      : (myItems.find((row) => row.id === documentId) ?? storeDocument);
+      : listPreview
+        ? {
+            ...listPreview,
+            description: listPreview.description ?? storeDocument?.description ?? null,
+            files: listPreview.files ?? storeDocument?.files,
+          }
+        : storeDocument;
   const detailReady = storeDocument?.id === documentId;
 
   const handleStatus = async (status: AckStatus) => {
@@ -80,7 +87,7 @@ export function AcknowledgmentDocumentDetailPanel({
     }
   };
 
-  const files = document?.files ?? [];
+  const files = storeDocument?.files ?? [];
 
   if (!document) {
     if (documentError) {
@@ -236,7 +243,7 @@ export function AcknowledgmentDocumentDetailPanel({
       </Tabs.Panel>
 
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
-        <AcknowledgmentFiles documentId={document.id} files={files} />
+        <AcknowledgmentFiles documentId={storeDocument?.id ?? document.id} files={files} />
       </Tabs.Panel>
     </Tabs>
   );
