@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowRotateRight, CircleCheck, Funnel, Xmark } from '@gravity-ui/icons';
-import { Button, Chip, Spinner } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Chip, ListBox, Select, Spinner } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -78,44 +79,75 @@ export function AcknowledgmentInboxList({
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <AcknowledgmentNav className="shrink-0" />
 
-        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
-          <div className="hidden min-w-0 lg:block">
-            <p className="text-muted text-sm">Всего: {myTotal}</p>
-          </div>
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
-            <div className="w-full min-w-0 sm:w-64">
-              <DocumentsFlowTextFilter
-                aria-label="Поиск по названию"
-                placeholder="Название"
-                value={nameDraft}
-                onChange={setNameDraft}
-              />
-            </div>
-            <div className="relative shrink-0">
-              <ButtonIcon
-                label="Фильтры"
-                size="md"
-                variant={filtersOpen ? 'secondary' : 'ghost'}
-                onPress={() => setFiltersOpen((open) => !open)}
+        <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+          <p className="text-muted hidden text-sm lg:block">Всего: {myTotal}</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+            {filtersOpen && categories.length > 0 && tab === 'pending' ? (
+              <Select
+                className="min-w-0 w-full sm:w-52 sm:flex-none"
+                placeholder="Все категории"
+                value={categoryId ? String(categoryId) : null}
+                onChange={(next: Key | null) => {
+                  const raw = next ? String(next) : '';
+                  setCategoryId(raw && raw !== 'all' ? Number(raw) : null);
+                }}
+                aria-label="Категория"
               >
-                <Funnel className="text-accent size-4" />
+                <Select.Trigger>
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    <ListBox.Item id="all" textValue="Все категории">
+                      Все категории
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                    {categories.map((category) => (
+                      <ListBox.Item key={category.id} id={String(category.id)} textValue={category.name}>
+                        {category.name}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+            ) : null}
+            <div className="flex min-w-0 items-center justify-end gap-2">
+              <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+                <DocumentsFlowTextFilter
+                  aria-label="Поиск по названию"
+                  placeholder="Название"
+                  value={nameDraft}
+                  onChange={setNameDraft}
+                />
+              </div>
+              <div className="relative shrink-0">
+                <ButtonIcon
+                  label="Фильтры"
+                  size="md"
+                  variant={filtersOpen ? 'secondary' : 'ghost'}
+                  onPress={() => setFiltersOpen((open) => !open)}
+                >
+                  <Funnel className="text-accent size-4" />
+                </ButtonIcon>
+                {advancedCount > 0 ? (
+                  <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                    {advancedCount}
+                  </span>
+                ) : null}
+              </div>
+              <ButtonIcon
+                label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
+                size="md"
+                variant="secondary"
+                isPending={myLoading}
+                onPress={advancedCount > 0 ? handleResetFilters : handleRefresh}
+              >
+                <ArrowRotateRight className="size-4" />
               </ButtonIcon>
-              {advancedCount > 0 ? (
-                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
-                  {advancedCount}
-                </span>
-              ) : null}
+              {detailPanelToggle}
             </div>
-            <ButtonIcon
-              label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
-              size="md"
-              variant="secondary"
-              isPending={myLoading}
-              onPress={advancedCount > 0 ? handleResetFilters : handleRefresh}
-            >
-              <ArrowRotateRight className="size-4" />
-            </ButtonIcon>
-            {detailPanelToggle}
           </div>
         </div>
 
@@ -137,46 +169,20 @@ export function AcknowledgmentInboxList({
           </Segment.Item>
         </Segment>
 
-        {filtersOpen || categoryId ? (
-          <div className="flex shrink-0 flex-col gap-3">
-            {filtersOpen && categories.length > 0 && tab === 'pending' ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant={categoryId === null ? 'primary' : 'secondary'}
-                  onPress={() => setCategoryId(null)}
-                >
-                  Все
-                </Button>
-                {categories.map((category) => (
-                  <Button
-                    key={category.id}
-                    size="sm"
-                    variant={categoryId === category.id ? 'primary' : 'secondary'}
-                    onPress={() => setCategoryId(category.id)}
-                  >
-                    {category.name}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-
-            {selectedCategory ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Chip className="max-w-full pe-1" color="accent" size="sm" variant="soft">
-                  <Chip.Label className="truncate">Категория: {selectedCategory.name}</Chip.Label>
-                  <ButtonIcon
-                    label={`Убрать фильтр: ${selectedCategory.name}`}
-                    className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => setCategoryId(null)}
-                  >
-                    <Xmark className="size-3" />
-                  </ButtonIcon>
-                </Chip>
-              </div>
-            ) : null}
+        {selectedCategory ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Chip className="max-w-full pe-1" color="accent" size="sm" variant="soft">
+              <Chip.Label className="truncate">Категория: {selectedCategory.name}</Chip.Label>
+              <ButtonIcon
+                label={`Убрать фильтр: ${selectedCategory.name}`}
+                className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
+                size="sm"
+                variant="ghost"
+                onPress={() => setCategoryId(null)}
+              >
+                <Xmark className="size-3" />
+              </ButtonIcon>
+            </Chip>
           </div>
         ) : null}
 
