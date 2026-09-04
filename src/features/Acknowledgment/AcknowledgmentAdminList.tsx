@@ -147,7 +147,7 @@ export function AcknowledgmentAdminList({
           <p className="text-muted hidden text-sm lg:block">Всего: {adminTotal}</p>
           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {filtersOpen ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-2 sm:contents">
+              <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 sm:contents">
                 <Switch isSelected={includeArchived} onChange={setIncludeArchived} className="shrink-0">
                   <Switch.Content>
                     <Switch.Control>
@@ -187,7 +187,7 @@ export function AcknowledgmentAdminList({
                 </Select>
               </div>
             ) : null}
-            <div className="flex min-w-0 items-center justify-end gap-2">
+            <div className="order-1 flex min-w-0 items-center justify-end gap-2 sm:order-none">
               <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
                 <DocumentsFlowTextFilter
                   aria-label="Поиск по названию"

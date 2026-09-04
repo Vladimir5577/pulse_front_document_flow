@@ -84,7 +84,7 @@ export function AcknowledgmentInboxList({
           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {filtersOpen && categories.length > 0 && tab === 'pending' ? (
               <Select
-                className="min-w-0 w-full sm:w-52 sm:flex-none"
+                className="order-2 min-w-0 w-full sm:order-none sm:w-52 sm:flex-none"
                 placeholder="Все категории"
                 value={categoryId ? String(categoryId) : null}
                 onChange={(next: Key | null) => {
@@ -113,7 +113,7 @@ export function AcknowledgmentInboxList({
                 </Select.Popover>
               </Select>
             ) : null}
-            <div className="flex min-w-0 items-center justify-end gap-2">
+            <div className="order-1 flex min-w-0 items-center justify-end gap-2 sm:order-none">
               <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
                 <DocumentsFlowTextFilter
                   aria-label="Поиск по названию"
