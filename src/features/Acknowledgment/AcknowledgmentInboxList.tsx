@@ -93,72 +93,72 @@ export function AcknowledgmentInboxList({
         </div>
 
         <div className="flex min-w-0 shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-            {filtersOpen && categories.length > 0 && tab === 'pending' ? (
-              <Select
-                className="order-2 min-w-0 w-full sm:order-none sm:w-52 sm:flex-none"
-                placeholder="Все категории"
-                value={categoryId ? String(categoryId) : null}
-                onChange={(next: Key | null) => {
-                  const raw = next ? String(next) : '';
-                  setCategoryId(raw && raw !== 'all' ? Number(raw) : null);
-                }}
-                aria-label="Категория"
-              >
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    <ListBox.Item id="all" textValue="Все категории">
+          {filtersOpen && categories.length > 0 && tab === 'pending' ? (
+            <Select
+              className="order-2 min-w-0 w-full sm:order-none sm:w-52 sm:flex-none"
+              placeholder="Все категории"
+              value={categoryId ? String(categoryId) : null}
+              onChange={(next: Key | null) => {
+                const raw = next ? String(next) : '';
+                setCategoryId(raw && raw !== 'all' ? Number(raw) : null);
+              }}
+              aria-label="Категория"
+            >
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="all" textValue="Все категории">
                       Все категории
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {categories.map((category) => (
+                    <ListBox.Item key={category.id} id={String(category.id)} textValue={category.name}>
+                      {category.name}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
-                    {categories.map((category) => (
-                      <ListBox.Item key={category.id} id={String(category.id)} textValue={category.name}>
-                        {category.name}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-            ) : null}
-            <div className="order-1 flex min-w-0 items-center justify-end gap-2 sm:order-none">
-              <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
-                <DocumentsFlowTextFilter
-                  aria-label="Поиск по названию"
-                  placeholder="Название"
-                  value={nameDraft}
-                  onChange={setNameDraft}
-                />
-              </div>
-              <div className="relative shrink-0">
-                <ButtonIcon
-                  label="Фильтры"
-                  size="md"
-                  variant={filtersOpen ? 'secondary' : 'ghost'}
-                  onPress={() => setFiltersOpen((open) => !open)}
-                >
-                  <Funnel className="text-accent size-4" />
-                </ButtonIcon>
-                {advancedCount > 0 ? (
-                  <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
-                    {advancedCount}
-                  </span>
-                ) : null}
-              </div>
-              <ButtonIcon
-                label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
-                size="md"
-                variant="secondary"
-                isPending={myLoading}
-                onPress={advancedCount > 0 ? handleResetFilters : handleRefresh}
-              >
-                <ArrowRotateRight className="size-4" />
-              </ButtonIcon>
-              {detailPanelToggle}
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+          ) : null}
+          <div className="order-1 flex min-w-0 items-center justify-end gap-2 sm:order-none">
+            <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+              <DocumentsFlowTextFilter
+                aria-label="Поиск по названию"
+                placeholder="Название"
+                value={nameDraft}
+                onChange={setNameDraft}
+              />
             </div>
+            <div className="relative shrink-0">
+              <ButtonIcon
+                label="Фильтры"
+                size="md"
+                variant={filtersOpen ? 'secondary' : 'ghost'}
+                onPress={() => setFiltersOpen((open) => !open)}
+              >
+                <Funnel className="text-accent size-4" />
+              </ButtonIcon>
+              {advancedCount > 0 ? (
+                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                  {advancedCount}
+                </span>
+              ) : null}
+            </div>
+            <ButtonIcon
+              label={advancedCount > 0 ? 'Сбросить всё' : 'Обновить список'}
+              size="md"
+              variant="secondary"
+              isPending={myLoading}
+              onPress={advancedCount > 0 ? handleResetFilters : handleRefresh}
+            >
+              <ArrowRotateRight className="size-4" />
+            </ButtonIcon>
+            {detailPanelToggle}
+          </div>
         </div>
 
         <Segment
