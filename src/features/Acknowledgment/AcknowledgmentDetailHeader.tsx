@@ -18,16 +18,16 @@ export function AcknowledgmentDetailHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-border bg-default/90 rounded-xl border p-3">
-      <div className="flex min-w-0 items-start gap-2 pb-3">
+    <div className="border-border bg-default/90 min-w-0 w-full rounded-xl border p-3">
+      <div className="flex min-w-0 flex-wrap items-start gap-2 pb-3">
         {leading}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
           <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
             {title}
           </h1>
           {meta ? <p className="text-muted text-xs leading-snug break-words sm:text-sm">{meta}</p> : null}
         </div>
-        {chips ? <div className="flex shrink-0 flex-wrap justify-end gap-1">{chips}</div> : null}
+        {chips ? <div className="flex max-w-full flex-wrap gap-1">{chips}</div> : null}
       </div>
       {children}
     </div>

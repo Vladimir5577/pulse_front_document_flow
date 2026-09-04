@@ -245,7 +245,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
       defaultSelectedKey="main"
     >
-      <div className="min-w-0 shrink-0 px-4 pt-4">
+      <div className="min-w-0 w-full shrink-0 px-4 pt-4">
         <AcknowledgmentDetailHeader
           title={document.title}
           meta={[
