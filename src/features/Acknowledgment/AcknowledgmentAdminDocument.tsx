@@ -319,7 +319,7 @@ export function AcknowledgmentAdminDocumentDetailPanel({
             onDeadlineChange={setDeadline}
             onAssigneesChange={setAssignees}
           />
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             <Button
               className="w-full sm:w-auto"
               variant="primary"
