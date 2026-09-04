@@ -7,7 +7,6 @@ import { flushSync } from 'react-dom';
 import { parseAckDocumentId } from './acknowledgmentLayout';
 
 export function useAcknowledgmentSelection({
-  selectedDocumentId,
   setSelected,
   onClear,
 }: {
@@ -45,23 +44,18 @@ export function useAcknowledgmentSelection({
   );
 
   const handleBackToList = useCallback(() => {
+    setSelected(null);
+    onClear?.();
     syncUrl(null);
-  }, [syncUrl]);
+  }, [onClear, setSelected, syncUrl]);
 
+  // Только с searchParams: replaceState не обновляет Next, а selected в deps
+  // после удаления восстанавливал id из протухшего ?doc= и ловил 404.
   useEffect(() => {
     const docFromUrl = parseAckDocumentId(searchParams.get('doc'));
-    if (docFromUrl === selectedDocumentId) return;
-
-    if (docFromUrl) {
-      setSelected(docFromUrl);
-      return;
-    }
-
-    if (selectedDocumentId != null) {
-      setSelected(null);
-      onClear?.();
-    }
-  }, [onClear, searchParams, selectedDocumentId, setSelected]);
+    setSelected(docFromUrl);
+    if (docFromUrl == null) onClear?.();
+  }, [onClear, searchParams, setSelected]);
 
   return { handleSelectDocument, handleBackToList };
 }

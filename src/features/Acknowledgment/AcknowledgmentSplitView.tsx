@@ -115,7 +115,7 @@ export function AcknowledgmentSplitView({
         >
           <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
             {isDetailCollapsed ? null : selectedDocumentId ? (
-              detail(selectedDocumentId)
+              detail(selectedDocumentId, onBack)
             ) : (
               <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
                 Выберете документ для просмотра
