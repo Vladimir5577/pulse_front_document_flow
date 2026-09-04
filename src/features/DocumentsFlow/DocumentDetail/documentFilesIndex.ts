@@ -149,7 +149,7 @@ function monthGroupLabel(date: Date): string {
 export function groupDocumentFilesByMonth<T extends { createdAt?: string | null }>(
   files: T[],
 ): DocumentFilesMonthGroup<T>[] {
-  const buckets = new Map<string, DocumentFilesMonthGroup>();
+  const buckets = new Map<string, DocumentFilesMonthGroup<T>>();
 
   for (const file of files) {
     const parsed = file.createdAt ? new Date(file.createdAt) : null;
