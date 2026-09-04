@@ -1,8 +1,8 @@
 import { type Middleware } from '@reduxjs/toolkit';
 import { clearUser, setTokens } from '@/redux/auth/authSlice';
 
-const ACCESS_TOKEN_KEY = 'accessToken';
-const REFRESH_TOKEN_KEY = 'refreshToken';
+export const ACCESS_TOKEN_KEY = 'accessToken';
+export const REFRESH_TOKEN_KEY = 'refreshToken';
 
 function persistTokens(accessToken: string, refreshToken: string): void {
   if (typeof window === 'undefined') {
@@ -13,7 +13,16 @@ function persistTokens(accessToken: string, refreshToken: string): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, JSON.stringify(accessToken));
     localStorage.setItem(REFRESH_TOKEN_KEY, JSON.stringify(refreshToken));
   } catch {
-    // quota / private mode — tokens stay in Redux
+    // quota / private mode — tokens stay in Redux.
+    // Если упала вторая запись, в хранилище остался бы новый access и refresh от
+    // прошлой сессии: readPersistedTokens проверяет только типы и такую пару
+    // принял бы за рабочую. Половину пары не оставляем.
+    try {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+    } catch {
+      // ignore
+    }
   }
 }
 

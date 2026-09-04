@@ -1,4 +1,4 @@
-import type { AppDispatch, RootState } from '../store';
+import type { AppDispatch } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
@@ -26,6 +26,13 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
     }
 
     const responseData = (await response.json()) as LoginApiResponse;
+
+    // Каст типа ничего не проверяет: при 200 с изменившейся схемой в Redux и
+    // localStorage уезжал undefined, а ошибка всплывала много позже — уже в
+    // AuthProvider или на первом запросе с Bearer undefined.
+    if (typeof responseData.token !== 'string' || typeof responseData.refresh_token !== 'string') {
+      throw new Error('invalid_login_response');
+    }
 
     dispatch(setTokens({
       accessToken: responseData.token,
@@ -81,11 +88,12 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
   }
 };
 
-export const logout = (refreshToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
-  if (getState().auth.isRefreshTokenInFlight) {
-    return;
-  }
-
+export const logout = (refreshToken: string) => async (dispatch: AppDispatch) => {
+  // Локальную сессию гасим всегда и первым делом, даже если прямо сейчас идёт
+  // refresh: раньше выход при refresh-in-flight выходил из функции до clearUser,
+  // и успевший ответить refresh возвращал токены обратно в localStorage.
+  // После clearUser refreshToken в Redux пуст — tryRefreshToken это проверяет
+  // и уже не запишет новую пару.
   dispatch(clearUser());
 
   try {

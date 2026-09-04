@@ -32,7 +32,6 @@ function SettingsField({ label, children, htmlFor }: SettingsFieldProps) {
 export default function Settings() {
   const dispatch = useAppDispatch();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
-  const isRefreshTokenInFlight = useAppSelector((state) => state.auth.isRefreshTokenInFlight);
   const [, , removeToken] = useLocalStorage<string>('accessToken');
   const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
@@ -90,7 +89,7 @@ export default function Settings() {
                 <div className="flex justify-end">
                   <Button
                     className="w-[9.375rem] font-semibold"
-                    isDisabled={isLogoutLoading || isRefreshTokenInFlight}
+                    isDisabled={isLogoutLoading}
                     type="button"
                     variant="primary"
                     onPress={() => void logout()}
