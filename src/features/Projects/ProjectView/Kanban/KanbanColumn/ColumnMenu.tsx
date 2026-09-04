@@ -52,10 +52,14 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
         boardId,
         headerColor: nextColor,
       }),
-    ).finally(() => {
-      setIsUpdatingColor(false);
-      setIsMenuOpen(false);
-    });
+    )
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
+      .finally(() => {
+        setIsUpdatingColor(false);
+        setIsMenuOpen(false);
+      });
   };
 
   const handleRenameColumn = async () => {
@@ -80,10 +84,14 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
         boardId,
         title: trimmed,
       }),
-    ).finally(() => {
-      setIsRenaming(false);
-      setIsMenuOpen(false);
-    });
+    )
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
+      .finally(() => {
+        setIsRenaming(false);
+        setIsMenuOpen(false);
+      });
   };
 
   const handleDeleteColumn = async () => {
@@ -97,10 +105,14 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
     if (!confirmed) return;
 
     setIsDeleting(true);
-    void dispatch(deleteBoardColumn(projectId, boardId, column.id)).finally(() => {
-      setIsDeleting(false);
-      setIsMenuOpen(false);
-    });
+    void dispatch(deleteBoardColumn(projectId, boardId, column.id))
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
+      .finally(() => {
+        setIsDeleting(false);
+        setIsMenuOpen(false);
+      });
   };
 
   return (

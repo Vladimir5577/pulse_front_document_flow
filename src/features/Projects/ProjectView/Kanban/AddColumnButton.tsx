@@ -40,9 +40,13 @@ export function AddColumnButton({ projectId, boardId }: AddColumnButtonProps) {
     if (!trimmed) return;
 
     setIsCreating(true);
-    void dispatch(createBoardColumn(projectId, boardId, trimmed)).finally(() => {
-      setIsCreating(false);
-    });
+    void dispatch(createBoardColumn(projectId, boardId, trimmed))
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
+      .finally(() => {
+        setIsCreating(false);
+      });
   };
 
   return (

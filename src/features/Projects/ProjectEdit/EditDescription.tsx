@@ -58,6 +58,9 @@ export function EditDescription({ project }: EditDescriptionProps) {
       .then((updated) => {
         if (updated) toast.success('Проект обновлён');
       })
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
       .finally(() => {
         setIsSaving(false);
       });
