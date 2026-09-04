@@ -5,8 +5,6 @@ export const ACK_MY_HISTORY_PAGE_SIZE = 20;
 export const ACK_ADMIN_PAGE_SIZE = 20;
 export const ACK_REPORT_PAGE_SIZE = 50;
 
-export const ACK_PENDING_POLL_MS = 60_000;
-
 /** Совпадает с бэкендом (`ack_file_too_large`). */
 export const ACK_MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 

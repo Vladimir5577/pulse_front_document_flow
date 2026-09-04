@@ -4,9 +4,7 @@ import { Sidebar, useSidebar } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
-import { ACK_PENDING_POLL_MS } from '@/features/Acknowledgment/constants';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
-import { startActivePoll } from '@/lib/pollWhileActive';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
 
@@ -33,9 +31,7 @@ export function DashboardSidebar({
 
   useEffect(() => {
     if (!accessToken) return;
-    return startActivePoll(() => {
-      void dispatch(fetchAckPendingCount());
-    }, ACK_PENDING_POLL_MS);
+    void dispatch(fetchAckPendingCount());
   }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {

@@ -19,7 +19,6 @@ import {
   unreadCountFaviconHref,
 } from '@/features/Notifications/utils/notificationUtils';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { startActivePoll } from '@/lib/pollWhileActive';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchNotificationsLatest,
@@ -51,9 +50,15 @@ export function NotificationsBell() {
   const hasInitializedSeenIdsRef = useRef(false);
 
   useEffect(() => {
-    return startActivePoll(() => {
+    void dispatch(fetchNotificationsLatest());
+
+    const intervalId = window.setInterval(() => {
       void dispatch(fetchNotificationsLatest());
     }, POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
   }, [dispatch]);
 
   useEffect(() => {
