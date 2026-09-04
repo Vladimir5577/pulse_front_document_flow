@@ -112,7 +112,7 @@ export const updateProject = (projectId: number, payload: UpdateProjectPayload) 
 export const fetchProjectById = (id: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
-      dispatch(projectViewFetch());
+      dispatch(projectViewFetch(id));
 
       const accessToken = getState().auth.accessToken;
 
@@ -122,9 +122,17 @@ export const fetchProjectById = (id: number) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
+      // Пока ответ шёл, могли уйти на другой проект или закрыть страницу.
+      if (getState().projects.view.requestedId !== id) {
+        return data;
+      }
+
       dispatch(projectViewFetched(data));
       return data;
     } catch (e: unknown) {
+      if (getState().projects.view.requestedId !== id) {
+        throw e;
+      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(projectViewFetchError({ message }));
       throw e;

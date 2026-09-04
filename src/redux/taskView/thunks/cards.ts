@@ -203,6 +203,14 @@ export const openTask = (cardId: number) =>
       });
 
       const card = data.card;
+
+      // Пока ответ шёл, человек мог открыть другую задачу или закрыть панель.
+      // Тогда этот ответ уже неактуален: записать его — значит подменить
+      // выбранную карточку прошлой.
+      if (getState().taskView.card.cardId !== cardId) {
+        return card;
+      }
+
       dispatch(cardViewFetched(card));
       dispatch(
         cardContextOpened({
@@ -216,6 +224,11 @@ export const openTask = (cardId: number) =>
       );
       return card;
     } catch (e: unknown) {
+      // Ошибка устаревшего запроса не должна гасить уже открытую другую задачу.
+      if (getState().taskView.card.cardId !== cardId) {
+        throw e;
+      }
+
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(cardViewFetchError({ message }));
       dispatch(resetCardContext());

@@ -186,8 +186,16 @@ export interface FetchIncomingDocumentsParams {
   filters?: Partial<IncomingDocumentsFilters>;
 }
 
+// Тот же приём, что в fetchProjectsList/fetchUsersList: без отмены поздний
+// ответ по прошлому фильтру или странице затирал актуальный список.
+let incomingListAbort: AbortController | null = null;
+
 export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    incomingListAbort?.abort();
+    const controller = new AbortController();
+    incomingListAbort = controller;
+
     try {
       dispatch(incomingListFetch());
       const state = getState().documentsFlow.inDocuments;
@@ -215,12 +223,16 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          signal: controller.signal,
         },
       );
 
       dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
       return data;
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return;
+      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingListFetchError(message));
       throw e;
@@ -233,8 +245,14 @@ export interface FetchOutgoingDocumentsParams {
   filters?: Partial<OutgoingDocumentsFilters>;
 }
 
+let outgoingListAbort: AbortController | null = null;
+
 export const fetchOutgoingDocuments = (params: FetchOutgoingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    outgoingListAbort?.abort();
+    const controller = new AbortController();
+    outgoingListAbort = controller;
+
     try {
       dispatch(outgoingListFetch());
       const state = getState().documentsFlow.outDocuments;
@@ -257,12 +275,16 @@ export const fetchOutgoingDocuments = (params: FetchOutgoingDocumentsParams = {}
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          signal: controller.signal,
         },
       );
 
       dispatch(outgoingListFetched({ response: data, page, pageSize, filters }));
       return data;
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return;
+      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(outgoingListFetchError(message));
       throw e;

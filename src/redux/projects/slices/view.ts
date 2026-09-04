@@ -7,15 +7,19 @@ export const projectsViewInitialState = {
   loading: false,
   error: null as string | null,
   currentBoardId: null as number | null,
+  // id проекта, ответ по которому сейчас ждём. Нужен, чтобы поздний ответ
+  // по уже покинутому проекту не записался поверх открытого.
+  requestedId: null as number | null,
 };
 
 const projectsViewSlice = createSlice({
   name: 'projectsView',
   initialState: projectsViewInitialState,
   reducers: {
-    projectViewFetch(state) {
+    projectViewFetch(state, action: PayloadAction<number>) {
       state.loading = true;
       state.error = null;
+      state.requestedId = action.payload;
     },
     projectViewFetched(state, action: PayloadAction<ProjectDetail>) {
       state.loading = false;
@@ -98,6 +102,7 @@ const projectsViewSlice = createSlice({
       state.loading = projectsViewInitialState.loading;
       state.error = projectsViewInitialState.error;
       state.currentBoardId = projectsViewInitialState.currentBoardId;
+      state.requestedId = projectsViewInitialState.requestedId;
     },
   },
 });
