@@ -1,0 +1,26 @@
+{
+  "frontend": {
+    "repository": "analytics_platform",
+    "historical": "bcd253b337be6af2b3b514d0d0809098b020103f",
+    "reviewed": "13341267fd0b7624ac4461a00f2438c43dc6d6a0",
+    "branch": "fix/audit-2026-09-05"
+  },
+  "symfony": {
+    "repository": "symfony_documents_flow",
+    "historical": "a4d5ea8e6d32ab197c3ab315012acebc360ea925",
+    "reviewed": "b99332b602515929e8902844c5f6080246c218ff",
+    "branch": "fix/audit-2026-09-05"
+  },
+  "kanban": {
+    "repository": "go_kanban_service_document_flow",
+    "historical": "0c8602d8cc4e2f5b3d839c5942f2392e66850633",
+    "reviewed": "afe6f5889f91903cd03b6da57ffa93d1285e26b9",
+    "branch": "fix/audit-2026-09-05"
+  },
+  "notifications": {
+    "repository": "go_notification_service_document_flow",
+    "historical": "0e1747351d8ec0955bf853492fd97a34f0824c37",
+    "reviewed": "0e1747351d8ec0955bf853492fd97a34f0824c37",
+    "branch": "vasyanew"
+  }
+}
