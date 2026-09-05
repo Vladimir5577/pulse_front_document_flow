@@ -461,6 +461,9 @@ export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
     } catch (e: unknown) {
       // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
       if (e instanceof DOMException && e.name === 'AbortError') return;
+      // Ошибка устаревшего запроса (без signal, из refreshFiles) не должна
+      // подсвечивать баннер на другом документе.
+      if (getState().documentsFlow.outDocuments.selectedDocumentId !== id) return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(outgoingDetailFetchError(message));
       throw e;
@@ -487,6 +490,7 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
     } catch (e: unknown) {
       // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
       if (e instanceof DOMException && e.name === 'AbortError') return;
+      if (getState().documentsFlow.inDocuments.selectedDocumentId !== id) return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingDetailFetchError(message));
       throw e;
@@ -548,6 +552,7 @@ export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingReci
       dispatch,
       data,
       getState().documentsFlow.outgoingDetail.data,
+      getState().documentsFlow.outDocuments.selectedDocumentId,
     );
     return data;
   };
@@ -567,6 +572,10 @@ export const updateIncomingRecipientStatus = (
         body: JSON.stringify(payload),
       },
     );
-    syncIncomingFromDetailResponse(dispatch, data);
+    syncIncomingFromDetailResponse(
+      dispatch,
+      data,
+      getState().documentsFlow.inDocuments.selectedDocumentId,
+    );
     return data;
   };

@@ -54,6 +54,5 @@ export const fetchTransportDashboardData = (params: TransportDashboardParams = {
       } else {
         dispatch(transportDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

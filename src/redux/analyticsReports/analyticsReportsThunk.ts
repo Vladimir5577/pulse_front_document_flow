@@ -60,6 +60,5 @@ export const fetchAnalyticsReportsListData = (params: FetchAnalyticsReportsListP
       } else {
         dispatch(reportsListFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Skeleton } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetAnalyticsFilters, setAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
+import { setAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import {
   AnalyticsReportType,
   type AnalyticsReportTypeValue,
@@ -98,7 +98,6 @@ export function HeaderPeriodsRange() {
   const transportLoading = useAppSelector((state) => state.analyticsTransport.loading);
   const clientsDepartmentData = useAppSelector((state) => state.analyticsClientsDepartment.dashboardData);
   const clientsDepartmentLoading = useAppSelector((state) => state.analyticsClientsDepartment.loading);
-  const { offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
     switch (reportTypeFromPath) {
@@ -158,10 +157,9 @@ export function HeaderPeriodsRange() {
     clientsDepartmentLoading,
   ]);
 
-  useEffect(() => {
-    dispatch(resetAnalyticsFilters());
-  }, [dispatch, reportTypeFromPath]);
-
+  // Сброс фильтров при смене раздела живёт в (analytics)/layout.tsx, а не здесь:
+  // иначе раздел без шапки (как «Рейтинг филиалов» до FE-05) наследовал чужой
+  // период и не мог его сменить.
   const labelsMap = useMemo(
     () => buildAvailableWeeksPeriodLabelsMap(availableWeeks),
     [availableWeeks],
@@ -179,13 +177,9 @@ export function HeaderPeriodsRange() {
     return [from, to];
   }, [labelsMap]);
 
-  useEffect(() => {
-    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || periodsLoading || !reportTypeFromPath) {
-      return;
-    }
-
-    dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange, reportTypeFromPath)));
-  }, [defaultRange, dispatch, labelsMap.length, offset, periodsLoading, reportTypeFromPath]);
+  // Эффект «применить defaultRange при инициализации» удалён (FE-40): его гейт
+  // `offset !== -1` был недостижим, а initialState {limit: 3, offset: 0} и так
+  // совпадает с defaultRange = [len-4, len-1].
 
   if (!showRangeSlider) {
     return null;

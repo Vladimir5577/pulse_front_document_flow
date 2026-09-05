@@ -29,6 +29,7 @@ const initialState: PurchasesState = {
   detail: null,
   detailLoading: false,
   detailError: null,
+  detailRequestedId: null,
   saveLoading: false,
   saveError: null,
   actionLoading: false,
@@ -68,13 +69,19 @@ const purchasesSlice = createSlice({
       state.filters = DEFAULT_FILTERS;
       state.page = 1;
     },
-    purchaseDetailFetch: (state) => {
+    purchaseDetailFetch: (state, action: PayloadAction<number>) => {
       state.detailLoading = true;
       state.detailError = null;
+      state.detailRequestedId = action.payload;
+      // Карточку прошлой заявки держать нельзя: экран собирает из неё черновики
+      // классификации и цен, пока новый ответ в пути.
+      if (state.detail && state.detail.id !== action.payload) {
+        state.detail = null;
+      }
     },
     purchaseDetailFetched: (state, action: PayloadAction<PurchaseDetail>) => {
-      state.detailLoading = false;
-      state.detail = action.payload;
+      // Строку списка обновляем всегда: решение по соседней заявке должно быть
+      // видно в таблице, даже если её карточка сейчас не открыта.
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {
@@ -89,14 +96,24 @@ const purchasesSlice = createSlice({
           }
           : item,
       );
-    },
-    purchaseDetailFetchError: (state, action: PayloadAction<string>) => {
+      if (state.detailRequestedId !== null && state.detailRequestedId !== action.payload.id) {
+        return;
+      }
       state.detailLoading = false;
-      state.detailError = action.payload;
+      state.detail = action.payload;
+    },
+    purchaseDetailFetchError: (state, action: PayloadAction<{ id: number; message: string }>) => {
+      if (state.detailRequestedId !== null && state.detailRequestedId !== action.payload.id) {
+        return;
+      }
+      state.detailLoading = false;
+      state.detailError = action.payload.message;
     },
     purchaseDetailCleared: (state) => {
       state.detail = null;
       state.detailError = null;
+      state.detailLoading = false;
+      state.detailRequestedId = null;
     },
     purchaseSave: (state) => {
       state.saveLoading = true;
@@ -105,6 +122,8 @@ const purchasesSlice = createSlice({
     purchaseSaved: (state, action: PayloadAction<PurchaseDetail>) => {
       state.saveLoading = false;
       state.detail = action.payload;
+      // Сохранённая заявка становится текущей: форма уходит на её страницу.
+      state.detailRequestedId = action.payload.id;
     },
     purchaseSaveError: (state, action: PayloadAction<string>) => {
       state.saveLoading = false;

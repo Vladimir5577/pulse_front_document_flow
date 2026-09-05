@@ -7,14 +7,34 @@ import { useCallback, useMemo } from 'react';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { acknowledgeNews } from '@/redux/news/newsThunk';
+import { newsListFilterChanged } from '@/redux/news/newsSlice';
+import { acknowledgeNews, fetchNewsList } from '@/redux/news/newsThunk';
 import { isNewsAcknowledged } from '../newsAcknowledgment';
+import { NEWS_FILTER_UNACKNOWLEDGED, parseNewsListFilterValue } from '../newsListFilter';
 
 export function MandatoryBlock() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const items = useAppSelector((state) => state.news.items);
   const acknowledgingPostId = useAppSelector((state) => state.news.acknowledgingPostId);
+  // Счётчик по всей ленте, а не по текущей странице (FE-17): раньше блок
+  // рапортовал «вы ознакомились со всеми», когда обязательные посты просто
+  // не попали на первую страницу.
+  const unacknowledgedCount = useAppSelector((state) => state.news.unacknowledgedCount);
+  const unacknowledgedOnly = useAppSelector((state) => state.news.unacknowledgedOnly);
+
+  const handleShowAll = useCallback(() => {
+    const parsed = parseNewsListFilterValue(NEWS_FILTER_UNACKNOWLEDGED);
+    dispatch(newsListFilterChanged(parsed));
+    void dispatch(
+      fetchNewsList({
+        page: 1,
+        type: parsed.selectedType,
+        unacknowledgedOnly: parsed.unacknowledgedOnly,
+        activeOnly: true,
+      }),
+    );
+  }, [dispatch]);
 
   const unacknowledgedItems = useMemo(
     () => items.filter((item) => item.isRequiredAcknowledgment && !isNewsAcknowledged(item)),
@@ -42,15 +62,25 @@ export function MandatoryBlock() {
     >
       <div className="flex items-center justify-between border-b border-default-100 pb-2">
         <h4 className="text-xs font-bold text-muted uppercase tracking-wider">К ознакомлению</h4>
-        {unacknowledgedItems.length > 0 && (
+        {unacknowledgedCount > 0 && (
           <Chip size="sm" color="warning" className="font-bold text-white scale-90">
-            {unacknowledgedItems.length}
+            {unacknowledgedCount}
           </Chip>
         )}
       </div>
 
-      {unacknowledgedItems.length > 0 ? (
+      {unacknowledgedItems.length > 0 || unacknowledgedCount > 0 ? (
         <div className="flex flex-col gap-3 max-h-[350px] overflow-y-auto pr-1">
+          {unacknowledgedCount > unacknowledgedItems.length && !unacknowledgedOnly ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="rounded-lg text-xs font-bold"
+              onPress={handleShowAll}
+            >
+              Показать все ({unacknowledgedCount})
+            </Button>
+          ) : null}
           {unacknowledgedItems.map((item) => {
             const isAcknowledging = acknowledgingPostId === item.id;
 

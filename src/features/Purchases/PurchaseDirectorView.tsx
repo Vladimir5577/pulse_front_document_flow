@@ -22,6 +22,7 @@ import {
   decidePurchaseTask,
   revokePurchaseTask,
   fetchPurchaseDetail,
+  loadPurchaseDetail,
   fetchPurchaseDirectorQueue,
   fetchPurchaseList,
   transitionPurchase,
@@ -136,6 +137,8 @@ export function PurchaseDirectorView() {
    * модалке, и её порядок задаёт сервер — держать её ещё и в редаксе нечего.
    */
   const [queue, setQueue] = useState<PurchaseDetail[]>([]);
+  /** Всего в очереди, включая не вошедшие в страницу заявки. */
+  const [queueTotal, setQueueTotal] = useState(0);
   const [queueLoading, setQueueLoading] = useState(false);
   const [queueLoaded, setQueueLoaded] = useState(false);
   const [isReviewOpen, setReviewOpen] = useState(false);
@@ -144,7 +147,10 @@ export function PurchaseDirectorView() {
   const loadQueue = useCallback(() => {
     setQueueLoading(true);
     void dispatch(fetchPurchaseDirectorQueue())
-      .then(setQueue)
+      .then((page) => {
+        setQueue(page.items);
+        setQueueTotal(page.total);
+      })
       .catch(() => {
         // apiFetch показывает toast
       })
@@ -163,6 +169,7 @@ export function PurchaseDirectorView() {
   const handleDecided = useCallback(
     (purchaseId: number) => {
       setQueue((current) => current.filter((item) => item.id !== purchaseId));
+      setQueueTotal((current) => Math.max(0, current - 1));
       void dispatch(fetchPurchaseList({ page, filters }));
       if (selectedId === purchaseId) {
         void dispatch(fetchPurchaseDetail(purchaseId));
@@ -287,8 +294,10 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      // Решение принимается по задаче этапа: id активной задачи знает бэк
-      const detail = await dispatch(fetchPurchaseDetail(item.id));
+      // Решение принимается по задаче этапа: id активной задачи знает бэк.
+      // Читаем карточку мимо стора: справа может быть открыта другая заявка,
+      // и подменять её этой нельзя (FE-19).
+      const detail = await dispatch(loadPurchaseDetail(item.id));
       if (detail.actions.activeTaskId == null) {
         toast.error('Сейчас не ваша очередь согласовывать');
         return;
@@ -313,7 +322,7 @@ export function PurchaseDirectorView() {
       return;
     }
     try {
-      const detail = await dispatch(fetchPurchaseDetail(item.id));
+      const detail = await dispatch(loadPurchaseDetail(item.id));
       if (detail.actions.activeTaskId == null) {
         toast.error('Сейчас не ваша очередь');
         return;
@@ -588,6 +597,8 @@ export function PurchaseDirectorView() {
       <PurchaseAdminNav />
       {reviewButton}
       <PurchaseDirectorReviewModal
+        queueTotal={queueTotal}
+        onReload={loadQueue}
         isOpen={isReviewOpen}
         queue={queue}
         isLoading={queueLoading}
@@ -675,9 +686,11 @@ export function PurchaseDirectorView() {
 
   const selectedDetail = detail && detail.id === selectedId ? detail : null;
   const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
-  const memoHtml = selectedDetail
-    ? buildPurchaseMemoHtmlForDetail(selectedDetail, categories)
-    : '';
+  // Служебная записка собирается из всей карточки — не на каждый рендер (FE-47).
+  const memoHtml = useMemo(
+    () => (selectedDetail ? buildPurchaseMemoHtmlForDetail(selectedDetail, categories) : ''),
+    [categories, selectedDetail],
+  );
 
   const detailBody = (opts?: { onBack?: () => void; detailPanelToggle?: ReactNode }) => {
     if (selectedId === null) {

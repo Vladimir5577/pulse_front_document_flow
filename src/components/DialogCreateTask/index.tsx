@@ -221,30 +221,42 @@ export function DialogCreateTask({
         body: JSON.stringify(body),
         isCustomErrorHandler: true,
       });
+      // Карточка уже создана: сбой назначения или вложений — не «не удалось
+      // создать», а частичный результат (FE-38). Обе операции независимы,
+      // поэтому вложения грузим и после отказа назначения.
+      const failures: string[] = [];
       if (selectedAssigneeId != null) {
-        await apiFetch(`/spa/api/kanban/cards/${created.id}/assignees`, {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ user_ids: [selectedAssigneeId] }),
-          isCustomErrorHandler: true,
-        });
+        try {
+          await apiFetch(`/spa/api/kanban/cards/${created.id}/assignees`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ user_ids: [selectedAssigneeId] }),
+            isCustomErrorHandler: true,
+          });
+        } catch {
+          failures.push('назначить исполнителя');
+        }
       }
       if (attachedFiles.length > 0) {
         try {
           await uploadCardAttachments(created.id, attachedFiles, accessToken);
         } catch {
-          toast.error('Задача создана, но не удалось прикрепить файлы');
-          onOpenChange(false);
-          return;
+          failures.push('прикрепить файлы');
         }
       }
-      toast.success(
-        `Задача создана в проекте «${selectedProject.name}» на доске «${selectedBoard.title}»`,
-      );
+      if (failures.length > 0) {
+        toast.warning(`Задача создана, но не удалось ${failures.join(' и ')}`, {
+          description: `Проект «${selectedProject.name}», доска «${selectedBoard.title}» — доделайте в карточке задачи.`,
+        });
+      } else {
+        toast.success(
+          `Задача создана в проекте «${selectedProject.name}» на доске «${selectedBoard.title}»`,
+        );
+      }
       onOpenChange(false);
     } catch {
       toast.error('Не удалось создать задачу');

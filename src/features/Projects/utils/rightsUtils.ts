@@ -21,15 +21,20 @@ export const KANBAN_CARD_ACTIONS = [
 /** Действия с метками доски в Kanban. */
 export const KANBAN_LABEL_ACTIONS = ['label_delete'] as const;
 
+/** Действия с участниками проекта (добавление — только админ, как ProjectMemberService на бэкенде). */
+export const KANBAN_MEMBER_ACTIONS = ['member_add'] as const;
+
 export type KanbanBoardAction = (typeof KANBAN_BOARD_ACTIONS)[number];
 export type KanbanColumnAction = (typeof KANBAN_COLUMN_ACTIONS)[number];
 export type KanbanCardAction = (typeof KANBAN_CARD_ACTIONS)[number];
 export type KanbanLabelAction = (typeof KANBAN_LABEL_ACTIONS)[number];
+export type KanbanMemberAction = (typeof KANBAN_MEMBER_ACTIONS)[number];
 export type KanbanAction =
   | KanbanBoardAction
   | KanbanColumnAction
   | KanbanCardAction
-  | KanbanLabelAction;
+  | KanbanLabelAction
+  | KanbanMemberAction;
 
 export type KanbanMemberRole = (typeof KANBAN_MEMBER_ROLES)[number]['value'];
 
@@ -54,6 +59,7 @@ const ACTION_MIN_ROLE: Record<KanbanAction, KanbanMemberRole> = {
   card_comments_edit: 'KANBAN_VIEWER',
   card_comments_delete: 'KANBAN_VIEWER',
   label_delete: 'KANBAN_ADMIN',
+  member_add: 'KANBAN_ADMIN',
 };
 
 function isKanbanMemberRole(role: string): role is KanbanMemberRole {

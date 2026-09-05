@@ -152,4 +152,6 @@ export type AnalyticsTkoState = {
   weekPolygonsError: string | null;
   customPeriodLoading: boolean;
   customPeriodError: string | null;
+  /** Ключ последнего запроса детализации: поздний ответ по другому полигону/периоду не пишется (FE-27). */
+  customPeriodRequestKey: string | null;
 };

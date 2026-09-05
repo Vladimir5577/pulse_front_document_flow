@@ -92,6 +92,5 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
       } else {
         dispatch(appealsDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

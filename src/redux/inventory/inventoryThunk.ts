@@ -418,7 +418,8 @@ export const saveInventoryNomenclature = (
       },
     );
 
-    await dispatch(fetchInventoryNomenclature());
+    // Справочник целиком не перечитываем (FE-55): экран «Виды имущества» сам
+    // перезапрашивает свою страницу после сохранения.
     if (nomenclatureId === null) {
       dispatch(inventoryNomenclatureOptionPrepended(responseData.nomenclature));
     }
@@ -434,8 +435,6 @@ export const deleteInventoryNomenclature = (nomenclatureId: number) =>
       credentials: 'include',
       headers: authHeaders(accessToken),
     });
-
-    await dispatch(fetchInventoryNomenclature());
   };
 
 export const saveInventoryCategory = (categoryId: number | null, body: Record<string, unknown>) =>

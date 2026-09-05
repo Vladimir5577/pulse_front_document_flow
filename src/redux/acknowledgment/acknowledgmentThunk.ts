@@ -342,7 +342,7 @@ export const uploadAckDocumentFile = (documentId: number, file: File) =>
       headers: authHeaders(getState().auth.accessToken),
       body: formData,
     });
-    dispatch(ackAdminFileAdded(created));
+    dispatch(ackAdminFileAdded({ documentId, file: created }));
     return created;
   };
 
@@ -353,7 +353,7 @@ export const deleteAckDocumentFile = (documentId: number, fileId: number) =>
       credentials: 'include',
       headers: authHeaders(getState().auth.accessToken),
     });
-    dispatch(ackAdminFileRemoved(fileId));
+    dispatch(ackAdminFileRemoved({ documentId, fileId }));
   };
 
 export const publishAckDocument = (id: number) =>

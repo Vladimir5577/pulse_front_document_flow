@@ -27,11 +27,13 @@ import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/A
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useAppSelector } from '@/redux/hooks';
 import { formatFileSize } from '@/lib/utils';
 
 import { ACCEPTED_ATTACHMENTS, readAttachment } from './attachments';
 import {
-  AI_CHAT_STORAGE_KEY,
+  getAiChatStorageKey,
+  LEGACY_AI_CHAT_STORAGE_KEY,
   CONTEXT_WARNING_THRESHOLD,
   MAX_CONTEXT_MESSAGES,
   THINKING_WORD_INTERVAL_MS,
@@ -261,7 +263,12 @@ export default function AiChat() {
   // Чат могли закрыть, пока читались вложения.
   const isMountedRef = useRef(true);
 
-  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
+  // Профиль приходит асинхронно: пока userId нет, к хранилищу не прикасаемся —
+  // иначе история уезжала бы в общий «анонимный» ключ.
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(
+    getAiChatStorageKey(userId),
+  );
 
   const remaining = MAX_CONTEXT_MESSAGES - messages.length;
   const atLimit = remaining <= 0;
@@ -281,17 +288,25 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
+    if (userId == null) return;
+    // Старый общий ключ (до FE-09) не присваиваем текущему пользователю — просто стираем.
+    try {
+      window.localStorage.removeItem(LEGACY_AI_CHAT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setHydrated(false);
     const stored = readStored();
-    if (stored?.length) setMessages(stored);
+    setMessages(stored?.length ? stored : []);
     setHydrated(true);
-  }, [readStored]);
+  }, [readStored, userId]);
 
   // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
   // чанк. Финальное состояние запишется, когда isStreaming станет false.
   useEffect(() => {
-    if (!hydrated || isStreaming) return;
+    if (userId == null || !hydrated || isStreaming) return;
     writeStored(persistable(messages));
-  }, [hydrated, messages, isStreaming, writeStored]);
+  }, [hydrated, messages, isStreaming, userId, writeStored]);
 
   useEffect(() => {
     return () => {

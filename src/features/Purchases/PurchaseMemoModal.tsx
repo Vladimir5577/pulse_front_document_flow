@@ -42,10 +42,14 @@ export function PurchaseMemoModal({
             </div>
           </Modal.Header>
           <Modal.Body>
+            {/* sandbox без allow-scripts (FE-34): srcdoc иначе наследует origin
+                портала и держится на одном escapeHtml; allow-same-origin нужен
+                для contentWindow.print(), allow-modals — для диалога печати. */}
             <iframe
               ref={frameRef}
               title="Служебная записка"
               srcDoc={html}
+              sandbox="allow-same-origin allow-modals"
               className="h-[75vh] w-full rounded-md bg-white"
             />
           </Modal.Body>

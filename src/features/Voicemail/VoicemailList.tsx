@@ -16,6 +16,7 @@ import {
   ALL_VOICEMAIL_MAILBOXES,
   ALL_VOICEMAIL_STATUSES,
   DEFAULT_VOICEMAIL_PAGE_SIZE,
+  VOICEMAIL_SEARCH_SCAN_LIMIT,
   VOICEMAIL_STATUS_CHOICES,
 } from './constants';
 import { VoicemailTable } from './VoicemailTable';
@@ -30,6 +31,10 @@ const STATUS_TABS = [
 
 type VoicemailListProps = {
   selectedId: number | null;
+  /** Применён поиск по номеру: показываем «найдено из просмотренных», а не «Всего». */
+  searchApplied: boolean;
+  /** Записей больше, чем просматривает поиск (FE-23). */
+  scanTruncated: boolean;
   mailboxes: VoicemailMailbox[];
   mailboxFilter: string;
   mailboxLabel: string;
@@ -57,6 +62,8 @@ type VoicemailListProps = {
 
 export function VoicemailList({
   selectedId,
+  searchApplied,
+  scanTruncated,
   mailboxes,
   mailboxFilter,
   mailboxLabel,
@@ -201,7 +208,9 @@ export function VoicemailList({
             <ArrowRotateRight className="size-4" />
           </ButtonIcon>
           <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
-            Всего: {total}
+            {searchApplied
+              ? `Найдено: ${rows.length} из просмотренных ${Math.min(total, VOICEMAIL_SEARCH_SCAN_LIMIT)}`
+              : `Всего: ${total}`}
           </p>
         </div>
 
@@ -287,12 +296,19 @@ export function VoicemailList({
             {error}
           </p>
         ) : null}
+        {scanTruncated ? (
+          <p className="text-warning shrink-0 text-xs" role="status">
+            Поиск по номеру идёт только по последним {VOICEMAIL_SEARCH_SCAN_LIMIT} записям под
+            текущими фильтрами — сузьте период фильтрами «Дата от/до».
+          </p>
+        ) : null}
 
         <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <VoicemailTable
             rows={rows}
             loading={loading}
             hasFilters={hasFilters}
+            scanTruncated={scanTruncated}
             statusFilter={statusFilter}
             selectedId={selectedId}
             onSelect={onSelect}

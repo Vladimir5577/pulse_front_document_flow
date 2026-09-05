@@ -77,7 +77,8 @@ export function DashboardSidebarGroupProjects({
         return;
       }
 
-      void dispatch(reorderProjectNavItem(projectId, newIndex));
+      // Санк откатывает порядок сам; catch — чтобы отказ не улетал в unhandledrejection.
+      void dispatch(reorderProjectNavItem(projectId, newIndex)).catch(() => {});
     },
     [dispatch],
   );

@@ -9,7 +9,7 @@ import { Button, Tabs } from '@heroui/react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Plus } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type WheelEvent } from 'react';
+import { type WheelEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { projectBoardsReplaced, setCurrentBoardId } from '@/redux/projects/slices';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchProjectBoardPosition } from '@/redux/projects/thunks/boards';
@@ -49,8 +49,14 @@ export function BoardsTabs() {
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  /** Номер последнего reorder: поздний отказ раннего drag не откатывает более новый. */
+  const reorderSeqRef = useRef(0);
 
   const projectId = project?.id ?? null;
+  const projectIdRef = useRef(projectId);
+  useEffect(() => {
+    projectIdRef.current = projectId;
+  }, [projectId]);
   const boards = useMemo(
     () => sortBoards(project?.boards ?? []),
     [project?.boards],
@@ -87,8 +93,19 @@ export function BoardsTabs() {
       const result = commitBoardReorder(boards, boardId, newIndex);
       if (!result) return;
 
+      // Откат на исходные position при сбое (FE-18): иначе следующее удачное
+      // перетаскивание считало позицию от «отравленной» и сохраняло не тот
+      // порядок. Тост уже показал apiFetch.
+      const previousBoards = boards;
+      const seq = reorderSeqRef.current + 1;
+      reorderSeqRef.current = seq;
       dispatch(projectBoardsReplaced(result.boards));
-      void dispatch(patchProjectBoardPosition(projectId, boardId, result.newPosition));
+      void dispatch(patchProjectBoardPosition(projectId, boardId, result.newPosition)).catch(() => {
+        // Пользователь мог уйти в другой проект или сделать новый drag: чужие
+        // доски и более свежий порядок откатом не трогаем.
+        if (projectIdRef.current !== projectId || reorderSeqRef.current !== seq) return;
+        dispatch(projectBoardsReplaced(previousBoards));
+      });
     },
     [boards, dispatch, projectId],
   );

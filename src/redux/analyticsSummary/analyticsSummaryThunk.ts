@@ -53,6 +53,5 @@ export const fetchSummaryDashboardData = (params: SummaryDashboardParams = {}) =
       } else {
         dispatch(summaryDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

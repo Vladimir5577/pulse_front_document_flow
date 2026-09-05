@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type { BoardCardSubtask } from '@/types/features/projects';
-import { addProjectMember } from '@/redux/projects/thunks/members';
+import { addProjectMember, describeAddMemberError } from '@/redux/projects/thunks/members';
 import { notifyCardChanged } from '@/redux/taskView/events';
 import type { AppDispatch, RootState } from '../../store';
 
@@ -138,7 +138,13 @@ export const updateBoardCardSubtask = (
       if (projectId != null) {
         const isMember = members.some((member) => member.userId === patch.userId);
         if (!isMember) {
-          await dispatch(addProjectMember(projectId, patch.userId, 'KANBAN_EDITOR'));
+          try {
+            await dispatch(addProjectMember(projectId, patch.userId, 'KANBAN_EDITOR'));
+          } catch (error) {
+            // Не-админ или устаревший кэш участников: понятный текст вместо
+            // сырого access_denied (FE-22).
+            throw new Error(describeAddMemberError(error));
+          }
         }
       }
     }

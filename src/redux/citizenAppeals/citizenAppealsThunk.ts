@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   CitizenAppealDetail,
   CitizenAppealDetailApiResponse,
@@ -59,8 +60,11 @@ const buildCitizenAppealListQuery = (
   return query.toString();
 };
 
+const latestCitizenAppealList = createLatestRequest();
+
 export const fetchCitizenAppealList = (params: FetchCitizenAppealListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestCitizenAppealList.next();
     try {
       dispatch(citizenAppealListFetch());
 
@@ -76,12 +80,17 @@ export const fetchCitizenAppealList = (params: FetchCitizenAppealListParams = {}
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestCitizenAppealList.isCurrent(signal)) return responseData;
       dispatch(citizenAppealListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestCitizenAppealList.isCurrent(signal)) return;
       dispatch(citizenAppealListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }

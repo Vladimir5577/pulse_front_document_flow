@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { getProfileFormValidationError, isAllowedAvatarFile } from './profileFormUtils';
+import {
+  getCurrentPasswordValidationError,
+  getProfileFormValidationError,
+  isAllowedAvatarFile,
+} from './profileFormUtils';
 
 function createFile(type: string, size: number): File {
   const bytes = new Uint8Array(size);
@@ -23,13 +27,24 @@ describe('profileFormUtils', () => {
   });
 
   it('validates minimal password length', () => {
-    expect(getProfileFormValidationError('123', '123')).toBe(
-      'Новый пароль должен быть не короче 6 символов.',
+    expect(getProfileFormValidationError('pass123', 'pass123')).toBe(
+      'Новый пароль должен быть не короче 8 символов.',
     );
   });
 
   it('accepts valid password pair', () => {
-    expect(getProfileFormValidationError('pass123', 'pass123')).toBeNull();
+    expect(getProfileFormValidationError('pass1234', 'pass1234')).toBeNull();
+  });
+
+  it('requires current password only when login or password changes', () => {
+    expect(getCurrentPasswordValidationError('', false, false)).toBeNull();
+    expect(getCurrentPasswordValidationError('', true, false)).toBe(
+      'Для смены логина или пароля укажите текущий пароль.',
+    );
+    expect(getCurrentPasswordValidationError('', false, true)).toBe(
+      'Для смены логина или пароля укажите текущий пароль.',
+    );
+    expect(getCurrentPasswordValidationError('old-secret', true, true)).toBeNull();
   });
 
   it('rejects pairs that differ only by whitespace, since the API gets them raw', () => {

@@ -29,6 +29,7 @@ const ADVANCED_KEYS = [
   'ownership',
   'assignedToId',
   'updId',
+  'nomenclatureId',
 ] as const;
 
 const STATUS_ALL_KEY = 'all';
@@ -145,6 +146,11 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
     if (filters.updId) {
       chips.push({ key: 'updId', label: 'Позиции одного документа' });
     }
+    // Ставится ссылкой с экрана «Виды имущества» (FE-42): без фишки список
+    // молча залипал на одном виде.
+    if (filters.nomenclatureId) {
+      chips.push({ key: 'nomenclatureId', label: 'Один вид имущества' });
+    }
 
     return chips;
   }, [assignedToLabel, categoryChoices, filters, organizationLabel]);
@@ -190,6 +196,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
       ownership: '',
       assignedToId: '',
       updId: '',
+      nomenclatureId: '',
     });
   }, [advancedCount, applyFilterPatch, panelOpen]);
 

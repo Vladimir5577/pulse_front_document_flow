@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }: Props) => {
   const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
   const authError = useSelector((state: RootState) => state.auth.error);
   const isSharedPath = () => {
-    return pathname === '/about' || pathname === '/forgot-password' || pathname === '/version';
+    return pathname === '/forgot-password' || pathname === '/version';
   };
   const [getAccessToken] = useLocalStorage<string>('accessToken');
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');

@@ -27,7 +27,10 @@ const initialState: NewsState = {
   detail: null,
   detailLoading: false,
   detailError: null,
+  detailRequestedId: null,
   comments: [],
+  commentsPostId: null,
+  commentsRequestSeq: 0,
   commentsTotal: 0,
   commentsPage: 1,
   commentsLimit: DEFAULT_COMMENTS_LIMIT,
@@ -53,7 +56,8 @@ const newsSlice = createSlice({
       state.pageSize = action.payload.pagination.items_per_page;
       state.total = action.payload.pagination.total_items;
       state.typeChoices = action.payload.filters.typeChoices;
-      state.unacknowledgedCount = action.payload.unacknowledgedCount;
+      // Бэкенд старой версии поле не отдаёт — прошлое значение не затираем.
+      state.unacknowledgedCount = action.payload.unacknowledgedCount ?? state.unacknowledgedCount;
     },
     newsListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -76,48 +80,80 @@ const newsSlice = createSlice({
         state.unacknowledgedOnly = false;
       }
     },
-    newsDetailFetch: (state) => {
+    newsDetailFetch: (state, action: PayloadAction<number>) => {
       state.detailLoading = true;
       state.detailError = null;
+      state.detailRequestedId = action.payload;
+      // Содержимое прошлого поста под новым id не показываем: кнопки
+      // «ознакомлен»/«удалить» бьют по новому id (FE-16).
+      if (state.detail && state.detail.id !== action.payload) {
+        state.detail = null;
+      }
     },
     newsDetailFetched: (state, action: PayloadAction<NewsDetail>) => {
+      if (state.detailRequestedId !== null && state.detailRequestedId !== action.payload.id) return;
       state.detailLoading = false;
       state.detail = action.payload;
     },
-    newsDetailFetchError: (state, action: PayloadAction<string>) => {
+    newsDetailFetchError: (state, action: PayloadAction<{ postId: number; message: string }>) => {
+      if (state.detailRequestedId !== null && state.detailRequestedId !== action.payload.postId) return;
       state.detailLoading = false;
-      state.detailError = action.payload;
+      state.detailError = action.payload.message;
     },
-    newsCommentsFetch: (state) => {
+    newsCommentsFetch: (state, action: PayloadAction<number>) => {
       state.commentsLoading = true;
       state.commentsError = null;
+      state.commentsRequestSeq += 1;
+      if (state.commentsPostId !== action.payload) {
+        // Лента комментариев прошлого поста под новым не показывается (FE-56).
+        state.commentsPostId = action.payload;
+        state.comments = [];
+        state.commentsTotal = 0;
+        state.commentsPage = 1;
+      }
     },
     newsCommentsFetched: (
       state,
-      action: PayloadAction<{ response: NewsCommentsResponse; page: number; limit: number }>,
+      action: PayloadAction<{
+        postId: number;
+        requestSeq: number;
+        response: NewsCommentsResponse;
+        page: number;
+        limit: number;
+      }>,
     ) => {
+      if (state.commentsPostId !== action.payload.postId) return;
+      if (state.commentsRequestSeq !== action.payload.requestSeq) return;
       state.commentsLoading = false;
       state.comments = action.payload.response.items;
       state.commentsTotal = action.payload.response.total;
       state.commentsPage = action.payload.page;
       state.commentsLimit = action.payload.limit;
     },
-    newsCommentsFetchError: (state, action: PayloadAction<string>) => {
+    newsCommentsFetchError: (
+      state,
+      action: PayloadAction<{ postId: number; requestSeq: number; message: string }>,
+    ) => {
+      if (state.commentsPostId !== action.payload.postId) return;
+      if (state.commentsRequestSeq !== action.payload.requestSeq) return;
       state.commentsLoading = false;
-      state.commentsError = action.payload;
+      state.commentsError = action.payload.message;
     },
     newsCommentCreate: (state) => {
       state.commentSubmitting = true;
       state.commentsError = null;
     },
-    newsCommentCreated: (state) => {
+    newsCommentCreated: (state, action: PayloadAction<number>) => {
+      const postId = action.payload;
       state.commentSubmitting = false;
-      state.commentsTotal += 1;
-      if (state.detail) {
+      if (state.commentsPostId === postId) {
+        state.commentsTotal += 1;
+      }
+      if (state.detail?.id === postId) {
         state.detail.commentCount += 1;
       }
       state.items = state.items.map((item) =>
-        state.detail && item.id === state.detail.id ? { ...item, commentCount: item.commentCount + 1 } : item,
+        item.id === postId ? { ...item, commentCount: item.commentCount + 1 } : item,
       );
     },
     newsCommentCreateError: (state, action: PayloadAction<string>) => {

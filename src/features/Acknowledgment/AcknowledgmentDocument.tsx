@@ -35,8 +35,14 @@ export function AcknowledgmentDocumentDetailPanel({
   onBack,
 }: AcknowledgmentDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
-  const { document: storeDocument, documentLoading, documentError, actionLoading, myItems } =
-    useAppSelector((state) => state.acknowledgment);
+  const {
+    document: storeDocument,
+    documentLoading,
+    documentError,
+    documentRequestedId,
+    actionLoading,
+    myItems,
+  } = useAppSelector((state) => state.acknowledgment);
   const [comment, setComment] = useState('');
   const [requisitesExpanded, setRequisitesExpanded] = useState(true);
 
@@ -52,6 +58,17 @@ export function AcknowledgmentDocumentDetailPanel({
       dispatch(ackDocumentCleared());
     };
   }, [dispatch]);
+
+  // Самовосстановление (FE-25): если запрошен этот документ, загрузка не идёт,
+  // ошибки нет, а в сторе лежит чужая карточка или пусто — перезапрашиваем,
+  // иначе панель оставалась на вечном спиннере.
+  useEffect(() => {
+    if (documentRequestedId !== documentId || documentLoading || documentError) return;
+    if (storeDocument?.id === documentId) return;
+    void dispatch(fetchAckDocument(documentId)).catch(() => {
+      // Ошибка уже в documentError
+    });
+  }, [dispatch, documentError, documentId, documentLoading, documentRequestedId, storeDocument?.id]);
 
   const listPreview = myItems.find((row) => row.id === documentId);
   const detailReady = storeDocument?.id === documentId;

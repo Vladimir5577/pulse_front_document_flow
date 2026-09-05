@@ -39,6 +39,7 @@ import {
   PURCHASE_FILE_TYPE_CHOICES,
   PURCHASE_LAW_CHOICES,
   PURCHASE_METHOD_CHOICES,
+  getOversizedPurchaseFiles,
 } from './constants';
 import {
   OTHER_CATEGORY_ID,
@@ -458,6 +459,15 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     if (!file) {
       return;
     }
+    if (getOversizedPurchaseFiles([file]).length > 0) {
+      toast.error('Файл слишком большой', {
+        description: `«${file.name}» больше 10 МБ. Загрузка отменена.`,
+      });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      return;
+    }
     setUploadPending(true);
     try {
       await dispatch(uploadPurchaseFile(purchaseId, file, effectiveUploadType));
@@ -489,9 +499,13 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, dispatch, purchaseId]);
 
+  // Карточка в сторе — именно этой заявки, а не прошлой: пока ответ в пути,
+  // рисовать чужие позиции и кнопки нельзя (FE-30).
+  const ready = detail !== null && detail.id === purchaseId;
+
   // Ролевого гейта нет: приглашённый согласант может не иметь закупочных ролей,
   // право на просмотр решает бэкенд (voter) — при отказе придёт detailError.
-  if (detailLoading && detail === null) {
+  if (!ready && detailLoading) {
     return (
       <div className="flex justify-center py-16">
         <Spinner size="lg" color="accent" />
@@ -499,7 +513,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     );
   }
 
-  if (detailError) {
+  if (!ready && detailError) {
     return (
       <div className="p-4 text-sm text-danger" role="alert">
         {detailError}
@@ -507,7 +521,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     );
   }
 
-  if (!detail) {
+  if (!detail || !ready) {
     return <div className="p-4 text-sm">Заявка не найдена.</div>;
   }
 

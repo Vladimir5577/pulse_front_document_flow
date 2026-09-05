@@ -24,6 +24,7 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
   const promptDialog = usePrompt();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const canDeleteColumn = isActionAllowed('column_delete', memberRole);
   const [isUpdatingColor, setIsUpdatingColor] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -96,6 +97,13 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
 
   const handleDeleteColumn = async () => {
     if (projectId == null || boardId == null || isDeleting) return;
+    // Второй рубеж (FE-45): пункт скрыт без права, но если он всё же вызван —
+    // закрываем меню, иначе дропдаун повиснет поверх модалки отказа.
+    if (!canDeleteColumn) {
+      setIsMenuOpen(false);
+      showRightsDeniedModal(true);
+      return;
+    }
     const confirmed = await confirmDialog({
       title: 'Удалить колонку?',
       message: `Колонка «${column.title}» будет удалены без возможности восстановления.`,
@@ -155,10 +163,12 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
               </div>
             </Dropdown.Item>
           </Dropdown.Section>
-          <Dropdown.Item id="delete" textValue="Удалить" onPress={handleDeleteColumn}>
-            <TrashBin className="size-4 text-danger" />
-            <Label className="text-danger">Удалить колонку</Label>
-          </Dropdown.Item>
+          {canDeleteColumn ? (
+            <Dropdown.Item id="delete" textValue="Удалить" onPress={handleDeleteColumn}>
+              <TrashBin className="size-4 text-danger" />
+              <Label className="text-danger">Удалить колонку</Label>
+            </Dropdown.Item>
+          ) : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>

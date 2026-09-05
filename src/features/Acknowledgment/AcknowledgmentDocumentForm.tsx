@@ -28,7 +28,8 @@ type AcknowledgmentDocumentFormProps = {
   categoryId: number | null;
   audience: AckAudience;
   deadline: string;
-  assignees: AckAssignee[];
+  /** null — состав адресной аудитории ещё не загружен (FE-07). */
+  assignees: AckAssignee[] | null;
   audienceLocked?: boolean;
   /** Локальные файлы до создания черновика. На карточке документа зона уже есть отдельно. */
   pendingFiles?: File[];
@@ -86,7 +87,7 @@ export function AcknowledgmentDocumentForm({
 }: AcknowledgmentDocumentFormProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const categoryValue = categoryId ? String(categoryId) : null;
-  const initialSelectedUsers = useMemo(() => assignees.map(assigneeToUser), [assignees]);
+  const initialSelectedUsers = useMemo(() => (assignees ?? []).map(assigneeToUser), [assignees]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -180,14 +181,25 @@ export function AcknowledgmentDocumentForm({
       {audience === 'SELECTED' && !audienceLocked ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onPress={() => setPickerOpen(true)}>
+            {/* Пока исходный состав не загружен, выбирать нельзя: иначе выбор
+                «известного» состава из пустого списка стирал бы прежних получателей. */}
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={assignees === null}
+              onPress={() => setPickerOpen(true)}
+            >
               Выбрать сотрудников
             </Button>
             <span className="text-muted text-xs">
-              {assignees.length > 0 ? `${assignees.length} назначено` : 'Никого не выбрано'}
+              {assignees === null
+                ? 'Загружаем состав…'
+                : assignees.length > 0
+                  ? `${assignees.length} назначено`
+                  : 'Никого не выбрано'}
             </span>
           </div>
-          {assignees.length > 0 ? (
+          {assignees && assignees.length > 0 ? (
             <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
               {assignees.map((person) => (
                 <Chip key={person.id} color="accent" variant="soft" className="max-w-full pe-1">
@@ -197,7 +209,7 @@ export function AcknowledgmentDocumentForm({
                     className="text-inherit min-h-4 min-w-4 max-h-4 max-w-4 shrink-0 hover:bg-transparent"
                     size="sm"
                     variant="ghost"
-                    onPress={() => onAssigneesChange(assignees.filter((row) => row.id !== person.id))}
+                    onPress={() => onAssigneesChange((assignees ?? []).filter((row) => row.id !== person.id))}
                   >
                     <Xmark className="size-3" />
                   </ButtonIcon>
@@ -292,7 +304,7 @@ export function buildAckDocumentPayload(input: {
   categoryId: number | null;
   audience: AckAudience;
   deadline: string;
-  assignees: AckAssignee[];
+  assignees: AckAssignee[] | null;
   includeAudience?: boolean;
 }): AckDocumentPayload | null {
   const title = input.title.trim();
@@ -307,7 +319,9 @@ export function buildAckDocumentPayload(input: {
 
   if (input.includeAudience !== false) {
     payload.audience = input.audience;
-    if (input.audience === 'SELECTED') {
+    // Ключ userIds уходит только когда состав известен (FE-07): без ключа
+    // бэкенд состав не трогает, а пустой список стирал бы всех получателей.
+    if (input.audience === 'SELECTED' && input.assignees !== null) {
       payload.userIds = input.assignees.map((person) => person.id);
     }
   }

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   ArchivedBoardCard,
   BoardArchiveFilters,
@@ -58,9 +59,14 @@ function buildArchiveQuery(
   return params.toString();
 }
 
+const latestBoardArchive = createLatestRequest();
+
 /** Загружает архивные карточки доски `GET /spa/api/kanban/projects/{id}/boards/{boardId}/archive`. */
 export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardArchiveResponse> => {
+  async (
+    dispatch: AppDispatch,
+    getState: () => RootState,
+  ): Promise<BoardArchiveResponse | undefined> => {
     const { projectId, boardId } = params;
     const state = getState().projects.archiveView;
     const page = params.page ?? state.page;
@@ -72,6 +78,7 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
     const order = params.order ?? state.order;
 
     dispatch(archiveViewFetch({ projectId, boardId }));
+    const signal = latestBoardArchive.next();
 
     try {
       const accessToken = getState().auth.accessToken;
@@ -82,9 +89,11 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
         {
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestBoardArchive.isCurrent(signal)) return data;
       dispatch(archiveViewPageSet(page));
       dispatch(
         archiveViewFetched({
@@ -96,6 +105,9 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
 
       return data;
     } catch (e: unknown) {
+      // Отмена — штатная (новый запрос перекрыл старый), наружу не бросаем.
+      if (isAbortError(e)) return undefined;
+      if (!latestBoardArchive.isCurrent(signal)) return undefined;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(archiveViewFetchError({ message }));
       throw e;
