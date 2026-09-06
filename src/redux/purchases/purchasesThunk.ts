@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   PurchaseClassificationPayload,
   PurchaseComment,
@@ -66,8 +67,11 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   return query.toString();
 };
 
+const latestPurchaseList = createLatestRequest();
+
 export const fetchPurchaseList = (params: FetchPurchaseListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestPurchaseList.next();
     try {
       dispatch(purchaseListFetch());
 
@@ -83,12 +87,17 @@ export const fetchPurchaseList = (params: FetchPurchaseListParams = {}) =>
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestPurchaseList.isCurrent(signal)) return responseData;
       dispatch(purchaseListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestPurchaseList.isCurrent(signal)) return;
       dispatch(purchaseListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }
@@ -124,10 +133,26 @@ export const fetchPurchaseMyAccess = () =>
     }
   };
 
+/**
+ * Карточка заявки без записи в стор: директорскому экрану она нужна, чтобы
+ * узнать id своей активной задачи по соседней строке, не трогая открытую
+ * справа панель (FE-19).
+ */
+export const loadPurchaseDetail = (purchaseId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const accessToken = getState().auth.accessToken;
+
+    return apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  };
+
 export const fetchPurchaseDetail = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     try {
-      dispatch(purchaseDetailFetch());
+      dispatch(purchaseDetailFetch(purchaseId));
 
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
@@ -139,7 +164,12 @@ export const fetchPurchaseDetail = (purchaseId: number) =>
       dispatch(purchaseDetailFetched(responseData));
       return responseData;
     } catch (e: unknown) {
-      dispatch(purchaseDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      dispatch(
+        purchaseDetailFetchError({
+          id: purchaseId,
+          message: e instanceof Error ? e.message : 'An unknown error occurred',
+        }),
+      );
       throw e;
     }
   };
@@ -248,7 +278,10 @@ export const addPurchaseComment = (purchaseId: number, text: string) =>
     });
 
     // Комментарий примешивается к карточке повторной загрузкой
-    await dispatch(fetchPurchaseDetail(purchaseId));
+    // Перечитываем мимо «активного» id (FE-30): пользователь мог уже открыть
+    // другую заявку, и эта не должна снова стать выбранной; строка списка и
+    // открытая карточка (если это она) обновятся редьюсером.
+    dispatch(purchaseDetailFetched(await dispatch(loadPurchaseDetail(purchaseId))));
     return responseData;
   };
 
@@ -428,7 +461,10 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
       body: formData,
     });
 
-    await dispatch(fetchPurchaseDetail(purchaseId));
+    // Перечитываем мимо «активного» id (FE-30): пользователь мог уже открыть
+    // другую заявку, и эта не должна снова стать выбранной; строка списка и
+    // открытая карточка (если это она) обновятся редьюсером.
+    dispatch(purchaseDetailFetched(await dispatch(loadPurchaseDetail(purchaseId))));
     return responseData;
   };
 
@@ -440,7 +476,10 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    await dispatch(fetchPurchaseDetail(purchaseId));
+    // Перечитываем мимо «активного» id (FE-30): пользователь мог уже открыть
+    // другую заявку, и эта не должна снова стать выбранной; строка списка и
+    // открытая карточка (если это она) обновятся редьюсером.
+    dispatch(purchaseDetailFetched(await dispatch(loadPurchaseDetail(purchaseId))));
   };
 
 
@@ -448,18 +487,21 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
  * Очередь разбора директора: заявки, ждущие его решения, в порядке показа.
  * Карточками целиком — модалка сразу рисует позиции и обоснование.
  */
-export const fetchPurchaseDirectorQueue = () =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
-    const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-      '/spa/api/purchases/director-queue',
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
-      },
-    );
+export interface PurchaseDirectorQueue {
+  items: PurchaseDetail[];
+  /** Сколько всего ждёт разбора: сервер отдаёт очередь страницей (BE-25). */
+  total: number;
+}
 
-    return data.items;
+export const fetchPurchaseDirectorQueue = () =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDirectorQueue> => {
+    const data = await apiFetch<PurchaseDirectorQueue>('/spa/api/purchases/director-queue', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+
+    return { items: data.items, total: data.total ?? data.items.length };
   };
 
 /**

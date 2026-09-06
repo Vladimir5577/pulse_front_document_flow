@@ -76,7 +76,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   id: 'analytics',
   label: 'Аналитика',
-  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
+  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CLIENTS_DEPARTMENT', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
     {
       href: '/analytics-summary', icon: ChartColumn, label: 'Рейтинг филиалов',
@@ -106,7 +106,9 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     },
     {
       href: '/analytics-clients-department', icon: CopyTransparent, label: 'Аналитика абонотдела',
-      requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+      // Как у ClientsDepartmentAnalyticsController на бэкенде: ROLE_CLIENTS_DEPARTMENT,
+      // а не ROLE_CONTRACT_APPLICATION (это роль заявок на договор).
+      requiredRoles: ['ROLE_CLIENTS_DEPARTMENT', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
       href: '/analytics-reports', icon: CopyTransparent, label: 'Отчеты',
@@ -191,6 +193,28 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_INVENTORY_GROUP.items,
   ...NAV_OTHER_GROUP.items,
 ] as const;
+
+/**
+ * Роли, нужные для маршрута, по данным меню (FE-15). Берётся самый длинный
+ * подходящий href: `/analytics-tko/week-details` наследует права
+ * `/analytics-tko`. Пункт без своих ролей наследует роли группы. `undefined` —
+ * маршрут в меню не описан или открыт всем.
+ */
+export function resolveRequiredRolesForPath(pathname: string): readonly string[] | undefined {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  let best: { href: string; roles: readonly string[] | undefined } | null = null;
+
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      const matches = normalized === item.href || normalized.startsWith(`${item.href}/`);
+      if (!matches) continue;
+      if (best && best.href.length >= item.href.length) continue;
+      best = { href: item.href, roles: item.requiredRoles ?? group.requiredRoles };
+    }
+  }
+
+  return best?.roles;
+}
 
 export const FOOTER_ITEMS: readonly NavItem[] = [
   { href: '/account', icon: Gear, label: 'Настройки' },

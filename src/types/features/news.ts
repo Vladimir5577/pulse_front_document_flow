@@ -42,7 +42,8 @@ export interface NewsListApiResponse {
   filters: {
     typeChoices: NewsTypeChoice[];
   };
-  unacknowledgedCount: number;
+  /** Сколько обязательных публикаций ещё не прочитано — по всей ленте, не по странице. */
+  unacknowledgedCount?: number;
 }
 
 export interface NewsFile {
@@ -95,7 +96,13 @@ export interface NewsState {
   detail: NewsDetail | null;
   detailLoading: boolean;
   detailError: string | null;
+  /** Какой пост ждём: поздний ответ по другому id в detail не пишется (FE-16). */
+  detailRequestedId: number | null;
   comments: NewsComment[];
+  /** Пост, к которому относятся comments (FE-56). */
+  commentsPostId: number | null;
+  /** Номер последнего запроса комментариев — гонка страниц одного поста. */
+  commentsRequestSeq: number;
   commentsTotal: number;
   commentsPage: number;
   commentsLimit: number;

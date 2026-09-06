@@ -119,7 +119,9 @@ const contractApplicationsSlice = createSlice({
       action: PayloadAction<ContractApplicationDetail>,
     ) => {
       state.updateLoading = false;
-      state.detail = action.payload;
+      if (state.selectedApplicationId === action.payload.id) {
+        state.detail = action.payload;
+      }
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {

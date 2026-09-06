@@ -29,7 +29,7 @@ const detail = {
   method: { value: 'SINGLE', label: 'Единственный поставщик' },
   description: 'Хороший ноутбук',
   createdBy: { id: 1, name: 'Еськов Сергей', position: null },
-  executor: { id: null, name: null },
+  executor: null,
   totalAmount: 0,
   itemsCount: 1,
   createdAs: { value: 'FAST', label: 'Быстрая' },

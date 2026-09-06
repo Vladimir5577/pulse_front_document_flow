@@ -160,6 +160,8 @@ export const KanbanCard = memo(function KanbanCard({
     setIsTogglingComplete(true);
     try {
       await dispatch(completeBoardCard(task.id));
+    } catch {
+      // apiFetch уже показал тост; без catch это уходило в unhandledrejection
     } finally {
       setIsTogglingComplete(false);
     }

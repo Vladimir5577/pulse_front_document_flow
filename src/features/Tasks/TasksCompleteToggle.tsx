@@ -34,6 +34,8 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
         );
       }
       dispatch(tasksItemRemoved({ kind: item.kind, id: item.id }));
+    } catch {
+      // apiFetch уже показал тост; без catch это уходило в unhandledrejection
     } finally {
       setIsToggling(false);
     }

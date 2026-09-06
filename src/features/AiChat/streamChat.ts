@@ -22,6 +22,16 @@ export type ChatRequestMessage = {
 /** Ошибка с текстом, который можно показать пользователю как есть. */
 export class AiChatError extends Error {}
 
+/**
+ * Поток закрылся, не прислав ни `[DONE]`, ни `message_stop`. Текст, который
+ * успел прийти, — валидный, но неполный: вызывающий его сохраняет и помечает.
+ */
+export class AiChatTruncatedError extends AiChatError {
+  constructor() {
+    super('Ответ оборвался: соединение закрылось до конца генерации');
+  }
+}
+
 type StreamChatParams = {
   messages: ChatRequestMessage[];
   signal: AbortSignal;
@@ -98,7 +108,7 @@ function handleEvent(raw: string, onDelta: (chunk: string) => void): boolean {
     .split('\n')
     .filter((line) => line.startsWith('data:'))
     .map((line) => line.slice(5).trim())
-    .join('');
+    .join('\n');
 
   if (!data) return false;
   if (data === '[DONE]') return true;
@@ -167,6 +177,14 @@ export async function streamChat({ messages, signal, onDelta }: StreamChatParams
     }
   }
 
+  // Хвост декодера: без финального decode() последняя незавершённая
+  // UTF-8 последовательность потерялась бы вместе с символом.
+  buffer += decoder.decode().replace(/\r\n/g, '\n');
+
   // Последнее событие без завершающей пустой строки.
-  if (buffer.trim()) handleEvent(buffer, onDelta);
+  if (buffer.trim() && handleEvent(buffer, onDelta)) return;
+
+  // Досюда доходим, только если поток закрылся без `[DONE]` и `message_stop`.
+  // Раньше обрыв выглядел как успешно дописанный ответ.
+  throw new AiChatTruncatedError();
 }

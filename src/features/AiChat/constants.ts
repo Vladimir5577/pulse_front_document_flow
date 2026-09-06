@@ -1,5 +1,15 @@
-/** Ключ localStorage с историей текущего чата. */
-export const AI_CHAT_STORAGE_KEY = 'ai-chat-messages';
+/**
+ * Префикс ключей localStorage с историей чата. Ключ — по пользователю
+ * (FE-09/FE-10): общий ключ читал следующий сотрудник в том же браузере.
+ * По префиксу история стирается при выходе (authStorageListener).
+ */
+export const AI_CHAT_STORAGE_KEY_PREFIX = 'ai-chat-messages';
+
+/** Общий ключ до FE-09: при первой гидратации стирается, а не наследуется. */
+export const LEGACY_AI_CHAT_STORAGE_KEY = 'ai-chat-messages';
+
+export const getAiChatStorageKey = (userId: number | null | undefined): string =>
+  `${AI_CHAT_STORAGE_KEY_PREFIX}:${userId ?? 'anon'}`;
 
 /**
  * Предел сообщений в контексте (вопросы и ответы вместе).

@@ -11,7 +11,12 @@ import {
   updateProfileData,
   type ProfileStatusOption,
 } from './profileApi';
-import { getProfileFormValidationError, isAllowedAvatarFile, profileFormLimits } from './profileFormUtils';
+import {
+  getCurrentPasswordValidationError,
+  getProfileFormValidationError,
+  isAllowedAvatarFile,
+  profileFormLimits,
+} from './profileFormUtils';
 
 interface ProfileFormState {
   login: string;
@@ -19,6 +24,7 @@ interface ProfileFormState {
   status: string;
   password: string;
   passwordRepeat: string;
+  currentPassword: string;
 }
 
 const DEFAULT_FORM_STATE: ProfileFormState = {
@@ -27,6 +33,7 @@ const DEFAULT_FORM_STATE: ProfileFormState = {
   status: '',
   password: '',
   passwordRepeat: '',
+  currentPassword: '',
 };
 
 export function ProfileSettingsForm() {
@@ -71,6 +78,7 @@ export function ProfileSettingsForm() {
           status: profile.status,
           password: '',
           passwordRepeat: '',
+          currentPassword: '',
         };
         setForm(nextState);
         setInitialForm(nextState);
@@ -134,7 +142,7 @@ export function ProfileSettingsForm() {
   };
 
   const handleCancel = () => {
-    setForm({ ...initialForm, password: '', passwordRepeat: '' });
+    setForm({ ...initialForm, password: '', passwordRepeat: '', currentPassword: '' });
     setAvatarFile(null);
     setAvatarUrl(initialAvatarUrl);
     revokeLocalAvatarObjectUrl();
@@ -145,7 +153,13 @@ export function ProfileSettingsForm() {
       return;
     }
 
-    const validationError = getProfileFormValidationError(form.password, form.passwordRepeat);
+    const validationError =
+      getProfileFormValidationError(form.password, form.passwordRepeat)
+      ?? getCurrentPasswordValidationError(
+        form.currentPassword,
+        form.login.trim() !== initialForm.login,
+        form.password.trim().length > 0,
+      );
     if (validationError) {
       toast.error('Ошибка валидации', { description: validationError });
       return;
@@ -159,6 +173,7 @@ export function ProfileSettingsForm() {
         status: form.status,
         password: form.password,
         passwordRepeat: form.passwordRepeat,
+        currentPassword: form.currentPassword,
         avatarFile,
       });
 
@@ -168,6 +183,7 @@ export function ProfileSettingsForm() {
         status: savedProfile.status,
         password: '',
         passwordRepeat: '',
+        currentPassword: '',
       };
       setForm(nextState);
       setInitialForm(nextState);
@@ -259,6 +275,22 @@ export function ProfileSettingsForm() {
         <Label>Логин</Label>
         <Input value={form.login} variant="secondary" onChange={(event) => setField('login', event.target.value)} />
       </TextField>
+
+      {form.login.trim() !== initialForm.login || form.password.trim().length > 0 ? (
+        <TextField className="w-full" name="profile-current-password">
+          <Label>Текущий пароль</Label>
+          <Input
+            type="password"
+            autoComplete="current-password"
+            value={form.currentPassword}
+            variant="secondary"
+            onChange={(event) => setField('currentPassword', event.target.value)}
+          />
+          <p className="text-muted mt-1 text-xs">
+            Нужен для подтверждения смены логина или пароля.
+          </p>
+        </TextField>
+      ) : null}
 
       <TextField className="w-full" name="profile-new-password">
         <Label>Новый пароль</Label>

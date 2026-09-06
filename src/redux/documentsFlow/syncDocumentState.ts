@@ -15,11 +15,19 @@ import {
   prepareOutgoingDetailResponse,
 } from './normalizeOutgoingDetail';
 
+/**
+ * @param selectedDocumentId — какой документ открыт в панели. Если передан и не
+ *   совпадает с ответом, карточка не перезаписывается (FE-29): строка списка
+ *   обновляется всегда, панель — только по выбранному документу.
+ */
 export function syncIncomingFromDetailResponse(
   dispatch: AppDispatch,
   response: IncomingDocumentDetailResponse,
+  selectedDocumentId?: number | null,
 ) {
-  dispatch(incomingDetailFetched(response));
+  if (selectedDocumentId === undefined || selectedDocumentId === response.document.id) {
+    dispatch(incomingDetailFetched(response));
+  }
 
   const userRecipient = response.userRecipient;
   if (!userRecipient) return;
@@ -38,9 +46,12 @@ export function syncOutgoingFromDetailResponse(
   dispatch: AppDispatch,
   response: OutgoingDocumentDetailRaw,
   currentDetail: OutgoingDocumentDetailResponse | null = null,
+  selectedDocumentId?: number | null,
 ) {
   const prepared = prepareOutgoingDetailResponse(response, currentDetail);
-  dispatch(outgoingDetailFetched(prepared));
+  if (selectedDocumentId === undefined || selectedDocumentId === prepared.document.id) {
+    dispatch(outgoingDetailFetched(prepared));
+  }
   dispatch(patchOutgoingListDocument({ document: prepared.document }));
 }
 

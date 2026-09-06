@@ -54,6 +54,5 @@ export const fetchClientsDepartmentDashboardData = (params: ClientsDepartmentDas
       } else {
         dispatch(clientsDepartmentDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

@@ -1,8 +1,14 @@
 import { toast } from '@/components/Toast';
 import { computePosition, findBoardCard } from '@/features/Projects/utils/boardCards';
 import { apiFetch } from '@/lib/api';
-import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '@/redux/projects/cardActionGuard';
-import { addProjectMember } from '@/redux/projects/thunks/members';
+import {
+  beginCardMove,
+  isCardMoveCurrent,
+  markLocalCardAction,
+  wasLocalCardActionRecent,
+} from '@/redux/projects/cardActionGuard';
+import { boardColumnRebalanced } from '@/redux/projects/slices';
+import { addProjectMember, describeAddMemberError } from '@/redux/projects/thunks/members';
 import { emitTaskViewChanged, notifyCardChanged } from '@/redux/taskView/events';
 import {
   cardContextOpened,
@@ -22,10 +28,35 @@ import type {
 import type { AppDispatch, RootState } from '../../store';
 import { toggleCardLabel } from './labels';
 
+/**
+ * Применяет позиции колонки после серверного ребаланса (GK-01). Ответ move/create
+ * и realtime-событие column_rebalanced идут сюда одинаково.
+ */
+export const applyColumnRebalance = (
+  columnKey: string,
+  positions: Array<{ id: number; position: number }>,
+) =>
+  (dispatch: AppDispatch): void => {
+    // Срез сделан сервером до более свежего локального move другой карточки:
+    // её позицию из снимка не применяем — иначе поздний ответ откатывал бы
+    // уже подтверждённое перемещение (FE-44).
+    const fresh = positions.filter(
+      (item) => !wasLocalCardActionRecent(item.id, REBALANCE_LOCAL_MOVE_WINDOW_MS),
+    );
+    if (fresh.length === 0) return;
+    dispatch(boardColumnRebalanced({ columnKey, positions: fresh }));
+  };
+
+/** Окно, в котором локально перемещённую карточку не трогает чужой снимок ребаланса. */
+const REBALANCE_LOCAL_MOVE_WINDOW_MS = 3_000;
+
+/**
+ * Тело move. Поля prevUpdatedAt больше нет (FE-60): сервер его никогда не
+ * читал, и «оптимистичная блокировка» существовала только на бумаге.
+ */
 export interface PatchBoardCardPayload {
   position: number;
   columnId: number;
-  prevUpdatedAt?: string | null;
 }
 
 /**
@@ -41,15 +72,15 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       position: payload.position,
       column_id: payload.columnId,
     };
-    if (payload.prevUpdatedAt) {
-      body.prev_updated_at = payload.prevUpdatedAt;
-    }
 
     const moveResult = await apiFetch<{
       id: number;
       columnId: number;
       position: number;
       updatedAt: string | null;
+      completedAt?: string | null;
+      completedBy?: { id: number; firstname: string | null; lastname: string | null } | null;
+      rebalancedCards?: Array<{ id: number; position: number }>;
     }>(`/spa/api/kanban/cards/${cardId}/move`, {
       method: 'POST',
       credentials: 'include',
@@ -82,15 +113,30 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       card?.columnTitle ??
       '';
 
+    // Сервер перенумеровал колонку (GK-01): позиции изменились у ВСЕХ её
+    // карточек, точечный патч одной здесь разъехался бы с базой. Применяем
+    // срез целиком, до патча самой карточки.
+    if (moveResult.rebalancedCards?.length) {
+      dispatch(applyColumnRebalance(String(columnId), moveResult.rebalancedCards));
+    }
+
     // Сервер подтвердил ровно то, что мы отправили — обновляем поля НА МЕСТЕ,
     // без перестановки по position: оптимистичный порядок уже верен, а вставка
     // по значению position при дублях позиций может «отбросить» карточку.
     const serverCorrected =
       moveResult.position !== payload.position || moveResult.columnId !== payload.columnId;
 
+    // Колонка «сделано» теперь ставит и снимает отметку на сервере (GK-03):
+    // поле приходит в ответе, когда оно изменилось переносом.
+    const completionPatch =
+      moveResult.completedAt !== undefined
+        ? { completedAt: moveResult.completedAt, completedBy: moveResult.completedBy ?? null }
+        : {};
+
     notifyCardChanged(dispatch, {
       id: cardId,
       ...(serverCorrected && { position: moveResult.position }),
+      ...completionPatch,
       updatedAt: moveResult.updatedAt,
       columnId,
       columnTitle,
@@ -114,6 +160,7 @@ interface CreateBoardCardResponse {
   title: string;
   position: number;
   columnId: number;
+  rebalancedCards?: Array<{ id: number; position: number }>;
 }
 
 /** Создаёт карточку в колонке через `POST /spa/api/kanban/cards` и добавляет её в Redux. */
@@ -133,6 +180,12 @@ export const createBoardCard = (columnId: number, title: string) =>
       },
       body: JSON.stringify({ column_id: columnId, title: trimmed }),
     });
+
+    // Сервер мог перенумеровать колонку, вставляя карточку сверху (GK-01):
+    // позиции соседей берём из ответа, не дожидаясь Mercure.
+    if (created.rebalancedCards?.length) {
+      dispatch(applyColumnRebalance(String(columnId), created.rebalancedCards));
+    }
 
     const item: KanbanItem = {
       id: created.id,
@@ -203,6 +256,14 @@ export const openTask = (cardId: number) =>
       });
 
       const card = data.card;
+
+      // Пока ответ шёл, человек мог открыть другую задачу или закрыть панель.
+      // Тогда этот ответ уже неактуален: записать его — значит подменить
+      // выбранную карточку прошлой.
+      if (getState().taskView.card.cardId !== cardId) {
+        return card;
+      }
+
       dispatch(cardViewFetched(card));
       dispatch(
         cardContextOpened({
@@ -216,6 +277,11 @@ export const openTask = (cardId: number) =>
       );
       return card;
     } catch (e: unknown) {
+      // Ошибка устаревшего запроса не должна гасить уже открытую другую задачу.
+      if (getState().taskView.card.cardId !== cardId) {
+        throw e;
+      }
+
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(cardViewFetchError({ message }));
       dispatch(resetCardContext());
@@ -307,9 +373,16 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
         throw new Error('Проект не загружен');
       }
 
+      // isMember считается по клиентскому кэшу, который мог устареть; сервер
+      // добавляет идемпотентно, а отказ (403 у не-админа) объясняем словами,
+      // а не сырым «access_denied» (FE-22).
       const isMember = members.some((member) => member.userId === userId);
       if (!isMember) {
-        await dispatch(addProjectMember(projectId, userId, 'KANBAN_EDITOR'));
+        try {
+          await dispatch(addProjectMember(projectId, userId, 'KANBAN_EDITOR'));
+        } catch (error) {
+          throw new Error(describeAddMemberError(error));
+        }
       }
     }
 
@@ -393,9 +466,17 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
       await dispatch(updateBoardCard(newCardId, patch));
     }
 
+    // Исполнителя копируем «по возможности»: если его нет в проекте и добавить
+    // нельзя (не админ), дубль остаётся без исполнителя, а не рвёт копирование
+    // на полпути с полускопированной карточкой (FE-22).
+    let assigneesSkipped = 0;
     const assignee = source.assignees[0];
     if (assignee) {
-      await dispatch(setBoardCardAssignee(newCardId, assignee.id));
+      try {
+        await dispatch(setBoardCardAssignee(newCardId, assignee.id));
+      } catch {
+        assigneesSkipped += 1;
+      }
     }
 
     if (targetBoardId === source.boardId) {
@@ -424,10 +505,18 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
       }
       if (sourceSubtask.userId != null) {
         const isMember = project.members.some((member) => member.userId === sourceSubtask.userId);
+        let canAssign = true;
         if (!isMember) {
-          await dispatch(addProjectMember(project.id, sourceSubtask.userId, 'KANBAN_EDITOR'));
+          try {
+            await dispatch(addProjectMember(project.id, sourceSubtask.userId, 'KANBAN_EDITOR'));
+          } catch {
+            canAssign = false;
+            assigneesSkipped += 1;
+          }
         }
-        patchBody.user_id = sourceSubtask.userId;
+        if (canAssign) {
+          patchBody.user_id = sourceSubtask.userId;
+        }
       }
 
       if (Object.keys(patchBody).length > 0) {
@@ -453,6 +542,10 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
         checklistTotal: sourceSubtasks.length,
         checklistDone,
       });
+    }
+
+    if (assigneesSkipped > 0) {
+      toast.warning('Часть исполнителей не перенесена: их нет в проекте, а добавить может только администратор проекта.');
     }
 
     if (!addToCurrentBoard) return null;
@@ -519,7 +612,6 @@ async function moveCompletedCardToDoneColumn(
   const found = board ? findBoardCard(board, cardId) : null;
   const columnKey = found?.columnKey ?? (card?.id === cardId ? String(card.columnId) : null);
   const position = found?.card.position ?? (card?.id === cardId ? card.position : null);
-  const updatedAt = found?.card.updatedAt ?? (card?.id === cardId ? card.updatedAt : null);
   if (columnKey == null || position == null) return;
   if (columnKey === String(doneColumnId)) return;
 
@@ -549,7 +641,6 @@ async function moveCompletedCardToDoneColumn(
       patchBoardCard(cardId, {
         position: newPosition,
         columnId: doneColumnId,
-        prevUpdatedAt: updatedAt,
       }),
     );
   } catch {

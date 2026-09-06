@@ -128,8 +128,16 @@ export interface FetchInventoryListParams {
   filters?: Partial<InventoryFilters>;
 }
 
+// Тот же приём, что в fetchProjectsList/fetchUsersList: без отмены поздний
+// ответ по прошлому фильтру или странице затирал актуальный список.
+let inventoryListAbort: AbortController | null = null;
+
 export const fetchInventoryList = (params: FetchInventoryListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    inventoryListAbort?.abort();
+    const controller = new AbortController();
+    inventoryListAbort = controller;
+
     try {
       dispatch(inventoryListFetch());
 
@@ -141,11 +149,19 @@ export const fetchInventoryList = (params: FetchInventoryListParams = {}) =>
 
       const responseData = await apiFetch<InventoryListApiResponse>(
         `${BASE}/items?${buildInventoryListQuery(page, pageSize, filters, state.sort)}`,
-        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: authHeaders(accessToken),
+          signal: controller.signal,
+        },
       );
 
       dispatch(inventoryListFetched(responseData));
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
       dispatch(inventoryListFetchError(errorMessage(error)));
     }
   };
@@ -179,9 +195,9 @@ export const fetchInventoryHistory = (itemId: number) =>
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryHistoryFetched(responseData.history));
+      dispatch(inventoryHistoryFetched({ itemId, history: responseData.history }));
     } catch {
-      dispatch(inventoryHistoryFetchError());
+      dispatch(inventoryHistoryFetchError(itemId));
     }
   };
 
@@ -402,7 +418,8 @@ export const saveInventoryNomenclature = (
       },
     );
 
-    await dispatch(fetchInventoryNomenclature());
+    // Справочник целиком не перечитываем (FE-55): экран «Виды имущества» сам
+    // перезапрашивает свою страницу после сохранения.
     if (nomenclatureId === null) {
       dispatch(inventoryNomenclatureOptionPrepended(responseData.nomenclature));
     }
@@ -418,8 +435,6 @@ export const deleteInventoryNomenclature = (nomenclatureId: number) =>
       credentials: 'include',
       headers: authHeaders(accessToken),
     });
-
-    await dispatch(fetchInventoryNomenclature());
   };
 
 export const saveInventoryCategory = (categoryId: number | null, body: Record<string, unknown>) =>

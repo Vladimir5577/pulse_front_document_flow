@@ -5,7 +5,8 @@ import { clearUser, setRefreshTokenInFlight, setTokens } from '@/redux/auth/auth
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
 
-type RefreshResult = 'ok' | 'rejected' | 'unavailable';
+/** stale — пока летел refresh, сессию сменили: ответ отброшен, новую сессию не трогаем. */
+type RefreshResult = 'ok' | 'rejected' | 'unavailable' | 'stale';
 
 interface ApiFetchOptions extends RequestInit {
   isCustomErrorHandler?: boolean;
@@ -45,6 +46,25 @@ function buildUrl(endpoint: string): string {
 function isAuthEndpoint(endpoint: string): boolean {
   return endpoint !== LOGIN_PATH &&
     endpoint !== TOKEN_REFRESH_PATH;
+}
+
+/**
+ * Эндпоинт, чей 401 означает конец сессии портала (FE-24).
+ *
+ * Сессией владеет Symfony (/spa/api/*). Go-микросервисы (канбан, уведомления)
+ * проверяют тот же JWT по публичному ключу и отвечают 401 по своим причинам —
+ * дрейф ключа, отсутствие числового claim id. Раньше любой их 401 делал
+ * clearUser, и одна неверная настройка микросервиса выкидывала всех
+ * пользователей из портала циклом «вошёл — выкинуло», хотя /spa/api/me
+ * отвечал 200. Список по маршруту, а не флагом на каждом вызове: канбан-санков
+ * десятки, флаг в новых забудут.
+ */
+function isSessionOwningEndpoint(endpoint: string): boolean {
+  const path = endpoint.replace(/^https?:\/\/[^/]+/i, '').split('?')[0];
+  if (!path.startsWith('/spa/api/')) {
+    return false;
+  }
+  return !path.startsWith('/spa/api/kanban') && !path.startsWith('/spa/api/notifications');
 }
 
 function adoptPersistedTokensIfNewer(): boolean {
@@ -90,8 +110,11 @@ async function tryRefreshToken(): Promise<RefreshResult> {
       return 'rejected';
     }
 
-    if (!store.getState().auth.refreshToken) {
-      return 'rejected';
+    // Тождество, а не непустота (FE-53): пока летел refresh с R1, пользователь
+    // мог выйти и войти заново — в сторе уже R2, и поздний ответ старого
+    // refresh перезаписал бы новую пару токенами прошлой сессии.
+    if (store.getState().auth.refreshToken !== refreshToken) {
+      return 'stale';
     }
 
     store.dispatch(setTokens({
@@ -155,27 +178,39 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
       refreshResult = await refreshTokenWithLock();
       if (refreshResult === 'ok') {
-        const newInit = { ...init, headers: {
-          ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
-        } };
-        response = await fetch(url, newInit);
+        // Через spread переживал только plain object: Headers и массив кортежей
+        // (тоже валидный HeadersInit) давали пустой объект, и на повторе
+        // пропадали Content-Type и прочие заголовки вызывающего.
+        const headers = new Headers(init.headers);
+        headers.set('Authorization', `Bearer ${store.getState().auth.accessToken}`);
+        response = await fetch(url, { ...init, headers });
       }
     }
 
     if (!response.ok) {
+      // 'stale' — 401 относится к прошлой сессии: гасить текущую (уже новую)
+      // нельзя, иначе устаревший запрос выкидывал бы только что вошедшего (FE-53).
       if (
         response.status === 401 &&
         endpoint !== LOGIN_PATH &&
-        refreshResult !== 'unavailable'
+        isSessionOwningEndpoint(endpoint) &&
+        refreshResult !== 'unavailable' &&
+        refreshResult !== 'stale'
       ) {
         store.dispatch(clearUser());
       }
 
       let message = '';
       try {
-        const errorData = (await response.json()) as { error?: string };
-        message = errorData?.error || '';
-      } catch {
+        const errorData = (await response.json()) as { error?: string; message?: string };
+        // Часть эндпоинтов (login и не только) отвечает { message }: раньше от
+        // них приходила пустая, ни о чём не говорящая ошибка.
+        message = errorData?.error || errorData?.message || '';
+      } catch (bodyError) {
+        // Отмена во время чтения тела — это отмена, а не ошибка API (FE-31).
+        if (bodyError instanceof DOMException && bodyError.name === 'AbortError') {
+          throw bodyError;
+        }
         message = '';
       }
       throw new ApiError(response.status, message);
@@ -208,7 +243,10 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
             description,
           });
         }
-      } else if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      } else if (error instanceof TypeError) {
+        // Сверка с 'Failed to fetch' ловила только Chrome: у Firefox, Safari и
+        // локализованных сборок текст другой, и они получали «Неверные
+        // параметры запроса». Из fetch() TypeError и означает сетевой сбой.
         toast.error('Сетевая ошибка', {
           description: 'Не удалось подключиться к серверу. Проверьте ваше интернет-соединение.',
         });

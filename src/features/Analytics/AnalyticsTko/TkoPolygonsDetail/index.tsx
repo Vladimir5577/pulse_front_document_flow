@@ -9,6 +9,7 @@ import {
   type AnalyticsTkoReportChildNode,
   TkoRootMetricKey,
 } from '@/types/features/analyticsTko';
+import { TKO_SUMMARY_MAX_LIMIT } from '../constants';
 import { parseTkoMetricKey } from '../utils/parseTkoMetricKey';
 import TkoPolygonAccordionItem from './TkoPolygonAccordionItem';
 
@@ -16,7 +17,9 @@ const POLYGON_SORT_METRIC_KEY = TkoRootMetricKey.TerminalVolume;
 
 export default function TkoPolygonDetail() {
   const dispatch = useAppDispatch();
-  const { dashboardData, customPeriodLoading } = useAppSelector((state) => state.analyticsTko);
+  const { dashboardData, customPeriodLoading, customPeriodError } = useAppSelector(
+    (state) => state.analyticsTko,
+  );
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
   const [openItemKey, setOpenItemKey] = useState<string | null>(null);
@@ -69,9 +72,12 @@ export default function TkoPolygonDetail() {
       return;
     }
 
+    // Тот же потолок, что у сводки (FE-06): иначе детализация считала период
+    // шире KPI и упиралась в 400 period_too_long на бэкенде.
+    const effectiveLimit = Math.min(limit, TKO_SUMMARY_MAX_LIMIT);
     const period = {
       endDate: dashboardData?.availableWeeks[lastIndex - offset]?.endDate,
-      startDate: dashboardData?.availableWeeks[lastIndex - (offset + limit - 1)]?.startDate,
+      startDate: dashboardData?.availableWeeks[Math.max(0, lastIndex - (offset + effectiveLimit - 1))]?.startDate,
     };
 
     if (!period.startDate || !period.endDate) {
@@ -91,8 +97,9 @@ export default function TkoPolygonDetail() {
         polygonId,
       }),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openItemKey, dashboardData, dispatch]);
+    // offset/limit участвуют в расчёте периода: без них смена диапазона при
+    // открытом полигоне оставляла в детализации даты и данные прошлого периода.
+  }, [openItemKey, dashboardData, dispatch, offset, limit]);
 
   return (
     <>
@@ -111,6 +118,7 @@ export default function TkoPolygonDetail() {
             totalValue={totalValue}
             isContentVisible={polygon.metric_key === openItemKey}
             isLoading={customPeriodLoading && openItemKey === polygon.metric_key}
+            error={openItemKey === polygon.metric_key ? customPeriodError : null}
           />
         ))}
       </Accordion>

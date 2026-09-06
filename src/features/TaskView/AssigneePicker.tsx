@@ -36,6 +36,10 @@ export function AssigneePicker({
   const [searchQuery, setSearchQuery] = useState('');
 
   const canEdit = isActionAllowed('card_edit', memberRole);
+  // «Выбрать из всех пользователей» добавляет человека в проект, а это право
+  // администратора проекта (ProjectMemberService на бэкенде): у редактора
+  // кнопка обещала назначение и всегда падала с 403 (FE-22).
+  const canAddMember = isActionAllowed('member_add', memberRole);
   const query = searchQuery.trim().toLowerCase();
   const filtered = query
     ? memberOptions.filter((option) => option.label.toLowerCase().includes(query))
@@ -96,7 +100,7 @@ export function AssigneePicker({
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
-              {canEdit ? (
+              {canAddMember ? (
                 <ButtonIcon
                   label="Выбрать из всех пользователей"
                   isDisabled={isSaving}
@@ -152,7 +156,7 @@ export function AssigneePicker({
         </Popover.Content>
       </Popover>
 
-      {canEdit ? (
+      {canAddMember ? (
         <UserAssignDialog
           isOpen={isDialogOpen}
           title={isSubtask ? 'Исполнитель подзадачи' : 'Назначить исполнителя'}

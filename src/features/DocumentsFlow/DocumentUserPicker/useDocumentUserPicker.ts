@@ -115,14 +115,36 @@ export function useDocumentUserPicker({
       return;
     }
 
+    // Debounce снимает только ещё не стартовавший таймер. Уже ушедший запрос
+    // ответит и после смены строки — по «ив» позже, чем по «иванов», — и без
+    // этого флага затёр бы актуальный список чужими сотрудниками.
+    let cancelled = false;
+
     const timeoutId = window.setTimeout(() => {
       setLoadingSearch(true);
       void dispatch(searchDocumentUsers(trimmed))
-        .then((data) => setSearchUsers(data.users))
-        .finally(() => setLoadingSearch(false));
+        .then((data) => {
+          if (!cancelled) {
+            setSearchUsers(data.users);
+          }
+        })
+        .catch(() => {
+          // Без catch отказ API уходил в unhandledrejection: apiFetch уже показал тост.
+          if (!cancelled) {
+            setSearchUsers([]);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setLoadingSearch(false);
+          }
+        });
     }, SEARCH_DEBOUNCE_MS);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
   }, [dispatch, isActive, userSearchDraft]);
 
   const isSearchMode = userSearchDraft.trim().length >= MIN_SEARCH_LENGTH;

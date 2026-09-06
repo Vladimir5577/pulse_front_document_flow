@@ -5,11 +5,10 @@ import { usePathname } from 'next/navigation';
 
 import { BackLink } from '@/components/BackLink';
 import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
+import { TKO_SUMMARY_MAX_LIMIT } from '@/features/Analytics/AnalyticsTko/constants';
 import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { AnalyticsReportType } from '@/types/features/analyticsReports';
-
-const TKO_SUMMARY_MAX_LIMIT = 12;
 
 export default function AnalyticsTkoLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();

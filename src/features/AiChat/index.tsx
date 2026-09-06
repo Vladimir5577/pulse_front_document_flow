@@ -27,18 +27,26 @@ import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/A
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useAppSelector } from '@/redux/hooks';
 import { formatFileSize } from '@/lib/utils';
 
 import { ACCEPTED_ATTACHMENTS, readAttachment } from './attachments';
 import {
-  AI_CHAT_STORAGE_KEY,
+  getAiChatStorageKey,
+  LEGACY_AI_CHAT_STORAGE_KEY,
   CONTEXT_WARNING_THRESHOLD,
   MAX_CONTEXT_MESSAGES,
   THINKING_WORD_INTERVAL_MS,
   THINKING_WORDS,
 } from './constants';
 import { Markdown } from './Markdown';
-import { AiChatError, type ChatContentPart, type ChatRequestMessage, streamChat } from './streamChat';
+import {
+  AiChatError,
+  AiChatTruncatedError,
+  type ChatContentPart,
+  type ChatRequestMessage,
+  streamChat,
+} from './streamChat';
 
 type ChatRole = 'user' | 'assistant';
 
@@ -247,9 +255,20 @@ export default function AiChat() {
   const attachmentsRef = useRef<PendingFile[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
-  const hydrated = useRef(false);
+  // Именно state, а не ref: с ref флаг вставал в том же коммите, где messages
+  // ещё пуст, и следующий эффект записывал в localStorage пустую историю.
+  // State-обновление батчится вместе с setMessages, поэтому persist-эффект
+  // впервые срабатывает уже с восстановленной историей.
+  const [hydrated, setHydrated] = useState(false);
+  // Чат могли закрыть, пока читались вложения.
+  const isMountedRef = useRef(true);
 
-  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
+  // Профиль приходит асинхронно: пока userId нет, к хранилищу не прикасаемся —
+  // иначе история уезжала бы в общий «анонимный» ключ.
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(
+    getAiChatStorageKey(userId),
+  );
 
   const remaining = MAX_CONTEXT_MESSAGES - messages.length;
   const atLimit = remaining <= 0;
@@ -269,20 +288,29 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
+    if (userId == null) return;
+    // Старый общий ключ (до FE-09) не присваиваем текущему пользователю — просто стираем.
+    try {
+      window.localStorage.removeItem(LEGACY_AI_CHAT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setHydrated(false);
     const stored = readStored();
-    if (stored?.length) setMessages(stored);
-    hydrated.current = true;
-  }, [readStored]);
+    setMessages(stored?.length ? stored : []);
+    setHydrated(true);
+  }, [readStored, userId]);
 
   // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
   // чанк. Финальное состояние запишется, когда isStreaming станет false.
   useEffect(() => {
-    if (!hydrated.current || isStreaming) return;
+    if (userId == null || !hydrated || isStreaming) return;
     writeStored(persistable(messages));
-  }, [messages, isStreaming, writeStored]);
+  }, [hydrated, messages, isStreaming, userId, writeStored]);
 
   useEffect(() => {
     return () => {
+      isMountedRef.current = false;
       abortRef.current?.abort();
       attachmentsRef.current.forEach((file) => revokeSrc(file.src));
       messagesRef.current.forEach((message) => message.files?.forEach((file) => revokeSrc(file.src)));
@@ -305,18 +333,29 @@ export default function AiChat() {
 
     for (const file of selected) {
       try {
+        // Сначала читаем файл и только потом заводим blob URL: созданный до
+        // await объект не лежал ни в attachmentsRef, ни в messagesRef, и
+        // cleanup при закрытии чата его не отзывал.
+        const part = await readAttachment(file);
         prepared.push({
           id: nextId(),
           name: file.name,
           size: file.size,
           src: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-          part: await readAttachment(file),
+          part,
         });
       } catch (error) {
         toast.error('Вложение не добавлено', {
           description: error instanceof Error ? error.message : 'Не удалось прочитать файл',
         });
       }
+    }
+
+    if (!isMountedRef.current) {
+      // Чат закрыли, пока читались файлы: cleanup уже отработал, эти URL
+      // отзываем сами и в state не пишем.
+      prepared.forEach((item) => revokeSrc(item.src));
+      return;
     }
 
     if (prepared.length) setAttachments((current) => [...current, ...prepared]);
@@ -401,6 +440,10 @@ export default function AiChat() {
           if (!received) {
             setMessages((current) => current.filter((message) => message.id !== assistantId));
           }
+        } else if (error instanceof AiChatTruncatedError && received) {
+          // Оборванный поток: то, что успело прийти, — настоящий текст ответа,
+          // терять его незачем. Но и выдавать за полный нельзя.
+          replaceAssistant({ text: `${received}\n\n— ${error.message}`, isError: true });
         } else {
           replaceAssistant({
             text:

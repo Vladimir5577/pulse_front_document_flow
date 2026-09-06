@@ -32,6 +32,9 @@ export function DoneColumnSelect({
       .then((detail) => {
         setColumns(detail.columns.map((column) => ({ id: column.id, title: column.title })));
       })
+      .catch(() => {
+        // apiFetch уже показал тост; без catch это уходило в unhandledrejection
+      })
       .finally(() => {
         setIsLoadingColumns(false);
       });

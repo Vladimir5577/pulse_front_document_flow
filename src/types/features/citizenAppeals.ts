@@ -81,6 +81,8 @@ export interface CitizenAppealsState {
   sort: CitizenAppealSort;
   loading: boolean;
   error: string | null;
+  /** Ключ последнего запрошенного списка (фильтры|страница): живёт в сторе, чтобы сброс при выходе чистил и его (FE-11). */
+  listKey: string | null;
   selectedAppealId: number | null;
   detail: CitizenAppealDetail | null;
   detailLoading: boolean;

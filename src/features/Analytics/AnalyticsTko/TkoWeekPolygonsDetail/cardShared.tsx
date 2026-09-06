@@ -28,7 +28,9 @@ export type MetricCardProps = {
 };
 
 export function formatValueWithUnit(value: number | null | undefined, unit: string) {
-  if (value == null) {
+  // Плотность считается делением на суммарный объём: при нуле выходит Infinity,
+  // и форматтер печатал его как настоящее значение. Это «нет данных».
+  if (value == null || !Number.isFinite(value)) {
     return <span className="text-muted-foreground">—</span>;
   }
 

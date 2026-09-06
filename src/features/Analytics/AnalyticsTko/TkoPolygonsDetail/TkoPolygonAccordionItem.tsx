@@ -15,6 +15,8 @@ type TkoPolygonAccordionItemProps = {
   totalValue: number;
   isLoading: boolean;
   isContentVisible: boolean;
+  /** Ошибка детализации — иначе панель при сбое оставалась визуально пустой. */
+  error?: string | null;
 };
 
 function formatPolygonTotalValue(value: number, unit: string): string {
@@ -27,6 +29,7 @@ function TkoPolygonAccordionItem({
   totalValue,
   isLoading,
   isContentVisible,
+  error = null,
 }: TkoPolygonAccordionItemProps) {
   const [isCalcDataOpen, setIsCalcDataOpen] = useState(false);
 
@@ -52,6 +55,10 @@ function TkoPolygonAccordionItem({
               <div className="flex justify-center py-10">
                 <Spinner size="lg" />
               </div>
+            ) : error ? (
+              <p className="text-danger py-4 text-sm" role="alert">
+                {error}
+              </p>
             ) : (
               <>
                 <GarbageTrucksChart

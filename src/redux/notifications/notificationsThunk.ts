@@ -25,8 +25,16 @@ export interface FetchNotificationsListParams {
   pageSize?: number;
 }
 
+// Тот же приём, что в fetchProjectsList/fetchUsersList: без отмены поздний
+// ответ по прошлой странице затирал актуальный список.
+let notificationsListAbort: AbortController | null = null;
+
 export const fetchNotificationsList = (params: FetchNotificationsListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    notificationsListAbort?.abort();
+    const controller = new AbortController();
+    notificationsListAbort = controller;
+
     try {
       dispatch(notificationsListFetch());
 
@@ -46,6 +54,7 @@ export const fetchNotificationsList = (params: FetchNotificationsListParams = {}
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
         },
       );
 
@@ -53,6 +62,9 @@ export const fetchNotificationsList = (params: FetchNotificationsListParams = {}
 
       return responseData;
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return;
+      }
       if (e instanceof Error) {
         dispatch(notificationsListFetchError(e.message));
       } else {

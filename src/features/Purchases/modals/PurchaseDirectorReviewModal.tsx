@@ -15,7 +15,7 @@ import type {
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
-import { formatPurchaseAmount, formatPurchaseNumber } from '../utils';
+import { formatPurchaseAmount } from '../utils';
 import { InformationHint } from '../components/InformationHint';
 
 interface PurchaseDirectorReviewModalProps {
@@ -23,7 +23,11 @@ interface PurchaseDirectorReviewModalProps {
   onOpenChange: (open: boolean) => void;
   /** Очередь на разбор — карточки целиком, отдаёт /director-queue. */
   queue: PurchaseDetail[];
+  /** Сколько всего ждёт разбора (очередь приходит страницей). */
+  queueTotal: number;
   isLoading: boolean;
+  /** Страница кончилась, а заявки ещё есть — догрузить следующую. */
+  onReload: () => void;
   /** Заявка получила решение и уходит из очереди. */
   onDecided: (purchaseId: number) => void;
   /**
@@ -42,7 +46,12 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
     if (item.id != null) {
       // Все позиции отмечены по умолчанию: разбор — это «согласовать как просят,
       // если не возражаю», а не сбор заявки заново.
-      draft[item.id] = { included: !item.excluded, quantity: item.approvedQuantity ?? item.quantity };
+      // Незначащие нули срезаем один раз здесь, а не при каждом рендере поля:
+      // иначе ввод «10.» тут же схлопывался обратно в «10» (FE-48).
+      draft[item.id] = {
+        included: !item.excluded,
+        quantity: trimZeros(item.approvedQuantity ?? item.quantity),
+      };
     }
   }
 
@@ -53,11 +62,28 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
 const trimZeros = (value: string): string =>
   value.includes('.') ? value.replace(/\.?0+$/, '') : value;
 
+/**
+ * Количество из поля ввода в виде, который понимает сервер: запятая как
+ * десятичный разделитель встречается в русской раскладке, пробелы — при вставке.
+ * Один помощник на сумму и на отправку (FE-03): раньше сумма считалась с
+ * заменой запятой, а на сервер уходила строка как есть — и «1,5» превращалось
+ * в отказ или в 0.
+ */
+const normalizeQuantity = (value: string): string => value.trim().replace(',', '.');
+
+const isValidQuantity = (value: string): boolean => {
+  const quantity = Number(normalizeQuantity(value));
+
+  return Number.isFinite(quantity) && quantity > 0;
+};
+
 export function PurchaseDirectorReviewModal({
   isOpen,
   onOpenChange,
   queue,
+  queueTotal,
   isLoading,
+  onReload,
   onDecided,
   onPurchaseUpdated,
 }: PurchaseDirectorReviewModalProps) {
@@ -90,13 +116,19 @@ export function PurchaseDirectorReviewModal({
     setAssignments({});
   }, [purchase]);
 
-  // Очередь кончилась под нами: последняя заявка получила решение.
+  // Страница очереди кончилась: если заявки ещё есть — догружаем следующую
+  // (BE-25), иначе закрываем модалку.
   useEffect(() => {
-    if (isOpen && !isLoading && queue.length === 0) {
-      onOpenChange(false);
-      toast.success('Новых заявок больше нет');
+    if (!isOpen || isLoading || queue.length > 0) {
+      return;
     }
-  }, [isLoading, isOpen, onOpenChange, queue.length]);
+    if (queueTotal > 0) {
+      onReload();
+      return;
+    }
+    onOpenChange(false);
+    toast.success('Новых заявок больше нет');
+  }, [isLoading, isOpen, onOpenChange, onReload, queue.length, queueTotal]);
 
   /** Сумма по отмеченным позициям и введённому количеству — считаем на лету. */
   const draftAmount = useMemo(() => {
@@ -109,13 +141,17 @@ export function PurchaseDirectorReviewModal({
       if (!draft || !draft.included) {
         return sum;
       }
-      const quantity = Number(draft.quantity.replace(',', '.'));
+      const quantity = Number(normalizeQuantity(draft.quantity));
 
       return Number.isFinite(quantity) ? sum + quantity * Number(item.estimatedPrice) : sum;
     }, 0);
   }, [items, purchase]);
 
   const hasIncluded = Object.values(items).some((item) => item.included);
+  /** Отправлять с «abc» или нулём в количестве нельзя — сервер вернёт ошибку по позиции. */
+  const hasInvalidQuantity = Object.values(items).some(
+    (item) => item.included && !isValidQuantity(item.quantity),
+  );
 
   /**
    * Итоговое решение — разбор, стоящий позже ресёрча: пакет документов уже
@@ -195,7 +231,7 @@ export function PurchaseDirectorReviewModal({
   );
 
   const handleSend = useCallback(async () => {
-    if (!purchase) {
+    if (!purchase || hasInvalidQuantity) {
       return;
     }
 
@@ -214,12 +250,21 @@ export function PurchaseDirectorReviewModal({
           .map((item) => ({
             id: item.id as number,
             included: items[item.id as number]?.included ?? true,
-            quantity: items[item.id as number]?.quantity,
+            quantity: normalizeQuantity(items[item.id as number]?.quantity ?? item.quantity),
           })),
       },
       successMessage,
     );
-  }, [assignedCount, assignments, canAssignApprovers, decide, isFinalDecision, items, purchase]);
+  }, [
+    assignedCount,
+    assignments,
+    canAssignApprovers,
+    decide,
+    hasInvalidQuantity,
+    isFinalDecision,
+    items,
+    purchase,
+  ]);
 
   /**
    * Сменить маршрут до отправки. Заявку это не двигает: разбор остаётся за
@@ -290,11 +335,11 @@ export function PurchaseDirectorReviewModal({
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>
-              {purchase ? `Закупка ${formatPurchaseNumber(purchase.id)}` : 'Разбор новых заявок'}
+              {purchase ? `Заявка №${purchase.id}` : 'Разбор новых заявок'}
             </Modal.Heading>
-            {queue.length > 0 ? (
+            {queueTotal > 0 ? (
               <span className="text-muted text-sm">
-                {queue.length} в очереди
+                {queueTotal} в очереди
               </span>
             ) : null}
           </Modal.Header>
@@ -338,7 +383,7 @@ export function PurchaseDirectorReviewModal({
                                 ...current,
                                 [item.id as number]: {
                                   included: selected,
-                                  quantity: current[item.id as number]?.quantity ?? item.quantity,
+                                  quantity: current[item.id as number]?.quantity ?? trimZeros(item.quantity),
                                 },
                               }))}
                           >
@@ -365,7 +410,7 @@ export function PurchaseDirectorReviewModal({
                           >
                             <Input
                               inputMode="decimal"
-                              value={trimZeros(draft?.quantity ?? item.quantity)}
+                              value={draft?.quantity ?? trimZeros(item.quantity)}
                               onChange={(event) =>
                                 item.id != null
                                 && setItems((current) => ({
@@ -535,7 +580,7 @@ export function PurchaseDirectorReviewModal({
                   <Button
                     fullWidth
                     variant="primary"
-                    isDisabled={!hasIncluded}
+                    isDisabled={!hasIncluded || hasInvalidQuantity}
                     isPending={isSaving}
                     onPress={() => void handleSend()}
                   >
@@ -544,6 +589,10 @@ export function PurchaseDirectorReviewModal({
                   {!hasIncluded ? (
                     <p className="text-danger text-xs">
                       Все позиции сняты — это отказ, оформите его кнопкой отказа.
+                    </p>
+                  ) : hasInvalidQuantity ? (
+                    <p className="text-danger text-xs">
+                      У отмеченных позиций количество должно быть числом больше нуля.
                     </p>
                   ) : null}
                 </aside>

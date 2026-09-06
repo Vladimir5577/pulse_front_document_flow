@@ -6,6 +6,8 @@ import { Card } from '@heroui/react';
 import { Cell } from 'recharts';
 
 interface TurnoverChartDatum extends Record<string, string | number> {
+  /** Полное имя филиала: уникально, поэтому годится в React key. */
+  id: string;
   branch: string;
   ratioPercent: number;
   totalFired: number;
@@ -40,6 +42,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
   const data: TurnoverChartDatum[] = rows
     .filter((row) => row.ratio !== null && row.ratio >= 0)
     .map((row) => ({
+      id: row.name,
       branch: row.name.split(' ')[0],
       ratioPercent: Number((row.ratio! * 100).toFixed(2)),
       totalFired: row.totalFired,
@@ -68,14 +71,17 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
 
               const current = payload[0];
               const value = typeof current?.value === 'number' ? current.value : null;
-              const index = typeof label === 'string' ? data.findIndex((item) => item.branch === label) : -1;
-              const totalFired = index >= 0 ? data[index].totalFired : null;
+              // Поиск по сокращённому имени возвращал чужой филиал, когда два
+              // названия начинаются одинаково. Recharts кладёт саму точку в payload.
+              const item = (current?.payload as TurnoverChartDatum | undefined) ?? null;
+              const index = item ? data.indexOf(item) : -1;
+              const totalFired = item ? item.totalFired : null;
               const indicatorColor =
                 value == null ? 'var(--chart-3)' : colorByValue(value, minRatio, maxRatio, index);
 
               return (
                 <ChartTooltip>
-                  <ChartTooltip.Header>{label}</ChartTooltip.Header>
+                  <ChartTooltip.Header>{item?.id ?? label}</ChartTooltip.Header>
                   <ChartTooltip.Item>
                     <ChartTooltip.Indicator color={indicatorColor} />
                     <ChartTooltip.Label>Уволено/Штат</ChartTooltip.Label>
@@ -90,7 +96,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
           <BarChart.Bar barSize={28} dataKey="ratioPercent" minPointSize={10} radius={[3, 3, 0, 0]}>
             {data.map((item, index) => (
               <Cell
-                key={item.branch}
+                key={item.id}
                 fill={colorByValue(item.ratioPercent, minRatio, maxRatio, index)}
               />
             ))}

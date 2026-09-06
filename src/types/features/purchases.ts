@@ -570,6 +570,12 @@ export interface PurchasesState {
   detail: PurchaseDetail | null;
   detailLoading: boolean;
   detailError: string | null;
+  /**
+   * Какую карточку ждём. Ответ на запрос другой заявки (переключились быстрее,
+   * чем пришёл ответ, или директор согласовал соседнюю строку) в detail не
+   * попадает — иначе панель показывала чужую заявку (FE-19/FE-30).
+   */
+  detailRequestedId: number | null;
   saveLoading: boolean;
   saveError: string | null;
   actionLoading: boolean;

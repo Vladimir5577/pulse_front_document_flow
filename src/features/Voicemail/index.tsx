@@ -76,6 +76,8 @@ export default function Voicemail() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<VoicemailRow | null>(null);
+  /** Поиск по номеру смотрит только последние VOICEMAIL_SEARCH_SCAN_LIMIT записей, а их больше (FE-23). */
+  const [scanTruncated, setScanTruncated] = useState(false);
 
   const hasFilters =
     mailboxFilter !== ALL_VOICEMAIL_MAILBOXES ||
@@ -122,15 +124,17 @@ export default function Voicemail() {
         ),
       ]);
       let nextRows = pack.items.map(toVoicemailRow);
-      let nextTotal = pack.pagination.total;
+      const nextTotal = pack.pagination.total;
       let nextPages = pack.pagination.pages;
       if (appliedSearch) {
         nextRows = nextRows.filter((row) =>
           matchesVoicemailSearch(row.callerNumber, row.callerName, appliedSearch),
         );
-        nextTotal = nextRows.length;
+        // Общий счётчик не подменяем числом найденного: интерфейс покажет
+        // «найдено X среди просмотренных Y» и предупредит, что просмотрено не всё.
         nextPages = 1;
       }
+      setScanTruncated(Boolean(appliedSearch) && pack.pagination.total > VOICEMAIL_SEARCH_SCAN_LIMIT);
       setMailboxes(summary.items);
       setRows(nextRows);
       setTotal(nextTotal);
@@ -247,6 +251,8 @@ export default function Voicemail() {
   const list = (
     <VoicemailList
       selectedId={selectedRow?.id ?? null}
+      searchApplied={Boolean(effectiveTextFilter(search))}
+      scanTruncated={scanTruncated}
       mailboxes={mailboxes}
       mailboxFilter={mailboxFilter}
       mailboxLabel={mailboxLabel}

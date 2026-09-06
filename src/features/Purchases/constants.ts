@@ -28,6 +28,12 @@ export const PURCHASE_ADMIN_LINKS: readonly PurchaseAdminLink[] = [
 
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
+/** Лимит вложения заявки (10 МБ) — как PurchaseFileController::MAX_FILE_SIZE на бэкенде. */
+export const MAX_PURCHASE_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
+export const getOversizedPurchaseFiles = (files: File[]): File[] =>
+  files.filter((file) => file.size > MAX_PURCHASE_FILE_SIZE_BYTES);
+
 /**
  * Статусы заявки. Согласование ими не описывается: весь его отрезок — один
  * ON_APPROVAL, а «у кого заявка» лежит в этапах маршрута. Поэтому новый

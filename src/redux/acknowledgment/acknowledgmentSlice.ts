@@ -23,6 +23,7 @@ const initialState: AcknowledgmentState = {
   myError: null,
 
   document: null,
+  documentRequestedId: null,
   documentLoading: false,
   documentError: null,
 
@@ -37,6 +38,7 @@ const initialState: AcknowledgmentState = {
   adminError: null,
 
   adminDocument: null,
+  adminDocumentRequestedId: null,
   adminDocumentLoading: false,
   adminDocumentError: null,
 
@@ -86,27 +88,40 @@ const acknowledgmentSlice = createSlice({
       state.myError = action.payload;
     },
 
-    ackDocumentFetch: (state) => {
+    ackDocumentFetch: (state, action: PayloadAction<number>) => {
       state.documentLoading = true;
       state.documentError = null;
+      state.documentRequestedId = action.payload;
+      // Карточку прошлого документа держать нельзя: панель подмешивает из неё
+      // описание и файлы, пока новый ответ в пути.
+      if (state.document && state.document.id !== action.payload) {
+        state.document = null;
+      }
     },
     ackDocumentFetched: (state, action: PayloadAction<AckDocument>) => {
+      if (state.documentRequestedId !== action.payload.id) return;
       state.documentLoading = false;
       state.document = action.payload;
     },
-    ackDocumentFetchError: (state, action: PayloadAction<string>) => {
+    ackDocumentFetchError: (state, action: PayloadAction<{ id: number; message: string }>) => {
+      if (state.documentRequestedId !== action.payload.id) return;
       state.documentLoading = false;
-      state.documentError = action.payload;
+      state.documentError = action.payload.message;
       state.document = null;
     },
     ackDocumentCleared: (state) => {
       state.document = null;
       state.documentError = null;
+      state.documentRequestedId = null;
     },
 
     ackStatusSet: (state, action: PayloadAction<AckDocument>) => {
       const doc = action.payload;
-      state.document = doc;
+      // Карточку пишем только по запрошенному документу (FE-25); список и
+      // счётчики — всегда.
+      if (state.documentRequestedId === doc.id) {
+        state.document = doc;
+      }
       state.actionLoading = false;
       const isFinal = doc.myStatus === 'ACKNOWLEDGED' || doc.myStatus === 'DISAGREED';
       if (isFinal) {
@@ -148,24 +163,32 @@ const acknowledgmentSlice = createSlice({
       state.adminError = action.payload;
     },
 
-    ackAdminDocumentFetch: (state) => {
+    ackAdminDocumentFetch: (state, action: PayloadAction<number>) => {
       state.adminDocumentLoading = true;
       state.adminDocumentError = null;
+      state.adminDocumentRequestedId = action.payload;
       state.reportItems = [];
       state.reportTotal = 0;
+      // Иначе список сотрудников и файлы прошлого документа видны под новым.
+      if (state.adminDocument && state.adminDocument.id !== action.payload) {
+        state.adminDocument = null;
+      }
     },
     ackAdminDocumentFetched: (state, action: PayloadAction<AckDocument>) => {
+      if (state.adminDocumentRequestedId !== action.payload.id) return;
       state.adminDocumentLoading = false;
       state.adminDocument = action.payload;
     },
-    ackAdminDocumentFetchError: (state, action: PayloadAction<string>) => {
+    ackAdminDocumentFetchError: (state, action: PayloadAction<{ id: number; message: string }>) => {
+      if (state.adminDocumentRequestedId !== action.payload.id) return;
       state.adminDocumentLoading = false;
-      state.adminDocumentError = action.payload;
+      state.adminDocumentError = action.payload.message;
       state.adminDocument = null;
     },
     ackAdminDocumentCleared: (state) => {
       state.adminDocument = null;
       state.adminDocumentError = null;
+      state.adminDocumentRequestedId = null;
       state.reportItems = [];
       state.reportTotal = 0;
     },
@@ -184,18 +207,30 @@ const acknowledgmentSlice = createSlice({
       }
       state.actionLoading = false;
     },
-    ackAdminFileAdded: (state, action: PayloadAction<AckFile>) => {
-      if (!state.adminDocument) return;
-      const files = [...(state.adminDocument.files ?? []), action.payload];
+    ackAdminFileAdded: (state, action: PayloadAction<{ documentId: number; file: AckFile }>) => {
+      // Файлы чужого черновика (например, только что созданного из списка) в
+      // открытую карточку не прилетают (FE-54).
+      if (
+        state.adminDocumentRequestedId !== action.payload.documentId
+        || state.adminDocument?.id !== action.payload.documentId
+      ) {
+        return;
+      }
+      const files = [...(state.adminDocument.files ?? []), action.payload.file];
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
     },
-    ackAdminFileRemoved: (state, action: PayloadAction<number>) => {
-      if (!state.adminDocument) return;
-      const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload);
+    ackAdminFileRemoved: (state, action: PayloadAction<{ documentId: number; fileId: number }>) => {
+      if (
+        state.adminDocumentRequestedId !== action.payload.documentId
+        || state.adminDocument?.id !== action.payload.documentId
+      ) {
+        return;
+      }
+      const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload.fileId);
       state.adminDocument = {
         ...state.adminDocument,
         files,
@@ -207,6 +242,8 @@ const acknowledgmentSlice = createSlice({
       state.reportLoading = true;
     },
     ackReportFetched: (state, action: PayloadAction<AckReportResponse>) => {
+      // Отчёт всегда про конкретный документ — под чужим его показывать нельзя.
+      if (state.adminDocumentRequestedId !== action.payload.document.id) return;
       state.reportLoading = false;
       state.reportItems = action.payload.items;
       state.reportTotal = action.payload.total;

@@ -16,13 +16,11 @@ export interface NotificationsListResponse {
   pageSize: number;
   total: number;
   unreadCount: number;
-  unreadDocumentsCount: number;
 }
 
 /** Ответ `GET /spa/api/notifications/latest`. */
 export interface NotificationsLatestResponse {
   unreadCount: number;
-  unreadDocumentsCount: number;
   notifications: NotificationItem[];
 }
 
@@ -33,7 +31,6 @@ export interface NotificationsState {
   pageSize: number;
   total: number;
   unreadCount: number;
-  unreadDocumentsCount: number;
   loading: boolean;
   error: string | null;
   latestLoading: boolean;

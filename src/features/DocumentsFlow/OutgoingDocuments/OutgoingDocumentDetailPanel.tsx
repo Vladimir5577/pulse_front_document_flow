@@ -2,7 +2,7 @@
 
 import type { Key } from '@heroui/react';
 import { ChevronDown } from '@gravity-ui/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -88,6 +88,20 @@ export function OutgoingDocumentDetailPanel({
   const [metaExpanded, setMetaExpanded] = useState(true);
   const [requisitesExpanded, setRequisitesExpanded] = useState(true);
   const [chatExpanded, setChatExpanded] = useState(false);
+  /**
+   * Несохранённые правки по секциям (FE-14): реквизиты и участники сохраняются
+   * разными запросами, и сохранение одной секции не должно затирать правки другой.
+   */
+  const metaDirtyRef = useRef(false);
+  const participantsDirtyRef = useRef(false);
+  /** Для какого документа форма уже заполнена из стора. */
+  const loadedIdRef = useRef<number | null>(null);
+  const markMetaDirty = () => {
+    metaDirtyRef.current = true;
+  };
+  const markParticipantsDirty = () => {
+    participantsDirtyRef.current = true;
+  };
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
@@ -111,18 +125,30 @@ export function OutgoingDocumentDetailPanel({
 
   useEffect(() => {
     if (!data || data.document.id !== documentId) return;
+    // Фоновый refetch (комментарий, файл, realtime) не должен затирать
+    // несохранённые правки: синхронизируем при открытии документа и после
+    // успешного сохранения, когда dirty сброшен (FE-14).
+    if (loadedIdRef.current !== documentId) {
+      loadedIdRef.current = documentId;
+      metaDirtyRef.current = false;
+      participantsDirtyRef.current = false;
+    }
     const doc = data.document;
-    setName(doc.name);
-    setDescription(doc.description ?? '');
-    setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
-    setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
-    setSelectedOrgKey(
-      doc.organization?.id ? String(doc.organization.id) : null,
-    );
-    setStatus((doc.status === 'DRAFT' ? 'DRAFT' : 'NEW') as 'DRAFT' | 'NEW');
-    setDeadline(doc.deadline ?? '');
-    setExecutors(recipientsToUsers(data.executors));
-    setRecipients(recipientsToUsers(data.recipients));
+    if (!metaDirtyRef.current) {
+      setName(doc.name);
+      setDescription(doc.description ?? '');
+      setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
+      setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
+      setSelectedOrgKey(
+        doc.organization?.id ? String(doc.organization.id) : null,
+      );
+      setStatus((doc.status === 'DRAFT' ? 'DRAFT' : 'NEW') as 'DRAFT' | 'NEW');
+      setDeadline(doc.deadline ?? '');
+    }
+    if (!participantsDirtyRef.current) {
+      setExecutors(recipientsToUsers(data.executors));
+      setRecipients(recipientsToUsers(data.recipients));
+    }
   }, [data, documentId]);
 
   useEffect(() => {
@@ -159,6 +185,7 @@ export function OutgoingDocumentDetailPanel({
   }, [accessToken, canEdit, isAdmin]);
 
   const handleOrganizationChange = (key: Key | null) => {
+    markMetaDirty();
     setSelectedOrgKey(key);
     if (key === null) {
       setOrganizationId('');
@@ -183,6 +210,9 @@ export function OutgoingDocumentDetailPanel({
     }
 
     setSaving(true);
+    // Сбрасываем до запроса: ответ сервера приходит в стор раньше, чем
+    // продолжится await, и эффект синхронизации должен его принять.
+    metaDirtyRef.current = false;
     try {
       await dispatch(
         updateOutgoingDocument(documentId, {
@@ -195,7 +225,8 @@ export function OutgoingDocumentDetailPanel({
       );
       toast.success('Документ обновлён');
     } catch {
-      // apiFetch toast
+      // apiFetch toast; правки остаются несохранёнными — снова защищаем их
+      metaDirtyRef.current = true;
     } finally {
       setSaving(false);
     }
@@ -213,6 +244,7 @@ export function OutgoingDocumentDetailPanel({
     }
 
     setSaving(true);
+    participantsDirtyRef.current = false;
     try {
       await dispatch(
         updateOutgoingRecipients(documentId, {
@@ -222,7 +254,8 @@ export function OutgoingDocumentDetailPanel({
       );
       toast.success('Участники обновлены');
     } catch {
-      // apiFetch toast
+      // apiFetch toast; правки остаются несохранёнными — снова защищаем их
+      participantsDirtyRef.current = true;
     } finally {
       setSaving(false);
     }
@@ -375,7 +408,10 @@ export function OutgoingDocumentDetailPanel({
                   <Input
                     value={name}
                     variant="secondary"
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      markMetaDirty();
+                      setName(e.target.value);
+                    }}
                   />
                 </TextField>
                 <TextField className="w-full" name="edit-description">
@@ -384,7 +420,10 @@ export function OutgoingDocumentDetailPanel({
                     rows={3}
                     value={description}
                     variant="secondary"
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={(e) => {
+                      markMetaDirty();
+                      setDescription(e.target.value);
+                    }}
                   />
                 </TextField>
                 <DocumentSenderOrganizationField
@@ -404,9 +443,10 @@ export function OutgoingDocumentDetailPanel({
                     disabled={saving}
                     label="Статус документа"
                     saving={saving}
-                    onSelectStatus={(nextStatus) =>
-                      setStatus(nextStatus as 'DRAFT' | 'NEW')
-                    }
+                    onSelectStatus={(nextStatus) => {
+                      markMetaDirty();
+                      setStatus(nextStatus as 'DRAFT' | 'NEW');
+                    }}
                   />
                 ) : null}
                 <TextField className="w-full" name="edit-deadline">
@@ -415,7 +455,10 @@ export function OutgoingDocumentDetailPanel({
                     type="date"
                     value={deadline}
                     variant="secondary"
-                    onChange={(e) => setDeadline(e.target.value)}
+                    onChange={(e) => {
+                      markMetaDirty();
+                      setDeadline(e.target.value);
+                    }}
                   />
                 </TextField>
                 <div className="flex justify-end">
@@ -479,7 +522,10 @@ export function OutgoingDocumentDetailPanel({
                 orgTreeItems={orgTreeItems}
                 userStatuses={buildParticipantStatusMap(data.executors)}
                 users={executors}
-                onChange={setExecutors}
+                onChange={(next) => {
+                  markParticipantsDirty();
+                  setExecutors(next);
+                }}
               />
               <DocumentUserPickerSection
                 defaultOrgId={contextOrgId}
@@ -494,7 +540,10 @@ export function OutgoingDocumentDetailPanel({
                 orgTreeItems={orgTreeItems}
                 userStatuses={buildParticipantStatusMap(data.recipients)}
                 users={recipients}
-                onChange={setRecipients}
+                onChange={(next) => {
+                  markParticipantsDirty();
+                  setRecipients(next);
+                }}
               />
             </DisclosureGroup>
             <div className="flex justify-end">

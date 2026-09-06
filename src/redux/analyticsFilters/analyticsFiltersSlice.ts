@@ -17,12 +17,6 @@ const analyticsFiltersSlice = createSlice({
   name: 'analyticsFilters',
   initialState,
   reducers: {
-    setLimit: (state, action: PayloadAction<number>) => {
-      state.limit = action.payload;
-    },
-    setOffset: (state, action: PayloadAction<number>) => {
-      state.offset = action.payload;
-    },
     setAnalyticsFilters: (
       state,
       action: PayloadAction<Partial<Pick<AnalyticsFiltersState, 'limit' | 'offset' | 'reportType'>>>,
@@ -41,12 +35,7 @@ const analyticsFiltersSlice = createSlice({
   },
 });
 
-export const {
-  setLimit,
-  setOffset,
-  setAnalyticsFilters,
-  resetAnalyticsFilters,
-} = analyticsFiltersSlice.actions;
+export const { setAnalyticsFilters, resetAnalyticsFilters } = analyticsFiltersSlice.actions;
 
 export const { actions: analyticsFiltersActions, reducer: analyticsFiltersReducer } =
   analyticsFiltersSlice;

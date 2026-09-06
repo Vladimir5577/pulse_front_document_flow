@@ -27,6 +27,13 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
 
     const responseData = (await response.json()) as LoginApiResponse;
 
+    // Каст типа ничего не проверяет: при 200 с изменившейся схемой в Redux и
+    // localStorage уезжал undefined, а ошибка всплывала много позже — уже в
+    // AuthProvider или на первом запросе с Bearer undefined.
+    if (typeof responseData.token !== 'string' || typeof responseData.refresh_token !== 'string') {
+      throw new Error('invalid_login_response');
+    }
+
     dispatch(setTokens({
       accessToken: responseData.token,
       refreshToken: responseData.refresh_token,
@@ -46,7 +53,7 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   }
 };
 
-export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) => {
+export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
   try {
     dispatch(userFetch());
 
@@ -73,19 +80,29 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
 
     responseData.projects = projects;
 
+    // Пока летел /me, пользователь мог выйти или войти заново: поздний ответ
+    // прошлой сессии не должен воскрешать её профиль (FE-24).
+    if (getState().auth.accessToken !== accessToken) {
+      return undefined;
+    }
+
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
+    if (getState().auth.accessToken !== accessToken) {
+      return undefined;
+    }
     const message = e instanceof Error ? e.message : '';
     dispatch(userFetchError(message || 'connection_error'));
   }
 };
 
-export const logout = (refreshToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
-  if (getState().auth.isRefreshTokenInFlight) {
-    return;
-  }
-
+export const logout = (refreshToken: string) => async (dispatch: AppDispatch) => {
+  // Локальную сессию гасим всегда и первым делом, даже если прямо сейчас идёт
+  // refresh: раньше выход при refresh-in-flight выходил из функции до clearUser,
+  // и успевший ответить refresh возвращал токены обратно в localStorage.
+  // После clearUser refreshToken в Redux пуст — tryRefreshToken это проверяет
+  // и уже не запишет новую пару.
   dispatch(clearUser());
 
   try {

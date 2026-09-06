@@ -31,6 +31,7 @@ describe('profileApi.updateProfileData', () => {
       status: 'AT_WORK',
       password: '',
       passwordRepeat: '',
+      currentPassword: '',
       avatarFile: null,
     });
 
@@ -43,6 +44,7 @@ describe('profileApi.updateProfileData', () => {
     expect(body.get('status')).toBe('AT_WORK');
     expect(body.has('password')).toBe(false);
     expect(body.has('password_repeat')).toBe(false);
+    expect(body.has('current_password')).toBe(false);
     expect(body.has('avatar')).toBe(false);
     expect(result.status).toBe('AT_WORK');
   });
@@ -56,6 +58,7 @@ describe('profileApi.updateProfileData', () => {
       status: 'DISMISSED',
       password: 'new-secret-123',
       passwordRepeat: 'new-secret-123',
+      currentPassword: 'old-secret-123',
       avatarFile: avatar,
     });
 
@@ -65,6 +68,7 @@ describe('profileApi.updateProfileData', () => {
 
     expect(body.get('password')).toBe('new-secret-123');
     expect(body.get('password_repeat')).toBe('new-secret-123');
+    expect(body.get('current_password')).toBe('old-secret-123');
     expect(body.get('avatar')).toBe(avatar);
   });
 });

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   AnalyticsTkoCustomPeriodApiResponse,
   AnalyticsTkoSummaryApiResponse,
@@ -51,7 +52,6 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
       } else {
         dispatch(tkoDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };
 
@@ -60,8 +60,12 @@ export interface FetchTkoWeekParams {
   week?: string;
 }
 
+const latestTkoWeek = createLatestRequest();
+
 export const fetchTkoWeekData = (params: FetchTkoWeekParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    // Неделя A → B → A: без отмены поздний ответ первой A писался под заголовком B (FE-27).
+    const signal = latestTkoWeek.next();
     try {
       dispatch(tkoWeekDataFetch());
 
@@ -82,18 +86,20 @@ export const fetchTkoWeekData = (params: FetchTkoWeekParams = {}) =>
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestTkoWeek.isCurrent(signal)) return responseData;
       dispatch(tkoWeekDataFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e) || !latestTkoWeek.isCurrent(signal)) return;
       if (e instanceof Error) {
         dispatch(tkoWeekDataFetchError(e.message));
       } else {
         dispatch(tkoWeekDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };
 
@@ -101,8 +107,11 @@ export interface FetchTkoWeekPolygonsParams {
   week?: string;
 }
 
+const latestTkoWeekPolygons = createLatestRequest();
+
 export const fetchTkoWeekPolygonsData = (params: FetchTkoWeekPolygonsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestTkoWeekPolygons.next();
     try {
       dispatch(tkoWeekPolygonsDataFetch());
 
@@ -120,18 +129,20 @@ export const fetchTkoWeekPolygonsData = (params: FetchTkoWeekPolygonsParams = {}
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestTkoWeekPolygons.isCurrent(signal)) return responseData;
       dispatch(tkoWeekPolygonsDataFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e) || !latestTkoWeekPolygons.isCurrent(signal)) return;
       if (e instanceof Error) {
         dispatch(tkoWeekPolygonsDataFetchError(e.message));
       } else {
         dispatch(tkoWeekPolygonsDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };
 
@@ -143,8 +154,9 @@ export interface FetchTkoCustomPeriodParams {
 
 export const fetchTkoCustomPeriodData = (params: FetchTkoCustomPeriodParams) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const requestKey = `${params.polygonId ?? 0}|${params.startDate}|${params.endDate}`;
     try {
-      dispatch(tkoCustomPeriodDataFetch());
+      dispatch(tkoCustomPeriodDataFetch(requestKey));
 
       const accessToken = getState().auth.accessToken;
       const query = new URLSearchParams();
@@ -166,14 +178,14 @@ export const fetchTkoCustomPeriodData = (params: FetchTkoCustomPeriodParams) =>
         },
       );
 
-      dispatch(tkoCustomPeriodDataFetched(responseData));
+      dispatch(tkoCustomPeriodDataFetched({ requestKey, data: responseData }));
       return responseData;
     } catch (e: unknown) {
-      if (e instanceof Error) {
-        dispatch(tkoCustomPeriodDataFetchError(e.message));
-      } else {
-        dispatch(tkoCustomPeriodDataFetchError('An unknown error occurred'));
-      }
-      throw e;
+      dispatch(
+        tkoCustomPeriodDataFetchError({
+          requestKey,
+          message: e instanceof Error ? e.message : 'An unknown error occurred',
+        }),
+      );
     }
   };

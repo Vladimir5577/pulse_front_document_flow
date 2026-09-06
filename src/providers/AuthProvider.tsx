@@ -11,7 +11,12 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
-import { setTokens } from '@/redux/auth/authSlice';
+import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import {
+  ACCESS_TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+  readPersistedTokens,
+} from '@/redux/middleware/authStorageListener';
 import type { RootState } from '@/redux/store';
 
 interface Props {
@@ -26,7 +31,7 @@ export const AuthProvider = ({ children }: Props) => {
   const refreshToken = useSelector((state: RootState) => state.auth.refreshToken);
   const authError = useSelector((state: RootState) => state.auth.error);
   const isSharedPath = () => {
-    return pathname === '/about' || pathname === '/forgot-password' || pathname === '/version';
+    return pathname === '/forgot-password' || pathname === '/version';
   };
   const [getAccessToken] = useLocalStorage<string>('accessToken');
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');
@@ -61,6 +66,40 @@ export const AuthProvider = ({ children }: Props) => {
 
     setHydrated(true);
   }, [dispatch, getAccessToken, getRefreshToken, hydrated]);
+
+  // Вход и выход в соседней вкладке. Без подписки на storage текущая вкладка
+  // после чужого logout продолжала ходить с живым access-токеном до 401, а
+  // после чужого login не подхватывала сессию вовсе.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      // key === null — это localStorage.clear(), его тоже учитываем.
+      if (
+        event.key !== null &&
+        event.key !== ACCESS_TOKEN_KEY &&
+        event.key !== REFRESH_TOKEN_KEY
+      ) {
+        return;
+      }
+
+      const persisted = readPersistedTokens();
+
+      if (!persisted) {
+        if (accessToken || refreshToken) {
+          dispatch(clearUser());
+        }
+        return;
+      }
+
+      // Сверка с текущими значениями обязательна: наш же dispatch снова пишет
+      // в localStorage, и без неё вкладки перекидывались бы событиями по кругу.
+      if (persisted.accessToken !== accessToken || persisted.refreshToken !== refreshToken) {
+        dispatch(setTokens(persisted));
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [accessToken, dispatch, refreshToken]);
 
   useEffect(() => {
     if (!hydrated) {

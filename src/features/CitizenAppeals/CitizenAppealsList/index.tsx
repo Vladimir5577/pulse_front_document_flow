@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   citizenAppealFiltersChanged,
   citizenAppealFiltersReset,
+  citizenAppealListKeySet,
   citizenAppealSortChanged,
 } from '@/redux/citizenAppeals/citizenAppealsSlice';
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
@@ -26,8 +27,6 @@ import { Filters } from './Filters';
 import { ListSkeleton } from './ListSkeleton';
 
 const STATUS_ALL_KEY = 'all';
-
-let lastCitizenAppealListKey = '';
 
 const STATUS_TABS = [
   { value: STATUS_ALL_KEY, label: 'Все' },
@@ -85,7 +84,7 @@ export function CitizenAppealsList({
   onSelectAppeal,
 }: CitizenAppealsListProps) {
   const dispatch = useAppDispatch();
-  const { items, pageSize, total, newAppealsCount, sort, loading, error } =
+  const { items, pageSize, total, newAppealsCount, sort, loading, error, listKey } =
     useAppSelector((state) => state.citizenAppeals);
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
@@ -96,13 +95,15 @@ export function CitizenAppealsList({
 
   useEffect(() => {
     const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
+    // Ключ живёт в сторе (FE-11): модульная переменная переживала выход, и
+    // следующий (или тот же) сотрудник получал пустой список. Список
+    // перемонтируется при открытии/закрытии панели — одинаковый запрос пропускаем.
     const key = `${filtersKey}|${pageFromUrl}`;
-    // list remounts when the detail pane opens/closes; skip the same query
-    if (key === lastCitizenAppealListKey) return;
-    lastCitizenAppealListKey = key;
+    if (key === listKey) return;
+    dispatch(citizenAppealListKeySet(key));
     dispatch(citizenAppealFiltersChanged(nextFilters));
     void dispatch(fetchCitizenAppealList({ page: pageFromUrl, filters: nextFilters }));
-  }, [dispatch, filtersKey, pageFromUrl]);
+  }, [dispatch, filtersKey, listKey, pageFromUrl]);
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const hasAppliedFilters = Object.values(filters).some(

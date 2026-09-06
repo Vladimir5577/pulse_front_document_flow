@@ -23,14 +23,23 @@ export function extractMetricTrend(
 }
 
 
-function formatFinanceKpiChangePercent(change: number, current: number): string {
-  if (current === 0) {
-    return change === 0 ? '0.00%' : `${change > 0 ? '+' : ''}0.00%`;
+/**
+ * Дельта «к прошлой неделе» — от базы сравнения, то есть от ПРЕДЫДУЩЕГО
+ * значения (FE-26). Раньше делили на текущее: рост 100 → 200 показывался как
+ * +50%, а падение 200 → 100 — как −100%. Остальные разделы аналитики считают
+ * через (last − prev) / prev, здесь то же самое.
+ *
+ * От нуля рост в процентах не выражается — показываем прочерк, а не «0.00%».
+ */
+function formatFinanceKpiChangePercent(change: number, previous: number): string {
+  if (previous === 0) {
+    return '—';
   }
-  return (change < 0 ? '' : '+') + ((change / current) * 100).toFixed(2) + '%';
+  return (change < 0 ? '' : '+') + ((change / Math.abs(previous)) * 100).toFixed(2) + '%';
 }
 
-function getFinanceKpiChangeDirection(change: number): FinanceKpiChangeDirection {
+function getFinanceKpiChangeDirection(change: number, previous: number): FinanceKpiChangeDirection {
+  if (previous === 0) return 'flat';
   if (change > 0) return 'up';
   if (change < 0) return 'down';
   return 'flat';
@@ -42,8 +51,8 @@ function buildFinanceKpiBlock(trend: number[]): FinanceKpiCardData {
   const change = current - previous;
 
   return {
-    kpiChangePercent: formatFinanceKpiChangePercent(change, current),
-    kpiChangeDirection: getFinanceKpiChangeDirection(change),
+    kpiChangePercent: formatFinanceKpiChangePercent(change, previous),
+    kpiChangeDirection: getFinanceKpiChangeDirection(change, previous),
     kpiCurrent: formatValueMillions(current),
     kpiTrend: trend,
   };
