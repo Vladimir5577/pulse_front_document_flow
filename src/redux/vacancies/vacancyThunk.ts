@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   VacancyDetail,
   VacancyDetailApiResponse,
@@ -54,8 +55,11 @@ const buildVacancyListQuery = (page: number, filters: VacancyFilters): string =>
   return query.toString();
 };
 
+const latestVacancyList = createLatestRequest();
+
 export const fetchVacancyList = (params: FetchVacancyListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestVacancyList.next();
     try {
       dispatch(vacancyListFetch());
 
@@ -70,12 +74,17 @@ export const fetchVacancyList = (params: FetchVacancyListParams = {}) =>
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestVacancyList.isCurrent(signal)) return responseData;
       dispatch(vacancyListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestVacancyList.isCurrent(signal)) return;
       dispatch(vacancyListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       throw e;
     }

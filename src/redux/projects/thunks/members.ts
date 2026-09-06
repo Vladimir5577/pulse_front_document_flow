@@ -65,37 +65,53 @@ export const replaceProjectMembers = (projectId: number, members: ProjectMemberI
     return response;
   };
 
+/**
+ * Добавляет одного участника через `POST /spa/api/kanban/projects/{id}/members`.
+ *
+ * Раньше состав собирался из клиентского кэша и уходил PUT-ом целиком (FE-04):
+ * пока админ держал проект открытым, участники, добавленные коллегой, и
+ * повышенные роли молча откатывались при первом же назначении исполнителя.
+ * Точечная вставка на сервере идемпотентна; ответ — актуальный состав.
+ */
 export const addProjectMember = (
   projectId: number,
   userId: number,
   role: string = 'KANBAN_EDITOR',
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<ReplaceProjectMembersResponse> => {
-    const project = getState().projects.view.data;
-    const ctx = getState().taskView.context;
-    const members =
-      ctx.projectId === projectId
-        ? ctx.members
-        : project?.id === projectId
-          ? project.members
-          : null;
+    const accessToken = getState().auth.accessToken;
 
-    if (!members) {
-      throw new Error('Проект не загружен');
-    }
-
-    const currentMembers = members
-      .map(toMemberInput)
-      .filter((member): member is ProjectMemberInput => member != null);
-
-    if (currentMembers.some((member) => member.userId === userId)) {
-      throw new Error('Пользователь уже является участником проекта');
-    }
-
-    return dispatch(
-      replaceProjectMembers(projectId, [...currentMembers, { userId, role }]),
+    const response = await apiFetch<ReplaceProjectMembersResponse>(
+      `/spa/api/kanban/projects/${projectId}/members`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ user_id: userId, role }),
+        // 403 у не-админа объясняем сами (см. вызывающие), общий тост не нужен.
+        isCustomErrorHandler: true,
+      },
     );
+
+    dispatch(projectMembersReplaced(response.members));
+    if (getState().taskView.context.projectId === projectId) {
+      dispatch(cardContextMembersReplaced(response.members));
+    }
+
+    return response;
   };
+
+/** Текст для пользователя, когда добавить участника в проект не удалось (FE-22). */
+export function describeAddMemberError(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 403) {
+    return 'Добавить участника в проект может только администратор проекта.';
+  }
+  return 'Не удалось добавить пользователя в проект.';
+}
 
 /**
  * Синхронизирует состав участников проекта с переданным набором `userIds`.

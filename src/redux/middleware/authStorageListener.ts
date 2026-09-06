@@ -1,4 +1,6 @@
 import { type Middleware } from '@reduxjs/toolkit';
+import { AI_CHAT_STORAGE_KEY_PREFIX } from '@/features/AiChat/constants';
+import { clearMercureTokenCache } from '@/lib/mercureTokenCache';
 import { clearUser, setTokens } from '@/redux/auth/authSlice';
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
@@ -63,6 +65,32 @@ function clearPersistedTokens(): void {
   }
 }
 
+/**
+ * Данные сессии вне стора, которые не должны пережить выход (FE-10): история
+ * ИИ-чата (переписка на диске бессрочно) и кэш подписного токена Mercure.
+ * Черновики документов не трогаем — они скоупятся по userId и намеренно
+ * переживают перелогин.
+ */
+function clearSessionScopedStorage(): void {
+  clearMercureTokenCache();
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    const doomed: string[] = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(AI_CHAT_STORAGE_KEY_PREFIX)) {
+        doomed.push(key);
+      }
+    }
+    doomed.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // ignore
+  }
+}
+
 // Sync: listener middleware is async and would release navigator.locks before LS write.
 export const authStorageMiddleware: Middleware = () => (next) => (action) => {
   const result = next(action);
@@ -70,6 +98,7 @@ export const authStorageMiddleware: Middleware = () => (next) => (action) => {
     persistTokens(action.payload.accessToken, action.payload.refreshToken);
   } else if (clearUser.match(action)) {
     clearPersistedTokens();
+    clearSessionScopedStorage();
   }
   return result;
 };

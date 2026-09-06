@@ -50,6 +50,5 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
       } else {
         dispatch(dashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

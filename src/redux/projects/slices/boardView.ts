@@ -194,6 +194,33 @@ const projectsBoardViewSlice = createSlice({
         board.cardsByColumnId[nextColumnKey].splice(found.index, 0, merged);
       }
     },
+    /**
+     * Сервер перенумеровал колонку (GK-01): позиции изменились у ВСЕХ её карточек,
+     * включая те, о которых отдельного события не было. Применяем срез целиком и
+     * пересортировываем массив; объекты карточек с той же позицией не пересоздаются.
+     */
+    boardColumnRebalanced(
+      state,
+      action: PayloadAction<{ columnKey: string; positions: Array<{ id: number; position: number }> }>,
+    ) {
+      const board = state.data;
+      if (!board) return;
+      const cards = board.cardsByColumnId[action.payload.columnKey];
+      if (!cards || cards.length === 0) return;
+
+      const positionById = new Map(action.payload.positions.map((item) => [item.id, item.position]));
+      let changed = false;
+      for (const card of cards) {
+        const nextPosition = positionById.get(card.id);
+        if (nextPosition !== undefined && card.position !== nextPosition) {
+          card.position = nextPosition;
+          changed = true;
+        }
+      }
+      if (changed) {
+        cards.sort((a, b) => a.position - b.position);
+      }
+    },
     /** Добавляет карточку в колонку с учётом position. Повторное добавление — no-op. */
     boardItemAdded(state, action: PayloadAction<KanbanItem>) {
       const board = state.data;
@@ -236,6 +263,7 @@ export const {
   boardColumnAdded,
   boardCardsByColumnReplaced,
   boardCardPatched,
+  boardColumnRebalanced,
   boardItemAdded,
   boardItemRemoved,
 } = projectsBoardViewSlice.actions;

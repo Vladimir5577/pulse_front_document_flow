@@ -49,6 +49,8 @@ type VoicemailTableProps = {
   rows: VoicemailRow[];
   loading: boolean;
   hasFilters: boolean;
+  /** Поиск просмотрел не всё: пустой результат ещё не значит «нет записей» (FE-23). */
+  scanTruncated?: boolean;
   statusFilter: string;
   selectedId: number | null;
   onSelect: (row: VoicemailRow) => void;
@@ -59,6 +61,7 @@ export function VoicemailTable({
   rows,
   loading,
   hasFilters,
+  scanTruncated = false,
   statusFilter,
   selectedId,
   onSelect,
@@ -90,7 +93,9 @@ export function VoicemailTable({
           </EmptyState.Title>
           <EmptyState.Description>
             {hasFilters
-              ? 'По текущим фильтрам записей нет. Измените условия или сбросьте фильтры.'
+              ? scanTruncated
+                ? 'Среди последних просмотренных записей совпадений нет, а глубже поиск по номеру не смотрит. Сузьте период фильтрами «Дата от/до».'
+                : 'По текущим фильтрам записей нет. Измените условия или сбросьте фильтры.'
               : statusFilter === 'new'
                 ? 'Новые обращения появятся после ночной выгрузки с АТС. Архив — во вкладках «Все» и «Отработано».'
                 : 'Обращения с АТС появятся здесь после ночной выгрузки.'}

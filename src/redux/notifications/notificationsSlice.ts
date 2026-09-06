@@ -16,7 +16,6 @@ const initialState: NotificationsState = {
   pageSize: DEFAULT_NOTIFICATIONS_PAGE_SIZE,
   total: 0,
   unreadCount: 0,
-  unreadDocumentsCount: 0,
   loading: false,
   error: null,
   latestLoading: false,
@@ -38,7 +37,6 @@ const notificationsSlice = createSlice({
       state.pageSize = action.payload.pageSize;
       state.total = action.payload.total;
       state.unreadCount = action.payload.unreadCount;
-      state.unreadDocumentsCount = action.payload.unreadDocumentsCount;
     },
     notificationsListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -52,7 +50,6 @@ const notificationsSlice = createSlice({
       state.latestLoading = false;
       state.latest = action.payload.notifications;
       state.unreadCount = action.payload.unreadCount;
-      state.unreadDocumentsCount = action.payload.unreadDocumentsCount;
     },
     notificationsLatestFetchError: (state, action: PayloadAction<string>) => {
       state.latestLoading = false;

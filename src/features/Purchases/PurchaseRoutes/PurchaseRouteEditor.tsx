@@ -372,16 +372,22 @@ export function PurchaseRouteEditor({
                   </span>
                 </div>
 
+                {/* На этапах исполнения (оплата, поставка, закрытие) возврат
+                    автору невозможен — сервер флаг всё равно сбросит (BE-21). */}
                 <Checkbox
-                  isSelected={stage.allowsReject}
-                  isDisabled={isSaving}
+                  isSelected={!isExecution(stage.purpose) && stage.allowsReject}
+                  isDisabled={isSaving || isExecution(stage.purpose)}
                   onChange={(isSelected) => patchStage(stageIndex, { allowsReject: isSelected })}
                 >
                   <Checkbox.Content>
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="text-xs">С этого этапа можно вернуть заявку автору</span>
+                    <span className="text-xs">
+                      {isExecution(stage.purpose)
+                        ? 'На этапе исполнения вернуть заявку автору нельзя'
+                        : 'С этого этапа можно вернуть заявку автору'}
+                    </span>
                   </Checkbox.Content>
                 </Checkbox>
 

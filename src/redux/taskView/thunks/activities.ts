@@ -52,6 +52,10 @@ export const fetchBoardCardActivities = (cardId: number, options?: { append?: bo
 
       return data;
     } catch (e: unknown) {
+      // Карточку уже сменили — ошибка старого запроса к новой не относится (FE-59).
+      if (getState().taskView.card.cardId !== cardId) {
+        throw e;
+      }
       const message = e instanceof Error ? e.message : 'Не удалось загрузить историю';
       dispatch(cardActivitiesFetchError({ message }));
       throw e;

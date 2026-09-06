@@ -7,8 +7,13 @@ import { toast } from '@/components/Toast';
 import { BROWSER_NOTIFICATIONS_STORAGE_KEY } from '@/features/Notifications/utils/notificationUtils';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
+/** Notification API работает только в защищённом контексте (HTTPS или localhost). */
+function isInsecureBrowserContext(): boolean {
+  return typeof window !== 'undefined' && !window.isSecureContext;
+}
+
 function isBrowserNotificationsSupported(): boolean {
-  return typeof window !== 'undefined' && 'Notification' in window;
+  return typeof window !== 'undefined' && !isInsecureBrowserContext() && 'Notification' in window;
 }
 
 async function requestBrowserNotificationPermission(): Promise<NotificationPermission> {
@@ -35,9 +40,17 @@ export function BrowserNotificationsToggle() {
   const [isEnabled, setIsEnabled] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [isUnsupported, setIsUnsupported] = useState(false);
+  const [isInsecureContext, setIsInsecureContext] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+
+    // Порядок важен (FE-50): на HTTP Chrome отдаёт permission = 'denied', и без
+    // этой проверки пользователь видел серый тумблер «заблокировано» без причины.
+    if (isInsecureBrowserContext()) {
+      setIsInsecureContext(true);
+      return;
+    }
 
     if (!isBrowserNotificationsSupported()) {
       setIsUnsupported(true);
@@ -83,6 +96,10 @@ export function BrowserNotificationsToggle() {
 
   if (!mounted) {
     return <div className="ml-auto h-6 w-11 rounded-full bg-default/40" />;
+  }
+
+  if (isInsecureContext) {
+    return <span className="text-muted text-sm">Недоступно по HTTP — нужен HTTPS</span>;
   }
 
   if (isUnsupported) {

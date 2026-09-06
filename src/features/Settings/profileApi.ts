@@ -32,6 +32,8 @@ interface UpdateProfilePayload {
   status: string;
   password: string;
   passwordRepeat: string;
+  /** Обязателен при смене логина или пароля — сервер иначе отклонит (BE-27). */
+  currentPassword: string;
   avatarFile: File | null;
 }
 
@@ -82,6 +84,10 @@ export async function updateProfileData(
   if (payload.password.trim().length > 0) {
     formData.set('password', payload.password);
     formData.set('password_repeat', payload.passwordRepeat);
+  }
+
+  if (payload.currentPassword.length > 0) {
+    formData.set('current_password', payload.currentPassword);
   }
 
   if (payload.avatarFile) {

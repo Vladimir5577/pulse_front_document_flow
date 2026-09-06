@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -20,6 +19,7 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseSavePayload } from '@/types/features/purchases';
 
+import { getOversizedPurchaseFiles } from './constants';
 import { formatPurchaseAmount } from './utils';
 
 /* Потолок быстрой заявки больше не константа: он живёт в настройках модуля и
@@ -51,7 +51,7 @@ function PurchaseFileZone({
       if (newFiles.length === 0) {
         return;
       }
-      const oversized = getOversizedAttachmentFiles(newFiles);
+      const oversized = getOversizedPurchaseFiles(newFiles);
       if (oversized.length > 0) {
         const names = oversized.map((file) => `«${file.name}»`).join(', ');
         toast.error('Файл слишком большой', {
@@ -110,6 +110,13 @@ interface ItemDraft {
   quantity: string;
   unit: string;
   estimatedPrice: string;
+  /**
+   * Привязка к номенклатуре справочника. Ставит отдел закупок при
+   * классификации; форма автора обязана вернуть её как есть, иначе правка
+   * названия соседней позиции стирала привязку у всех (FE-21). При смене
+   * названия самой позиции сбрасывается: привязка была к прежнему товару.
+   */
+  categoryItemId: number | null;
 }
 
 let itemKeySeq = 1;
@@ -121,6 +128,7 @@ const emptyItem = (): ItemDraft => ({
   quantity: '1',
   unit: 'шт',
   estimatedPrice: '',
+  categoryItemId: null,
 });
 
 export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
@@ -165,6 +173,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             quantity: String(Number(item.quantity)),
             unit: item.unit,
             estimatedPrice: String(Number(item.estimatedPrice)),
+            categoryItemId: item.categoryItemId,
           }))
           : [emptyItem()],
       );
@@ -238,6 +247,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         quantity: Number(item.quantity),
         unit: item.unit.trim() || 'шт',
         estimatedPrice: Number(item.estimatedPrice),
+        categoryItemId: item.categoryItemId,
       })),
     };
   }, [description, dueDate, isEdit, items, quick, technicalSpec, title]);
@@ -279,7 +289,15 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           }
         }
         if (filesFailed > 0) {
-          toast.warning(`Не удалось загрузить файлов: ${filesFailed}. Прикрепите их в карточке заявки.`);
+          // Подавать без вложений нельзя: файлы — часть заявки, на маршруте их
+          // уже ждут. Заявка остаётся черновиком, подать её можно из карточки (FE-20).
+          toast.warning(
+            `Не удалось загрузить файлов: ${filesFailed}. Прикрепите их в карточке заявки${
+              submitAfterSave ? ' и подайте её оттуда' : ''
+            }.`,
+          );
+          router.push(`/purchases/${saved.id}`);
+          return;
         }
 
         if (submitAfterSave) {
@@ -347,6 +365,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           <TextField>
             <Label>Название</Label>
             <Input
+              maxLength={255}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Например: Ноутбуки для ИТ-отдела"
@@ -409,8 +428,14 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
               <TextField>
                 <Label>Наименование</Label>
                 <Input
+                  maxLength={255}
                   value={item.name}
-                  onChange={(event) => updateItem(item.key, { name: event.target.value })}
+                  onChange={(event) =>
+                    updateItem(item.key, {
+                      name: event.target.value,
+                      categoryItemId:
+                        event.target.value === item.name ? item.categoryItemId : null,
+                    })}
                   placeholder="Наименование"
                 />
               </TextField>

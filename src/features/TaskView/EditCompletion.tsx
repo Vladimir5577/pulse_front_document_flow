@@ -40,6 +40,8 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
     setIsToggling(true);
     try {
       await dispatch(completeBoardCard(cardId));
+    } catch {
+      // apiFetch уже показал тост; без catch это уходило в unhandledrejection
     } finally {
       setIsToggling(false);
     }

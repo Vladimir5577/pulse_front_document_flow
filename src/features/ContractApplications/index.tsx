@@ -2,8 +2,10 @@
 
 import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PanelImperativeHandle } from 'react-resizable-panels';
 
+import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedApplication } from '@/redux/contractApplications/contractApplicationsSlice';
@@ -48,6 +50,22 @@ export default function ContractApplications() {
   const [getPanelLayout, setPanelLayout] = useLocalStorage<Record<string, number>>(
     PANEL_LAYOUT_STORAGE_KEY,
   );
+  // Панель заявки сворачивается, а не размонтирует Resizable (FE-12): раньше
+  // каждое открытие/закрытие карточки перемонтировало список и заново тянуло
+  // весь реестр из внешнего сервиса, теряя скролл.
+  const detailPanelRef = useRef<PanelImperativeHandle>(null);
+  const [isDetailCollapsed, setDetailCollapsed] = useState(!selectedApplicationId);
+
+  useLayoutEffect(() => {
+    const panel = detailPanelRef.current;
+    if (!panel) return;
+    if (selectedApplicationId) {
+      if (panel.isCollapsed()) panel.expand();
+      else setDetailCollapsed(false);
+      return;
+    }
+    if (!panel.isCollapsed()) panel.collapse();
+  }, [isLg, selectedApplicationId]);
 
   const panelStorage = useMemo(
     () => ({
@@ -146,17 +164,6 @@ export default function ContractApplications() {
     );
   }
 
-  if (!selectedApplicationId) {
-    return (
-      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <ContractApplicationsList
-          selectedApplicationId={selectedApplicationId}
-          onSelectApplication={handleSelectApplication}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
       <Resizable
@@ -168,7 +175,7 @@ export default function ContractApplications() {
         <Resizable.Panel
           id={CONTRACT_APPLICATION_LIST_PANEL_ID}
           className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={LIST_DEFAULT_SIZE}
+          defaultSize={selectedApplicationId ? LIST_DEFAULT_SIZE : 100}
           minSize={100 - CONTRACT_APPLICATION_DETAIL_MAX_SIZE}
         >
           <ContractApplicationsList
@@ -179,23 +186,36 @@ export default function ContractApplications() {
 
         <Resizable.Handle
           aria-label="Изменить ширину панели заявки"
+          className={isDetailCollapsed ? 'hidden' : undefined}
           type="line"
           withIndicator
         />
         <Resizable.Panel
           id={CONTRACT_APPLICATION_DETAIL_PANEL_ID}
           className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={CONTRACT_APPLICATION_DETAIL_DEFAULT_SIZE}
+          collapsible
+          collapsedSize={0}
+          defaultSize={selectedApplicationId ? CONTRACT_APPLICATION_DETAIL_DEFAULT_SIZE : 0}
+          handleRef={detailPanelRef}
           maxSize={CONTRACT_APPLICATION_DETAIL_MAX_SIZE}
           minSize={CONTRACT_APPLICATION_DETAIL_MIN_SIZE}
+          onCollapse={() => {
+            setDetailCollapsed(true);
+            handleCloseDetail();
+          }}
+          onExpand={() => setDetailCollapsed(false)}
         >
-          <ContractApplicationDetailPanel
-            applicationId={selectedApplicationId}
-            flushTop
-            detailPanelToggle={
-              <ContractApplicationDetailPanelToggle onClose={handleCloseDetail} />
-            }
-          />
+          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
+            {isDetailCollapsed || !selectedApplicationId ? null : (
+              <ContractApplicationDetailPanel
+                applicationId={selectedApplicationId}
+                flushTop
+                detailPanelToggle={
+                  <ContractApplicationDetailPanelToggle onClose={handleCloseDetail} />
+                }
+              />
+            )}
+          </DocumentDetailPanelShell>
         </Resizable.Panel>
       </Resizable>
     </div>

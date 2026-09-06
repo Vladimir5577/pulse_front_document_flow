@@ -5,8 +5,9 @@ import { Button, Label } from '@heroui/react';
 import { useCallback } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
+
+import { getOversizedDocumentAttachmentFiles } from '../documentAttachmentLimits';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
@@ -23,7 +24,7 @@ export function DocumentCreateAttachments({
     async (newFiles: File[]) => {
       if (newFiles.length === 0) return;
 
-      const oversizedFiles = getOversizedAttachmentFiles(newFiles);
+      const oversizedFiles = getOversizedDocumentAttachmentFiles(newFiles);
       if (oversizedFiles.length > 0) {
         const names = oversizedFiles.map((file) => `«${file.name}»`).join(', ');
         toast.error('Файл слишком большой', {

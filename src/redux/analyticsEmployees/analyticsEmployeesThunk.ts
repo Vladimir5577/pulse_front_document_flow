@@ -54,6 +54,5 @@ export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {
       } else {
         dispatch(employeesDashboardDataFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

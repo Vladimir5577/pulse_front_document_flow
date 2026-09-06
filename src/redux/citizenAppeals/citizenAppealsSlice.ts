@@ -30,6 +30,7 @@ const initialState: CitizenAppealsState = {
   sort: DEFAULT_SORT,
   loading: false,
   error: null,
+  listKey: null,
   selectedAppealId: null,
   detail: null,
   detailLoading: false,
@@ -90,6 +91,9 @@ const citizenAppealsSlice = createSlice({
         state.detailError = null;
       }
     },
+    citizenAppealListKeySet: (state, action: PayloadAction<string>) => {
+      state.listKey = action.payload;
+    },
     citizenAppealDetailFetch: (state) => {
       state.detailLoading = true;
       state.detailError = null;
@@ -126,7 +130,11 @@ const citizenAppealsSlice = createSlice({
       } else if (prevStatus && prevStatus !== 'new' && nextStatus === 'new') {
         state.newAppealsCount += 1;
       }
-      state.detail = action.payload;
+      // Строку списка и счётчик обновляем всегда, карточку — только если она
+      // всё ещё выбрана (FE-28): иначе панель уходила в вечный спиннер.
+      if (state.selectedAppealId === action.payload.id) {
+        state.detail = action.payload;
+      }
       state.items = state.items.map((item) =>
         item.id === action.payload.id
           ? {
@@ -146,6 +154,7 @@ const citizenAppealsSlice = createSlice({
 
 export const {
   citizenAppealListFetch,
+  citizenAppealListKeySet,
   citizenAppealListFetched,
   citizenAppealListFetchError,
   citizenAppealFiltersChanged,

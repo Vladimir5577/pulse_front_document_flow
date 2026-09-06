@@ -110,7 +110,6 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
           patchBoardCard(cardId, {
             position: newPosition,
             columnId: targetColumnId,
-            prevUpdatedAt: card.updatedAt,
           }),
         );
       } catch {

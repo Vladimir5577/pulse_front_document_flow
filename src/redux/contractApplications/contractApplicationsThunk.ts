@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   ContractApplicationDetail,
   ContractApplicationDetailApiResponse,
@@ -54,10 +55,13 @@ const buildListQuery = (
   return query.toString();
 };
 
+const latestContractApplicationList = createLatestRequest();
+
 export const fetchContractApplicationList = (
   params: FetchContractApplicationListParams = {},
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestContractApplicationList.next();
     try {
       dispatch(contractApplicationListFetch());
 
@@ -72,12 +76,17 @@ export const fetchContractApplicationList = (
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestContractApplicationList.isCurrent(signal)) return responseData;
       dispatch(contractApplicationListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestContractApplicationList.isCurrent(signal)) return;
       dispatch(
         contractApplicationListFetchError(
           e instanceof Error ? e.message : 'An unknown error occurred',

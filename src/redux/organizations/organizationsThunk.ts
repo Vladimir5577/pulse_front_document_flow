@@ -1,5 +1,6 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type { OrganizationsListResponse, OrganizationViewResponse } from '@/types/features/organizations';
 import type { AppDispatch, RootState } from '../store';
 import {
@@ -17,8 +18,11 @@ export interface FetchOrganizationsListParams {
   pageSize?: number;
 }
 
+const latestOrganizationsList = createLatestRequest();
+
 export const fetchOrganizationsList = (params: FetchOrganizationsListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestOrganizationsList.next();
     try {
       dispatch(organizationsListFetch());
 
@@ -43,9 +47,11 @@ export const fetchOrganizationsList = (params: FetchOrganizationsListParams = {}
           method: 'GET',
           credentials: 'include',
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal,
         },
       );
 
+      if (!latestOrganizationsList.isCurrent(signal)) return responseData;
       dispatch(
         organizationsListFetched({
           response: responseData,
@@ -57,12 +63,14 @@ export const fetchOrganizationsList = (params: FetchOrganizationsListParams = {}
 
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestOrganizationsList.isCurrent(signal)) return;
       if (e instanceof Error) {
         dispatch(organizationsListFetchError(e.message));
       } else {
         dispatch(organizationsListFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };
 
@@ -91,6 +99,5 @@ export const fetchOrganizationById = (id: number) =>
       } else {
         dispatch(organizationViewFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

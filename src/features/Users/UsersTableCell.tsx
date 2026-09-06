@@ -67,7 +67,7 @@ export function UsersTableCell({ columnId, user }: UsersTableCellProps) {
     case 'login':
       return (
         <span
-          className={`text-sm ${isEmptyCellValue(user.patronymic) ? 'text-muted/50' : 'text-muted'}`}
+          className={`text-sm ${isEmptyCellValue(user.login) ? 'text-muted/50' : 'text-muted'}`}
         >
           {formatCellValue(user.login)}
         </span>

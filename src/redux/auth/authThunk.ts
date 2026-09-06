@@ -1,4 +1,4 @@
-import type { AppDispatch } from '../store';
+import type { AppDispatch, RootState } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
 import { apiFetch } from '@/lib/api';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
@@ -53,7 +53,7 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   }
 };
 
-export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) => {
+export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
   try {
     dispatch(userFetch());
 
@@ -80,9 +80,18 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
 
     responseData.projects = projects;
 
+    // Пока летел /me, пользователь мог выйти или войти заново: поздний ответ
+    // прошлой сессии не должен воскрешать её профиль (FE-24).
+    if (getState().auth.accessToken !== accessToken) {
+      return undefined;
+    }
+
     dispatch(userFetched(responseData));
     return responseData;
   } catch (e: unknown) {
+    if (getState().auth.accessToken !== accessToken) {
+      return undefined;
+    }
     const message = e instanceof Error ? e.message : '';
     dispatch(userFetchError(message || 'connection_error'));
   }

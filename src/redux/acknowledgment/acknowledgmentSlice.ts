@@ -117,7 +117,11 @@ const acknowledgmentSlice = createSlice({
 
     ackStatusSet: (state, action: PayloadAction<AckDocument>) => {
       const doc = action.payload;
-      state.document = doc;
+      // Карточку пишем только по запрошенному документу (FE-25); список и
+      // счётчики — всегда.
+      if (state.documentRequestedId === doc.id) {
+        state.document = doc;
+      }
       state.actionLoading = false;
       const isFinal = doc.myStatus === 'ACKNOWLEDGED' || doc.myStatus === 'DISAGREED';
       if (isFinal) {
@@ -203,18 +207,30 @@ const acknowledgmentSlice = createSlice({
       }
       state.actionLoading = false;
     },
-    ackAdminFileAdded: (state, action: PayloadAction<AckFile>) => {
-      if (!state.adminDocument) return;
-      const files = [...(state.adminDocument.files ?? []), action.payload];
+    ackAdminFileAdded: (state, action: PayloadAction<{ documentId: number; file: AckFile }>) => {
+      // Файлы чужого черновика (например, только что созданного из списка) в
+      // открытую карточку не прилетают (FE-54).
+      if (
+        state.adminDocumentRequestedId !== action.payload.documentId
+        || state.adminDocument?.id !== action.payload.documentId
+      ) {
+        return;
+      }
+      const files = [...(state.adminDocument.files ?? []), action.payload.file];
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
     },
-    ackAdminFileRemoved: (state, action: PayloadAction<number>) => {
-      if (!state.adminDocument) return;
-      const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload);
+    ackAdminFileRemoved: (state, action: PayloadAction<{ documentId: number; fileId: number }>) => {
+      if (
+        state.adminDocumentRequestedId !== action.payload.documentId
+        || state.adminDocument?.id !== action.payload.documentId
+      ) {
+        return;
+      }
+      const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload.fileId);
       state.adminDocument = {
         ...state.adminDocument,
         files,

@@ -21,6 +21,7 @@ const initialState: AnalyticsTkoState = {
   weekPolygonsError: null,
   customPeriodLoading: false,
   customPeriodError: null,
+  customPeriodRequestKey: null,
   showAllKpi: false,
 };
 
@@ -75,23 +76,35 @@ const analyticsTkoSlice = createSlice({
       state.weekPolygonsLoading = false;
       state.weekPolygonsError = null;
     },
-    tkoCustomPeriodDataFetch: (state) => {
+    tkoCustomPeriodDataFetch: (state, action: PayloadAction<string>) => {
       state.customPeriodLoading = true;
       state.customPeriodError = null;
       state.customPeriodData = null;
+      state.customPeriodRequestKey = action.payload;
     },
-    tkoCustomPeriodDataFetched: (state, action: PayloadAction<AnalyticsTkoCustomPeriodApiResponse>) => {
+    tkoCustomPeriodDataFetched: (
+      state,
+      action: PayloadAction<{ requestKey: string; data: AnalyticsTkoCustomPeriodApiResponse }>,
+    ) => {
+      // Сверяем ключ запроса, а не selectedPolygonId из ответа: сервер при
+      // неизвестном polygon_id молча подставляет первый активный полигон.
+      if (state.customPeriodRequestKey !== action.payload.requestKey) return;
       state.customPeriodLoading = false;
-      state.customPeriodData = action.payload;
+      state.customPeriodData = action.payload.data;
     },
-    tkoCustomPeriodDataFetchError: (state, action: PayloadAction<string>) => {
+    tkoCustomPeriodDataFetchError: (
+      state,
+      action: PayloadAction<{ requestKey: string; message: string }>,
+    ) => {
+      if (state.customPeriodRequestKey !== action.payload.requestKey) return;
       state.customPeriodLoading = false;
-      state.customPeriodError = action.payload;
+      state.customPeriodError = action.payload.message;
     },
     resetCustomPeriodData: (state) => {
       state.customPeriodData = null;
       state.customPeriodLoading = false;
       state.customPeriodError = null;
+      state.customPeriodRequestKey = null;
     },
     setShowAllKpi: (state, action: PayloadAction<boolean>) => {
       state.showAllKpi = action.payload;

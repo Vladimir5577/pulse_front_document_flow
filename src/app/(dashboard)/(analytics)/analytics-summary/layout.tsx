@@ -23,6 +23,9 @@ export default function AnalyticsSummaryLayout({ children }: { children: ReactNo
 
   return (
     <>
+      {/* Как в остальных analytics-layout: без шапки раздел наследовал чужой
+          период и не давал его сменить (FE-05). */}
+      <AnalyticsHeader backLinkTitle={backLinkTitle} />
       <div className="p-2 md:p-6">{children}</div>
     </>
   );

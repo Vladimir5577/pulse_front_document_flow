@@ -89,7 +89,6 @@ export const fetchUsersList = (params: FetchUsersListParams = {}) =>
       } else {
         dispatch(usersListFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };
 
@@ -115,6 +114,5 @@ export const fetchUsersRolesList = () =>
       } else {
         dispatch(usersRolesListFetchError('An unknown error occurred'));
       }
-      throw e;
     }
   };

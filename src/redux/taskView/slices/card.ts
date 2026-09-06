@@ -71,6 +71,7 @@ const taskCardSlice = createSlice({
       state.activities.loading = false;
       state.activities.loadingMore = false;
       state.activities.loaded = true;
+      state.activities.error = null;
       state.activities.hasMore = action.payload.hasMore;
       state.activities.nextOffset = action.payload.nextOffset;
       if (action.payload.append) {

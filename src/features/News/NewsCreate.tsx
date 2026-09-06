@@ -10,6 +10,12 @@ import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchNewsList, createNewsPost } from '@/redux/news/newsThunk';
 
+/** Лимит обложки и каждого вложения — PostCreateService::MAX_FILE_SIZE_BYTES на бэкенде (5 МБ). */
+const MAX_NEWS_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const NEWS_FILE_SIZE_HINT = 'до 5 МБ';
+
+const isNewsCoverImage = (file: File): boolean => file.type.startsWith('image/');
+
 export function NewsCreate() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -59,16 +65,46 @@ export function NewsCreate() {
 
   const canSubmit = useMemo(() => title.trim().length > 0 && type.length > 0 && !createLoading, [createLoading, title, type]);
 
-  const onCoverChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
+  /**
+   * Обложку проверяем здесь, а не на сервере после отправки всей формы: иначе
+   * пользователь узнавал о лишних мегабайтах уже потеряв заполненный текст.
+   */
+  const acceptCover = useCallback((file: File | null) => {
+    if (!file) {
+      setCoverImage(null);
+      return;
+    }
+    if (!isNewsCoverImage(file)) {
+      toast.error('Ошибка формата', { description: 'Пожалуйста, выберите файл изображения (JPG, PNG, WebP).' });
+      return;
+    }
+    if (file.size > MAX_NEWS_FILE_SIZE_BYTES) {
+      toast.error('Обложка слишком большая', { description: `«${file.name}» больше 5 МБ.` });
+      return;
+    }
     setCoverImage(file);
   }, []);
+
+  const onCoverChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    acceptCover(event.target.files?.[0] ?? null);
+    // Сброс, чтобы тот же файл можно было выбрать снова после отказа.
+    event.target.value = '';
+  }, [acceptCover]);
 
   const onFilesChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
       const selectedFiles = Array.from(event.target.files);
-      setFiles((prev) => [...prev, ...selectedFiles]);
+      const oversized = selectedFiles.filter((file) => file.size > MAX_NEWS_FILE_SIZE_BYTES);
+      if (oversized.length > 0) {
+        const names = oversized.map((file) => `«${file.name}»`).join(', ');
+        toast.error('Файл слишком большой', { description: `${names} больше 5 МБ. Такие файлы не добавлены.` });
+      }
+      const accepted = selectedFiles.filter((file) => file.size <= MAX_NEWS_FILE_SIZE_BYTES);
+      if (accepted.length > 0) {
+        setFiles((prev) => [...prev, ...accepted]);
+      }
     }
+    event.target.value = '';
   }, []);
 
   const handleDragOver = useCallback((event: React.DragEvent<HTMLDivElement>) => {
@@ -84,13 +120,8 @@ export function NewsCreate() {
     event.preventDefault();
     setIsDragOver(false);
     
-    const file = event.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      setCoverImage(file);
-    } else {
-      toast.error('Ошибка формата', { description: 'Пожалуйста, выберите файл изображения (JPG, PNG, WebP).' });
-    }
-  }, []);
+    acceptCover(event.dataTransfer.files?.[0] ?? null);
+  }, [acceptCover]);
 
   const clearCover = useCallback(() => {
     setCoverImage(null);
@@ -305,7 +336,9 @@ export function NewsCreate() {
                 <div className="flex flex-col items-center py-2">
                   <Paperclip className="size-8 text-accent mb-2" />
                   <p className="font-bold text-foreground">Загрузите или перетащите изображение обложки</p>
-                  <p className="text-xs text-muted-foreground mt-1 font-medium">Рекомендуемый размер: 1200x500px (JPG, PNG, WebP)</p>
+                  <p className="text-xs text-muted-foreground mt-1 font-medium">
+                    Рекомендуемый размер: 1200x500px (JPG, PNG, WebP), {NEWS_FILE_SIZE_HINT}
+                  </p>
                 </div>
               )}
             </div>
@@ -339,6 +372,7 @@ export function NewsCreate() {
                 </span>
               )}
             </div>
+            <p className="text-xs text-muted-foreground font-medium">Каждый файл {NEWS_FILE_SIZE_HINT}.</p>
 
             {/* Render selected files listing */}
             {files.length > 0 && (

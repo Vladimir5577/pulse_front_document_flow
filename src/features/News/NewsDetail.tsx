@@ -165,18 +165,22 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   // Рассчет примерного времени чтения
   const readingTime = Math.max(1, Math.ceil((detail?.content ?? '').split(/\s+/).length / 150));
 
-  if (detailLoading && detail === null) {
+  // Пока в сторе не этот пост — только спиннер: кнопки ниже бьют по postId из
+  // URL, а содержимое иначе было бы от прошлого поста (FE-16).
+  const isStale = detail?.id !== postId;
+
+  if (detailError && isStale) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
+      <div className="mx-auto max-w-4xl p-4 text-sm text-danger" role="alert">
+        {detailError}
       </div>
     );
   }
 
-  if (detailError && detail === null) {
+  if (detailLoading || isStale) {
     return (
-      <div className="mx-auto max-w-4xl p-4 text-sm text-danger" role="alert">
-        {detailError}
+      <div className="flex justify-center py-16">
+        <Spinner size="lg" color="accent" />
       </div>
     );
   }

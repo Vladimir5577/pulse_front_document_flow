@@ -196,12 +196,24 @@ export function KanbanBoard({
       }
 
       const columnCards = visibleWithStatus[moved.columnKey] ?? [];
-      const newPosition = computePosition(
-        moved.index > 0 ? columnCards[moved.index - 1]?.position : undefined,
-        moved.index < columnCards.length - 1
-          ? columnCards[moved.index + 1]?.position
-          : undefined,
-      );
+      // Соседи по видимым карточкам, сужённые по ПОЛНОЙ колонке (FE-44): при
+      // фильтре «Мои задачи» между видимыми соседями могут стоять скрытые
+      // карточки, и позиция между видимыми попадала на занятое место.
+      const prevVisible = moved.index > 0 ? columnCards[moved.index - 1]?.position : undefined;
+      const nextVisible =
+        moved.index < columnCards.length - 1 ? columnCards[moved.index + 1]?.position : undefined;
+      // Скрытая карточка строго между видимыми соседями — реальный сосед снизу:
+      // вставляем сразу после верхнего видимого, то есть перед первой скрытой.
+      let nextFull = nextVisible;
+      for (const card of fullCardsByColumnId[moved.columnKey] ?? []) {
+        if (card.id === moved.card.id) continue;
+        if (prevVisible !== undefined && card.position <= prevVisible) continue;
+        if (nextVisible !== undefined && card.position >= nextVisible) continue;
+        if (nextFull === undefined || card.position < nextFull) {
+          nextFull = card.position;
+        }
+      }
+      const newPosition = computePosition(prevVisible, nextFull);
       visibleWithStatus[moved.columnKey] = columnCards.map((card) =>
         card.id === moved!.card.id
           ? { ...card, status: moved!.columnKey, position: newPosition }

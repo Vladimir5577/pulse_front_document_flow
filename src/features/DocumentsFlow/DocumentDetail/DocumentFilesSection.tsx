@@ -5,7 +5,6 @@ import { Button, Label, Spinner } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
@@ -43,6 +42,7 @@ import {
   isDocumentPdfFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
+import { getOversizedDocumentAttachmentFiles } from '../documentAttachmentLimits';
 import { formatDateTime } from './documentDetailUtils';
 
 type DocumentFilesSectionProps = {
@@ -105,7 +105,7 @@ export function DocumentFilesSection({
     async (newFiles: File[]) => {
       if (!canEdit || newFiles.length === 0) return;
 
-      const oversizedFiles = getOversizedAttachmentFiles(newFiles);
+      const oversizedFiles = getOversizedDocumentAttachmentFiles(newFiles);
       if (oversizedFiles.length > 0) {
         const names = oversizedFiles.map((file) => `«${file.name}»`).join(', ');
         toast.error('Файл слишком большой', {

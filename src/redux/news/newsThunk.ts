@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { createLatestRequest, isAbortError } from '@/redux/lib/latestRequest';
 import type {
   NewsAcknowledgeResponse,
   NewsComment,
@@ -43,8 +44,11 @@ export interface FetchNewsListParams {
   activeOnly?: boolean;
 }
 
+const latestNewsList = createLatestRequest();
+
 export const fetchNewsList = (params: FetchNewsListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const signal = latestNewsList.next();
     try {
       dispatch(newsListFetch());
 
@@ -77,11 +81,16 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal,
       });
 
+      if (!latestNewsList.isCurrent(signal)) return responseData;
       dispatch(newsListFetched(responseData));
       return responseData;
     } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // Ошибка устаревшего запроса не должна гасить loading нового.
+      if (!latestNewsList.isCurrent(signal)) return;
       if (e instanceof Error) {
         dispatch(newsListFetchError(e.message));
       } else {
@@ -94,7 +103,7 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
 export const fetchNewsDetail = (postId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
-      dispatch(newsDetailFetch());
+      dispatch(newsDetailFetch(postId));
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<NewsDetail>(`/spa/api/posts/${postId}`, {
@@ -106,7 +115,12 @@ export const fetchNewsDetail = (postId: number) =>
       dispatch(newsDetailFetched(responseData));
       return responseData;
     } catch (e: unknown) {
-      dispatch(newsDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      dispatch(
+        newsDetailFetchError({
+          postId,
+          message: e instanceof Error ? e.message : 'An unknown error occurred',
+        }),
+      );
       throw e;
     }
   };
@@ -123,8 +137,9 @@ export const fetchNewsComments = ({
   limit = DEFAULT_COMMENTS_LIMIT,
 }: FetchNewsCommentsParams) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(newsCommentsFetch(postId));
+    const requestSeq = getState().news.commentsRequestSeq;
     try {
-      dispatch(newsCommentsFetch());
       const accessToken = getState().auth.accessToken;
       const offset = (page - 1) * limit;
       const query = new URLSearchParams({
@@ -143,6 +158,8 @@ export const fetchNewsComments = ({
 
       dispatch(
         newsCommentsFetched({
+          postId,
+          requestSeq,
           response: responseData,
           page,
           limit,
@@ -150,7 +167,13 @@ export const fetchNewsComments = ({
       );
       return responseData;
     } catch (e: unknown) {
-      dispatch(newsCommentsFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      dispatch(
+        newsCommentsFetchError({
+          postId,
+          requestSeq,
+          message: e instanceof Error ? e.message : 'An unknown error occurred',
+        }),
+      );
       throw e;
     }
   };
@@ -171,8 +194,12 @@ export const createNewsComment = (postId: number, content: string) =>
         body: JSON.stringify({ content: content.trim() }),
       });
 
-      dispatch(newsCommentCreated());
-      await dispatch(fetchNewsComments({ postId, page: 1 }));
+      dispatch(newsCommentCreated(postId));
+      // Пока летел POST, пользователь мог открыть другой пост: чужую ленту
+      // комментариев не перечитываем (FE-56).
+      if (getState().news.detailRequestedId === postId) {
+        await dispatch(fetchNewsComments({ postId, page: 1 }));
+      }
       return responseData;
     } catch (e: unknown) {
       dispatch(newsCommentCreateError(e instanceof Error ? e.message : 'An unknown error occurred'));

@@ -2,7 +2,7 @@
 
 import { Badge, Button, Skeleton, Spinner, Table, Tabs } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useConfirm } from '@/components/Dialog';
@@ -71,13 +71,24 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [audience, setAudience] = useState<AckAudience>('ALL');
   const [deadline, setDeadline] = useState('');
-  const [assignees, setAssignees] = useState<AckAssignee[]>([]);
+  // null — состав адресной аудитории ещё не загружен (FE-07).
+  const [assignees, setAssignees] = useState<AckAssignee[] | null>(null);
   const [reportFilter, setReportFilter] = useState<'' | AckReportFilter>('');
   const [uploading, setUploading] = useState(false);
+  /** Для какого документа форма уже заполнена детальной карточкой (FE-08). */
+  const prefilledRef = useRef<number | null>(null);
+  /** Для какого документа состав уже запрошен: не перезапрашивать по каждой ссылке document. */
+  const assigneesRequestedRef = useRef<number | null>(null);
+  const documentIdRef = useRef(documentId);
+  /** Номер попытки загрузки состава: сброс ref сам эффект не перезапускает. */
+  const [assigneesAttempt, setAssigneesAttempt] = useState(0);
 
   useEffect(() => {
+    documentIdRef.current = documentId;
+    prefilledRef.current = null;
+    assigneesRequestedRef.current = null;
     setReportFilter('');
-    setAssignees([]);
+    setAssignees(null);
     void dispatch(fetchAckAdminDocument(documentId)).catch(() => {
       // Ошибка уже в adminDocumentError
     });
@@ -95,29 +106,44 @@ export function AcknowledgmentAdminDocumentDetailPanel({
       : (adminItems.find((row) => row.id === documentId) ?? storeDocument);
   const detailReady = storeDocument?.id === documentId;
 
+  // Двухфазное заполнение: сначала превью из списка (без описания), потом
+  // детальная карточка. Заполненной форма считается только после детальной —
+  // и дальше фоновые обновления стора (отчёт, файлы) правки не затирают (FE-08).
   useLayoutEffect(() => {
     if (!document || document.id !== documentId) return;
+    if (prefilledRef.current === documentId) return;
     setTitle(document.title);
     setCategoryId(document.category?.id ?? null);
     setAudience(document.audience);
     setDeadline(document.deadline ?? '');
-    if (storeDocument?.id === documentId) {
+    if (detailReady && storeDocument) {
       setDescription(storeDocument.description ?? '');
+      prefilledRef.current = documentId;
     }
-  }, [document, documentId, storeDocument]);
+  }, [detailReady, document, documentId, storeDocument]);
 
   useEffect(() => {
     if (!document || document.id !== documentId || document.audience !== 'SELECTED' || !document.isDraft) {
       return;
     }
-    let cancelled = false;
-    void dispatch(fetchAckSelectedAssignees(document.id)).then((people) => {
-      if (!cancelled) setAssignees(people);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [dispatch, document, documentId]);
+    if (assigneesRequestedRef.current === documentId) return;
+    assigneesRequestedRef.current = documentId;
+    const requestedFor = documentId;
+    void dispatch(fetchAckSelectedAssignees(document.id))
+      .then((people) => {
+        if (documentIdRef.current === requestedFor) setAssignees(people);
+      })
+      .catch(() => {
+        // Ошибка не должна оставлять ложный пустой список: пробуем ещё раз
+        // (ограниченно), а до успеха форма держит «Загружаем состав…».
+        if (documentIdRef.current === requestedFor) {
+          setAssignees(null);
+          assigneesRequestedRef.current = null;
+          setAssigneesAttempt((attempt) => (attempt < 3 ? attempt + 1 : attempt));
+        }
+      });
+    // assigneesAttempt — намеренно в зависимостях: это триггер повтора.
+  }, [dispatch, document, documentId, assigneesAttempt]);
 
   const life = document && document.id === documentId ? ackLifecycle(document) : null;
   const isDraft = life?.key === 'draft';
@@ -131,6 +157,10 @@ export function AcknowledgmentAdminDocumentDetailPanel({
 
   const handleSave = async () => {
     if (!document || !detailReady) return;
+    if (isDraft && audience === 'SELECTED' && (assignees?.length ?? 0) === 0) {
+      toast.error('Нужны получатели', { description: 'Выберите хотя бы одного сотрудника.' });
+      return;
+    }
     const payload = buildAckDocumentPayload({
       title,
       description,
@@ -331,7 +361,12 @@ export function AcknowledgmentAdminDocumentDetailPanel({
             <Button
               className="w-full sm:w-auto"
               variant="primary"
-              isDisabled={actionLoading || !title.trim() || !categoryId}
+              isDisabled={
+                actionLoading
+                || !title.trim()
+                || !categoryId
+                || (isDraft && audience === 'SELECTED' && assignees === null)
+              }
               onPress={() => void handleSave()}
             >
               Сохранить
