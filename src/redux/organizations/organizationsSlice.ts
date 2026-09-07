@@ -2,10 +2,8 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import type {
-  OrganizationDetail,
   OrganizationsListResponse,
   OrganizationsState,
-  OrganizationUser,
   OrganizationViewResponse,
 } from '@/types/features/organizations';
 

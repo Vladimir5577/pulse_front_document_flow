@@ -1,7 +1,7 @@
 'use client';
 
 import { Box } from '@gravity-ui/icons';
-import { Button, Chip, Skeleton, Table } from '@heroui/react';
+import { Chip, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 

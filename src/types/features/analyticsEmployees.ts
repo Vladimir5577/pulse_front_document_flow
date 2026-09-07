@@ -27,8 +27,6 @@ export const HrRootMetricKey = {
   StaffingLevelTotal: 'hr_staffing_level_total',
 } as const;
 
-export type HrRootMetricKeyValue = (typeof HrRootMetricKey)[keyof typeof HrRootMetricKey];
-
 export interface AnalyticsEmployeesState {
   dashboardData: AnalyticsHrReportsApiResponse | null;
   loading: boolean;

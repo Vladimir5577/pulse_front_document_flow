@@ -43,7 +43,7 @@ function formatNotificationTime(createdAt: string): string {
 export function NotificationsBell() {
   const dispatch = useAppDispatch();
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
-  const { latest, unreadCount, latestLoading } = useAppSelector((state) => state.notifications);
+  const { latest, unreadCount } = useAppSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);

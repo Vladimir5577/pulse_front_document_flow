@@ -24,9 +24,6 @@ export const TransportRootMetricKey = {
   MechanicFuelConsumption: 'mechanic_fuel_consumption',
 } as const;
 
-export type TransportRootMetricKeyValue =
-  (typeof TransportRootMetricKey)[keyof typeof TransportRootMetricKey];
-
 export interface AnalyticsTransportState {
   dashboardData: AnalyticsTransportReportsApiResponse | null;
   loading: boolean;

@@ -1,13 +1,5 @@
 import type { KanbanItem, ProjectBoardDetail } from '@/types/features/projects';
 
-export function emptyCardsByColumnId(columnIds: Array<string | number>): Record<string, KanbanItem[]> {
-  const result: Record<string, KanbanItem[]> = {};
-  for (const id of columnIds) {
-    result[String(id)] = [];
-  }
-  return result;
-}
-
 export function findBoardCard(
   board: ProjectBoardDetail,
   cardId: number,

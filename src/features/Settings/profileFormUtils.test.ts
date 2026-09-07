@@ -51,6 +51,10 @@ describe('profileFormUtils', () => {
     expect(getProfileFormValidationError('pass123', 'pass123 ')).toBe('Пароли не совпадают.');
   });
 
+  it('rejects pairs that differ only by whitespace, since the API gets them raw', () => {
+    expect(getProfileFormValidationError('pass123', 'pass123 ')).toBe('Пароли не совпадают.');
+  });
+
   it('allows valid avatar image file', () => {
     const file = createFile('image/png', 1024);
     expect(isAllowedAvatarFile(file)).toBe(true);

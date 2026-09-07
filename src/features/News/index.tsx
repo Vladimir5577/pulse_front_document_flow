@@ -8,8 +8,6 @@ import { AddPostBlock } from './blocks/AddPostBlock';
 import { CategoriesBlock } from './blocks/CategoriesBlock';
 import { FeedBlock } from './blocks/FeedBlock';
 import { MandatoryBlock } from './blocks/MandatoryBlock';
-import { ProfileBlock } from './blocks/ProfileBlock';
-
 const XL_MEDIA = '(min-width: 1280px)';
 
 function useIsXl() {
@@ -43,7 +41,6 @@ export default function News() {
             <FeedBlock />
           </div>
           <aside className="col-span-3 space-y-4">
-            {/*<ProfileBlock />*/}
             <MandatoryBlock />
             <CategoriesBlock />
           </aside>

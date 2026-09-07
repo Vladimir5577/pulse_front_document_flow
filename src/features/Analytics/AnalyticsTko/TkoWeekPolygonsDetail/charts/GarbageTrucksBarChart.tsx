@@ -13,7 +13,7 @@ import {
 
 const DENSITY_UNIT = 'кг/м³';
 
-function colorByValue(value: number, min: number, max: number, index: number): string {
+function colorByValue(value: number, min: number, max: number): string {
   // Одинаковые значения: (value - min) / 0 = NaN, и success-ветка не срабатывала,
   // хотя это и есть максимум.
   if (max === min) {
@@ -174,7 +174,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
               // начинаются одинаково. Recharts и так кладёт сюда саму точку.
               const item = (current?.payload as GarbageTrucksBarChartDatum | undefined) ?? null;
               const indicatorColor =
-                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity, 0);
+                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity);
 
               return (
                 <ChartTooltip>
@@ -205,10 +205,10 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
             }}
           />
           <BarChart.Bar barSize={28} dataKey="density" minPointSize={10} name="Удельный вес" radius={[3, 3, 0, 0]}>
-            {chartData.map((item, index) => (
+            {chartData.map((item) => (
               <Cell
                 key={item.id}
-                fill={colorByValue(item.density, minDensity, maxDensity, index)}
+                fill={colorByValue(item.density, minDensity, maxDensity)}
               />
             ))}
           </BarChart.Bar>

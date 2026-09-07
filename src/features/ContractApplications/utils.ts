@@ -1,17 +1,7 @@
 import type { ContractApplicationDetail } from '@/types/features/contractApplications';
 import { formatDateTimeHumanized } from '@/lib/utils';
 
-import {
-  CONTRACT_APPLICATION_CONSUMER_TYPE_CHOICES,
-  CONTRACT_APPLICATION_STATUS_CHOICES,
-} from './constants';
-
-export function getContractApplicationStatusLabel(status: string): string {
-  return (
-    CONTRACT_APPLICATION_STATUS_CHOICES.find((choice) => choice.value === status)
-      ?.label ?? status
-  );
-}
+import { CONTRACT_APPLICATION_CONSUMER_TYPE_CHOICES } from './constants';
 
 export function getContractApplicationConsumerTypeLabel(type: string): string {
   return (

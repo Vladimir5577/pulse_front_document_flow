@@ -11,14 +11,7 @@ const dictionary = {
   en: { ...financeDictionary.en, ...kanbanDictionary.en, ...spaApiErrorDictionary.en },
 } as const;
 
-export type FinanceBreakdownLabelKey = keyof typeof financeDictionary[Locale];
 export type I18nKey = keyof typeof dictionary[Locale];
-
-export const i18nGetValueByKey = (value: string): I18nKey | undefined => {
-  const entries = Object.entries(dictionary[DEFAULT_LOCALE]) as Array<[I18nKey, string]>;
-
-  return entries.find(([, localizedValue]) => localizedValue === value)?.[0];
-};
 
 export const i18n = (key: I18nKey | string, locale: Locale = DEFAULT_LOCALE): string => {
   const dict = dictionary[locale];

@@ -7,7 +7,6 @@ import type {
 import type {
   OrganizationChild,
   OrganizationDetail,
-  OrganizationListItem,
 } from '@/types/features/organizations';
 
 export const DOCUMENTS_FLOW_API = '/spa/api/documents-flow';
@@ -173,18 +172,6 @@ export function organizationTreeHasNestedChildren(
   nodes: DocumentOrganizationTreeNodeDto[],
 ): boolean {
   return nodes.some((node) => (node.children?.length ?? 0) > 0);
-}
-
-/** Плоский список организаций как одноуровневое дерево (fallback). */
-export function buildFlatOrganizationTree(
-  organizations: OrganizationListItem[],
-): DocumentOrganizationTreeNodeDto[] {
-  return organizations.map((org) => ({
-    id: org.id,
-    name: org.name,
-    type: 'organization' as const,
-    children: [],
-  }));
 }
 
 export async function mapWithConcurrency<T, R>(

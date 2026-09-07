@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 type AccessibilityContextType = {
@@ -31,12 +31,4 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   }, [setItem]);
 
   return <AccessibilityContext.Provider value={{ isLargeText, toggleLargeText }}>{children}</AccessibilityContext.Provider>;
-}
-
-export function useAccessibility() {
-  const context = useContext(AccessibilityContext);
-  if (context === undefined) {
-    throw new Error('useAccessibility must be used within an AccessibilityProvider');
-  }
-  return context;
 }

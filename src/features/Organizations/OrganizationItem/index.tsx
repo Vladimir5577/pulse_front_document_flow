@@ -2,7 +2,6 @@
 
 import { Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { resetOrganizationView } from '@/redux/organizations/organizationsSlice';
@@ -19,7 +18,6 @@ interface OrganizationItemProps {
 }
 
 export default function OrganizationItem({ id }: OrganizationItemProps) {
-  const router = useRouter();
   const dispatch = useAppDispatch();
 
   const { data: org, users, loading, error } = useAppSelector(

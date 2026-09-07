@@ -162,9 +162,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   const coverUrl = detail?.coverThumbnailUrl ?? null;
   const typeStyle = detail ? getNewsTypeStyle(detail.type?.value) : null;
 
-  // Рассчет примерного времени чтения
-  const readingTime = Math.max(1, Math.ceil((detail?.content ?? '').split(/\s+/).length / 150));
-
   // Пока в сторе не этот пост — только спиннер: кнопки ниже бьют по postId из
   // URL, а содержимое иначе было бы от прошлого поста (FE-16).
   const isStale = detail?.id !== postId;

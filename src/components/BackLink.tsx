@@ -1,6 +1,5 @@
 import { ArrowLeft } from '@gravity-ui/icons';
 import Link from 'next/link';
-import React from 'react';
 
 interface Props {
   title: string;

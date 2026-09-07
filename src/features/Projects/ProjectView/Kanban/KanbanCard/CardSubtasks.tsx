@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Xmark, ChevronUp } from '@gravity-ui/icons';
+import { Plus, ChevronUp } from '@gravity-ui/icons';
 import { Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

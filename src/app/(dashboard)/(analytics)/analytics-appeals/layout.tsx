@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
 import { fetchAppealsDashboardData } from '@/redux/analyticsAppeals/analyticsAppealsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { AnalyticsReportType } from '@/types/features/analyticsReports';
 
 export default function AnalyticsAppealsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();

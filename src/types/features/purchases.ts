@@ -186,8 +186,6 @@ export interface PurchaseFile {
 /** Кем закрывается задача — enum PurchaseTaskAssignment на бэке. */
 export type PurchaseTaskAssignment = 'ROLE' | 'DYNAMIC_USERS' | 'AUTHOR' | 'USER';
 
-export type PurchaseTaskDecision = 'PENDING' | 'APPROVED' | 'REJECTED';
-
 /**
  * Что на этапе делают — enum PurchaseStagePurpose на бэке.
  *

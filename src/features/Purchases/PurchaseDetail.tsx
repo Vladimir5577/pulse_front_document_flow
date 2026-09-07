@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Comment as CommentIcon, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Chip, Input, Label, ListBox, Select, Spinner, Switch, Table, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, ListBox, Select, Spinner, Table, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -112,7 +112,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   const promptDialog = usePrompt();
   const { detail, detailLoading, detailError, actionLoading } = useAppSelector((state) => state.purchases);
 
-  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const categories = useAppSelector((state) => state.purchases.categories);
   const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
 

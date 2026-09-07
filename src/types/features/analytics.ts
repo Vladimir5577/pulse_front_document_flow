@@ -26,9 +26,6 @@ export const FinanceRootMetricKey = {
   Cash: 'finance_cash',
 } as const;
 
-export type FinanceRootMetricKeyValue =
-  (typeof FinanceRootMetricKey)[keyof typeof FinanceRootMetricKey];
-
 /** Данные для `KpiCard` на главной финансовой аналитики. */
 export type FinanceKpiCardData = {
   kpiCurrent: string;

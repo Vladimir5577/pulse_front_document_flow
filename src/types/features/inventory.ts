@@ -54,14 +54,6 @@ export interface InventoryNomenclatureRef {
   name: string;
 }
 
-export interface InventoryOrganizationOption {
-  id: number;
-  name: string;
-  fullName: string | null;
-  path: string | null;
-  parentId: number | null;
-}
-
 /**
  * Компактная ссылка на документ поступления в карточке позиции — без файлов.
  * Её видит любой, кто видит позицию, включая ответственного за категорию,
@@ -348,10 +340,6 @@ export interface InventoryState {
    */
   nomenclatureOptions: InventoryNomenclature[];
   nomenclatureOptionsLoading: boolean;
-
-  organizations: InventoryOrganizationOption[];
-  organizationsLoading: boolean;
-  organizationsLoaded: boolean;
 
   accessRows: InventoryAccess[];
   accessLoading: boolean;

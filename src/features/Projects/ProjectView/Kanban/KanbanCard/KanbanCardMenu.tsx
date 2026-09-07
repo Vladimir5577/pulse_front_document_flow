@@ -1,6 +1,6 @@
 'use client';
 
-import { Archive, Copy, PaperPlane, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Archive, Copy, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Popover } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
