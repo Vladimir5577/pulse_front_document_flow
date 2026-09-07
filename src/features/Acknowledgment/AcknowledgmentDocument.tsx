@@ -45,6 +45,7 @@ export function AcknowledgmentDocumentDetailPanel({
   } = useAppSelector((state) => state.acknowledgment);
   const [disagreeOpen, setDisagreeOpen] = useState(false);
   const [disagreeComment, setDisagreeComment] = useState('');
+  const [statusBarKey, setStatusBarKey] = useState(0);
   const [requisitesExpanded, setRequisitesExpanded] = useState(false);
 
   useEffect(() => {
@@ -109,6 +110,11 @@ export function AcknowledgmentDocumentDetailPanel({
       return;
     }
     void saveStatus(status);
+  };
+
+  const dismissDisagree = () => {
+    setDisagreeOpen(false);
+    setStatusBarKey((key) => key + 1);
   };
 
   const files = (detailReady ? storeDocument?.files : listPreview?.files) ?? [];
@@ -177,6 +183,7 @@ export function AcknowledgmentDocumentDetailPanel({
         ) : (
           <div className="border-border bg-default/60 rounded-xl border p-3">
             <DocumentStatusActionsBar
+              key={statusBarKey}
               allowedStatuses={[...ACK_STATUS_ACTIONS]}
               currentStatus={document.myStatus ?? null}
               label="Ваша отметка"
@@ -232,7 +239,7 @@ export function AcknowledgmentDocumentDetailPanel({
       <Modal.Backdrop
         isOpen={disagreeOpen}
         onOpenChange={(open) => {
-          if (!open) setDisagreeOpen(false);
+          if (!open) dismissDisagree();
         }}
       >
         <Modal.Container placement="center">
@@ -263,7 +270,7 @@ export function AcknowledgmentDocumentDetailPanel({
                 {actionLoading ? <Spinner size="sm" color="current" /> : null}
                 Сохранить
               </Button>
-              <Button variant="secondary" isDisabled={actionLoading} onPress={() => setDisagreeOpen(false)}>
+              <Button variant="secondary" isDisabled={actionLoading} onPress={dismissDisagree}>
                 Отмена
               </Button>
             </Modal.Footer>
