@@ -175,9 +175,9 @@ export const fetchInventoryHistory = (itemId: number) =>
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryHistoryFetched(responseData.history));
+      dispatch(inventoryHistoryFetched({ itemId, history: responseData.history }));
     } catch {
-      dispatch(inventoryHistoryFetchError());
+      dispatch(inventoryHistoryFetchError(itemId));
     }
   };
 

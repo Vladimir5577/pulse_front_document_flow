@@ -206,13 +206,21 @@ export const fetchProjectBoardDetail = (projectId: number, boardId: number) =>
   };
 
 export const fetchProjectBoard = (projectId: number, boardId: number) =>
-  async (dispatch: AppDispatch) => {
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const isStale = () => getState().projects.view.currentBoardId !== boardId;
+
     try {
       dispatch(boardViewFetch());
       const data = await dispatch(fetchProjectBoardDetail(projectId, boardId));
+      if (isStale()) {
+        return data;
+      }
       dispatch(boardViewFetched(data));
       return data;
     } catch (e: unknown) {
+      if (isStale()) {
+        throw e;
+      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(boardViewFetchError({ message }));
       throw e;

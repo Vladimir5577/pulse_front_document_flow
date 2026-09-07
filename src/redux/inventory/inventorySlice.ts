@@ -182,12 +182,18 @@ const inventorySlice = createSlice({
       state.historyLoading = true;
       state.historyItemId = action.payload;
     },
-    inventoryHistoryFetched: (state, action: PayloadAction<InventoryHistoryEntry[]>) => {
+    inventoryHistoryFetched: (
+      state,
+      action: PayloadAction<{ itemId: number; history: InventoryHistoryEntry[] }>,
+    ) => {
+      if (state.historyItemId !== action.payload.itemId) return;
       state.historyLoading = false;
-      state.history = action.payload;
+      state.history = action.payload.history;
     },
-    inventoryHistoryFetchError: (state) => {
+    inventoryHistoryFetchError: (state, action: PayloadAction<number>) => {
+      if (state.historyItemId !== action.payload) return;
       state.historyLoading = false;
+      state.historyItemId = null;
     },
 
     inventorySave: (state) => {

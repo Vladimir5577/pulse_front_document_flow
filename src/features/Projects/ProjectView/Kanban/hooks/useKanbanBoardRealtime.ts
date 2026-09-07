@@ -66,6 +66,7 @@ function ensureColumnKnown(columnKey: string | undefined) {
       boardRefreshInFlight = true;
       void dispatch(fetchProjectBoardDetail(projectId, board.id))
         .then((detail) => {
+          if (getState().projects.view.currentBoardId !== detail.id) return;
           dispatch(boardViewFetched(detail));
         })
         .catch(() => {
