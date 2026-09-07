@@ -11,7 +11,12 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
-import { setTokens } from '@/redux/auth/authSlice';
+import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import {
+  ACCESS_TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+  readPersistedTokens,
+} from '@/redux/middleware/authStorageListener';
 import type { RootState } from '@/redux/store';
 
 interface Props {
@@ -61,6 +66,35 @@ export const AuthProvider = ({ children }: Props) => {
 
     setHydrated(true);
   }, [dispatch, getAccessToken, getRefreshToken, hydrated]);
+
+  // Выход/вход в соседней вкладке. Без storage текущая ходила с живым токеном до 401.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (
+        event.key !== null &&
+        event.key !== ACCESS_TOKEN_KEY &&
+        event.key !== REFRESH_TOKEN_KEY
+      ) {
+        return;
+      }
+
+      const persisted = readPersistedTokens();
+
+      if (!persisted) {
+        if (accessToken || refreshToken) {
+          dispatch(clearUser());
+        }
+        return;
+      }
+
+      if (persisted.accessToken !== accessToken || persisted.refreshToken !== refreshToken) {
+        dispatch(setTokens(persisted));
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [accessToken, dispatch, refreshToken]);
 
   useEffect(() => {
     if (!hydrated) {

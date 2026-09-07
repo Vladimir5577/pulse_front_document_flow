@@ -1,8 +1,8 @@
 import { type Middleware } from '@reduxjs/toolkit';
 import { clearUser, setTokens } from '@/redux/auth/authSlice';
 
-const ACCESS_TOKEN_KEY = 'accessToken';
-const REFRESH_TOKEN_KEY = 'refreshToken';
+export const ACCESS_TOKEN_KEY = 'accessToken';
+export const REFRESH_TOKEN_KEY = 'refreshToken';
 
 function persistTokens(accessToken: string, refreshToken: string): void {
   if (typeof window === 'undefined') {
