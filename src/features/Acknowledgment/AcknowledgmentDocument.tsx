@@ -253,17 +253,18 @@ export function AcknowledgmentDocumentDetailPanel({
                 />
               </TextField>
             </Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" isDisabled={actionLoading} onPress={() => setDisagreeOpen(false)}>
-                Отмена
-              </Button>
+            <Modal.Footer className="flex justify-end gap-2">
               <Button
-                variant="danger"
+                variant="primary"
+                className="!bg-danger !text-white hover:!bg-danger/90"
                 isDisabled={actionLoading || !disagreeComment.trim() || !detailReady}
                 onPress={() => void saveStatus('DISAGREED', disagreeComment)}
               >
                 {actionLoading ? <Spinner size="sm" color="current" /> : null}
-                Отметить
+                Сохранить
+              </Button>
+              <Button variant="secondary" isDisabled={actionLoading} onPress={() => setDisagreeOpen(false)}>
+                Отмена
               </Button>
             </Modal.Footer>
           </Modal.Dialog>
