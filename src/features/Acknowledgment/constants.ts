@@ -18,8 +18,8 @@ export const ACK_STATUS_LABELS: Record<string, string> = {
 
 export const ACK_STATUS_ACTIONS = [
   { value: 'ACKNOWLEDGED', label: 'Ознакомлен' },
-  { value: 'DISAGREED', label: 'Ознакомлен, не согласен' },
   { value: 'LATER', label: 'Ознакомлюсь позже' },
+  { value: 'DISAGREED', label: 'Ознакомлен, не согласен' },
 ] as const;
 
 export const ACK_REPORT_FILTERS = [
