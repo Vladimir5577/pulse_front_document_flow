@@ -10,6 +10,7 @@ import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import {
@@ -18,6 +19,7 @@ import {
   isImageAttachment,
   isMp3Attachment,
   isPdfAttachment,
+  isXlsxAttachment,
   kanbanAttachmentDownloadPath,
 } from './utils';
 
@@ -41,11 +43,12 @@ export function AttachmentFile({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
   const isDocx = isDocxAttachment(attachment);
+  const isXlsx = isXlsxAttachment(attachment);
   const isPdf = isPdfAttachment(attachment);
   const isMp3 = isMp3Attachment(attachment);
   const disabled = actionsDisabled || isDownloading || isDeleting;
   const showImagePreview = isImage && Boolean(attachment.previewUrl);
-  const canOpenPreview = (isImage || isDocx || isPdf || isMp3) && !disabled;
+  const canOpenPreview = (isImage || isDocx || isXlsx || isPdf || isMp3) && !disabled;
   const actionVariant = isCardHovered ? 'primary' : 'ghost';
   const FileIcon = isPdf ? FileLetterP : isDocx ? FileLetterW : isMp3 ? MusicNote : File;
   const fileIconClassName = isPdf
@@ -209,6 +212,16 @@ export function AttachmentFile({
 
       {isDocx ? (
         <DialogDocxPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isXlsx ? (
+        <DialogXlsxPreview
           downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
