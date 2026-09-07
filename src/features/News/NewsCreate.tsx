@@ -1,10 +1,9 @@
 'use client';
 
 import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, TextArea, TextField, Card } from '@heroui/react';
-import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, File, Paperclip, Check, TrashBin, Plus, CopyTransparent } from '@gravity-ui/icons';
+import { ArrowLeft, File, Paperclip, TrashBin, Plus, CopyTransparent } from '@gravity-ui/icons';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

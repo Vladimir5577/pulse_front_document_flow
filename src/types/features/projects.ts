@@ -293,38 +293,3 @@ export interface BoardArchiveFilters {
 export interface BoardViewFilters {
   onlyMyTasks: boolean;
 }
-
-export interface ProjectsState {
-  /** Админский справочник `GET /spa/api/kanban/projects`. */
-  list: ProjectsListState;
-  archiveView: {
-    projectId: number | null;
-    boardId: number | null;
-    cards: ArchivedBoardCard[];
-    pagination: BoardArchivePagination | null;
-    archivedCount: number;
-    filters: BoardArchiveFilters;
-    orderBy: BoardArchiveOrderBy;
-    order: BoardArchiveOrder;
-    page: number;
-    loading: boolean;
-    error: string | null;
-  };
-  view: {
-    data: ProjectDetail | null;
-    loading: boolean;
-    error: string | null;
-    /** Выбранная (текущая) доска в проекте. */
-    currentBoardId: number | null;
-  };
-  boardView: {
-    data: ProjectBoardDetail | null;
-    loading: boolean;
-    error: string | null;
-    filters: BoardViewFilters;
-    /** Инлайн-редактор подзадач на карточке доски (`CardSubtasks`). */
-    openSubtasksCardId: number | null;
-    /** Спиннер на кнопке меню карточки во время async-операций из `KanbanCardMenu`. */
-    pendingTaskMenuId: number | null;
-  };
-}

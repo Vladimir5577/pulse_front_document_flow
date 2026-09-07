@@ -7,7 +7,6 @@ import { BackLink } from '@/components/BackLink';
 import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
 import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { AnalyticsReportType } from '@/types/features/analyticsReports';
 
 const TKO_SUMMARY_MAX_LIMIT = 12;
 
@@ -15,7 +14,6 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
-  const { dashboardData } = useAppSelector((state) => state.analyticsTko);
 
   const backLinkTitle = useMemo(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';

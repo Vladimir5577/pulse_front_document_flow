@@ -230,15 +230,6 @@ export interface DocumentRecipientHistoryResponse {
 
 export type DocumentFlowDirection = 'incoming' | 'outgoing';
 
-export type DocumentCreateFormValues = {
-  name: string;
-  description: string;
-  organizationId: number | null;
-  deadline: string;
-  executorUserIds: number[];
-  recipientUserIds: number[];
-};
-
 export type IncomingDocumentsFilters = {
   status: string;
   typeId: string;

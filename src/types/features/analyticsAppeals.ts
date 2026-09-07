@@ -26,9 +26,6 @@ export const CitizenAppealsRootMetricKey = {
   ComplaintTotal: 'citizen_appeal_complaint_total',
 } as const;
 
-export type CitizenAppealsRootMetricKeyValue =
-  (typeof CitizenAppealsRootMetricKey)[keyof typeof CitizenAppealsRootMetricKey];
-
 export interface AnalyticsAppealsState {
   dashboardData: AnalyticsCitizenAppealsReportsApiResponse | null;
   loading: boolean;

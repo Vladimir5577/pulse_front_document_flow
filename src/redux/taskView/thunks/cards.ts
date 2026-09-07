@@ -118,7 +118,7 @@ interface CreateBoardCardResponse {
 
 /** Создаёт карточку в колонке через `POST /spa/api/kanban/cards` и добавляет её в Redux. */
 export const createBoardCard = (columnId: number, title: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
     const trimmed = title.trim();
     if (!trimmed) return null;
 

@@ -162,9 +162,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   const coverUrl = detail?.coverThumbnailUrl ?? null;
   const typeStyle = detail ? getNewsTypeStyle(detail.type?.value) : null;
 
-  // Рассчет примерного времени чтения
-  const readingTime = Math.max(1, Math.ceil((detail?.content ?? '').split(/\s+/).length / 150));
-
   if (detailLoading && detail === null) {
     return (
       <div className="flex justify-center py-16">

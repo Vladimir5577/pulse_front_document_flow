@@ -1,4 +1,4 @@
-import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
+import { downloadAuthedFile } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
 export function kanbanAttachmentDownloadPath(
@@ -8,14 +8,6 @@ export function kanbanAttachmentDownloadPath(
 ): string {
   const query = inline ? '?inline=1' : '';
   return `/spa/api/kanban/cards/${cardId}/attachments/${attachmentId}/download${query}`;
-}
-
-export async function fetchKanbanAttachmentBlob(
-  cardId: number,
-  attachmentId: number,
-  inline = false,
-): Promise<Blob> {
-  return fetchAuthedBlob(kanbanAttachmentDownloadPath(cardId, attachmentId, inline));
 }
 
 export async function downloadKanbanAttachment(

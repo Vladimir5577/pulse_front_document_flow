@@ -2,7 +2,6 @@
 
 import { KpiCard } from '@/components/KpiCard';
 import { AppealsFullTable } from './AppealsFullTable';
-import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import Link from 'next/link';
 import {
@@ -97,8 +96,6 @@ export default function AnalyticsPage() {
   const callsDelta = callsSeries.length ? periodOverPeriodDeltaPct(callsSeries) : null;
   const appealsDelta = appealsSeries.length ? periodOverPeriodDeltaPct(appealsSeries) : null;
   const complaintDelta = complaintSeries.length ? periodOverPeriodDeltaPct(complaintSeries) : null;
-
-  const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
 
   return (
     <>

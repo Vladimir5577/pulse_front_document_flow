@@ -3,7 +3,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/redux/store';
 import type { TourLesson, TourStep } from '@/types/features/helpDeskTour';
 
-import { getAllLessonsForDomain, getTourCatalogForPath } from './tourCatalog';
+import { getAllLessonsForDomain } from './tourCatalog';
 
 export const selectHelpDeskTourState = (state: RootState) => state.helpDeskTour;
 
@@ -18,24 +18,6 @@ export const selectHelpDeskTourIsStepCompleted = (state: RootState) =>
   state.helpDeskTour.isStepCompleted;
 export const selectHelpDeskTourCompletedLessons = (state: RootState) =>
   state.helpDeskTour.completedLessons;
-
-/** Lessons for active domain (full set for widget list when path has single lesson subset, we use catalog). */
-export function selectLessonsForDomain(
-  state: RootState,
-  pathname: string,
-): Record<string, TourLesson> {
-  const catalog = getTourCatalogForPath(pathname);
-  if (catalog) {
-    // Для kanban — все 3 урока; для docs/news — урок текущего экрана
-    if (catalog.domain === 'kanban') {
-      return catalog.lessons;
-    }
-    return catalog.lessons;
-  }
-  const domain = state.helpDeskTour.domain;
-  if (!domain) return {};
-  return getAllLessonsForDomain(domain);
-}
 
 export const selectHelpDeskActiveLesson = createSelector(
   [

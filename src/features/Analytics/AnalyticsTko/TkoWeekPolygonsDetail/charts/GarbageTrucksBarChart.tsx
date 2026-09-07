@@ -13,7 +13,7 @@ import {
 
 const DENSITY_UNIT = 'кг/м³';
 
-function colorByValue(value: number, min: number, max: number, index: number): string {
+function colorByValue(value: number, min: number, max: number): string {
 
   const normalized = (value - min) / (max - min);
   if (normalized > 7 / 8) {
@@ -165,7 +165,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
               const index = typeof label === 'string' ? chartData.findIndex((item) => item.polygon === label) : -1;
               const item = index >= 0 ? chartData[index] : null;
               const indicatorColor =
-                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity, index);
+                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity);
 
               return (
                 <ChartTooltip>
@@ -196,10 +196,10 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
             }}
           />
           <BarChart.Bar barSize={28} dataKey="density" minPointSize={10} name="Удельный вес" radius={[3, 3, 0, 0]}>
-            {chartData.map((item, index) => (
+            {chartData.map((item) => (
               <Cell
                 key={item.polygon}
-                fill={colorByValue(item.density, minDensity, maxDensity, index)}
+                fill={colorByValue(item.density, minDensity, maxDensity)}
               />
             ))}
           </BarChart.Bar>

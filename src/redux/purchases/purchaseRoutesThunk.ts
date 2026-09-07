@@ -1,7 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type {
   PurchaseRequestKind,
-  PurchaseRoutePreviewStage,
   PurchaseRouteSavePayload,
   PurchaseRouteTemplate,
   PurchaseRoutesApiResponse,
@@ -114,16 +113,4 @@ export const setPurchaseRouteDefault = (kind: PurchaseRequestKind, templateId: n
     });
 
     return data.item;
-  };
-
-/** Превью заготовки: какие этапы получатся. Считает бэк тем же строителем. */
-export const fetchPurchaseRoutePreviewById = (id: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreviewStage[]> => {
-    const data = await apiFetch<{ stages: PurchaseRoutePreviewStage[] }>(`${BASE}/${id}/preview`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: authHeaders(getState),
-    });
-
-    return data.stages;
   };

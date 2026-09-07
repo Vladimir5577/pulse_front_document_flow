@@ -14,7 +14,6 @@ import type {
   InventoryMyItemsApiResponse,
   InventoryNomenclature,
   InventoryNomenclatureListApiResponse,
-  InventoryOrganizationOption,
   InventorySort,
   InventoryUpd,
   InventoryUpdDetailApiResponse,
@@ -54,9 +53,6 @@ import {
   inventoryNomenclatureOptionsFetchError,
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionPrepended,
-  inventoryOrganizationsFetch,
-  inventoryOrganizationsFetchError,
-  inventoryOrganizationsFetched,
   inventorySave,
   inventorySaveError,
   inventorySaved,
@@ -448,23 +444,6 @@ export const deleteInventoryCategory = (categoryId: number) =>
     });
 
     await dispatch(fetchInventoryCategories());
-  };
-
-export const fetchInventoryOrganizations = () =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
-    try {
-      dispatch(inventoryOrganizationsFetch());
-      const accessToken = getState().auth.accessToken;
-
-      const responseData = await apiFetch<{ organizations: InventoryOrganizationOption[] }>(
-        `${BASE}/references/organizations`,
-        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
-      );
-
-      dispatch(inventoryOrganizationsFetched(responseData.organizations));
-    } catch {
-      dispatch(inventoryOrganizationsFetchError());
-    }
   };
 
 export const fetchInventoryAccess = () =>

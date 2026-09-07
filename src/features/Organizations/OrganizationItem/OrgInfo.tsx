@@ -1,7 +1,6 @@
 'use client';
 
 import { Widget } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
 import { fmt, formatDateTime } from './utils';
 
 import type { OrganizationDetail } from '@/types/features/organizations';
@@ -21,8 +20,6 @@ interface OrgInfoProps {
 }
 
 export function OrgInfo({ org }: OrgInfoProps) {
-  const router = useRouter();
-
   return (
     <Widget className="w-full">
       <Widget.Header>

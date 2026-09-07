@@ -2,7 +2,7 @@
 
 import { Accordion, Spinner } from '@heroui/react';
 import { ArrowDown, ArrowUp, ChevronDown } from '@gravity-ui/icons';
-import { memo, useState } from 'react';
+import { useState } from 'react';
 
 import { ButtonLink } from '@/components/ButtonLink';
 import { TkoRootMetricKey, type AnalyticsTkoReportChildNode } from '@/types/features/analyticsTko';

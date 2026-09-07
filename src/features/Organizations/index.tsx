@@ -1,7 +1,7 @@
 ﻿'use client';
 
-import { Briefcase, Plus } from '@gravity-ui/icons';
-import { Button, Spinner, Table } from '@heroui/react';
+import { Briefcase } from '@gravity-ui/icons';
+import { Spinner, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
@@ -37,7 +37,6 @@ function isEmptyCellValue(value: string | null | undefined): boolean {
 export default function Organizations() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const user = useAppSelector((state) => state.auth.user);
   const { items, pagination, search, page, loading } = useAppSelector(
     (state) => state.organizations,
   );

@@ -2,7 +2,7 @@
 
 import { Xmark } from '@gravity-ui/icons';
 import { Alert, Card, Switch, Tooltip } from '@heroui/react';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CurveType } from 'recharts/types/shape/Curve';
 
 import { StackedChart } from '@/components/StackedChart';

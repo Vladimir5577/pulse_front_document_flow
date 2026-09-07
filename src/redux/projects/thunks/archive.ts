@@ -11,9 +11,7 @@ import {
   archiveViewFetch,
   archiveViewFetched,
   archiveViewFetchError,
-  archiveViewFiltersSet,
   archiveViewPageSet,
-  archiveViewSortSet,
 } from '../slices';
 
 export interface BoardArchiveResponse {
@@ -100,14 +98,4 @@ export const fetchBoardArchive = (params: FetchBoardArchiveParams) =>
       dispatch(archiveViewFetchError({ message }));
       throw e;
     }
-  };
-
-export const applyBoardArchiveFilters = (filters: BoardArchiveFilters) =>
-  (dispatch: AppDispatch) => {
-    dispatch(archiveViewFiltersSet(filters));
-  };
-
-export const applyBoardArchiveSort = (orderBy: BoardArchiveOrderBy, order: BoardArchiveOrder) =>
-  (dispatch: AppDispatch) => {
-    dispatch(archiveViewSortSet({ orderBy, order }));
   };

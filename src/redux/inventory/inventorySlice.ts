@@ -12,7 +12,6 @@ import type {
   InventoryNomenclature,
   InventoryNomenclatureListApiResponse,
   InventoryNomenclatureSort,
-  InventoryOrganizationOption,
   InventorySort,
   InventoryState,
   InventoryUpd,
@@ -80,10 +79,6 @@ const initialState: InventoryState = {
 
   nomenclatureOptions: [],
   nomenclatureOptionsLoading: false,
-
-  organizations: [],
-  organizationsLoading: false,
-  organizationsLoaded: false,
 
   accessRows: [],
   accessLoading: false,
@@ -284,18 +279,6 @@ const inventorySlice = createSlice({
       ];
     },
 
-    inventoryOrganizationsFetch: (state) => {
-      state.organizationsLoading = true;
-    },
-    inventoryOrganizationsFetched: (state, action: PayloadAction<InventoryOrganizationOption[]>) => {
-      state.organizationsLoading = false;
-      state.organizationsLoaded = true;
-      state.organizations = action.payload;
-    },
-    inventoryOrganizationsFetchError: (state) => {
-      state.organizationsLoading = false;
-    },
-
     inventoryAccessFetch: (state) => {
       state.accessLoading = true;
     },
@@ -426,9 +409,6 @@ export const {
   inventoryNomenclatureOptionsFetched,
   inventoryNomenclatureOptionsFetchError,
   inventoryNomenclatureOptionPrepended,
-  inventoryOrganizationsFetch,
-  inventoryOrganizationsFetched,
-  inventoryOrganizationsFetchError,
   inventoryAccessFetch,
   inventoryAccessFetched,
   inventoryAccessFetchError,

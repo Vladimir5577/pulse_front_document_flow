@@ -24,9 +24,6 @@ export const ClientsDepartmentRootMetricKey = {
   ContractApplicationsApplyCount: 'clients_department_contract_applications_apply_count',
 } as const;
 
-export type ClientsDepartmentRootMetricKeyValue =
-  (typeof ClientsDepartmentRootMetricKey)[keyof typeof ClientsDepartmentRootMetricKey];
-
 export interface AnalyticsClientsDepartmentState {
   dashboardData: AnalyticsClientsDepartmentReportsApiResponse | null;
   loading: boolean;

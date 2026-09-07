@@ -37,8 +37,3 @@ export interface TaskViewCardState {
     loaded: boolean;
   };
 }
-
-export interface TaskViewState {
-  card: TaskViewCardState;
-  context: TaskViewContextState;
-}
