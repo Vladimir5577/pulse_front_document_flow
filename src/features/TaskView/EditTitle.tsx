@@ -177,24 +177,29 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   return (
     <h2
-      className="hover:bg-default/20 w-full cursor-text rounded px-1 text-start text-lg font-semibold transition-colors"
+      className="hover:bg-default/20 flex w-full cursor-text items-start rounded px-1 text-start text-lg font-semibold transition-colors"
       id="card-dialog-title"
       role="button"
       tabIndex={0}
-      onClick={handleStartEdit}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        handleStartEdit();
+      }}
       onKeyDown={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleStartEdit();
         }
       }}
     >
-      <span className="break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
+      <span className="min-w-0 pb-2 break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
       <ButtonCopy
-        className="text-muted ms-1 inline-flex align-middle"
+        className="text-muted ms-1 inline-flex shrink-0"
         successMessage="Название задачи скопировано"
         textToCopy={cardId != null ? `#${cardId} ${title || card?.title || ''}` : title || card?.title || ''}
       />
+      {cardId != null ? <span className="text-muted/50 ms-auto ps-2 font-bold tabular-nums">#{cardId}</span> : null}
     </h2>
   );
 }

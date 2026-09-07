@@ -33,7 +33,9 @@ UI на русском языке.
 
 ### Локальные патчи `heroui_pro` (важно при обновлении пакета)
 
-Файлы в `heroui_pro/node_modules/@heroui-pro/react/` правятся вручную и **слетают при обновлении HeroUI Pro** — патчи нужно накатывать заново. См. также комментарий в `src/features/AppSidebar/AppShell.tsx`.
+**Не менять `heroui_pro/`** — ни исходники пакета, ни уже накатанные патчи. Обходные пути только в нашем коде (`src/`). Ниже — справочник существующих патчей (накатывать заново только при обновлении пакета, и только по явной просьбе).
+
+Файлы в `heroui_pro/node_modules/@heroui-pro/react/` правятся вручную и **слетают при обновлении HeroUI Pro**. См. также комментарий в `src/features/AppSidebar/AppShell.tsx`.
 
 **Файл:** `heroui_pro/node_modules/@heroui-pro/react/dist/components/app-layout/app-layout.js`
 
@@ -169,6 +171,7 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 
 ## Что не использовать
 
+- Не менять **`heroui_pro/`** (локальный `@heroui-pro/react` и его патчи). Фикс — в `src/`.
 - Не подключать **shadcn/ui**; проект на **HeroUI**.
 - Не использовать Tailwind v3-синтаксис / `@heroui/react` v2 patterns.
 - Не создавать README/доки без явного запроса пользователя.
