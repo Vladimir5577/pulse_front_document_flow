@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Label, Spinner, Tabs, TextArea, TextField } from '@heroui/react';
+import { Button, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useEffect, useState } from 'react';
 
@@ -43,11 +43,13 @@ export function AcknowledgmentDocumentDetailPanel({
     actionLoading,
     myItems,
   } = useAppSelector((state) => state.acknowledgment);
-  const [comment, setComment] = useState('');
-  const [requisitesExpanded, setRequisitesExpanded] = useState(true);
+  const [disagreeOpen, setDisagreeOpen] = useState(false);
+  const [disagreeComment, setDisagreeComment] = useState('');
+  const [requisitesExpanded, setRequisitesExpanded] = useState(false);
 
   useEffect(() => {
-    setComment('');
+    setDisagreeOpen(false);
+    setDisagreeComment('');
     void dispatch(fetchAckDocument(documentId)).catch(() => {
       // Ошибка уже в documentError; без catch она уходила в unhandledrejection
     });
@@ -76,9 +78,9 @@ export function AcknowledgmentDocumentDetailPanel({
   // поля из storeDocument нельзя: там может лежать другой документ.
   const document = detailReady ? storeDocument : (listPreview ?? null);
 
-  const handleStatus = async (status: AckStatus) => {
+  const saveStatus = async (status: AckStatus, comment?: string) => {
     if (!document || !detailReady) return;
-    const trimmed = comment.trim();
+    const trimmed = comment?.trim() ?? '';
     if (status === 'DISAGREED' && !trimmed) {
       toast.error('Нужен комментарий', {
         description: 'Для отметки «ознакомлен, не согласен» напишите, с чем не согласны.',
@@ -88,6 +90,8 @@ export function AcknowledgmentDocumentDetailPanel({
 
     try {
       await dispatch(setAckDocumentStatus(document.id, status, trimmed || undefined));
+      setDisagreeOpen(false);
+      setDisagreeComment('');
       toast.success('Отметка сохранена', {
         description:
           status === 'LATER'
@@ -97,6 +101,14 @@ export function AcknowledgmentDocumentDetailPanel({
     } catch {
       // apiFetch показал тост
     }
+  };
+
+  const handleStatus = (status: AckStatus) => {
+    if (status === 'DISAGREED') {
+      setDisagreeOpen(true);
+      return;
+    }
+    void saveStatus(status);
   };
 
   const files = (detailReady ? storeDocument?.files : listPreview?.files) ?? [];
@@ -122,67 +134,34 @@ export function AcknowledgmentDocumentDetailPanel({
   }
 
   return (
-    <Tabs
-      className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
-      defaultSelectedKey="main"
-    >
-      <div className="min-w-0 w-full shrink-0 px-4 pt-4">
-        {!detailReady && documentError ? (
-          <p className="text-danger mb-3 text-sm" role="alert">
-            {documentError === 'access_denied'
-              ? 'Этот документ вам не адресован — показаны только данные из списка.'
-              : 'Не удалось загрузить документ целиком — показаны только данные из списка.'}
-          </p>
-        ) : null}
-        <AcknowledgmentDetailHeader
-          title={document.title}
-          meta={[
-            document.category?.name,
-            document.deadline ? `Срок: ${formatDate(document.deadline)}` : 'Без срока',
-            document.publishedAt ? formatDateTimeHumanized(document.publishedAt) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
-          chips={
-            <>
-              <AcknowledgmentLifecycleChip document={document} />
-              <AcknowledgmentStatusChip status={document.myStatus} label={document.myStatusLabel} />
-              {document.isOverdue ? <AcknowledgmentOverdueChip /> : null}
-            </>
-          }
-        >
-          <Tabs.ListContainer className="min-w-0 px-0">
-            <Tabs.List
-              aria-label="Разделы документа"
-              className="w-full overflow-x-auto overflow-y-clip [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              <Tabs.Tab id="main" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
-                Основное
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="files" className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm">
-                <span className="inline-flex items-center gap-1.5">
-                  Файлы
-                  {files.length > 0 ? (
-                    <Badge
-                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
-                      color="accent"
-                      size="md"
-                      variant="soft"
-                    >
-                      {files.length}
-                    </Badge>
-                  ) : null}
-                </span>
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </AcknowledgmentDetailHeader>
-      </div>
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-4">
+      {!detailReady && documentError ? (
+        <p className="text-danger mb-3 text-sm" role="alert">
+          {documentError === 'access_denied'
+            ? 'Этот документ вам не адресован — показаны только данные из списка.'
+            : 'Не удалось загрузить документ целиком — показаны только данные из списка.'}
+        </p>
+      ) : null}
+      <AcknowledgmentDetailHeader
+        title={document.title}
+        meta={[
+          document.category?.name,
+          document.deadline ? `Срок: ${formatDate(document.deadline)}` : 'Без срока',
+          document.publishedAt ? formatDateTimeHumanized(document.publishedAt) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+        chips={
+          <>
+            <AcknowledgmentLifecycleChip document={document} />
+            <AcknowledgmentStatusChip status={document.myStatus} label={document.myStatusLabel} />
+            {document.isOverdue ? <AcknowledgmentOverdueChip /> : null}
+          </>
+        }
+      />
 
-      <Tabs.Panel id="main" className="flex flex-col gap-3 px-4 py-3">
+      <div className="flex flex-col gap-3 pt-3 pb-1">
         {isAckStatusFinal(document.myStatus) ? (
           <Widget className="flex flex-col gap-2 p-4">
             <Widget.Title>Отметка</Widget.Title>
@@ -202,23 +181,12 @@ export function AcknowledgmentDocumentDetailPanel({
               currentStatus={document.myStatus ?? null}
               label="Ваша отметка"
               saving={actionLoading || !detailReady}
-              onSelectStatus={(status) => void handleStatus(status as AckStatus)}
+              onSelectStatus={(status) => handleStatus(status as AckStatus)}
             />
-            <TextField className="mt-3 w-full">
-              <Label>Комментарий</Label>
-              <TextArea
-                rows={3}
-                value={comment}
-                placeholder="Обязателен, если не согласны"
-                onChange={(event) => setComment(event.target.value)}
-              />
-            </TextField>
-            <p className="text-muted mt-2 text-xs">
-              «Позже» не снимает документ со счётчика. «Не согласен» закрывает обязанность — документ
-              вы прочитали, возражение увидит делопроизводство.
-            </p>
           </div>
         )}
+
+        <AcknowledgmentFiles documentId={documentId} files={files} />
 
         <AcknowledgmentRequisites
           expanded={requisitesExpanded}
@@ -259,12 +227,49 @@ export function AcknowledgmentDocumentDetailPanel({
             },
           ]}
         />
-      </Tabs.Panel>
+      </div>
 
-      <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
-        <AcknowledgmentFiles documentId={documentId} files={files} />
-      </Tabs.Panel>
-    </Tabs>
+      <Modal.Backdrop
+        isOpen={disagreeOpen}
+        onOpenChange={(open) => {
+          if (!open) setDisagreeOpen(false);
+        }}
+      >
+        <Modal.Container placement="center">
+          <Modal.Dialog className="max-w-md">
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <Modal.Heading>Ознакомлен, не согласен</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <TextField isRequired className="w-full">
+                <Label>Причина несогласия</Label>
+                <TextArea
+                  autoFocus
+                  rows={4}
+                  value={disagreeComment}
+                  placeholder="Обязателен, если не согласны"
+                  onChange={(event) => setDisagreeComment(event.target.value)}
+                />
+              </TextField>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button variant="secondary" isDisabled={actionLoading} onPress={() => setDisagreeOpen(false)}>
+                Отмена
+              </Button>
+              <Button
+                variant="danger"
+                isDisabled={actionLoading || !disagreeComment.trim() || !detailReady}
+                onPress={() => void saveStatus('DISAGREED', disagreeComment)}
+              >
+                {actionLoading ? <Spinner size="sm" color="current" /> : null}
+                Отметить
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </div>
   );
 }
 

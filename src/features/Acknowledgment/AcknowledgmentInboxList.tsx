@@ -78,14 +78,13 @@ export function AcknowledgmentInboxList({
   return (
     <div
       className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-        selectedDocumentId != null ? 'pr-0' : 'md:pr-6',
+        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pr-6 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pr-0',
       )}
     >
       <Widget
         className={cn(
           'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          selectedDocumentId != null && 'rounded-e-none',
+          'lg:rounded-e-none',
         )}
       >
         <div className="flex shrink-0 items-center gap-3">
