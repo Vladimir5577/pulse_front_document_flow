@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useEffect, useState } from 'react';
 
@@ -250,7 +250,14 @@ export function AcknowledgmentDocumentDetailPanel({
             </Modal.Header>
             <Modal.Body>
               <TextField isRequired className="w-full">
-                <Label>Причина несогласия</Label>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <Label>Причина несогласия</Label>
+                  {disagreeComment.trim() ? (
+                    <Chip color="warning" size="sm" variant="soft">
+                      <Chip.Label>Черновик</Chip.Label>
+                    </Chip>
+                  ) : null}
+                </div>
                 <TextArea
                   autoFocus
                   rows={4}
