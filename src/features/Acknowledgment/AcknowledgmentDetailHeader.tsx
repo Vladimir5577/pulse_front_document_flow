@@ -19,7 +19,7 @@ export function AcknowledgmentDetailHeader({
 }) {
   return (
     <div className="border-border bg-default/90 min-w-0 w-full rounded-xl border p-3">
-      <div className="flex min-w-0 flex-wrap items-start gap-2 pb-3">
+      <div className={cn('flex min-w-0 flex-wrap items-start gap-2', children && 'pb-3')}>
         {leading}
         <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
           <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">

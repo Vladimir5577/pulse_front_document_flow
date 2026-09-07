@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/Dialog';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
   canPreviewDocumentFile,
   getExtensionBadgeClass,
@@ -17,6 +18,7 @@ import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTime, formatFileSize } from '@/lib/utils';
@@ -25,7 +27,7 @@ import type { AckFile } from '@/types/features/acknowledgment';
 import { ACK_FILES_HINT } from './constants';
 import { ackFileDownloadPath } from './utils';
 
-type PreviewKind = 'pdf' | 'image' | 'docx';
+type PreviewKind = 'pdf' | 'image' | 'docx' | 'xlsx';
 
 type AcknowledgmentFilesProps = {
   documentId: number;
@@ -41,6 +43,7 @@ function previewKind(file: Pick<AckFile, 'name'>): PreviewKind | null {
   if (isDocumentPdfFile(input)) return 'pdf';
   if (isDocumentImageFile(input)) return 'image';
   if (isDocumentDocxFile(input)) return 'docx';
+  if (isDocumentXlsxFile(input)) return 'xlsx';
   return null;
 }
 
@@ -254,6 +257,17 @@ export function AcknowledgmentFiles({
       ) : null}
       {preview?.kind === 'docx' ? (
         <DialogDocxPreview
+          filename={preview.file.name}
+          isOpen={previewOpen}
+          url={ackFileDownloadPath(documentId, preview.file.id, true)}
+          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
+          onOpenChange={(open) => {
+            if (!open) setPreview(null);
+          }}
+        />
+      ) : null}
+      {preview?.kind === 'xlsx' ? (
+        <DialogXlsxPreview
           filename={preview.file.name}
           isOpen={previewOpen}
           url={ackFileDownloadPath(documentId, preview.file.id, true)}

@@ -99,6 +99,8 @@ export interface AcknowledgmentState {
   myError: string | null;
 
   document: AckDocument | null;
+  /** id документа, ответ по которому сейчас ждём: отсекает поздние ответы по уже закрытому. */
+  documentRequestedId: number | null;
   documentLoading: boolean;
   documentError: string | null;
 
@@ -113,6 +115,8 @@ export interface AcknowledgmentState {
   adminError: string | null;
 
   adminDocument: AckDocument | null;
+  /** То же для админской карточки и её отчёта. */
+  adminDocumentRequestedId: number | null;
   adminDocumentLoading: boolean;
   adminDocumentError: string | null;
 

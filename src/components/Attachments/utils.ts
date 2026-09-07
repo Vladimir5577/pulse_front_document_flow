@@ -41,6 +41,16 @@ export function isDocxAttachment(att: BoardCardAttachment): boolean {
   return att.filename.split('.').pop()?.toLowerCase() === 'docx';
 }
 
+export function isXlsxAttachment(att: BoardCardAttachment): boolean {
+  if (
+    att.contentType ===
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  ) {
+    return true;
+  }
+  return att.filename.split('.').pop()?.toLowerCase() === 'xlsx';
+}
+
 export function isPdfAttachment(att: BoardCardAttachment): boolean {
   if (att.contentType === 'application/pdf') return true;
   return att.filename.split('.').pop()?.toLowerCase() === 'pdf';

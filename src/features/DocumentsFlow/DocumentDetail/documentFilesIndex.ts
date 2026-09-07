@@ -50,8 +50,23 @@ export function isDocumentDocxFile(file: FileKindInput): boolean {
   return getFileExtension(file.filename) === 'docx';
 }
 
+export function isDocumentXlsxFile(file: FileKindInput): boolean {
+  if (
+    file.contentType ===
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  ) {
+    return true;
+  }
+  return getFileExtension(file.filename) === 'xlsx';
+}
+
 export function canPreviewDocumentFile(file: FileKindInput): boolean {
-  return isDocumentImageFile(file) || isDocumentPdfFile(file) || isDocumentDocxFile(file);
+  return (
+    isDocumentImageFile(file) ||
+    isDocumentPdfFile(file) ||
+    isDocumentDocxFile(file) ||
+    isDocumentXlsxFile(file)
+  );
 }
 
 const EXT_BADGE_COLORS = [
