@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { login } from '@/redux/auth/authThunk';
+import { i18n } from '@/localization';
 
 const inputClassName =
   'flex h-10 items-center gap-2 rounded-xl border border-border bg-field px-3 text-muted shadow-field transition focus-within:border-accent focus-within:border-2';
@@ -27,7 +28,7 @@ export default function LoginForm() {
       await dispatch(login(username, password));
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      setError(message && message !== 'Invalid credentials.' ? message : 'Неверные логин или пароль');
+      setError(i18n(message || 'invalid_credentials'));
     } finally {
       setIsSubmitting(false);
     }
