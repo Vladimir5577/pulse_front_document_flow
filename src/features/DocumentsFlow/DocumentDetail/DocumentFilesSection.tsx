@@ -8,6 +8,7 @@ import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import {
   deleteOutgoingDocumentAttachment,
@@ -40,6 +41,7 @@ import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
 import { getOversizedDocumentAttachmentFiles } from '../documentAttachmentLimits';
@@ -324,6 +326,18 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentPdfFile(previewFile) ? (
         <DialogPdfPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.filename}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && isDocumentXlsxFile(previewFile) ? (
+        <DialogXlsxPreview
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}

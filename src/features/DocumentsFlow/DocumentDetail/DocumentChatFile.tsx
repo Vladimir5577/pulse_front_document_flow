@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
   documentCommentFileDownloadPath,
   downloadDocumentCommentFile,
@@ -21,6 +22,7 @@ import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentXlsxFile,
 } from './documentFilesIndex';
 
 type DocumentChatFileProps = {
@@ -103,7 +105,9 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
   const isImage = isDocumentImageFile(file);
   const isPdf = isDocumentPdfFile(file);
   const isDocx = isDocumentDocxFile(file);
+  const isXlsx = isDocumentXlsxFile(file);
   const canPreview = canPreviewDocumentFile(file);
+  const canPrint = isImage || isPdf || isDocx;
   const busy = disabled || isDownloading || isPrinting;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
@@ -167,7 +171,7 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
             )}
             Сохранить
           </Button>
-          {canPreview ? (
+          {canPrint ? (
             <Button
               className="h-7 min-h-7 px-2"
               isDisabled={busy}
@@ -208,6 +212,16 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
 
       {isPdf ? (
         <DialogPdfPreview
+          downloadUrl={downloadUrl}
+          filename={file.filename}
+          isOpen={isPreviewOpen}
+          url={viewUrl}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isXlsx ? (
+        <DialogXlsxPreview
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}

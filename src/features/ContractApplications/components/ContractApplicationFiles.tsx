@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
   canPreviewDocumentFile,
   getExtensionBadgeClass,
@@ -14,6 +15,7 @@ import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import type { ContractApplicationFile } from '@/types/features/contractApplications';
@@ -156,6 +158,18 @@ export function ContractApplicationFiles({ files }: ContractApplicationFilesProp
 
       {previewFile && previewKind && isDocumentPdfFile(previewKind) ? (
         <DialogPdfPreview
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.originalName}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && previewKind && isDocumentXlsxFile(previewKind) ? (
+        <DialogXlsxPreview
           downloadUrl={previewDownloadUrl}
           filename={previewFile.originalName}
           isOpen={previewOpen}

@@ -10,6 +10,7 @@ import {
   isImageAttachment,
   isMp3Attachment,
   isPdfAttachment,
+  isXlsxAttachment,
   kanbanAttachmentDownloadPath,
 } from '@/components/Attachments/utils';
 import { useConfirm } from '@/components/Dialog';
@@ -17,6 +18,7 @@ import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { commentButtonClassName, formatChatMessageDate, getAuthorColor } from '@/features/Projects/utils/commentsUtils';
@@ -44,10 +46,11 @@ export function AttachmentBubble({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isImage = isImageAttachment(attachment);
   const isDocx = isDocxAttachment(attachment);
+  const isXlsx = isXlsxAttachment(attachment);
   const isPdf = isPdfAttachment(attachment);
   const isMp3 = isMp3Attachment(attachment);
-  const canPreview = isImage || isDocx || isPdf || isMp3;
-  const showPreviewUnderline = isDocx || isPdf || isMp3;
+  const canPreview = isImage || isDocx || isXlsx || isPdf || isMp3;
+  const showPreviewUnderline = isDocx || isXlsx || isPdf || isMp3;
   const previewUrl = attachment.previewUrl;
 
   const authorColor = getAuthorColor(authorName);
@@ -199,6 +202,16 @@ export function AttachmentBubble({
 
       {isDocx ? (
         <DialogDocxPreview
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          filename={attachment.filename}
+          isOpen={isPreviewOpen}
+          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          onOpenChange={setIsPreviewOpen}
+        />
+      ) : null}
+
+      {isXlsx ? (
+        <DialogXlsxPreview
           downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
