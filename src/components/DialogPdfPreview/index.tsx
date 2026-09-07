@@ -75,7 +75,7 @@ export function DialogPdfPreview({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
-        <Modal.Dialog className="max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
+        <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
@@ -86,7 +86,7 @@ export function DialogPdfPreview({
               iframeRef={iframeRef}
             />
           </Modal.Header>
-          <Modal.Body className="flex min-h-[240px] items-center justify-center max-sm:min-h-0 max-sm:flex-1 max-sm:items-stretch">
+          <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch !overflow-hidden">
             {loading ? (
               <Spinner color="accent" size="lg" />
             ) : failed ? (
@@ -96,7 +96,7 @@ export function DialogPdfPreview({
                 ref={iframeRef}
                 title={filename}
                 src={blobUrl}
-                className="h-[80vh] w-full border-0 max-sm:h-full max-sm:min-h-0 max-sm:flex-1"
+                className="min-h-0 w-full flex-1 border-0"
               />
             ) : null}
           </Modal.Body>
