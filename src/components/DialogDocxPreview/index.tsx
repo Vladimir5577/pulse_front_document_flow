@@ -83,7 +83,7 @@ export function DialogDocxPreview({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
-        <Modal.Dialog className="max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
+        <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
@@ -95,7 +95,7 @@ export function DialogDocxPreview({
               styleRef={styleRef}
             />
           </Modal.Header>
-          <Modal.Body className="relative flex min-h-[240px] items-center justify-center max-sm:min-h-0 max-sm:flex-1 max-sm:items-stretch">
+          <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch !overflow-hidden">
             {loading ? (
               <div className="absolute inset-0 z-10 flex items-center justify-center">
                 <Spinner color="accent" size="lg" />
@@ -109,7 +109,7 @@ export function DialogDocxPreview({
               ref={bodyRef}
               className={[
                 // серый фон/поля страниц рисует сам docx-preview (.docx-wrapper)
-                'h-[80vh] w-full overflow-auto text-black max-sm:h-full max-sm:min-h-0 max-sm:flex-1',
+                'min-h-0 w-full flex-1 overflow-auto text-black',
                 loading || failed ? 'hidden' : '',
               ]
                 .filter(Boolean)
