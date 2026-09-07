@@ -3,7 +3,7 @@
 import { Button, Modal, Spinner } from '@heroui/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
-import { parseXlsxSheets, type XlsxSheetPreview } from '@/lib/parseXlsx';
+import { parseXlsxSheets, type XlsxSheetPreview } from '@/lib/parsers/parseXlsx';
 import { useAppSelector } from '@/redux/hooks';
 import { HeaderButtons } from './HeaderButtons';
 

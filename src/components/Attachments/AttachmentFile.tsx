@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, File, FileLetterP, FileLetterW, MusicNote, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, File, FileLetterP, FileLetterW, FileLetterX, MusicNote, TrashBin } from '@gravity-ui/icons';
 import { Spinner, Tooltip } from '@heroui/react';
 import Image from 'next/image';
 import { useState, type KeyboardEvent } from 'react';
@@ -22,6 +22,14 @@ import {
   isXlsxAttachment,
   kanbanAttachmentDownloadPath,
 } from './utils';
+
+const FILE_ICONS = {
+  pdf: { Icon: FileLetterP, className: 'text-danger size-10' },
+  doc: { Icon: FileLetterW, className: 'text-blue-600 size-10' },
+  xls: { Icon: FileLetterX, className: 'text-emerald-600 size-10' },
+  mp3: { Icon: MusicNote, className: 'text-accent size-10' },
+  file: { Icon: File, className: 'text-muted size-10' },
+} as const;
 
 type AttachmentFileProps = {
   cardId: number;
@@ -50,14 +58,13 @@ export function AttachmentFile({
   const showImagePreview = isImage && Boolean(attachment.previewUrl);
   const canOpenPreview = (isImage || isDocx || isXlsx || isPdf || isMp3) && !disabled;
   const actionVariant = isCardHovered ? 'primary' : 'ghost';
-  const FileIcon = isPdf ? FileLetterP : isDocx ? FileLetterW : isMp3 ? MusicNote : File;
-  const fileIconClassName = isPdf
-    ? 'text-danger size-10'
-    : isDocx
-      ? 'text-blue-600 size-10'
-      : isMp3
-        ? 'text-accent size-10'
-        : 'text-muted size-10';
+  const { Icon: FileIcon, className: fileIconClassName } = FILE_ICONS[
+    (isPdf && 'pdf') ||
+    (isDocx && 'doc') ||
+    (isXlsx && 'xls') ||
+    (isMp3 && 'mp3') ||
+    'file'
+  ];
 
   const openPreview = () => {
     if (canOpenPreview) {

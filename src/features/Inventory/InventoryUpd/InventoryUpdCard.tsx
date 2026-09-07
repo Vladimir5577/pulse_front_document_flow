@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, File, FileLetterP, FileLetterW, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, File, FileLetterP, FileLetterW, FileLetterX, TrashBin } from '@gravity-ui/icons';
 import { Button, Skeleton, Spinner } from '@heroui/react';
 import { useCallback, useEffect } from 'react';
 
@@ -31,15 +31,18 @@ type InventoryUpdCardProps = {
   onShowItems: (updId: number) => void;
 };
 
-/** Иконка по типу: pdf и docx узнаваемы с одного взгляда, остальное общим листом. */
+/** Иконка по типу: pdf, word и excel узнаваемы с одного взгляда, остальное общим листом. */
 function FileGlyph({ file }: { file: InventoryUpdFile }) {
   const extension = file.filename.split('.').pop()?.toLowerCase() ?? '';
 
   if (file.contentType === 'application/pdf' || extension === 'pdf') {
     return <FileLetterP className="text-danger size-5 shrink-0" aria-hidden />;
   }
-  if (extension === 'docx') {
+  if (extension === 'doc' || extension === 'docx') {
     return <FileLetterW className="text-accent size-5 shrink-0" aria-hidden />;
+  }
+  if (extension === 'xls' || extension === 'xlsx') {
+    return <FileLetterX className="text-emerald-600 size-5 shrink-0" aria-hidden />;
   }
 
   return <File className="text-muted size-5 shrink-0" aria-hidden />;

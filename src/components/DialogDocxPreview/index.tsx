@@ -4,6 +4,8 @@ import { Modal, Spinner } from '@heroui/react';
 import { renderAsync } from 'docx-preview';
 import { useEffect, useRef, useState } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
+import { isOleCompound } from '@/lib/parsers/oleCfb';
+import { parseDocHtml } from '@/lib/parsers/parseDoc';
 import { useAppSelector } from '@/redux/hooks';
 import { HeaderButtons } from './HeaderButtons';
 
@@ -59,13 +61,17 @@ export function DialogDocxPreview({
         if (cancelled || !bodyRef.current) return;
         bodyRef.current.innerHTML = '';
         if (styleRef.current) styleRef.current.innerHTML = '';
-        // ponytail: HTML approximation of DOCX — convert to PDF on backend if layout fidelity matters
-        await renderAsync(blob, bodyRef.current, styleRef.current ?? undefined, {
-          inWrapper: true,
-          breakPages: true,
-          // иначе Word-разрывы страниц игнорируются → всё слипается в одну «ленту»
-          ignoreLastRenderedPageBreak: false,
-        });
+        const header = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+        if (isOleCompound(header)) {
+          bodyRef.current.innerHTML = await parseDocHtml(blob, filename);
+        } else {
+          // ponytail: HTML approximation of DOCX — convert to PDF on backend if layout fidelity matters
+          await renderAsync(blob, bodyRef.current, styleRef.current ?? undefined, {
+            inWrapper: true,
+            breakPages: true,
+            ignoreLastRenderedPageBreak: false,
+          });
+        }
         if (!cancelled) setReady(true);
       })
       .catch(() => {
@@ -78,7 +84,7 @@ export function DialogDocxPreview({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, isOpen, url]);
+  }, [accessToken, filename, isOpen, url]);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>

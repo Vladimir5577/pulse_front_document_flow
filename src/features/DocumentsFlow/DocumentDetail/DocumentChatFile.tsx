@@ -14,6 +14,8 @@ import {
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
 import { fetchAuthedBlob } from '@/lib/download';
+import { isOleCompound } from '@/lib/parsers/oleCfb';
+import { parseDocHtml } from '@/lib/parsers/parseDoc';
 import { formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
@@ -84,12 +86,16 @@ async function printAuthedPreviewFile(
     const body = printWindow.document.createElement('div');
     const style = printWindow.document.createElement('div');
     printWindow.document.body.replaceChildren(style, body);
-    // ponytail: HTML approximation of DOCX — same as DialogDocxPreview
-    await renderAsync(blob, body, style, {
-      inWrapper: true,
-      breakPages: true,
-      ignoreLastRenderedPageBreak: false,
-    });
+    const header = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+    if (isOleCompound(header)) {
+      body.innerHTML = await parseDocHtml(blob, filename);
+    } else {
+      await renderAsync(blob, body, style, {
+        inWrapper: true,
+        breakPages: true,
+        ignoreLastRenderedPageBreak: false,
+      });
+    }
     printWindow.focus();
     printWindow.print();
   } catch {

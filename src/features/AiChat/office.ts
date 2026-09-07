@@ -10,7 +10,7 @@
  * ничего нового в сборку не приезжает. Загружаем его динамически — парсер
  * нужен только тем, кто реально приложил офисный файл.
  */
-import { parseXlsxSheets } from '@/lib/parseXlsx';
+import { parseXlsxSheets } from '@/lib/parsers/parseXlsx';
 import { MAX_OFFICE_ROWS_PER_SHEET, MAX_OFFICE_TEXT_LENGTH } from './constants';
 
 type ZipArchive = Awaited<ReturnType<typeof openZip>>;

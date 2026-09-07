@@ -34,21 +34,25 @@ export function isImageAttachment(att: BoardCardAttachment): boolean {
 export function isDocxAttachment(att: BoardCardAttachment): boolean {
   if (
     att.contentType ===
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    att.contentType === 'application/msword'
   ) {
     return true;
   }
-  return att.filename.split('.').pop()?.toLowerCase() === 'docx';
+  const ext = att.filename.split('.').pop()?.toLowerCase();
+  return ext === 'doc' || ext === 'docx';
 }
 
 export function isXlsxAttachment(att: BoardCardAttachment): boolean {
   if (
     att.contentType ===
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+    att.contentType === 'application/vnd.ms-excel'
   ) {
     return true;
   }
-  return att.filename.split('.').pop()?.toLowerCase() === 'xlsx';
+  const ext = att.filename.split('.').pop()?.toLowerCase();
+  return ext === 'xls' || ext === 'xlsx';
 }
 
 export function isPdfAttachment(att: BoardCardAttachment): boolean {

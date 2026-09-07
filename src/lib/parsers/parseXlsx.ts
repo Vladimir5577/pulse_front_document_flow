@@ -1,7 +1,10 @@
 /**
  * Разбор .xlsx (zip + XML) в таблицу. Формулы не считаем — берём кэш из файла.
- * jszip уже стоит как зависимость docx-preview.
+ * jszip уже стоит как зависимость docx-preview. Старый .xls — в parseXls.
  */
+
+import { isOleCompound } from './oleCfb';
+import { parseXlsSheets } from './parseXls';
 type ZipArchive = Awaited<ReturnType<typeof openZip>>;
 
 export type XlsxSheetPreview = {
@@ -134,6 +137,11 @@ export async function parseXlsxSheets(
   data: Blob,
   options: { maxRows: number; filename?: string },
 ): Promise<XlsxSheetPreview[]> {
+  const header = new Uint8Array(await data.slice(0, 8).arrayBuffer());
+  if (isOleCompound(header)) {
+    return parseXlsSheets(data, options);
+  }
+
   const zip = await openZip(data, options.filename);
   const [strings, dateStyles, sheets] = await Promise.all([
     readSharedStrings(zip),

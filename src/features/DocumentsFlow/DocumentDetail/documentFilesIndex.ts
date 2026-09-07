@@ -43,21 +43,23 @@ export function isDocumentPdfFile(file: FileKindInput): boolean {
 export function isDocumentDocxFile(file: FileKindInput): boolean {
   if (
     file.contentType ===
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    file.contentType === 'application/msword'
   ) {
     return true;
   }
-  return getFileExtension(file.filename) === 'docx';
+  return ['doc', 'docx'].includes(getFileExtension(file.filename));
 }
 
 export function isDocumentXlsxFile(file: FileKindInput): boolean {
   if (
     file.contentType ===
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+    file.contentType === 'application/vnd.ms-excel'
   ) {
     return true;
   }
-  return getFileExtension(file.filename) === 'xlsx';
+  return ['xls', 'xlsx'].includes(getFileExtension(file.filename));
 }
 
 export function canPreviewDocumentFile(file: FileKindInput): boolean {
