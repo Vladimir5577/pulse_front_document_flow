@@ -41,17 +41,13 @@ export function AcknowledgmentSplitView({
 }: AcknowledgmentSplitViewProps) {
   const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
   const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(!selectedDocumentId);
+  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
 
   useLayoutEffect(() => {
     const panel = detailPanelRef.current;
-    if (!panel) return;
-    if (selectedDocumentId) {
-      if (panel.isCollapsed()) panel.expand();
-      else setDetailCollapsed(false);
-      return;
-    }
-    if (!panel.isCollapsed()) panel.collapse();
+    if (!panel || !selectedDocumentId) return;
+    if (panel.isCollapsed()) panel.expand();
+    else setDetailCollapsed(false);
   }, [isLg, selectedDocumentId]);
 
   if (!isLg) {
@@ -78,7 +74,7 @@ export function AcknowledgmentSplitView({
         <Resizable.Panel
           id={listPanelId}
           className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={selectedDocumentId ? listDefaultSize : 100}
+          defaultSize={listDefaultSize}
           minSize={100 - detailMaxSize}
         >
           <List
@@ -101,7 +97,7 @@ export function AcknowledgmentSplitView({
           className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col !overflow-hidden border-l shadow-sm"
           collapsible
           collapsedSize={0}
-          defaultSize={selectedDocumentId ? detailDefaultSize : 0}
+          defaultSize={detailDefaultSize}
           handleRef={detailPanelRef}
           maxSize={detailMaxSize}
           minSize={ACK_DETAIL_MIN_SIZE}
@@ -113,7 +109,7 @@ export function AcknowledgmentSplitView({
               detail(selectedDocumentId, onBack)
             ) : (
               <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
-                Выберете документ для просмотра
+                Выберите документ для просмотра
               </div>
             )}
           </DocumentDetailPanelShell>
