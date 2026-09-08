@@ -199,7 +199,7 @@ export async function parseDocHtml(data: Blob, filename?: string): Promise<strin
     .map((line) => `<p>${escapeHtml(line) || '<br>'}</p>`)
     .join('');
   return (
-    `<div style="max-width:794px;margin:24px auto;background:#fff;padding:48px 64px;` +
+    '<div style="max-width:794px;margin:24px auto;background:#fff;padding:48px 64px;' +
     `min-height:100%;box-shadow:0 0 0 1px #e5e5e5">${body}</div>`
   );
 }
