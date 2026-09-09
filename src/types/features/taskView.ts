@@ -11,7 +11,17 @@ export type TaskViewCardPatch = { id: number } & Partial<BoardCardDetail> & Part
 
 export type TaskViewActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
 
-/** Контекст панели (`GET /spa/api/kanban/cards/{id}/standalone`). */
+/** Контекст панели: с доски прокидываем сами, иначе из `GET .../standalone`. */
+export interface OpenTaskContext {
+  projectId: number;
+  memberRole: string;
+  members: ProjectMember[];
+  columns: BoardColumn[];
+  labels?: BoardCardLabel[];
+  doneColumnId: number | null;
+}
+
+/** Контекст панели (`GET /spa/api/kanban/cards/{id}/standalone` или с доски). */
 export interface TaskViewContextState {
   projectId: number | null;
   memberRole: string | null;

@@ -21,6 +21,7 @@ import type {
   BoardCardSubtask,
   KanbanItem,
 } from '@/types/features/projects';
+import type { OpenTaskContext } from '@/types/features/taskView';
 import type { AppDispatch, RootState } from '../../store';
 import { toggleCardLabel } from './labels';
 
@@ -214,19 +215,58 @@ export const updateBoardCardTitle = (cardId: number, title: string) =>
     return updated;
   };
 
-/** Открывает панель задачи: `GET /spa/api/kanban/cards/{id}/standalone`. */
-export const openTask = (cardId: number) =>
+/** Контекст с уже загруженных проекта и доски — тогда `standalone` не нужен. */
+export function openTaskContextFromProject(state: RootState): OpenTaskContext | null {
+  const project = state.projects.view.data;
+  const board = state.projects.boardView.data;
+  if (!project || !board) return null;
+  return {
+    projectId: project.id,
+    memberRole: project.memberRole,
+    members: project.members,
+    columns: board.columns,
+    labels: board.labels ?? [],
+    doneColumnId: board.doneColumnId,
+  };
+}
+
+/**
+ * Открывает панель задачи.
+ * С контекстом доски — `GET /spa/api/kanban/cards/{id}`.
+ * Без него (`/my`, уведомления, архив) — `.../standalone`.
+ */
+export const openTask = (cardId: number, context?: OpenTaskContext | null) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
     dispatch(openCardView(cardId));
 
     try {
       const accessToken = getState().auth.accessToken;
-      const data = await apiFetch<BoardCardStandalone>(`/spa/api/kanban/cards/${cardId}/standalone`, {
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const headers = { Authorization: `Bearer ${accessToken}` };
 
-      const card = data.card;
+      let card: BoardCardDetail;
+      let opened: OpenTaskContext;
+
+      if (context) {
+        card = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}`, {
+          credentials: 'include',
+          headers,
+        });
+        opened = context;
+      } else {
+        const data = await apiFetch<BoardCardStandalone>(`/spa/api/kanban/cards/${cardId}/standalone`, {
+          credentials: 'include',
+          headers,
+        });
+        card = data.card;
+        opened = {
+          projectId: data.projectId,
+          memberRole: data.memberRole,
+          members: data.members ?? [],
+          columns: data.columns ?? [],
+          labels: data.labels ?? [],
+          doneColumnId: data.doneColumnId,
+        };
+      }
 
       // Пока ответ шёл, могли открыть другую задачу или закрыть панель.
       if (getState().taskView.card.cardId !== cardId) {
@@ -236,12 +276,12 @@ export const openTask = (cardId: number) =>
       dispatch(cardViewFetched(card));
       dispatch(
         cardContextOpened({
-          projectId: data.projectId,
-          memberRole: data.memberRole,
-          members: data.members ?? [],
-          columns: data.columns ?? [],
-          labels: data.labels ?? [],
-          doneColumnId: data.doneColumnId,
+          projectId: opened.projectId,
+          memberRole: opened.memberRole,
+          members: opened.members,
+          columns: opened.columns,
+          labels: opened.labels ?? [],
+          doneColumnId: opened.doneColumnId,
         }),
       );
       return card;
@@ -261,6 +301,11 @@ export const closeTask = () => (dispatch: AppDispatch) => {
   dispatch(resetCardContext());
   dispatch(resetCardView());
 };
+
+/** Панель с доски: контекст из Redux, карточка — `GET .../cards/{id}`. */
+export const openTaskFromBoard = (cardId: number) =>
+  (dispatch: AppDispatch, getState: () => RootState) =>
+    dispatch(openTask(cardId, openTaskContextFromProject(getState())));
 
 export interface UpdateBoardCardPayload {
   title?: string;

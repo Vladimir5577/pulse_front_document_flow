@@ -9,7 +9,7 @@ import type { Key } from 'react-aria-components';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectBoardColumns, selectBoardItems } from '@/redux/projects/selectors/projectsSelector';
-import { openTask } from '@/redux/taskView/thunks/cards';
+import { openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 
 /** Палитра быстрого поиска задач по доске (Ctrl/Cmd+K). Pro Command с встроенным фильтром. */
 export function KanbanCommand() {
@@ -38,7 +38,7 @@ export function KanbanCommand() {
   const handleAction = (key: Key) => {
     setOpen(false);
     const cardId = Number(key);
-    void dispatch(openTask(cardId));
+    void dispatch(openTaskFromBoard(cardId));
     if (projectId != null && boardId != null) {
       router.push(projectTaskPath(projectId, boardId, cardId), { scroll: false });
     }

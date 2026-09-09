@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/slices';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { fetchProjectBoard } from '@/redux/projects/thunks/boards';
-import { closeTask, openTask } from '@/redux/taskView/thunks/cards';
+import { closeTask, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { AppAside } from '@/features/AppSidebar/AppAside';
@@ -49,6 +49,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     (state) => state.projects.view,
   );
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const loadedBoardId = useAppSelector((state) => state.projects.boardView.data?.id);
   const sidebarProjectName = useAppSelector(
     (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
   );
@@ -131,9 +132,14 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     }
 
     if (taskIdFromPath != null) {
+      // Ждём доску: без неё контекст панели не из чего собрать, уйдём в standalone.
+      if (loadedBoardId !== currentBoardId) {
+        return;
+      }
+
       const isNewCard = taskIdFromPath !== cardIdRef.current;
       if (isNewCard) {
-        void dispatch(openTask(taskIdFromPath));
+        void dispatch(openTaskFromBoard(taskIdFromPath));
       }
 
       const tabParam = searchParams.get(TAB_SEARCH_PARAM);
@@ -148,7 +154,15 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     if (cardIdRef.current != null) {
       dispatch(closeTask());
     }
-  }, [boardBelongsToProject, dispatch, isProjectLoaded, searchParams, taskIdFromPath]);
+  }, [
+    boardBelongsToProject,
+    currentBoardId,
+    dispatch,
+    isProjectLoaded,
+    loadedBoardId,
+    searchParams,
+    taskIdFromPath,
+  ]);
 
   useEffect(() => {
     if (!isProjectLoaded) {

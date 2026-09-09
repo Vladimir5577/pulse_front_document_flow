@@ -16,7 +16,7 @@ import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
-import { completeBoardCard, openTask } from '@/redux/taskView/thunks/cards';
+import { completeBoardCard, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { CardSubtasks } from './CardSubtasks';
@@ -131,7 +131,7 @@ export const KanbanCard = memo(function KanbanCard({
     ) {
       return;
     }
-    void dispatch(openTask(task.id));
+    void dispatch(openTaskFromBoard(task.id));
 
     if (projectId != null && boardId != null) {
       router.push(projectTaskPath(projectId, boardId, task.id), { scroll: false });
