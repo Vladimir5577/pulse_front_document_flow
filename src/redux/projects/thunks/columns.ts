@@ -1,7 +1,8 @@
+import { applyPositions } from '@/features/Projects/utils/fractionalPosition';
 import { apiFetch } from '@/lib/api';
 import type { BoardColumn } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
-import { boardColumnAdded, boardColumnPatched, boardColumnRemoved } from '../slices';
+import { boardColumnAdded, boardColumnPatched, boardColumnRemoved, boardColumnsReplaced } from '../slices';
 
 interface CreateBoardColumnResponse {
   id: number;
@@ -55,6 +56,7 @@ interface UpdateBoardColumnResponse {
   title: string;
   headerColor: string;
   position: number;
+  rebalancedColumns: { id: number; position: number }[] | null;
 }
 
 /**
@@ -90,6 +92,13 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
       return null;
     }
 
+    const rebalanced = updated.rebalancedColumns;
+    // Ребаланс переписал position всех колонок. Ставим числа на место — иначе
+    // sortByPosition утащит колонку среди ещё старых соседей.
+    if (rebalanced?.length && board) {
+      dispatch(boardColumnsReplaced(applyPositions(board.columns, rebalanced)));
+    }
+
     const column: BoardColumn = {
       ...existing,
       title: updated.title,
@@ -103,7 +112,7 @@ export const patchBoardColumn = (columnId: number, payload: PatchBoardColumnPayl
           id: columnId,
           title: updated.title,
           headerColor: updated.headerColor,
-          position: updated.position,
+          ...(!rebalanced?.length && { position: updated.position }),
         },
       }),
     );
