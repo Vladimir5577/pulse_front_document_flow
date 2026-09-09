@@ -24,6 +24,7 @@ import {
   ALL_VOICEMAIL_STATUSES,
   DEFAULT_VOICEMAIL_PAGE_SIZE,
   VOICEMAIL_SEARCH_SCAN_LIMIT,
+  voicemailMailboxName,
 } from './constants';
 import { useVoicemailLayout } from './hooks/useVoicemailLayout';
 import {
@@ -45,11 +46,6 @@ import { VoicemailList } from './VoicemailList';
 
 export default function Voicemail() {
   const user = useAppSelector((state) => state.auth.user);
-  const userRoles = user?.roles ?? [];
-  const canView =
-    userRoles.includes('ROLE_CITIZEN_APPEAL') ||
-    userRoles.includes('ROLE_ANALYTIC') ||
-    userRoles.includes('ROLE_ADMIN');
 
   const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
     useVoicemailLayout();
@@ -131,7 +127,12 @@ export default function Voicemail() {
         nextTotal = nextRows.length;
         nextPages = 1;
       }
-      setMailboxes(summary.items);
+      setMailboxes(
+        summary.items.map((item) => ({
+          ...item,
+          name: voicemailMailboxName(item.mailbox, item.name),
+        })),
+      );
       setRows(nextRows);
       setTotal(nextTotal);
       setPages(nextPages);
@@ -152,9 +153,8 @@ export default function Voicemail() {
   }, [dateFrom, dateTo, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search]);
 
   useEffect(() => {
-    if (!canView) return;
     void loadList();
-  }, [canView, loadList]);
+  }, [loadList]);
 
   useEffect(() => {
     setSearchDraft(search);
@@ -231,14 +231,6 @@ export default function Voicemail() {
     },
     [selectedRow, user],
   );
-
-  if (!canView) {
-    return (
-      <div className="p-4 text-sm text-danger">
-        Недостаточно прав для просмотра голосовой почты.
-      </div>
-    );
-  }
 
   if (!isReady) {
     return null;

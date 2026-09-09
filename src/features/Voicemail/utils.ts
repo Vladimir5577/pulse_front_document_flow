@@ -3,7 +3,7 @@ import type { User } from '@/types/global';
 import type { VoicemailMessage, VoicemailRow } from '@/types/features/voicemail';
 
 import { voicemailAudioUrl } from './api';
-import { VOICEMAIL_STATUS_CHOICES } from './constants';
+import { VOICEMAIL_STATUS_CHOICES, voicemailMailboxName } from './constants';
 
 /** Минимальная ширина панели обращения (% от группы Resizable). */
 export const VOICEMAIL_DETAIL_MIN_SIZE = 30;
@@ -104,5 +104,9 @@ export function buildVoicemailTaskText(row: VoicemailRow): string {
 }
 
 export function toVoicemailRow(message: VoicemailMessage): VoicemailRow {
-  return { ...message, audioUrl: voicemailAudioUrl(message.id) };
+  return {
+    ...message,
+    mailboxName: voicemailMailboxName(message.mailbox, message.mailboxName),
+    audioUrl: voicemailAudioUrl(message.id),
+  };
 }
