@@ -27,6 +27,22 @@ export function flattenBoardCards(cardsByColumnId: Record<string, KanbanItem[]>)
   return Object.values(cardsByColumnId).flat();
 }
 
+/** Проставляет новые position на месте — порядок массивов не трогает. */
+export function applyCardPositions(
+  cardsByColumnId: Record<string, KanbanItem[]>,
+  positions: { id: number; position: number }[],
+): Record<string, KanbanItem[]> {
+  const byId = new Map(positions.map((item) => [item.id, item.position]));
+  const next: Record<string, KanbanItem[]> = {};
+  for (const [key, cards] of Object.entries(cardsByColumnId)) {
+    next[key] = cards.map((card) => {
+      const position = byId.get(card.id);
+      return position !== undefined && position !== card.position ? { ...card, position } : card;
+    });
+  }
+  return next;
+}
+
 /** Переиспользует предыдущий объект карточки, если поля не изменились — критично для memo. */
 export function reuseBoardCard(
   prev: KanbanItem | undefined,

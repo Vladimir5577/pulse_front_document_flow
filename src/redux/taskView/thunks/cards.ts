@@ -1,11 +1,13 @@
 import { toast } from '@/components/Toast';
-import { computePosition, findBoardCard } from '@/features/Projects/utils/boardCards';
+import { applyCardPositions, computePosition, findBoardCard } from '@/features/Projects/utils/boardCards';
 import { apiFetch } from '@/lib/api';
 import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '@/redux/projects/cardActionGuard';
+import { boardCardsByColumnReplaced } from '@/redux/projects/slices';
 import { addProjectMember } from '@/redux/projects/thunks/members';
 import { emitTaskViewChanged, notifyCardChanged } from '@/redux/taskView/events';
 import {
   cardContextOpened,
+  cardPatched,
   cardViewFetchError,
   cardViewFetched,
   openCardView,
@@ -50,6 +52,7 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
       columnId: number;
       position: number;
       updatedAt: string | null;
+      rebalancedCards: { id: number; position: number }[] | null;
     }>(`/spa/api/kanban/cards/${cardId}/move`, {
       method: 'POST',
       credentials: 'include',
@@ -67,6 +70,17 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
     }
 
     const board = getState().projects.boardView.data;
+    const rebalanced = moveResult.rebalancedCards;
+    // Ребаланс переписал position всей колонки. Ставим числа на место, порядок
+    // массивов не трогаем: optimistic DnD уже верен, а insertByPosition среди
+    // ещё старых соседей утащит карточку. Mercure-эхо тех же id глушим.
+    if (rebalanced?.length && board) {
+      dispatch(boardCardsByColumnReplaced(applyCardPositions(board.cardsByColumnId, rebalanced)));
+      for (const item of rebalanced) {
+        markLocalCardAction(item.id);
+      }
+    }
+
     const existing = board
       ? Object.values(board.cardsByColumnId).flat().find((it) => it.id === cardId)
       : undefined;
@@ -90,12 +104,22 @@ export const patchBoardCard = (cardId: number, payload: PatchBoardCardPayload) =
 
     notifyCardChanged(dispatch, {
       id: cardId,
-      ...(serverCorrected && { position: moveResult.position }),
+      ...(serverCorrected && !rebalanced?.length && { position: moveResult.position }),
       updatedAt: moveResult.updatedAt,
       columnId,
       columnTitle,
       status: String(columnId),
     });
+
+    if (rebalanced?.length) {
+      const open = getState().taskView.card.data;
+      if (open) {
+        const openPosition = rebalanced.find((item) => item.id === open.id)?.position;
+        if (openPosition !== undefined) {
+          dispatch(cardPatched({ id: open.id, position: openPosition }));
+        }
+      }
+    }
 
     if (!existing) {
       return null;
