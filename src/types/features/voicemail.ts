@@ -10,7 +10,7 @@ export interface VoicemailMailboxesResponse {
   items: VoicemailMailbox[];
 }
 
-export interface VoicemailUpdatedBy {
+export interface VoicemailUserRef {
   id: number;
   name: string;
 }
@@ -26,10 +26,13 @@ export interface VoicemailMessage {
   durationSec: number;
   hasAudio: boolean;
   audioError?: string;
+  playCount: number;
   status: VoicemailStatus;
+  statusBy: VoicemailUserRef | null;
+  statusAt: string | null;
   adminComment: string | null;
-  updatedBy: VoicemailUpdatedBy | null;
-  updatedAt: string | null;
+  commentBy: VoicemailUserRef | null;
+  commentAt: string | null;
 }
 
 export interface VoicemailPagination {
@@ -51,6 +54,16 @@ export interface VoicemailMessageFilters {
   dateTo?: string;
 }
 
+export interface VoicemailPlay {
+  user: VoicemailUserRef;
+  playedAt: string;
+}
+
+export interface VoicemailPlaysResponse {
+  items: VoicemailPlay[];
+  total: number;
+}
+
 export interface VoicemailPatchPayload {
   status?: VoicemailStatus;
   adminComment?: string;
@@ -59,4 +72,20 @@ export interface VoicemailPatchPayload {
 
 export interface VoicemailRow extends VoicemailMessage {
   audioUrl: string;
+}
+
+export interface VoicemailState {
+  items: VoicemailRow[];
+  mailboxes: VoicemailMailbox[];
+  total: number;
+  pages: number;
+  loading: boolean;
+  error: string | null;
+  saving: boolean;
+  selectedId: number | null;
+  selected: VoicemailRow | null;
+  playedByUsers: VoicemailPlay[];
+  playsMessageId: number | null;
+  playsLoading: boolean;
+  playsError: string | null;
 }

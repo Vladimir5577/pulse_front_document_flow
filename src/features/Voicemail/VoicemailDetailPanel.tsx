@@ -8,12 +8,23 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ButtonLink } from '@/components/ButtonLink';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
+import { toast } from '@/components/Toast';
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
-import type { VoicemailPatchPayload, VoicemailRow, VoicemailStatus } from '@/types/features/voicemail';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { voicemailPlayed } from '@/redux/voicemail/voicemailSlice';
+import { patchVoicemailMessage } from '@/redux/voicemail/voicemailThunk';
+import type {
+  VoicemailPatchPayload,
+  VoicemailRow,
+  VoicemailStatus,
+  VoicemailUserRef,
+} from '@/types/features/voicemail';
 
 import { VOICEMAIL_STATUS_CHOICES } from './constants';
+import { VoicemailListenersDialog } from './VoicemailListenersDialog';
 import {
   buildVoicemailTaskText,
   buildVoicemailTaskTitle,
@@ -31,6 +42,24 @@ const STATUS_ICON = {
   done: CircleCheck,
 } as const;
 
+function formatAuthorship(by: VoicemailUserRef | null, at: string | null): string | null {
+  if (!by && !at) return null;
+  return `Изменил(а) ${by?.name ?? '—'}${at ? ` · ${formatDateTimeHumanized(at)}` : ''}`;
+}
+
+function formatPlayCount(count: number): string {
+  const n = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word =
+    mod10 === 1 && mod100 !== 11
+      ? 'прослушивание'
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? 'прослушивания'
+        : 'прослушиваний';
+  return `${n} ${word}`;
+}
+
 const STATUS_SEGMENT_CLASS = {
   in_progress:
     'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
@@ -40,20 +69,20 @@ const STATUS_SEGMENT_CLASS = {
 
 type VoicemailDetailPanelProps = {
   row: VoicemailRow;
-  saving: boolean;
   onClose: () => void;
-  onPatch: (payload: VoicemailPatchPayload) => Promise<void>;
 };
 
 export function VoicemailDetailPanel({
   row,
-  saving,
   onClose,
-  onPatch,
 }: VoicemailDetailPanelProps) {
+  const dispatch = useAppDispatch();
+  const isAdmin = useAppSelector((state) => state.auth.user?.roles.includes('ROLE_ADMIN') ?? false);
+  const saving = useAppSelector((state) => state.voicemail.saving);
   const [adminComment, setAdminComment] = useState(row.adminComment ?? '');
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [playsOpen, setPlaysOpen] = useState(false);
 
   useEffect(() => {
     setAdminComment(row.adminComment ?? '');
@@ -63,15 +92,26 @@ export function VoicemailDetailPanel({
   const trimmedComment = adminComment.trim();
   const commentChanged = trimmedComment !== (row.adminComment?.trim() ?? '');
   const filename = voicemailDownloadName(row);
+  const statusAuthorship = formatAuthorship(row.statusBy, row.statusAt);
+  const commentAuthorship = formatAuthorship(row.commentBy, row.commentAt);
+
+  const handlePatch = async (payload: VoicemailPatchPayload) => {
+    const ok = await dispatch(patchVoicemailMessage(row.id, payload));
+    if (ok) toast.success(payload.status ? 'Статус обновлён' : 'Комментарий сохранён');
+  };
 
   const handleStatusChange = async (status: string) => {
     if (row.status === status) return;
-    await onPatch({ status: status as VoicemailStatus });
+    await handlePatch({ status: status as VoicemailStatus });
   };
 
   const handleSaveComment = async () => {
     if (!commentChanged) return;
-    await onPatch({ adminComment: trimmedComment });
+    await handlePatch({ adminComment: trimmedComment });
+  };
+
+  const handlePlayed = () => {
+    dispatch(voicemailPlayed(row.id));
   };
 
   const handleDownload = async () => {
@@ -79,6 +119,7 @@ export function VoicemailDetailPanel({
     setDownloading(true);
     try {
       await downloadAuthedFile(row.audioUrl, filename);
+      handlePlayed();
     } finally {
       setDownloading(false);
     }
@@ -180,16 +221,10 @@ export function VoicemailDetailPanel({
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <p
-                className="text-sm font-medium"
-                title={
-                  row.updatedAt
-                    ? `Обновлено в ${formatDateTimeHumanized(row.updatedAt)}`
-                    : undefined
-                }
-              >
-                Изменить статус
-              </p>
+              <p className="text-sm font-medium">Изменить статус</p>
+              {statusAuthorship ? (
+                <p className="text-muted text-xs">{statusAuthorship}</p>
+              ) : null}
               <Segment
                 aria-label="Изменить статус обращения"
                 className="w-full min-w-0"
@@ -232,14 +267,27 @@ export function VoicemailDetailPanel({
               </Button>
             ) : null}
           </Widget.Header>
-          <Widget.Content>
+          <Widget.Content className="flex flex-col gap-2">
             {row.hasAudio ? (
-              <VoicemailAudioPlayer durationSec={row.durationSec} url={row.audioUrl} />
+              <VoicemailAudioPlayer
+                durationSec={row.durationSec}
+                url={row.audioUrl}
+                onPlayed={handlePlayed}
+              />
             ) : (
               <p className="text-danger text-sm" role="alert">
                 {row.audioError || 'Записи нет'}
               </p>
             )}
+            {isAdmin ? (
+              <ButtonLink
+                className="self-start"
+                aria-label="Кто слушал запись"
+                onPress={() => setPlaysOpen(true)}
+              >
+                {formatPlayCount(row.playCount)}
+              </ButtonLink>
+            ) : null}
           </Widget.Content>
         </Widget>
 
@@ -248,11 +296,8 @@ export function VoicemailDetailPanel({
             <Widget.Title>Комментарий администратора</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-3">
-            {row.updatedBy || row.updatedAt ? (
-              <p className="text-muted text-xs">
-                Изменил(а) {row.updatedBy?.name ?? '—'}
-                {row.updatedAt ? ` · ${formatDateTimeHumanized(row.updatedAt)}` : ''}
-              </p>
+            {commentAuthorship ? (
+              <p className="text-muted text-xs">{commentAuthorship}</p>
             ) : null}
             <TextField aria-label="Комментарий администратора">
               <TextArea
@@ -276,11 +321,26 @@ export function VoicemailDetailPanel({
           </Widget.Content>
         </Widget>
       </div>
+      {isAdmin ? (
+        <VoicemailListenersDialog
+          isOpen={playsOpen}
+          messageId={row.id}
+          onOpenChange={setPlaysOpen}
+        />
+      ) : null}
     </div>
   );
 }
 
-function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: string }) {
+function VoicemailAudioPlayer({
+  durationSec,
+  url,
+  onPlayed,
+}: {
+  durationSec: number;
+  url: string;
+  onPlayed?: () => void;
+}) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -334,6 +394,7 @@ function VoicemailAudioPlayer({ durationSec, url }: { durationSec: number; url: 
       const objectUrl = URL.createObjectURL(audioBlob);
       blobUrlRef.current = objectUrl;
       setBlobUrl(objectUrl);
+      onPlayed?.();
     } catch {
       playAfterLoadRef.current = false;
       setFailed(true);

@@ -5,26 +5,19 @@ import type { Key } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
-import { toast } from '@/components/Toast';
 import {
   DOCUMENTS_FILTER_DEBOUNCE_MS,
   effectiveTextFilter,
   shouldApplyTextFilter,
 } from '@/features/DocumentsFlow/documentsFlowFilters';
-import { useAppSelector } from '@/redux/hooks';
-import type {
-  VoicemailMailbox,
-  VoicemailPatchPayload,
-  VoicemailRow,
-} from '@/types/features/voicemail';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { setSelectedVoicemail } from '@/redux/voicemail/voicemailSlice';
+import { fetchVoicemailList } from '@/redux/voicemail/voicemailThunk';
+import type { VoicemailRow } from '@/types/features/voicemail';
 
-import { fetchVoicemailMailboxes, fetchVoicemailMessages, patchVoicemailMessage } from './api';
 import {
   ALL_VOICEMAIL_MAILBOXES,
   ALL_VOICEMAIL_STATUSES,
-  DEFAULT_VOICEMAIL_PAGE_SIZE,
-  VOICEMAIL_SEARCH_SCAN_LIMIT,
-  voicemailMailboxName,
 } from './constants';
 import { useVoicemailLayout } from './hooks/useVoicemailLayout';
 import {
@@ -33,9 +26,6 @@ import {
   type VoicemailListFilters,
 } from './hooks/useVoicemailPageUrl';
 import {
-  formatVoicemailUserName,
-  matchesVoicemailSearch,
-  toVoicemailRow,
   VOICEMAIL_DETAIL_MIN_SIZE,
   VOICEMAIL_DETAIL_PANEL_ID,
   VOICEMAIL_LIST_PANEL_ID,
@@ -45,7 +35,10 @@ import { VoicemailDetailPanel } from './VoicemailDetailPanel';
 import { VoicemailList } from './VoicemailList';
 
 export default function Voicemail() {
-  const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
+  const { items, mailboxes, total, pages, loading, error, selected } = useAppSelector(
+    (state) => state.voicemail,
+  );
 
   const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
     useVoicemailLayout();
@@ -63,15 +56,7 @@ export default function Voicemail() {
   const { dateFrom, dateTo } = filtersFromUrl;
   const search = filtersFromUrl.search;
 
-  const [mailboxes, setMailboxes] = useState<VoicemailMailbox[]>([]);
-  const [rows, setRows] = useState<VoicemailRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [pages, setPages] = useState(0);
   const [searchDraft, setSearchDraft] = useState(search);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedRow, setSelectedRow] = useState<VoicemailRow | null>(null);
 
   const hasFilters =
     mailboxFilter !== ALL_VOICEMAIL_MAILBOXES ||
@@ -93,64 +78,36 @@ export default function Voicemail() {
     [filtersFromUrl, setListUrl],
   );
 
-  // setPageInUrl closes over searchParams — keep it out of loadList or a row click refetches the list.
   const setPageInUrlRef = useRef(setPageInUrl);
   useEffect(() => {
     setPageInUrlRef.current = setPageInUrl;
   });
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const appliedSearch = effectiveTextFilter(search);
-      const [summary, pack] = await Promise.all([
-        fetchVoicemailMailboxes(),
-        fetchVoicemailMessages(
-          appliedSearch ? 1 : pageFromUrl,
-          {
-            status: filtersFromUrl.status || undefined,
-            mailbox: filtersFromUrl.mailbox || undefined,
-            dateFrom: dateFrom || undefined,
-            dateTo: dateTo || undefined,
-          },
-          appliedSearch ? VOICEMAIL_SEARCH_SCAN_LIMIT : DEFAULT_VOICEMAIL_PAGE_SIZE,
-        ),
-      ]);
-      let nextRows = pack.items.map(toVoicemailRow);
-      let nextTotal = pack.pagination.total;
-      let nextPages = pack.pagination.pages;
-      if (appliedSearch) {
-        nextRows = nextRows.filter((row) =>
-          matchesVoicemailSearch(row.callerNumber, row.callerName, appliedSearch),
-        );
-        nextTotal = nextRows.length;
-        nextPages = 1;
-      }
-      setMailboxes(
-        summary.items.map((item) => ({
-          ...item,
-          name: voicemailMailboxName(item.mailbox, item.name),
-        })),
-      );
-      setRows(nextRows);
-      setTotal(nextTotal);
-      setPages(nextPages);
+  const loadList = useCallback(() => {
+    return dispatch(
+      fetchVoicemailList({
+        page: pageFromUrl,
+        filters: {
+          status: filtersFromUrl.status || undefined,
+          mailbox: filtersFromUrl.mailbox || undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+        },
+        search,
+      }),
+    ).then((result) => {
       if (
-        !appliedSearch &&
+        result &&
+        !result.appliedSearch &&
         pageFromUrl > 1 &&
-        pack.items.length === 0 &&
-        pack.pagination.pages > 0 &&
-        pack.pagination.pages !== pageFromUrl
+        result.empty &&
+        result.pages > 0 &&
+        result.pages !== pageFromUrl
       ) {
-        setPageInUrlRef.current(pack.pagination.pages);
+        setPageInUrlRef.current(result.pages);
       }
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не удалось загрузить голосовую почту');
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search]);
+    });
+  }, [dateFrom, dateTo, dispatch, filtersFromUrl.mailbox, filtersFromUrl.status, pageFromUrl, search]);
 
   useEffect(() => {
     void loadList();
@@ -171,16 +128,8 @@ export default function Voicemail() {
   }, [applyFilters, search, searchDraft]);
 
   useEffect(() => {
-    if (messageFromUrl == null) {
-      setSelectedRow(null);
-      return;
-    }
-    setSelectedRow((current) => {
-      const fromList = rows.find((row) => row.id === messageFromUrl);
-      if (fromList) return fromList;
-      return current?.id === messageFromUrl ? current : null;
-    });
-  }, [messageFromUrl, rows]);
+    dispatch(setSelectedVoicemail(messageFromUrl));
+  }, [dispatch, messageFromUrl]);
 
   const resetFilters = useCallback(() => {
     setSearchDraft('');
@@ -197,40 +146,15 @@ export default function Voicemail() {
 
   const handleSelect = useCallback(
     (row: VoicemailRow) => {
-      setSelectedRow(row);
+      dispatch(setSelectedVoicemail(row.id));
       setMessageInUrl(row.id);
     },
-    [setMessageInUrl],
+    [dispatch, setMessageInUrl],
   );
 
   const handleCloseDetail = useCallback(() => {
     setMessageInUrl(null);
   }, [setMessageInUrl]);
-
-  const handlePatch = useCallback(
-    async (payload: VoicemailPatchPayload) => {
-      if (!selectedRow) return;
-      const updatedByName = formatVoicemailUserName(user);
-      setSaving(true);
-      try {
-        const updated = await patchVoicemailMessage(selectedRow.id, {
-          ...payload,
-          ...(updatedByName ? { updatedByName } : {}),
-        });
-        const nextRow = toVoicemailRow(updated);
-        setRows((current) =>
-          current.map((row) => (row.id === nextRow.id ? nextRow : row)),
-        );
-        setSelectedRow(nextRow);
-        toast.success(payload.status ? 'Статус обновлён' : 'Комментарий сохранён');
-      } catch {
-        // apiFetch toast
-      } finally {
-        setSaving(false);
-      }
-    },
-    [selectedRow, user],
-  );
 
   if (!isReady) {
     return null;
@@ -238,7 +162,7 @@ export default function Voicemail() {
 
   const list = (
     <VoicemailList
-      selectedId={selectedRow?.id ?? null}
+      selectedId={selected?.id ?? null}
       mailboxes={mailboxes}
       mailboxFilter={mailboxFilter}
       mailboxLabel={mailboxLabel}
@@ -246,7 +170,7 @@ export default function Voicemail() {
       dateTo={dateTo}
       searchDraft={searchDraft}
       statusFilter={statusFilter}
-      rows={rows}
+      rows={items}
       loading={loading}
       error={error}
       total={total}
@@ -271,18 +195,16 @@ export default function Voicemail() {
     />
   );
 
-  const detail = selectedRow ? (
+  const detail = selected ? (
     <VoicemailDetailPanel
-      key={selectedRow.id}
-      row={selectedRow}
-      saving={saving}
+      key={selected.id}
+      row={selected}
       onClose={handleCloseDetail}
-      onPatch={handlePatch}
     />
   ) : null;
 
   if (!isLg) {
-    if (selectedRow) {
+    if (selected) {
       return (
         <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
           <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -294,7 +216,7 @@ export default function Voicemail() {
     return list;
   }
 
-  if (!selectedRow) {
+  if (!selected) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
         {list}

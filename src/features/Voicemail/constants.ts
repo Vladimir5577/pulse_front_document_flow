@@ -7,6 +7,7 @@ export const VOICEMAIL_STATUS_CHOICES = [
   { value: 'done', label: 'Отработано' },
 ] as const satisfies ReadonlyArray<{ value: VoicemailStatus; label: string }>;
 
+export const VOICEMAIL_PREFIX = '/spa/api/external-api/voicemail';
 export const DEFAULT_VOICEMAIL_PAGE_SIZE = 20;
 // ponytail: API max page size; server `search` if inbox grows past this
 export const VOICEMAIL_SEARCH_SCAN_LIMIT = 100;

@@ -2,8 +2,11 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import type { User } from '@/types/global';
 import type { VoicemailMessage, VoicemailRow } from '@/types/features/voicemail';
 
-import { voicemailAudioUrl } from './api';
-import { VOICEMAIL_STATUS_CHOICES, voicemailMailboxName } from './constants';
+import { VOICEMAIL_PREFIX, VOICEMAIL_STATUS_CHOICES, voicemailMailboxName } from './constants';
+
+export function voicemailAudioUrl(id: number): string {
+  return `${VOICEMAIL_PREFIX}/messages/${id}/audio`;
+}
 
 /** Минимальная ширина панели обращения (% от группы Resizable). */
 export const VOICEMAIL_DETAIL_MIN_SIZE = 30;
