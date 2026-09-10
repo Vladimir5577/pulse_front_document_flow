@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetProjectView } from '@/redux/projects/slices';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
+import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '../ProjectsNavbar';
 
 interface ProjectEditProps {
@@ -151,6 +152,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
           </Tabs.Panel>
         </Tabs>
       </div>
+      <ProjectHistoryAside overlayOnMobile />
     </>
   );
 }
