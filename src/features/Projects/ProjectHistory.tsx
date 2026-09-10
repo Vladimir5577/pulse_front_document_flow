@@ -1,19 +1,22 @@
 'use client';
 
 import { Clock, Xmark } from '@gravity-ui/icons';
-import { Button, Spinner, useMediaQuery } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Button, ListBox, SearchField, Select, Spinner, useMediaQuery } from '@heroui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { AppAside } from '@/features/AppSidebar/AppAside';
+import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { journalActionTitle } from '@/features/Projects/utils/journalTitle';
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { historyViewFiltersSet } from '@/redux/projects/slices';
 import {
   closeProjectHistory,
   fetchProjectHistory,
@@ -102,7 +105,7 @@ function journalDiffValue(action: string, value?: string) {
   return value;
 }
 
-function HistoryItem({ item }: { item: ProjectJournalItem }) {
+function HistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
   const hasDiff =
     Boolean(item.before || item.after) &&
     item.action !== 'label.added' &&
@@ -112,10 +115,12 @@ function HistoryItem({ item }: { item: ProjectJournalItem }) {
     <li className="border-separator border-b py-2.5 last:border-b-0">
       {item.entityLink ? (
         <Link href={item.entityLink} className="text-foreground block text-sm leading-snug hover:underline">
-          {phrase}
+          {n}. {phrase}
         </Link>
       ) : (
-        <p className="text-foreground text-sm leading-snug">{phrase}</p>
+        <p className="text-foreground text-sm leading-snug">
+          {n}. {phrase}
+        </p>
       )}
       {hasDiff ? (
         <p className="text-muted mt-1 text-sm leading-snug">
@@ -132,11 +137,30 @@ function HistoryItem({ item }: { item: ProjectJournalItem }) {
 export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
   const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.historyView.projectId);
-  const { items, loading, loadingMore, error, hasMore } = useAppSelector(
+  const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
+  const { items, loading, loadingMore, error, hasMore, userId, titleQuery } = useAppSelector(
     (state) => state.projects.historyView,
   );
-  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const canUndo = isActionAllowed('card_edit', memberRole);
+  const [titleDraft, setTitleDraft] = useState(titleQuery);
+  const hasFilters = userId != null || titleQuery.trim() !== '';
+
+  useEffect(() => {
+    setTitleDraft(titleQuery);
+  }, [titleQuery]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (titleDraft === titleQuery) return;
+      dispatch(historyViewFiltersSet({ titleQuery: titleDraft }));
+      if (projectId != null) void dispatch(fetchProjectHistory(projectId));
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [dispatch, projectId, titleDraft, titleQuery]);
+
+  const refetch = () => {
+    if (projectId == null) return;
+    void dispatch(fetchProjectHistory(projectId));
+  };
 
   const handleLoadMore = () => {
     if (projectId == null || loadingMore) return;
@@ -157,6 +181,56 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
 
         <h2 className="text-foreground text-md font-semibold">История</h2>
 
+        <div className="flex flex-col gap-2">
+          <SearchField
+            aria-label="Поиск по названию"
+            className="w-full"
+            value={titleDraft}
+            onChange={setTitleDraft}
+          >
+            <SearchField.Group className="w-full">
+              <SearchField.SearchIcon />
+              <SearchField.Input className="w-full" placeholder="Название объекта" />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+          <Select
+            className="w-full"
+            placeholder="Все авторы"
+            value={userId != null ? String(userId) : null}
+            onChange={(next: Key | null) => {
+              const raw = next ? String(next) : '';
+              const nextUserId = raw && raw !== 'all' ? Number(raw) : null;
+              dispatch(historyViewFiltersSet({ userId: Number.isFinite(nextUserId) ? nextUserId : null }));
+              refetch();
+            }}
+            aria-label="Автор"
+          >
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item id="all" textValue="Все авторы">
+                  Все авторы
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                {members.map((member) => {
+                  if (member.userId == null) return null;
+                  const label = formatProjectMemberName(member);
+                  return (
+                    <ListBox.Item key={member.userId} id={String(member.userId)} textValue={label}>
+                      {label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  );
+                })}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </div>
+
         {loading ? (
           <div className="flex justify-center py-8">
             <Spinner size="sm" />
@@ -166,13 +240,13 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
         {!loading && error != null ? <p className="text-danger text-sm">{i18n(error)}</p> : null}
 
         {!loading && !error && items.length === 0 ? (
-          <p className="text-muted text-sm">Жестов пока нет.</p>
+          <p className="text-muted text-sm">{hasFilters ? 'Ничего не найдено.' : 'Жестов пока нет.'}</p>
         ) : null}
 
         {!loading && items.length > 0 ? (
           <ul className="min-h-0 flex-1 overflow-y-auto">
-            {items.map((item) => (
-              <HistoryItem key={item.id} item={item} />
+            {items.map((item, i) => (
+              <HistoryItem key={item.id} item={item} n={i + 1} />
             ))}
           </ul>
         ) : null}

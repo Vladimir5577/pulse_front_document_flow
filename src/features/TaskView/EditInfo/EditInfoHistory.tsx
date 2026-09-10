@@ -3,54 +3,51 @@
 import { Clock } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
+import { journalActionTitle } from '@/features/Projects/utils/journalTitle';
 import { formatDateTimeHumanized } from '@/lib/utils';
+import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
 import { resetCardActivities } from '@/redux/taskView/slices';
-import type { BoardCardActivity } from '@/types/features/projects';
+import type { ProjectJournalItem } from '@/types/features/projects';
 
-function hasValue(value: string | null | undefined): value is string {
-  return value !== null && value !== undefined && value !== '';
+function historyDiffValue(action: string, value?: string) {
+  if (!value) {
+    if (action === 'card.updated.color' || action === 'column.updated.color') return 'без цвета';
+    if (action === 'card.updated.due_date' || action === 'card.updated.priority') return 'не задан';
+    return '—';
+  }
+  if (action === 'card.updated.priority') return i18n(value);
+  return value;
 }
 
-function ActivityChange({ activity }: { activity: BoardCardActivity }) {
-  const hasOld = hasValue(activity.oldValue);
-  const hasNew = hasValue(activity.newValue);
-
-  if (hasOld && hasNew) {
-    return (
-      <p className="text-muted mt-0.5 text-xs">
-        <span className="line-through opacity-70">{activity.oldValue}</span>
-        <span className="mx-1.5">→</span>
-        <span>{activity.newValue}</span>
-      </p>
-    );
-  }
-
-  if (hasNew) {
-    return <p className="text-muted mt-0.5 text-xs">{activity.newValue}</p>;
-  }
-
-  if (hasOld) {
-    return <p className="text-muted mt-0.5 text-xs">{activity.oldValue}</p>;
-  }
-
-  return null;
+function HistoryChange({ item }: { item: ProjectJournalItem }) {
+  const hasDiff =
+    Boolean(item.before || item.after) &&
+    item.action !== 'label.added' &&
+    item.action !== 'label.removed';
+  if (!hasDiff) return null;
+  return (
+    <p className="text-muted mt-0.5 text-xs">
+      {historyDiffValue(item.action, item.before)} → {historyDiffValue(item.action, item.after)}
+    </p>
+  );
 }
 
-function ActivityHistoryItem({ activity }: { activity: BoardCardActivity }) {
-  const author = activity.user?.name ?? 'Система';
-
+function CardHistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
+  const author = item.user?.name ?? 'Система';
   return (
     <li className="flex gap-2.5 py-2">
       <span className="text-muted bg-default mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
         <Clock className="size-3.5" />
       </span>
       <div className="min-w-0 flex-1 overflow-hidden">
-        <p className="text-foreground text-sm leading-snug">{activity.label}</p>
-        <ActivityChange activity={activity} />
+        <p className="text-foreground text-sm leading-snug">
+          {n}. {journalActionTitle(item.action, item.entityTitle, item.after)}
+        </p>
+        <HistoryChange item={item} />
         <p className="text-muted mt-1 text-xs">
-          {author} · {formatDateTimeHumanized(activity.createdAt)}
+          {author} · {formatDateTimeHumanized(item.createdAt)}
         </p>
       </div>
     </li>
@@ -124,11 +121,8 @@ export function EditInfoHistory() {
 
           {!loading && items.length > 0 ? (
             <ul className="divide-separator divide-y">
-              {items.map((activity, index) => (
-                <ActivityHistoryItem
-                  key={`${activity.type}-${activity.createdAt ?? 'unknown'}-${index}`}
-                  activity={activity}
-                />
+              {items.map((item, i) => (
+                <CardHistoryItem key={item.id} item={item} n={i + 1} />
               ))}
             </ul>
           ) : null}

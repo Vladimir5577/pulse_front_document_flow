@@ -87,30 +87,6 @@ export interface BoardCardSubtask {
   userName: string | null;
 }
 
-/** Автор события в ленте активности карточки. */
-export interface BoardCardActivityUser {
-  id: number;
-  name: string;
-}
-
-/** Событие истории задачи — `GET /spa/api/kanban/cards/{id}/activities`. */
-export interface BoardCardActivity {
-  type: string;
-  label: string;
-  icon: string;
-  oldValue: string | null;
-  newValue: string | null;
-  user: BoardCardActivityUser | null;
-  createdAt: string | null;
-}
-
-/** Ответ `GET /spa/api/kanban/cards/{id}/activities`. */
-export interface BoardCardActivitiesResponse {
-  items: BoardCardActivity[];
-  hasMore: boolean;
-  nextOffset: number;
-}
-
 /** Ответ `GET /spa/api/kanban/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;

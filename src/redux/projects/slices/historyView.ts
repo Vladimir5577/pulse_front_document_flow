@@ -11,6 +11,8 @@ export const projectsHistoryViewInitialState = {
   error: null as string | null,
   hasMore: false,
   nextCursor: 0,
+  userId: null as number | null,
+  titleQuery: '',
 };
 
 const projectsHistoryViewSlice = createSlice({
@@ -25,7 +27,16 @@ const projectsHistoryViewSlice = createSlice({
         state.hasMore = false;
         state.nextCursor = 0;
         state.error = null;
+        state.userId = null;
+        state.titleQuery = '';
       }
+    },
+    historyViewFiltersSet(
+      state,
+      action: PayloadAction<{ userId?: number | null; titleQuery?: string }>,
+    ) {
+      if (action.payload.userId !== undefined) state.userId = action.payload.userId;
+      if (action.payload.titleQuery !== undefined) state.titleQuery = action.payload.titleQuery;
     },
     historyViewClosed(state) {
       state.open = false;
@@ -69,6 +80,7 @@ const projectsHistoryViewSlice = createSlice({
 export const {
   historyViewOpened,
   historyViewClosed,
+  historyViewFiltersSet,
   historyViewFetch,
   historyViewFetchMore,
   historyViewFetched,

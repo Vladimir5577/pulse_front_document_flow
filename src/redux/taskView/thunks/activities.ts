@@ -4,21 +4,22 @@ import {
   cardActivitiesFetched,
   cardActivitiesLoading,
 } from '@/redux/taskView/slices';
-import type { BoardCardActivitiesResponse } from '@/types/features/projects';
+import type { ProjectJournalListResponse } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
 
-function cardActivitiesPath(cardId: number, offset: number): string {
-  const params = offset > 0 ? `?offset=${offset}` : '';
-  return `/spa/api/kanban/cards/${cardId}/activities${params}`;
+function cardHistoryPath(cardId: number, cursor: number): string {
+  const params = new URLSearchParams({ limit: '50' });
+  if (cursor > 0) params.set('cursor', String(cursor));
+  return `/spa/api/kanban/cards/${cardId}/history?${params}`;
 }
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-/** Загружает историю задачи — `GET /spa/api/kanban/cards/{cardId}/activities`. */
+/** Загружает историю задачи — `GET /spa/api/kanban/cards/{cardId}/history`. */
 export const fetchBoardCardActivities = (cardId: number, options?: { append?: boolean }) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardActivitiesResponse> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectJournalListResponse> => {
     const append = options?.append ?? false;
     const { card } = getState().taskView;
 
@@ -26,13 +27,13 @@ export const fetchBoardCardActivities = (cardId: number, options?: { append?: bo
       throw new Error('Карточка была закрыта или переключена');
     }
 
-    const offset = append ? card.activities.nextOffset : 0;
+    const cursor = append ? card.activities.nextCursor : 0;
 
     dispatch(cardActivitiesLoading({ append }));
 
     try {
       const accessToken = getState().auth.accessToken;
-      const data = await apiFetch<BoardCardActivitiesResponse>(cardActivitiesPath(cardId, offset), {
+      const data = await apiFetch<ProjectJournalListResponse>(cardHistoryPath(cardId, cursor), {
         credentials: 'include',
         headers: authHeaders(accessToken),
       });
@@ -43,9 +44,9 @@ export const fetchBoardCardActivities = (cardId: number, options?: { append?: bo
 
       dispatch(
         cardActivitiesFetched({
-          items: data.items,
+          items: data.items ?? [],
           hasMore: data.hasMore,
-          nextOffset: data.nextOffset,
+          nextCursor: data.nextCursor ?? 0,
           append,
         }),
       );

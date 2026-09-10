@@ -18,6 +18,7 @@ import projectsHistoryViewReducer, {
   historyViewFetched,
   historyViewFetchError,
   historyViewFetchMore,
+  historyViewFiltersSet,
   historyViewOpened,
   resetHistoryView as resetHistoryViewAction,
 } from './historyView';
@@ -156,6 +157,7 @@ export {
   historyViewFetched,
   historyViewFetchError,
   historyViewFetchMore,
+  historyViewFiltersSet,
   historyViewOpened,
   projectBoardAdded,
   projectBoardPatched,

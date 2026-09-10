@@ -42,6 +42,13 @@ export const fetchProjectHistory = (projectId: number, opts?: { append?: boolean
     if (append && history.nextCursor > 0) {
       params.set('cursor', String(history.nextCursor));
     }
+    if (history.userId != null) {
+      params.set('userId', String(history.userId));
+    }
+    const title = history.titleQuery.trim();
+    if (title) {
+      params.set('title', title);
+    }
 
     dispatch(append ? historyViewFetchMore() : historyViewFetch());
     try {
