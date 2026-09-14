@@ -37,8 +37,10 @@ export function DashboardSidebarSortableProjectItem({
     <Sidebar.MenuItem
       ref={ref}
       className={cn(
-        'touch-none active:cursor-grabbing',
-        isDragging && 'opacity-50',
+        'touch-none',
+        isDragging
+          ? '!cursor-grabbing opacity-50 [&_*]:!cursor-grabbing'
+          : 'cursor-pointer',
       )}
       href={fullHref}
       id={`${idPrefix}/projects/${project.id}`}

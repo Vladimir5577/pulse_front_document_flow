@@ -1,7 +1,7 @@
 'use client';
 
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
-import { Feedback } from '@dnd-kit/dom';
+import { DragDropProvider, PointerSensor, type DragEndEvent } from '@dnd-kit/react';
+import { Feedback, PointerActivationConstraints } from '@dnd-kit/dom';
 import { isSortable } from '@dnd-kit/react/sortable';
 import { Sidebar } from '@heroui-pro/react';
 import { Button, Tooltip } from '@heroui/react';
@@ -132,6 +132,17 @@ export function DashboardSidebarGroupProjects({
                       keyboardTransition: { duration: 30 },
                     })
                     : plugin,
+                )
+              }
+              sensors={(defaults) =>
+                defaults.map((sensor) =>
+                  sensor === PointerSensor
+                    ? PointerSensor.configure({
+                      activationConstraints: (event) =>
+                        event.pointerType === 'touch'
+                          ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
+                          : [new PointerActivationConstraints.Distance({ value: 3 })],
+                    }) : sensor,
                 )
               }
               onDragEnd={handleDragEnd}
