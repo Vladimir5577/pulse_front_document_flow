@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 export const SENTRY_HOST = 'pulse.dnrtko.ru';
 
 export function isSentryHost(host?: string | null): boolean {
-  return (host ?? '').split(':')[0].toLowerCase() === SENTRY_HOST;
+  return true; //(host ?? '').split(':')[0].toLowerCase() === SENTRY_HOST;
 }
 
 export function sentryBeforeSend<
