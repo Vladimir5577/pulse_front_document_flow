@@ -47,9 +47,6 @@ export default withSentryConfig(nextConfig, {
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
 
-  // Browser → /monitoring; на проде проксирует docker_env/nginx, не Next rewrite.
-  tunnelRoute: '/monitoring',
-
   webpack: {
     // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
     // See the following for more information:
