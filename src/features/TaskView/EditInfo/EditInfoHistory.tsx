@@ -27,19 +27,14 @@ function CardHistoryItem({
   const author = item.user?.name ?? 'Система';
   const diff = historyDiffLine(item.action, item.before, item.after, names);
   return (
-    <li className="flex gap-2.5 py-2">
-      <span className="text-muted bg-default mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-        <Clock className="size-3.5" />
-      </span>
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <p className="text-foreground text-sm leading-snug">
-          {n}. {historyActionTitle(item.action, item.entityTitle, item.after)}
-        </p>
-        {diff ? <p className="text-muted mt-0.5 text-xs">{diff}</p> : null}
-        <p className="text-muted mt-1 text-xs">
-          {author} · {formatDateTimeHumanized(item.createdAt)}
-        </p>
-      </div>
+    <li className="py-2">
+      <p className="text-foreground text-sm leading-snug">
+        {n}. {historyActionTitle(item.action, item.entityTitle, item.after)}
+      </p>
+      {diff ? <p className="text-muted mt-0.5 text-xs">{diff}</p> : null}
+      <p className="text-muted mt-1 text-xs">
+        {author} · {formatDateTimeHumanized(item.createdAt)}
+      </p>
     </li>
   );
 }
