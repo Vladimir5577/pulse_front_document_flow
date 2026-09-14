@@ -1,9 +1,9 @@
 import type {
-  BoardCardActivity,
   BoardCardDetail,
   BoardCardLabel,
   BoardColumn,
   KanbanItem,
+  ProjectJournalItem,
   ProjectMember,
 } from '@/types/features/projects';
 
@@ -38,12 +38,12 @@ export interface TaskViewCardState {
   error: string | null;
   activeTab: TaskViewActiveTab;
   activities: {
-    items: BoardCardActivity[];
+    items: ProjectJournalItem[];
     loading: boolean;
     loadingMore: boolean;
     error: string | null;
     hasMore: boolean;
-    nextOffset: number;
+    nextCursor: number;
     loaded: boolean;
   };
 }

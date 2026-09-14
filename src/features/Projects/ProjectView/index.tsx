@@ -10,6 +10,7 @@ import { closeTask, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { AppAside } from '@/features/AppSidebar/AppAside';
+import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
 import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
@@ -49,6 +50,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     (state) => state.projects.view,
   );
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const historyOpen = useAppSelector((state) => state.projects.historyView.open);
   const loadedBoardId = useAppSelector((state) => state.projects.boardView.data?.id);
   const sidebarProjectName = useAppSelector(
     (state) => state.auth.user?.projects?.find((item) => item.id === id)?.name,
@@ -248,7 +250,9 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
 
         {currentBoard ? <KanbanHeroUI /> : null}
       </div>
-      {!cardId ? null : isLg ? (
+      {historyOpen ? (
+        <ProjectHistoryAside overlayOnMobile />
+      ) : !cardId ? null : isLg ? (
         <AppAside decorativeResizeHandle>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
             <TaskView onClose={handleCloseTask} />

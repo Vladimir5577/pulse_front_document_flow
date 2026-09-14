@@ -1,8 +1,7 @@
-import { toast } from '@/components/Toast';
-import { applyCardPositions, computePosition, findBoardCard } from '@/features/Projects/utils/boardCards';
+import { applyCardPositions } from '@/features/Projects/utils/boardCards';
 import { apiFetch } from '@/lib/api';
 import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '@/redux/projects/cardActionGuard';
-import { boardCardsByColumnReplaced } from '@/redux/projects/slices';
+import { boardCardsByColumnReplaced, historyViewClosed } from '@/redux/projects/slices';
 import { addProjectMember } from '@/redux/projects/thunks/members';
 import { emitTaskViewChanged, notifyCardChanged } from '@/redux/taskView/events';
 import {
@@ -18,12 +17,10 @@ import type {
   BoardCardAssignee,
   BoardCardDetail,
   BoardCardStandalone,
-  BoardCardSubtask,
   KanbanItem,
 } from '@/types/features/projects';
 import type { OpenTaskContext } from '@/types/features/taskView';
 import type { AppDispatch, RootState } from '../../store';
-import { toggleCardLabel } from './labels';
 
 export interface PatchBoardCardPayload {
   position: number;
@@ -237,6 +234,7 @@ export function openTaskContextFromProject(state: RootState): OpenTaskContext | 
  */
 export const openTask = (cardId: number, context?: OpenTaskContext | null) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
+    dispatch(historyViewClosed());
     dispatch(openCardView(cardId));
 
     try {
@@ -410,138 +408,57 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
     return data.assignees;
   };
 
-function cardSubtasksPath(cardId: number): string {
-  return `/spa/api/kanban/cards/${cardId}/subtasks`;
-}
-
 export type DuplicateBoardCardTarget = {
   columnId: number;
   boardId: number;
 };
 
 /**
- * Дублирует карточку: POST (заголовок) + PATCH (поля) + исполнитель, метки, подзадачи.
- * Вложения и комментарии не копируются; автор новой карточки — текущий пользователь (бэкенд).
- * Метки копируются только в пределах той же доски (метки привязаны к доске).
+ * Дублирует карточку одним запросом. Вложения и комментарии не копируются.
+ * Метки копируются только в пределах той же доски.
  */
 export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTarget) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
     const accessToken = getState().auth.accessToken;
-    const project = getState().projects.view.data;
+    const currentBoardId = getState().projects.boardView.data?.id;
 
-    if (!project) {
-      throw new Error('Проект не загружен');
-    }
-
-    const source = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}`, {
+    const created = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}/duplicate`, {
+      method: 'POST',
       credentials: 'include',
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(target?.columnId != null ? { column_id: target.columnId } : {}),
     });
 
-    const columnId = target?.columnId ?? source.columnId;
-    const targetBoardId = target?.boardId ?? source.boardId;
-    const currentBoardId = getState().projects.boardView.data?.id;
-    const addToCurrentBoard = targetBoardId === currentBoardId;
-
-    let created: CreateBoardCardResponse | KanbanItem | null;
-    if (addToCurrentBoard) {
-      created = await dispatch(createBoardCard(columnId, source.title));
-    } else {
-      // ponytail: без cardAdded — карточка на другой доске, в текущий boardView не кладём
-      created = await apiFetch<CreateBoardCardResponse>('/spa/api/kanban/cards', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ column_id: columnId, title: source.title }),
-      });
-    }
-    if (!created) return null;
-
-    const newCardId = created.id;
-
-    const patch: UpdateBoardCardPayload = {};
-    if (source.description != null) patch.description = source.description;
-    if (source.priority != null) patch.priority = source.priority;
-    if (source.dueDate != null) patch.dueDate = source.dueDate;
-    if (source.borderColor != null) patch.borderColor = source.borderColor;
-
-    if (Object.keys(patch).length > 0) {
-      await dispatch(updateBoardCard(newCardId, patch));
+    if (currentBoardId == null || created.boardId !== currentBoardId) {
+      return null;
     }
 
-    const assignee = source.assignees[0];
-    if (assignee) {
-      await dispatch(setBoardCardAssignee(newCardId, assignee.id));
-    }
+    const subtasks = created.subtasks ?? [];
+    const item: KanbanItem = {
+      id: created.id,
+      title: created.title,
+      description: created.description,
+      position: created.position,
+      priority: created.priority,
+      dueDate: created.dueDate,
+      labels: created.labels,
+      assignees: created.assignees,
+      checklistTotal: subtasks.length,
+      checklistDone: subtasks.filter((subtask) => subtask.isCompleted).length,
+      commentsCount: created.comments?.length ?? 0,
+      borderColor: created.borderColor,
+      completedAt: created.completedAt,
+      updatedAt: created.updatedAt,
+      status: String(created.columnId),
+      subtasks,
+    };
 
-    if (targetBoardId === source.boardId) {
-      for (const label of source.labels) {
-        await dispatch(toggleCardLabel(project.id, source.boardId, newCardId, label));
-      }
-    }
-
-    const sourceSubtasks = source.subtasks ?? [];
-    let checklistDone = 0;
-
-    for (const sourceSubtask of sourceSubtasks) {
-      let subtask = await apiFetch<BoardCardSubtask>(cardSubtasksPath(newCardId), {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ title: sourceSubtask.title }),
-      });
-
-      const patchBody: Record<string, unknown> = {};
-      if (sourceSubtask.isCompleted) {
-        patchBody.isCompleted = true;
-      }
-      if (sourceSubtask.userId != null) {
-        const isMember = project.members.some((member) => member.userId === sourceSubtask.userId);
-        if (!isMember) {
-          await dispatch(addProjectMember(project.id, sourceSubtask.userId, 'KANBAN_EDITOR'));
-        }
-        patchBody.user_id = sourceSubtask.userId;
-      }
-
-      if (Object.keys(patchBody).length > 0) {
-        subtask = await apiFetch<BoardCardSubtask>(`${cardSubtasksPath(newCardId)}/${subtask.id}`, {
-          method: 'PATCH',
-          credentials: 'include',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(patchBody),
-        });
-      }
-
-      if (subtask.isCompleted) {
-        checklistDone += 1;
-      }
-    }
-
-    if (sourceSubtasks.length > 0 && addToCurrentBoard) {
-      notifyCardChanged(dispatch, {
-        id: newCardId,
-        checklistTotal: sourceSubtasks.length,
-        checklistDone,
-      });
-    }
-
-    if (!addToCurrentBoard) return null;
-
-    const boardAfter = getState().projects.boardView.data;
-    return (
-      (boardAfter
-        ? Object.values(boardAfter.cardsByColumnId).flat().find((item) => item.id === newCardId)
-        : undefined) ?? (created as KanbanItem)
-    );
+    markLocalCardAction(item.id);
+    emitTaskViewChanged({ kind: 'cardAdded', card: item });
+    return item;
   };
 
 interface ArchiveBoardCardResponse {
@@ -549,22 +466,12 @@ interface ArchiveBoardCardResponse {
   isArchived: boolean;
 }
 
-interface CompleteBoardCardResponse {
-  id: number;
-  completedAt: string | null;
-  completedBy: {
-    id: number;
-    firstname: string | null;
-    lastname: string | null;
-  } | null;
-}
-
 /** Переключает выполнение карточки через `PATCH /spa/api/kanban/cards/{id}/complete`. */
 export const completeBoardCard = (cardId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<CompleteBoardCardResponse> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
     const accessToken = getState().auth.accessToken;
 
-    const result = await apiFetch<CompleteBoardCardResponse>(`/spa/api/kanban/cards/${cardId}/complete`, {
+    const result = await apiFetch<BoardCardDetail>(`/spa/api/kanban/cards/${cardId}/complete`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -574,68 +481,15 @@ export const completeBoardCard = (cardId: number) =>
       id: cardId,
       completedAt: result.completedAt,
       completedBy: result.completedBy,
+      columnId: result.columnId,
+      columnTitle: result.columnTitle,
+      status: String(result.columnId),
+      position: result.position,
+      updatedAt: result.updatedAt,
     });
-
-    if (result.completedAt) {
-      await moveCompletedCardToDoneColumn(dispatch, getState, cardId);
-    }
 
     return result;
   };
-
-async function moveCompletedCardToDoneColumn(
-  dispatch: AppDispatch,
-  getState: () => RootState,
-  cardId: number,
-) {
-  const board = getState().projects.boardView.data;
-  const ctx = getState().taskView.context;
-  const card = getState().taskView.card.data;
-  const doneColumnId = ctx.projectId != null ? ctx.doneColumnId : board?.doneColumnId;
-  const columns = ctx.projectId != null ? ctx.columns : (board?.columns ?? []);
-  if (doneColumnId == null) return;
-
-  const found = board ? findBoardCard(board, cardId) : null;
-  const columnKey = found?.columnKey ?? (card?.id === cardId ? String(card.columnId) : null);
-  const position = found?.card.position ?? (card?.id === cardId ? card.position : null);
-  const updatedAt = found?.card.updatedAt ?? (card?.id === cardId ? card.updatedAt : null);
-  if (columnKey == null || position == null) return;
-  if (columnKey === String(doneColumnId)) return;
-
-  const targetColumn = columns.find((column) => column.id === doneColumnId);
-  if (!targetColumn) return;
-
-  const targetKey = String(doneColumnId);
-  const firstItem = board ? (board.cardsByColumnId[targetKey] ?? [])[0] : undefined;
-  const newPosition = computePosition(undefined, firstItem?.position);
-  const previous = {
-    columnId: Number(columnKey),
-    columnTitle: columns.find((column) => String(column.id) === columnKey)?.title ?? '',
-    status: columnKey,
-    position,
-  };
-
-  notifyCardChanged(dispatch, {
-    id: cardId,
-    columnId: doneColumnId,
-    columnTitle: targetColumn.title,
-    status: targetKey,
-    position: newPosition,
-  });
-
-  try {
-    await dispatch(
-      patchBoardCard(cardId, {
-        position: newPosition,
-        columnId: doneColumnId,
-        prevUpdatedAt: updatedAt,
-      }),
-    );
-  } catch {
-    notifyCardChanged(dispatch, { id: cardId, ...previous });
-    toast.error('Не удалось переместить задачу в колонку выполненных');
-  }
-}
 
 /** Переключает архив карточки через `PATCH /spa/api/kanban/cards/{id}/archive`. */
 export const archiveBoardCard = (cardId: number) =>

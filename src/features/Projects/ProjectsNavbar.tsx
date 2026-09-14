@@ -17,6 +17,7 @@ import {
 import { GlobalTourChromeButton } from '@/features/HelpDesk';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
 import { ProjectDescriptionModal } from '@/features/Projects/modals/ProjectDescriptionModal';
+import { ProjectHistoryToggle, useProjectJournalHotkey } from '@/features/Projects/ProjectHistory';
 
 interface ProjectsNavbarProps {
   projectId: number;
@@ -35,6 +36,7 @@ export function ProjectsNavbar({
   const pathname = usePathname();
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const onlyMyTasks = useAppSelector((state) => state.projects.boardView.filters.onlyMyTasks);
+  useProjectJournalHotkey(projectId);
   const isEditPage = useMemo(() => {
     const editPrefix = `/projects/${projectId}/edit`;
     return pathname === editPrefix || pathname.startsWith(`${editPrefix}/`);
@@ -93,6 +95,7 @@ export function ProjectsNavbar({
         </div>
         <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
         <div className="flex items-center gap-2">
+          {!hideActions ? <ProjectHistoryToggle projectId={projectId} /> : null}
           <GlobalTourChromeButton />
           <NotificationsBell />
         </div>

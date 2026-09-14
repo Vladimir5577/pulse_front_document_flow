@@ -2,16 +2,16 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { archiveCardRemoved } from '@/redux/projects/slices/archiveView';
 import { boardCardPatched, boardItemRemoved } from '@/redux/projects/slices/boardView';
-import type { BoardCardActivity, BoardCardDetail } from '@/types/features/projects';
+import type { BoardCardDetail, ProjectJournalItem } from '@/types/features/projects';
 import type { TaskViewActiveTab, TaskViewCardPatch, TaskViewCardState } from '@/types/features/taskView';
 
 export const initialCardActivities = {
-  items: [] as BoardCardActivity[],
+  items: [] as ProjectJournalItem[],
   loading: false,
   loadingMore: false,
   error: null as string | null,
   hasMore: false,
-  nextOffset: 0,
+  nextCursor: 0,
   loaded: false,
 };
 
@@ -62,9 +62,9 @@ const taskCardSlice = createSlice({
     cardActivitiesFetched(
       state,
       action: PayloadAction<{
-        items: BoardCardActivity[];
+        items: ProjectJournalItem[];
         hasMore: boolean;
-        nextOffset: number;
+        nextCursor: number;
         append: boolean;
       }>,
     ) {
@@ -72,7 +72,7 @@ const taskCardSlice = createSlice({
       state.activities.loadingMore = false;
       state.activities.loaded = true;
       state.activities.hasMore = action.payload.hasMore;
-      state.activities.nextOffset = action.payload.nextOffset;
+      state.activities.nextCursor = action.payload.nextCursor;
       if (action.payload.append) {
         state.activities.items.push(...action.payload.items);
       } else {

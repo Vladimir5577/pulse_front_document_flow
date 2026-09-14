@@ -14,6 +14,7 @@ import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
 import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
 import { AppAside } from '@/features/AppSidebar/AppAside';
+import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -101,6 +102,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     (state) => state.projects.view,
   );
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const historyOpen = useAppSelector((state) => state.projects.historyView.open);
   const memberRole = project?.memberRole;
   const canManageArchive = isActionAllowed('card_delete', memberRole);
 
@@ -236,7 +238,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   // Ниже lg правой панели нет (asideMobile="hidden") — деталь на весь экран.
   // h-dvh: на страницах проекта хидер приложения пустой, его рисует ProjectsNavbar.
-  if (!isLg && cardId != null) {
+  if (!isLg && !historyOpen && cardId != null) {
     return (
       <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden">
         <TaskView onClose={() => dispatch(closeTask())} />
@@ -437,7 +439,9 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : null}
         </div>
       </div>
-      {cardId != null ? (
+      {historyOpen ? (
+        <ProjectHistoryAside overlayOnMobile />
+      ) : cardId != null ? (
         <AppAside>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
             <TaskView onClose={() => dispatch(closeTask())} />

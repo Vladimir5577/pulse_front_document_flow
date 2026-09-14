@@ -12,6 +12,16 @@ import projectsArchiveViewReducer, {
   archiveViewSortSet,
   resetArchiveView as resetArchiveViewAction,
 } from './archiveView';
+import projectsHistoryViewReducer, {
+  historyViewClosed,
+  historyViewFetch,
+  historyViewFetched,
+  historyViewFetchError,
+  historyViewFetchMore,
+  historyViewFiltersSet,
+  historyViewOpened,
+  resetHistoryView as resetHistoryViewAction,
+} from './historyView';
 import projectsBoardViewReducer, {
   boardCardPatched,
   boardColumnAdded,
@@ -104,6 +114,7 @@ export const projectBoardRemoved =
 
 export const resetProjectView = (): ProjectsThunk => (dispatch) => {
   dispatch(resetProjectViewAction());
+  dispatch(resetHistoryViewAction());
   resetOpenTask(dispatch);
 };
 
@@ -141,6 +152,13 @@ export {
   boardViewFetched,
   boardViewFetchError,
   boardViewFiltersChanged,
+  historyViewClosed,
+  historyViewFetch,
+  historyViewFetched,
+  historyViewFetchError,
+  historyViewFetchMore,
+  historyViewFiltersSet,
+  historyViewOpened,
   projectBoardAdded,
   projectBoardPatched,
   projectBoardRenamed,
@@ -164,6 +182,7 @@ export const projectsReducer = combineReducers({
   archiveView: projectsArchiveViewReducer,
   view: projectsViewReducer,
   boardView: projectsBoardViewReducer,
+  historyView: projectsHistoryViewReducer,
 });
 
 export default projectsReducer;

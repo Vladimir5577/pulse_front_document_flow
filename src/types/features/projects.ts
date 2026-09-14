@@ -87,30 +87,6 @@ export interface BoardCardSubtask {
   userName: string | null;
 }
 
-/** Автор события в ленте активности карточки. */
-export interface BoardCardActivityUser {
-  id: number;
-  name: string;
-}
-
-/** Событие истории задачи — `GET /spa/api/kanban/cards/{id}/activities`. */
-export interface BoardCardActivity {
-  type: string;
-  label: string;
-  icon: string;
-  oldValue: string | null;
-  newValue: string | null;
-  user: BoardCardActivityUser | null;
-  createdAt: string | null;
-}
-
-/** Ответ `GET /spa/api/kanban/cards/{id}/activities`. */
-export interface BoardCardActivitiesResponse {
-  items: BoardCardActivity[];
-  hasMore: boolean;
-  nextOffset: number;
-}
-
 /** Ответ `GET /spa/api/kanban/cards/{id}` (детали задачи для сайдбара). */
 export interface BoardCardDetail {
   id: number;
@@ -292,4 +268,35 @@ export interface BoardArchiveFilters {
 
 export interface BoardViewFilters {
   onlyMyTasks: boolean;
+}
+
+/** Автор записи журнала проекта — `GET /spa/api/kanban/projects/{id}/history`. */
+export interface ProjectJournalUser {
+  id: number;
+  name: string;
+}
+
+/** Запись журнала жестов проекта. Фраза — с фронта по `action`. */
+export interface ProjectJournalItem {
+  id: number;
+  action: string;
+  entityTitle: string;
+  entityLink: string;
+  before?: string;
+  after?: string;
+  createdAt: string;
+  user: ProjectJournalUser | null;
+}
+
+/** Ответ `GET /spa/api/kanban/projects/{id}/history`. */
+export interface ProjectJournalListResponse {
+  items: ProjectJournalItem[];
+  hasMore: boolean;
+  nextCursor: number;
+}
+
+/** Ответ `POST /spa/api/kanban/projects/{id}/undo`. */
+export interface ProjectJournalUndoResponse {
+  action: string;
+  entityTitle: string;
 }
