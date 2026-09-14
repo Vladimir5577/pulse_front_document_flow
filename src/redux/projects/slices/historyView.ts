@@ -1,11 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { ProjectJournalItem } from '@/types/features/projects';
+import type { ProjectHistoryItem } from '@/types/features/projects';
 
 export const projectsHistoryViewInitialState = {
   open: false,
   projectId: null as number | null,
-  items: [] as ProjectJournalItem[],
+  items: [] as ProjectHistoryItem[],
   loading: false,
   loadingMore: false,
   error: null as string | null,
@@ -52,7 +52,7 @@ const projectsHistoryViewSlice = createSlice({
     historyViewFetched(
       state,
       action: PayloadAction<{
-        items: ProjectJournalItem[];
+        items: ProjectHistoryItem[];
         hasMore: boolean;
         nextCursor: number;
         append: boolean;

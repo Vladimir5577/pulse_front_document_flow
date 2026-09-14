@@ -1,23 +1,23 @@
 'use client';
 
-import { Checkbox, Separator, Tooltip } from '@heroui/react';
-import { CircleInfo, Pencil } from '@gravity-ui/icons';
+import { CircleInfo, Clock, EllipsisVertical, Pencil } from '@gravity-ui/icons';
+import type { Key } from '@heroui/react';
+import { Checkbox, Dropdown, Kbd, Label, Separator } from '@heroui/react';
 import { AppLayout, Sidebar } from '@heroui-pro/react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { boardViewFiltersChanged } from '@/redux/projects/slices';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  APP_CHROME_ACTION_ICON_BUTTON_CLASS,
-  APP_CHROME_HEADER_CLASS,
-} from '@/features/AppSidebar/appChromeHeader';
+import { APP_CHROME_HEADER_CLASS } from '@/features/AppSidebar/appChromeHeader';
 import { GlobalTourChromeButton } from '@/features/HelpDesk';
 import { NotificationsBell } from '@/features/Notifications/NotificationsBell';
+import { useProjectHistoryHotkey } from '@/features/Projects/ProjectHistory';
 import { ProjectDescriptionModal } from '@/features/Projects/modals/ProjectDescriptionModal';
-import { ProjectHistoryToggle, useProjectJournalHotkey } from '@/features/Projects/ProjectHistory';
+import { isHistoryQuery, projectBoardPath, withHistoryQuery } from '@/features/Projects/utils/projectViewPaths';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { boardViewFiltersChanged } from '@/redux/projects/slices';
+import { closeProjectHistory, openProjectHistory } from '@/redux/projects/thunks/history';
 
 interface ProjectsNavbarProps {
   projectId: number;
@@ -33,14 +33,58 @@ export function ProjectsNavbar({
   hideActions = false,
 }: ProjectsNavbarProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const pathname = usePathname();
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const onlyMyTasks = useAppSelector((state) => state.projects.boardView.filters.onlyMyTasks);
-  useProjectJournalHotkey(projectId);
+  const historyOpen = useAppSelector((state) => state.projects.historyView.open);
+  const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
+  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const canUndo = isActionAllowed('card_edit', memberRole);
+  useProjectHistoryHotkey(projectId);
+  const historyOpenRef = useRef(historyOpen);
+  historyOpenRef.current = historyOpen;
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const want = isHistoryQuery(new URLSearchParams(window.location.search));
+      if (want && !historyOpenRef.current) {
+        dispatch(openProjectHistory(projectId, { skipUrl: true }));
+      }
+      if (!want && historyOpenRef.current) {
+        dispatch(closeProjectHistory({ skipUrl: true }));
+      }
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, [dispatch, projectId]);
   const isEditPage = useMemo(() => {
     const editPrefix = `/projects/${projectId}/edit`;
     return pathname === editPrefix || pathname.startsWith(`${editPrefix}/`);
   }, [pathname, projectId]);
+
+  const handleMenuAction = (key: Key) => {
+    if (key === 'description') {
+      setIsDescriptionOpen(true);
+      return;
+    }
+    if (key === 'edit') {
+      router.push(`/projects/${projectId}/edit`);
+      return;
+    }
+    if (key !== 'history') return;
+    if (historyOpen) {
+      dispatch(closeProjectHistory());
+      return;
+    }
+    if (cardId != null && boardId != null && /\/task-\d+/.test(pathname)) {
+      router.push(withHistoryQuery(projectBoardPath(projectId, boardId), true), { scroll: false });
+      dispatch(openProjectHistory(projectId, { skipUrl: true }));
+      return;
+    }
+    dispatch(openProjectHistory(projectId));
+  };
 
   return (
     <>
@@ -50,52 +94,55 @@ export function ProjectsNavbar({
         <Sidebar.Trigger />
         <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{projectName}</h1>
-          {!isEditPage && !hideActions ? (
-            <>
-              {projectDescription ? (
-                <ButtonIcon
-                  label="Описание проекта / Инструкции"
-                  size="sm"
-                  variant="tertiary"
-                  className="shrink-0"
-                  onPress={() => setIsDescriptionOpen(true)}
-                >
-                  <CircleInfo className="size-4" />
-                </ButtonIcon>
-              ) : null}
-              <Tooltip delay={300}>
-                <Tooltip.Trigger aria-label="Редактировать проект">
-                  <Link
-                    href={`/projects/${projectId}/edit`}
-                    className={APP_CHROME_ACTION_ICON_BUTTON_CLASS}
-                  >
+          {!hideActions ? (
+            <Dropdown>
+              <ButtonIcon label="Действия проекта" size="sm" variant="tertiary" className="shrink-0">
+                <EllipsisVertical className="size-4" />
+              </ButtonIcon>
+              <Dropdown.Popover className="min-w-[230px] rounded-xl">
+                <Dropdown.Menu aria-label="Действия проекта" onAction={handleMenuAction}>
+                  <Dropdown.Item id="description" textValue="Описание проекта / Инструкции">
+                    <CircleInfo className="size-4" />
+                    <Label>Описание проекта / Инструкции</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="edit" textValue="Редактировать проект">
                     <Pencil className="size-4" />
-                  </Link>
-                </Tooltip.Trigger>
-                <Tooltip.Content>Редактировать проект</Tooltip.Content>
-              </Tooltip>
-              <div className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4">
-                <Separator orientation="vertical" className="h-5" />
-                <Checkbox
-                  isSelected={onlyMyTasks}
-                  onChange={(value) => dispatch(boardViewFiltersChanged({ onlyMyTasks: value }))}
-                  variant="secondary"
-                  className="flex items-center gap-2 text-sm text-foreground/90"
-                >
-                  <Checkbox.Content className="flex select-none items-center text-xs sm:text-sm">
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
-                    Мои задачи
-                  </Checkbox.Content>
-                </Checkbox>
-              </div>
-            </>
+                    <Label>Редактировать проект</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="history" textValue="История действий">
+                    <Clock className="size-4" />
+                    <Label>История действий</Label>
+                    {canUndo ? (
+                      <Kbd className="ms-auto" slot="keyboard" variant="light">
+                        <Kbd.Content>Ctrl+Z</Kbd.Content>
+                      </Kbd>
+                    ) : null}
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          ) : null}
+          {!isEditPage && !hideActions ? (
+            <div className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4">
+              <Separator orientation="vertical" className="h-5" />
+              <Checkbox
+                isSelected={onlyMyTasks}
+                onChange={(value) => dispatch(boardViewFiltersChanged({ onlyMyTasks: value }))}
+                variant="secondary"
+                className="flex items-center gap-2 text-sm text-foreground/90"
+              >
+                <Checkbox.Content className="flex select-none items-center text-xs sm:text-sm">
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  Мои задачи
+                </Checkbox.Content>
+              </Checkbox>
+            </div>
           ) : null}
         </div>
         <div aria-hidden="true" className="navbar__spacer" data-slot="navbar-spacer" />
         <div className="flex items-center gap-2">
-          {!hideActions ? <ProjectHistoryToggle projectId={projectId} /> : null}
           <GlobalTourChromeButton />
           <NotificationsBell />
         </div>

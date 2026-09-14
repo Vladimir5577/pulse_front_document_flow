@@ -231,7 +231,11 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   if (!board) {
     return <>
-      <ProjectsNavbar projectId={project.id} projectName={project.name} />
+      <ProjectsNavbar
+        projectId={project.id}
+        projectName={project.name}
+        projectDescription={project.description}
+      />
       <div className="analytics-layout flex min-h-[calc(100dvh-4rem)] p-2 md:p-6">Доска не найдена</div>
     </>;
   }
@@ -248,7 +252,11 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
   return (
     <>
-      <ProjectsNavbar projectId={project.id} projectName={project.name} />
+      <ProjectsNavbar
+        projectId={project.id}
+        projectName={project.name}
+        projectDescription={project.description}
+      />
       <div className="analytics-layout flex min-h-[calc(100dvh-4rem)] min-w-0 flex-1 flex-col gap-4 p-2 md:p-6">
         <div className="flex flex-col gap-2">
           <div className="pb-5">

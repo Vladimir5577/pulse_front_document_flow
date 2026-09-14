@@ -14,7 +14,7 @@ import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
 import { getFirstBoardId } from '@/features/Projects/utils/boardReorder';
-import { projectBoardPath, projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
+import { isHistoryQuery, projectBoardPath, projectTaskPath, withHistoryQuery } from '@/features/Projects/utils/projectViewPaths';
 import { BoardsTabs } from './BoardsTabs';
 import { KanbanHeroUI } from './Kanban';
 import { ProjectViewContentSkeleton } from './ProjectViewContentSkeleton';
@@ -97,7 +97,10 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
       boardIdFromPath != null &&
       !project.boards.some((board) => board.id === boardIdFromPath)
     ) {
-      router.replace(projectBoardPath(id, firstBoardId), { scroll: false });
+      router.replace(
+        withHistoryQuery(projectBoardPath(id, firstBoardId), isHistoryQuery(searchParams)),
+        { scroll: false },
+      );
       return;
     }
 
@@ -115,9 +118,12 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
         dispatch(setCurrentBoardId(pinId));
       }
       router.replace(
-        taskIdFromPath != null
-          ? projectTaskPath(id, pinId, taskIdFromPath)
-          : projectBoardPath(id, pinId),
+        withHistoryQuery(
+          taskIdFromPath != null
+            ? projectTaskPath(id, pinId, taskIdFromPath)
+            : projectBoardPath(id, pinId),
+          taskIdFromPath == null && isHistoryQuery(searchParams),
+        ),
         { scroll: false },
       );
       return;
@@ -126,7 +132,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     if (boardIdFromPath !== current) {
       dispatch(setCurrentBoardId(boardIdFromPath));
     }
-  }, [boardIdFromPath, dispatch, id, project, router, taskIdFromPath]);
+  }, [boardIdFromPath, dispatch, id, project, router, searchParams, taskIdFromPath]);
 
   useEffect(() => {
     if (!isProjectLoaded || !boardBelongsToProject) {

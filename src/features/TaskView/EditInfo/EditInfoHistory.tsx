@@ -3,39 +3,29 @@
 import { Clock } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
-import { journalActionTitle } from '@/features/Projects/utils/journalTitle';
+import {
+  historyDiffLine,
+  historyDiffNames,
+  type HistoryDiffNames,
+} from '@/features/Projects/utils/historyDiff';
+import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
 import { formatDateTimeHumanized } from '@/lib/utils';
-import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
 import { resetCardActivities } from '@/redux/taskView/slices';
-import type { ProjectJournalItem } from '@/types/features/projects';
+import type { ProjectHistoryItem } from '@/types/features/projects';
 
-function historyDiffValue(action: string, value?: string) {
-  if (!value) {
-    if (action === 'card.updated.color' || action === 'column.updated.color') return 'без цвета';
-    if (action === 'card.updated.due_date' || action === 'card.updated.priority') return 'не задан';
-    return '—';
-  }
-  if (action === 'card.updated.priority') return i18n(value);
-  return value;
-}
-
-function HistoryChange({ item }: { item: ProjectJournalItem }) {
-  const hasDiff =
-    Boolean(item.before || item.after) &&
-    item.action !== 'label.added' &&
-    item.action !== 'label.removed';
-  if (!hasDiff) return null;
-  return (
-    <p className="text-muted mt-0.5 text-xs">
-      {historyDiffValue(item.action, item.before)} → {historyDiffValue(item.action, item.after)}
-    </p>
-  );
-}
-
-function CardHistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
+function CardHistoryItem({
+  item,
+  n,
+  names,
+}: {
+  item: ProjectHistoryItem;
+  n: number;
+  names: HistoryDiffNames;
+}) {
   const author = item.user?.name ?? 'Система';
+  const diff = historyDiffLine(item.action, item.before, item.after, names);
   return (
     <li className="flex gap-2.5 py-2">
       <span className="text-muted bg-default mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
@@ -43,9 +33,9 @@ function CardHistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
       </span>
       <div className="min-w-0 flex-1 overflow-hidden">
         <p className="text-foreground text-sm leading-snug">
-          {n}. {journalActionTitle(item.action, item.entityTitle, item.after)}
+          {n}. {historyActionTitle(item.action, item.entityTitle, item.after)}
         </p>
-        <HistoryChange item={item} />
+        {diff ? <p className="text-muted mt-0.5 text-xs">{diff}</p> : null}
         <p className="text-muted mt-1 text-xs">
           {author} · {formatDateTimeHumanized(item.createdAt)}
         </p>
@@ -60,6 +50,9 @@ export function EditInfoHistory() {
   const { items, loading, loadingMore, error, hasMore } = useAppSelector(
     (state) => state.taskView.card.activities,
   );
+  const members = useAppSelector((state) => state.taskView.context.members);
+  const columns = useAppSelector((state) => state.taskView.context.columns);
+  const names = historyDiffNames(members, columns);
 
   const [expanded, setExpanded] = useState(false);
 
@@ -122,7 +115,7 @@ export function EditInfoHistory() {
           {!loading && items.length > 0 ? (
             <ul className="divide-separator divide-y">
               {items.map((item, i) => (
-                <CardHistoryItem key={item.id} item={item} n={i + 1} />
+                <CardHistoryItem key={item.id} item={item} n={i + 1} names={names} />
               ))}
             </ul>
           ) : null}

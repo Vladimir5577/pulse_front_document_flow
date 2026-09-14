@@ -4,7 +4,7 @@ import {
   cardActivitiesFetched,
   cardActivitiesLoading,
 } from '@/redux/taskView/slices';
-import type { ProjectJournalListResponse } from '@/types/features/projects';
+import type { ProjectHistoryListResponse } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
 
 function cardHistoryPath(cardId: number, cursor: number): string {
@@ -19,7 +19,7 @@ function authHeaders(accessToken: string | null): HeadersInit {
 
 /** Загружает историю задачи — `GET /spa/api/kanban/cards/{cardId}/history`. */
 export const fetchBoardCardActivities = (cardId: number, options?: { append?: boolean }) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectJournalListResponse> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectHistoryListResponse> => {
     const append = options?.append ?? false;
     const { card } = getState().taskView;
 
@@ -33,7 +33,7 @@ export const fetchBoardCardActivities = (cardId: number, options?: { append?: bo
 
     try {
       const accessToken = getState().auth.accessToken;
-      const data = await apiFetch<ProjectJournalListResponse>(cardHistoryPath(cardId, cursor), {
+      const data = await apiFetch<ProjectHistoryListResponse>(cardHistoryPath(cardId, cursor), {
         credentials: 'include',
         headers: authHeaders(accessToken),
       });

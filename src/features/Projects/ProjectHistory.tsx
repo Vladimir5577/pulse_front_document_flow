@@ -1,17 +1,20 @@
 'use client';
 
-import { Clock, Xmark } from '@gravity-ui/icons';
+import { ArrowRotateRight, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, ListBox, SearchField, Select, Spinner, useMediaQuery } from '@heroui/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { AppAside } from '@/features/AppSidebar/AppAside';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
-import { journalActionTitle } from '@/features/Projects/utils/journalTitle';
-import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import {
+  historyDiffLine,
+  historyDiffNames,
+  type HistoryDiffNames,
+} from '@/features/Projects/utils/historyDiff';
+import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { i18n } from '@/localization';
@@ -20,10 +23,9 @@ import { historyViewFiltersSet } from '@/redux/projects/slices';
 import {
   closeProjectHistory,
   fetchProjectHistory,
-  openProjectHistory,
-  undoProjectJournal,
+  undoProjectHistory,
 } from '@/redux/projects/thunks/history';
-import type { ProjectJournalItem } from '@/types/features/projects';
+import type { ProjectHistoryItem } from '@/types/features/projects';
 
 const LG_MEDIA = '(min-width: 1024px)';
 
@@ -33,7 +35,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.closest('input, textarea, select, [contenteditable="true"]') != null;
 }
 
-export function useProjectJournalHotkey(projectId: number) {
+export function useProjectHistoryHotkey(projectId: number) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canUndo = isActionAllowed('card_edit', memberRole);
@@ -46,7 +48,7 @@ export function useProjectJournalHotkey(projectId: number) {
       if (event.code !== 'KeyZ') return;
       if (isTypingTarget(event.target)) return;
       event.preventDefault();
-      void dispatch(undoProjectJournal(projectId));
+      void dispatch(undoProjectHistory(projectId));
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -54,63 +56,17 @@ export function useProjectJournalHotkey(projectId: number) {
   }, [canUndo, dispatch, projectId]);
 }
 
-export function ProjectHistoryToggle({ projectId }: { projectId: number }) {
-  const dispatch = useAppDispatch();
-  const router = useRouter();
-  const open = useAppSelector((state) => state.projects.historyView.open);
-  const cardId = useAppSelector((state) => state.taskView.card.cardId);
-  const boardId = useAppSelector((state) => state.projects.view.currentBoardId);
-  const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
-  const canUndo = isActionAllowed('card_edit', memberRole);
-
-  const handlePress = () => {
-    if (open) {
-      dispatch(closeProjectHistory());
-      return;
-    }
-    if (cardId != null && boardId != null) {
-      router.replace(projectBoardPath(projectId, boardId), { scroll: false });
-    }
-    dispatch(openProjectHistory(projectId));
-  };
-
-  return (
-    <Button
-      size="sm"
-      variant={open ? 'secondary' : 'ghost'}
-      onPress={handlePress}
-      aria-label="История проекта"
-      aria-pressed={open}
-      className="min-w-0"
-    >
-      <Clock className="size-4" />
-      <span className="hidden sm:inline">История</span>
-      {canUndo ? (
-        <kbd className="border-separator text-muted ml-1 hidden rounded border px-1.5 text-[10px] sm:inline-flex">
-          Ctrl+Z
-        </kbd>
-      ) : null}
-    </Button>
-  );
-}
-
-function journalDiffValue(action: string, value?: string) {
-  if (!value) {
-    if (action === 'card.updated.color' || action === 'column.updated.color') return 'без цвета';
-    if (action === 'board.updated.done_column') return 'не выбрана';
-    if (action === 'card.updated.due_date' || action === 'card.updated.priority') return 'не задан';
-    return '—';
-  }
-  if (action === 'card.updated.priority') return i18n(value);
-  return value;
-}
-
-function HistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
-  const hasDiff =
-    Boolean(item.before || item.after) &&
-    item.action !== 'label.added' &&
-    item.action !== 'label.removed';
-  const phrase = journalActionTitle(item.action, item.entityTitle, item.after);
+function HistoryItem({
+  item,
+  n,
+  names,
+}: {
+  item: ProjectHistoryItem;
+  n: number;
+  names: HistoryDiffNames;
+}) {
+  const phrase = historyActionTitle(item.action, item.entityTitle, item.after);
+  const diff = historyDiffLine(item.action, item.before, item.after, names);
   return (
     <li className="border-separator border-b py-2.5 last:border-b-0">
       {item.entityLink ? (
@@ -122,11 +78,7 @@ function HistoryItem({ item, n }: { item: ProjectJournalItem; n: number }) {
           {n}. {phrase}
         </p>
       )}
-      {hasDiff ? (
-        <p className="text-muted mt-1 text-sm leading-snug">
-          {journalDiffValue(item.action, item.before)} → {journalDiffValue(item.action, item.after)}
-        </p>
-      ) : null}
+      {diff ? <p className="text-muted mt-1 text-sm leading-snug">{diff}</p> : null}
       <p className="text-muted mt-1 text-xs">
         {item.user?.name || 'Система'} · {formatDateTimeHumanized(item.createdAt)}
       </p>
@@ -138,6 +90,8 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
   const dispatch = useAppDispatch();
   const projectId = useAppSelector((state) => state.projects.historyView.projectId);
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
+  const columns = useAppSelector((state) => state.projects.boardView.data?.columns ?? []);
+  const names = historyDiffNames(members, columns);
   const { items, loading, loadingMore, error, hasMore, userId, titleQuery } = useAppSelector(
     (state) => state.projects.historyView,
   );
@@ -179,7 +133,19 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
           </ButtonIcon>
         </div>
 
-        <h2 className="text-foreground text-md font-semibold">История</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-foreground text-md font-semibold">История</h2>
+          <Button
+            size="sm"
+            variant="ghost"
+            isDisabled={loading}
+            onPress={refetch}
+            aria-label="Обновить"
+          >
+            <ArrowRotateRight className="size-4" />
+            Обновить
+          </Button>
+        </div>
 
         <div className="flex flex-col gap-2">
           <SearchField
@@ -190,7 +156,7 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
           >
             <SearchField.Group className="w-full">
               <SearchField.SearchIcon />
-              <SearchField.Input className="w-full" placeholder="Название объекта" />
+              <SearchField.Input className="w-full" placeholder="Название объекта в истории" />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
@@ -246,7 +212,7 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
         {!loading && items.length > 0 ? (
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {items.map((item, i) => (
-              <HistoryItem key={item.id} item={item} n={i + 1} />
+              <HistoryItem key={item.id} item={item} n={i + 1} names={names} />
             ))}
           </ul>
         ) : null}

@@ -1,5 +1,6 @@
 import { toast } from '@/components/Toast';
-import { journalActionTitle } from '@/features/Projects/utils/journalTitle';
+import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
+import { writeHistoryQuery } from '@/features/Projects/utils/projectViewPaths';
 import { apiFetch } from '@/lib/api';
 import { i18n } from '@/localization';
 import { fetchBoardArchive } from '@/redux/projects/thunks/archive';
@@ -7,8 +8,8 @@ import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
 import { closeTask, openTask, openTaskContextFromProject } from '@/redux/taskView/thunks/cards';
 import type {
   ProjectDetail,
-  ProjectJournalListResponse,
-  ProjectJournalUndoResponse,
+  ProjectHistoryListResponse,
+  ProjectHistoryUndoResponse,
 } from '@/types/features/projects';
 import type { AppDispatch, RootState } from '../../store';
 import {
@@ -22,15 +23,19 @@ import {
   projectViewFetched,
 } from '../slices';
 
-export const openProjectHistory = (projectId: number) => (dispatch: AppDispatch) => {
-  dispatch(closeTask());
-  dispatch(historyViewOpened(projectId));
-  void dispatch(fetchProjectHistory(projectId));
-};
+export const openProjectHistory =
+  (projectId: number, opts?: { skipUrl?: boolean }) => (dispatch: AppDispatch) => {
+    dispatch(closeTask());
+    dispatch(historyViewOpened(projectId));
+    if (!opts?.skipUrl) writeHistoryQuery(true);
+    void dispatch(fetchProjectHistory(projectId));
+  };
 
-export const closeProjectHistory = () => (dispatch: AppDispatch) => {
-  dispatch(historyViewClosed());
-};
+export const closeProjectHistory =
+  (opts?: { skipUrl?: boolean }) => (dispatch: AppDispatch) => {
+    dispatch(historyViewClosed());
+    if (!opts?.skipUrl) writeHistoryQuery(false);
+  };
 
 export const fetchProjectHistory = (projectId: number, opts?: { append?: boolean }) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
@@ -52,7 +57,7 @@ export const fetchProjectHistory = (projectId: number, opts?: { append?: boolean
 
     dispatch(append ? historyViewFetchMore() : historyViewFetch());
     try {
-      const data = await apiFetch<ProjectJournalListResponse>(
+      const data = await apiFetch<ProjectHistoryListResponse>(
         `/spa/api/kanban/projects/${projectId}/history?${params}`,
         {
           credentials: 'include',
@@ -74,12 +79,12 @@ export const fetchProjectHistory = (projectId: number, opts?: { append?: boolean
     }
   };
 
-export const undoProjectJournal = (projectId: number) =>
+export const undoProjectHistory = (projectId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
 
     try {
-      const result = await apiFetch<ProjectJournalUndoResponse>(
+      const result = await apiFetch<ProjectHistoryUndoResponse>(
         `/spa/api/kanban/projects/${projectId}/undo`,
         {
           method: 'POST',
@@ -88,7 +93,7 @@ export const undoProjectJournal = (projectId: number) =>
           isCustomErrorHandler: true,
         },
       );
-      toast.success(`Отменено: ${journalActionTitle(result.action, result.entityTitle)}`);
+      toast.success(`Отменено: ${historyActionTitle(result.action, result.entityTitle)}`);
       await refreshAfterUndo(dispatch, getState, projectId);
     } catch (e: unknown) {
       const code = e instanceof Error ? e.message : '';
@@ -113,7 +118,6 @@ async function refreshAfterUndo(
   const boardId = state.projects.boardView.data?.id;
   const archive = state.projects.archiveView;
   const cardId = state.taskView.card.cardId;
-  const historyOpen = state.projects.historyView.open;
   const accessToken = state.auth.accessToken;
 
   const project = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${projectId}`, {
@@ -136,9 +140,6 @@ async function refreshAfterUndo(
         order: archive.order,
       }),
     );
-  }
-  if (historyOpen) {
-    await dispatch(fetchProjectHistory(projectId));
   }
   if (cardId != null) {
     try {

@@ -270,14 +270,14 @@ export interface BoardViewFilters {
   onlyMyTasks: boolean;
 }
 
-/** Автор записи журнала проекта — `GET /spa/api/kanban/projects/{id}/history`. */
-export interface ProjectJournalUser {
+/** Автор записи истории проекта — `GET /spa/api/kanban/projects/{id}/history`. */
+export interface ProjectHistoryUser {
   id: number;
   name: string;
 }
 
-/** Запись журнала жестов проекта. Фраза — с фронта по `action`. */
-export interface ProjectJournalItem {
+/** Запись истории жестов проекта. Фраза — с фронта по `action`. */
+export interface ProjectHistoryItem {
   id: number;
   action: string;
   entityTitle: string;
@@ -285,18 +285,18 @@ export interface ProjectJournalItem {
   before?: string;
   after?: string;
   createdAt: string;
-  user: ProjectJournalUser | null;
+  user: ProjectHistoryUser | null;
 }
 
 /** Ответ `GET /spa/api/kanban/projects/{id}/history`. */
-export interface ProjectJournalListResponse {
-  items: ProjectJournalItem[];
+export interface ProjectHistoryListResponse {
+  items: ProjectHistoryItem[];
   hasMore: boolean;
   nextCursor: number;
 }
 
 /** Ответ `POST /spa/api/kanban/projects/{id}/undo`. */
-export interface ProjectJournalUndoResponse {
+export interface ProjectHistoryUndoResponse {
   action: string;
   entityTitle: string;
 }

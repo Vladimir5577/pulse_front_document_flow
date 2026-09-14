@@ -81,7 +81,11 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
 
   return (
     <>
-      <ProjectsNavbar projectId={project.id} projectName={project.name} />
+      <ProjectsNavbar
+        projectId={project.id}
+        projectName={project.name}
+        projectDescription={project.description}
+      />
       <div className="analytics-layout flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-4 overflow-y-auto p-2 md:p-6">
         <div>
           <BackLink href={`/projects/${project.id}`} title="К проекту" />

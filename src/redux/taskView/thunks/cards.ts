@@ -1,6 +1,7 @@
 import { applyCardPositions } from '@/features/Projects/utils/boardCards';
 import { apiFetch } from '@/lib/api';
 import { beginCardMove, isCardMoveCurrent, markLocalCardAction } from '@/redux/projects/cardActionGuard';
+import { writeHistoryQuery } from '@/features/Projects/utils/projectViewPaths';
 import { boardCardsByColumnReplaced, historyViewClosed } from '@/redux/projects/slices';
 import { addProjectMember } from '@/redux/projects/thunks/members';
 import { emitTaskViewChanged, notifyCardChanged } from '@/redux/taskView/events';
@@ -235,6 +236,7 @@ export function openTaskContextFromProject(state: RootState): OpenTaskContext | 
 export const openTask = (cardId: number, context?: OpenTaskContext | null) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardDetail> => {
     dispatch(historyViewClosed());
+    writeHistoryQuery(false);
     dispatch(openCardView(cardId));
 
     try {

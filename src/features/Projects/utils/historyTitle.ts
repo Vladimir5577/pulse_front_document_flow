@@ -1,7 +1,7 @@
 import { i18n } from '@/localization';
 
 /** Фраза жеста из `action`; `entityTitle` — имя сущности; `extra` — второе имя (задача у метки). */
-export function journalActionTitle(action: string, title = '', extra = ''): string {
+export function historyActionTitle(action: string, title = '', extra = ''): string {
   const template = i18n(action);
   const subject = title.trim();
   const other = extra.trim();

@@ -3,7 +3,7 @@ import type {
   BoardCardLabel,
   BoardColumn,
   KanbanItem,
-  ProjectJournalItem,
+  ProjectHistoryItem,
   ProjectMember,
 } from '@/types/features/projects';
 
@@ -38,7 +38,7 @@ export interface TaskViewCardState {
   error: string | null;
   activeTab: TaskViewActiveTab;
   activities: {
-    items: ProjectJournalItem[];
+    items: ProjectHistoryItem[];
     loading: boolean;
     loadingMore: boolean;
     error: string | null;
