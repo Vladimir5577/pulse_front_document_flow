@@ -6,6 +6,7 @@ services:
   next:
     image: node:24-slim
     container_name: analytics_next
+    restart: unless-stopped
     working_dir: /app
     command: ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
     environment:
@@ -20,6 +21,7 @@ services:
       context: .
       dockerfile: ./docker_env/nginx/Dockerfile
     container_name: analytics_nginx
+    restart: unless-stopped
     ports:
       - "${NGINX_PORT:-8081}:80"
     volumes:
