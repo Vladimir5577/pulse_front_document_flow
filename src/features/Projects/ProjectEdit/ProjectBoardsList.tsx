@@ -112,39 +112,36 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                         <Table.Row
                           key={board.id}
                           id={String(board.id)}
-                          className={
-                            index === pageBoards.length - 1
-                              ? 'relative cursor-pointer [&_td]:border-b-0'
-                              : 'relative cursor-pointer'
-                          }
+                          className={index === pageBoards.length - 1 ? '[&_td]:border-b-0' : undefined}
                         >
                           <Table.Cell>
-                            <Link
-                              href={href}
-                              aria-label={`Открыть доску «${board.title}»`}
-                              className="absolute inset-0 z-0"
-                            />
-                            <div className="text-foreground relative z-[1] flex min-w-0 items-center gap-3 font-medium pointer-events-none">
+                            <div className="text-foreground flex min-w-0 items-center gap-3 font-medium">
                               <LayoutHeaderColumns className="text-accent size-5 shrink-0" />
-                              <span className="truncate">{board.title}</span>
+                              <Link
+                                href={href}
+                                aria-label={`Открыть доску «${board.title}»`}
+                                className="truncate hover:underline"
+                              >
+                                {board.title}
+                              </Link>
                             </div>
                           </Table.Cell>
                           <Table.Cell>
                             {isProjectAdmin ? (
                               <DoneColumnSelect projectId={projectId} board={board} />
                             ) : (
-                              <span className="text-muted relative z-[1] text-sm pointer-events-none">
+                              <span className="text-muted text-sm">
                                 {board.doneColumnId != null ? 'Выбрана' : 'Не выбрана'}
                               </span>
                             )}
                           </Table.Cell>
                           <Table.Cell>
-                            <span className="text-muted relative z-[1] text-sm pointer-events-none">
+                            <span className="text-muted text-sm">
                               {formatDateTimeHumanized(board.updatedAt)}
                             </span>
                           </Table.Cell>
                           {isProjectAdmin ? (
-                            <Table.Cell className="relative z-[1] text-end">
+                            <Table.Cell className="text-end">
                               <ButtonIcon
                                 label="Удалить доску"
                                 size="sm"
