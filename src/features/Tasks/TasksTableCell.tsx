@@ -4,14 +4,14 @@ import { BarsAscendingAlignLeft } from '@gravity-ui/icons';
 import { Chip } from '@heroui/react';
 
 import { TasksCompleteToggle } from '@/features/Tasks/TasksCompleteToggle';
+import { collaborantName } from '@/features/Tasks/useTaskCollaborants';
 import { formatDayMonthHumanized, cn, DUE_DATE_WARNING_MS } from '@/lib/utils';
 import { i18n } from '@/localization';
-import type { TasksTableColumnId, TasksTableItem } from '@/types/features/tasks';
+import type { TaskListItem, TasksTableColumnId } from '@/types/features/tasks';
 
 export interface TasksTableCellProps {
   columnId: TasksTableColumnId;
-  item: TasksTableItem;
-  isClosed: boolean;
+  item: TaskListItem;
 }
 
 function getDueDateClassName(iso: string | null, isClosed: boolean): string {
@@ -22,11 +22,6 @@ function getDueDateClassName(iso: string | null, isClosed: boolean): string {
   if (msLeft < 0) return 'text-danger font-semibold';
   if (msLeft <= DUE_DATE_WARNING_MS) return 'text-warning font-medium';
   return 'text-muted';
-}
-
-function statusLabel(status: string): string {
-  const label = i18n(status);
-  return label || status;
 }
 
 function PriorityChip({ priority }: { priority: string }) {
@@ -54,7 +49,8 @@ function PriorityChip({ priority }: { priority: string }) {
   );
 }
 
-export function TasksTableCell({ columnId, item, isClosed }: TasksTableCellProps) {
+export function TasksTableCell({ columnId, item }: TasksTableCellProps) {
+  const isClosed = item.completedAt != null;
   switch (columnId) {
     case 'title':
       return (
@@ -69,37 +65,41 @@ export function TasksTableCell({ columnId, item, isClosed }: TasksTableCellProps
             >
               {item.title}
             </span>
-            {item.kind === 'subtask' ? (
-              <span className="mt-0.5 block text-xs text-muted">{item.cardTitle}</span>
+            {item.parentId != null ? (
+              <span className="mt-0.5 block text-xs text-muted">{item.parentTitle}</span>
             ) : null}
           </div>
         </div>
       );
 
+    case 'assignee':
+      return (
+        <span className="text-sm text-muted">
+          {item.assignee ? collaborantName(item.assignee) : '—'}
+        </span>
+      );
+
     case 'type':
       return (
         <Chip size="sm" variant="secondary">
-          {item.kind === 'card' ? 'Задача' : 'Подзадача'}
+          {item.parentId == null ? 'Задача' : 'Подзадача'}
         </Chip>
       );
 
     case 'project':
       return (
         <div className="flex min-w-0 flex-col">
-          <span className="text-sm text-foreground">{item.projectName}</span>
-          {item.boardTitle ? (
-            <span className="text-xs text-muted">{item.boardTitle}</span>
+          <span className="text-sm text-foreground">{item.project.name}</span>
+          {item.board.title ? (
+            <span className="text-xs text-muted">{item.board.title}</span>
           ) : null}
         </div>
       );
 
     case 'column':
-      return <span className="text-sm text-muted">{item.columnTitle || '—'}</span>;
+      return <span className="text-sm text-muted">{item.column.title || '—'}</span>;
 
     case 'dueDate': {
-      if (item.kind === 'subtask') {
-        return <span className="text-sm text-muted">—</span>;
-      }
       if (!item.dueDate) {
         return <span className="text-sm text-muted">—</span>;
       }
@@ -110,16 +110,18 @@ export function TasksTableCell({ columnId, item, isClosed }: TasksTableCellProps
       );
     }
 
-    case 'priority': {
-      if (item.kind === 'subtask') {
-        return (
-          <Chip size="sm" variant="secondary">
-            {statusLabel(item.status)}
-          </Chip>
-        );
-      }
+    case 'createdAt':
+      return <span className="text-sm text-muted">{formatDayMonthHumanized(item.createdAt)}</span>;
 
-      if (!item.priority) {
+    case 'completedAt':
+      return (
+        <span className="text-sm text-muted">
+          {item.completedAt ? formatDayMonthHumanized(item.completedAt) : '—'}
+        </span>
+      );
+
+    case 'priority': {
+      if (item.parentId != null || !item.priority) {
         return <span className="text-sm text-muted">—</span>;
       }
 

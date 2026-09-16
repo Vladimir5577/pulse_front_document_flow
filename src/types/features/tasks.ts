@@ -1,93 +1,93 @@
-/** Карточка в `GET /spa/api/kanban/assigned-to-me` → assignedCards[].boards[].columns[].cards[]. */
-export interface AssignedCard {
+/** Карточка в `GET /spa/api/kanban/tasks` → items[]. */
+export interface TaskListItem {
   id: number;
   title: string;
   priority: string | null;
   dueDate: string | null;
   borderColor: string | null;
-}
-
-export interface AssignedColumn {
-  id: number;
-  title: string;
-  cards: AssignedCard[];
-}
-
-export interface AssignedBoard {
-  id: number;
-  title: string;
-  columns: AssignedColumn[];
-}
-
-export interface AssignedProject {
-  id: number;
-  name: string;
-  boards: AssignedBoard[];
-}
-
-/** Подзадача в `GET /spa/api/kanban/assigned-to-me` → assignedSubtasks[]. */
-export interface AssignedSubtask {
-  id: number;
-  title: string;
-  status: string;
-  card: { id: number; title: string };
+  parentId: number | null;
+  parentTitle: string | null;
   column: { id: number; title: string };
   board: { id: number; title: string };
   project: { id: number; name: string };
+  createdAt: string;
+  completedAt: string | null;
+  archivedAt: string | null;
+  isArchived: boolean;
+  assignee: TaskCollaborant | null;
 }
 
-/** Ответ `GET /spa/api/kanban/assigned-to-me`. */
-export interface AssignedToMeResponse {
-  assignedCards: AssignedProject[];
-  assignedSubtasks: AssignedSubtask[];
+/** Ответ `GET /spa/api/kanban/tasks`. */
+export interface TaskListResponse {
+  items: TaskListItem[];
+  total: number;
 }
 
-/** Query `status`: open | closed (по умолчанию open). */
-export type TasksStatusFilter = 'open' | 'closed';
+export type TasksCompletedFilter = 'false' | 'true' | 'all';
+export type TasksArchivedFilter = 'false' | 'true' | 'all';
+export type TasksKindFilter = '' | 'task' | 'subtask';
+export type TasksSortColumn = 'title' | 'createdAt' | 'completedAt' | 'priority';
+export type TasksSortOrder = 'asc' | 'desc';
+
+export interface TasksSort {
+  column: TasksSortColumn;
+  order: TasksSortOrder;
+}
+
+export interface TasksFilters {
+  search: string;
+  projectId: string;
+  priority: string;
+  authorId: string;
+  assigneeId: string;
+  completed: TasksCompletedFilter;
+  archived: TasksArchivedFilter;
+  kind: TasksKindFilter;
+  dueFrom: string;
+  dueTo: string;
+  createdFrom: string;
+  createdTo: string;
+  completedFrom: string;
+  completedTo: string;
+  archivedFrom: string;
+  archivedTo: string;
+}
 
 export type TasksTableColumnId =
   | 'title'
+  | 'assignee'
   | 'priority'
   | 'project'
   | 'column'
   | 'dueDate'
+  | 'createdAt'
+  | 'completedAt'
   | 'type';
 
-/** Унифицированная строка таблицы задач (карточка или подзадача). */
-export type TasksTableItem =
-  | {
-      rowId: string;
-      kind: 'card';
-      id: number;
-      title: string;
-      priority: string | null;
-      dueDate: string | null;
-      columnTitle: string;
-      boardId: number;
-      boardTitle: string;
-      projectId: number;
-      projectName: string;
-      cardId: number;
-    }
-  | {
-      rowId: string;
-      kind: 'subtask';
-      id: number;
-      title: string;
-      status: string;
-      cardId: number;
-      cardTitle: string;
-      columnTitle: string;
-      boardId: number;
-      boardTitle: string;
-      projectId: number;
-      projectName: string;
-    };
+export const TASKS_PAGE_SIZE = 10;
+export const TASKS_COLLABORANTS_PAGE_SIZE = 20;
+
+export interface TaskCollaborant {
+  id: number;
+  login: string;
+  lastname: string;
+  firstname: string;
+  patronymic?: string | null;
+  avatarName?: string | null;
+}
+
+export interface TaskCollaborantsResponse {
+  items: TaskCollaborant[];
+  total: number;
+}
 
 export interface TasksListState {
-  assignedCards: AssignedProject[];
-  assignedSubtasks: AssignedSubtask[];
-  statusFilter: TasksStatusFilter;
+  items: TaskListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  filters: TasksFilters;
+  sort: TasksSort;
   loading: boolean;
   error: string | null;
 }

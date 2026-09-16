@@ -1,42 +1,81 @@
 'use client';
 
-import { CircleCheck } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
+import { CircleCheck, FunnelXmark } from '@gravity-ui/icons';
+import type { SortDescriptor } from '@heroui/react';
+import { Button, Spinner, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
+import { useCallback, useMemo } from 'react';
 
+import { TasksSortHeader } from '@/features/Tasks/TasksSortHeader';
 import { TasksTableCell } from '@/features/Tasks/TasksTableCell';
-import type { TasksTableColumnId, TasksTableItem } from '@/types/features/tasks';
+import { defaultTasksFilters, useTasksPageUrl } from '@/features/Tasks/useTasksPageUrl';
+import { useAppSelector } from '@/redux/hooks';
+import type { TaskListItem, TasksSortColumn, TasksTableColumnId } from '@/types/features/tasks';
 
 interface TableColumnDef {
   id: TasksTableColumnId;
   name: string;
   className: string;
+  sortable?: boolean;
 }
 
 const TABLE_COLUMNS: readonly TableColumnDef[] = [
-  { id: 'title', name: 'Название задачи', className: 'min-w-[220px]' },
-  { id: 'priority', name: 'Приоритет', className: 'min-w-[120px]' },
+  { id: 'title', name: 'Название задачи', className: 'min-w-[220px]', sortable: true },
+  { id: 'createdAt', name: 'Создана', className: 'min-w-[140px]', sortable: true },
+  { id: 'completedAt', name: 'Выполнена', className: 'min-w-[150px]', sortable: true },
+  { id: 'priority', name: 'Приоритет', className: 'min-w-[120px]', sortable: true },
+  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[160px]' },
   { id: 'project', name: 'Проект', className: 'min-w-[140px]' },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]' },
   { id: 'dueDate', name: 'Срок', className: 'min-w-[130px]' },
   { id: 'type', name: 'Тип', className: 'min-w-[110px]' },
 ];
 
+const SORTABLE_COLUMNS = new Set<string>(TABLE_COLUMNS.filter((column) => column.sortable).map((column) => column.id));
+
 export interface TasksTableProps {
-  items: TasksTableItem[];
+  items: TaskListItem[];
   loading: boolean;
-  isClosed: boolean;
   selectedCardId: number | null;
-  onSelectItem: (item: TasksTableItem) => void;
+  onSelectItem: (item: TaskListItem) => void;
 }
 
-export function TasksTable({
-  items,
-  loading,
-  isClosed,
-  selectedCardId,
-  onSelectItem,
-}: TasksTableProps) {
+export function TasksTable({ items, loading, selectedCardId, onSelectItem }: TasksTableProps) {
+  const userId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const filters = useAppSelector((state) => state.tasks.filters);
+  const { setListUrl, setSortInUrl, sortFromUrl } = useTasksPageUrl(userId);
+
+  const hasExtraFilters =
+    Boolean(filters.search.trim()) ||
+    Boolean(filters.projectId) ||
+    Boolean(filters.priority) ||
+    Boolean(filters.authorId) ||
+    filters.assigneeId === 'all' ||
+    filters.assigneeId === 'none' ||
+    (Boolean(filters.assigneeId) && filters.assigneeId !== String(userId ?? '')) ||
+    filters.completed !== 'false' ||
+    filters.archived !== 'false' ||
+    Boolean(filters.kind) ||
+    Boolean(filters.dueFrom || filters.dueTo || filters.createdFrom || filters.createdTo || filters.completedFrom || filters.completedTo || filters.archivedFrom || filters.archivedTo);
+
+  const sortDescriptor = useMemo<SortDescriptor>(
+    () => ({
+      column: sortFromUrl.column,
+      direction: sortFromUrl.order === 'asc' ? 'ascending' : 'descending',
+    }),
+    [sortFromUrl.column, sortFromUrl.order],
+  );
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptor) => {
+      if (!SORTABLE_COLUMNS.has(String(descriptor.column))) return;
+      setSortInUrl({
+        column: String(descriptor.column) as TasksSortColumn,
+        order: descriptor.direction === 'ascending' ? 'asc' : 'desc',
+      });
+    },
+    [setSortInUrl],
+  );
 
   if (loading && items.length === 0) {
     return (
@@ -47,19 +86,36 @@ export function TasksTable({
   }
 
   if (!loading && items.length === 0) {
+    if (hasExtraFilters) {
+      return (
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Media variant="icon">
+              <FunnelXmark className="size-6" />
+            </EmptyState.Media>
+            <EmptyState.Title>Ничего не найдено</EmptyState.Title>
+            <EmptyState.Description>
+              По текущим фильтрам задач нет. Попробуйте изменить условия поиска.
+            </EmptyState.Description>
+          </EmptyState.Header>
+          <EmptyState.Content>
+            <Button variant="secondary" size="sm" onPress={() => setListUrl(defaultTasksFilters(userId), 1)}>
+              Сбросить фильтры
+            </Button>
+          </EmptyState.Content>
+        </EmptyState>
+      );
+    }
+
     return (
       <EmptyState>
         <EmptyState.Header>
           <EmptyState.Media variant="icon">
             <CircleCheck className="size-6" />
           </EmptyState.Media>
-          <EmptyState.Title>
-            {isClosed ? 'Нет выполненных задач' : 'Нет активных задач'}
-          </EmptyState.Title>
+          <EmptyState.Title>Нет задач</EmptyState.Title>
           <EmptyState.Description>
-            {isClosed
-              ? 'Выполненные задачи и подзадачи, где вы исполнитель, появятся здесь.'
-              : 'Когда вас назначат исполнителем задачи на одном из проектов, задачи появятся в этом списке.'}
+            В доступных проектах пока нет задач с этими условиями по умолчанию.
           </EmptyState.Description>
         </EmptyState.Header>
       </EmptyState>
@@ -69,21 +125,31 @@ export function TasksTable({
   return (
     <Table variant="primary">
       <Table.ScrollContainer>
-        <Table.Content aria-label="Мои задачи" className="min-w-[960px]">
-          <Table.Header columns={[...TABLE_COLUMNS]}>
+        <Table.Content
+          aria-label="Задачи"
+          className="min-w-[1200px]"
+          sortDescriptor={sortDescriptor}
+          onSortChange={handleSortChange}
+        >
+          <Table.Header className="[&_th]:bg-surface-secondary" columns={[...TABLE_COLUMNS]}>
             {(column) => (
               <Table.Column
                 id={column.id}
                 isRowHeader={column.id === 'title'}
                 className={column.className}
+                allowsSorting={column.sortable === true}
               >
-                {column.name}
+                {column.sortable
+                  ? ({ sortDirection }) => (
+                    <TasksSortHeader label={column.name} sortDirection={sortDirection} />
+                  )
+                  : column.name}
               </Table.Column>
             )}
           </Table.Header>
           <Table.Body>
             {items.map((item, index) => {
-              const isSelected = item.cardId === selectedCardId;
+              const isSelected = (item.parentId ?? item.id) === selectedCardId;
               const rowClassName = [
                 'group cursor-pointer',
                 isSelected ? '[&_td]:!bg-accent/7 hover:[&_td]:!bg-accent/7' : '',
@@ -94,18 +160,14 @@ export function TasksTable({
 
               return (
                 <Table.Row
-                  key={item.rowId}
-                  id={item.rowId}
+                  key={item.id}
+                  id={String(item.id)}
                   className={rowClassName}
                   onAction={() => onSelectItem(item)}
                 >
                   {TABLE_COLUMNS.map((column) => (
                     <Table.Cell key={column.id}>
-                      <TasksTableCell
-                        columnId={column.id}
-                        item={item}
-                        isClosed={isClosed}
-                      />
+                      <TasksTableCell columnId={column.id} item={item} />
                     </Table.Cell>
                   ))}
                 </Table.Row>

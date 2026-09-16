@@ -22,6 +22,7 @@ import type {
 } from '@/types/features/projects';
 import type { OpenTaskContext } from '@/types/features/taskView';
 import type { AppDispatch, RootState } from '../../store';
+import { mapChildrenToSubtasks, withMappedSubtasks } from './subtasks';
 
 export interface PatchBoardCardPayload {
   position: number;
@@ -268,6 +269,8 @@ export const openTask = (cardId: number, context?: OpenTaskContext | null) =>
         };
       }
 
+      card = withMappedSubtasks(card, opened.members);
+
       // Пока ответ шёл, могли открыть другую задачу или закрыть панель.
       if (getState().taskView.card.cardId !== cardId) {
         return card;
@@ -438,7 +441,9 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
       return null;
     }
 
-    const subtasks = created.subtasks ?? [];
+    const subtasks = created.subtasks?.length
+      ? created.subtasks
+      : mapChildrenToSubtasks(created.children);
     const item: KanbanItem = {
       id: created.id,
       title: created.title,

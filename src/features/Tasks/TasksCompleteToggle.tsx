@@ -7,13 +7,13 @@ import { useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { tasksItemRemoved } from '@/redux/tasks/tasksSlice';
 import { completeBoardCard } from '@/redux/taskView/thunks/cards';
 import { updateBoardCardSubtask } from '@/redux/taskView/thunks/subtasks';
-import type { TasksTableItem } from '@/types/features/tasks';
+import { fetchTasks } from '@/redux/tasks/tasksThunk';
+import type { TaskListItem } from '@/types/features/tasks';
 
 export interface TasksCompleteToggleProps {
-  item: TasksTableItem;
+  item: TaskListItem;
   isClosed: boolean;
 }
 
@@ -26,14 +26,12 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
 
     setIsToggling(true);
     try {
-      if (item.kind === 'card') {
-        await dispatch(completeBoardCard(item.cardId));
+      if (item.parentId == null) {
+        await dispatch(completeBoardCard(item.id));
       } else {
-        await dispatch(
-          updateBoardCardSubtask(item.cardId, item.id, { isCompleted: !isClosed }),
-        );
+        await dispatch(updateBoardCardSubtask(item.parentId, item.id, { isCompleted: !isClosed }));
       }
-      dispatch(tasksItemRemoved({ kind: item.kind, id: item.id }));
+      void dispatch(fetchTasks());
     } finally {
       setIsToggling(false);
     }
@@ -53,7 +51,6 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
         'shrink-0',
         isClosed ? 'text-success' : 'text-muted hover:text-foreground',
       )}
-      data-my-tasks-complete-trigger=""
       onPointerDown={(e) => e.stopPropagation()}
       onPress={() => void handleToggleComplete()}
     >

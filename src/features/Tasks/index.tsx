@@ -1,40 +1,30 @@
 'use client';
 
-import type { Key } from '@heroui/react';
-import { Label, ListBox, Select } from '@heroui/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Widget } from '@heroui-pro/react';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { Pagination } from '@/components/Pagination';
 import { AppAside } from '@/features/AppSidebar/AppAside';
-import { buildTasksTableItems } from '@/features/Tasks/utils/buildTasksTableItems';
+import { TasksFilters } from '@/features/Tasks/TasksFilters';
 import { TasksTable } from '@/features/Tasks/TasksTable';
+import { useTasksPageUrl } from '@/features/Tasks/useTasksPageUrl';
 import { TaskView } from '@/features/TaskView';
+import {
+  DOCUMENTS_FILTER_DEBOUNCE_MS,
+  shouldApplyTextFilter,
+} from '@/features/DocumentsFlow/documentsFlowFilters';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { TASK_VIEW_CHANGED, type TaskViewChangedDetail } from '@/redux/taskView/events';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
-import { tasksCardPatched, tasksItemRemoved, tasksStatusFilterChanged } from '@/redux/tasks/tasksSlice';
+import { tasksCardPatched, tasksItemRemoved } from '@/redux/tasks/tasksSlice';
 import { closeTask, fetchTasks, openTask } from '@/redux/tasks/tasksThunk';
-import type { TasksStatusFilter, TasksTableItem } from '@/types/features/tasks';
+import type { TaskListItem, TasksFilters as TasksFiltersState } from '@/types/features/tasks';
+import { TASKS_PAGE_SIZE } from '@/types/features/tasks';
 import type { TaskViewActiveTab } from '@/types/features/taskView';
 
-const FILTER_OPTIONS: { value: TasksStatusFilter; label: string }[] = [
-  { value: 'open', label: 'Активные' },
-  { value: 'closed', label: 'Выполненные' },
-];
-
-const TASK_SEARCH_PARAM = 'task';
-const TAB_SEARCH_PARAM = 'tab';
 const LG_MEDIA = '(min-width: 1024px)';
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
-
-function parseTaskId(value: string | null): number | null {
-  if (!value) return null;
-  const id = Number.parseInt(value, 10);
-  if (!Number.isFinite(id) || id <= 0) return null;
-  return id;
-}
 
 function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
   return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
@@ -42,16 +32,27 @@ function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
 
 export default function Tasks() {
   const dispatch = useAppDispatch();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { assignedCards, assignedSubtasks, statusFilter, loading, error } = useAppSelector(
-    (state) => state.tasks,
-  );
+  const userId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const { items, total, loading, error } = useAppSelector((state) => state.tasks);
+  const {
+    pageFromUrl,
+    filtersFromUrl,
+    sortFromUrl,
+    selectedCardId,
+    tabFromUrl,
+    setPageInUrl,
+    setListUrl,
+    setTaskInUrl,
+  } = useTasksPageUrl(userId);
+
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
+  const [searchDraft, setSearchDraft] = useState(filtersFromUrl.search);
+  const isInitialMount = useRef(true);
 
-  const selectedCardId = parseTaskId(searchParams.get(TASK_SEARCH_PARAM));
-  const tabParam = searchParams.get(TAB_SEARCH_PARAM);
+  const filtersKey = JSON.stringify(filtersFromUrl);
+  const sortColumn = sortFromUrl.column;
+  const sortOrder = sortFromUrl.order;
 
   useEffect(() => {
     const lgQuery = window.matchMedia(LG_MEDIA);
@@ -63,41 +64,42 @@ export default function Tasks() {
   }, []);
 
   useEffect(() => {
-    void dispatch(fetchTasks());
-  }, [dispatch]);
+    setSearchDraft(filtersFromUrl.search);
+  }, [filtersFromUrl.search]);
 
-  const items = useMemo(
-    () => buildTasksTableItems(assignedCards, assignedSubtasks),
-    [assignedCards, assignedSubtasks],
-  );
+  useEffect(() => {
+    if (userId == null) return;
+    const filters = JSON.parse(filtersKey) as TasksFiltersState;
+    void dispatch(fetchTasks({ page: pageFromUrl, filters, sort: { column: sortColumn, order: sortOrder } }));
+  }, [dispatch, filtersKey, pageFromUrl, sortColumn, sortOrder, userId]);
 
-  const syncUrl = useCallback(
-    (cardId: number | null, tab?: TaskViewActiveTab) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (cardId) {
-        params.set(TASK_SEARCH_PARAM, String(cardId));
-        if (tab) {
-          params.set(TAB_SEARCH_PARAM, tab);
-        } else {
-          params.delete(TAB_SEARCH_PARAM);
-        }
-      } else {
-        params.delete(TASK_SEARCH_PARAM);
-        params.delete(TAB_SEARCH_PARAM);
-      }
-      const query = params.toString();
-      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    if (!shouldApplyTextFilter(searchDraft)) return;
+    if (searchDraft === filtersFromUrl.search) return;
+    const timeoutId = window.setTimeout(() => {
+      setListUrl({ ...filtersFromUrl, search: searchDraft }, 1);
+    }, DOCUMENTS_FILTER_DEBOUNCE_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [filtersFromUrl, searchDraft, setListUrl]);
+
+  const handlePatch = useCallback(
+    (patch: Partial<TasksFiltersState>) => {
+      setListUrl({ ...filtersFromUrl, ...patch }, 1);
     },
-    [pathname, searchParams],
+    [filtersFromUrl, setListUrl],
   );
 
   const handleSelectItem = useCallback(
-    (item: TasksTableItem) => {
-      syncUrl(item.cardId, item.kind === 'subtask' ? 'subtasks' : undefined);
+    (item: TaskListItem) => {
+      setTaskInUrl(item.parentId ?? item.id, item.parentId != null ? 'subtasks' : undefined);
     },
-    [syncUrl],
+    [setTaskInUrl],
   );
-  const handleCloseDetail = useCallback(() => syncUrl(null), [syncUrl]);
+  const handleCloseDetail = useCallback(() => setTaskInUrl(null), [setTaskInUrl]);
 
   useEffect(() => {
     if (selectedCardId == null) {
@@ -109,14 +111,14 @@ export default function Tasks() {
 
   useEffect(() => {
     if (selectedCardId == null) return;
-    dispatch(setTaskViewActiveTab(isTaskViewTab(tabParam) ? tabParam : 'comments'));
-  }, [dispatch, selectedCardId, tabParam]);
+    dispatch(setTaskViewActiveTab(isTaskViewTab(tabFromUrl) ? tabFromUrl : 'comments'));
+  }, [dispatch, selectedCardId, tabFromUrl]);
 
   useEffect(() => {
     const onChanged = (event: Event) => {
       const detail = (event as CustomEvent<TaskViewChangedDetail>).detail;
       if (detail.kind === 'cardRemoved') {
-        dispatch(tasksItemRemoved({ kind: 'card', id: detail.cardId }));
+        dispatch(tasksItemRemoved(detail.cardId));
         return;
       }
       if (detail.kind !== 'card') return;
@@ -144,86 +146,49 @@ export default function Tasks() {
     [dispatch],
   );
 
-  const isClosed = statusFilter === 'closed';
-  const totalItems = items.length;
-  const filterLabel =
-    FILTER_OPTIONS.find((option) => option.value === statusFilter)?.label ?? 'Активные';
-
-  const handleFilterChange = useCallback(
-    (value: Key | null) => {
-      if (value === null) return;
-      const next = String(value) as TasksStatusFilter;
-      if (next === statusFilter) return;
-      if (next !== 'open' && next !== 'closed') return;
-      dispatch(tasksStatusFilterChanged(next));
-      void dispatch(fetchTasks({ statusFilter: next }));
-    },
-    [dispatch, statusFilter],
-  );
+  const totalPages = Math.max(1, Math.ceil(total / TASKS_PAGE_SIZE));
 
   const list = (
-    <div className={cn('p-2 md:p-6', selectedCardId != null && 'pr-0 md:pr-0')}>
-      <Widget className={cn('w-full', selectedCardId != null && 'rounded-e-none')}>
-        <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <Widget.Description className="shrink-0">
-            Всего задач: {totalItems}
-          </Widget.Description>
-
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
-            <Select
-              className="w-full sm:min-w-[200px] sm:max-w-[240px]"
-              value={statusFilter}
-              onChange={handleFilterChange}
-              aria-label="Фильтр задач"
-            >
-              <Label className="sr-only">Статус</Label>
-              <Select.Trigger>
-                <Select.Value>{filterLabel}</Select.Value>
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover className="rounded-xl">
-                <ListBox>
-                  {FILTER_OPTIONS.map((option) => (
-                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                      {option.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </div>
-        </Widget.Header>
+    <div className={cn('flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6', selectedCardId != null && 'pr-0')}>
+      <Widget className={cn('flex w-full min-w-0 flex-col gap-4 p-4', selectedCardId != null && 'rounded-e-none')}>
+        <TasksFilters
+          searchDraft={searchDraft}
+          onSearchDraftChange={setSearchDraft}
+          onPatch={handlePatch}
+        />
 
         {error ? (
-          <div className="text-danger px-4 pb-2 text-sm" role="alert">
+          <p className="text-danger shrink-0 text-sm" role="alert">
             {error}
-          </div>
+          </p>
         ) : null}
 
-        <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
-          <TasksTable
-            items={items}
-            loading={loading}
-            isClosed={isClosed}
-            selectedCardId={selectedCardId}
-            onSelectItem={handleSelectItem}
+        <TasksTable
+          items={items}
+          loading={loading || userId == null}
+          selectedCardId={selectedCardId}
+          onSelectItem={handleSelectItem}
+        />
+
+        {totalPages > 1 ? (
+          <Pagination
+            currentPage={pageFromUrl}
+            totalPages={totalPages}
+            totalItems={total}
+            itemsPerPage={TASKS_PAGE_SIZE}
+            isLoading={loading}
+            onPageChange={setPageInUrl}
           />
-        </Widget.Content>
+        ) : null}
       </Widget>
     </div>
   );
 
-  if (!isReady) {
-    return null;
-  }
+  if (!isReady) return null;
 
   if (!isLg && selectedCardId) {
     return (
-      <div
-        className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden"
-        data-fullscreen-detail=""
-      >
+      <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden" data-fullscreen-detail="">
         <TaskView onClose={handleCloseDetail} />
       </div>
     );
