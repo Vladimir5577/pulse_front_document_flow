@@ -107,7 +107,7 @@ function DatePair({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-muted text-xs">{label}</span>
+      <Label>{label}</Label>
       <div className="grid grid-cols-2 gap-2">
         <DocumentsFlowDateFilter aria-label={`${label} от`} value={from} onChange={onFrom} />
         <DocumentsFlowDateFilter aria-label={`${label} до`} value={to} onChange={onTo} />
@@ -300,12 +300,6 @@ export function TasksFilters({
               choices={KIND_CHOICES}
               onChange={(kind) => onPatch({ kind: kind as TasksKindFilter })}
             />
-            <FilterSelect
-              label="Архив"
-              value={filters.archived}
-              choices={ARCHIVED_CHOICES}
-              onChange={(archived) => onPatch({ archived: archived as TasksFiltersState['archived'] })}
-            />
             <TasksUserFilter
               label="Автор"
               value={filters.authorId}
@@ -327,6 +321,12 @@ export function TasksFilters({
                 setAssigneeLabel(name);
                 onPatch({ assigneeId });
               }}
+            />
+            <FilterSelect
+              label="Архив"
+              value={filters.archived}
+              choices={ARCHIVED_CHOICES}
+              onChange={(archived) => onPatch({ archived: archived as TasksFiltersState['archived'] })}
             />
             <DatePair
               label="Срок"
