@@ -58,12 +58,16 @@ export const fetchVoicemailList = (params: {
       if (params.filters.dateTo) query.set('dateTo', params.filters.dateTo);
 
       const headers = authHeaders(accessToken);
-      const [summary, pack] = await Promise.all([
-        apiFetch<VoicemailMailboxesResponse>(`${VOICEMAIL_PREFIX}/mailboxes`, {
+      const cachedMailboxes = getState().voicemail.mailboxes;
+      const mailboxReq = cachedMailboxes.length
+        ? Promise.resolve(null)
+        : apiFetch<VoicemailMailboxesResponse>(`${VOICEMAIL_PREFIX}/mailboxes`, {
           method: 'GET',
           credentials: 'include',
           headers,
-        }),
+        });
+      const [summary, pack] = await Promise.all([
+        mailboxReq,
         apiFetch<VoicemailMessagesResponse>(`${VOICEMAIL_PREFIX}/messages?${query}`, {
           method: 'GET',
           credentials: 'include',
@@ -82,13 +86,17 @@ export const fetchVoicemailList = (params: {
         pages = 1;
       }
 
+      const mailboxes = summary
+        ? summary.items.map((item) => ({
+          ...item,
+          name: voicemailMailboxName(item.mailbox, item.name),
+        }))
+        : cachedMailboxes;
+
       dispatch(
         voicemailListFetched({
           items,
-          mailboxes: summary.items.map((item) => ({
-            ...item,
-            name: voicemailMailboxName(item.mailbox, item.name),
-          })),
+          mailboxes,
           total,
           pages,
         }),
