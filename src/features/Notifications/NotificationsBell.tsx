@@ -26,6 +26,8 @@ import {
   markNotificationAsRead,
 } from '@/redux/notifications/notificationsThunk';
 
+import { NotificationReadControl } from './components/NotificationReadControl';
+
 const POLL_INTERVAL_MS = 60 * 1000;
 
 function formatNotificationTime(createdAt: string): string {
@@ -212,23 +214,32 @@ export function NotificationsBell() {
                 const isMarkReadProcessing = notification.id === markReadProcessId;
 
                 return (
-                  <Link
+                  <div
                     key={notification.id ?? notification.createdAt}
-                    href={href}
-                    className={`hover:bg-default flex items-start gap-2 border-b last:border-none px-3 py-2 ${isMarkReadProcessing ? 'pointer-events-none' : ''}`}
-                    onClick={() => {
-                      setIsOpen(false);
-                      handleMarkAsRead(notification.id);
-                    }}
+                    className={`hover:bg-default flex items-stretch border-b last:border-none ${isMarkReadProcessing ? 'pointer-events-none' : ''}`}
                   >
-                    <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
-                    <div className="min-w-0 flex-1">
-                      <div title={notification.title}
-                        className="line-clamp-2 text-sm font-medium">{notification.title}</div>
-                      <div className="text-muted text-xs">{formatNotificationTime(notification.createdAt)}</div>
-                    </div>
-                    {isMarkReadProcessing ? <Spinner size="sm" color="accent" className="ms-auto mt-1 shrink-0" /> : null}
-                  </Link>
+                    <Link
+                      href={href}
+                      className="flex min-w-0 flex-1 items-start gap-2 px-3 py-2"
+                      onClick={() => {
+                        setIsOpen(false);
+                        handleMarkAsRead(notification.id);
+                      }}
+                    >
+                      <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
+                      <div className="min-w-0 flex-1">
+                        <div title={notification.title}
+                          className="line-clamp-3 text-sm">{notification.title}</div>
+                        <div className="text-muted text-xs">{formatNotificationTime(notification.createdAt)}</div>
+                      </div>
+                    </Link>
+                    {notification.id != null ? (
+                      <NotificationReadControl
+                        isPending={isMarkReadProcessing}
+                        onRead={() => handleMarkAsRead(notification.id)}
+                      />
+                    ) : null}
+                  </div>
                 );
               })
             )}

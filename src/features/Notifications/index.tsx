@@ -21,6 +21,8 @@ import {
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
 
+import { NotificationReadControl } from './components/NotificationReadControl';
+
 const PAGE_SEARCH_PARAM = 'page';
 const LG_MEDIA = '(min-width: 1024px)';
 
@@ -35,6 +37,7 @@ export default function Notifications() {
   const searchParams = useSearchParams();
   const { items, page, pageSize, total, loading, error } = useAppSelector((state) => state.notifications);
   const [readAllProcess, setReadAllProcess] = useState(false);
+  const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
@@ -109,13 +112,16 @@ export default function Notifications() {
       });
   }, [dispatch, syncPageUrl]);
 
-  const handleNotificationClick = useCallback(
+  const handleMarkAsRead = useCallback(
     (notificationId: number | null) => {
       if (notificationId == null) {
         return;
       }
 
-      void dispatch(markNotificationAsRead(notificationId));
+      setMarkReadProcessId(notificationId);
+      void dispatch(markNotificationAsRead(notificationId)).finally(() => {
+        setMarkReadProcessId(null);
+      });
     },
     [dispatch],
   );
@@ -153,32 +159,42 @@ export default function Notifications() {
           const isSelected = taskId != null && taskId === selectedCardId;
 
           return (
-            <Link
+            <div
               key={notification.id ?? `${notification.createdAt}-${notification.title}`}
-              href={href}
               className={cn(
-                'block px-4 py-3 transition-colors hover:bg-default/50',
+                'flex items-stretch transition-colors hover:bg-default/50',
                 isRead && 'opacity-60',
                 isSelected && 'bg-default/40',
               )}
-              onClick={(event) => {
-                handleNotificationClick(notification.id);
-                if (taskId == null) return;
-                event.preventDefault();
-                setSelectedCardId(taskId);
-              }}
             >
-              <div className="mb-1 flex items-center justify-between gap-3">
-                <Chip size="sm" variant="secondary">
-                  {notification.typeLabel}
-                </Chip>
-                <span className="text-muted text-xs">{formatDateTimeHumanized(notification.createdAt)}</span>
-              </div>
-              <div className="text-sm font-medium">{notification.title}</div>
-              {notification.message ? (
-                <div className="text-muted mt-1 text-sm">{notification.message}</div>
+              <Link
+                href={href}
+                className="min-w-0 flex-1 px-4 py-3"
+                onClick={(event) => {
+                  handleMarkAsRead(notification.id);
+                  if (taskId == null) return;
+                  event.preventDefault();
+                  setSelectedCardId(taskId);
+                }}
+              >
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <Chip size="sm" variant="secondary">
+                    {notification.typeLabel}
+                  </Chip>
+                  <span className="text-muted text-xs">{formatDateTimeHumanized(notification.createdAt)}</span>
+                </div>
+                <div className="text-sm font-medium">{notification.title}</div>
+                {notification.message ? (
+                  <div className="text-muted mt-1 text-sm">{notification.message}</div>
+                ) : null}
+              </Link>
+              {!isRead && notification.id != null ? (
+                <NotificationReadControl
+                  isPending={markReadProcessId === notification.id}
+                  onRead={() => handleMarkAsRead(notification.id)}
+                />
               ) : null}
-            </Link>
+            </div>
           );
         })}
       </div>
