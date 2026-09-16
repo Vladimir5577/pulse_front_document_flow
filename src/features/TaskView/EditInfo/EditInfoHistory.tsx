@@ -29,7 +29,7 @@ function CardHistoryItem({
   return (
     <li className="py-2">
       <p className="text-foreground text-sm leading-snug">
-        {n}. {historyActionTitle(item.action, item.entityTitle, item.after)}
+        {n}. {historyActionTitle(item.action, item.entityTitle, item.after, item.isChild)}
       </p>
       {diff ? <p className="text-muted mt-0.5 text-xs">{diff}</p> : null}
       <p className="text-muted mt-1 text-xs">

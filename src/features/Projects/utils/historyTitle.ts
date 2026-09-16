@@ -1,21 +1,22 @@
-import { i18n } from '@/localization';
+import { DEFAULT_LOCALE, i18n } from '@/localization';
 
 /** Фраза жеста из `action`; `entityTitle` — имя сущности; `extra` — второе имя (задача у метки). */
-export function historyActionTitle(action: string, title = '', extra = ''): string {
-  const template = i18n(action);
+export function historyActionTitle(action: string, title = '', extra = '', isChild = false): string {
   const subject = title.trim();
   const other = extra.trim();
-  if (template.includes('{label}')) {
-    return template
-      .replaceAll('{label}', subject)
-      .replaceAll('{task}', other)
-      .replace(' к задаче «»', '')
-      .replace(' to task “”', '')
-      .replace(' с задачи «»', '')
-      .replace(' from task “”', '');
+  const key = historyKey(action, other, isChild);
+  if (action === 'label.added' || action === 'label.removed') {
+    return i18n(key, DEFAULT_LOCALE, [subject, other]);
   }
+  const template = i18n(key);
   if (template === action) return subject || action;
   if (!subject) return template;
   if (subject.startsWith(template)) return subject;
   return `${template} «${subject}»`;
+}
+
+function historyKey(action: string, extra: string, isChild: boolean): string {
+  if (isChild) return `${action}.child`;
+  if (extra && (action === 'label.added' || action === 'label.removed')) return `${action}.task`;
+  return action;
 }

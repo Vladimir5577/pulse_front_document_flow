@@ -1,15 +1,39 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
-  AssignedToMeResponse,
+  TaskListItem,
+  TasksFilters,
   TasksListState,
-  TasksStatusFilter,
+  TasksSort,
 } from '@/types/features/tasks';
+import { TASKS_PAGE_SIZE } from '@/types/features/tasks';
+
+export const EMPTY_TASKS_FILTERS: TasksFilters = {
+  search: '',
+  projectId: '',
+  priority: '',
+  authorId: '',
+  assigneeId: '',
+  completed: 'false',
+  archived: 'false',
+  kind: '',
+  dueFrom: '',
+  dueTo: '',
+  createdFrom: '',
+  createdTo: '',
+  completedFrom: '',
+  completedTo: '',
+  archivedFrom: '',
+  archivedTo: '',
+};
 
 const initialState: TasksListState = {
-  assignedCards: [],
-  assignedSubtasks: [],
-  statusFilter: 'open',
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: TASKS_PAGE_SIZE,
+  filters: EMPTY_TASKS_FILTERS,
+  sort: { column: 'priority', order: 'desc' },
   loading: false,
   error: null,
 };
@@ -22,17 +46,25 @@ const tasksSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    tasksListFetched: (state, action: PayloadAction<AssignedToMeResponse>) => {
+    tasksListFetched: (
+      state,
+      action: PayloadAction<{ items: TaskListItem[]; total: number }>,
+    ) => {
       state.loading = false;
-      state.assignedCards = action.payload.assignedCards ?? [];
-      state.assignedSubtasks = action.payload.assignedSubtasks ?? [];
+      state.items = action.payload.items;
+      state.total = action.payload.total;
     },
     tasksListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
     },
-    tasksStatusFilterChanged: (state, action: PayloadAction<TasksStatusFilter>) => {
-      state.statusFilter = action.payload;
+    tasksQueryChanged: (
+      state,
+      action: PayloadAction<{ page: number; filters: TasksFilters; sort: TasksSort }>,
+    ) => {
+      state.page = action.payload.page;
+      state.filters = action.payload.filters;
+      state.sort = action.payload.sort;
     },
     tasksCardPatched: (
       state,
@@ -48,73 +80,26 @@ const tasksSlice = createSlice({
     ) => {
       const { cardId, title, priority, dueDate, columnId, columnTitle, completedAt } =
         action.payload;
-      if (completedAt !== undefined) {
-        const isCompleted = completedAt != null;
-        if (
-          (state.statusFilter === 'open' && isCompleted) ||
-          (state.statusFilter === 'closed' && !isCompleted)
-        ) {
-          for (const project of state.assignedCards) {
-            for (const board of project.boards ?? []) {
-              for (const column of board.columns ?? []) {
-                column.cards = (column.cards ?? []).filter((card) => card.id !== cardId);
-              }
-            }
-          }
-          return;
+      for (const card of state.items) {
+        if (card.id === cardId) {
+          if (title !== undefined) card.title = title;
+          if (priority !== undefined) card.priority = priority;
+          if (dueDate !== undefined) card.dueDate = dueDate;
+          if (columnId !== undefined) card.column.id = columnId;
+          if (columnTitle !== undefined) card.column.title = columnTitle;
+          if (completedAt !== undefined) card.completedAt = completedAt;
         }
-      }
-
-      for (const project of state.assignedCards) {
-        for (const board of project.boards ?? []) {
-          const columns = board.columns ?? [];
-          for (const column of columns) {
-            const card = (column.cards ?? []).find((item) => item.id === cardId);
-            if (!card) continue;
-
-            if (title !== undefined) card.title = title;
-            if (priority !== undefined) card.priority = priority;
-            if (dueDate !== undefined) card.dueDate = dueDate;
-
-            if (columnId !== undefined && column.id !== columnId) {
-              column.cards = column.cards.filter((item) => item.id !== cardId);
-              let target = columns.find((item) => item.id === columnId);
-              if (!target) {
-                target = { id: columnId, title: columnTitle ?? '', cards: [] };
-                columns.push(target);
-              }
-              if (columnTitle !== undefined) target.title = columnTitle;
-              target.cards.push(card);
-            }
-            break;
-          }
+        if (card.parentId === cardId && title !== undefined) {
+          card.parentTitle = title;
         }
-      }
-
-      for (const subtask of state.assignedSubtasks) {
-        if (subtask.card.id !== cardId) continue;
-        if (title !== undefined) subtask.card.title = title;
-        if (columnId !== undefined) subtask.column.id = columnId;
-        if (columnTitle !== undefined) subtask.column.title = columnTitle;
       }
     },
-    tasksItemRemoved: (
-      state,
-      action: PayloadAction<{ kind: 'card' | 'subtask'; id: number }>,
-    ) => {
-      if (action.payload.kind === 'subtask') {
-        state.assignedSubtasks = state.assignedSubtasks.filter(
-          (item) => item.id !== action.payload.id,
-        );
-        return;
-      }
-      for (const project of state.assignedCards) {
-        for (const board of project.boards ?? []) {
-          for (const column of board.columns ?? []) {
-            column.cards = (column.cards ?? []).filter((card) => card.id !== action.payload.id);
-          }
-        }
-      }
+    tasksItemRemoved: (state, action: PayloadAction<number>) => {
+      const next = state.items.filter(
+        (card) => card.id !== action.payload && card.parentId !== action.payload,
+      );
+      state.total = Math.max(0, state.total - (state.items.length - next.length));
+      state.items = next;
     },
   },
 });
@@ -123,7 +108,7 @@ export const {
   tasksListFetch,
   tasksListFetched,
   tasksListFetchError,
-  tasksStatusFilterChanged,
+  tasksQueryChanged,
   tasksCardPatched,
   tasksItemRemoved,
 } = tasksSlice.actions;

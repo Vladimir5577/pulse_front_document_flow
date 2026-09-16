@@ -11,7 +11,6 @@ export type HistoryDiffNames = {
 const HIDDEN = new Set([
   'column.updated.moved',
   'board.updated.moved',
-  'subtask.moved',
   'members.replaced',
   'member.role',
   'member.removed',
@@ -23,8 +22,6 @@ const ID_ACTIONS = new Set([
   'card.assignees',
   'card.assignee_added',
   'card.assignee_removed',
-  'subtask.assigned',
-  'subtask.unassigned',
 ]);
 
 export function historyDiffNames(

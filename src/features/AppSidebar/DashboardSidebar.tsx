@@ -84,7 +84,7 @@ function SidebarContents({
     (group) => !group.requiredRoles || group.requiredRoles.some((role) => userRoles.includes(role)),
   );
 
-  const myTasksHref = `${basePath}/my`;
+  const myTasksHref = `${basePath}/tasks`;
   const isMyTasksCurrent =
     pathname === myTasksHref || pathname.startsWith(`${myTasksHref}/`);
 

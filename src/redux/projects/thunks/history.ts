@@ -93,7 +93,7 @@ export const undoProjectHistory = (projectId: number) =>
           isCustomErrorHandler: true,
         },
       );
-      toast.success(`Отменено: ${historyActionTitle(result.action, result.entityTitle)}`);
+      toast.success(`Отменено: ${historyActionTitle(result.action, result.entityTitle, '', result.isChild)}`);
       await refreshAfterUndo(dispatch, getState, projectId);
     } catch (e: unknown) {
       const code = e instanceof Error ? e.message : '';

@@ -65,7 +65,7 @@ function HistoryItem({
   n: number;
   names: HistoryDiffNames;
 }) {
-  const phrase = historyActionTitle(item.action, item.entityTitle, item.after);
+  const phrase = historyActionTitle(item.action, item.entityTitle, item.after, item.isChild);
   const diff = historyDiffLine(item.action, item.before, item.after, names);
   return (
     <li className="border-separator border-b py-2.5 last:border-b-0">

@@ -76,7 +76,16 @@ export interface BoardCardAttachment {
   authorName: string | null;
 }
 
-/** Подзадача карточки (`GET /spa/api/kanban/cards/{id}/subtasks`, а также `GET /spa/api/kanban/cards/{id}` → `subtasks`). */
+/** Ребёнок карточки (`GET /spa/api/kanban/cards/{id}` → `children[]`). */
+export interface BoardCardChild {
+  id: number;
+  title: string;
+  position: number;
+  completedAt: string | null;
+  assigneeIds?: number[];
+}
+
+/** Подзадача в UI чеклиста — маппится из `children[]` на границе fetch. */
 export interface BoardCardSubtask {
   id: number;
   title: string;
@@ -111,6 +120,8 @@ export interface BoardCardDetail {
   createdBy?: BoardCardCreatedBy | null;
   comments?: BoardCardComment[];
   attachments?: BoardCardAttachment[];
+  parentId?: number | null;
+  children?: BoardCardChild[];
   subtasks?: BoardCardSubtask[];
 }
 
@@ -284,6 +295,7 @@ export interface ProjectHistoryItem {
   entityLink: string;
   before?: string;
   after?: string;
+  isChild?: boolean;
   createdAt: string;
   user: ProjectHistoryUser | null;
 }
@@ -299,4 +311,5 @@ export interface ProjectHistoryListResponse {
 export interface ProjectHistoryUndoResponse {
   action: string;
   entityTitle: string;
+  isChild?: boolean;
 }
