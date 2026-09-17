@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useEffect } from 'react';
 
 import { BackLink } from '@/components/BackLink';
+import { WikiText } from '@/components/WikiText';
 import { EditDescription } from '@/features/Projects/ProjectEdit/EditDescription';
 import { EditMembers } from '@/features/Projects/ProjectEdit/EditMembers';
 import { ProjectBoardsList } from '@/features/Projects/ProjectEdit/ProjectBoardsList';
@@ -122,7 +123,9 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
                 {project.description ? (
                   <div>
                     <p className="text-muted mb-1 text-sm font-medium">Описание</p>
-                    <p className="text-foreground text-sm whitespace-pre-wrap">{project.description}</p>
+                    <p className="text-foreground text-sm whitespace-pre-wrap">
+                      <WikiText text={project.description} />
+                    </p>
                   </div>
                 ) : null}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

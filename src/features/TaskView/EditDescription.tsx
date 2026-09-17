@@ -5,6 +5,7 @@ import { Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
+import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { updateBoardCard } from '@/redux/taskView/thunks/cards';
@@ -87,7 +88,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     try {
       await dispatch(
         updateBoardCard(cardId, {
-          description: description.length > 0 ? description : null,
+          description: description.length > 0 ? wrapBareUrls(description) : null,
         }),
       );
       dirtyRef.current = false;
@@ -224,7 +225,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
               ref={textRef}
               className={`min-w-0 break-words whitespace-pre-wrap ${!isExpanded ? 'line-clamp-[10]' : ''}`}
             >
-              {displayText}
+              <WikiText text={displayText} />
             </span>
             <ButtonCopy
               className="text-muted mt-0.5 shrink-0 justify-self-end opacity-0 transition-opacity group-hover:opacity-100"

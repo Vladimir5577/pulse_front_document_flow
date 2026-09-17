@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Modal } from '@heroui/react';
+import { WikiText } from '@/components/WikiText';
 
 interface ProjectDescriptionModalProps {
   isOpen: boolean;
@@ -23,7 +24,9 @@ export function ProjectDescriptionModal({
           </Modal.Header>
           <Modal.Body>
             {description ? (
-              <p className="text-foreground text-sm whitespace-pre-wrap overflow-hidden">{description}</p>
+              <p className="text-foreground text-sm whitespace-pre-wrap overflow-hidden">
+                <WikiText text={description} />
+              </p>
             ) : (
               <p className="text-muted text-sm">Описание не указано.</p>
             )}

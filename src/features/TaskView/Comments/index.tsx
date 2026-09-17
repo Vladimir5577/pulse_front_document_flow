@@ -19,6 +19,7 @@ import {
   fetchBoardCardComments,
 } from '@/redux/taskView/thunks/comments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
+import { wrapBareUrls } from '@/components/WikiText';
 import { CommentsTimeline } from './CommentsTimeline';
 
 const COMMENT_POLL_INTERVAL_MS = 60 * 1000;
@@ -101,7 +102,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [cardId, dispatch]);
 
   const handleSend = useCallback(async () => {
-    const body = message.trim();
+    const body = wrapBareUrls(message.trim());
     if (!body || isSending) return;
 
     const authorName =
@@ -202,7 +203,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       }
     }
 
-    // Картинок нет — это обычная вставка текста, не мешаем стандартному поведению.
     if (images.length === 0) return;
 
     event.preventDefault();

@@ -4,6 +4,7 @@ import { Check, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/components/Dialog';
+import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import type { BoardCardComment } from '@/types/features/projects';
 import {
   commentButtonClassName,
@@ -62,7 +63,7 @@ export function CommentBubble({
   }, [comment.body]);
 
   const handleSave = useCallback(async () => {
-    const trimmed = draft.trim();
+    const trimmed = wrapBareUrls(draft.trim());
     if (!trimmed || trimmed === comment.body) {
       setDraft(comment.body);
       setIsEditing(false);
@@ -165,7 +166,7 @@ export function CommentBubble({
           </TextField>
         ) : (
           <p className="text-foreground text-sm leading-relaxed break-words whitespace-pre-wrap">
-            {comment.body}
+            <WikiText text={comment.body} />
           </p>
         )}
 

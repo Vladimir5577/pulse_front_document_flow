@@ -3,6 +3,7 @@
 import { Button, Input, Label, TextArea, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
+import { wrapBareUrls } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
 import { formatProjectOwnerName } from '@/features/Projects/ProjectEdit/utils';
 import { formatDateTime } from '@/lib/utils';
@@ -40,7 +41,7 @@ export function EditDescription({ project }: EditDescriptionProps) {
       return;
     }
 
-    const trimmedDescription = description.trim();
+    const trimmedDescription = wrapBareUrls(description.trim());
     const nextDescription = trimmedDescription === '' ? null : trimmedDescription;
     const descriptionUnchanged = nextDescription === (project.description ?? null);
     if (trimmedName === project.name && descriptionUnchanged) {
