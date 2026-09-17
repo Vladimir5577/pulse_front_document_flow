@@ -235,6 +235,13 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               onChange={(e) => setMessage(e.target.value)}
               onPaste={handlePaste}
               onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.ctrlKey) {
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
+                  setMessage(el.value);
+                  return;
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
                   void handleSend();

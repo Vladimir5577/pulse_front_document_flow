@@ -172,7 +172,14 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
                 e.preventDefault();
                 cancelEdit();
               }
-              if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
+              if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
+                handleChange(el.value);
+                return;
+              }
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 void handleSave();
               }
