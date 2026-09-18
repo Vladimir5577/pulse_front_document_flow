@@ -90,8 +90,8 @@ function currentSubtasks(state: RootState, cardId: number): BoardCardSubtask[] {
 
   const boardItem = state.projects.boardView.data
     ? Object.values(state.projects.boardView.data.cardsByColumnId)
-        .flat()
-        .find((item) => item.id === cardId)
+      .flat()
+      .find((item) => item.id === cardId)
     : undefined;
   return boardItem?.subtasks ?? [];
 }

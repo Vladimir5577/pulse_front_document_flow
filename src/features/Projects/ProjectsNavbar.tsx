@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleInfo, Clock, EllipsisVertical, Pencil } from '@gravity-ui/icons';
+import { CircleInfo, Clock, EllipsisVertical, Magnifier, Pencil } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Checkbox, Dropdown, Kbd, Label, Separator } from '@heroui/react';
 import { AppLayout, Sidebar } from '@heroui-pro/react';
@@ -44,7 +44,9 @@ export function ProjectsNavbar({
   const canUndo = isActionAllowed('card_edit', memberRole);
   useProjectHistoryHotkey(projectId);
   const historyOpenRef = useRef(historyOpen);
-  historyOpenRef.current = historyOpen;
+  useEffect(() => {
+    historyOpenRef.current = historyOpen;
+  }, [historyOpen]);
   useEffect(() => {
     const syncFromUrl = () => {
       const want = isHistoryQuery(new URLSearchParams(window.location.search));
@@ -67,6 +69,10 @@ export function ProjectsNavbar({
   const handleMenuAction = (key: Key) => {
     if (key === 'description') {
       setIsDescriptionOpen(true);
+      return;
+    }
+    if (key === 'search-tasks') {
+      router.push(`/tasks?project_id=${projectId}&assignee_id=all&archived=all`);
       return;
     }
     if (key === 'edit') {
@@ -104,6 +110,10 @@ export function ProjectsNavbar({
                   <Dropdown.Item id="description" textValue="Описание проекта / Инструкции">
                     <CircleInfo className="size-4" />
                     <Label>Описание проекта / Инструкции</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="search-tasks" textValue="Поиск задач по всему проекту">
+                    <Magnifier className="size-4" />
+                    <Label>Поиск задач по всему проекту</Label>
                   </Dropdown.Item>
                   <Dropdown.Item id="edit" textValue="Редактировать проект">
                     <Pencil className="size-4" />

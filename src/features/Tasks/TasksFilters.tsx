@@ -144,7 +144,7 @@ export function TasksFilters({
     if (filters.projectId) {
       items.push({
         key: 'projectId',
-        label: projects.find((project) => String(project.id) === filters.projectId)?.name ?? 'Проект',
+        label: `Проект: ${projects.find((project) => String(project.id) === filters.projectId)?.name ?? filters.projectId}`,
       });
     }
     if (filters.priority) {
@@ -158,12 +158,12 @@ export function TasksFilters({
     if (filters.assigneeId === 'all') items.push({ key: 'assigneeId', label: 'Все исполнители' });
     else if (filters.assigneeId === 'none') items.push({ key: 'assigneeId', label: 'Исполнитель: не назначен' });
     else if (filters.assigneeId && filters.assigneeId !== String(user?.id ?? '')) {
-      items.push({ key: 'assigneeId', label: assigneeLabel ?? 'Исполнитель' });
+      items.push({ key: 'assigneeId', label: `Исполнитель: ${assigneeLabel ?? filters.assigneeId}` });
     }
     if (filters.kind) {
       items.push({
         key: 'kind',
-        label: KIND_CHOICES.find((choice) => choice.value === filters.kind)?.label ?? 'Тип',
+        label: `Тип: ${KIND_CHOICES.find((choice) => choice.value === filters.kind)?.label ?? filters.kind}`,
       });
     }
     if (filters.archived !== 'false') {
