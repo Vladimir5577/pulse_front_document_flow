@@ -47,19 +47,28 @@ function isAuthEndpoint(endpoint: string): boolean {
     endpoint !== TOKEN_REFRESH_PATH;
 }
 
-function adoptPersistedTokensIfNewer(): boolean {
+function bearerFromHeaders(headers?: HeadersInit): string | null {
+  if (!headers) {
+    return null;
+  }
+  const value = new Headers(headers).get('Authorization');
+  return value?.startsWith('Bearer ') ? value.slice(7) : null;
+}
+
+// После lock соседняя вкладка уже могла записать новую пару в LS.
+// Сравниваем с access, который словил 401 — не с Redux (его успел обновить storage).
+function adoptIfAccessChanged(staleAccessToken: string | null): boolean {
   const persisted = readPersistedTokens();
-  if (!persisted || persisted.accessToken === store.getState().auth.accessToken) {
+  if (!persisted || persisted.accessToken === staleAccessToken) {
     return false;
   }
-
   store.dispatch(setTokens(persisted));
   return true;
 }
 
-async function tryRefreshToken(): Promise<RefreshResult> {
+async function tryRefreshToken(staleAccessToken: string | null): Promise<RefreshResult> {
   try {
-    if (adoptPersistedTokensIfNewer()) {
+    if (adoptIfAccessChanged(staleAccessToken)) {
       return 'ok';
     }
 
@@ -79,14 +88,14 @@ async function tryRefreshToken(): Promise<RefreshResult> {
       }),
     });
     if (!refreshResponse.ok) {
-      if (adoptPersistedTokensIfNewer()) {
+      if (adoptIfAccessChanged(staleAccessToken)) {
         return 'ok';
       }
-      return refreshResponse.status >= 500 ? 'unavailable' : 'rejected';
+      return refreshResponse.status !== 401 ? 'unavailable' : 'rejected';
     }
 
     const refreshData = (await refreshResponse.json()) as LoginApiResponse;
-    if (!refreshData.token) {
+    if (!refreshData.token || !refreshData.refresh_token) {
       return 'rejected';
     }
 
@@ -96,7 +105,7 @@ async function tryRefreshToken(): Promise<RefreshResult> {
 
     store.dispatch(setTokens({
       accessToken: refreshData.token,
-      refreshToken: refreshData.refresh_token ?? refreshToken,
+      refreshToken: refreshData.refresh_token,
     }));
 
     return 'ok';
@@ -108,7 +117,11 @@ async function tryRefreshToken(): Promise<RefreshResult> {
 // Экспортируется для стриминга ИИ-чата: apiFetch там не подходит (он всегда
 // делает response.json()), но логику обновления токена дублировать нельзя —
 // иначе два разных механизма начнут гонять refresh параллельно.
-export async function refreshTokenWithLock(): Promise<RefreshResult> {
+export async function refreshTokenWithLock(
+  failedAccessToken?: string | null,
+): Promise<RefreshResult> {
+  const staleAccessToken = failedAccessToken ?? store.getState().auth.accessToken;
+
   if (refreshPromise) {
     return refreshPromise;
   }
@@ -116,17 +129,17 @@ export async function refreshTokenWithLock(): Promise<RefreshResult> {
   // ponytail: without navigator.locks two tabs can still race; LS re-read is the fallback
   refreshPromise = (async () => {
     if (typeof navigator === 'undefined' || !navigator.locks?.request) {
-      return tryRefreshToken();
+      return tryRefreshToken(staleAccessToken);
     }
 
     try {
       let result: RefreshResult = 'rejected';
       await navigator.locks.request('auth-token-refresh', async () => {
-        result = await tryRefreshToken();
+        result = await tryRefreshToken(staleAccessToken);
       });
       return result;
     } catch {
-      return tryRefreshToken();
+      return tryRefreshToken(staleAccessToken);
     }
   })();
   store.dispatch(setRefreshTokenInFlight(true));
@@ -153,7 +166,7 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     let refreshResult: RefreshResult | null = null;
 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
-      refreshResult = await refreshTokenWithLock();
+      refreshResult = await refreshTokenWithLock(bearerFromHeaders(init.headers));
       if (refreshResult === 'ok') {
         const newInit = { ...init, headers: {
           ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
@@ -166,7 +179,7 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
       if (
         response.status === 401 &&
         endpoint !== LOGIN_PATH &&
-        refreshResult !== 'unavailable'
+        refreshResult === 'rejected'
       ) {
         store.dispatch(clearUser());
       }
