@@ -72,7 +72,7 @@ export function ProjectsNavbar({
       return;
     }
     if (key === 'search-tasks') {
-      router.push(`/tasks?project_id=${projectId}&assignee_id=all&archived=all`);
+      router.push(`/tasks?project_id=${projectId}&assignee_id=all&completed=all&archived=all`);
       return;
     }
     if (key === 'edit') {
