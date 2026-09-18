@@ -1,6 +1,12 @@
 import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
 import { apiFetch } from '@/lib/api';
 import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
+import type { CommentReadersResponse } from '@/types/features/taskView';
+import {
+  cardCommentReadersFetchError,
+  cardCommentReadersFetched,
+  cardCommentReadersLoading,
+} from '@/redux/taskView/slices';
 import { notifyCardChanged } from '@/redux/taskView/events';
 import type { AppDispatch, RootState } from '../../store';
 
@@ -90,12 +96,79 @@ export const createBoardCardComment = (cardId: number, body: string) =>
     const comments = [...currentComments(state, cardId), comment];
     const attachments = currentAttachments(state, cardId);
 
+    const lastReadCommentId = Math.max(state.card.data?.lastReadCommentId ?? 0, comment.id);
+
     notifyCardChanged(dispatch, {
       id: cardId,
       ...withChatTimelineCount(comments, attachments),
+      lastReadCommentId,
     });
 
     return comment;
+  };
+
+/** Двигает водяной знак прочтения — `POST .../comments/read`. */
+export const markBoardCardCommentsRead = (cardId: number, lastCommentId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    if (lastCommentId <= 0) return;
+
+    const state = getState().taskView;
+    if (state.card.cardId !== cardId) return;
+    if ((state.card.data?.lastReadCommentId ?? 0) >= lastCommentId) return;
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      await apiFetch(`${cardCommentsPath(cardId)}/read`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          ...authHeaders(accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ lastCommentId }),
+        isCustomErrorHandler: true,
+      });
+    } catch {
+      return;
+    }
+
+    if (getState().taskView.card.cardId !== cardId) return;
+    if ((getState().taskView.card.data?.lastReadCommentId ?? 0) >= lastCommentId) return;
+
+    notifyCardChanged(dispatch, { id: cardId, lastReadCommentId: lastCommentId });
+  };
+
+/** Кто видел комментарий — `GET .../comments/{commentId}/readers`. */
+export const fetchBoardCardCommentReaders = (cardId: number, commentId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<CommentReadersResponse> => {
+    if (getState().taskView.card.cardId !== cardId) {
+      return [];
+    }
+
+    dispatch(cardCommentReadersLoading({ commentId }));
+
+    try {
+      const accessToken = getState().auth.accessToken;
+      const items = await apiFetch<CommentReadersResponse>(
+        `${cardCommentsPath(cardId)}/${commentId}/readers`,
+        {
+          credentials: 'include',
+          headers: authHeaders(accessToken),
+          isCustomErrorHandler: true,
+        },
+      );
+
+      if (getState().taskView.card.cardId !== cardId) {
+        return items;
+      }
+
+      dispatch(cardCommentReadersFetched({ commentId, items }));
+      return items;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Не удалось загрузить список';
+      dispatch(cardCommentReadersFetchError({ commentId, message }));
+      throw e;
+    }
   };
 
 /** Редактирует комментарий — `PUT /spa/api/kanban/cards/{cardId}/comments/{commentId}`. */

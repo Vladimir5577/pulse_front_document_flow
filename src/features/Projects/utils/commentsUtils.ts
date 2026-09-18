@@ -84,3 +84,43 @@ export function buildChatTimeline(
     return 0;
   });
 }
+
+/** Первый комментарий в ленте с `id > lastReadCommentId`. */
+export function firstUnreadCommentId(
+  comments: readonly BoardCardComment[],
+  lastReadCommentId: number,
+): number | null {
+  let found: BoardCardComment | null = null;
+  for (const comment of comments) {
+    if (comment.id <= lastReadCommentId) continue;
+    const time = comment.createdAt ?? '';
+    const foundTime = found?.createdAt ?? '';
+    if (!found || time < foundTime || (time === foundTime && comment.id < found.id)) {
+      found = comment;
+    }
+  }
+  return found?.id ?? null;
+}
+
+export function scrollCommentIntoView(container: HTMLElement, commentId: number): boolean {
+  const el = container.querySelector(`[data-comment-id="${commentId}"]`);
+  if (!(el instanceof HTMLElement)) return false;
+  container.scrollTop =
+    el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+  return true;
+}
+
+/** Максимальный id комментария, который пересекается со скроллпортом. */
+export function maxVisibleCommentId(container: HTMLElement): number {
+  const root = container.getBoundingClientRect();
+  let max = 0;
+  for (const node of container.querySelectorAll('[data-comment-id]')) {
+    if (!(node instanceof HTMLElement)) continue;
+    const id = Number(node.dataset.commentId);
+    if (!Number.isFinite(id) || id <= 0) continue;
+    const rect = node.getBoundingClientRect();
+    if (rect.bottom <= root.top || rect.top >= root.bottom) continue;
+    if (id > max) max = id;
+  }
+  return max;
+}

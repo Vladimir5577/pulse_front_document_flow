@@ -3,7 +3,12 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { archiveCardRemoved } from '@/redux/projects/slices/archiveView';
 import { boardCardPatched, boardItemRemoved } from '@/redux/projects/slices/boardView';
 import type { BoardCardDetail, ProjectHistoryItem } from '@/types/features/projects';
-import type { TaskViewActiveTab, TaskViewCardPatch, TaskViewCardState } from '@/types/features/taskView';
+import type {
+  CommentReader,
+  TaskViewActiveTab,
+  TaskViewCardPatch,
+  TaskViewCardState,
+} from '@/types/features/taskView';
 
 export const initialCardActivities = {
   items: [] as ProjectHistoryItem[],
@@ -15,6 +20,13 @@ export const initialCardActivities = {
   loaded: false,
 };
 
+export const initialCommentReaders = {
+  commentId: null as number | null,
+  items: [] as CommentReader[],
+  loading: false,
+  error: null as string | null,
+};
+
 export const taskCardInitialState: TaskViewCardState = {
   cardId: null,
   data: null,
@@ -22,6 +34,7 @@ export const taskCardInitialState: TaskViewCardState = {
   error: null,
   activeTab: 'comments',
   activities: initialCardActivities,
+  commentReaders: initialCommentReaders,
 };
 
 const taskCardSlice = createSlice({
@@ -33,6 +46,7 @@ const taskCardSlice = createSlice({
       state.loading = true;
       state.error = null;
       state.activities = { ...initialCardActivities, items: [] };
+      state.commentReaders = initialCommentReaders;
     },
     cardViewFetched(state, action: PayloadAction<BoardCardDetail>) {
       state.loading = false;
@@ -50,6 +64,7 @@ const taskCardSlice = createSlice({
       state.error = taskCardInitialState.error;
       state.activeTab = taskCardInitialState.activeTab;
       state.activities = taskCardInitialState.activities;
+      state.commentReaders = taskCardInitialState.commentReaders;
     },
     cardActivitiesLoading(state, action: PayloadAction<{ append: boolean }>) {
       if (action.payload.append) {
@@ -95,6 +110,33 @@ const taskCardSlice = createSlice({
     setTaskViewActiveTab(state, action: PayloadAction<TaskViewActiveTab>) {
       state.activeTab = action.payload;
     },
+    cardCommentReadersLoading(state, action: PayloadAction<{ commentId: number }>) {
+      state.commentReaders = {
+        commentId: action.payload.commentId,
+        items: [],
+        loading: true,
+        error: null,
+      };
+    },
+    cardCommentReadersFetched(
+      state,
+      action: PayloadAction<{ commentId: number; items: CommentReader[] }>,
+    ) {
+      if (state.commentReaders.commentId !== action.payload.commentId) return;
+      state.commentReaders.loading = false;
+      state.commentReaders.items = action.payload.items;
+    },
+    cardCommentReadersFetchError(
+      state,
+      action: PayloadAction<{ commentId: number; message: string }>,
+    ) {
+      if (state.commentReaders.commentId !== action.payload.commentId) return;
+      state.commentReaders.loading = false;
+      state.commentReaders.error = action.payload.message;
+    },
+    resetCardCommentReaders(state) {
+      state.commentReaders = initialCommentReaders;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -128,6 +170,10 @@ export const {
   resetCardActivities,
   cardPatched,
   setTaskViewActiveTab,
+  cardCommentReadersLoading,
+  cardCommentReadersFetched,
+  cardCommentReadersFetchError,
+  resetCardCommentReaders,
 } = taskCardSlice.actions;
 
 export default taskCardSlice.reducer;

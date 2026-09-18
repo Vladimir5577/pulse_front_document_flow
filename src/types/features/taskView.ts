@@ -7,6 +7,26 @@ import type {
   ProjectMember,
 } from '@/types/features/projects';
 
+/** Участник в модалке «кто просмотрел». */
+export interface CommentReaderUser {
+  id: number;
+  login: string | null;
+  lastname: string | null;
+  firstname: string | null;
+  patronymic?: string | null;
+  avatarName?: string | null;
+  avatarUrl?: string | null;
+}
+
+export interface CommentReader {
+  user: CommentReaderUser | null;
+  readAt: string;
+  readBeforeEdit: boolean;
+}
+
+/** `GET /spa/api/kanban/cards/{cardId}/comments/{commentId}/readers`. */
+export type CommentReadersResponse = CommentReader[];
+
 export type TaskViewCardPatch = { id: number } & Partial<BoardCardDetail> & Partial<KanbanItem>;
 
 export type TaskViewActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
@@ -45,5 +65,11 @@ export interface TaskViewCardState {
     hasMore: boolean;
     nextCursor: number;
     loaded: boolean;
+  };
+  commentReaders: {
+    commentId: number | null;
+    items: CommentReader[];
+    loading: boolean;
+    error: string | null;
   };
 }

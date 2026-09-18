@@ -120,6 +120,8 @@ export interface BoardCardDetail {
   createdBy?: BoardCardCreatedBy | null;
   comments?: BoardCardComment[];
   attachments?: BoardCardAttachment[];
+  /** Докуда текущий пользователь дочитал. `0` — карточку ещё не открывали. */
+  lastReadCommentId?: number;
   parentId?: number | null;
   children?: BoardCardChild[];
   subtasks?: BoardCardSubtask[];

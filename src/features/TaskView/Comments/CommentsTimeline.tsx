@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { deleteBoardCardAttachment } from '@/redux/taskView/thunks/attachments';
 import {
@@ -11,13 +11,13 @@ import type { BoardCardComment, BoardCardDetail } from '@/types/features/project
 import { buildChatTimeline } from '@/features/Projects/utils/commentsUtils';
 import { AttachmentBubble } from './AttachmentBubble';
 import { CommentBubble } from './CommentBubble';
+import { CommentReadersDialog } from './CommentReadersDialog';
 
 interface CommentsTimelineProps {
   card: BoardCardDetail;
   cardId: number;
   currentUserId?: number;
   pendingComment: BoardCardComment | null;
-  onLastTimelineKeyChange?: (key: string | null) => void;
 }
 
 export function CommentsTimeline({
@@ -25,9 +25,9 @@ export function CommentsTimeline({
   cardId,
   currentUserId,
   pendingComment,
-  onLastTimelineKeyChange,
 }: CommentsTimelineProps) {
   const dispatch = useAppDispatch();
+  const [readersCommentId, setReadersCommentId] = useState<number | null>(null);
   const timeline = useMemo(() => {
     const comments = card.comments ?? [];
     const attachments = card.attachments ?? [];
@@ -47,16 +47,6 @@ export function CommentsTimeline({
       { type: 'comment' as const, data: pendingComment, time: pendingComment.createdAt ?? '' },
     ];
   }, [card.attachments, card.comments, pendingComment]);
-
-  const lastTimelineKey = useMemo(() => {
-    const last = timeline.at(-1);
-    if (!last) return null;
-    return last.type === 'comment' ? `comment-${last.data.id}` : `attachment-${last.data.id}`;
-  }, [timeline]);
-
-  useEffect(() => {
-    onLastTimelineKeyChange?.(lastTimelineKey);
-  }, [lastTimelineKey, onLastTimelineKeyChange]);
 
   const handleUpdateComment = useCallback(
     async (commentId: number, body: string) => {
@@ -94,6 +84,11 @@ export function CommentsTimeline({
                 comment={comment}
                 isOwn={currentUserId === comment.authorId}
                 onDelete={handleDeleteComment}
+                onShowReaders={
+                  comment.id > 0 && card.parentId == null
+                    ? () => setReadersCommentId(comment.id)
+                    : undefined
+                }
                 onUpdate={handleUpdateComment}
               />
             );
@@ -115,6 +110,16 @@ export function CommentsTimeline({
           );
         })
       )}
+      {readersCommentId != null ? (
+        <CommentReadersDialog
+          cardId={cardId}
+          commentId={readersCommentId}
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setReadersCommentId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

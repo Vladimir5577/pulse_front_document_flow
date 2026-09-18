@@ -17,6 +17,7 @@ type ChatCommentBubbleProps = {
   comment: BoardCardComment;
   isOwn: boolean;
   canEdit: boolean;
+  onShowReaders?: () => void;
   onUpdate: (commentId: number, body: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
 };
@@ -25,6 +26,7 @@ export function CommentBubble({
   comment,
   isOwn,
   canEdit,
+  onShowReaders,
   onUpdate,
   onDelete,
 }: ChatCommentBubbleProps) {
@@ -127,6 +129,7 @@ export function CommentBubble({
           ? 'flex w-full'
           : `flex max-w-[92%] ${isOwn ? 'ms-auto justify-end' : 'me-auto justify-start'}`
       }
+      data-comment-id={comment.id > 0 ? comment.id : undefined}
     >
       <div
         ref={containerRef}
@@ -177,16 +180,31 @@ export function CommentBubble({
           </p>
         )}
 
-        <div className="text-muted mt-1.5 flex flex-wrap items-center gap-1 text-xs">
+        <div className="text-muted mt-1.5 flex w-full flex-wrap items-center gap-1 text-xs">
           <span>
             {formatChatMessageDate(comment.createdAt)}
             {isCommentEdited(comment) && <span className="ms-1 italic">(ред.)</span>}
           </span>
 
+          {onShowReaders && !isEditing && (
+            <span className="inline-flex" title="Кто просмотрел">
+              <Button
+                isIconOnly
+                aria-label="Кто просмотрел"
+                className="text-muted h-5 w-5 min-w-5"
+                size="sm"
+                variant="ghost"
+                onPress={onShowReaders}
+              >
+                <Check className="size-3.5" />
+              </Button>
+            </span>
+          )}
+
           {isOwn && (
             <span
               aria-hidden={!canEdit}
-              className={`ms-1 inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5${isEditing ? ' ml-auto' : ''}`}
+              className="ms-auto inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5"
             >
               {canEdit && !isEditing && (
                 <span className="inline-flex" title="Удалить комментарий">

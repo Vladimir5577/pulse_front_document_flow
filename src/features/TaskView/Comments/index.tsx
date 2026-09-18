@@ -17,12 +17,19 @@ import { uploadBoardCardAttachments } from '@/redux/taskView/thunks/attachments'
 import {
   createBoardCardComment,
   fetchBoardCardComments,
+  markBoardCardCommentsRead,
 } from '@/redux/taskView/thunks/comments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { wrapBareUrls } from '@/components/WikiText';
+import {
+  firstUnreadCommentId,
+  maxVisibleCommentId,
+  scrollCommentIntoView,
+} from '@/features/Projects/utils/commentsUtils';
 import { CommentsTimeline } from './CommentsTimeline';
 
 const COMMENT_POLL_INTERVAL_MS = 60 * 1000;
+const READ_SCROLL_DEBOUNCE_MS = 1000;
 
 function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
@@ -50,7 +57,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [isSending, setIsSending] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
-  const [lastTimelineKey, setLastTimelineKey] = useState<string | null>(null);
+  const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
@@ -65,8 +72,74 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [scrollContainerRef]);
 
   useEffect(() => {
+    if (openMarkRef.current?.cardId !== cardId) {
+      openMarkRef.current = { cardId, mark: card.lastReadCommentId ?? 0, scrolled: false };
+    }
+    if (openMarkRef.current.scrolled) return;
+
+    const comments = card.comments ?? [];
+    const mark = openMarkRef.current.mark;
+
+    let innerId = 0;
+    const outerId = window.requestAnimationFrame(() => {
+      innerId = window.requestAnimationFrame(() => {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const unreadId = firstUnreadCommentId(comments, mark);
+        if (unreadId == null || !scrollCommentIntoView(container, unreadId)) {
+          if (unreadId == null) container.scrollTop = container.scrollHeight;
+        }
+        if (openMarkRef.current?.cardId === cardId) {
+          openMarkRef.current.scrolled = true;
+        }
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(outerId);
+      window.cancelAnimationFrame(innerId);
+    };
+  }, [card.comments, card.lastReadCommentId, cardId, scrollContainerRef]);
+
+  useEffect(() => {
+    if (card.parentId != null) return;
+
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const flush = () => {
+      const max = maxVisibleCommentId(container);
+      if (max > 0) void dispatch(markBoardCardCommentsRead(cardId, max));
+    };
+
+    let timer: number | null = null;
+    const onScroll = () => {
+      if (timer != null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        flush();
+      }, READ_SCROLL_DEBOUNCE_MS);
+    };
+
+    container.addEventListener('scroll', onScroll, { passive: true });
+    let measureId = 0;
+    const idleId = window.requestAnimationFrame(() => {
+      measureId = window.requestAnimationFrame(flush);
+    });
+
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      window.cancelAnimationFrame(idleId);
+      window.cancelAnimationFrame(measureId);
+      if (timer != null) window.clearTimeout(timer);
+      flush();
+    };
+  }, [card.comments, card.parentId, cardId, dispatch, scrollContainerRef]);
+
+  useEffect(() => {
+    if (!pendingComment) return;
     scrollToBottom();
-  }, [cardId, lastTimelineKey, scrollToBottom]);
+  }, [pendingComment, scrollToBottom]);
 
   const focusInput = useCallback(() => {
     if (isMobile) return;
@@ -217,7 +290,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         cardId={cardId}
         currentUserId={currentUser?.id}
         pendingComment={pendingComment}
-        onLastTimelineKeyChange={setLastTimelineKey}
       />
 
       <div className="">
