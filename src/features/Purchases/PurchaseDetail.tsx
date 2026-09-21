@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
+import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
 import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
@@ -32,9 +33,10 @@ import type {
 
 import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
 import { PurchaseMemoModal } from './PurchaseMemoModal';
+import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
+import { usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { PurchaseStepper } from './components/PurchaseStepper';
 import { StatusChip } from './components/StatusChip';
-import { UrgencyChip } from './components/UrgencyChip';
 import {
   PURCHASE_FILE_TYPE_CHOICES,
   PURCHASE_LAW_CHOICES,
@@ -113,6 +115,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
   const categories = useAppSelector((state) => state.purchases.categories);
   const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
+
+  const inbox = usePurchaseDecisionInbox({
+    onDecided: () => {
+      void dispatch(fetchPurchaseDetail(purchaseId));
+    },
+  });
 
   const [commentText, setCommentText] = useState('');
   const [uploadPending, setUploadPending] = useState(false);
@@ -255,55 +263,19 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
   );
 
   const handleSubmit = useCallback(async () => {
+    const isFast = detail?.createdAs.value === 'FAST';
     const ok = await confirmDialog({
-      title: 'Отправить заявку в отдел закупок?',
+      title: isFast ? 'Отправить заявку в отдел закупок?' : 'Отправить заявку на согласование?',
       confirmLabel: 'Отправить',
     });
     if (ok) {
-      await runTransition('submit', undefined, 'Заявка отправлена в отдел закупок');
+      await runTransition(
+        'submit',
+        undefined,
+        isFast ? 'Заявка отправлена в отдел закупок' : 'Заявка отправлена на согласование',
+      );
     }
-  }, [confirmDialog, runTransition]);
-
-  /**
-   * Согласовать свою задачу. Решение необратимо: этап закроется и следующим
-   * участникам уйдут уведомления. Снять можно только собственную подпись и
-   * только до исполнения, поэтому подтверждение обязательно.
-   */
-  const handleApproveTask = useCallback(async () => {
-    if (!myTask) return;
-    const ok = await confirmDialog({
-      title: 'Согласовать?',
-      message: 'Отменить согласование потом нельзя — заявка уйдёт дальше по маршруту.',
-      confirmLabel: 'Согласовать',
-    });
-    if (!ok) return;
-
-    try {
-      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'approve'));
-      toast.success('Согласовано');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [confirmDialog, dispatch, myTask, purchaseId]);
-
-  const handleRejectTask = useCallback(async () => {
-    if (!myTask) return;
-    const comment = await promptDialog({
-      title: 'Вернуть на доработку',
-      label: 'Комментарий для автора (обязательно)',
-      placeholder: 'Что нужно исправить?',
-      confirmLabel: 'Вернуть',
-      required: true,
-    });
-    if (!comment) return;
-
-    try {
-      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'reject', comment));
-      toast.success('Заявка возвращена на доработку');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [dispatch, myTask, promptDialog, purchaseId]);
+  }, [confirmDialog, detail?.createdAs.value, runTransition]);
 
   /**
    * Вернуть заявку на этап ресёрча. Отдельно от «вернуть на доработку»: те, кто
@@ -430,15 +402,6 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     }
   }, [confirmDialog, dispatch, purchaseId, router]);
 
-  const handleTogglePriority = useCallback(async () => {
-    if (!detail) {
-      return;
-    }
-    const next = detail.priority.value === 'URGENT' ? 'NORMAL' : 'URGENT';
-    await runTransition('priority', { priority: next },
-      next === 'URGENT' ? 'Заявка отмечена срочной' : 'Срочность снята');
-  }, [detail, runTransition]);
-
   const handleAddComment = useCallback(async () => {
     const text = commentText.trim();
     if (!text) {
@@ -515,6 +478,15 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
 
   return (
     <div className="space-y-4 p-2 md:p-6">
+      <PurchaseDecisionModal
+        isOpen={inbox.isOpen}
+        queue={inbox.queue}
+        isLoading={inbox.queueLoading}
+        initialPurchaseId={inbox.focusId}
+        onDecided={inbox.handleDecided}
+        onOpenChange={inbox.setOpen}
+        onPurchaseUpdated={inbox.handlePurchaseUpdated}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onPress={() => router.push('/purchases')}>
           <ArrowLeft className="size-4" /> Назад к списку
@@ -532,8 +504,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
           <Printer className="size-4 text-foreground" />
         </Button>
         <PurchaseMemoDownloadButton html={memoHtml} purchaseId={detail.id} />
-        <StatusChip status={detail.status} />
-        <UrgencyChip priority={detail.priority} />
+        <StatusChip currentStage={detail.currentStage} status={detail.status} />
       </div>
 
       <PurchaseMemoModal
@@ -610,14 +581,14 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
             {detail.description ? (
               <>
                 <dt className="text-muted text-sm">Описание</dt>
-                <dd className="whitespace-pre-wrap">{detail.description}</dd>
+                <dd className="whitespace-pre-wrap"><WikiText text={detail.description} /></dd>
               </>
             ) : null}
 
             {detail.technicalSpec ? (
               <>
                 <dt className="text-muted text-sm">Техническое задание</dt>
-                <dd className="whitespace-pre-wrap">{detail.technicalSpec}</dd>
+                <dd className="whitespace-pre-wrap"><WikiText text={detail.technicalSpec} /></dd>
               </>
             ) : null}
 
@@ -770,7 +741,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
           <div className="flex flex-wrap gap-2 border-t pt-4">
             {actions.canSubmit ? (
               <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleSubmit()}>
-                Отправить в отдел закупок
+                {detail.createdAs.value === 'FAST' ? 'Отправить в отдел закупок' : 'Отправить на согласование'}
               </Button>
             ) : null}
             {/* Не моя очередь — говорим, кого ждём: иначе непонятно, почему нет кнопок */}
@@ -783,12 +754,20 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Этапы исполнения закрываются ей же — оплата и поставка стали
                 задачами маршрута, и отдельных кнопок под статусы больше нет. */}
             {actions.canApproveTask && myTask ? (
-              <Button variant="primary" size="sm" isPending={actionLoading} onPress={() => void handleApproveTask()}>
-                {myStage?.isExecution ? `Отметить: ${myTask.title}` : `Согласовать: ${myTask.title}`}
+              <Button
+                variant="primary"
+                size="sm"
+                onPress={() => inbox.open(detail.id, detail)}
+              >
+                {myStage?.isExecution
+                  ? `Отметить: ${myTask.title}`
+                  : actions.canChangeRoute
+                    ? 'Разобрать заявку'
+                    : `Согласовать: ${myTask.title}`}
               </Button>
             ) : null}
             {actions.canRejectTask ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleRejectTask()}>
+              <Button variant="secondary" size="sm" onPress={() => inbox.open(detail.id, detail)}>
                 Вернуть на доработку
               </Button>
             ) : null}
@@ -805,17 +784,12 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 Снять согласование
               </Button>
             ) : null}
-            {actions.canSetPriority ? (
-              <Button variant="secondary" size="sm" isPending={actionLoading} onPress={() => void handleTogglePriority()}>
-                {detail.priority.value === 'URGENT' ? 'Снять срочность' : 'Отметить срочной'}
-              </Button>
-            ) : null}
             {actions.canEdit && detail.status.value !== 'REJECTED' ? (
               <Button variant="secondary" size="sm" onPress={() => router.push(`/purchases/${detail.id}/edit`)}>
                 Редактировать
               </Button>
             ) : null}
-            {actions.canCancel ? (
+            {actions.canCancel && detail.status.value !== 'DRAFT' ? (
               <Button variant="secondary" size="sm" className="text-danger" isPending={actionLoading}
                 onPress={() => void handleCancel()}>
                 Отменить заявку
@@ -921,7 +895,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                                     ) : null}
                                     {item.description ? (
                                       <div className="text-muted text-xs font-normal whitespace-pre-wrap">
-                                        {item.description}
+                                        <WikiText text={item.description} />
                                       </div>
                                     ) : null}
                                   </Table.Cell>
@@ -1180,9 +1154,9 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                     <span className="text-muted text-xs">
                       {entry.authorName} · {entry.createdAt ? formatDateTimeHumanized(entry.createdAt) : '—'}
                     </span>
-                    <div className="whitespace-pre-wrap">{entry.text}</div>
+                    <div className="whitespace-pre-wrap"><WikiText text={entry.text} /></div>
                     {entry.comment ? (
-                      <div className="text-muted mt-0.5 text-xs whitespace-pre-wrap">{entry.comment}</div>
+                      <div className="text-muted mt-0.5 text-xs whitespace-pre-wrap"><WikiText text={entry.comment} /></div>
                     ) : null}
                   </div>
                 </li>

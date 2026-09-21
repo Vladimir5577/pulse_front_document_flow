@@ -509,7 +509,7 @@ export function PurchaseRouteEditor({
             </Button>
             <span className="text-muted text-xs">
               Готовый этап согласования: имена подставит разбирающий на разборе заявки.
-              Встанет перед оплатой.
+              Встанет перед отделом закупок.
             </span>
           </div>
 

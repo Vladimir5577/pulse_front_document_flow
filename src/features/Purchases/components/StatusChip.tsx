@@ -1,15 +1,17 @@
 import { Chip } from '@heroui/react';
 
-import type { PurchaseChoice } from '@/types/features/purchases';
+import type { PurchaseChoice, PurchaseCurrentStage } from '@/types/features/purchases';
 
-import { getPurchaseStatusColor } from '../utils';
+import { getPurchaseStatusColor, isPurchaseInExecution } from '../utils';
 
 interface StatusChipProps {
   status: PurchaseChoice;
+  currentStage?: PurchaseCurrentStage | null;
 }
 
-export function StatusChip({ status }: StatusChipProps) {
-  const color = getPurchaseStatusColor(status.value);
+export function StatusChip({ status, currentStage }: StatusChipProps) {
+  const inExecution = isPurchaseInExecution(status.value, currentStage);
+  const color = inExecution ? 'warning' : getPurchaseStatusColor(status.value);
 
   return (
     <Chip
@@ -18,7 +20,7 @@ export function StatusChip({ status }: StatusChipProps) {
       variant="primary"
       className={color !== 'default' ? 'text-white' : ''}
     >
-      {status.label}
+      {inExecution ? 'На исполнении' : status.label}
     </Chip>
   );
 }

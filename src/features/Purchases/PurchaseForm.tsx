@@ -284,7 +284,9 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
         if (submitAfterSave) {
           await dispatch(transitionPurchase(saved.id, 'submit'));
-          toast.success('Заявка отправлена в отдел закупок');
+          toast.success(
+            quick ? 'Заявка отправлена в отдел закупок' : 'Заявка отправлена на согласование',
+          );
         } else {
           toast.success(isEdit ? 'Заявка сохранена' : 'Черновик создан');
         }
@@ -301,6 +303,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       dispatch,
       isEdit,
       purchaseId,
+      quick,
       routeStages,
       router,
     ],
@@ -505,7 +508,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           {isEdit ? 'Сохранить' : 'Сохранить черновик'}
         </Button>
         <Button variant="primary" isPending={saveLoading} onPress={() => void handleSave(true)}>
-          {isEdit ? 'Сохранить и подать' : 'Создать и подать в отдел закупок'}
+          {isEdit ? 'Сохранить и подать' : quick ? 'Создать и подать в отдел закупок' : 'Создать и подать на согласование'}
         </Button>
       </div>
     </div>

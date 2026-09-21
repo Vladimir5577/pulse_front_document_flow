@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeft, Calendar, Hierarchy, ListUl, Person, Printer } from '@gravity-ui/icons';
-import { Button, Chip, Input, Label, Spinner, Switch, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
+import { Button, Chip, Input, Label, Spinner, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Selection } from 'react-aria-components';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { useConfirm, usePrompt } from '@/components/Dialog';
+import { WikiText } from '@/components/WikiText';
+import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
@@ -19,40 +20,33 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
-  decidePurchaseTask,
-  revokePurchaseTask,
   fetchPurchaseDetail,
-  fetchPurchaseDirectorQueue,
   fetchPurchaseList,
+  purgePurchase,
   transitionPurchase,
 } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseDetail, PurchaseListItem } from '@/types/features/purchases';
+import type { PurchaseListItem } from '@/types/features/purchases';
 
 import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
 import { PurchaseMemoModal } from './PurchaseMemoModal';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
-import { PurchaseDirectorReviewModal } from './modals/PurchaseDirectorReviewModal';
+import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
+import { usePurchaseAccess } from './usePurchaseAccess';
+import { PurchaseDecisionInboxButton, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { StatusChip } from './components/StatusChip';
-import { UrgencyChip } from './components/UrgencyChip';
 import { buildPurchaseMemoHtmlForDetail } from './printPurchaseMemo';
 import {
+  ADMIN_DEFAULT_FILTER,
+  ADMIN_FILTER_STORAGE_KEY,
+  ADMIN_STATUS_VALUES,
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
-
-/** Тоггл согласования: «включён» на согласованных и всех дальнейших статусах. */
-
-/** Директор согласует только на своём этапе: заявка приходит к нему после всех согласантов. */
-
-/** Маршрут согласования пройден — заявка ушла в исполнение. */
-const ROUTE_PASSED_STATUSES = new Set([
-  'APPROVED', 'INVOICE_PAID', 'DELIVERED', 'DONE',
-]);
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -66,33 +60,41 @@ function parsePurchaseId(value: string | null): number | null {
   return id;
 }
 
-/** Теги фильтра — только статусы, которые бэк вообще отдаёт директору (всё, кроме черновиков). */
-const DIRECTOR_STATUS_CHOICES = PURCHASE_STATUS_CHOICES.filter(
-  (choice) => DIRECTOR_STATUS_VALUES.includes(choice.value),
-);
+/** Теги фильтра: директор — без черновиков; админ — все статусы, включая чужие DRAFT. */
+function statusChoicesFor(isAdmin: boolean) {
+  const allowed = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
+  return PURCHASE_STATUS_CHOICES.filter((choice) => allowed.includes(choice.value));
+}
 
-/** Выбор директора переживает перезагрузку. Ошибки квоты/приватного режима молча глотаем. */
-function persistDirectorFilter(statuses: string[], minAmount: number | null) {
+function filterStorage(isAdmin: boolean) {
+  return isAdmin
+    ? { key: ADMIN_FILTER_STORAGE_KEY, allowed: ADMIN_STATUS_VALUES, fallback: ADMIN_DEFAULT_FILTER }
+    : { key: DIRECTOR_FILTER_STORAGE_KEY, allowed: DIRECTOR_STATUS_VALUES, fallback: DIRECTOR_DEFAULT_FILTER };
+}
+
+/** Выбор переживает перезагрузку. Ошибки квоты/приватного режима молча глотаем. */
+function persistListFilter(isAdmin: boolean, statuses: string[], minAmount: number | null) {
   try {
-    localStorage.setItem(DIRECTOR_FILTER_STORAGE_KEY, JSON.stringify({ statuses, minAmount }));
+    localStorage.setItem(filterStorage(isAdmin).key, JSON.stringify({ statuses, minAmount }));
   } catch {
     // localStorage недоступен — фильтр просто не переживёт перезагрузку
   }
 }
 
 /** Сохранённый фильтр или дефолт; битый JSON и неизвестные статусы отбрасываются. */
-function readDirectorFilter(): { statuses: string[]; minAmount: number | null } {
+function readListFilter(isAdmin: boolean): { statuses: string[]; minAmount: number | null } {
+  const { key, allowed, fallback } = filterStorage(isAdmin);
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(DIRECTOR_FILTER_STORAGE_KEY) ?? '');
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '');
     const saved = raw as { statuses?: unknown; minAmount?: unknown };
     return {
       statuses: Array.isArray(saved.statuses)
-        ? saved.statuses.filter((s): s is string => typeof s === 'string' && DIRECTOR_STATUS_VALUES.includes(s))
-        : DIRECTOR_DEFAULT_FILTER.statuses,
+        ? saved.statuses.filter((s): s is string => typeof s === 'string' && allowed.includes(s))
+        : fallback.statuses,
       minAmount: typeof saved.minAmount === 'number' && saved.minAmount > 0 ? saved.minAmount : null,
     };
   } catch {
-    return { ...DIRECTOR_DEFAULT_FILTER };
+    return { ...fallback };
   }
 }
 
@@ -118,7 +120,7 @@ export function PurchaseDirectorView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
-  const promptDialog = usePrompt();
+  const { isAdmin } = usePurchaseAccess();
   const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading, categories, categoriesLoaded } =
     useAppSelector((state) => state.purchases);
 
@@ -131,53 +133,16 @@ export function PurchaseDirectorView() {
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
 
-  /**
-   * Очередь разбора живёт здесь, а не в сторе: она нужна одной кнопке и одной
-   * модалке, и её порядок задаёт сервер — держать её ещё и в редаксе нечего.
-   */
-  const [queue, setQueue] = useState<PurchaseDetail[]>([]);
-  const [queueLoading, setQueueLoading] = useState(false);
-  const [queueLoaded, setQueueLoaded] = useState(false);
-  const [isReviewOpen, setReviewOpen] = useState(false);
   const [memoOpen, setMemoOpen] = useState(false);
 
-  const loadQueue = useCallback(() => {
-    setQueueLoading(true);
-    void dispatch(fetchPurchaseDirectorQueue())
-      .then(setQueue)
-      .catch(() => {
-        // apiFetch показывает toast
-      })
-      .finally(() => {
-        setQueueLoading(false);
-        setQueueLoaded(true);
-      });
-  }, [dispatch]);
-
-  useEffect(loadQueue, [loadQueue]);
-
-  /**
-   * Решённая заявка уходит из очереди сразу, не дожидаясь перезапроса: следующая
-   * должна заехать мгновенно. Список за спиной обновляем — статус там поменялся.
-   */
-  const handleDecided = useCallback(
-    (purchaseId: number) => {
-      setQueue((current) => current.filter((item) => item.id !== purchaseId));
+  const inbox = usePurchaseDecisionInbox({
+    onDecided: (purchaseId) => {
       void dispatch(fetchPurchaseList({ page, filters }));
       if (selectedId === purchaseId) {
         void dispatch(fetchPurchaseDetail(purchaseId));
       }
     },
-    [dispatch, filters, page, selectedId],
-  );
-
-  /**
-   * Заявка изменилась, но решения ещё не получила: сменили маршрут. Из очереди
-   * не убираем — разбирающий остался на разборе, просто этапы теперь другие.
-   */
-  const handlePurchaseUpdated = useCallback((purchase: PurchaseDetail) => {
-    setQueue((current) => current.map((item) => (item.id === purchase.id ? purchase : item)));
-  }, []);
+  });
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -188,13 +153,13 @@ export function PurchaseDirectorView() {
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  // Первая загрузка: фильтр из localStorage (или дефолт «в работе, от 10 000 ₽»)
+  // Первая загрузка: фильтр из localStorage. Админ — все заявки, директор — очередь.
   useEffect(() => {
-    const saved = readDirectorFilter();
+    const saved = readListFilter(isAdmin);
     setMinAmountDraft(saved.minAmount !== null ? String(saved.minAmount) : '');
     dispatch(purchaseFiltersChanged(saved));
     void dispatch(fetchPurchaseList({ page: 1, filters: saved }));
-  }, [dispatch]);
+  }, [dispatch, isAdmin]);
 
   useEffect(() => {
     if (selectedId !== null) {
@@ -255,12 +220,13 @@ export function PurchaseDirectorView() {
 
   const handleStatusesFilter = useCallback(
     (keys: Selection) => {
-      const statuses = keys === 'all' ? [...DIRECTOR_STATUS_VALUES] : [...keys].map(String);
-      persistDirectorFilter(statuses, filters.minAmount);
+      const allowed = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
+      const statuses = keys === 'all' ? [...allowed] : [...keys].map(String);
+      persistListFilter(isAdmin, statuses, filters.minAmount);
       dispatch(purchaseFiltersChanged({ statuses }));
       void dispatch(fetchPurchaseList({ page: 1, filters: { statuses } }));
     },
-    [dispatch, filters.minAmount],
+    [dispatch, filters.minAmount, isAdmin],
   );
 
   // Debounce порога цены — как у поиска (автоприменение)
@@ -269,62 +235,21 @@ export function PurchaseDirectorView() {
       const parsed = Number(minAmountDraft.replace(/\s/g, '').replace(',', '.'));
       const minAmount = minAmountDraft.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
       if (minAmount !== filters.minAmount) {
-        persistDirectorFilter(filters.statuses, minAmount);
+        persistListFilter(isAdmin, filters.statuses, minAmount);
         dispatch(purchaseFiltersChanged({ minAmount }));
         void dispatch(fetchPurchaseList({ page: 1, filters: { minAmount } }));
       }
     }, 400);
     return () => clearTimeout(handle);
-  }, [dispatch, filters.minAmount, filters.statuses, minAmountDraft]);
+  }, [dispatch, filters.minAmount, filters.statuses, isAdmin, minAmountDraft]);
 
-  const handleApprove = useCallback(async (item: PurchaseListItem) => {
-    const ok = await confirmDialog({
-      title: `Согласовать заявку №${item.id}?`,
-      message: `«${item.title}» на ${formatPurchaseAmount(item.totalAmount)}`,
-      confirmLabel: 'Согласовать',
-    });
-    if (!ok) {
-      return;
-    }
-    try {
-      // Решение принимается по задаче этапа: id активной задачи знает бэк
-      const detail = await dispatch(fetchPurchaseDetail(item.id));
-      if (detail.actions.activeTaskId == null) {
-        toast.error('Сейчас не ваша очередь согласовывать');
-        return;
-      }
-      await dispatch(decidePurchaseTask(item.id, detail.actions.activeTaskId, 'approve'));
-      void dispatch(fetchPurchaseList());
-      toast.success('Заявка согласована');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [confirmDialog, dispatch]);
+  const handleApprove = useCallback((item: PurchaseListItem) => {
+    inbox.open(item.id);
+  }, [inbox]);
 
-  const handleReject = useCallback(async (item: PurchaseListItem) => {
-    const comment = await promptDialog({
-      title: `Вернуть заявку №${item.id} на доработку`,
-      label: 'Комментарий для автора (обязательно)',
-      placeholder: 'Что нужно исправить?',
-      confirmLabel: 'Вернуть',
-      required: true,
-    });
-    if (!comment) {
-      return;
-    }
-    try {
-      const detail = await dispatch(fetchPurchaseDetail(item.id));
-      if (detail.actions.activeTaskId == null) {
-        toast.error('Сейчас не ваша очередь');
-        return;
-      }
-      await dispatch(decidePurchaseTask(item.id, detail.actions.activeTaskId, 'reject', comment));
-      void dispatch(fetchPurchaseList());
-      toast.success('Заявка возвращена на доработку');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [dispatch, promptDialog]);
+  const handleReject = useCallback((item: PurchaseListItem) => {
+    inbox.open(item.id);
+  }, [inbox]);
 
   /**
    * Отмена из панели: у директора это право на любом нефинальном статусе, и
@@ -350,72 +275,25 @@ export function PurchaseDirectorView() {
     }
   }, [confirmDialog, dispatch, filters, page]);
 
-  const handleRevoke = useCallback(async (item: PurchaseListItem, taskId: number) => {
+  const handlePurge = useCallback(async (item: PurchaseListItem) => {
     const ok = await confirmDialog({
-      title: `Снять своё согласование по заявке №${item.id}?`,
-      message: 'Сгорят и все согласования, полученные после вашего. Участникам уйдут уведомления.',
-      confirmLabel: 'Снять',
+      title: `Удалить заявку №${item.id} полностью?`,
+      message: 'Заявка, маршрут и файлы будут удалены безвозвратно. Это не отмена — записи не останется.',
+      confirmLabel: 'Удалить заявку',
+      danger: true,
     });
     if (!ok) {
       return;
     }
     try {
-      await dispatch(revokePurchaseTask(item.id, taskId));
-      void dispatch(fetchPurchaseList());
-      toast.success('Согласование снято');
+      await dispatch(purgePurchase(item.id));
+      syncUrl(null);
+      void dispatch(fetchPurchaseList({ page, filters }));
+      toast.success('Заявка удалена');
     } catch {
       // apiFetch показывает toast
     }
-  }, [confirmDialog, dispatch]);
-
-  /**
-   * Тоггл согласования прямо в строке — чтобы не открывать карточку ради одного
-   * клика. Включается, только когда указатель стоит на моей задаче; после
-   * включения залипает: подпись необратима, этап закрывается и следующим
-   * участникам уходят уведомления, отзывать их нельзя. Отказ — кнопкой в
-   * панели справа, ему нужен обязательный комментарий.
-   */
-  const renderApprovalToggle = useCallback((item: PurchaseListItem, revokableTaskId: number | null = null) => {
-    const isMyTurn = item.currentStage?.isMine === true;
-    /* id моей подписи: в панели приходит точный из карточки, в строке — из
-       самого списка. Раньше строка его не знала и умела только включать. */
-    const myTaskId = revokableTaskId ?? item.myApprovedTaskId;
-    const canRevoke = myTaskId !== null;
-    /* Включён = я подписал. Именно моя подпись, а не «маршрут пройден»: если
-       после меня стоит финдиректор, статус заявки остаётся ON_APPROVAL, и по
-       статусу тоггл показывал бы «выключено» сразу после моего согласования. */
-    const isOn = canRevoke || ROUTE_PASSED_STATUSES.has(item.status.value);
-
-    return (
-      <span
-        className="flex flex-wrap items-center gap-1.5"
-        onClick={(event) => event.stopPropagation()}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <Switch
-          aria-label={isOn ? 'Маршрут пройден' : isMyTurn ? 'Согласовать' : 'Не ваша очередь'}
-          isDisabled={(!isMyTurn && !canRevoke) || actionLoading}
-          isSelected={isOn}
-          onChange={(next) => {
-            if (next && isMyTurn) {
-              void handleApprove(item);
-            } else if (!next && myTaskId !== null) {
-              void handleRevoke(item, myTaskId);
-            }
-          }}
-        >
-          <Switch.Content>
-            <Switch.Control><Switch.Thumb /></Switch.Control>
-          </Switch.Content>
-        </Switch>
-        {item.currentStage ? (
-          <span className="text-muted text-xs">
-            {isMyTurn ? 'ваша очередь' : item.currentStage.labels.join(', ') || item.currentStage.title}
-          </span>
-        ) : null}
-      </span>
-    );
-  }, [actionLoading, handleApprove, handleRevoke]);
+  }, [confirmDialog, dispatch, filters, page, syncUrl]);
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
@@ -450,7 +328,7 @@ export function PurchaseDirectorView() {
               <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
               <Table.Column className="w-[180px]">Прогресс</Table.Column>
               <Table.Column className="w-[110px]">Срок</Table.Column>
-              <Table.Column className="w-[130px]">Согласование</Table.Column>
+              {isAdmin ? <Table.Column className="w-[110px]" /> : null}
             </Table.Header>
             <Table.Body>
               {items.map((item, index) => {
@@ -472,10 +350,7 @@ export function PurchaseDirectorView() {
                       {/* Ховер: кто создал + обоснование */}
                       <Tooltip delay={300}>
                         <Tooltip.Trigger className="block max-w-[420px] cursor-pointer text-left">
-                          <span className="flex items-center gap-2">
-                            <span className="min-w-0 truncate">{item.title}</span>
-                            <UrgencyChip priority={item.priority} />
-                          </span>
+                          <span className="min-w-0 truncate">{item.title}</span>
                         </Tooltip.Trigger>
                         <Tooltip.Content className="max-w-[95vw]" placement="top">
                           <div className="w-96 max-w-full space-y-2.5 p-1.5">
@@ -543,11 +418,29 @@ export function PurchaseDirectorView() {
                       </Tooltip>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
-                    <Table.Cell><PurchaseProgressCell status={item.status} withCounter /></Table.Cell>
+                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} status={item.status} withCounter /></Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
+                      {overdue ? ' (просрочено)' : ''}
                     </Table.Cell>
-                    <Table.Cell>{renderApprovalToggle(item)}</Table.Cell>
+                    {isAdmin ? (
+                      <Table.Cell>
+                        <span
+                          onClick={(event) => event.stopPropagation()}
+                          onPointerDown={(event) => event.stopPropagation()}
+                        >
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-danger"
+                            isPending={actionLoading}
+                            onPress={() => void handlePurge(item)}
+                          >
+                            Удалить
+                          </Button>
+                        </span>
+                      </Table.Cell>
+                    ) : null}
                   </Table.Row>
                 );
               })}
@@ -556,28 +449,15 @@ export function PurchaseDirectorView() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [handleSelect, items, loading, renderApprovalToggle, selectedId]);
+  }, [actionLoading, handlePurge, handleSelect, isAdmin, items, loading, selectedId]);
 
   const reviewButton = (
-    <Button
-      fullWidth
-      variant={queue.length === 0 ? 'secondary' : 'primary'}
-      size="lg"
-      className="mb-3 shrink-0 disabled:!opacity-100 aria-disabled:!opacity-100"
-      isPending={queueLoading}
-      isDisabled={queue.length === 0 && queueLoaded}
-      onPress={() => setReviewOpen(true)}
-    >
-      <ListUl className="size-5" />
-      {/*
-        * Очередь — это задачи разбора, адресованные лично мне или моей роли, а не
-        * «все новые заявки». Сплит-вид открыт всем, кто видит заявки целиком, и
-        * у того, к кому разбор не адресован, она пуста всегда.
-        */}
-      {queue.length > 0
-        ? `Разбор новых заявок (${queue.length})`
-        : 'Заявок на разбор нет'}
-    </Button>
+    <PurchaseDecisionInboxButton
+      count={inbox.queue.length}
+      loaded={inbox.queueLoaded}
+      loading={inbox.queueLoading}
+      onPress={() => inbox.open()}
+    />
   );
 
   const listPane = (
@@ -587,13 +467,14 @@ export function PurchaseDirectorView() {
     )}>
       <PurchaseAdminNav />
       {reviewButton}
-      <PurchaseDirectorReviewModal
-        isOpen={isReviewOpen}
-        queue={queue}
-        isLoading={queueLoading}
-        onDecided={handleDecided}
-        onOpenChange={setReviewOpen}
-        onPurchaseUpdated={handlePurchaseUpdated}
+      <PurchaseDecisionModal
+        isOpen={inbox.isOpen}
+        queue={inbox.queue}
+        isLoading={inbox.queueLoading}
+        initialPurchaseId={inbox.focusId}
+        onDecided={inbox.handleDecided}
+        onOpenChange={inbox.setOpen}
+        onPurchaseUpdated={inbox.handlePurchaseUpdated}
       />
       <Widget
         className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
@@ -620,14 +501,6 @@ export function PurchaseDirectorView() {
             </TextField>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              className="!bg-success hover:!bg-success/90"
-              onPress={() => router.push('/purchases/quick')}
-            >
-              Быстрая заявка
-            </Button>
             <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
               Создать заявку
             </Button>
@@ -643,7 +516,7 @@ export function PurchaseDirectorView() {
           onSelectionChange={handleStatusesFilter}
         >
           <TagGroup.List className="flex flex-wrap gap-1.5">
-            {DIRECTOR_STATUS_CHOICES.map((choice) => (
+            {statusChoicesFor(isAdmin).map((choice) => (
               <Tag key={choice.value} id={choice.value} textValue={choice.label}>
                 {choice.label}
               </Tag>
@@ -754,8 +627,7 @@ export function PurchaseDirectorView() {
                 ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                <UrgencyChip priority={selectedDetail.priority} />
-                <StatusChip status={selectedDetail.status} />
+                <StatusChip currentStage={selectedDetail.currentStage} status={selectedDetail.status} />
               </div>
             </div>
           </div>
@@ -775,10 +647,6 @@ export function PurchaseDirectorView() {
                       : 'Маршрут пройден.'}
                 </p>
               </div>
-              {currentRow ? renderApprovalToggle(
-                currentRow,
-                selectedDetail.actions.canRevokeTask ? selectedDetail.actions.revokableTaskId : null,
-              ) : null}
             </div>
             {(selectedDetail.actions.canApproveTask
               || selectedDetail.actions.canRejectTask
@@ -787,7 +655,7 @@ export function PurchaseDirectorView() {
                   {selectedDetail.actions.canApproveTask ? (
                     <Button size="sm" variant="primary" isPending={actionLoading}
                       onPress={() => void handleApprove(currentRow)}>
-                      Согласовать
+                      {selectedDetail.actions.canChangeRoute ? 'Разобрать заявку' : 'Согласовать'}
                     </Button>
                   ) : null}
                   {selectedDetail.actions.canRejectTask ? (
@@ -796,7 +664,7 @@ export function PurchaseDirectorView() {
                       Вернуть на доработку
                     </Button>
                   ) : null}
-                  {selectedDetail.actions.canCancel ? (
+                  {selectedDetail.actions.canCancel && selectedDetail.status.value !== 'DRAFT' ? (
                     <Button size="sm" variant="ghost" className="text-danger" isPending={actionLoading}
                       onPress={() => void handleCancel(currentRow)}>
                       Отменить заявку
@@ -817,7 +685,11 @@ export function PurchaseDirectorView() {
               <InfoRow label="Автор" value={selectedDetail.createdBy?.name ?? '—'} />
               <InfoRow
                 label="Срок"
-                value={selectedDetail.dueDate ? formatDate(selectedDetail.dueDate) : '—'}
+                value={
+                  selectedDetail.dueDate
+                    ? `${formatDate(selectedDetail.dueDate)}${isPurchaseOverdue(selectedDetail.dueDate, selectedDetail.status.value) ? ' (просрочено)' : ''}`
+                    : '—'
+                }
               />
               <InfoRow label="Категория" value={selectedDetail.category?.name ?? '—'} />
               <InfoRow label="Закон" value={selectedDetail.law?.label ?? '—'} />
@@ -843,7 +715,9 @@ export function PurchaseDirectorView() {
                 label="Описание"
                 value={
                   <span className="whitespace-pre-wrap break-words">
-                    {selectedDetail.description?.trim() || '—'}
+                    {selectedDetail.description?.trim()
+                      ? <WikiText text={selectedDetail.description} />
+                      : '—'}
                   </span>
                 }
               />

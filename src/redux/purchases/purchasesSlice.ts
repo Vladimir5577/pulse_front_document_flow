@@ -15,7 +15,6 @@ const DEFAULT_FILTERS: PurchaseFilters = {
   status: '',
   statuses: [],
   minAmount: null,
-  asApprover: false,
 };
 
 const initialState: PurchasesState = {
@@ -81,7 +80,6 @@ const purchasesSlice = createSlice({
             ...item,
             title: action.payload.title,
             status: action.payload.status,
-            priority: action.payload.priority,
             executor: action.payload.executor,
             totalAmount: action.payload.totalAmount,
             itemsCount: action.payload.itemsCount,

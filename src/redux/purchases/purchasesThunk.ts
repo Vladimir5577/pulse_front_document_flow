@@ -59,9 +59,6 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   if (filters.minAmount !== null && filters.minAmount > 0) {
     query.set('min_amount', String(filters.minAmount));
   }
-  if (filters.asApprover) {
-    query.set('as_approver', '1');
-  }
 
   return query.toString();
 };
@@ -195,6 +192,18 @@ export const deletePurchase = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
     await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    dispatch(purchaseDeleted(purchaseId));
+  };
+
+/** Полный снос любой заявки. Сервер пускает только ROLE_ADMIN. */
+export const purgePurchase = (purchaseId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/purge`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -445,13 +454,13 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
 
 
 /**
- * Очередь разбора директора: заявки, ждущие его решения, в порядке показа.
+ * Inbox: заявки, ждущие моего решения, в порядке показа.
  * Карточками целиком — модалка сразу рисует позиции и обоснование.
  */
-export const fetchPurchaseDirectorQueue = () =>
+export const fetchPurchaseDecisionRequired = () =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
     const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-      '/spa/api/purchases/director-queue',
+      '/spa/api/purchases/decision-required',
       {
         method: 'GET',
         credentials: 'include',

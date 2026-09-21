@@ -54,6 +54,11 @@ export const DIRECTOR_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES
   .map((choice) => choice.value)
   .filter((value) => value !== 'DRAFT');
 
+/** Админ видит и чужие черновики (resolveScope на бэке — без ограничения статусов). */
+export const ADMIN_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES.map(
+  (choice) => choice.value,
+);
+
 /**
  * Дефолт директорского фильтра — рабочая очередь: заявка в пути, от подачи до
  * оплаты, без завершённых и возвращённых.
@@ -66,9 +71,18 @@ export const DIRECTOR_DEFAULT_FILTER = {
   minAmount: null as number | null,
 };
 
+/** Админ — все заявки, без рабочей очереди директора. Пустой statuses = без фильтра. */
+export const ADMIN_DEFAULT_FILTER = {
+  statuses: [] as string[],
+  minAmount: null as number | null,
+};
+
 /** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы смена
  *  состава статусов не оставляла в сохранённом выборе дырок: сбрасываем на дефолт. */
 export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v4';
+
+/** Свой ключ: иначе админ подхватывает очередь директора и черновики пропадают. */
+export const ADMIN_FILTER_STORAGE_KEY = 'purchases:admin-filter:v1';
 
 /** Закон закупки (значения — enum PurchaseLaw на бэке). */
 export const PURCHASE_LAW_CHOICES: readonly PurchaseChoice[] = [

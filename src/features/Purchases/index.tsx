@@ -2,7 +2,7 @@
 
 import { FileText } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Input, Label, ListBox, Select, Spinner, Switch, Table, TextField } from '@heroui/react';
+import { Button, Input, Label, ListBox, Select, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,15 +10,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { purchaseFiltersChanged, purchaseFiltersReset } from '@/redux/purchases/purchasesSlice';
+import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseFilters } from '@/types/features/purchases';
 
 import { PurchaseDirectorView } from './PurchaseDirectorView';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
-import { UrgencyChip } from './components/UrgencyChip';
 import { PURCHASE_STATUS_CHOICES } from './constants';
+import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
+import { PurchaseDecisionInboxButton, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { usePurchaseAccess } from './usePurchaseAccess';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
@@ -36,18 +36,37 @@ export default function Purchases() {
    * Прежде здесь спрашивали «ты директор закупок», и второй разбирающий в
    * маршруте потребовал бы правки фронта. Теперь вопрос один — область видимости.
    */
-  const { can, isLoaded: isAccessLoaded } = usePurchaseAccess();
+  const { can, isLoaded: isAccessLoaded, roles } = usePurchaseAccess();
   const seesEverything = can('VIEW_ALL');
+  /** Согласант без VIEW_ALL: очередь чужих заявок. Автор без роли модуля — только свои. */
+  const hasDecisionRole = roles.length > 0;
 
-  const [draftFilters, setDraftFilters] = useState<PurchaseFilters>(filters);
+  const [searchDraft, setSearchDraft] = useState(filters.search);
+  const inbox = usePurchaseDecisionInbox({
+    enabled: isAccessLoaded && !seesEverything && hasDecisionRole,
+    onDecided: () => {
+      void dispatch(fetchPurchaseList({ page, filters }));
+    },
+  });
 
   useEffect(() => {
+    // Сплит сам грузит список со своим фильтром. Общий запрос без статусов
+    // приходит первым и мелькает чужими черновиками, пока директорский не сменит.
+    if (!isAccessLoaded || seesEverything) {
+      return;
+    }
     void dispatch(fetchPurchaseList());
-  }, [dispatch]);
+  }, [dispatch, isAccessLoaded, seesEverything]);
 
   useEffect(() => {
-    setDraftFilters(filters);
-  }, [filters]);
+    const handle = setTimeout(() => {
+      if (searchDraft !== filters.search) {
+        dispatch(purchaseFiltersChanged({ search: searchDraft }));
+        void dispatch(fetchPurchaseList({ page: 1, filters: { search: searchDraft } }));
+      }
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [dispatch, filters.search, searchDraft]);
 
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 
@@ -58,15 +77,14 @@ export default function Purchases() {
     [dispatch],
   );
 
-  const handleApplyFilters = useCallback(() => {
-    dispatch(purchaseFiltersChanged(draftFilters));
-    void dispatch(fetchPurchaseList({ page: 1, filters: draftFilters }));
-  }, [dispatch, draftFilters]);
-
-  const handleResetFilters = useCallback(() => {
-    dispatch(purchaseFiltersReset());
-    void dispatch(fetchPurchaseList({ page: 1 }));
-  }, [dispatch]);
+  const handleStatusChange = useCallback(
+    (nextValue: Key | null) => {
+      const status = nextValue ? String(nextValue) : '';
+      dispatch(purchaseFiltersChanged({ status }));
+      void dispatch(fetchPurchaseList({ page: 1, filters: { status } }));
+    },
+    [dispatch],
+  );
 
   const tableContent = useMemo(() => {
     if (loading && items.length === 0) {
@@ -117,19 +135,15 @@ export default function Purchases() {
                     onAction={() => router.push(`/purchases/${item.id}`)}
                   >
                     <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
-                    <Table.Cell className="font-medium">
-                      <span className="flex items-center gap-2">
-                        {item.title}
-                        <UrgencyChip priority={item.priority} />
-                      </span>
-                    </Table.Cell>
+                    <Table.Cell className="font-medium">{item.title}</Table.Cell>
                     {seesEverything ? (
                       <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
                     ) : null}
-                    <Table.Cell><PurchaseProgressCell status={item.status} /></Table.Cell>
+                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} status={item.status} /></Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
+                      {overdue ? ' (просрочено)' : ''}
                     </Table.Cell>
                     <Table.Cell className="text-muted text-sm">{item.executor?.name ?? '—'}</Table.Cell>
                   </Table.Row>
@@ -160,18 +174,29 @@ export default function Purchases() {
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <PurchaseAdminNav />
+      {hasDecisionRole ? (
+        <>
+          <PurchaseDecisionInboxButton
+            count={inbox.queue.length}
+            loaded={inbox.queueLoaded}
+            loading={inbox.queueLoading}
+            onPress={() => inbox.open()}
+          />
+          <PurchaseDecisionModal
+            isOpen={inbox.isOpen}
+            queue={inbox.queue}
+            isLoading={inbox.queueLoading}
+            initialPurchaseId={inbox.focusId}
+            onDecided={inbox.handleDecided}
+            onOpenChange={inbox.setOpen}
+            onPurchaseUpdated={inbox.handlePurchaseUpdated}
+          />
+        </>
+      ) : null}
       <Widget className="w-full">
         <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
           <Widget.Title>Закупки</Widget.Title>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              className="!bg-success hover:!bg-success/90"
-              onPress={() => router.push('/purchases/quick')}
-            >
-              Быстрая заявка
-            </Button>
             <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
               Создать заявку
             </Button>
@@ -179,22 +204,21 @@ export default function Purchases() {
         </Widget.Header>
 
         <Widget.Content className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2">
             <TextField>
               <Label>Поиск</Label>
               <Input
                 aria-label="Поиск"
-                value={draftFilters.search}
-                onChange={(event) => setDraftFilters((prev) => ({ ...prev, search: event.target.value }))}
+                value={searchDraft}
+                onChange={(event) => setSearchDraft(event.target.value)}
                 placeholder="Номер или название"
               />
             </TextField>
 
             <Select
               className="w-full"
-              value={draftFilters.status || null}
-              onChange={(nextValue: Key | null) =>
-                setDraftFilters((prev) => ({ ...prev, status: nextValue ? String(nextValue) : '' }))}
+              value={filters.status || null}
+              onChange={handleStatusChange}
               aria-label="Статус"
             >
               <Label>Статус</Label>
@@ -217,34 +241,6 @@ export default function Purchases() {
                 </ListBox>
               </Select.Popover>
             </Select>
-
-            <div className="flex items-end gap-2 md:col-span-2 xl:col-span-2 xl:justify-end">
-              <label className="mr-auto flex items-center gap-2 pb-2 text-sm xl:mr-0">
-                <Switch
-                  aria-label="Я согласант"
-                  isSelected={draftFilters.asApprover}
-                  onChange={(next) => {
-                    const nextFilters = { ...draftFilters, asApprover: next };
-                    setDraftFilters(nextFilters);
-                    dispatch(purchaseFiltersChanged(nextFilters));
-                    void dispatch(fetchPurchaseList({ page: 1, filters: nextFilters }));
-                  }}
-                >
-                  <Switch.Content>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                  </Switch.Content>
-                </Switch>
-                <span>Я согласант</span>
-              </label>
-              <Button variant="secondary" size="sm" onPress={handleResetFilters}>
-                Сбросить
-              </Button>
-              <Button variant="primary" size="sm" onPress={handleApplyFilters}>
-                Применить
-              </Button>
-            </div>
           </div>
 
           <Widget.Description>Всего заявок: {total}</Widget.Description>

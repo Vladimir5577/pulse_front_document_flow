@@ -1,5 +1,20 @@
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
+/** Согласование закрыто, но этап исполнения ещё живой — не «уже утвердили». */
+export function isPurchaseInExecution(
+  status: string,
+  currentStage: { title?: string } | null | undefined,
+): boolean {
+  return status === 'APPROVED' && currentStage != null;
+}
+
+export function displayPurchaseStatusLabel(
+  status: { value: string; label: string },
+  currentStage: { title?: string } | null | undefined,
+): string {
+  return isPurchaseInExecution(status.value, currentStage) ? 'На исполнении' : status.label;
+}
+
 export function getPurchaseStatusColor(status: string): PurchaseChipColor {
   switch (status) {
     case 'ON_APPROVAL':

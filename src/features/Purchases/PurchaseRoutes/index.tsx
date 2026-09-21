@@ -125,7 +125,9 @@ export default function PurchaseRoutes() {
           kinds: data.kinds,
           roles: data.roles,
           taskRoles: data.taskRoles,
-          purposes: data.purposes,
+          purposes: data.purposes.map((purpose) =>
+            purpose.value === 'PAYMENT' ? { ...purpose, label: 'Отдел закупок' } : purpose,
+          ),
           assignmentTypes: data.assignmentTypes,
           fileTypes: data.fileTypes,
         });
@@ -354,9 +356,10 @@ export default function PurchaseRoutes() {
                       </Select.Popover>
                     </Select>
                     {!item.isConfigured ? (
-                      <p className="text-danger mt-1 text-xs">
-                        Заявки этого вида подать нельзя: годного маршрута нет, а типового
-                        в коде модуль не держит.
+                      <p className={item.kind === 'FAST' ? 'text-muted mt-1 text-xs' : 'text-danger mt-1 text-xs'}>
+                        {item.kind === 'FAST'
+                          ? 'Быстрые заявки пока подать нельзя: для этого вида нет маршрута. Обычные заявки это не затрагивает.'
+                          : 'Заявки этого вида подать нельзя: годного маршрута нет, а типового в коде модуль не держит.'}
                       </p>
                     ) : null}
                   </div>

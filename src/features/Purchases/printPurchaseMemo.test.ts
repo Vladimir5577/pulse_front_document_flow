@@ -22,7 +22,6 @@ const detail = {
   id: 10,
   title: 'Ноутбук <script>',
   status: { value: 'ON_APPROVAL', label: 'На согласовании' },
-  priority: { value: 'NORMAL', label: 'Обычная' },
   organization: { id: 1, name: 'ИНФОРМАЦИОННО-ТЕХНИЧЕСКИЙ ОТДЕЛ', path: null },
   category: null,
   law: { value: 'FZ_223', label: '223-ФЗ' },

@@ -141,9 +141,6 @@ export function buildPurchaseMemoHtml(
   addRow('Срок поставки', present(detail.dueDate) ? formatDate(detail.dueDate) : null);
   addRow('Сумма', formatPurchaseAmount(detail.totalAmount));
   addRow('Категория', present(detail.category?.name));
-  if (detail.priority.value === 'URGENT') {
-    addRow('Срочность', 'Срочно');
-  }
   addRow('Описание', present(detail.description));
   addRow('Техническое задание', present(detail.technicalSpec));
 
