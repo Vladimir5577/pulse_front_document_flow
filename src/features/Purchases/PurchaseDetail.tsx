@@ -47,7 +47,7 @@ import {
   buildPurchaseMemoHtml,
   groupPurchaseItems,
 } from './printPurchaseMemo';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue, purchaseDecisionActionLabel } from './utils';
 
 interface PurchaseDetailProps {
   purchaseId: number;
@@ -193,11 +193,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
     [detail],
   );
 
-  /**
-   * Этап моей задачи. Нужен ради формулировки кнопки: оплату и поставку
-   * закрывают той же ручкой, что и подпись, но «согласовать оплату» — не то, что
-   * там делают.
-   */
+  /** Этап моей задачи — от purpose зависит формулировка кнопки. */
   const myStage = useMemo(
     () => detail?.stages.find((stage) => stage.tasks.some((task) => task.id === myTask?.id)) ?? null,
     [detail, myTask],
@@ -759,11 +755,7 @@ export function PurchaseDetail({ purchaseId }: PurchaseDetailProps) {
                 size="sm"
                 onPress={() => inbox.open(detail.id, detail)}
               >
-                {myStage?.isExecution
-                  ? `Отметить: ${myTask.title}`
-                  : actions.canChangeRoute
-                    ? 'Разобрать заявку'
-                    : `Согласовать: ${myTask.title}`}
+                {purchaseDecisionActionLabel(myStage?.purpose.value, myTask.title, myTask.assignmentType)}
               </Button>
             ) : null}
             {actions.canRejectTask ? (

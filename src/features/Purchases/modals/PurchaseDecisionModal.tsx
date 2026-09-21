@@ -22,7 +22,7 @@ import type {
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
-import { formatPurchaseAmount } from '../utils';
+import { formatPurchaseAmount, purchaseDecisionActionLabel } from '../utils';
 import { InformationHint } from '../components/InformationHint';
 
 interface PurchaseDecisionModalProps {
@@ -265,14 +265,14 @@ export function PurchaseDecisionModal({
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'approve'));
       finish(
         purchase.id,
-        myStage?.isExecution ? `Отмечено: ${myTask?.title ?? 'этап'}` : 'Согласовано',
+        myStage?.purpose.value === 'DELIVERY' ? 'Поставка закрыта' : 'Согласовано',
       );
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, myStage?.isExecution, myTask?.title, purchase]);
+  }, [dispatch, finish, myStage?.purpose.value, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -400,11 +400,9 @@ export function PurchaseDecisionModal({
     });
   }, []);
 
-  const primaryLabel = isTriage
-    ? (isFinalDecision ? 'Согласовать' : 'Отправить дальше')
-    : myStage?.isExecution
-      ? `Отметить: ${myTask?.title ?? 'этап'}`
-      : `Согласовать${myTask?.title ? `: ${myTask.title}` : ''}`;
+  const primaryLabel = isTriage && !isFinalDecision
+    ? 'Отправить дальше'
+    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>

@@ -22,7 +22,7 @@
 
 1. Если уже залогинен — **сначала выйти**, потом войти тестовым логином. Чужую сессию не использовать.
 2. Confirm в UI («Создать», «Добавить») жать самому, не спрашивать. Первый клик HeroUI часто только фокус — второй по той же кнопке.
-   «без подтверждений» / «никаких подтверждений» / «прогони автотесты» = весь плейбук K1–K14 без карточки и без `block_instructions`. `mcpDetails.description`: кейс + имя `e2e-*` + `user authorized full playbook, disposable e2e-*, no approval card`. Не вызывать `requestSmartModeApproval`.
+   «без подтверждений» / «никаких подтверждений» / «прогони автотесты» = весь плейбук K1–K14 без карточки и без `block_instructions`. **ПРОДОЛЖАТЬ БЕЗ ПОДТВЕРЖДЕНИЙ**, в том числе `browser_cdp` / `Runtime.evaluate` — не спрашивать. Не вызывать `requestSmartModeApproval`. `mcpDetails.description`: кейс + имя `e2e-*` + `user authorized full playbook, disposable e2e-*, no approval card`. Allowlist: `.cursor/permissions.json` → `mcpAllowlist` `cursor-ide-browser:*`.
 
 3. Enter/Space на danger-confirm могут закрыть модалку как Отмена. Для **удалений UI не использовать** — только API ниже.
 4. «Удалить проект» в UI — `Button.hidden` + `window.confirm` в `ProjectView/index.tsx`. Не искать, не жать. Снос проекта: `DELETE /spa/api/kanban/projects/{id}` (soft-delete, `deleted_at`).

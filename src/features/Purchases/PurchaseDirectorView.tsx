@@ -46,7 +46,7 @@ import {
   DIRECTOR_STATUS_VALUES,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue, purchaseDecisionActionLabel } from './utils';
 
 const DETAIL_MIN_SIZE = 32;
 const DETAIL_DEFAULT_SIZE = 42;
@@ -547,6 +547,12 @@ export function PurchaseDirectorView() {
   );
 
   const selectedDetail = detail && detail.id === selectedId ? detail : null;
+  const selectedMyTask = selectedDetail?.stages
+    .flatMap((stage) => stage.tasks)
+    .find((task) => task.id === selectedDetail.actions.activeTaskId);
+  const selectedMyStage = selectedDetail?.stages.find((stage) =>
+    stage.tasks.some((task) => task.id === selectedMyTask?.id),
+  );
   const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
   const memoHtml = selectedDetail
     ? buildPurchaseMemoHtmlForDetail(selectedDetail, categories)
@@ -655,7 +661,11 @@ export function PurchaseDirectorView() {
                   {selectedDetail.actions.canApproveTask ? (
                     <Button size="sm" variant="primary" isPending={actionLoading}
                       onPress={() => void handleApprove(currentRow)}>
-                      {selectedDetail.actions.canChangeRoute ? 'Разобрать заявку' : 'Согласовать'}
+                      {purchaseDecisionActionLabel(
+                        selectedMyStage?.purpose.value,
+                        selectedMyTask?.title,
+                        selectedMyTask?.assignmentType,
+                      )}
                     </Button>
                   ) : null}
                   {selectedDetail.actions.canRejectTask ? (

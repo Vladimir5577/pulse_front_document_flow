@@ -1,5 +1,19 @@
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
+/** Кнопка решения: «Что сделать: Кто». Автор всегда «Автор», не «Заявитель». */
+export function purchaseDecisionActionLabel(
+  purpose: string | undefined,
+  title: string | undefined,
+  assignmentType?: string,
+): string {
+  const who = assignmentType === 'AUTHOR' ? 'Автор' : title?.trim() || '';
+  const action =
+    purpose === 'DELIVERY' ? 'Закрыть поставку'
+    : purpose === 'TRIAGE' ? 'Разобрать заявку'
+    : 'Согласовать';
+  return who ? `${action}: ${who}` : action;
+}
+
 /** Согласование закрыто, но этап исполнения ещё живой — не «уже утвердили». */
 export function isPurchaseInExecution(
   status: string,
