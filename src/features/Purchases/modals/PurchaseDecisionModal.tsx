@@ -270,7 +270,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, myStage?.purpose.value, purchase]);
+  }, [dispatch, finish, myStage, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -570,7 +570,7 @@ export function PurchaseDecisionModal({
                         Вернуть в отдел закупок
                       </Button>
                     ) : null}
-                    {purchase.actions.canCancel && purchase.status.value !== 'DRAFT' ? (
+                    {purchase.actions.canCancel && !purchase.actions.canDelete ? (
                       <Button
                         fullWidth
                         variant="danger"

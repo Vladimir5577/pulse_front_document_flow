@@ -149,7 +149,7 @@ export default function Tasks() {
   const totalPages = Math.max(1, Math.ceil(total / TASKS_PAGE_SIZE));
 
   const list = (
-    <div className={cn('flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6', selectedCardId != null && 'pr-0')}>
+    <div className={cn('flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6', selectedCardId != null ? 'md:pr-0' : 'md:pr-6')}>
       <Widget className={cn('flex w-full min-w-0 flex-col gap-4 p-4', selectedCardId != null && 'rounded-e-none')}>
         <TasksFilters
           searchDraft={searchDraft}

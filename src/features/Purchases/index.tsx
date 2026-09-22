@@ -232,112 +232,112 @@ export default function Purchases() {
 
   return (
     <>
-    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-      <PurchaseAdminNav />
-      {hasDecisionRole ? (
-        <>
-          <PurchaseDecisionInboxButton
-            count={inbox.queue.length}
-            loaded={inbox.queueLoaded}
-            loading={inbox.queueLoading}
-            onPress={() => inbox.open()}
-          />
-          <PurchaseDecisionModal
-            isOpen={inbox.isOpen}
-            queue={inbox.queue}
-            isLoading={inbox.queueLoading}
-            initialPurchaseId={inbox.focusId}
-            onDecided={inbox.handleDecided}
-            onOpenChange={inbox.setOpen}
-            onPurchaseUpdated={inbox.handlePurchaseUpdated}
-          />
-        </>
-      ) : null}
-      <Widget className="w-full">
-        <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
-          <Widget.Title>Закупки</Widget.Title>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+      <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+        <PurchaseAdminNav />
+        {hasDecisionRole ? (
+          <>
+            <PurchaseDecisionInboxButton
+              count={inbox.queue.length}
+              loaded={inbox.queueLoaded}
+              loading={inbox.queueLoading}
+              onPress={() => inbox.open()}
+            />
+            <PurchaseDecisionModal
+              isOpen={inbox.isOpen}
+              queue={inbox.queue}
+              isLoading={inbox.queueLoading}
+              initialPurchaseId={inbox.focusId}
+              onDecided={inbox.handleDecided}
+              onOpenChange={inbox.setOpen}
+              onPurchaseUpdated={inbox.handlePurchaseUpdated}
+            />
+          </>
+        ) : null}
+        <Widget className="w-full">
+          <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
+            <Widget.Title>Закупки</Widget.Title>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
               Создать заявку
-            </Button>
-          </div>
-        </Widget.Header>
+              </Button>
+            </div>
+          </Widget.Header>
 
-        <Widget.Content className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <TextField>
-              <Label>Поиск</Label>
-              <Input
-                aria-label="Поиск"
-                value={searchDraft}
-                onChange={(event) => setSearchDraft(event.target.value)}
-                placeholder="Номер или название"
-              />
-            </TextField>
+          <Widget.Content className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <TextField>
+                <Label>Поиск</Label>
+                <Input
+                  aria-label="Поиск"
+                  value={searchDraft}
+                  onChange={(event) => setSearchDraft(event.target.value)}
+                  placeholder="Номер или название"
+                />
+              </TextField>
 
-            <Select
-              className="w-full"
-              value={filters.status || null}
-              onChange={handleStatusChange}
-              aria-label="Статус"
-            >
-              <Label>Статус</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox aria-label="Список статусов">
-                  <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
-                    {ALL_OPTION.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                  {PURCHASE_STATUS_CHOICES.map((choice) => (
-                    <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-                      {choice.label}
+              <Select
+                className="w-full"
+                value={filters.status || null}
+                onChange={handleStatusChange}
+                aria-label="Статус"
+              >
+                <Label>Статус</Label>
+                <Select.Trigger>
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox aria-label="Список статусов">
+                    <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
+                      {ALL_OPTION.label}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </div>
-
-          <Widget.Description>Всего заявок: {total}</Widget.Description>
-
-          {error ? (
-            <div className="text-danger text-sm" role="alert">
-              {error}
+                    {PURCHASE_STATUS_CHOICES.map((choice) => (
+                      <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                        {choice.label}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
             </div>
+
+            <Widget.Description>Всего заявок: {total}</Widget.Description>
+
+            {error ? (
+              <div className="text-danger text-sm" role="alert">
+                {error}
+              </div>
+            ) : null}
+
+            {tableContent}
+          </Widget.Content>
+
+          {totalPages > 1 ? (
+            <Widget.Footer>
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalItems={total}
+                itemsPerPage={pageSize}
+                isLoading={loading}
+                onPageChange={handlePageChange}
+              />
+            </Widget.Footer>
           ) : null}
-
-          {tableContent}
-        </Widget.Content>
-
-        {totalPages > 1 ? (
-          <Widget.Footer>
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={total}
-              itemsPerPage={pageSize}
-              isLoading={loading}
-              onPageChange={handlePageChange}
+        </Widget>
+      </div>
+      {isLg && selectedId ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <PurchaseDetail
+              purchaseId={selectedId}
+              detailPanelToggle={<PurchaseDetailPanelToggle onClose={() => syncUrl(null)} />}
             />
-          </Widget.Footer>
-        ) : null}
-      </Widget>
-    </div>
-    {isLg && selectedId ? (
-      <AppAside>
-        <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
-          <PurchaseDetail
-            purchaseId={selectedId}
-            detailPanelToggle={<PurchaseDetailPanelToggle onClose={() => syncUrl(null)} />}
-          />
-        </div>
-      </AppAside>
-    ) : null}
+          </div>
+        </AppAside>
+      ) : null}
     </>
   );
 }

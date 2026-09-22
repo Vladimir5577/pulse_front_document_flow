@@ -441,6 +441,22 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
     return responseData;
   };
 
+export const renamePurchaseFile = (purchaseId: number, fileId: number, originalName: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
+    const accessToken = getState().auth.accessToken;
+    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files/${fileId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ originalName }),
+    });
+    await dispatch(fetchPurchaseDetail(purchaseId));
+    return responseData;
+  };
+
 export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;

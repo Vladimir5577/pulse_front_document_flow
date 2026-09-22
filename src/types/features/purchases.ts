@@ -174,11 +174,15 @@ export interface PurchaseHistoryEntry {
 export interface PurchaseFile {
   id: number;
   originalName: string;
+  /** Расширение объекта в хранилище. Показанное имя на тип файла не влияет. */
+  extension: string;
   type: PurchaseChoice;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   /** false — вложение уже «сработало» на своей стадии (например договор после оплаты). */
   canDelete: boolean;
+  /** Загрузивший, админ или автор черновика. Блокировка договора имя не закрывает. */
+  canRename: boolean;
   downloadUrl: string;
 }
 

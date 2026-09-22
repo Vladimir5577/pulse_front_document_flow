@@ -11,9 +11,9 @@ export function purchaseDecisionActionLabel(
   const who = assignmentType === 'AUTHOR' ? 'Автор' : poolLabel?.trim() || title?.trim() || '';
   const action =
     purpose === 'DELIVERY' ? 'Закрыть поставку'
-    : purpose === 'PAYMENT' ? 'Оплачено'
-    : purpose === 'TRIAGE' ? 'Разобрать заявку'
-    : 'Согласовать';
+      : purpose === 'PAYMENT' ? 'Оплачено'
+        : purpose === 'TRIAGE' ? 'Разобрать заявку'
+          : 'Согласовать';
   return who ? `${action}: ${who}` : action;
 }
 

@@ -176,9 +176,9 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
         actionLoading={actionLoading}
         onOpenDecision={() => inbox.open(shown.id, shown)}
       />
+      <Files detail={shown} purchaseId={purchaseId} />
       <Positions detail={shown} />
       <Route detail={shown} />
-      <Files detail={shown} purchaseId={purchaseId} />
       <Activity detail={shown} purchaseId={purchaseId} />
     </div>
   );

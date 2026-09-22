@@ -1,18 +1,29 @@
 'use client';
 
-import { ArrowDownToLine, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, Pencil, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, ListBox, Select } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useCallback, useRef, useState } from 'react';
 
-import { useConfirm } from '@/components/Dialog';
+import { useConfirm, usePrompt } from '@/components/Dialog';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
+import {
+  canPreviewDocumentFile,
+  isDocumentDocxFile,
+  isDocumentImageFile,
+  isDocumentPdfFile,
+  isDocumentXlsxFile,
+} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { deletePurchaseFile, uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseDetail } from '@/types/features/purchases';
+import { deletePurchaseFile, renamePurchaseFile, uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
+import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
 
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 
@@ -21,10 +32,34 @@ interface FilesProps {
   purchaseId: number;
 }
 
+function fileKind(file: PurchaseFile) {
+  return { filename: file.extension ? `file.${file.extension}` : file.originalName };
+}
+
+function PurchaseFilePreview({ file, onClose }: { file: PurchaseFile; onClose: () => void }) {
+  const kind = fileKind(file);
+  const props = {
+    downloadUrl: file.downloadUrl,
+    filename: file.originalName,
+    isOpen: true,
+    url: file.downloadUrl,
+    onOpenChange: (open: boolean) => {
+      if (!open) onClose();
+    },
+  };
+  if (isDocumentImageFile(kind)) return <DialogImagePreview {...props} />;
+  if (isDocumentDocxFile(kind)) return <DialogDocxPreview {...props} />;
+  if (isDocumentPdfFile(kind)) return <DialogPdfPreview {...props} />;
+  if (isDocumentXlsxFile(kind)) return <DialogXlsxPreview {...props} />;
+  return null;
+}
+
 export function Files({ detail, purchaseId }: FilesProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
   const [uploadPending, setUploadPending] = useState(false);
+  const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
   /* «Все файлы» — список целиком. Конкретный тип и фильтрует, и уходит в загрузку.
      Пока тип не выбран, подставляем тот, которого ждёт активная задача: «Договор
      и документы» не закроется без CONTRACT, а «Прочее» её не закроет. */
@@ -56,6 +91,29 @@ export function Files({ detail, purchaseId }: FilesProps) {
     }
   }, [dispatch, purchaseId, effectiveUploadType]);
 
+  const handleRenameFile = useCallback(async (file: PurchaseFile) => {
+    const name = await promptDialog({
+      title: 'Переименовать файл',
+      label: 'Имя файла',
+      defaultValue: file.originalName,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
+    if (name == null) {
+      return;
+    }
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === file.originalName) {
+      return;
+    }
+    try {
+      await dispatch(renamePurchaseFile(purchaseId, file.id, trimmed));
+      toast.success('Имя файла изменено');
+    } catch {
+      // apiFetch показывает toast
+    }
+  }, [dispatch, promptDialog, purchaseId]);
+
   const handleDeleteFile = useCallback(async (fileId: number) => {
     const ok = await confirmDialog({
       title: 'Удалить файл?',
@@ -73,11 +131,20 @@ export function Files({ detail, purchaseId }: FilesProps) {
     }
   }, [confirmDialog, dispatch, purchaseId]);
 
+  const openFile = (file: PurchaseFile) => {
+    if (canPreviewDocumentFile(fileKind(file))) {
+      setPreviewFile(file);
+      return;
+    }
+    void downloadAuthedFile(file.downloadUrl, file.originalName);
+  };
+
   return (
-    <Widget className="w-full">
-      <Widget.Header className="flex h-auto flex-row flex-wrap items-center justify-between gap-2 py-3">
+    <>
+      <Widget className="w-full">
+      <Widget.Header className="flex h-auto w-full flex-row flex-wrap items-center gap-2 py-3">
         <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <Select
             className="w-56"
             value={typeFilter}
@@ -105,16 +172,16 @@ export function Files({ detail, purchaseId }: FilesProps) {
           </Select>
           {detail.actions.canComment ? (
             <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="hidden"
-              onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
-            />
-            <Button size="sm" variant="secondary" isPending={uploadPending}
-              onPress={() => fileInputRef.current?.click()}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
+              />
+              <Button size="sm" variant="secondary" isPending={uploadPending}
+                onPress={() => fileInputRef.current?.click()}>
               Загрузить файл
-            </Button>
+              </Button>
             </>
           ) : null}
         </div>
@@ -126,39 +193,75 @@ export function Files({ detail, purchaseId }: FilesProps) {
           <div className="text-muted text-sm">Файлов этого типа нет.</div>
         ) : (
           <ul className="space-y-2">
-            {visibleFiles.map((file) => (
-              <li key={file.id} className="flex items-center gap-2 text-sm">
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 text-accent hover:underline"
-                  onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
-                >
-                  <ArrowDownToLine className="size-4" />
-                  {file.originalName}
-                </button>
-                {file.type.value !== 'OTHER' ? (
-                  <Chip size="sm" color="accent" variant="primary" className="text-white">
-                    {file.type.label}
-                  </Chip>
-                ) : null}
-                <span className="text-muted text-xs">
-                  {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
-                </span>
-                {file.canDelete ? (
+            {visibleFiles.map((file) => {
+              const canPreview = canPreviewDocumentFile(fileKind(file));
+              return (
+                <li key={file.id} className="flex items-center gap-2 text-sm">
                   <button
                     type="button"
-                    aria-label="Удалить файл"
-                    className="text-muted hover:text-danger"
-                    onClick={() => void handleDeleteFile(file.id)}
+                    className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}
+                    onClick={() => openFile(file)}
                   >
-                    <TrashBin className="size-4" />
+                    {file.originalName}
                   </button>
-                ) : null}
-              </li>
-            ))}
+                  {file.type.value !== 'OTHER' ? (
+                    <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
+                      {file.type.label}
+                    </Chip>
+                  ) : null}
+                  <span className="text-muted min-w-0 truncate text-xs">
+                    {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-3">
+                    {canPreview ? (
+                      <button
+                        type="button"
+                        aria-label={`Просмотр ${file.originalName}`}
+                        className="text-muted hover:text-foreground cursor-pointer"
+                        onClick={() => setPreviewFile(file)}
+                      >
+                        <Eye className="size-4" />
+                      </button>
+                    ) : null}
+                    {file.canRename ? (
+                      <button
+                        type="button"
+                        aria-label={`Переименовать ${file.originalName}`}
+                        className="text-muted hover:text-foreground cursor-pointer"
+                        onClick={() => void handleRenameFile(file)}
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                    ) : null}
+                    {file.canDelete ? (
+                      <button
+                        type="button"
+                        aria-label="Удалить файл"
+                        className="text-muted hover:text-danger cursor-pointer"
+                        onClick={() => void handleDeleteFile(file.id)}
+                      >
+                        <TrashBin className="size-4" />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      aria-label={`Сохранить ${file.originalName}`}
+                      className="text-muted hover:text-foreground cursor-pointer"
+                      onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+                    >
+                      <ArrowDownToLine className="size-4" />
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Widget.Content>
-    </Widget>
+      </Widget>
+      {previewFile ? (
+        <PurchaseFilePreview file={previewFile} onClose={() => setPreviewFile(null)} />
+      ) : null}
+    </>
   );
 }

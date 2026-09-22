@@ -486,7 +486,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
               Редактировать
             </Button>
           ) : null}
-          {actions.canCancel && detail.status.value !== 'DRAFT' ? (
+          {actions.canCancel && !actions.canDelete ? (
             <Button variant="secondary" size="sm" className="text-danger" isPending={actionLoading}
               onPress={() => void handleCancel()}>
               Отменить заявку
