@@ -375,7 +375,7 @@ export function QuickPurchaseKiosk() {
           toast.success('Черновик создан');
         }
 
-        router.push(`/purchases/${saved.id}`);
+        router.push(`/purchases?purchase=${saved.id}`);
       } catch {
         // apiFetch показывает toast
       }

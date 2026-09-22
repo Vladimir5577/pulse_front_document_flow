@@ -1,14 +1,17 @@
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
-/** Кнопка решения: «Что сделать: Кто». Автор всегда «Автор», не «Заявитель». */
+/** Кнопка решения: «Что сделать: Кто». Автор всегда «Автор», не «Заявитель».
+ *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам». */
 export function purchaseDecisionActionLabel(
   purpose: string | undefined,
   title: string | undefined,
   assignmentType?: string,
+  poolLabel?: string | null,
 ): string {
-  const who = assignmentType === 'AUTHOR' ? 'Автор' : title?.trim() || '';
+  const who = assignmentType === 'AUTHOR' ? 'Автор' : poolLabel?.trim() || title?.trim() || '';
   const action =
     purpose === 'DELIVERY' ? 'Закрыть поставку'
+    : purpose === 'PAYMENT' ? 'Оплачено'
     : purpose === 'TRIAGE' ? 'Разобрать заявку'
     : 'Согласовать';
   return who ? `${action}: ${who}` : action;
@@ -37,7 +40,6 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
       return 'warning';
     case 'APPROVED':
     case 'DELIVERED':
-    case 'DONE':
       return 'success';
     case 'REJECTED':
       return 'danger';
@@ -60,7 +62,6 @@ function getPurchaseProgressTone(status: string): PurchaseChipColor {
     // Счёт оплачен — остаётся поставка
     case 'INVOICE_PAID':
     case 'DELIVERED':
-    case 'DONE':
       return 'success';
     case 'REJECTED':
       return 'danger';
@@ -84,7 +85,6 @@ export const PURCHASE_PROGRESS_STAGES: readonly { value: string; label: string }
   { value: 'APPROVED', label: 'Согласовано' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
   { value: 'DELIVERED', label: 'Доставлено' },
-  { value: 'DONE', label: 'Выполнено' },
 ];
 
 export interface PurchaseProgress {
@@ -117,11 +117,17 @@ export function formatPurchaseAmount(value: number): string {
   return `${formatPurchaseNumber(value)}\u00A0₽`;
 }
 
-const FINAL_STATUSES = new Set(['DONE', 'CANCELLED']);
+/**
+ * SKIPPED — динамический этап, на который разбирающий никого не назначил.
+ * В заявке его нет: это не «пропущенный шаг», а шаг, которого не было.
+ */
+export function visiblePurchaseStages<T extends { status: { value: string } }>(stages: T[]): T[] {
+  return stages.filter((stage) => stage.status.value !== 'SKIPPED');
+}
 
-/** Срок прошёл, а заявка ещё не закрыта. */
+/** Срок поставки прошёл, а заявка ещё не доставлена и не отменена. */
 export function isPurchaseOverdue(dueDate: string | null, status: string): boolean {
-  if (!dueDate || FINAL_STATUSES.has(status)) {
+  if (!dueDate || status === 'DELIVERED' || status === 'CANCELLED') {
     return false;
   }
   const due = new Date(`${dueDate}T23:59:59`);

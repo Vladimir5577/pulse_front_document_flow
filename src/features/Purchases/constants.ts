@@ -44,7 +44,6 @@ export const PURCHASE_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'REJECTED', label: 'Возвращено на доработку' },
   { value: 'INVOICE_PAID', label: 'Оплачено' },
   { value: 'DELIVERED', label: 'Доставлено' },
-  { value: 'DONE', label: 'Выполнено' },
   { value: 'CANCELLED', label: 'Отменено' },
 ] as const;
 
@@ -79,7 +78,7 @@ export const ADMIN_DEFAULT_FILTER = {
 
 /** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы смена
  *  состава статусов не оставляла в сохранённом выборе дырок: сбрасываем на дефолт. */
-export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v4';
+export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v5';
 
 /** Свой ключ: иначе админ подхватывает очередь директора и черновики пропадают. */
 export const ADMIN_FILTER_STORAGE_KEY = 'purchases:admin-filter:v1';

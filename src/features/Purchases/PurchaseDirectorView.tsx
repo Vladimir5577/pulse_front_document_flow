@@ -1,42 +1,35 @@
 'use client';
 
-import { ArrowLeft, Calendar, Hierarchy, ListUl, Person, Printer } from '@gravity-ui/icons';
-import { Button, Chip, Input, Label, Spinner, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
+import { Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
+import { Button, Input, Spinner, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
-import { WikiText } from '@/components/WikiText';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
-import { purchaseDetailCleared, purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
+import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
   fetchPurchaseDetail,
   fetchPurchaseList,
   purgePurchase,
-  transitionPurchase,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
-import { PurchaseMemoModal } from './PurchaseMemoModal';
+import { PurchaseDetail } from './PurchaseDetail';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
 import { usePurchaseAccess } from './usePurchaseAccess';
 import { PurchaseDecisionInboxButton, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
-import { StatusChip } from './components/StatusChip';
-import { buildPurchaseMemoHtmlForDetail } from './printPurchaseMemo';
 import {
   ADMIN_DEFAULT_FILTER,
   ADMIN_FILTER_STORAGE_KEY,
@@ -46,12 +39,7 @@ import {
   DIRECTOR_STATUS_VALUES,
   PURCHASE_STATUS_CHOICES,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue, purchaseDecisionActionLabel } from './utils';
-
-const DETAIL_MIN_SIZE = 32;
-const DETAIL_DEFAULT_SIZE = 42;
-const DETAIL_MAX_SIZE = 72;
-const LIST_DEFAULT_SIZE = 100 - DETAIL_DEFAULT_SIZE;
+import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 function parsePurchaseId(value: string | null): number | null {
   if (!value) return null;
@@ -98,20 +86,10 @@ function readListFilter(isAdmin: boolean): { statuses: string[]; minAmount: numb
   }
 }
 
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-y-0.5 border-b border-default/20 py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(110px,150px)_1fr] sm:gap-x-3">
-      <span className="text-muted font-medium">{label}</span>
-      <span className="text-foreground break-words">{value}</span>
-    </div>
-  );
-}
-
 /**
  * Вид для тех, кто видит все заявки (полномочие VIEW_ALL: директор, отдел
- * закупок, финдиректор): сплит по паттерну «Обращений граждан».
- * Слева таблица (№, название, цена, департамент, срок, согласование-тоггл),
- * справа — всплывающая панель с краткими сведениями. Ховер по названию —
+ * закупок, финдиректор). Список остаётся, в правой панели та же полная заявка,
+ * что у автора. На узком экране она занимает экран. Ховер по названию —
  * тултип «кто создал + обоснование».
  */
 export function PurchaseDirectorView() {
@@ -121,7 +99,7 @@ export function PurchaseDirectorView() {
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
   const { isAdmin } = usePurchaseAccess();
-  const { items, page, pageSize, total, filters, loading, error, detail, detailLoading, actionLoading, categories, categoriesLoaded } =
+  const { items, page, pageSize, total, filters, loading, error, actionLoading } =
     useAppSelector((state) => state.purchases);
 
   const selectedId = useMemo(
@@ -132,8 +110,6 @@ export function PurchaseDirectorView() {
   const [isReady, setReady] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
-
-  const [memoOpen, setMemoOpen] = useState(false);
 
   const inbox = usePurchaseDecisionInbox({
     onDecided: (purchaseId) => {
@@ -160,24 +136,6 @@ export function PurchaseDirectorView() {
     dispatch(purchaseFiltersChanged(saved));
     void dispatch(fetchPurchaseList({ page: 1, filters: saved }));
   }, [dispatch, isAdmin]);
-
-  useEffect(() => {
-    if (selectedId !== null) {
-      void dispatch(fetchPurchaseDetail(selectedId));
-    } else {
-      dispatch(purchaseDetailCleared());
-    }
-  }, [dispatch, selectedId]);
-
-  useEffect(() => {
-    setMemoOpen(false);
-  }, [selectedId]);
-
-  useEffect(() => {
-    if (!categoriesLoaded) {
-      void dispatch(fetchPurchaseCategories());
-    }
-  }, [categoriesLoaded, dispatch]);
 
   // Debounce поиска, как в обращениях (автоприменение).
   useEffect(() => {
@@ -242,38 +200,6 @@ export function PurchaseDirectorView() {
     }, 400);
     return () => clearTimeout(handle);
   }, [dispatch, filters.minAmount, filters.statuses, isAdmin, minAmountDraft]);
-
-  const handleApprove = useCallback((item: PurchaseListItem) => {
-    inbox.open(item.id);
-  }, [inbox]);
-
-  const handleReject = useCallback((item: PurchaseListItem) => {
-    inbox.open(item.id);
-  }, [inbox]);
-
-  /**
-   * Отмена из панели: у директора это право на любом нефинальном статусе, и
-   * гонять его для этого в отдельную страницу карточки незачем.
-   */
-  const handleCancel = useCallback(async (item: PurchaseListItem) => {
-    const ok = await confirmDialog({
-      title: `Отменить заявку №${item.id}?`,
-      message: 'Заявка перейдёт в статус «Отменено». Это действие необратимо.',
-      confirmLabel: 'Отменить заявку',
-      danger: true,
-    });
-    if (!ok) {
-      return;
-    }
-
-    try {
-      await dispatch(transitionPurchase(item.id, 'cancel'));
-      void dispatch(fetchPurchaseList({ page, filters }));
-      toast.success('Заявка отменена');
-    } catch {
-      // apiFetch показывает toast
-    }
-  }, [confirmDialog, dispatch, filters, page]);
 
   const handlePurge = useCallback(async (item: PurchaseListItem) => {
     const ok = await confirmDialog({
@@ -461,10 +387,7 @@ export function PurchaseDirectorView() {
   );
 
   const listPane = (
-    <div className={cn(
-      'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-      selectedId != null ? 'pr-0' : 'md:pr-6',
-    )}>
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <PurchaseAdminNav />
       {reviewButton}
       <PurchaseDecisionModal
@@ -476,11 +399,7 @@ export function PurchaseDirectorView() {
         onOpenChange={inbox.setOpen}
         onPurchaseUpdated={inbox.handlePurchaseUpdated}
       />
-      <Widget
-        className={cn('flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          selectedId != null ? 'rounded-r-none' : '',
-        )}
-      >
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <div className="w-full min-w-0 sm:w-56">
@@ -546,272 +465,6 @@ export function PurchaseDirectorView() {
     </div>
   );
 
-  const selectedDetail = detail && detail.id === selectedId ? detail : null;
-  const selectedMyTask = selectedDetail?.stages
-    .flatMap((stage) => stage.tasks)
-    .find((task) => task.id === selectedDetail.actions.activeTaskId);
-  const selectedMyStage = selectedDetail?.stages.find((stage) =>
-    stage.tasks.some((task) => task.id === selectedMyTask?.id),
-  );
-  const currentRow = selectedDetail ? items.find((item) => item.id === selectedDetail.id) : undefined;
-  const memoHtml = selectedDetail
-    ? buildPurchaseMemoHtmlForDetail(selectedDetail, categories)
-    : '';
-
-  const detailBody = (opts?: { onBack?: () => void; detailPanelToggle?: ReactNode }) => {
-    if (selectedId === null) {
-      return (
-        <div className="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
-          Выберите заявку для просмотра
-        </div>
-      );
-    }
-    if (detailLoading && !selectedDetail) {
-      return (
-        <div className="relative flex h-full items-center justify-center py-16">
-          {opts?.onBack ? (
-            <div className="absolute left-4 top-4">
-              <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={opts.onBack}>
-                <ArrowLeft className="size-5" />
-              </ButtonIcon>
-            </div>
-          ) : null}
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
-    }
-    if (!selectedDetail) {
-      return (
-        <div className="flex flex-col items-start gap-3 p-6">
-          {opts?.onBack ? (
-            <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={opts.onBack}>
-              <ArrowLeft className="size-5" />
-            </ButtonIcon>
-          ) : null}
-          <div className="text-muted text-sm">Заявка недоступна.</div>
-        </div>
-      );
-    }
-
-    const meta = [
-      selectedDetail.category?.name,
-      selectedDetail.law?.label,
-      selectedDetail.method?.label,
-      selectedDetail.createdAt ? formatDate(selectedDetail.createdAt) : null,
-    ].filter(Boolean).join(' · ');
-
-    return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {/* Липкая шапка: тоггл/назад сверху, карточка ниже */}
-        <div className="sticky top-0 z-10 shrink-0 px-4 pt-4">
-          {(opts?.onBack || opts?.detailPanelToggle) ? (
-            <div className="flex items-start gap-1 pb-3">
-              {opts?.onBack ? (
-                <ButtonIcon
-                  className="-ml-1 mt-0.5 shrink-0"
-                  label="Вернуться к списку"
-                  size="sm"
-                  variant="ghost"
-                  onPress={opts.onBack}
-                >
-                  <ArrowLeft className="size-5" />
-                </ButtonIcon>
-              ) : null}
-              {opts?.detailPanelToggle ? (
-                <div className="flex shrink-0 pt-0.5">{opts.detailPanelToggle}</div>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="border-border bg-default/30 rounded-xl border p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <h1 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg">
-                  Заявка №{selectedDetail.id}
-                </h1>
-                {meta ? (
-                  <p className="text-muted text-xs leading-snug break-words sm:text-sm">{meta}</p>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <StatusChip currentStage={selectedDetail.currentStage} status={selectedDetail.status} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 py-3">
-          {/* Карточка согласования */}
-          <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Label>Согласование</Label>
-                <p className="text-muted text-xs">
-                  {selectedDetail.actions.canApproveTask
-                    ? 'Сейчас ваша очередь — согласуйте или верните на доработку.'
-                    : selectedDetail.currentStage
-                      ? `Ждём: ${selectedDetail.currentStage.labels.join(', ') || selectedDetail.currentStage.title}`
-                      : 'Маршрут пройден.'}
-                </p>
-              </div>
-            </div>
-            {(selectedDetail.actions.canApproveTask
-              || selectedDetail.actions.canRejectTask
-              || selectedDetail.actions.canCancel) && currentRow ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {selectedDetail.actions.canApproveTask ? (
-                    <Button size="sm" variant="primary" isPending={actionLoading}
-                      onPress={() => void handleApprove(currentRow)}>
-                      {purchaseDecisionActionLabel(
-                        selectedMyStage?.purpose.value,
-                        selectedMyTask?.title,
-                        selectedMyTask?.assignmentType,
-                      )}
-                    </Button>
-                  ) : null}
-                  {selectedDetail.actions.canRejectTask ? (
-                    <Button size="sm" variant="secondary" isPending={actionLoading}
-                      onPress={() => void handleReject(currentRow)}>
-                      Вернуть на доработку
-                    </Button>
-                  ) : null}
-                  {selectedDetail.actions.canCancel && selectedDetail.status.value !== 'DRAFT' ? (
-                    <Button size="sm" variant="ghost" className="text-danger" isPending={actionLoading}
-                      onPress={() => void handleCancel(currentRow)}>
-                      Отменить заявку
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-          </div>
-
-          {/* Сведения */}
-          <Widget className="w-full shrink-0 !overflow-visible">
-            <Widget.Header>
-              <Widget.Title>Заявка</Widget.Title>
-            </Widget.Header>
-            <Widget.Content className="!overflow-visible">
-              <InfoRow label="Цена" value={<span className="font-semibold">{formatPurchaseAmount(selectedDetail.totalAmount)}</span>} />
-              <InfoRow label="Департамент" value={selectedDetail.organization.path ?? selectedDetail.organization.name ?? '—'} />
-              <InfoRow label="Автор" value={selectedDetail.createdBy?.name ?? '—'} />
-              <InfoRow
-                label="Срок"
-                value={
-                  selectedDetail.dueDate
-                    ? `${formatDate(selectedDetail.dueDate)}${isPurchaseOverdue(selectedDetail.dueDate, selectedDetail.status.value) ? ' (просрочено)' : ''}`
-                    : '—'
-                }
-              />
-              <InfoRow label="Категория" value={selectedDetail.category?.name ?? '—'} />
-              <InfoRow label="Закон" value={selectedDetail.law?.label ?? '—'} />
-              <InfoRow label="Способ закупки" value={selectedDetail.method?.label ?? '—'} />
-              <InfoRow
-                label="Позиций"
-                value={
-                  <span>
-                    {selectedDetail.itemsCount}
-                    {/* Состав урезан директором — иначе непонятно, почему сумма
-                        не сходится с тем, что подавал автор. */}
-                    {selectedDetail.items.some((item) => item.excluded || item.approvedQuantity !== null) ? (
-                      <span className="text-muted ml-2 text-xs">
-                        состав правил директор:{' '}
-                        {selectedDetail.items.filter((item) => !item.excluded).length} из{' '}
-                        {selectedDetail.items.length}
-                      </span>
-                    ) : null}
-                  </span>
-                }
-              />
-              <InfoRow
-                label="Описание"
-                value={
-                  <span className="whitespace-pre-wrap break-words">
-                    {selectedDetail.description?.trim()
-                      ? <WikiText text={selectedDetail.description} />
-                      : '—'}
-                  </span>
-                }
-              />
-            </Widget.Content>
-          </Widget>
-
-          {/* Маршрут: этап за этапом, кого ждали и кто фактически подписал.
-              В узкой панели по чипу на этап — задачи внутри видно в карточке. */}
-          {selectedDetail.stages.length > 0 ? (
-            <Widget className="w-full shrink-0">
-              <Widget.Header>
-                <Widget.Title>
-                  Маршрут{selectedDetail.route.name ? `: ${selectedDetail.route.name}` : ''}
-                </Widget.Title>
-              </Widget.Header>
-              <Widget.Content>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedDetail.stages.map((stage) => {
-                    const rejected = stage.tasks.some((task) => task.decision.value === 'REJECTED');
-                    const done = stage.status.value === 'COMPLETED';
-                    const decidedBy = [
-                      ...new Set(
-                        stage.tasks
-                          .map((task) => task.decidedBy?.name)
-                          .filter((name): name is string => Boolean(name)),
-                      ),
-                    ];
-
-                    return (
-                      <Chip
-                        key={stage.id}
-                        size="sm"
-                        color={done ? 'success' : rejected ? 'danger' : stage.isActive ? 'accent' : 'default'}
-                        variant="primary"
-                        className={done || rejected ? 'text-white' : ''}
-                        title={
-                          decidedBy.length > 0
-                            ? `Решили: ${decidedBy.join(', ')}`
-                            : stage.awaitingAssignment
-                              ? 'Ожидает назначения'
-                              : undefined
-                        }
-                      >
-                        {stage.title}
-                        {done ? ' ✓' : ''}
-                        {rejected ? ' ✕' : ''}
-                        {stage.status.value === 'SKIPPED' ? ' —' : ''}
-                      </Chip>
-                    );
-                  })}
-                </div>
-              </Widget.Content>
-            </Widget>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={() => router.push(`/purchases/${selectedDetail.id}`)}
-            >
-              Открыть полностью
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Печатная форма"
-              onPress={() => setMemoOpen(true)}
-            >
-              <Printer className="size-4 text-foreground" />
-            </Button>
-            <PurchaseMemoDownloadButton html={memoHtml} purchaseId={selectedDetail.id} />
-          </div>
-          <PurchaseMemoModal
-            html={memoHtml}
-            isOpen={memoOpen}
-            purchaseId={selectedDetail.id}
-            onOpenChange={setMemoOpen}
-          />
-        </div>
-      </div>
-    );
-  };
-
   if (!isReady) {
     return null;
   }
@@ -821,7 +474,7 @@ export function PurchaseDirectorView() {
       return (
         <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
           <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
-            {detailBody({ onBack: handleCloseDetail })}
+            <PurchaseDetail purchaseId={selectedId} onBack={handleCloseDetail} />
           </div>
         </div>
       );
@@ -830,47 +483,20 @@ export function PurchaseDirectorView() {
     return <div className="w-full">{listPane}</div>;
   }
 
-  if (!selectedId) {
-    return (
-      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        {listPane}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId="purchases:director-detail"
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id="purchases-director-list"
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={LIST_DEFAULT_SIZE}
-          minSize={100 - DETAIL_MAX_SIZE}
-        >
-          {listPane}
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели заявки"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id="purchases-director-detail"
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={DETAIL_DEFAULT_SIZE}
-          maxSize={DETAIL_MAX_SIZE}
-          minSize={DETAIL_MIN_SIZE}
-        >
-          {detailBody({
-            detailPanelToggle: <PurchaseDetailPanelToggle onClose={handleCloseDetail} />,
-          })}
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      {listPane}
+      {selectedId ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <PurchaseDetail
+              purchaseId={selectedId}
+              detailPanelToggle={<PurchaseDetailPanelToggle onClose={handleCloseDetail} />}
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }
+

@@ -192,8 +192,6 @@ export function PurchaseDecisionModal({
 
   const canAssignApprovers = assignableStages.length > 0;
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
-  const assignmentMissing = assignableStages.some((stage) => poolFor(stage.candidateRoleCode).length > 0)
-    && assignedCount === 0;
   const myTask = purchase?.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.id === purchase.actions.activeTaskId);
@@ -402,7 +400,7 @@ export function PurchaseDecisionModal({
 
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
-    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType);
+    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -683,9 +681,7 @@ export function PurchaseDecisionModal({
                           <p className="text-muted mt-2 text-xs">
                             {selected.length > 0
                               ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
-                              : pool.length === 0
-                                ? 'Отметить некого — шаг будет пропущен.'
-                                : 'Отметьте хотя бы одного. Без отметки отправить нельзя.'}
+                              : 'Без отметки шаг будет пропущен.'}
                           </p>
                         </div>
                       );
@@ -696,7 +692,7 @@ export function PurchaseDecisionModal({
                     <Button
                       fullWidth
                       variant="primary"
-                      isDisabled={!hasIncluded || (isTriage && assignmentMissing)}
+                      isDisabled={!hasIncluded}
                       isPending={isSaving}
                       onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                     >
@@ -706,11 +702,6 @@ export function PurchaseDecisionModal({
                   {isTriage && !hasIncluded ? (
                     <p className="text-danger text-xs">
                       Все позиции сняты — это отказ, оформите его кнопкой отказа.
-                    </p>
-                  ) : null}
-                  {isTriage && hasIncluded && assignmentMissing ? (
-                    <p className="text-danger text-xs">
-                      Отметьте согласанта — иначе шаг будет пропущен.
                     </p>
                   ) : null}
                 </aside>

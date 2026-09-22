@@ -1,18 +1,19 @@
 'use client';
 
-import { ArrowLeft, Copy, Plus } from '@gravity-ui/icons';
+import { ArrowLeft, Copy, Plus, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, Select, Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { usePrompt } from '@/components/Dialog';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   clonePurchaseRoute,
   createPurchaseRoute,
+  deletePurchaseRoute,
   fetchPurchaseRoutes,
   savePurchaseRoute,
   setPurchaseRouteActive,
@@ -106,6 +107,7 @@ export default function PurchaseRoutes() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const promptDialog = usePrompt();
+  const confirmDialog = useConfirm();
   const { isAdmin, isLoaded: isAccessLoaded } = usePurchaseAccess();
 
   const [templates, setTemplates] = useState<PurchaseRouteTemplate[]>([]);
@@ -287,6 +289,37 @@ export default function PurchaseRoutes() {
     [defaults],
   );
 
+  const handleDelete = useCallback(
+    async (template: PurchaseRouteTemplate) => {
+      const usedFor = defaultFor(template.id);
+      const ok = await confirmDialog({
+        title: `Удалить маршрут «${template.name}»?`,
+        message: usedFor.length > 0
+          ? `Сначала удалятся все заявки по этому маршруту, вместе с файлами. Вернуть их нельзя. Маршрут ещё и по умолчанию (${usedFor.join(', ')}) — после удаления такие заявки нельзя будет подать, пока не выберете другой.`
+          : 'Сначала удалятся все заявки по этому маршруту, вместе с файлами. Вернуть их нельзя.',
+        confirmLabel: 'Удалить',
+        danger: true,
+      });
+      if (!ok) {
+        return;
+      }
+
+      const nextId = templates.find((item) => item.id !== template.id)?.id ?? null;
+      setSaving(true);
+      try {
+        await dispatch(deletePurchaseRoute(template.id));
+        await load();
+        setSelectedId(nextId);
+        toast.success('Маршрут удалён');
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setSaving(false);
+      }
+    },
+    [confirmDialog, defaultFor, dispatch, load, templates],
+  );
+
   if (!isAccessLoaded || !isAdmin) {
     return (
       <PurchaseAccessGate
@@ -429,9 +462,11 @@ export default function PurchaseRoutes() {
                     <Copy className="size-4" />
                     Копия
                   </Button>
-                  {/* Удаления нет: на заготовку ссылаются прошедшие заявки, и
-                      вопрос «по какому регламенту это согласовали» должен иметь
-                      ответ. Выключенную просто больше не предлагают. */}
+                  <Button size="sm" variant="ghost" isDisabled={isSaving} className="text-danger"
+                    onPress={() => void handleDelete(selected)}>
+                    <TrashBin className="size-4" />
+                    Удалить
+                  </Button>
                   <Button size="sm" variant="ghost" isDisabled={isSaving}
                     className={selected.isActive ? 'text-danger' : ''}
                     onPress={() => void handleToggleActive(selected)}>

@@ -4,6 +4,8 @@ import { Check, Minus, Xmark } from '@gravity-ui/icons';
 
 import type { PurchaseStage } from '@/types/features/purchases';
 
+import { visiblePurchaseStages } from '../utils';
+
 interface PurchaseStepperProps {
   status: string;
   /** Этапы маршрута этой заявки; у каждой свои. */
@@ -31,7 +33,7 @@ interface Cell {
 export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
   const isCancelled = status === 'CANCELLED';
 
-  const cells: Cell[] = stages.map((stage) => {
+  const cells: Cell[] = visiblePurchaseStages(stages).map((stage) => {
     const decidedBy = stage.tasks
       .map((task) => task.decidedBy?.name)
       .filter((name): name is string => Boolean(name));

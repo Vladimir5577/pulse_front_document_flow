@@ -291,7 +291,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           toast.success(isEdit ? 'Заявка сохранена' : 'Черновик создан');
         }
 
-        router.push(`/purchases/${saved.id}`);
+        router.push(`/purchases?purchase=${saved.id}`);
       } catch {
         // apiFetch показывает toast
       }
@@ -329,7 +329,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     <div className="space-y-4 p-2 md:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary"
-          onPress={() => router.push(isEdit ? `/purchases/${purchaseId}` : '/purchases')}>
+          onPress={() => router.push(isEdit ? `/purchases?purchase=${purchaseId}` : '/purchases')}>
           <ArrowLeft className="size-4" /> Назад
         </Button>
       </div>

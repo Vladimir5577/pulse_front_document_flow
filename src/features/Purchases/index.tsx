@@ -4,17 +4,21 @@ import { FileText } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Input, Label, ListBox, Select, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
+import { AppAside } from '@/features/AppSidebar/AppAside';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseList } from '@/redux/purchases/purchasesThunk';
 
+import { PurchaseDetail } from './PurchaseDetail';
 import { PurchaseDirectorView } from './PurchaseDirectorView';
 import { PurchaseAdminNav } from './components/PurchaseAdminNav';
+import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { PURCHASE_STATUS_CHOICES } from './constants';
 import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
@@ -24,9 +28,24 @@ import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
 const ALL_OPTION = { value: '', label: '— Все —' };
 
+function parsePurchaseId(value: string | null): number | null {
+  if (!value) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  return id;
+}
+
 export default function Purchases() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const selectedId = useMemo(
+    () => parsePurchaseId(searchParams.get('purchase')),
+    [searchParams],
+  );
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
   const { items, page, pageSize, total, filters, loading, error } = useAppSelector((state) => state.purchases);
   /*
    * Сплит-вид — тому, кто видит все заявки: ему нужны фильтр по статусам,
@@ -48,6 +67,29 @@ export default function Purchases() {
       void dispatch(fetchPurchaseList({ page, filters }));
     },
   });
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  const syncUrl = useCallback(
+    (purchaseId: number | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (purchaseId) {
+        params.set('purchase', String(purchaseId));
+      } else {
+        params.delete('purchase');
+      }
+      const query = params.toString();
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+    },
+    [pathname, searchParams],
+  );
 
   useEffect(() => {
     // Сплит сам грузит список со своим фильтром. Общий запрос без статусов
@@ -131,8 +173,11 @@ export default function Purchases() {
                   <Table.Row
                     key={item.id}
                     id={String(item.id)}
-                    className="cursor-pointer"
-                    onAction={() => router.push(`/purchases/${item.id}`)}
+                    className={[
+                      'cursor-pointer',
+                      item.id === selectedId ? '[&_td]:!bg-accent/7 hover:[&_td]:!bg-accent/7' : '',
+                    ].filter(Boolean).join(' ')}
+                    onAction={() => syncUrl(item.id)}
                   >
                     <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
                     <Table.Cell className="font-medium">{item.title}</Table.Cell>
@@ -154,7 +199,7 @@ export default function Purchases() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [items, loading, router, seesEverything]);
+  }, [items, loading, selectedId, seesEverything, syncUrl]);
 
   // Пока полномочия не пришли, вид не выбираем: иначе экран мигнёт списком автора
   // и тут же сменится сплитом.
@@ -171,7 +216,22 @@ export default function Purchases() {
     return <PurchaseDirectorView />;
   }
 
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg && selectedId) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
+          <PurchaseDetail purchaseId={selectedId} onBack={() => syncUrl(null)} />
+        </div>
+      </div>
+    );
+  }
+
   return (
+    <>
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <PurchaseAdminNav />
       {hasDecisionRole ? (
@@ -268,5 +328,16 @@ export default function Purchases() {
         ) : null}
       </Widget>
     </div>
+    {isLg && selectedId ? (
+      <AppAside>
+        <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+          <PurchaseDetail
+            purchaseId={selectedId}
+            detailPanelToggle={<PurchaseDetailPanelToggle onClose={() => syncUrl(null)} />}
+          />
+        </div>
+      </AppAside>
+    ) : null}
+    </>
   );
 }

@@ -80,12 +80,7 @@ export const clonePurchaseRoute = (id: number, code: string, name: string) =>
     return data.item;
   };
 
-/**
- * Включить или выключить заготовку.
- *
- * Удаления нет намеренно: на заготовку ссылаются прошедшие заявки, и вопрос
- * «по какому регламенту это согласовали» должен иметь ответ.
- */
+/** Включить или выключить заготовку. Выключить дефолт сервер не даст. */
 export const setPurchaseRouteActive = (id: number, isActive: boolean) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRouteTemplate> => {
     const data = await apiFetch<{ item: PurchaseRouteTemplate }>(`${BASE}/${id}/active`, {
@@ -96,6 +91,16 @@ export const setPurchaseRouteActive = (id: number, isActive: boolean) =>
     });
 
     return data.item;
+  };
+
+/** Снести заготовку. Сервер перед этим удаляет заявки, которые на неё ссылаются. */
+export const deletePurchaseRoute = (id: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await apiFetch<void>(`${BASE}/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(getState),
+    });
   };
 
 /**
