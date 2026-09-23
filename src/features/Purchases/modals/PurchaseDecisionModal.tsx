@@ -263,7 +263,7 @@ export function PurchaseDecisionModal({
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'approve'));
       finish(
         purchase.id,
-        myStage?.purpose.value === 'DELIVERY' ? 'Поставка закрыта' : 'Согласовано',
+        myStage?.purpose.value === 'DELIVERY' ? 'Получение подтверждено' : 'Согласовано',
       );
     } catch {
       // apiFetch показывает toast

@@ -207,7 +207,6 @@ export default function PurchaseRoutes() {
           { purpose: 'TRIAGE', tasks: [{ assignmentType: 'ROLE', roleCode: 'DIRECTOR' }] },
           { purpose: 'PAYMENT', tasks: [{ assignmentType: 'ROLE', roleCode: 'PURCHASE_DEPARTMENT' }] },
           { purpose: 'DELIVERY', tasks: [{ assignmentType: 'AUTHOR' }] },
-          { purpose: 'CLOSING', tasks: [{ assignmentType: 'ROLE', roleCode: 'PURCHASE_DEPARTMENT' }] },
         ],
       }));
       await load(created.id);

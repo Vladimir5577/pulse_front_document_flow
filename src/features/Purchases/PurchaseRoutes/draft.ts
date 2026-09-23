@@ -56,7 +56,7 @@ const nextKey = (): string => `row-${++lastKey}`;
 
 /** Оплата, поставка и закрытие идут после согласования и отказа не знают. */
 export const isExecution = (purpose: PurchaseStagePurpose): boolean =>
-  purpose === 'PAYMENT' || purpose === 'DELIVERY' || purpose === 'CLOSING';
+  purpose === 'PAYMENT' || purpose === 'DELIVERY';
 
 export const makeTask = (partial: Partial<Omit<DraftTask, 'key'>> = {}): DraftTask => ({
   key: nextKey(),

@@ -10,7 +10,7 @@ export function purchaseDecisionActionLabel(
 ): string {
   const who = assignmentType === 'AUTHOR' ? 'Автор' : poolLabel?.trim() || title?.trim() || '';
   const action =
-    purpose === 'DELIVERY' ? 'Закрыть поставку'
+    purpose === 'DELIVERY' ? 'Подтвердить получение'
       : purpose === 'PAYMENT' ? 'Оплачено'
         : purpose === 'TRIAGE' ? 'Разобрать заявку'
           : 'Согласовать';

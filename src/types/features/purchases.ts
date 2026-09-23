@@ -202,8 +202,7 @@ export type PurchaseStagePurpose =
   | 'SOURCING'
   | 'SIGN_OFF'
   | 'PAYMENT'
-  | 'DELIVERY'
-  | 'CLOSING';
+  | 'DELIVERY';
 
 /** Состояние этапа в живом маршруте заявки. */
 export type PurchaseStageStatus =
