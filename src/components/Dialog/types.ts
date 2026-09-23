@@ -13,7 +13,11 @@ export interface PromptOptions {
   placeholder?: string;
   confirmLabel?: string;
   required?: boolean;
+  multiline?: boolean;
+  attachFile?: boolean;
 }
+
+export type PromptFileResult = { value: string; files: File[] };
 
 /** Длительность exit-анимации Modal — resolve и очистка контента после неё, чтобы не мигало. */
 export const MODAL_CLOSE_MS = 200;

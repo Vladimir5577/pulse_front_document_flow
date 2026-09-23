@@ -20,7 +20,6 @@ import type {
 import {
   CANDIDATE_POOL_ROLE,
   chainSteps,
-  describeProblems,
   isExecution,
   makeStage,
   makeTask,
@@ -123,9 +122,7 @@ interface PurchaseRouteEditorProps {
  * зашит. Ограничения были придуманы формой — сервер их не требует.
  *
  * Поэтому здесь всё, что сервер принимает: назначение этапа, его заголовок,
- * возврат автору, состав подписей и требование документа у каждой. Взамен форма
- * обязана объяснять правила до сохранения, а не после отказа, — этим занят
- * describeProblems.
+ * возврат автору, состав подписей и требование документа у каждой.
  */
 export function PurchaseRouteEditor({
   template,
@@ -145,7 +142,6 @@ export function PurchaseRouteEditor({
     setDraft(toDraft(template));
   }, [template]);
 
-  const problems = describeProblems(draft);
   const payload = toPayload(draft);
 
   /** Что лежит на сервере — с ним же сравниваем, чтобы не слать то же самое. */
@@ -530,23 +526,9 @@ export function PurchaseRouteEditor({
         </div>
       </section>
 
-      {problems.length > 0 ? (
-        <div className="text-danger space-y-1 text-xs">
-          <p className="font-medium">Так сохранить нельзя:</p>
-          <ul className="space-y-1">
-            {problems.map((problem) => <li key={problem}>{problem}</li>)}
-          </ul>
-        </div>
-      ) : null}
-
-      {/* Серая кнопка без объяснения читается как «ничего не работает», поэтому
-          причина всегда рядом с ней. */}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {problems.length === 0 && !isDirty && !isSaving ? (
+        {!isDirty && !isSaving ? (
           <span className="text-muted text-xs">Сохранять нечего: маршрут не менялся.</span>
-        ) : null}
-        {problems.length > 0 ? (
-          <span className="text-muted text-xs">Исправьте отмеченное красным — тогда кнопка сработает.</span>
         ) : null}
         {isDirty ? (
           <Button
@@ -562,7 +544,7 @@ export function PurchaseRouteEditor({
           size="sm"
           variant="primary"
           isPending={isSaving}
-          isDisabled={isSaving || !isDirty || problems.length > 0}
+          isDisabled={isSaving || !isDirty}
           onPress={() => onSave(payload)}
         >
           Сохранить маршрут

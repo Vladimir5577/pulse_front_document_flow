@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
+import { ArrowLeft, ArrowRight, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, Input, ListBox, Modal, Select, Spinner, Switch, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
@@ -15,6 +16,7 @@ import {
   decidePurchaseTask,
   sendPurchaseTriage,
   transitionPurchase,
+  uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseApprover,
@@ -22,6 +24,7 @@ import type {
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
+import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { formatPurchaseAmount, purchaseDecisionActionLabel } from '../utils';
 import { InformationHint } from '../components/InformationHint';
 
@@ -76,6 +79,7 @@ export function PurchaseDecisionModal({
   const [assignments, setAssignments] = useState<Record<number, number[]>>({});
   const [items, setItems] = useState<ItemDraft>({});
   const [isSaving, setSaving] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [index, setIndex] = useState(0);
   const didSeek = useRef(false);
 
@@ -122,6 +126,7 @@ export function PurchaseDecisionModal({
   useEffect(() => {
     setItems(buildDraft(purchase));
     setAssignments({});
+    setFiles([]);
   }, [purchase]);
 
   useEffect(() => {
@@ -260,6 +265,9 @@ export function PurchaseDecisionModal({
 
     setSaving(true);
     try {
+      for (const file of files) {
+        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
+      }
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'approve'));
       finish(
         purchase.id,
@@ -270,7 +278,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, myStage, purchase]);
+  }, [dispatch, files, finish, myStage, myTask?.requiresFileType, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -298,63 +306,72 @@ export function PurchaseDecisionModal({
       return;
     }
 
-    const reason = await promptDialog({
+    const result = await promptDialog({
       title: isTriage ? 'Мотивированный отказ' : 'Вернуть на доработку',
       label: isTriage ? 'Причина' : 'Комментарий для заявителя (обязательно)',
       placeholder: isTriage ? 'Что не так с заявкой и что исправить' : 'Что нужно исправить?',
       confirmLabel: isTriage ? 'Вернуть на доработку' : 'Вернуть',
       required: true,
+      multiline: true,
+      attachFile: true,
     });
-    if (!reason) {
-      return;
-    }
-
-    if (isTriage) {
-      await decideTriage({ action: 'reject', reason }, 'Заявка возвращена заявителю на доработку');
-      return;
-    }
-
-    if (purchase.actions.activeTaskId == null) {
+    if (!result) {
       return;
     }
 
     setSaving(true);
     try {
-      await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'reject', reason));
+      for (const file of result.files) {
+        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
+      }
+      if (isTriage) {
+        await dispatch(sendPurchaseTriage(purchase.id, { action: 'reject', reason: result.value }));
+        finish(purchase.id, 'Заявка возвращена заявителю на доработку');
+        return;
+      }
+      if (purchase.actions.activeTaskId == null) {
+        return;
+      }
+      await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'reject', result.value));
       finish(purchase.id, 'Заявка возвращена на доработку');
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [decideTriage, dispatch, finish, isTriage, promptDialog, purchase]);
+  }, [dispatch, finish, isTriage, myTask?.requiresFileType, promptDialog, purchase]);
 
   const handleReturnToSourcing = useCallback(async () => {
     if (!purchase || purchase.actions.activeTaskId == null) {
       return;
     }
 
-    const comment = await promptDialog({
+    const result = await promptDialog({
       title: 'Вернуть в отдел закупок',
       label: 'Что переделать (обязательно)',
       placeholder: 'Что не так с документами или ценами?',
       confirmLabel: 'Вернуть в закупки',
       required: true,
+      multiline: true,
+      attachFile: true,
     });
-    if (!comment) {
+    if (!result) {
       return;
     }
 
     setSaving(true);
     try {
-      await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'return', comment));
+      for (const file of result.files) {
+        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
+      }
+      await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'return', result.value));
       finish(purchase.id, 'Заявка возвращена в отдел закупок');
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, promptDialog, purchase]);
+  }, [dispatch, finish, myTask?.requiresFileType, promptDialog, purchase]);
 
   const handleCancel = useCallback(async () => {
     if (!purchase) {
@@ -398,6 +415,13 @@ export function PurchaseDecisionModal({
     });
   }, []);
 
+  const requiredFileType = !isTriage ? myTask?.requiresFileType ?? null : null;
+  const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
+    (choice) => choice.value === requiredFileType,
+  )?.label;
+  const hasRequiredFile = requiredFileType == null
+    || files.length > 0
+    || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
     : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label);
@@ -688,11 +712,53 @@ export function PurchaseDecisionModal({
                     })
                   ) : null}
 
+                  {requiredFileType != null && purchase.actions.canApproveTask ? (
+                    <div className="flex flex-col gap-2">
+                      <span className="text-muted text-xs">
+                        Документ: {requiredFileLabel ?? requiredFileType}
+                      </span>
+                      {files.length > 0 ? (
+                        <ul className="flex flex-col gap-1">
+                          {files.map((file) => (
+                            <li
+                              key={`${file.name}-${file.size}-${file.lastModified}`}
+                              className="flex items-center justify-between gap-2"
+                            >
+                              <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Убрать файл ${file.name}`}
+                                isDisabled={isSaving}
+                                onPress={() => setFiles((current) => current.filter((item) => item !== file))}
+                              >
+                                <Xmark className="size-3" />
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <AttachmentAddZone
+                        disabled={isSaving}
+                        variant="trigger"
+                        onAttachmentAdd={(added) => setFiles((current) => [...current, ...added])}
+                      >
+                        <Button size="sm" variant="secondary" isDisabled={isSaving}>
+                          Прикрепить файл
+                        </Button>
+                      </AttachmentAddZone>
+                      {!hasRequiredFile ? (
+                        <p className="text-danger text-xs">Без этого документа шаг не закрыть.</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   {(isTriage || purchase.actions.canApproveTask) ? (
                     <Button
                       fullWidth
                       variant="primary"
-                      isDisabled={!hasIncluded}
+                      isDisabled={!hasIncluded || !hasRequiredFile}
                       isPending={isSaving}
                       onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                     >

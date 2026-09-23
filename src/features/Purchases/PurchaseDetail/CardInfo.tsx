@@ -18,6 +18,7 @@ import {
   revokePurchaseTask,
   transitionPurchase,
   updatePurchaseSourcing,
+  uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
@@ -126,17 +127,22 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
    */
   const handleReturnToSourcing = useCallback(async () => {
     if (!myTask) return;
-    const comment = await promptDialog({
+    const result = await promptDialog({
       title: 'Вернуть в отдел закупок',
       label: 'Что переделать (обязательно)',
       placeholder: 'Что не так с документами или ценами?',
       confirmLabel: 'Вернуть в закупки',
       required: true,
+      multiline: true,
+      attachFile: true,
     });
-    if (!comment) return;
+    if (!result) return;
 
     try {
-      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'return', comment));
+      for (const file of result.files) {
+        await dispatch(uploadPurchaseFile(purchaseId, file, myTask.requiresFileType ?? 'OTHER'));
+      }
+      await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'return', result.value));
       toast.success('Заявка возвращена в отдел закупок');
     } catch {
       // apiFetch показывает toast
