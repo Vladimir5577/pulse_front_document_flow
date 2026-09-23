@@ -1,6 +1,6 @@
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
-/** Кнопка решения: «Что сделать: Кто». Автор всегда «Автор», не «Заявитель».
+/** Кнопка решения: «Что сделать: Кто». Автор всегда «Заявитель».
  *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам». */
 export function purchaseDecisionActionLabel(
   purpose: string | undefined,
@@ -8,7 +8,7 @@ export function purchaseDecisionActionLabel(
   assignmentType?: string,
   poolLabel?: string | null,
 ): string {
-  const who = assignmentType === 'AUTHOR' ? 'Автор' : poolLabel?.trim() || title?.trim() || '';
+  const who = assignmentType === 'AUTHOR' ? 'Заявитель' : poolLabel?.trim() || title?.trim() || '';
   const action =
     purpose === 'DELIVERY' ? 'Подтвердить получение'
       : purpose === 'PAYMENT' ? 'Оплачено'

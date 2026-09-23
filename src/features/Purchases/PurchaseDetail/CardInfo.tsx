@@ -255,7 +255,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           <dt className="text-muted text-sm">Департамент</dt>
           <dd>{detail.organization.name ?? '—'}</dd>
 
-          <dt className="text-muted text-sm">Автор</dt>
+          <dt className="text-muted text-sm">Заявитель</dt>
           <dd>{detail.createdBy?.name ?? '—'}</dd>
 
           <dt className="text-muted text-sm">Исполнитель</dt>

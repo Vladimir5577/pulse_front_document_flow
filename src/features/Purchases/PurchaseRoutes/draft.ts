@@ -266,8 +266,8 @@ export const describeProblems = (draft: RouteDraft): string[] => {
     }
     if (stage.tasks.some((task) => task.assignmentType === 'AUTHOR') && !isExecution(stage.purpose)) {
       problems.push(
-        `На этапе ${number} заявку закрывает её автор, хотя этап не исполнение: `
-        + 'это значило бы, что автор согласует сам себя.',
+        `На этапе ${number} заявку закрывает её заявитель, хотя этап не исполнение: `
+        + 'это значило бы, что заявитель согласует сам себя.',
       );
     }
 

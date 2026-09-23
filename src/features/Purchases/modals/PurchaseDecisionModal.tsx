@@ -300,7 +300,7 @@ export function PurchaseDecisionModal({
 
     const reason = await promptDialog({
       title: isTriage ? 'Мотивированный отказ' : 'Вернуть на доработку',
-      label: isTriage ? 'Причина' : 'Комментарий для автора (обязательно)',
+      label: isTriage ? 'Причина' : 'Комментарий для заявителя (обязательно)',
       placeholder: isTriage ? 'Что не так с заявкой и что исправить' : 'Что нужно исправить?',
       confirmLabel: isTriage ? 'Вернуть на доработку' : 'Вернуть',
       required: true,
@@ -310,7 +310,7 @@ export function PurchaseDecisionModal({
     }
 
     if (isTriage) {
-      await decideTriage({ action: 'reject', reason }, 'Заявка возвращена автору на доработку');
+      await decideTriage({ action: 'reject', reason }, 'Заявка возвращена заявителю на доработку');
       return;
     }
 
@@ -644,7 +644,7 @@ export function PurchaseDecisionModal({
                           {pool.length === 0 ? (
                             <p className="text-muted text-xs">
                               Отметить некого: носителей нужной роли нет либо единственный
-                              из них — автор заявки. Роли выдаются на экране участников.
+                              из них — заявитель. Роли выдаются на экране участников.
                             </p>
                           ) : (
                             <ul className="flex flex-col gap-2">

@@ -381,7 +381,7 @@ export function PurchaseRouteEditor({
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="text-xs">С этого этапа можно вернуть заявку автору</span>
+                    <span className="text-xs">С этого этапа можно вернуть заявку заявителю</span>
                   </Checkbox.Content>
                 </Checkbox>
 

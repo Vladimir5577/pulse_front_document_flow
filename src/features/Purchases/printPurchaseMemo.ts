@@ -133,7 +133,7 @@ export function buildPurchaseMemoHtml(
   addRow('Название', present(detail.title));
   addRow('Департамент', org);
   addRow(
-    'Автор',
+    'Заявитель',
     author ? (authorPosition ? `${author}, ${authorPosition}` : author) : null,
   );
   addRow('Исполнитель', present(detail.executor?.name));
@@ -283,7 +283,7 @@ export function buildPurchaseMemoHtml(
     <table class="signs">
       <tr>
         <td>
-          <div>Автор</div>
+          <div>Заявитель</div>
           <div class="line"></div>
           <div class="cap">${author ? escapeHtml(author) : ''}</div>
         </td>
