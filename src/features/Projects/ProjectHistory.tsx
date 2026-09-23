@@ -4,7 +4,7 @@ import { ArrowRotateRight, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, ListBox, SearchField, Select, Spinner, useMediaQuery } from '@heroui/react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { AppAside } from '@/features/AppSidebar/AppAside';
@@ -39,6 +39,7 @@ export function useProjectHistoryHotkey(projectId: number) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canUndo = isActionAllowed('card_edit', memberRole);
+  const pending = useRef(false);
 
   useEffect(() => {
     if (!canUndo) return;
@@ -48,7 +49,11 @@ export function useProjectHistoryHotkey(projectId: number) {
       if (event.code !== 'KeyZ') return;
       if (isTypingTarget(event.target)) return;
       event.preventDefault();
-      void dispatch(undoProjectHistory(projectId));
+      if (event.repeat || pending.current) return;
+      pending.current = true;
+      void Promise.resolve(dispatch(undoProjectHistory(projectId))).finally(() => {
+        pending.current = false;
+      });
     };
 
     document.addEventListener('keydown', onKeyDown);
