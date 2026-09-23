@@ -85,7 +85,7 @@ export function usePurchaseDecisionInbox(options?: {
         setQueue(items);
       })
       .catch(() => {
-        if (fallback?.id === purchaseId) {
+        if (fallback && fallback.id === purchaseId) {
           setQueue([fallback]);
         }
       })
