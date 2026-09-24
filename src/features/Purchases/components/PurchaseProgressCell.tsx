@@ -1,56 +1,65 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import type { PurchaseListItem } from '@/types/features/purchases';
+import type { PurchaseListItem, PurchaseStageSummary } from '@/types/features/purchases';
 
-import type { PurchaseChipColor } from '../utils';
-import { displayPurchaseStatusLabel, getPurchaseProgress, PURCHASE_PROGRESS_STAGES } from '../utils';
-
-/** Заливка пройденных сегментов прогресса. Трек — bg-default. */
-const PROGRESS_FILL: Record<PurchaseChipColor, string> = {
-  accent: 'bg-accent',
-  danger: 'bg-danger',
-  default: 'bg-muted',
-  success: 'bg-success',
-  warning: 'bg-warning',
-};
+import { displayPurchaseStatusLabel, visiblePurchaseStages } from '../utils';
 
 interface PurchaseProgressCellProps {
   status: PurchaseListItem['status'];
   currentStage?: PurchaseListItem['currentStage'];
+  /** Этапы этой заявки. Пусто у черновика: маршрут собирается при подаче. */
+  stages?: PurchaseStageSummary[];
   /** Счётчик «4 / 9» под полосой: в узкой панели директора сегменты мелкие и цифра помогает,
    *  в списке во всю ширину — шум. */
   withCounter?: boolean;
 }
 
-/** Позиция заявки на пути: сегмент на каждую веху статуса. Заменяет чип статуса в таблицах. */
-export function PurchaseProgressCell({ status, currentStage, withCounter = false }: PurchaseProgressCellProps) {
-  const { step, total, tone } = getPurchaseProgress(status.value);
-  const done = step + 1; // CANCELLED → step -1 → ни одного залитого сегмента
+/** Позиция заявки на её маршруте: сегмент на каждый этап. Заменяет чип статуса в таблицах. */
+export function PurchaseProgressCell({
+  status,
+  currentStage,
+  stages = [],
+  withCounter = false,
+}: PurchaseProgressCellProps) {
+  const route = visiblePurchaseStages(stages);
+  const reached = route.filter(
+    (stage) => stage.status.value === 'COMPLETED' || stage.isActive,
+  ).length;
   const isCancelled = status.value === 'CANCELLED';
-  const label = displayPurchaseStatusLabel(status, currentStage);
+  const isRejected = status.value === 'REJECTED';
+  const label = currentStage?.title || displayPurchaseStatusLabel(status, currentStage);
 
   return (
     <div className={cn('flex w-full flex-col gap-1', isCancelled && 'opacity-50')}>
       <span className="text-foreground truncate text-xs leading-tight">{label}</span>
-      <span
-        aria-label={`Прогресс: ${label}, веха ${done} из ${total}`}
-        aria-valuemax={total}
-        aria-valuemin={0}
-        aria-valuenow={done}
-        className="flex gap-0.5"
-        role="progressbar"
-      >
-        {PURCHASE_PROGRESS_STAGES.map((stage, index) => (
-          <span
-            key={stage.value}
-            className={cn('h-2 flex-1 rounded-xs', index < done ? PROGRESS_FILL[tone] : 'bg-default')}
-            title={stage.label}
-          />
-        ))}
-      </span>
-      {withCounter ? (
-        <span className="text-muted text-[11px] leading-tight tabular-nums">{done} / {total}</span>
+      {route.length > 0 ? (
+        <span
+          aria-label={`Прогресс: ${label}, этап ${reached} из ${route.length}`}
+          aria-valuemax={route.length}
+          aria-valuemin={0}
+          aria-valuenow={reached}
+          className="flex gap-0.5"
+          role="progressbar"
+        >
+          {route.map((stage) => (
+            <span
+              key={stage.id}
+              className={cn(
+                'h-2 flex-1 rounded-xs',
+                stage.status.value === 'COMPLETED' && 'bg-success',
+                stage.isActive && (isRejected ? 'bg-danger' : 'bg-warning'),
+                stage.status.value !== 'COMPLETED' && !stage.isActive && 'bg-default',
+              )}
+              title={stage.title}
+            />
+          ))}
+        </span>
+      ) : null}
+      {withCounter && route.length > 0 ? (
+        <span className="text-muted text-[11px] leading-tight tabular-nums">
+          {reached} / {route.length}
+        </span>
       ) : null}
     </div>
   );

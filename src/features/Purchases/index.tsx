@@ -184,7 +184,7 @@ export default function Purchases() {
                     {seesEverything ? (
                       <Table.Cell className="text-muted text-sm">{item.organization.name ?? '—'}</Table.Cell>
                     ) : null}
-                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} status={item.status} /></Table.Cell>
+                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} /></Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}

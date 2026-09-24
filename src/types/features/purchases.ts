@@ -119,6 +119,11 @@ export interface PurchaseListItem {
   route: { templateId: number | null; name: string | null };
   /** У кого заявка сейчас. Это данные этапа, а не статус. */
   currentStage: PurchaseCurrentStage | null;
+  /**
+   * Этапы маршрута для полосы в списке. В карточке то же поле — полное дерево
+   * с задачами: PurchaseStage структурно шире этой сводки.
+   */
+  stages: PurchaseStageSummary[];
   /** id моей подписи на этой заявке, если её ещё можно снять; иначе null. */
   myApprovedTaskId: number | null;
   dueDate: string | null;
@@ -268,6 +273,14 @@ export interface PurchaseStage {
   startedAt: string | null;
   completedAt: string | null;
   tasks: PurchaseTask[];
+}
+
+/** Этап маршрута в строке списка: без задач, их полосе прогресса не нужно. */
+export interface PurchaseStageSummary {
+  id: number;
+  title: string;
+  status: { value: PurchaseStageStatus; label: string };
+  isActive: boolean;
 }
 
 /** Кто держит заявку сейчас — для строки списка. */

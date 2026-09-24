@@ -466,7 +466,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
               задачами маршрута, и отдельных кнопок под статусы больше нет. */}
           {actions.canApproveTask && myTask ? (
             <Button variant="primary" size="sm" onPress={onOpenDecision}>
-              {purchaseDecisionActionLabel(myStage?.purpose.value, myTask.title, myTask.assignmentType, myStage?.candidateRole?.label)}
+              {purchaseDecisionActionLabel(myStage?.purpose.value, myTask.title, myTask.assignmentType, myStage?.candidateRole?.label, myTask.approverRole?.value)}
             </Button>
           ) : null}
           {actions.canRejectTask ? (

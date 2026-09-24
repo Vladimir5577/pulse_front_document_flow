@@ -271,14 +271,18 @@ export function PurchaseDecisionModal({
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'approve'));
       finish(
         purchase.id,
-        myStage?.purpose.value === 'DELIVERY' ? 'Получение подтверждено' : 'Согласовано',
+        myTask?.approverRole?.value === 'FINANCE_DIRECTOR'
+          ? 'Оплачено'
+          : myStage?.purpose.value === 'DELIVERY'
+            ? 'Получение подтверждено'
+            : 'Согласовано',
       );
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [dispatch, files, finish, myStage, myTask?.requiresFileType, purchase]);
+  }, [dispatch, files, finish, myStage, myTask?.approverRole?.value, myTask?.requiresFileType, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -424,7 +428,7 @@ export function PurchaseDecisionModal({
     || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
-    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label);
+    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>

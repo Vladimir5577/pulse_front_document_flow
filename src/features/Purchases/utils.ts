@@ -1,19 +1,23 @@
 export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
 /** Кнопка решения: «Что сделать: Кто». Автор всегда «Заявитель».
- *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам». */
+ *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам».
+ *  «Оплачено» — только у финансового директора. Этап оплаты в маршруте часто
+ *  стоит на отделе закупок, и ему нужна та же подпись, что у остальных. */
 export function purchaseDecisionActionLabel(
   purpose: string | undefined,
   title: string | undefined,
   assignmentType?: string,
   poolLabel?: string | null,
+  roleCode?: string | null,
 ): string {
   const who = assignmentType === 'AUTHOR' ? 'Заявитель' : poolLabel?.trim() || title?.trim() || '';
   const action =
-    purpose === 'DELIVERY' ? 'Подтвердить получение'
-      : purpose === 'PAYMENT' ? 'Оплачено'
-        : purpose === 'TRIAGE' ? 'Разобрать заявку'
-          : 'Согласовать';
+    roleCode === 'FINANCE_DIRECTOR' ? 'Оплачено'
+      : purpose === 'DELIVERY' ? 'Подтвердить получение'
+        : purpose === 'PAYMENT' && roleCode !== 'PURCHASE_DEPARTMENT' ? 'Оплачено'
+          : purpose === 'TRIAGE' ? 'Разобрать заявку'
+            : 'Согласовать';
   return who ? `${action}: ${who}` : action;
 }
 
@@ -46,63 +50,6 @@ export function getPurchaseStatusColor(status: string): PurchaseChipColor {
     default:
       return 'default';
   }
-}
-
-/** Цвет заливки прогресса. Якоря: ушла из черновика, маршрут пройден, счёт оплачен.
- *  Отдельно от getPurchaseStatusColor: там APPROVED зелёный, а в баре зелёный означает
- *  финиш — иначе на середине пути полоса «позеленеет», а потом откатится в жёлтый на счёте. */
-function getPurchaseProgressTone(status: string): PurchaseChipColor {
-  switch (status) {
-    // Идёт по маршруту согласования
-    case 'ON_APPROVAL':
-      return 'accent';
-    // Маршрут пройден — пошли деньги
-    case 'APPROVED':
-      return 'warning';
-    // Счёт оплачен — остаётся поставка
-    case 'INVOICE_PAID':
-    case 'DELIVERED':
-      return 'success';
-    case 'REJECTED':
-      return 'danger';
-    // DRAFT, CANCELLED — заявка ещё (или уже) не в работе
-    default:
-      return 'default';
-  }
-}
-
-/**
- * Крупные вехи пути для полосы прогресса в списке.
- *
- * Согласование здесь одна веха, а не цепочка: длина маршрута у каждой заявки
- * своя, и в общем списке дробить её бессмысленно — из семи заявок на экране у
- * каждой был бы свой знаменатель. Кто именно держит заявку сейчас, показывает
- * колонка «Текущий этап» из данных этапа (currentStage), а не полоса.
- */
-export const PURCHASE_PROGRESS_STAGES: readonly { value: string; label: string }[] = [
-  { value: 'DRAFT', label: 'Черновик' },
-  { value: 'ON_APPROVAL', label: 'На согласовании' },
-  { value: 'APPROVED', label: 'Согласовано' },
-  { value: 'INVOICE_PAID', label: 'Оплачено' },
-  { value: 'DELIVERED', label: 'Доставлено' },
-];
-
-export interface PurchaseProgress {
-  /** Индекс вехи; -1 у CANCELLED — путь оборван. */
-  step: number;
-  total: number;
-  tone: PurchaseChipColor;
-}
-
-export function getPurchaseProgress(status: string): PurchaseProgress {
-  // REJECTED — остановка на согласовании: заявка вернулась к автору и пойдёт по кругу заново
-  const effectiveStatus = status === 'REJECTED' ? 'ON_APPROVAL' : status;
-
-  return {
-    step: PURCHASE_PROGRESS_STAGES.findIndex((stage) => stage.value === effectiveStatus),
-    total: PURCHASE_PROGRESS_STAGES.length,
-    tone: getPurchaseProgressTone(status),
-  };
 }
 
 /** Число без символа валюты: «618 000». Все пробелы — NBSP, иначе сумма переносится по строкам в узкой колонке. */

@@ -344,7 +344,7 @@ export function PurchaseDirectorView() {
                       </Tooltip>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
-                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} status={item.status} withCounter /></Table.Cell>
+                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} withCounter /></Table.Cell>
                     <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
                       {overdue ? ' (просрочено)' : ''}
