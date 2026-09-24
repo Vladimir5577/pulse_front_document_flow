@@ -4,6 +4,7 @@ import { ArrowDownToLine, Eye, Pencil, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Chip, ListBox, Select } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
@@ -56,6 +57,7 @@ function PurchaseFilePreview({ file, onClose }: { file: PurchaseFile; onClose: (
 
 export function Files({ detail, purchaseId }: FilesProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const [uploadPending, setUploadPending] = useState(false);
@@ -141,7 +143,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
 
   return (
     <>
-      <Widget className="w-full">
+      <Widget id="purchase-files" className="w-full scroll-mt-4">
       <Widget.Header className="flex h-auto w-full flex-row flex-wrap items-center gap-2 py-3">
         <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -213,6 +215,15 @@ export function Files({ detail, purchaseId }: FilesProps) {
                     {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-3">
+                    {file.extension === 'docx' ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => router.push(`/purchases/${purchaseId}/files/${file.id}/edit`)}
+                      >
+                        {detail.actions.canApproveTask ? 'Редактировать' : 'Просмотр'}
+                      </Button>
+                    ) : null}
                     {canPreview ? (
                       <button
                         type="button"

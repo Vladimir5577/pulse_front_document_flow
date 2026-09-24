@@ -191,6 +191,22 @@ export interface PurchaseFile {
   downloadUrl: string;
 }
 
+/** Ответ открытия OnlyOffice. edit — свой шаг, view — просмотр. */
+export interface PurchaseFileEditorOpen {
+  mode: 'edit' | 'view';
+  token: string;
+  documentServerUrl: string;
+  document: {
+    fileType: string;
+    key: string;
+    title: string;
+    url: string;
+    permissions: { edit: boolean; review: boolean; comment?: boolean };
+  };
+  callbackUrl: string;
+  user: { id: number; name: string };
+}
+
 /** Кем закрывается задача — enum PurchaseTaskAssignment на бэке. */
 export type PurchaseTaskAssignment = 'ROLE' | 'DYNAMIC_USERS' | 'AUTHOR' | 'USER';
 

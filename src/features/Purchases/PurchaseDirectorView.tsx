@@ -37,7 +37,7 @@ import {
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
-  PURCHASE_STATUS_CHOICES,
+  PURCHASE_LIST_GROUPS,
 } from './constants';
 import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
@@ -46,12 +46,6 @@ function parsePurchaseId(value: string | null): number | null {
   const id = Number.parseInt(value, 10);
   if (!Number.isFinite(id) || id <= 0) return null;
   return id;
-}
-
-/** Теги фильтра: директор — без черновиков; админ — все статусы, включая чужие DRAFT. */
-function statusChoicesFor(isAdmin: boolean) {
-  const allowed = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
-  return PURCHASE_STATUS_CHOICES.filter((choice) => allowed.includes(choice.value));
 }
 
 function filterStorage(isAdmin: boolean) {
@@ -176,15 +170,27 @@ export function PurchaseDirectorView() {
     syncUrl(null);
   }, [syncUrl]);
 
+  const allowedStatuses = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
+  const selectedGroup = useMemo(() => {
+    const current = [...filters.statuses].sort().join(',');
+    return PURCHASE_LIST_GROUPS.find((group) => {
+      const mine = group.statuses.filter((status) => allowedStatuses.includes(status)).sort().join(',');
+      return mine !== '' && mine === current;
+    })?.id ?? null;
+  }, [allowedStatuses, filters.statuses]);
+
   const handleStatusesFilter = useCallback(
     (keys: Selection) => {
-      const allowed = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
-      const statuses = keys === 'all' ? [...allowed] : [...keys].map(String);
+      const id = keys === 'all' ? null : [...keys][0];
+      const group = PURCHASE_LIST_GROUPS.find((item) => item.id === id);
+      const statuses = group
+        ? group.statuses.filter((status) => allowedStatuses.includes(status))
+        : [];
       persistListFilter(isAdmin, statuses, filters.minAmount);
       dispatch(purchaseFiltersChanged({ statuses }));
       void dispatch(fetchPurchaseList({ page: 1, filters: { statuses } }));
     },
-    [dispatch, filters.minAmount, isAdmin],
+    [allowedStatuses, dispatch, filters.minAmount, isAdmin],
   );
 
   // Debounce порога цены — как у поиска (автоприменение)
@@ -426,18 +432,17 @@ export function PurchaseDirectorView() {
           </div>
         </div>
 
-        {/* Статусы в ряд: клик выделяет/снимает, пустой выбор = показываются все */}
         <TagGroup
-          aria-label="Показывать статусы"
+          aria-label="Фильтр заявок"
           className="shrink-0"
-          selectionMode="multiple"
-          selectedKeys={new Set(filters.statuses)}
+          selectionMode="single"
+          selectedKeys={selectedGroup ? new Set([selectedGroup]) : new Set()}
           onSelectionChange={handleStatusesFilter}
         >
           <TagGroup.List className="flex flex-wrap gap-1.5">
-            {statusChoicesFor(isAdmin).map((choice) => (
-              <Tag key={choice.value} id={choice.value} textValue={choice.label}>
-                {choice.label}
+            {PURCHASE_LIST_GROUPS.map((group) => (
+              <Tag key={group.id} id={group.id} textValue={group.label}>
+                {group.label}
               </Tag>
             ))}
           </TagGroup.List>

@@ -59,14 +59,24 @@ export const ADMIN_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES.ma
 );
 
 /**
- * Дефолт директорского фильтра — рабочая очередь: заявка в пути, от подачи до
- * оплаты, без завершённых и возвращённых.
+ * Три фильтра списка вместо чекбоксов по каждому статусу.
  *
- * Порога по сумме здесь нет: обычные заявки директор видит все, отсекать
- * мелочёвку отдельным числом незачем.
+ * Новые — ещё не согласованы. В процессе — согласование пройдено, заявка
+ * на оплате или поставке. Завершенные — доставлены или отменены.
  */
+export const PURCHASE_LIST_GROUPS: readonly {
+  id: string;
+  label: string;
+  statuses: readonly string[];
+}[] = [
+  { id: 'new', label: 'Новые', statuses: ['DRAFT', 'ON_APPROVAL', 'REJECTED'] },
+  { id: 'progress', label: 'В процессе', statuses: ['APPROVED', 'INVOICE_PAID'] },
+  { id: 'done', label: 'Завершенные', statuses: ['DELIVERED', 'CANCELLED'] },
+];
+
+/** Пустой statuses — без отбора по группе: виден весь скоуп роли. */
 export const DIRECTOR_DEFAULT_FILTER = {
-  statuses: ['ON_APPROVAL', 'APPROVED', 'INVOICE_PAID'] as string[],
+  statuses: [] as string[],
   minAmount: null as number | null,
 };
 
@@ -76,12 +86,10 @@ export const ADMIN_DEFAULT_FILTER = {
   minAmount: null as number | null,
 };
 
-/** Ключ localStorage с директорским фильтром. Версия в ключе — чтобы смена
- *  состава статусов не оставляла в сохранённом выборе дырок: сбрасываем на дефолт. */
-export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter:v5';
+export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter';
 
 /** Свой ключ: иначе админ подхватывает очередь директора и черновики пропадают. */
-export const ADMIN_FILTER_STORAGE_KEY = 'purchases:admin-filter:v1';
+export const ADMIN_FILTER_STORAGE_KEY = 'purchases:admin-filter';
 
 /** Закон закупки (значения — enum PurchaseLaw на бэке). */
 export const PURCHASE_LAW_CHOICES: readonly PurchaseChoice[] = [

@@ -4,6 +4,7 @@ import type {
   PurchaseComment,
   PurchaseDetail,
   PurchaseFile,
+  PurchaseFileEditorOpen,
   PurchaseFilters,
   PurchaseListApiResponse,
   PurchaseMyAccess,
@@ -467,6 +468,60 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
     });
     await dispatch(fetchPurchaseDetail(purchaseId));
   };
+
+const purchaseFileEditorPath = (purchaseId: number, fileId: number) =>
+  `/spa/api/purchases/${purchaseId}/files/${fileId}/editor`;
+
+export const openPurchaseFileEditor = (purchaseId: number, fileId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFileEditorOpen> =>
+    apiFetch<PurchaseFileEditorOpen>(purchaseFileEditorPath(purchaseId, fileId), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+
+export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number, saveId: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
+    apiFetch<{ saveAck: boolean }>(
+      `${purchaseFileEditorPath(purchaseId, fileId)}?saveId=${encodeURIComponent(saveId)}`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+
+export const discardPurchaseFileEditor = (
+  purchaseId: number,
+  fileId: number,
+  session: Pick<PurchaseFileEditorOpen, 'token' | 'mode' | 'document'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await apiFetch<undefined>(`${purchaseFileEditorPath(purchaseId, fileId)}/discard`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ key: session.document.key, mode: session.mode, token: session.token }),
+    });
+  };
+
+export const savePurchaseFileEditor = (
+  purchaseId: number,
+  fileId: number,
+  session: Pick<PurchaseFileEditorOpen, 'token' | 'mode' | 'document'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveId: string; saveAck: boolean }> =>
+    apiFetch<{ saveId: string; saveAck: boolean }>(`${purchaseFileEditorPath(purchaseId, fileId)}/save`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ key: session.document.key, mode: session.mode, token: session.token }),
+    });
 
 
 /**

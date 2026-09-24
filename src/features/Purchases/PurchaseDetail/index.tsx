@@ -70,6 +70,14 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
   );
 
   const shown = detail?.id === purchaseId ? detail : null;
+
+  useEffect(() => {
+    if (!shown || window.location.hash !== '#purchase-files') {
+      return;
+    }
+    document.getElementById('purchase-files')?.scrollIntoView({ block: 'start' });
+  }, [shown]);
+
   const embedded = onBack != null || detailPanelToggle != null;
   /* .widget__content в HeroUI — flex:1 + overflow:hidden. В колонке панели это
      схлопывает позиции, файлы и остальные секции до шапки. */

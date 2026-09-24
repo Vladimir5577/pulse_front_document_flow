@@ -84,6 +84,14 @@ const purchasesSlice = createSlice({
             totalAmount: action.payload.totalAmount,
             itemsCount: action.payload.itemsCount,
             dueDate: action.payload.dueDate,
+            currentStage: action.payload.currentStage,
+            myApprovedTaskId: action.payload.myApprovedTaskId,
+            stages: action.payload.stages.map(({ id, title, status, isActive }) => ({
+              id,
+              title,
+              status,
+              isActive,
+            })),
           }
           : item,
       );
