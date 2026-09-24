@@ -13,11 +13,14 @@ import {
   isBrowserNotificationsActive,
   isPageInactive,
   markNotificationIdsAsSeen,
+  notificationsTopicUrl,
   setDocumentFavicon,
   shouldShowBrowserNotification,
   showBrowserNotification,
+  startNotificationsFeed,
   unreadCountFaviconHref,
 } from '@/features/Notifications/utils/notificationUtils';
+import { resolveMercureUrl } from '@/features/Projects/utils/mercureUrl';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -27,8 +30,6 @@ import {
 } from '@/redux/notifications/notificationsThunk';
 
 import { NotificationReadControl } from './components/NotificationReadControl';
-
-const POLL_INTERVAL_MS = 60 * 1000;
 
 function formatNotificationTime(createdAt: string): string {
   const date = new Date(createdAt);
@@ -46,22 +47,19 @@ export function NotificationsBell() {
   const dispatch = useAppDispatch();
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount } = useAppSelector((state) => state.notifications);
+  const userId = useAppSelector((state) => state.auth.user?.id ?? null);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
   const hasInitializedSeenIdsRef = useRef(false);
 
-  useEffect(() => {
-    void dispatch(fetchNotificationsLatest());
-
-    const intervalId = window.setInterval(() => {
-      void dispatch(fetchNotificationsLatest());
-    }, POLL_INTERVAL_MS);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [dispatch]);
+  useEffect(
+    () => startNotificationsFeed(
+      () => void dispatch(fetchNotificationsLatest()),
+      notificationsTopicUrl(resolveMercureUrl(), userId),
+    ),
+    [dispatch, userId],
+  );
 
   useEffect(() => {
     if (!hasInitializedSeenIdsRef.current) {

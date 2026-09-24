@@ -3,6 +3,72 @@ export const DEFAULT_FAVICON_HREF = '/logo/logo.svg';
 
 const FAVICON_SIZE = 64;
 
+/** Без Mercure поллинг — единственный канал, поэтому частый. */
+const POLL_INTERVAL_MS = 60 * 1000;
+/** С Mercure поллинг только страховка: пинги могут тихо перестать доходить (401 у публикатора). */
+const REALTIME_POLL_INTERVAL_MS = 5 * 60 * 1000;
+/**
+ * Компьютеры оставляют включёнными на ночь: через столько после открытия страницы
+ * поллинг выключается и возвращается только перезагрузкой. Пинги Mercure работают дальше.
+ */
+export const POLL_LIFETIME_MS = 3 * 60 * 60 * 1000;
+const PING_DEBOUNCE_MS = 300;
+
+/** URL подписки на пинги колокольчика; null — realtime выключен, живём на поллинге. */
+export function notificationsTopicUrl(hubUrl: string, userId: number | null): URL | null {
+  if (!hubUrl || userId == null) {
+    return null;
+  }
+  try {
+    const url = new URL(hubUrl);
+    url.searchParams.append('topic', `/notifications/user/${userId}`);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Держит колокольчик свежим: пинги Mercure плюс редкий поллинг. Возвращает отписку.
+ *
+ * Пинг пустой — хаб anonymous, содержимое уведомлений через него не ходит, — по
+ * нему перечитываем /latest своим JWT. Поллинг живёт POLL_LIFETIME_MS, пинги —
+ * пока открыта страница: их ровно столько, сколько уведомлений.
+ */
+export function startNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
+  refresh();
+
+  const source = topicUrl ? new EventSource(topicUrl) : null;
+  let pingTimer: number | undefined;
+  if (source) {
+    // onopen срабатывает и после каждого реконнекта: истории у хаба нет,
+    // пропущенное за обрыв добираем запросом.
+    source.onopen = refresh;
+    // Пачка пингов подряд — один запрос.
+    source.onmessage = () => {
+      window.clearTimeout(pingTimer);
+      pingTimer = window.setTimeout(refresh, PING_DEBOUNCE_MS);
+    };
+  }
+
+  // Срок меряем по часам, а не одним setTimeout на 3 часа: таймер во сне
+  // компьютера стоит, и после пробуждения поллинг прожил бы лишнее.
+  const startedAt = Date.now();
+  const pollId = window.setInterval(() => {
+    if (Date.now() - startedAt >= POLL_LIFETIME_MS) {
+      window.clearInterval(pollId);
+      return;
+    }
+    refresh();
+  }, source ? REALTIME_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
+
+  return () => {
+    window.clearInterval(pollId);
+    window.clearTimeout(pingTimer);
+    source?.close();
+  };
+}
+
 export function unreadCountFaviconHref(label: string): string {
   const canvas = document.createElement('canvas');
   canvas.width = FAVICON_SIZE;
