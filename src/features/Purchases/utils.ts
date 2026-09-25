@@ -2,8 +2,7 @@ export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | '
 
 /** Кнопка решения: «Что сделать: Кто». Автор всегда «Заявитель».
  *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам».
- *  «Оплачено» — только у финансового директора. Этап оплаты в маршруте часто
- *  стоит на отделе закупок, и ему нужна та же подпись, что у остальных. */
+ *  «Оплачено» — у финансового директора и на этапе оплаты. */
 export function purchaseDecisionActionLabel(
   purpose: string | undefined,
   title: string | undefined,
@@ -13,11 +12,10 @@ export function purchaseDecisionActionLabel(
 ): string {
   const who = assignmentType === 'AUTHOR' ? 'Заявитель' : poolLabel?.trim() || title?.trim() || '';
   const action =
-    roleCode === 'FINANCE_DIRECTOR' ? 'Оплачено'
+    roleCode === 'FINANCE_DIRECTOR' || purpose === 'PAYMENT' ? 'Оплачено'
       : purpose === 'DELIVERY' ? 'Подтвердить получение'
-        : purpose === 'PAYMENT' && roleCode !== 'PURCHASE_DEPARTMENT' ? 'Оплачено'
-          : purpose === 'TRIAGE' ? 'Разобрать заявку'
-            : 'Согласовать';
+        : purpose === 'TRIAGE' ? 'Разобрать заявку'
+          : 'Согласовать';
   return who ? `${action}: ${who}` : action;
 }
 

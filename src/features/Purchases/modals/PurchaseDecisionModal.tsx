@@ -45,14 +45,18 @@ interface PurchaseDecisionModalProps {
   onPurchaseUpdated: (purchase: PurchaseDetail) => void;
 }
 
-/** Правки состава: галочка и количество по каждой позиции. */
-type ItemDraft = Record<number, { included: boolean; quantity: string }>;
+/** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
+type ItemDraft = Record<number, { included: boolean; quantity: string; price: string }>;
 
 const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
   const draft: ItemDraft = {};
   for (const item of purchase?.items ?? []) {
     if (item.id != null) {
-      draft[item.id] = { included: !item.excluded, quantity: item.approvedQuantity ?? item.quantity };
+      draft[item.id] = {
+        included: !item.excluded,
+        quantity: item.approvedQuantity ?? item.quantity,
+        price: item.estimatedPrice,
+      };
     }
   }
 
@@ -143,19 +147,16 @@ export function PurchaseDecisionModal({
 
     return purchase.items.reduce((sum, item) => {
       const draft = item.id != null ? items[item.id] : undefined;
-      if (isTriage) {
-        if (!draft || !draft.included) {
-          return sum;
-        }
-        const quantity = Number(draft.quantity.replace(',', '.'));
-
-        return Number.isFinite(quantity) ? sum + quantity * Number(item.estimatedPrice) : sum;
-      }
-      if (item.excluded) {
+      if (isTriage && (!draft || !draft.included)) {
         return sum;
       }
+      if (!isTriage && item.excluded) {
+        return sum;
+      }
+      const quantity = Number((draft?.quantity ?? item.approvedQuantity ?? item.quantity).replace(',', '.'));
+      const price = Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
 
-      return sum + Number(item.approvedQuantity ?? item.quantity) * Number(item.estimatedPrice);
+      return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
     }, 0);
   }, [isTriage, items, purchase]);
 
@@ -203,6 +204,8 @@ export function PurchaseDecisionModal({
   const myStage = purchase?.stages.find((stage) =>
     stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
   );
+  /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
+  const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
 
   const finish = useCallback(
     (purchaseId: number, successMessage: string) => {
@@ -268,7 +271,24 @@ export function PurchaseDecisionModal({
       for (const file of files) {
         await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
       }
-      await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'approve'));
+      await dispatch(decidePurchaseTask(
+        purchase.id,
+        purchase.actions.activeTaskId,
+        'approve',
+        undefined,
+        editsLines && !isTriage
+          ? purchase.items.flatMap((item) => (
+            item.id == null || item.excluded
+              ? []
+              : [{
+                id: item.id,
+                included: true,
+                quantity: items[item.id]?.quantity,
+                estimatedPrice: items[item.id]?.price,
+              }]
+          ))
+          : undefined,
+      ));
       finish(
         purchase.id,
         myTask?.approverRole?.value === 'FINANCE_DIRECTOR'
@@ -282,7 +302,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, files, finish, myStage, myTask?.approverRole?.value, myTask?.requiresFileType, purchase]);
+  }, [dispatch, editsLines, files, finish, isTriage, items, myStage, myTask?.approverRole?.value, myTask?.requiresFileType, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -509,6 +529,7 @@ export function PurchaseDecisionModal({
                                   [item.id as number]: {
                                     included: selected,
                                     quantity: current[item.id as number]?.quantity ?? item.quantity,
+                                    price: current[item.id as number]?.price ?? item.estimatedPrice,
                                   },
                                 }))}
                             >
@@ -529,7 +550,7 @@ export function PurchaseDecisionModal({
                             <InformationHint text={item.description?.trim() || 'Без описания'} />
                           </div>
 
-                          {isTriage ? (
+                          {editsLines ? (
                             <TextField
                               aria-label={`Количество «${item.name}»`}
                               className="w-24"
@@ -545,6 +566,7 @@ export function PurchaseDecisionModal({
                                     [item.id as number]: {
                                       included: current[item.id as number]?.included ?? true,
                                       quantity: event.target.value,
+                                      price: current[item.id as number]?.price ?? item.estimatedPrice,
                                     },
                                   }))}
                               />
@@ -554,9 +576,32 @@ export function PurchaseDecisionModal({
                               {trimZeros(item.approvedQuantity ?? item.quantity)}
                             </span>
                           )}
-                          <span className="w-28 text-right text-sm">
-                            {formatPurchaseAmount(Number(item.estimatedPrice))}
-                          </span>
+                          {editsLines && !isTriage ? (
+                            <TextField
+                              aria-label={`Цена «${item.name}»`}
+                              className="w-28"
+                              isDisabled={isSaving}
+                            >
+                              <Input
+                                inputMode="decimal"
+                                value={trimZeros(draft?.price ?? item.estimatedPrice)}
+                                onChange={(event) =>
+                                  item.id != null
+                                  && setItems((current) => ({
+                                    ...current,
+                                    [item.id as number]: {
+                                      included: current[item.id as number]?.included ?? true,
+                                      quantity: current[item.id as number]?.quantity ?? item.quantity,
+                                      price: event.target.value,
+                                    },
+                                  }))}
+                              />
+                            </TextField>
+                          ) : (
+                            <span className="w-28 text-right text-sm">
+                              {formatPurchaseAmount(Number(item.estimatedPrice))}
+                            </span>
+                          )}
                         </li>
                       );
                     })}

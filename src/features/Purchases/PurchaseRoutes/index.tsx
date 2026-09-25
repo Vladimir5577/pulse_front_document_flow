@@ -127,9 +127,7 @@ export default function PurchaseRoutes() {
           kinds: data.kinds,
           roles: data.roles,
           taskRoles: data.taskRoles,
-          purposes: data.purposes.map((purpose) =>
-            purpose.value === 'PAYMENT' ? { ...purpose, label: 'Отдел закупок' } : purpose,
-          ),
+          purposes: data.purposes,
           assignmentTypes: data.assignmentTypes,
           fileTypes: data.fileTypes,
         });
@@ -205,7 +203,7 @@ export default function PurchaseRoutes() {
         allowedKinds: ['STANDARD'],
         stages: [
           { purpose: 'TRIAGE', tasks: [{ assignmentType: 'ROLE', roleCode: 'DIRECTOR' }] },
-          { purpose: 'PAYMENT', tasks: [{ assignmentType: 'ROLE', roleCode: 'PURCHASE_DEPARTMENT' }] },
+          { purpose: 'PAYMENT', tasks: [{ assignmentType: 'ROLE', roleCode: 'FINANCE_DIRECTOR' }] },
           { purpose: 'DELIVERY', tasks: [{ assignmentType: 'AUTHOR' }] },
         ],
       }));

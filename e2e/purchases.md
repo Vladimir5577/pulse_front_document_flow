@@ -367,7 +367,7 @@ Ledger (в память, не в git): `{approverId, added, changed, prevRoleCod
 - `canApproveTask` на этапе поставки (`DELIVERY` / автор) — «Подтвердить получение: Заявитель» открывает модалку → подтвердить там. Чужие не трогать, карусель на чужую — закрыть.
 - Нет `canApproveTask` — skip P20–P21, в отчёт кто в `currentStage` и `GET.status`. Не ждать чужой шаг. Не `cancel`.
 Ожидание: `GET` карточки — `DELIVERED` («Доставлено»). В маршруте нет `DELIVERY` — skip, это не баг прогона.
-Если закрыли поставку — `assertViewersNotified(purchaseA, 'доставлена', E2E_PURCHASE_AUTHOR_LOGIN)`.
+Если закрыли поставку — `assertViewersNotified(purchaseA, 'продвинулась', E2E_PURCHASE_AUTHOR_LOGIN)`.
 
 ### P21. Админ: в списке «Доставлено»
 Выйти, войти `E2E_PURCHASE_ADMIN_*`. `/purchases` — сплит с тегами статусов. Дефолт админа — все статусы (не очередь директора). Поиск `e2e-purchase-{unix}` этого прогона.

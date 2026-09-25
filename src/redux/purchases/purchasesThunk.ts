@@ -324,6 +324,7 @@ export const decidePurchaseTask = (
   taskId: number,
   decision: 'approve' | 'reject' | 'return',
   comment?: string,
+  items?: Array<{ id: number; included: boolean; quantity?: string; estimatedPrice?: string }>,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     dispatch(purchaseAction());
@@ -338,7 +339,10 @@ export const decidePurchaseTask = (
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(comment ? { comment } : {}),
+          body: JSON.stringify({
+            ...(comment ? { comment } : {}),
+            ...(items ? { items } : {}),
+          }),
         },
       );
 
