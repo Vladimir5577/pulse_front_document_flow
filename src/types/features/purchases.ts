@@ -188,23 +188,24 @@ export interface PurchaseFile {
   canDelete: boolean;
   /** Загрузивший, админ или автор черновика. Блокировка договора имя не закрывает. */
   canRename: boolean;
+  /** docx и мой этап сейчас: откроется правкой (рецензированием), иначе просмотром. */
+  canEdit: boolean;
   downloadUrl: string;
 }
 
-/** Ответ открытия OnlyOffice. edit — свой шаг, view — просмотр. */
+/**
+ * Ответ открытия OnlyOffice. edit — свой шаг, view — просмотр.
+ * config — конфиг DocsAPI.DocEditor целиком, собран и при необходимости подписан
+ * сервером; браузер добавляет только обработчики событий.
+ */
 export interface PurchaseFileEditorOpen {
   mode: 'edit' | 'view';
+  /** Подпись сессии участника для «Сохранить». */
   token: string;
   documentServerUrl: string;
-  document: {
-    fileType: string;
-    key: string;
-    title: string;
-    url: string;
-    permissions: { edit: boolean; review: boolean; comment?: boolean };
-  };
-  callbackUrl: string;
-  user: { id: number; name: string };
+  config: {
+    document: { key: string; title: string };
+  } & Record<string, unknown>;
 }
 
 /** Кем закрывается задача — enum PurchaseTaskAssignment на бэке. */
