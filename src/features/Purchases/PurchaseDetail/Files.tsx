@@ -144,131 +144,131 @@ export function Files({ detail, purchaseId }: FilesProps) {
   return (
     <>
       <Widget id="purchase-files" className="w-full scroll-mt-4">
-      <Widget.Header className="flex h-auto w-full flex-row flex-wrap items-center gap-2 py-3">
-        <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          <Select
-            className="w-56"
-            value={typeFilter}
-            onChange={(next: Key | null) => setTypeFilter(next ? String(next) : 'ALL')}
-            aria-label="Тип файла"
-          >
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox aria-label="Тип файла">
-                <ListBox.Item id="ALL" textValue="Все файлы">
+        <Widget.Header className="flex h-auto w-full flex-row flex-wrap items-center gap-2 py-3">
+          <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <Select
+              className="w-56"
+              value={typeFilter}
+              onChange={(next: Key | null) => setTypeFilter(next ? String(next) : 'ALL')}
+              aria-label="Тип файла"
+            >
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox aria-label="Тип файла">
+                  <ListBox.Item id="ALL" textValue="Все файлы">
                   Все файлы
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {PURCHASE_FILE_TYPE_CHOICES.map((choice) => (
-                  <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-                    {choice.label}
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-          {detail.actions.canComment ? (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
-              />
-              <Button size="sm" variant="secondary" isPending={uploadPending}
-                onPress={() => fileInputRef.current?.click()}>
+                  {PURCHASE_FILE_TYPE_CHOICES.map((choice) => (
+                    <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                      {choice.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            {detail.actions.canComment ? (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
+                />
+                <Button size="sm" variant="secondary" isPending={uploadPending}
+                  onPress={() => fileInputRef.current?.click()}>
               Загрузить файл
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </Widget.Header>
-      <Widget.Content>
-        {detail.files.length === 0 ? (
-          <div className="text-muted text-sm">Файлов нет.</div>
-        ) : visibleFiles.length === 0 ? (
-          <div className="text-muted text-sm">Файлов этого типа нет.</div>
-        ) : (
-          <ul className="space-y-2">
-            {visibleFiles.map((file) => {
-              const canPreview = canPreviewDocumentFile(fileKind(file));
-              return (
-                <li key={file.id} className="flex items-center gap-2 text-sm">
-                  <button
-                    type="button"
-                    className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}
-                    onClick={() => openFile(file)}
-                  >
-                    {file.originalName}
-                  </button>
-                  {file.type.value !== 'OTHER' ? (
-                    <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
-                      {file.type.label}
-                    </Chip>
-                  ) : null}
-                  <span className="text-muted min-w-0 truncate text-xs">
-                    {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
-                  </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-3">
-                    {file.extension === 'docx' ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => router.push(`/purchases/${purchaseId}/files/${file.id}/edit`)}
-                      >
-                        {detail.actions.canApproveTask ? 'Редактировать' : 'Просмотр'}
-                      </Button>
-                    ) : null}
-                    {canPreview ? (
-                      <button
-                        type="button"
-                        aria-label={`Просмотр ${file.originalName}`}
-                        className="text-muted hover:text-foreground cursor-pointer"
-                        onClick={() => setPreviewFile(file)}
-                      >
-                        <Eye className="size-4" />
-                      </button>
-                    ) : null}
-                    {file.canRename ? (
-                      <button
-                        type="button"
-                        aria-label={`Переименовать ${file.originalName}`}
-                        className="text-muted hover:text-foreground cursor-pointer"
-                        onClick={() => void handleRenameFile(file)}
-                      >
-                        <Pencil className="size-4" />
-                      </button>
-                    ) : null}
-                    {file.canDelete ? (
-                      <button
-                        type="button"
-                        aria-label="Удалить файл"
-                        className="text-muted hover:text-danger cursor-pointer"
-                        onClick={() => void handleDeleteFile(file.id)}
-                      >
-                        <TrashBin className="size-4" />
-                      </button>
-                    ) : null}
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </Widget.Header>
+        <Widget.Content>
+          {detail.files.length === 0 ? (
+            <div className="text-muted text-sm">Файлов нет.</div>
+          ) : visibleFiles.length === 0 ? (
+            <div className="text-muted text-sm">Файлов этого типа нет.</div>
+          ) : (
+            <ul className="space-y-2">
+              {visibleFiles.map((file) => {
+                const canPreview = canPreviewDocumentFile(fileKind(file));
+                return (
+                  <li key={file.id} className="flex items-center gap-2 text-sm">
                     <button
                       type="button"
-                      aria-label={`Сохранить ${file.originalName}`}
-                      className="text-muted hover:text-foreground cursor-pointer"
-                      onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+                      className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}
+                      onClick={() => openFile(file)}
                     >
-                      <ArrowDownToLine className="size-4" />
+                      {file.originalName}
                     </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Widget.Content>
+                    {file.type.value !== 'OTHER' ? (
+                      <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
+                        {file.type.label}
+                      </Chip>
+                    ) : null}
+                    <span className="text-muted min-w-0 truncate text-xs">
+                      {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
+                    </span>
+                    <span className="ml-auto flex shrink-0 items-center gap-3">
+                      {file.extension === 'docx' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => router.push(`/purchases/${purchaseId}/files/${file.id}/edit`)}
+                        >
+                          {file.canEdit ? 'Редактировать' : 'Просмотр'}
+                        </Button>
+                      ) : null}
+                      {canPreview ? (
+                        <button
+                          type="button"
+                          aria-label={`Просмотр ${file.originalName}`}
+                          className="text-muted hover:text-foreground cursor-pointer"
+                          onClick={() => setPreviewFile(file)}
+                        >
+                          <Eye className="size-4" />
+                        </button>
+                      ) : null}
+                      {file.canRename ? (
+                        <button
+                          type="button"
+                          aria-label={`Переименовать ${file.originalName}`}
+                          className="text-muted hover:text-foreground cursor-pointer"
+                          onClick={() => void handleRenameFile(file)}
+                        >
+                          <Pencil className="size-4" />
+                        </button>
+                      ) : null}
+                      {file.canDelete ? (
+                        <button
+                          type="button"
+                          aria-label="Удалить файл"
+                          className="text-muted hover:text-danger cursor-pointer"
+                          onClick={() => void handleDeleteFile(file.id)}
+                        >
+                          <TrashBin className="size-4" />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        aria-label={`Сохранить ${file.originalName}`}
+                        className="text-muted hover:text-foreground cursor-pointer"
+                        onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+                      >
+                        <ArrowDownToLine className="size-4" />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Widget.Content>
       </Widget>
       {previewFile ? (
         <PurchaseFilePreview file={previewFile} onClose={() => setPreviewFile(null)} />
