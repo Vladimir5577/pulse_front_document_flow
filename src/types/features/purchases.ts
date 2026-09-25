@@ -457,6 +457,11 @@ export interface PurchaseRouteTemplate {
   isActive: boolean;
   sortOrder: number;
   /**
+   * «Сумма до, ₽»: заявки дешевле идут этим маршрутом сами (ускоренная процедура),
+   * а дороже им не пойдут никогда. null — без порога.
+   */
+  maxAmount: number | null;
+  /**
    * Версия заготовки. Форма правки обязана вернуть её в PUT: по ней сервер
    * видит, что админ правил тот маршрут, который открывал, и отклоняет правку,
    * если кто-то успел сохранить свою.
@@ -523,6 +528,8 @@ export interface PurchaseRouteSavePayload {
   /** Обязательны и непусты: сервер не хранит заготовку, не применимую ни к одному виду. */
   allowedKinds: PurchaseRequestKind[];
   sortOrder?: number;
+  /** Порог ускоренной процедуры, ₽. Едет всегда: сервер заменяет заготовку целиком. */
+  maxAmount?: number | null;
   /** Версия, которую админ видел, когда открывал форму. Обязательна при правке. */
   version?: number;
   stages: PurchaseRouteStagePayload[];

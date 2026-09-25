@@ -413,13 +413,13 @@ export const changePurchaseRoute = (purchaseId: number, templateId: number) =>
 
 
 /**
- * Превью маршрута для формы создания: этапы маршрута по умолчанию для этого вида
- * заявки. Считает бэк тем же резолвером и строителем, что и реальная подача, —
- * правило «какой маршрут по умолчанию» живёт в одном месте.
+ * Превью маршрута для формы создания: по какому маршруту пойдёт заявка этого вида
+ * на эту сумму (дешевле порога — ускоренная процедура). Считает бэк тем же
+ * резолвером и строителем, что и реальная подача, — правило выбора в одном месте.
  */
-export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
+export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind, amount?: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreview> =>
-    apiFetch<PurchaseRoutePreview>(`/spa/api/purchases/route-preview?kind=${kind}`, {
+    apiFetch<PurchaseRoutePreview>(`/spa/api/purchases/route-preview?kind=${kind}${amount && amount > 0 ? `&amount=${amount}` : ''}`, {
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
     });

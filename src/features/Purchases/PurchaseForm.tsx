@@ -193,17 +193,31 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
   }, []);
 
-  /* Превью маршрута: этапы маршрута по умолчанию для этого вида заявки. От суммы
-     не зависит — маршрут выбирается по виду заявки, поэтому дебаунса по цене
-     позиций здесь нет. */
+  /* Превью маршрута: зависит и от суммы — дешевле порога заявка идёт ускоренной
+     процедурой. Поэтому спрашиваем с дебаунсом, пока автор вводит цены. */
   useEffect(() => {
     if (isEdit) {
       return;
     }
-    void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD'))
-      .then((preview) => setRouteStages(preview.stages.map((stage) => stage.title)))
-      .catch(() => setRouteStages(null));
-  }, [dispatch, isEdit, quick]);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD', totalAmount))
+        .then((preview) => {
+          if (!cancelled) {
+            setRouteStages(preview.stages.map((stage) => stage.title));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setRouteStages(null);
+          }
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [dispatch, isEdit, quick, totalAmount]);
 
   const buildPayload = useCallback((): PurchaseSavePayload | null => {
     if (!title.trim()) {

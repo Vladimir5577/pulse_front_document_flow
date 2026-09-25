@@ -48,8 +48,20 @@ export interface RouteDraft {
   name: string;
   description: string | null;
   allowedKinds: PurchaseRequestKind[];
+  /** «Сумма до, ₽» как её ввели в поле; пусто — без порога. */
+  maxAmount: string;
   stages: DraftStage[];
 }
+
+/** «15 000,50» → 15000.5; пусто или не число — без порога (сервер проверит сам). */
+export const parseMaxAmount = (value: string): number | null => {
+  const normalized = value.replace(/\s/g, '').replace(',', '.');
+  if (normalized === '') {
+    return null;
+  }
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : null;
+};
 
 let lastKey = 0;
 const nextKey = (): string => `row-${++lastKey}`;
@@ -117,6 +129,7 @@ export const toDraft = (template: PurchaseRouteTemplate): RouteDraft => ({
   name: template.name,
   description: template.description,
   allowedKinds: template.allowedKinds,
+  maxAmount: template.maxAmount === null ? '' : String(template.maxAmount),
   stages: template.stages.map((stage) => ({
     key: nextKey(),
     purpose: stage.purpose,
@@ -161,6 +174,7 @@ export const toPayload = (draft: RouteDraft): Omit<PurchaseRouteSavePayload, 've
     ? draft.description.trim()
     : null,
   allowedKinds: draft.allowedKinds,
+  maxAmount: parseMaxAmount(draft.maxAmount),
   stages: draft.stages.map((stage): PurchaseRouteStagePayload => ({
     purpose: stage.purpose,
     title: stage.title,
