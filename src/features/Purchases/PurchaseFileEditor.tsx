@@ -21,6 +21,8 @@ const DEPARTMENT_COLORS = [
   { label: 'Закупки', color: '#C9E7CA' },
   { label: 'Бухгалтерия', color: '#B8EAE6' },
   { label: 'Юристы', color: '#E0D2F2' },
+  { label: 'Зам', color: '#FFF1A6' },
+  { label: 'Директор', color: '#F9C6C6' },
 ];
 
 /**
