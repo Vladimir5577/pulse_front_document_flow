@@ -24,7 +24,7 @@ import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { PurchaseStepper } from '../components/PurchaseStepper';
 import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from '../constants';
-import { formatPurchaseAmount, isPurchaseOverdue, purchaseDecisionActionLabel } from '../utils';
+import { formatPurchaseAmount, isPurchaseOverdue, nextStagePurpose, purchaseDecisionActionLabel } from '../utils';
 
 interface CardInfoProps {
   detail: PurchaseDetail;
@@ -466,7 +466,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
               задачами маршрута, и отдельных кнопок под статусы больше нет. */}
           {actions.canApproveTask && myTask ? (
             <Button variant="primary" size="sm" onPress={onOpenDecision}>
-              {purchaseDecisionActionLabel(myStage?.purpose.value, myTask.title, myTask.assignmentType, myStage?.candidateRole?.label, myTask.approverRole?.value)}
+              {purchaseDecisionActionLabel(myStage?.purpose.value, myTask.title, myTask.assignmentType, myStage?.candidateRole?.label, myTask.approverRole?.value, nextStagePurpose(detail.stages, myStage))}
             </Button>
           ) : null}
           {actions.canRejectTask ? (
