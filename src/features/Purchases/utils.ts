@@ -2,21 +2,38 @@ export type PurchaseChipColor = 'default' | 'accent' | 'success' | 'warning' | '
 
 /** Кнопка решения: «Что сделать: Кто». Автор всегда «Заявитель».
  *  Именная задача из пула (зам) — роль пула, не ФИО: «Согласовать: Профильный зам».
- *  «Оплачено» — у финансового директора и на этапе оплаты. */
+ *  «Оплачено» — на этапе оплаты и у финансового директора. Подпись прямо перед
+ *  оплатой («Готов к оплате» у директора) — «Передать в оплату». */
 export function purchaseDecisionActionLabel(
   purpose: string | undefined,
   title: string | undefined,
   assignmentType?: string,
   poolLabel?: string | null,
   roleCode?: string | null,
+  nextPurpose?: string,
 ): string {
   const who = assignmentType === 'AUTHOR' ? 'Заявитель' : poolLabel?.trim() || title?.trim() || '';
   const action =
-    roleCode === 'FINANCE_DIRECTOR' || purpose === 'PAYMENT' ? 'Оплачено'
+    purpose === 'PAYMENT' ? 'Оплачено'
       : purpose === 'DELIVERY' ? 'Подтвердить получение'
         : purpose === 'TRIAGE' ? 'Разобрать заявку'
-          : 'Согласовать';
+          : nextPurpose === 'PAYMENT' ? 'Передать в оплату'
+            : roleCode === 'FINANCE_DIRECTOR' ? 'Оплачено'
+              : 'Согласовать';
   return who ? `${action}: ${who}` : action;
+}
+
+/** Назначение этапа, который пойдёт после моего (пропущенные не в счёт). */
+export function nextStagePurpose(
+  stages: ReadonlyArray<{ position: number; purpose: { value: string }; status: { value: string } }>,
+  current: { position: number } | null | undefined,
+): string | undefined {
+  if (!current) {
+    return undefined;
+  }
+  return stages
+    .filter((stage) => stage.position > current.position && stage.status.value !== 'SKIPPED')
+    .sort((a, b) => a.position - b.position)[0]?.purpose.value;
 }
 
 /** Согласование закрыто, но этап исполнения ещё живой — не «уже утвердили». */

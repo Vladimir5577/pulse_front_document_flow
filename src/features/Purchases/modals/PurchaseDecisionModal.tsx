@@ -25,7 +25,7 @@ import type {
 } from '@/types/features/purchases';
 
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
-import { formatPurchaseAmount, purchaseDecisionActionLabel } from '../utils';
+import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils';
 import { InformationHint } from '../components/InformationHint';
 
 interface PurchaseDecisionModalProps {
@@ -448,7 +448,7 @@ export function PurchaseDecisionModal({
     || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
-    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value);
+    : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value, nextStagePurpose(purchase?.stages ?? [], myStage));
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>

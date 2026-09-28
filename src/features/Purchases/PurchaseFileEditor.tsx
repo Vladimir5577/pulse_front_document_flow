@@ -7,12 +7,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import {
-  discardPurchaseFileEditor,
   fetchPurchaseFileEditorStatus,
   openPurchaseFileEditor,
   savePurchaseFileEditor,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFileEditorOpen } from '@/types/features/purchases';
+
+/**
+ * Цвета правок отделов — те же, что красит плагин подсветки в OnlyOffice
+ * (symfony_documents_flow/docker_env/onlyoffice/plugins/dept-highlighter/code.js).
+ */
+const DEPARTMENT_COLORS = [
+  { label: 'Закупки', color: '#C9E7CA' },
+  { label: 'Бухгалтерия', color: '#B8EAE6' },
+  { label: 'Юристы', color: '#E0D2F2' },
+  { label: 'Зам', color: '#FFF1A6' },
+  { label: 'Директор', color: '#F9C6C6' },
+];
+
+/**
+ * Тишина после моей последней правки, которой хватает, чтобы плагин докрасил её
+ * (onParagraphText ~1 с + пауза в наборе 2 с) и покраска ушла на сервер.
+ */
+const QUIET_BEFORE_LEAVE_MS = 3500;
+const SETTLE_TIMEOUT_MS = 10_000;
 
 interface PurchaseFileEditorProps {
   purchaseId: number;
@@ -50,8 +68,11 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   const [session, setSession] = useState<PurchaseFileEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const [closing, setClosing] = useState(false);
   const editorRef = useRef<DocsEditor | null>(null);
+  // Мои правки ещё не ушли на сервер (onDocumentStateChange) и когда была последняя.
+  const unsentRef = useRef(false);
+  const lastChangeAtRef = useRef(0);
   const backHref = `/purchases/${purchaseId}#purchase-files`;
 
   const goBack = useCallback(() => {
@@ -89,19 +110,19 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
           return;
         }
         editorRef.current?.destroyEditor();
+        // Конфиг собран сервером целиком (он же его подписывает) — браузер только
+        // добавляет обработчики: events в подпись не входят.
         editorRef.current = new window.DocsAPI.DocEditor('purchase-file-editor', {
-          width: '100%',
-          height: '100%',
-          type: 'desktop',
-          documentType: 'word',
-          document: session.document,
-          editorConfig: {
-            lang: 'ru',
-            mode: session.mode === 'view' ? 'view' : 'edit',
-            callbackUrl: session.callbackUrl,
-            autosave: false,
-            user: { id: String(session.user.id), name: session.user.name },
-            customization: { forcesave: session.mode === 'edit' },
+          ...session.config,
+          events: {
+            onDocumentStateChange: (event: { data: boolean }) => {
+              unsentRef.current = event.data;
+              if (event.data) {
+                lastChangeAtRef.current = Date.now();
+              }
+            },
+            // Сессия закрылась и файл ушёл в новую редакцию — открыть её заново.
+            onOutdatedVersion: () => window.location.reload(),
           },
         });
       } catch {
@@ -113,22 +134,35 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     })();
     return () => {
       cancelled = true;
+      editorRef.current?.destroyEditor();
+      editorRef.current = null;
     };
   }, [session]);
 
-  const handleCancel = useCallback(async () => {
-    if (!session) {
-      return;
+  /**
+   * Дождаться, пока мои правки и их покраска уйдут на сервер. Без этого закрытие
+   * сразу после набора сносит редактор вместе с неотправленными правками, а
+   * «Сохранить» фиксирует документ без них.
+   */
+  const settle = useCallback(async () => {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+    while (
+      Date.now() < deadline
+      && (unsentRef.current || Date.now() - lastChangeAtRef.current < QUIET_BEFORE_LEAVE_MS)
+    ) {
+      await new Promise((resolve) => window.setTimeout(resolve, 200));
     }
-    setCancelling(true);
-    try {
-      await dispatch(discardPurchaseFileEditor(purchaseId, fileId, session));
-    } catch {
-      // apiFetch показывает toast; на заявку всё равно уходим
-    }
+  }, []);
+
+  // Документ общий: закрытие просто выводит из сессии. Правки уже у остальных и
+  // лягут в файл, когда выйдет последний, — отменять их за всех нельзя.
+  const handleClose = useCallback(async () => {
+    setClosing(true);
+    await settle();
     editorRef.current?.destroyEditor();
+    editorRef.current = null;
     goBack();
-  }, [dispatch, fileId, goBack, purchaseId, session]);
+  }, [goBack, settle]);
 
   const handleSave = useCallback(async () => {
     if (!session) {
@@ -136,6 +170,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     }
     setSaving(true);
     try {
+      await settle();
       const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session));
       if (!saved.saveAck) {
         const started = Date.now();
@@ -154,13 +189,14 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
         }
       }
       editorRef.current?.destroyEditor();
+      editorRef.current = null;
       goBack();
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [dispatch, fileId, goBack, purchaseId, session]);
+  }, [dispatch, fileId, goBack, purchaseId, session, settle]);
 
   if (failed) {
     return (
@@ -181,22 +217,36 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
 
   return (
     <div className="flex h-[calc(100dvh-4.5rem)] flex-col">
-      <div className="bg-background flex shrink-0 items-center gap-2 border-b px-4 py-2">
-        <span className="min-w-0 truncate text-sm">{session.document.title}</span>
+      <div className="bg-background flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
+        <span className="min-w-0 truncate text-sm">{session.config.document.title}</span>
         {session.mode === 'view' ? (
           <span className="text-muted shrink-0 text-xs">Просмотр</span>
         ) : null}
+        <span className="text-muted flex shrink-0 items-center gap-2 text-xs" aria-label="Цвета правок по отделам">
+          {DEPARTMENT_COLORS.map(({ label, color }) => (
+            <span key={label} className="flex items-center gap-1">
+              <span className="inline-block h-3 w-4 rounded-sm" style={{ backgroundColor: color }} aria-hidden />
+              {label}
+            </span>
+          ))}
+        </span>
         <Button
           className="ml-auto"
           size="sm"
           variant="secondary"
-          isDisabled={saving || cancelling}
-          onPress={() => void handleCancel()}
+          isDisabled={saving}
+          isPending={closing}
+          onPress={() => void handleClose()}
         >
-          {session.mode === 'view' ? 'Закрыть' : 'Отменить'}
+          {({ isPending }) => (
+            <>
+              {isPending ? <Spinner color="current" size="sm" /> : null}
+              Закрыть
+            </>
+          )}
         </Button>
         {session.mode === 'edit' ? (
-          <Button size="sm" variant="primary" isDisabled={cancelling} isPending={saving} onPress={() => void handleSave()}>
+          <Button size="sm" variant="primary" isDisabled={closing} isPending={saving} onPress={() => void handleSave()}>
             {({ isPending }) => (
               <>
                 {isPending ? <Spinner color="current" size="sm" /> : null}
