@@ -282,20 +282,6 @@ export function PurchaseRouteEditor({
         />
       </TextField>
 
-      <TextField className="w-full sm:max-w-xs" isDisabled={isSaving}>
-        <Label>Сумма до, ₽ — ускоренная процедура</Label>
-        <Input
-          fullWidth
-          inputMode="decimal"
-          placeholder="Например: 15000"
-          value={draft.maxAmount}
-          onChange={(event) => setDraft((current) => ({ ...current, maxAmount: event.target.value }))}
-        />
-        <p className="text-muted mt-1 text-xs">
-          Заявки дешевле этой суммы пойдут этим маршрутом сами, дороже — никогда. Пусто — без порога.
-        </p>
-      </TextField>
-
       {preview.length > 0 ? (
         <p className="bg-surface rounded-lg p-3 text-sm">{preview.join(' → ')}</p>
       ) : null}
