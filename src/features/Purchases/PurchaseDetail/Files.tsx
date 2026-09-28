@@ -70,6 +70,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
     .flatMap((stage) => stage.tasks)
     .find((task) => task.isActive && task.requiresFileType)?.requiresFileType ?? null;
   const effectiveUploadType = typeFilter === 'ALL' ? (requiredFileType || 'OTHER') : typeFilter;
+  const hasContract = detail.files.some((file) => file.type.value === 'CONTRACT');
   const visibleFiles = typeFilter === 'ALL'
     ? detail.files
     : detail.files.filter((file) => file.type.value === typeFilter);
@@ -181,7 +182,13 @@ export function Files({ detail, purchaseId }: FilesProps) {
                   onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
                 />
                 <Button size="sm" variant="secondary" isPending={uploadPending}
-                  onPress={() => fileInputRef.current?.click()}>
+                  onPress={() => {
+                    if (effectiveUploadType === 'CONTRACT' && hasContract) {
+                      toast.error('К заявке уже прикреплён договор');
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}>
               Загрузить файл
                 </Button>
               </>

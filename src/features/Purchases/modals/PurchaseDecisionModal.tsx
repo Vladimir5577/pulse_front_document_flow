@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, Input, ListBox, Modal, Select, Spinner, Switch, TextField } from '@heroui/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
@@ -76,6 +77,7 @@ export function PurchaseDecisionModal({
   onPurchaseUpdated,
 }: PurchaseDecisionModalProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
 
@@ -439,6 +441,9 @@ export function PurchaseDecisionModal({
     });
   }, []);
 
+  const contractFile = purchase?.files.find((file) => file.type.value === 'CONTRACT') ?? null;
+  const needsContractReview = !isTriage && myTask?.contractReview != null && (purchase?.actions.canApproveTask ?? false);
+  const contractReviewPassed = myTask?.contractReviewPassed === true;
   const requiredFileType = !isTriage ? myTask?.requiresFileType ?? null : null;
   const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
     (choice) => choice.value === requiredFileType,
@@ -803,11 +808,34 @@ export function PurchaseDecisionModal({
                     </div>
                   ) : null}
 
+                  {needsContractReview && !contractReviewPassed ? (
+                    <p className="text-danger text-xs">
+                      {myTask?.contractReview === 'ACCEPT'
+                        ? 'Невозможно согласовать без утверждения рецензий'
+                        : 'Невозможно согласовать без рецензирования договора'}
+                    </p>
+                  ) : null}
+                  {needsContractReview ? (
+                    <Button
+                      fullWidth
+                      variant={contractReviewPassed ? 'secondary' : 'primary'}
+                      isDisabled={contractFile == null || isSaving}
+                      onPress={() => {
+                        if (!purchase || contractFile == null) {
+                          return;
+                        }
+                        onOpenChange(false);
+                        router.push(`/purchases/${purchase.id}/files/${contractFile.id}/edit`);
+                      }}
+                    >
+                      {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
+                    </Button>
+                  ) : null}
                   {(isTriage || purchase.actions.canApproveTask) ? (
                     <Button
                       fullWidth
                       variant="primary"
-                      isDisabled={!hasIncluded || !hasRequiredFile}
+                      isDisabled={!hasIncluded || !hasRequiredFile || (needsContractReview && !contractReviewPassed)}
                       isPending={isSaving}
                       onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                     >

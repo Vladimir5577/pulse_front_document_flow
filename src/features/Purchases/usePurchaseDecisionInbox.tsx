@@ -2,7 +2,8 @@
 
 import { ListUl } from '@gravity-ui/icons';
 import { Button } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
@@ -49,18 +50,27 @@ export function usePurchaseDecisionInbox(options?: {
   const [queueLoaded, setQueueLoaded] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [focusId, setFocusId] = useState<number | null>(null);
+  const ticket = useRef(0);
 
   const load = useCallback(() => {
     if (!enabled) {
       return;
     }
+    const id = ++ticket.current;
     setQueueLoading(true);
     void dispatch(fetchPurchaseDecisionRequired())
-      .then(setQueue)
+      .then((items) => {
+        if (ticket.current === id) {
+          setQueue(items);
+        }
+      })
       .catch(() => {
         // apiFetch показывает toast
       })
       .finally(() => {
+        if (ticket.current !== id) {
+          return;
+        }
         setQueueLoading(false);
         setQueueLoaded(true);
       });
@@ -69,11 +79,15 @@ export function usePurchaseDecisionInbox(options?: {
   useEffect(load, [load]);
 
   const open = useCallback((purchaseId?: number, fallback?: PurchaseDetail) => {
+    const id = ++ticket.current;
     setFocusId(purchaseId ?? null);
     setOpen(true);
     setQueueLoading(true);
     void dispatch(fetchPurchaseDecisionRequired())
       .then((items) => {
+        if (ticket.current !== id) {
+          return;
+        }
         if (
           purchaseId != null
           && !items.some((item) => item.id === purchaseId)
@@ -85,11 +99,14 @@ export function usePurchaseDecisionInbox(options?: {
         setQueue(items);
       })
       .catch(() => {
-        if (fallback && fallback.id === purchaseId) {
+        if (ticket.current === id && fallback && fallback.id === purchaseId) {
           setQueue([fallback]);
         }
       })
       .finally(() => {
+        if (ticket.current !== id) {
+          return;
+        }
         setQueueLoading(false);
         setQueueLoaded(true);
       });
@@ -118,4 +135,18 @@ export function usePurchaseDecisionInbox(options?: {
     handleDecided,
     handlePurchaseUpdated,
   };
+}
+
+/** `?decision=1` после рецензии: открыть «Нужно решение» на этой заявке. Флаг в адресе остаётся. */
+export function useOpenDecisionFromUrl(open: (purchaseId?: number) => void, purchaseId: number | null) {
+  const searchParams = useSearchParams();
+  const opened = useRef(false);
+
+  useEffect(() => {
+    if (purchaseId == null || searchParams.get('decision') !== '1' || opened.current) {
+      return;
+    }
+    opened.current = true;
+    open(purchaseId);
+  }, [open, purchaseId, searchParams]);
 }

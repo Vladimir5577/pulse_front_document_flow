@@ -17,6 +17,7 @@ import type {
   PurchaseTaskAssignment,
 } from '@/types/features/purchases';
 
+import { PURCHASE_CONTRACT_REVIEW_CHOICES } from '../constants';
 import {
   CANDIDATE_POOL_ROLE,
   chainSteps,
@@ -436,6 +437,17 @@ export function PurchaseRouteEditor({
                           value={task.requiresFileType}
                           onChange={(requiresFileType) =>
                             patchTask(stageIndex, taskIndex, { requiresFileType })}
+                        />
+
+                        <ChoiceSelect
+                          className="min-w-48 flex-1"
+                          isDisabled={isSaving}
+                          label="Договор"
+                          noneLabel="— не требуется —"
+                          options={PURCHASE_CONTRACT_REVIEW_CHOICES}
+                          value={task.contractReview}
+                          onChange={(contractReview) =>
+                            patchTask(stageIndex, taskIndex, { contractReview })}
                         />
 
                         <ButtonIcon

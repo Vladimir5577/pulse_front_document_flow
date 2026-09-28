@@ -6,7 +6,7 @@ import { Widget } from '@heroui-pro/react';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
-import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
+import { PURCHASE_CONTRACT_REVIEW_CHOICES, PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { visiblePurchaseStages } from '../utils';
 
 interface RouteProps {
@@ -88,6 +88,13 @@ export function Route({ detail }: RouteProps) {
                             {PURCHASE_FILE_TYPE_CHOICES.find(
                               (choice) => choice.value === task.requiresFileType,
                             )?.label ?? task.requiresFileType}
+                          </span>
+                        ) : null}
+                        {task.contractReview ? (
+                          <span className="text-muted text-xs">
+                            {PURCHASE_CONTRACT_REVIEW_CHOICES.find(
+                              (choice) => choice.value === task.contractReview,
+                            )?.label ?? task.contractReview}
                           </span>
                         ) : null}
                         {/* Кто фактически нажал — у ролевой задачи это единственный след */}

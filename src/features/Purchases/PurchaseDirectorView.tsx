@@ -28,7 +28,7 @@ import { PurchaseAdminNav } from './components/PurchaseAdminNav';
 import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
 import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
 import { usePurchaseAccess } from './usePurchaseAccess';
-import { PurchaseDecisionInboxButton, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
+import { PurchaseDecisionInboxButton, useOpenDecisionFromUrl, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import {
   ADMIN_DEFAULT_FILTER,
@@ -113,6 +113,7 @@ export function PurchaseDirectorView() {
       }
     },
   });
+  useOpenDecisionFromUrl(inbox.open, isReady && (isLg || selectedId == null) ? selectedId : null);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');

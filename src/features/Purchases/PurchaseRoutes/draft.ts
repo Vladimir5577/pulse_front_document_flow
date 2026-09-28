@@ -34,6 +34,7 @@ export interface DraftTask {
   candidateRoleCode: string | null;
   title: string | null;
   requiresFileType: string | null;
+  contractReview: string | null;
 }
 
 export interface DraftStage {
@@ -65,6 +66,7 @@ export const makeTask = (partial: Partial<Omit<DraftTask, 'key'>> = {}): DraftTa
   candidateRoleCode: null,
   title: null,
   requiresFileType: null,
+  contractReview: null,
   ...partial,
 });
 
@@ -129,6 +131,7 @@ export const toDraft = (template: PurchaseRouteTemplate): RouteDraft => ({
       candidateRoleCode: task.candidateRoleCode,
       title: task.title,
       requiresFileType: task.requiresFileType,
+      contractReview: task.contractReview,
     })),
   })),
 });
@@ -139,7 +142,11 @@ export const toDraft = (template: PurchaseRouteTemplate): RouteDraft => ({
  * нельзя, потому что смысл у них разный.
  */
 const taskPayload = (task: DraftTask): PurchaseRouteTaskPayload => {
-  const common = { title: task.title, requiresFileType: task.requiresFileType };
+  const common = {
+    title: task.title,
+    requiresFileType: task.requiresFileType,
+    contractReview: task.contractReview,
+  };
 
   if (task.assignmentType === 'AUTHOR') {
     return { assignmentType: 'AUTHOR', ...common };

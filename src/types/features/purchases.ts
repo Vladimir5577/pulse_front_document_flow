@@ -202,6 +202,10 @@ export interface PurchaseFileEditorOpen {
   mode: 'edit' | 'view';
   /** Подпись сессии участника для «Сохранить». */
   token: string;
+  /** Задача, с которой открыт редактор. Пусто у зрителя. */
+  taskId: number | null;
+  /** Договор и отметка шага: кнопка «Рецензия пройдена» или «Утвердить рецензии». */
+  contractReview: 'REVIEW' | 'ACCEPT' | null;
   documentServerUrl: string;
   config: {
     document: { key: string; title: string };
@@ -258,6 +262,10 @@ export interface PurchaseTask {
   approverUser: PurchaseUserRef | null;
   /** Задачу не закрыть, пока не приложен файл этого типа (например CONTRACT). */
   requiresFileType: string | null;
+  /** REVIEW — рецензирование договора, ACCEPT — утверждение чужих рецензий. */
+  contractReview: string | null;
+  /** Кнопка в редакторе уже нажата — согласование открыто. */
+  contractReviewPassed: boolean;
   decision: PurchaseChoice;
   decidedBy: PurchaseUserRef | null;
   decidedAt: string | null;
@@ -429,6 +437,8 @@ export interface PurchaseRouteTemplateTask {
   /** Свой заголовок; null — берётся название роли. Именно его правит редактор. */
   title: string | null;
   requiresFileType: string | null;
+  /** REVIEW — рецензирование, ACCEPT — утверждение рецензий, null — не про договор. */
+  contractReview: string | null;
 }
 
 /** Этап заготовки: порядок согласования задают именно этапы. */
@@ -502,6 +512,7 @@ export interface PurchaseRouteTaskPayload {
   candidateRoleCode?: string | null;
   title?: string | null;
   requiresFileType?: string | null;
+  contractReview?: string | null;
 }
 
 /**

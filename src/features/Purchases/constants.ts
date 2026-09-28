@@ -104,6 +104,12 @@ export const PURCHASE_METHOD_CHOICES: readonly PurchaseChoice[] = [
   { value: 'DIRECT', label: 'Прямая' },
 ] as const;
 
+/** Отметка задачи маршрута: что делать с договором. */
+export const PURCHASE_CONTRACT_REVIEW_CHOICES: readonly PurchaseChoice[] = [
+  { value: 'REVIEW', label: 'Рецензирование' },
+  { value: 'ACCEPT', label: 'Утверждение рецензий' },
+] as const;
+
 /** Тип вложения (enum PurchaseFileType на бэке). */
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [
   { value: 'TECHNICAL_SPEC', label: 'Техническое задание' },

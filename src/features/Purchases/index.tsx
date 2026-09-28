@@ -22,7 +22,7 @@ import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggl
 import { PurchaseProgressCell } from './components/PurchaseProgressCell';
 import { PURCHASE_STATUS_CHOICES } from './constants';
 import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
-import { PurchaseDecisionInboxButton, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
+import { PurchaseDecisionInboxButton, useOpenDecisionFromUrl, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
 import { usePurchaseAccess } from './usePurchaseAccess';
 import { formatPurchaseNumber, isPurchaseOverdue } from './utils';
 
@@ -67,6 +67,10 @@ export default function Purchases() {
       void dispatch(fetchPurchaseList({ page, filters }));
     },
   });
+  useOpenDecisionFromUrl(
+    inbox.open,
+    isReady && isLg && !seesEverything && hasDecisionRole ? selectedId : null,
+  );
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');

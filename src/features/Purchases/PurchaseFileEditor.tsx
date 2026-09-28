@@ -9,6 +9,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import {
   fetchPurchaseFileEditorStatus,
   openPurchaseFileEditor,
+  passPurchaseContractReview,
   savePurchaseFileEditor,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFileEditorOpen } from '@/types/features/purchases';
@@ -73,7 +74,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   // Мои правки ещё не ушли на сервер (onDocumentStateChange) и когда была последняя.
   const unsentRef = useRef(false);
   const lastChangeAtRef = useRef(0);
-  const backHref = `/purchases/${purchaseId}#purchase-files`;
+  const backHref = `/purchases?purchase=${purchaseId}`;
 
   const goBack = useCallback(() => {
     router.push(backHref);
@@ -164,39 +165,64 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     goBack();
   }, [goBack, settle]);
 
-  const handleSave = useCallback(async () => {
+  const storeDocument = useCallback(async (): Promise<boolean> => {
     if (!session) {
-      return;
+      return false;
     }
+    await settle();
+    const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session));
+    if (saved.saveAck) {
+      return true;
+    }
+    const started = Date.now();
+    while (Date.now() - started < 20_000) {
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
+      const status = await dispatch(fetchPurchaseFileEditorStatus(purchaseId, fileId, saved.saveId));
+      if (status.saveAck) {
+        return true;
+      }
+    }
+    toast.error('Файл не сохранился', { description: 'Редактор не подтвердил запись. Попробуйте ещё раз.' });
+    return false;
+  }, [dispatch, fileId, purchaseId, session, settle]);
+
+  const leaveEditor = useCallback(() => {
+    editorRef.current?.destroyEditor();
+    editorRef.current = null;
+  }, []);
+
+  const handleSave = useCallback(async () => {
     setSaving(true);
     try {
-      await settle();
-      const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session));
-      if (!saved.saveAck) {
-        const started = Date.now();
-        let ack = false;
-        while (Date.now() - started < 20_000) {
-          await new Promise((resolve) => window.setTimeout(resolve, 400));
-          const status = await dispatch(fetchPurchaseFileEditorStatus(purchaseId, fileId, saved.saveId));
-          if (status.saveAck) {
-            ack = true;
-            break;
-          }
-        }
-        if (!ack) {
-          toast.error('Файл не сохранился', { description: 'Редактор не подтвердил запись. Попробуйте ещё раз.' });
-          return;
-        }
+      if (await storeDocument()) {
+        leaveEditor();
+        goBack();
       }
-      editorRef.current?.destroyEditor();
-      editorRef.current = null;
-      goBack();
     } catch {
       // apiFetch показывает toast
     } finally {
       setSaving(false);
     }
-  }, [dispatch, fileId, goBack, purchaseId, session, settle]);
+  }, [goBack, leaveEditor, storeDocument]);
+
+  const handleReviewPassed = useCallback(async () => {
+    if (session?.taskId == null) {
+      return;
+    }
+    setSaving(true);
+    try {
+      if (!(await storeDocument())) {
+        return;
+      }
+      await dispatch(passPurchaseContractReview(purchaseId, session.taskId));
+      leaveEditor();
+      router.push(`/purchases?purchase=${purchaseId}&decision=1`);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setSaving(false);
+    }
+  }, [dispatch, leaveEditor, purchaseId, router, session?.taskId, storeDocument]);
 
   if (failed) {
     return (
@@ -246,11 +272,33 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
           )}
         </Button>
         {session.mode === 'edit' ? (
-          <Button size="sm" variant="primary" isDisabled={closing} isPending={saving} onPress={() => void handleSave()}>
+          <Button
+            size="sm"
+            variant={session.contractReview ? 'secondary' : 'primary'}
+            isDisabled={closing}
+            isPending={saving}
+            onPress={() => void handleSave()}
+          >
             {({ isPending }) => (
               <>
                 {isPending ? <Spinner color="current" size="sm" /> : null}
                 Сохранить
+              </>
+            )}
+          </Button>
+        ) : null}
+        {session.contractReview ? (
+          <Button
+            size="sm"
+            variant="primary"
+            isDisabled={closing}
+            isPending={saving}
+            onPress={() => void handleReviewPassed()}
+          >
+            {({ isPending }) => (
+              <>
+                {isPending ? <Spinner color="current" size="sm" /> : null}
+                {session.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензия пройдена'}
               </>
             )}
           </Button>

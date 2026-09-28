@@ -42,6 +42,7 @@ export const spaApiErrorDictionary = {
     purchase_category_name_taken: 'Такое название уже есть',
     purchase_category_not_found: 'Категория или позиция не найдена',
     purchase_comment_required: 'Напишите комментарий — без причины возврат не оформить',
+    purchase_contract_exists: 'К заявке уже прикреплён договор',
     purchase_concurrent_update: 'Кто-то изменил это раньше вас. Обновите страницу и повторите',
     purchase_file_editor_failed: 'Не удалось сохранить файл в редакторе',
     purchase_file_locked: 'Файл нельзя удалить: заявка уже прошла стадию, на которой он требовался',
@@ -73,6 +74,7 @@ export const spaApiErrorDictionary = {
     purchase_route_task_invalid:
       'Проверьте задачу: нужна роль или пул, а сотрудника поимённо в маршрут не вписывают',
     purchase_route_version_required: 'Страница устарела: обновите её и повторите правку',
+    purchase_contract_review_required: 'Сначала завершите рецензирование договора — без этого согласовать нельзя',
     purchase_task_file_required: 'Сначала приложите нужный документ — без него задачу не закрыть',
     purchase_task_not_active: 'Сейчас не ваша очередь: заявка стоит на другой задаче',
     purchase_task_not_found: 'Задача согласования не найдена',
@@ -208,6 +210,7 @@ export const spaApiErrorDictionary = {
     purchase_category_name_taken: 'This name is already taken',
     purchase_category_not_found: 'Category or item not found',
     purchase_comment_required: 'Add a comment — a return needs a reason',
+    purchase_contract_exists: 'This request already has a contract attached',
     purchase_concurrent_update: 'Someone changed this before you. Refresh the page and try again',
     purchase_file_editor_failed: 'Could not save the file from the editor',
     purchase_file_locked: 'This file cannot be deleted: the request has passed the stage that required it',
@@ -240,6 +243,7 @@ export const spaApiErrorDictionary = {
     purchase_route_task_invalid:
       'Check the task: it needs a role or a pool, and named employees do not belong in a template',
     purchase_route_version_required: 'This page is out of date: refresh it and repeat the edit',
+    purchase_contract_review_required: 'Finish the contract review first — the task cannot be approved without it',
     purchase_task_file_required: 'Attach the required document first — the task cannot be closed without it',
     purchase_task_not_active: 'Not your turn: the request is on a different task',
     purchase_task_not_found: 'Approval task not found',

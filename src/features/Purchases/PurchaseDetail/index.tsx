@@ -16,7 +16,7 @@ import { PurchaseMemoModal } from '../PurchaseMemoModal';
 import { StatusChip } from '../components/StatusChip';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
 import { buildPurchaseMemoHtmlForDetail } from '../printPurchaseMemo';
-import { usePurchaseDecisionInbox } from '../usePurchaseDecisionInbox';
+import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../usePurchaseDecisionInbox';
 
 import { Activity } from './Activity';
 import { CardInfo } from './CardInfo';
@@ -45,6 +45,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       void dispatch(fetchPurchaseDetail(purchaseId));
     },
   });
+  useOpenDecisionFromUrl(inbox.open, onBack ? purchaseId : null);
 
   useEffect(() => {
     void dispatch(fetchPurchaseDetail(purchaseId));

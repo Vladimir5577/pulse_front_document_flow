@@ -494,6 +494,15 @@ export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number
       },
     );
 
+export const passPurchaseContractReview = (purchaseId: number, taskId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await apiFetch<unknown>(`/spa/api/purchases/${purchaseId}/tasks/${taskId}/contract-review`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+  };
+
 export const savePurchaseFileEditor = (
   purchaseId: number,
   fileId: number,
