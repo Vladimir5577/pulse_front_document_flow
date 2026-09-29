@@ -243,7 +243,6 @@ export default function Purchases() {
             <PurchaseDecisionInboxButton
               count={inbox.queue.length}
               loaded={inbox.queueLoaded}
-              loading={inbox.queueLoading}
               onPress={() => inbox.open()}
             />
             <PurchaseDecisionModal

@@ -36,6 +36,32 @@ export function nextStagePurpose(
     .sort((a, b) => a.position - b.position)[0]?.purpose.value;
 }
 
+/**
+ * Заявка ждёт подпись директора сразу перед оплатой.
+ * В ленте это «Согласование, Директор» (сейчас 5-й шаг). Номер шага не якорь:
+ * маршрут переставляют, признак — роль и следующий этап.
+ */
+export function isDirectorPayHandoff(purchase: {
+  actions: { activeTaskId: number | null };
+  stages: ReadonlyArray<{
+    position: number;
+    purpose: { value: string };
+    status: { value: string };
+    tasks: ReadonlyArray<{ id: number; approverRole: { value: string | null } | null }>;
+  }>;
+}): boolean {
+  const taskId = purchase.actions.activeTaskId;
+  if (taskId == null) {
+    return false;
+  }
+  const stage = purchase.stages.find((item) => item.tasks.some((task) => task.id === taskId));
+  if (!stage || stage.purpose.value !== 'SIGN_OFF') {
+    return false;
+  }
+  const task = stage.tasks.find((item) => item.id === taskId);
+  return task?.approverRole?.value === 'DIRECTOR' && nextStagePurpose(purchase.stages, stage) === 'PAYMENT';
+}
+
 /** Согласование закрыто, но этап исполнения ещё живой — не «уже утвердили». */
 export function isPurchaseInExecution(
   status: string,

@@ -39,7 +39,7 @@ import {
   DIRECTOR_STATUS_VALUES,
   PURCHASE_LIST_GROUPS,
 } from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isPurchaseOverdue } from './utils';
+import { formatPurchaseAmount, formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from './utils';
 
 function parsePurchaseId(value: string | null): number | null {
   if (!value) return null;
@@ -92,7 +92,8 @@ export function PurchaseDirectorView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
-  const { isAdmin } = usePurchaseAccess();
+  const { isAdmin, roles } = usePurchaseAccess();
+  const isDirector = roles.some((role) => role.code === 'DIRECTOR');
   const { items, page, pageSize, total, filters, loading, error, actionLoading } =
     useAppSelector((state) => state.purchases);
 
@@ -104,6 +105,7 @@ export function PurchaseDirectorView() {
   const [isReady, setReady] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
+  const [inboxLane, setInboxLane] = useState<'decision' | 'pay'>('decision');
 
   const inbox = usePurchaseDecisionInbox({
     onDecided: (purchaseId) => {
@@ -114,6 +116,22 @@ export function PurchaseDirectorView() {
     },
   });
   useOpenDecisionFromUrl(inbox.open, isReady && (isLg || selectedId == null) ? selectedId : null);
+
+  const payQueue = useMemo(
+    () => (isDirector ? inbox.queue.filter(isDirectorPayHandoff) : []),
+    [inbox.queue, isDirector],
+  );
+  const decisionQueue = useMemo(
+    () => (isDirector ? inbox.queue.filter((item) => !isDirectorPayHandoff(item)) : inbox.queue),
+    [inbox.queue, isDirector],
+  );
+
+  useEffect(() => {
+    if (inbox.focusId == null) {
+      return;
+    }
+    setInboxLane(payQueue.some((item) => item.id === inbox.focusId) ? 'pay' : 'decision');
+  }, [inbox.focusId, payQueue]);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -385,12 +403,30 @@ export function PurchaseDirectorView() {
   }, [actionLoading, handlePurge, handleSelect, isAdmin, items, loading, selectedId]);
 
   const reviewButton = (
-    <PurchaseDecisionInboxButton
-      count={inbox.queue.length}
-      loaded={inbox.queueLoaded}
-      loading={inbox.queueLoading}
-      onPress={() => inbox.open()}
-    />
+    <div className="mb-3 flex shrink-0 gap-2">
+      <PurchaseDecisionInboxButton
+        className="min-w-0 flex-1"
+        count={decisionQueue.length}
+        loaded={inbox.queueLoaded}
+        onPress={() => {
+          setInboxLane('decision');
+          inbox.open();
+        }}
+      />
+      {isDirector ? (
+        <PurchaseDecisionInboxButton
+          className="min-w-0 flex-1"
+          count={payQueue.length}
+          loaded={inbox.queueLoaded}
+          pendingLabel="На оплату"
+          emptyLabel="Заявок на оплату нет"
+          onPress={() => {
+            setInboxLane('pay');
+            inbox.open();
+          }}
+        />
+      ) : null}
+    </div>
   );
 
   const listPane = (
@@ -399,7 +435,7 @@ export function PurchaseDirectorView() {
       {reviewButton}
       <PurchaseDecisionModal
         isOpen={inbox.isOpen}
-        queue={inbox.queue}
+        queue={inboxLane === 'pay' ? payQueue : decisionQueue}
         isLoading={inbox.queueLoading}
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
