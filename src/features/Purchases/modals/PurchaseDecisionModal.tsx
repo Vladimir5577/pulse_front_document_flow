@@ -16,7 +16,6 @@ import {
   changePurchaseRoute,
   decidePurchaseTask,
   sendPurchaseTriage,
-  transitionPurchase,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type {
@@ -409,21 +408,8 @@ export function PurchaseDecisionModal({
       return;
     }
 
-    if (isTriage) {
-      await decideTriage({ action: 'cancel' }, 'Заявка отменена');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await dispatch(transitionPurchase(purchase.id, 'cancel'));
-      finish(purchase.id, 'Заявка отменена');
-    } catch {
-      // apiFetch показывает toast
-    } finally {
-      setSaving(false);
-    }
-  }, [confirmDialog, decideTriage, dispatch, finish, isTriage, purchase]);
+    await decideTriage({ action: 'cancel' }, 'Заявка отменена');
+  }, [confirmDialog, decideTriage, purchase]);
 
   const toggleApprover = useCallback((stageId: number, userId: number | null) => {
     if (userId == null) {
@@ -648,7 +634,7 @@ export function PurchaseDecisionModal({
                         Вернуть в отдел закупок
                       </Button>
                     ) : null}
-                    {purchase.actions.canCancel && !purchase.actions.canDelete ? (
+                    {isTriage ? (
                       <Button
                         fullWidth
                         variant="danger"

@@ -187,7 +187,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       />
       <Files detail={shown} purchaseId={purchaseId} />
       <Positions detail={shown} />
-      <Route detail={shown} />
+      {/*<Route detail={shown} />*/}
       <Activity detail={shown} purchaseId={purchaseId} />
     </div>
   );

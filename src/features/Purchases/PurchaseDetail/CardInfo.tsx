@@ -215,18 +215,6 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
     }
   }, [detail, dispatch, purchaseId, sourcingDraft]);
 
-  const handleCancel = useCallback(async () => {
-    const ok = await confirmDialog({
-      title: 'Отменить заявку?',
-      message: 'Заявка перейдёт в статус «Отменено». Это действие необратимо.',
-      confirmLabel: 'Отменить заявку',
-      danger: true,
-    });
-    if (ok) {
-      await runTransition('cancel', undefined, 'Заявка отменена');
-    }
-  }, [confirmDialog, runTransition]);
-
   const handleDelete = useCallback(async () => {
     const ok = await confirmDialog({
       title: 'Удалить черновик?',
@@ -264,8 +252,8 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           <dt className="text-muted text-sm">Заявитель</dt>
           <dd>{detail.createdBy?.name ?? '—'}</dd>
 
-          <dt className="text-muted text-sm">Исполнитель</dt>
-          <dd>{detail.executor?.name ?? '—'}</dd>
+          {/*<dt className="text-muted text-sm">Исполнитель</dt>*/}
+          {/*<dd>{detail.executor?.name ?? '—'}</dd>*/}
 
           {/* Результат ресёрча отдела закупок: автор поставщика не знает */}
           <dt className="text-muted text-sm">Поставщик</dt>
@@ -490,12 +478,6 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           {actions.canEdit && detail.status.value !== 'REJECTED' ? (
             <Button variant="secondary" size="sm" onPress={() => router.push(`/purchases/${detail.id}/edit`)}>
               Редактировать
-            </Button>
-          ) : null}
-          {actions.canCancel && !actions.canDelete ? (
-            <Button variant="secondary" size="sm" className="text-danger" isPending={actionLoading}
-              onPress={() => void handleCancel()}>
-              Отменить заявку
             </Button>
           ) : null}
           {actions.canDelete ? (

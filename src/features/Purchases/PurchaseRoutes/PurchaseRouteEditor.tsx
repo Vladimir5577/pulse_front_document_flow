@@ -38,7 +38,7 @@ interface ChoiceSelectProps {
   label: string;
   /** Пункт «не выбрано»; null — обязательный список, такого пункта нет. */
   noneLabel: string | null;
-  options: PurchaseChoice[];
+  options: readonly PurchaseChoice[];
   value: string | null;
   isDisabled: boolean;
   onChange: (value: string | null) => void;

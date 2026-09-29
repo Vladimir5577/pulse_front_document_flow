@@ -49,9 +49,11 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
       state = 'current';
     }
 
+    const names = [...new Set(stage.tasks.map((task) => task.title.trim()).filter(Boolean))];
+
     return {
       key: `stage-${stage.id}`,
-      label: stage.title,
+      label: names.length > 1 ? `${stage.purpose.label}, ${names.join(', ')}` : stage.title,
       // Пока людей не выбрали, показываем это прямо: иначе этап без задач
       // читается как пустой провал в маршруте.
       hint: stage.awaitingAssignment
