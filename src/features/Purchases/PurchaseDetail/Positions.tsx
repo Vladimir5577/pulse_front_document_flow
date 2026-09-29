@@ -1,8 +1,7 @@
 'use client';
 
 import { ChevronDown } from '@gravity-ui/icons';
-import { Chip, Table } from '@heroui/react';
-import { Widget } from '@heroui-pro/react';
+import { Table } from '@heroui/react';
 import { Fragment, useCallback, useMemo, useState } from 'react';
 
 import { WikiText } from '@/components/WikiText';
@@ -33,139 +32,125 @@ export function Positions({ detail }: PositionsProps) {
     );
   }, []);
 
-  return (
-    <Widget className="w-full">
-      <Widget.Header className="flex h-auto flex-row items-center justify-between py-3">
-        <Widget.Title>Позиции</Widget.Title>
-        {detail.items.length > 0 ? (
-          <Chip size="sm" variant="primary" color="accent">
-            <Chip.Label>{detail.items.length}</Chip.Label>
-          </Chip>
-        ) : null}
-      </Widget.Header>
-      <Widget.Content>
-        {detail.items.length === 0 ? (
-          <div className="text-muted text-sm">Позиции не добавлены.</div>
-        ) : (
-          <Table>
-            <Table.ScrollContainer>
-              <Table.Content aria-label="Позиции заявки">
-                <Table.Header>
-                  <Table.Column id="index" className="w-12">
+  return detail.items.length === 0 ? (
+    <div className="text-muted text-sm">Позиции не добавлены.</div>
+  ) : (
+    <Table>
+      <Table.ScrollContainer>
+        <Table.Content aria-label="Позиции заявки">
+          <Table.Header>
+            <Table.Column id="index" className="w-12">
                     №
-                  </Table.Column>
-                  <Table.Column isRowHeader id="name">
+            </Table.Column>
+            <Table.Column isRowHeader id="name">
                     Наименование
-                  </Table.Column>
-                  <Table.Column id="qty" className="w-20 text-right">
+            </Table.Column>
+            <Table.Column id="qty" className="w-20 text-right">
                     Кол-во
-                  </Table.Column>
-                  <Table.Column id="price" className="w-28 text-right">
+            </Table.Column>
+            <Table.Column id="price" className="w-28 text-right">
                     Цена, ₽
-                  </Table.Column>
-                  <Table.Column id="sum" className="w-28 text-right">
+            </Table.Column>
+            <Table.Column id="sum" className="w-28 text-right">
                     Итого, ₽
-                  </Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {groupedItems.map(({ categoryId, categoryName, rows }) => {
-                    const isOpen = !collapsedCategoryIds.includes(categoryId);
-                    return (
-                      <Fragment key={categoryId}>
-                        {showItemGroups ? (
-                          <Table.Row id={`category-${categoryId}`}>
-                            <Table.Cell colSpan={5} className="bg-default/40 py-1">
-                              <button
-                                type="button"
-                                className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
-                                aria-expanded={isOpen}
-                                onClick={() => toggleItemCategory(categoryId)}
-                              >
-                                <ChevronDown
-                                  className={cn(
-                                    'size-4 shrink-0 transition-transform',
-                                    !isOpen && '-rotate-90',
-                                  )}
-                                  aria-hidden
-                                />
-                                {categoryName}
-                              </button>
-                            </Table.Cell>
-                          </Table.Row>
-                        ) : null}
-                        {isOpen || !showItemGroups
-                          ? rows.map(({ item, index }) => {
-                            /* Что решил директор: снятую позицию показываем зачёркнутой, а
+            </Table.Column>
+          </Table.Header>
+          <Table.Body>
+            {groupedItems.map(({ categoryId, categoryName, rows }) => {
+              const isOpen = !collapsedCategoryIds.includes(categoryId);
+              return (
+                <Fragment key={categoryId}>
+                  {showItemGroups ? (
+                    <Table.Row id={`category-${categoryId}`}>
+                      <Table.Cell colSpan={5} className="bg-default/40 py-1">
+                        <button
+                          type="button"
+                          className="text-foreground flex w-full items-center gap-1.5 text-left text-sm font-semibold"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleItemCategory(categoryId)}
+                        >
+                          <ChevronDown
+                            className={cn(
+                              'size-4 shrink-0 transition-transform',
+                              !isOpen && '-rotate-90',
+                            )}
+                            aria-hidden
+                          />
+                          {categoryName}
+                        </button>
+                      </Table.Cell>
+                    </Table.Row>
+                  ) : null}
+                  {isOpen || !showItemGroups
+                    ? rows.map(({ item, index }) => {
+                      /* Что решил директор: снятую позицию показываем зачёркнутой, а
                                  урезанное количество — рядом с заявленным. Прятать нельзя:
                                  автор должен видеть, что из его заявки согласовали не всё. */
-                            const approved = item.approvedQuantity !== null
-                              ? Number(item.approvedQuantity)
-                              : Number(item.quantity);
-                            const cut =
+                      const approved = item.approvedQuantity !== null
+                        ? Number(item.approvedQuantity)
+                        : Number(item.quantity);
+                      const cut =
                                 item.approvedQuantity !== null
                                 && approved !== Number(item.quantity);
 
-                            return (
-                              <Table.Row
-                                key={item.id ?? item.position}
-                                id={String(item.id ?? `pos-${item.position}`)}
-                                className={item.excluded ? 'text-muted' : undefined}
-                              >
-                                <Table.Cell className="text-muted tabular-nums">
-                                  {index}
-                                </Table.Cell>
-                                <Table.Cell className="min-w-0 font-medium">
-                                  <span className={item.excluded ? 'line-through' : 'text-pretty break-words'}>
-                                    {item.name}
-                                  </span>
-                                  {item.excluded ? (
-                                    <span className="text-danger ml-2 text-xs font-normal">
+                      return (
+                        <Table.Row
+                          key={item.id ?? item.position}
+                          id={String(item.id ?? `pos-${item.position}`)}
+                          className={item.excluded ? 'text-muted' : undefined}
+                        >
+                          <Table.Cell className="text-muted tabular-nums">
+                            {index}
+                          </Table.Cell>
+                          <Table.Cell className="min-w-0 font-medium">
+                            <span className={item.excluded ? 'line-through' : 'text-pretty break-words'}>
+                              {item.name}
+                            </span>
+                            {item.excluded ? (
+                              <span className="text-danger ml-2 text-xs font-normal">
                                         снята директором
-                                    </span>
-                                  ) : null}
-                                  {item.description ? (
-                                    <div className="text-muted text-xs font-normal whitespace-pre-wrap">
-                                      <WikiText text={item.description} />
-                                    </div>
-                                  ) : null}
-                                </Table.Cell>
-                                <Table.Cell className="text-right tabular-nums">
-                                  {item.excluded ? Number(item.quantity) : approved}
-                                  {cut && !item.excluded ? (
-                                    <span className="text-muted ml-1 text-xs line-through">
-                                      {Number(item.quantity)}
-                                    </span>
-                                  ) : null}
-                                </Table.Cell>
-                                <Table.Cell className="text-right tabular-nums">
-                                  {formatPurchaseNumber(Number(item.estimatedPrice))}
-                                </Table.Cell>
-                                <Table.Cell className="text-right tabular-nums">
-                                  {item.excluded
-                                    ? '—'
-                                    : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
-                                </Table.Cell>
-                              </Table.Row>
-                            );
-                          })
-                          : null}
-                      </Fragment>
-                    );
-                  })}
-                  <Table.Row id="items-total">
-                    <Table.Cell colSpan={4} className="font-medium">
+                              </span>
+                            ) : null}
+                            {item.description ? (
+                              <div className="text-muted text-xs font-normal whitespace-pre-wrap">
+                                <WikiText text={item.description} />
+                              </div>
+                            ) : null}
+                          </Table.Cell>
+                          <Table.Cell className="text-right tabular-nums">
+                            {item.excluded ? Number(item.quantity) : approved}
+                            {cut && !item.excluded ? (
+                              <span className="text-muted ml-1 text-xs line-through">
+                                {Number(item.quantity)}
+                              </span>
+                            ) : null}
+                          </Table.Cell>
+                          <Table.Cell className="text-right tabular-nums">
+                            {formatPurchaseNumber(Number(item.estimatedPrice))}
+                          </Table.Cell>
+                          <Table.Cell className="text-right tabular-nums">
+                            {item.excluded
+                              ? '—'
+                              : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })
+                    : null}
+                </Fragment>
+              );
+            })}
+            <Table.Row id="items-total">
+              <Table.Cell colSpan={4} className="font-medium">
                       Итого
-                    </Table.Cell>
-                    <Table.Cell className="text-right font-medium tabular-nums">
-                      {formatPurchaseNumber(detail.totalAmount)}
-                    </Table.Cell>
-                  </Table.Row>
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
-        )}
-      </Widget.Content>
-    </Widget>
+              </Table.Cell>
+              <Table.Cell className="text-right font-medium tabular-nums">
+                {formatPurchaseNumber(detail.totalAmount)}
+              </Table.Cell>
+            </Table.Row>
+          </Table.Body>
+        </Table.Content>
+      </Table.ScrollContainer>
+    </Table>
   );
 }

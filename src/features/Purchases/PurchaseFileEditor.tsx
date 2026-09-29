@@ -222,7 +222,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     } finally {
       setSaving(false);
     }
-  }, [dispatch, leaveEditor, purchaseId, router, session?.taskId, storeDocument]);
+  }, [dispatch, leaveEditor, purchaseId, router, session, storeDocument]);
 
   if (failed) {
     return (

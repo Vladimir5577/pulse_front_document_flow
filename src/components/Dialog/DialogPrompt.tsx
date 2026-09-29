@@ -6,6 +6,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -33,8 +34,10 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
   const filesRef = useRef<File[]>([]);
   const contentRef = useRef<PromptOptions | null>(null);
   const formId = useId();
-  filesRef.current = files;
-  contentRef.current = content;
+  useEffect(() => {
+    filesRef.current = files;
+    contentRef.current = content;
+  }, [files, content]);
 
   const dismiss = useCallback((text: string | null) => {
     if (closingRef.current) return;

@@ -11,7 +11,6 @@ import { fetchPurchaseDetail } from '@/redux/purchases/purchasesThunk';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 
-import { PurchaseMemoDownloadButton } from '../PurchaseMemoDownloadButton';
 import { PurchaseMemoModal } from '../PurchaseMemoModal';
 import { StatusChip } from '../components/StatusChip';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
@@ -135,16 +134,16 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Заявка №{shown.id}</h1>
+        <StatusChip currentStage={shown.currentStage} status={shown.status} />
         <Button
+          className="ml-auto"
           size="sm"
-          variant="secondary"
-          aria-label="Печатная форма"
+          variant="tertiary"
           onPress={() => setMemoOpen(true)}
         >
           <Printer className="size-4 text-foreground" />
+          Служебная записка
         </Button>
-        <PurchaseMemoDownloadButton html={memoHtml} purchaseId={shown.id} />
-        <StatusChip currentStage={shown.currentStage} status={shown.status} />
       </div>
 
       <PurchaseMemoModal

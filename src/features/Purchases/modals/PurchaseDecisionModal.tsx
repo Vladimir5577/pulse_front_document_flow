@@ -303,7 +303,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, editsLines, files, finish, isTriage, items, myStage, myTask?.approverRole?.value, myTask?.requiresFileType, purchase]);
+  }, [dispatch, editsLines, files, finish, isTriage, items, myStage, myTask, purchase]);
 
   const handleRouteChange = useCallback(
     async (templateId: number) => {
@@ -364,7 +364,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, isTriage, myTask?.requiresFileType, promptDialog, purchase]);
+  }, [dispatch, finish, isTriage, myTask, promptDialog, purchase]);
 
   const handleReturnToSourcing = useCallback(async () => {
     if (!purchase || purchase.actions.activeTaskId == null) {
@@ -396,7 +396,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, myTask?.requiresFileType, promptDialog, purchase]);
+  }, [dispatch, finish, myTask, promptDialog, purchase]);
 
   const handleCancel = useCallback(async () => {
     if (!purchase) {
