@@ -17,7 +17,7 @@ import type {
   PurchaseTaskAssignment,
 } from '@/types/features/purchases';
 
-import { PURCHASE_CONTRACT_REVIEW_CHOICES } from '../constants';
+import { PURCHASE_CONTRACT_REVIEW_CHOICES } from '../../constants';
 import {
   CANDIDATE_POOL_ROLE,
   chainSteps,

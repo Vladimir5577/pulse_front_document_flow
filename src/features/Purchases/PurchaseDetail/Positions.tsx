@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
-import { OTHER_CATEGORY_ID, numberedPurchaseMemoGroups } from '../printPurchaseMemo';
-import { formatPurchaseNumber } from '../utils';
+import { OTHER_CATEGORY_ID, numberedPurchaseMemoGroups } from '../utils/printPurchaseMemo';
+import { formatPurchaseNumber } from '../utils/utils';
 
 interface PositionsProps {
   detail: PurchaseDetail;

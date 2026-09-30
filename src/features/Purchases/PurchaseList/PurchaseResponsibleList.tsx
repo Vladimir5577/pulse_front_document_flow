@@ -23,13 +23,11 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseListItem } from '@/types/features/purchases';
 
-import { PurchaseDetail } from './PurchaseDetail';
-import { PurchaseAdminNav } from './components/PurchaseAdminNav';
-import { PurchaseDetailPanelToggle } from './components/PurchaseDetailPanelToggle';
-import { PurchaseDecisionModal } from './modals/PurchaseDecisionModal';
-import { usePurchaseAccess } from './usePurchaseAccess';
-import { PurchaseDecisionInboxButton, useOpenDecisionFromUrl, usePurchaseDecisionInbox } from './usePurchaseDecisionInbox';
-import { PurchaseProgressCell } from './components/PurchaseProgressCell';
+import { PurchaseDetail } from '../PurchaseDetail';
+import { PurchaseAdminNav } from '../components/PurchaseAdminNav';
+import { PurchaseDecisionInboxButton } from '../components/PurchaseDecisionInboxButton';
+import { PurchaseDetailPanelToggle } from '../components/PurchaseDetailPanelToggle';
+import { PurchaseProgressCell } from '../components/PurchaseProgressCell';
 import {
   ADMIN_DEFAULT_FILTER,
   ADMIN_FILTER_STORAGE_KEY,
@@ -38,8 +36,11 @@ import {
   DIRECTOR_FILTER_STORAGE_KEY,
   DIRECTOR_STATUS_VALUES,
   PURCHASE_LIST_GROUPS,
-} from './constants';
-import { formatPurchaseAmount, formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from './utils';
+} from '../constants';
+import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
+import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
+import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
+import { formatPurchaseAmount, formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
 
 function parsePurchaseId(value: string | null): number | null {
   if (!value) return null;
@@ -81,12 +82,11 @@ function readListFilter(isAdmin: boolean): { statuses: string[]; minAmount: numb
 }
 
 /**
- * Вид для тех, кто видит все заявки (полномочие VIEW_ALL: директор, отдел
- * закупок, финдиректор). Список остаётся, в правой панели та же полная заявка,
- * что у автора. На узком экране она занимает экран. Ховер по названию —
- * тултип «кто создал + обоснование».
+ * Список тех, кто видит все заявки (VIEW_ALL: директор, отдел закупок,
+ * финдиректор). Справа та же карточка, что у автора. На узком экране она
+ * занимает экран. Ховер по названию — тултип «кто создал + обоснование».
  */
-export function PurchaseDirectorView() {
+export function PurchaseResponsibleList() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();

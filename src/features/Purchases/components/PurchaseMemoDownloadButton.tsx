@@ -3,9 +3,7 @@
 import { ArrowDownToLine } from '@gravity-ui/icons';
 import { Button, Dropdown, Label } from '@heroui/react';
 
-import {
-  downloadPurchaseMemo,
-} from './printPurchaseMemo';
+import { downloadPurchaseMemo } from '../utils/printPurchaseMemo';
 
 type PurchaseMemoDownloadButtonProps = {
   html: string;

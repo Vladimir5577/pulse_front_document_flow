@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 
-import { PurchaseForm } from '@/features/Purchases/PurchaseForm';
+import { PurchaseCreateEditForm } from '@/features/Purchases/PurchaseCreateEditForm';
 
 export default function PurchaseEditPage({
   params,
@@ -14,5 +14,5 @@ export default function PurchaseEditPage({
   if (!Number.isFinite(purchaseId) || purchaseId <= 0) {
     return <p className="p-4 text-sm">Некорректный идентификатор заявки</p>;
   }
-  return <PurchaseForm purchaseId={purchaseId} />;
+  return <PurchaseCreateEditForm purchaseId={purchaseId} />;
 }

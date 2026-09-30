@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 import type { PurchaseListItem, PurchaseStageSummary } from '@/types/features/purchases';
 
-import { displayPurchaseStatusLabel, visiblePurchaseStages } from '../utils';
+import { displayPurchaseStatusLabel, visiblePurchaseStages } from '../utils/utils';
 
 interface PurchaseProgressCellProps {
   status: PurchaseListItem['status'];

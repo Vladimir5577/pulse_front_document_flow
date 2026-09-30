@@ -20,7 +20,7 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseSavePayload } from '@/types/features/purchases';
 
-import { formatPurchaseAmount } from './utils';
+import { formatPurchaseAmount } from '../utils/utils';
 
 /** Файл, выбранный до сохранения заявки: грузится после создания, когда появится id. */
 interface AttachmentDraft {
@@ -91,7 +91,7 @@ function PurchaseFileZone({
   );
 }
 
-interface PurchaseFormProps {
+interface PurchaseCreateEditFormProps {
   /** Без id — создание новой заявки. */
   purchaseId?: number;
 }
@@ -117,7 +117,7 @@ const emptyItem = (): ItemDraft => ({
   estimatedPrice: '',
 });
 
-export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
+export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { detail, detailLoading, saveLoading } = useAppSelector((state) => state.purchases);

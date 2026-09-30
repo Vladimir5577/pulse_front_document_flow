@@ -24,7 +24,7 @@ import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { PurchaseStepper } from '../components/PurchaseStepper';
 import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from '../constants';
-import { formatPurchaseAmount, isPurchaseOverdue, nextStagePurpose, purchaseDecisionActionLabel } from '../utils';
+import { formatPurchaseAmount, isPurchaseOverdue, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
 
 interface CardInfoProps {
   detail: PurchaseDetail;

@@ -25,9 +25,9 @@ import type {
   PurchaseModuleRole,
 } from '@/types/features/purchases';
 
-import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
-import { PURCHASE_NAV_LINK_CLASS } from '../constants';
-import { usePurchaseAccess } from '../usePurchaseAccess';
+import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
+import { PURCHASE_NAV_LINK_CLASS } from '../../constants';
+import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
 import { PurchaseApproverRolesDialog } from './PurchaseApproverRolesDialog';
 

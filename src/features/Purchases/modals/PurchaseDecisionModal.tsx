@@ -23,7 +23,7 @@ import type {
 } from '@/types/features/purchases';
 
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
-import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils';
+import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
 import { InformationHint } from '../components/InformationHint';
 
 interface PurchaseDecisionModalProps {

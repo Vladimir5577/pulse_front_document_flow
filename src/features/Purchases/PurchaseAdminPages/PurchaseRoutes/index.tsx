@@ -27,9 +27,9 @@ import type {
   PurchaseRouteTemplate,
 } from '@/types/features/purchases';
 
-import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
-import { PURCHASE_NAV_LINK_CLASS } from '../constants';
-import { usePurchaseAccess } from '../usePurchaseAccess';
+import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
+import { PURCHASE_NAV_LINK_CLASS } from '../../constants';
+import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
 import { PurchaseRouteEditor } from './PurchaseRouteEditor';
 

@@ -11,11 +11,11 @@ import { fetchPurchaseDetail } from '@/redux/purchases/purchasesThunk';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 
-import { PurchaseMemoModal } from '../PurchaseMemoModal';
 import { StatusChip } from '../components/StatusChip';
+import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
-import { buildPurchaseMemoHtmlForDetail } from '../printPurchaseMemo';
-import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../usePurchaseDecisionInbox';
+import { PurchaseMemoModal } from '../modals/PurchaseMemoModal';
+import { buildPurchaseMemoHtmlForDetail } from '../utils/printPurchaseMemo';
 
 import { Activity } from './Activity';
 import { CardInfo } from './CardInfo';

@@ -4,7 +4,7 @@ import { Printer } from '@gravity-ui/icons';
 import { Button, Modal } from '@heroui/react';
 import { useRef } from 'react';
 
-import { PurchaseMemoDownloadButton } from './PurchaseMemoDownloadButton';
+import { PurchaseMemoDownloadButton } from '../components/PurchaseMemoDownloadButton';
 
 type PurchaseMemoModalProps = {
   html: string;

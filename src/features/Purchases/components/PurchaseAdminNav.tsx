@@ -7,7 +7,7 @@ import {
   PURCHASE_ADMIN_LINKS,
   PURCHASE_NAV_LINK_CLASS,
 } from '../constants';
-import { usePurchaseAccess } from '../usePurchaseAccess';
+import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 
 /** Верхние ссылки модуля закупок — как ADMIN_LINKS в /inventory. */
 export function PurchaseAdminNav() {

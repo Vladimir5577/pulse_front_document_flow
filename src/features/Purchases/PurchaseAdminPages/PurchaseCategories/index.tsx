@@ -25,9 +25,9 @@ import {
   uploadPurchaseCategoryItemImage,
 } from '@/redux/purchases/purchaseCategoriesThunk';
 
-import { PurchaseAccessGate } from '../components/PurchaseAccessGate';
-import { PURCHASE_NAV_LINK_CLASS } from '../constants';
-import { usePurchaseAccess } from '../usePurchaseAccess';
+import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
+import { PURCHASE_NAV_LINK_CLASS } from '../../constants';
+import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
 /** Справочник категорий закупок с номенклатурой. Ведёт отдел закупок. */
 export default function PurchaseCategories() {

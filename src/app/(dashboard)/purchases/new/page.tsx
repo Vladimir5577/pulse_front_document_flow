@@ -1,7 +1,7 @@
 'use client';
 
-import { PurchaseForm } from '@/features/Purchases/PurchaseForm';
+import { PurchaseCreateEditForm } from '@/features/Purchases/PurchaseCreateEditForm';
 
 export default function PurchaseCreatePage() {
-  return <PurchaseForm />;
+  return <PurchaseCreateEditForm />;
 }

@@ -4,7 +4,7 @@ import { Check, Minus, Xmark } from '@gravity-ui/icons';
 
 import type { PurchaseStage } from '@/types/features/purchases';
 
-import { visiblePurchaseStages } from '../utils';
+import { visiblePurchaseStages } from '../utils/utils';
 
 interface PurchaseStepperProps {
   status: string;

@@ -7,7 +7,7 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { PURCHASE_CONTRACT_REVIEW_CHOICES, PURCHASE_FILE_TYPE_CHOICES } from '../constants';
-import { visiblePurchaseStages } from '../utils';
+import { visiblePurchaseStages } from '../utils/utils';
 
 interface RouteProps {
   detail: PurchaseDetail;

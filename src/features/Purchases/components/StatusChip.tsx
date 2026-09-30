@@ -2,7 +2,7 @@ import { Chip } from '@heroui/react';
 
 import type { PurchaseChoice, PurchaseCurrentStage } from '@/types/features/purchases';
 
-import { getPurchaseStatusColor, isPurchaseInExecution } from '../utils';
+import { getPurchaseStatusColor, isPurchaseInExecution } from '../utils/utils';
 
 interface StatusChipProps {
   status: PurchaseChoice;
