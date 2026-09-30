@@ -1,8 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, Xmark } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Checkbox, Input, ListBox, Modal, Select, Spinner, Switch, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Modal, Spinner, Switch, TextField } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -13,7 +12,6 @@ import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import { fetchPurchaseApprovers } from '@/redux/purchases/purchaseApproversThunk';
 import {
-  changePurchaseRoute,
   decidePurchaseTask,
   sendPurchaseTriage,
   uploadPurchaseFile,
@@ -38,11 +36,6 @@ interface PurchaseDecisionModalProps {
   initialPurchaseId?: number | null;
   /** Заявка получила решение и уходит из очереди. */
   onDecided: (purchaseId: number) => void;
-  /**
-   * Заявка изменилась, но осталась в очереди: сменили маршрут. Карточка нужна
-   * свежая — от маршрута зависит, куда назначать согласантов.
-   */
-  onPurchaseUpdated: (purchase: PurchaseDetail) => void;
 }
 
 /** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
@@ -73,7 +66,6 @@ export function PurchaseDecisionModal({
   isLoading,
   initialPurchaseId = null,
   onDecided,
-  onPurchaseUpdated,
 }: PurchaseDecisionModalProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -126,7 +118,13 @@ export function PurchaseDecisionModal({
   }, [index, queue.length]);
 
   const purchase = queue[index];
-  const isTriage = purchase?.actions.canChangeRoute === true;
+  const myTask = purchase?.stages
+    .flatMap((stage) => stage.tasks)
+    .find((task) => task.id === purchase.actions.activeTaskId);
+  const myStage = purchase?.stages.find((stage) =>
+    stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
+  );
+  const isTriage = myStage?.purpose.value === 'TRIAGE';
 
   useEffect(() => {
     setItems(buildDraft(purchase));
@@ -199,12 +197,6 @@ export function PurchaseDecisionModal({
 
   const canAssignApprovers = assignableStages.length > 0;
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
-  const myTask = purchase?.stages
-    .flatMap((stage) => stage.tasks)
-    .find((task) => task.id === purchase.actions.activeTaskId);
-  const myStage = purchase?.stages.find((stage) =>
-    stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
-  );
   /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
   const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
 
@@ -304,27 +296,6 @@ export function PurchaseDecisionModal({
       setSaving(false);
     }
   }, [dispatch, editsLines, files, finish, isTriage, items, myStage, myTask, purchase]);
-
-  const handleRouteChange = useCallback(
-    async (templateId: number) => {
-      if (!purchase) {
-        return;
-      }
-
-      setSaving(true);
-      try {
-        const updated = await dispatch(changePurchaseRoute(purchase.id, templateId));
-        setAssignments({});
-        onPurchaseUpdated(updated);
-        toast.success('Маршрут заявки изменён');
-      } catch {
-        // apiFetch показывает toast
-      } finally {
-        setSaving(false);
-      }
-    },
-    [dispatch, onPurchaseUpdated, purchase],
-  );
 
   const handleReject = useCallback(async () => {
     if (!purchase) {
@@ -646,43 +617,7 @@ export function PurchaseDecisionModal({
                     ) : null}
                   </div>
 
-                  {purchase.actions.canChangeRoute && purchase.actions.routeOptions.length > 1 ? (
-                    <div>
-                      <h4 className="text-foreground mb-2 text-sm font-semibold">Маршрут</h4>
-                      <Select
-                        aria-label="Маршрут заявки"
-                        className="w-full"
-                        isDisabled={isSaving}
-                        value={
-                          purchase.route.templateId != null ? String(purchase.route.templateId) : ''
-                        }
-                        onChange={(next: Key | null) =>
-                          next && void handleRouteChange(Number(next))}
-                      >
-                        <Select.Trigger>
-                          <Select.Value />
-                          <Select.Indicator />
-                        </Select.Trigger>
-                        <Select.Popover>
-                          <ListBox aria-label="Заготовки маршрутов">
-                            {purchase.actions.routeOptions.map((option) => (
-                              <ListBox.Item
-                                key={option.id}
-                                id={String(option.id)}
-                                textValue={option.name}
-                              >
-                                {option.name}
-                                <ListBox.ItemIndicator />
-                              </ListBox.Item>
-                            ))}
-                          </ListBox>
-                        </Select.Popover>
-                      </Select>
-                      <p className="text-muted mt-1 text-xs">
-                        Смена маршрута пересобирает шаги заявки заново.
-                      </p>
-                    </div>
-                  ) : purchase.route.name ? (
+                  {purchase.route.name ? (
                     <p className="text-muted text-xs">Маршрут: {purchase.route.name}</p>
                   ) : null}
 

@@ -113,7 +113,6 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}
-        onPurchaseUpdated={inbox.handlePurchaseUpdated}
       />
       {embedded ? (
         <div className="flex items-start gap-1">

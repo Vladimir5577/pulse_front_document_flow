@@ -64,7 +64,6 @@ export const spaApiErrorDictionary = {
     purchase_route_is_default:
       'Маршрут назначен по умолчанию — сначала выберите для этого вида заявок другой',
     purchase_route_meta_invalid: 'Проверьте шапку маршрута: название и виды заявок',
-    purchase_route_not_changeable: 'Маршрут уже не сменить: разбор пройден или дальше есть решения',
     purchase_route_not_configured:
       'Маршрут для этого вида заявок не настроен или больше не годится — обратитесь к администратору',
     purchase_route_not_found: 'Заготовка маршрута не найдена',
@@ -232,8 +231,6 @@ export const spaApiErrorDictionary = {
     purchase_route_is_default:
       'This route is set as the default — pick another one for that request type first',
     purchase_route_meta_invalid: 'Check the route header: name and request types',
-    purchase_route_not_changeable:
-      'The route can no longer be changed: triage is done or later stages already have decisions',
     purchase_route_not_configured:
       'The route for this request type is not configured or no longer valid — contact an administrator',
     purchase_route_not_found: 'Route template not found',

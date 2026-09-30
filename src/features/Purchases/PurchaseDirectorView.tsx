@@ -440,7 +440,6 @@ export function PurchaseDirectorView() {
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}
-        onPurchaseUpdated={inbox.handlePurchaseUpdated}
       />
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">

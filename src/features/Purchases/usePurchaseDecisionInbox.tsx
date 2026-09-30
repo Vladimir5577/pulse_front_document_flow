@@ -130,10 +130,6 @@ export function usePurchaseDecisionInbox(options?: {
     [onDecided],
   );
 
-  const handlePurchaseUpdated = useCallback((purchase: PurchaseDetail) => {
-    setQueue((current) => current.map((item) => (item.id === purchase.id ? purchase : item)));
-  }, []);
-
   return {
     queue,
     queueLoading,
@@ -143,7 +139,6 @@ export function usePurchaseDecisionInbox(options?: {
     focusId,
     open,
     handleDecided,
-    handlePurchaseUpdated,
   };
 }
 

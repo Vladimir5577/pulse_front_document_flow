@@ -383,36 +383,6 @@ export const revokePurchaseTask = (purchaseId: number, taskId: number) =>
   };
 
 /**
- * Сменить маршрут заявки на разборе.
- *
- * Заявку это не двигает: разбирающий остаётся на разборе нового маршрута и
- * отправляет её дальше обычной кнопкой. Годные варианты приходят в
- * actions.routeOptions.
- */
-export const changePurchaseRoute = (purchaseId: number, templateId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    dispatch(purchaseAction());
-    try {
-      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/route`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${getState().auth.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ templateId }),
-      });
-
-      dispatch(purchaseDetailFetched(responseData));
-      return responseData;
-    } finally {
-      dispatch(purchaseActionDone());
-    }
-  };
-
-
-
-/**
  * Превью маршрута для формы создания: этапы маршрута по умолчанию для этого вида
  * заявки. Считает бэк тем же резолвером и строителем, что и реальная подача, —
  * правило «какой маршрут по умолчанию» живёт в одном месте.

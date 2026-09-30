@@ -358,12 +358,6 @@ export interface PurchaseActions {
    */
   assignableStages: PurchaseAssignableStage[];
   canAssignApprovers: boolean;
-  /**
-   * Сменить маршрут заявки. Только на разборе: дальше в маршруте уже лежат
-   * чужие решения, и пересборка сожгла бы их.
-   */
-  canChangeRoute: boolean;
-  routeOptions: Array<{ id: number; code: string; name: string }>;
   /** Поставщик и цены: работа отдела закупок, и только пока заявка на их этапе. */
   canEditSourcing: boolean;
   canCancel: boolean;

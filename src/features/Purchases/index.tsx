@@ -252,7 +252,6 @@ export default function Purchases() {
               initialPurchaseId={inbox.focusId}
               onDecided={inbox.handleDecided}
               onOpenChange={inbox.setOpen}
-              onPurchaseUpdated={inbox.handlePurchaseUpdated}
             />
           </>
         ) : null}
