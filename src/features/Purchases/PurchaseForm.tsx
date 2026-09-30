@@ -22,10 +22,6 @@ import type { PurchaseSavePayload } from '@/types/features/purchases';
 
 import { formatPurchaseAmount } from './utils';
 
-/* Потолок быстрой заявки больше не константа: он живёт в настройках модуля и
-   его правит отдел закупок. Зашитое здесь число разъезжалось с бэком — заявка
-   проходила фронтовую проверку и уходила по другому маршруту. */
-
 /** Файл, выбранный до сохранения заявки: грузится после создания, когда появится id. */
 interface AttachmentDraft {
   file: File;
@@ -98,8 +94,6 @@ function PurchaseFileZone({
 interface PurchaseFormProps {
   /** Без id — создание новой заявки. */
   purchaseId?: number;
-  /** Быстрая заявка: только название, позиции и обоснование. */
-  quick?: boolean;
 }
 
 interface ItemDraft {
@@ -123,7 +117,7 @@ const emptyItem = (): ItemDraft => ({
   estimatedPrice: '',
 });
 
-export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
+export function PurchaseForm({ purchaseId }: PurchaseFormProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { detail, detailLoading, saveLoading } = useAppSelector((state) => state.purchases);
@@ -200,10 +194,10 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     if (isEdit) {
       return;
     }
-    void dispatch(fetchPurchaseRoutePreview(quick ? 'FAST' : 'STANDARD'))
+    void dispatch(fetchPurchaseRoutePreview('STANDARD'))
       .then((preview) => setRouteStages(preview.stages.map((stage) => stage.title)))
       .catch(() => setRouteStages(null));
-  }, [dispatch, isEdit, quick]);
+  }, [dispatch, isEdit]);
 
   const buildPayload = useCallback((): PurchaseSavePayload | null => {
     if (!title.trim()) {
@@ -225,9 +219,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
     }
 
     return {
-      // Какой кнопкой создали. Только при создании: потом поле не меняется,
-      // от него зависят набор полей формы и маршрут по умолчанию.
-      ...(isEdit ? {} : { createdAs: (quick ? 'FAST' : 'STANDARD') as 'FAST' | 'STANDARD' }),
+      ...(isEdit ? {} : { createdAs: 'STANDARD' as const }),
       title: title.trim(),
       description: description.trim() || null,
       technicalSpec: technicalSpec.trim() || null,
@@ -240,7 +232,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
         estimatedPrice: Number(item.estimatedPrice),
       })),
     };
-  }, [description, dueDate, isEdit, items, quick, technicalSpec, title]);
+  }, [description, dueDate, isEdit, items, technicalSpec, title]);
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
@@ -284,9 +276,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
 
         if (submitAfterSave) {
           await dispatch(transitionPurchase(saved.id, 'submit'));
-          toast.success(
-            quick ? 'Заявка отправлена в отдел закупок' : 'Заявка отправлена на согласование',
-          );
+          toast.success('Заявка отправлена на согласование');
         } else {
           toast.success(isEdit ? 'Заявка сохранена' : 'Черновик создан');
         }
@@ -303,7 +293,6 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       dispatch,
       isEdit,
       purchaseId,
-      quick,
       routeStages,
       router,
     ],
@@ -335,11 +324,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
       </div>
 
       <h1 className="text-xl font-semibold">
-        {isEdit
-          ? `Редактирование заявки №${purchaseId}`
-          : quick
-            ? 'Быстрая заявка на закупку'
-            : 'Новая заявка на закупку'}
+        {isEdit ? `Редактирование заявки №${purchaseId}` : 'Новая заявка на закупку'}
       </h1>
 
       <Widget className="w-full">
@@ -356,48 +341,44 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
             />
           </TextField>
 
-          {!quick ? (
-            <>
-              <TextField>
-                <Label>Описание</Label>
-                <TextArea
-                  rows={3}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Что нужно закупить и зачем"
-                />
-              </TextField>
+          <TextField>
+            <Label>Описание</Label>
+            <TextArea
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Что нужно закупить и зачем"
+            />
+          </TextField>
 
-              <TextField>
-                <Label>Желаемый срок поставки</Label>
-                <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-              </TextField>
+          <TextField>
+            <Label>Желаемый срок поставки</Label>
+            <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+          </TextField>
 
-              <div className="space-y-1.5">
-                <TextField>
-                  <Label>Техническое задание</Label>
-                  <TextArea
-                    rows={4}
-                    value={technicalSpec}
-                    onChange={(event) => setTechnicalSpec(event.target.value)}
-                    placeholder="Требования к закупаемому: характеристики, объёмы, условия — текстом или файлом ниже."
-                  />
-                </TextField>
-                {!isEdit ? (
-                  <PurchaseFileZone
-                    label="Файлы для технического задания"
-                    files={attachments.filter((a) => a.type === 'TECHNICAL_SPEC').map((a) => a.file)}
-                    onAdd={(files) => setAttachments((prev) => [
-                      ...prev,
-                      ...files.map((file) => ({ file, type: 'TECHNICAL_SPEC' })),
-                    ])}
-                    onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
-                    disabled={saveLoading}
-                  />
-                ) : null}
-              </div>
-            </>
-          ) : null}
+          <div className="space-y-1.5">
+            <TextField>
+              <Label>Техническое задание</Label>
+              <TextArea
+                rows={4}
+                value={technicalSpec}
+                onChange={(event) => setTechnicalSpec(event.target.value)}
+                placeholder="Требования к закупаемому: характеристики, объёмы, условия — текстом или файлом ниже."
+              />
+            </TextField>
+            {!isEdit ? (
+              <PurchaseFileZone
+                label="Файлы для технического задания"
+                files={attachments.filter((a) => a.type === 'TECHNICAL_SPEC').map((a) => a.file)}
+                onAdd={(files) => setAttachments((prev) => [
+                  ...prev,
+                  ...files.map((file) => ({ file, type: 'TECHNICAL_SPEC' })),
+                ])}
+                onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
+                disabled={saveLoading}
+              />
+            ) : null}
+          </div>
 
         </Widget.Content>
       </Widget>
@@ -439,17 +420,15 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
                 />
               </TextField>
             </div>
-            {!quick ? (
-              <TextField>
-                <Label>Описание</Label>
-                <TextArea
-                  rows={2}
-                  value={item.description}
-                  onChange={(event) => updateItem(item.key, { description: event.target.value })}
-                  placeholder="Марка, характеристики, ссылка на аналог — необязательно"
-                />
-              </TextField>
-            ) : null}
+            <TextField>
+              <Label>Описание</Label>
+              <TextArea
+                rows={2}
+                value={item.description}
+                onChange={(event) => updateItem(item.key, { description: event.target.value })}
+                placeholder="Марка, характеристики, ссылка на аналог — необязательно"
+              />
+            </TextField>
             <div className="flex flex-wrap justify-end gap-2">
               {items.length > 1 ? (
                 <Button size="sm" variant="danger-soft" onPress={() => removeItem(item.key)}>
@@ -508,7 +487,7 @@ export function PurchaseForm({ purchaseId, quick = false }: PurchaseFormProps) {
           {isEdit ? 'Сохранить' : 'Сохранить черновик'}
         </Button>
         <Button variant="primary" isPending={saveLoading} onPress={() => void handleSave(true)}>
-          {isEdit ? 'Сохранить и подать' : quick ? 'Создать и подать в отдел закупок' : 'Создать и подать на согласование'}
+          {isEdit ? 'Сохранить и подать' : 'Создать и подать на согласование'}
         </Button>
       </div>
     </div>

@@ -195,7 +195,6 @@ export function PurchaseDecisionModal({
     [approvers, purchase?.createdBy?.id],
   );
 
-  const canAssignApprovers = assignableStages.length > 0;
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
   /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
   const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
@@ -241,7 +240,7 @@ export function PurchaseDecisionModal({
     await decideTriage(
       {
         action: 'send',
-        assignments: canAssignApprovers ? assignments : {},
+        assignments: assignableStages.length > 0 ? assignments : {},
         items: purchase.items
           .filter((item) => item.id != null)
           .map((item) => ({
@@ -252,7 +251,7 @@ export function PurchaseDecisionModal({
       },
       successMessage,
     );
-  }, [assignedCount, assignments, canAssignApprovers, decideTriage, isFinalDecision, items, purchase]);
+  }, [assignedCount, assignments, assignableStages.length, decideTriage, isFinalDecision, items, purchase]);
 
   const handleApproveTask = useCallback(async () => {
     if (!purchase || purchase.actions.activeTaskId == null) {
@@ -626,7 +625,7 @@ export function PurchaseDecisionModal({
                       Итоговое решение: пакет документов собран и подписан. После
                       согласования заявка пойдёт дальше по маршруту.
                     </p>
-                  ) : isTriage && !canAssignApprovers ? (
+                  ) : isTriage && assignableStages.length === 0 ? (
                     <p className="text-muted text-xs">
                       В этом маршруте нет шагов, куда назначают согласантов — заявку
                       подпишут только те, кто в нём прописан. Такой шаг добавляется на

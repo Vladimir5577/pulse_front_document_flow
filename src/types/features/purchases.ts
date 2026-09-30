@@ -42,9 +42,7 @@ export interface PurchaseCategory {
  */
 export type PurchaseCapability =
   | 'VIEW_ALL'
-  | 'MANAGE_DICTIONARIES'
-  | 'RUN_EXECUTION'
-  | 'SUPERVISE';
+  | 'MANAGE_DICTIONARIES';
 
 /** Роль модуля: функция участника, адресат задачи маршрута. */
 export interface PurchaseRoleRef {
@@ -357,10 +355,8 @@ export interface PurchaseActions {
    * этап кладёт людей.
    */
   assignableStages: PurchaseAssignableStage[];
-  canAssignApprovers: boolean;
   /** Поставщик и цены: работа отдела закупок, и только пока заявка на их этапе. */
   canEditSourcing: boolean;
-  canCancel: boolean;
   canComment: boolean;
 }
 
@@ -589,7 +585,7 @@ export interface PurchaseSourcingPayload {
  * Оплата и закрытие отсюда ушли: они стали этапами маршрута и закрываются той
  * же парой кнопок, что и подпись.
  */
-export type PurchaseTransitionAction = 'submit' | 'cancel';
+export type PurchaseTransitionAction = 'submit';
 
 export interface PurchasesState {
   items: PurchaseListItem[];
