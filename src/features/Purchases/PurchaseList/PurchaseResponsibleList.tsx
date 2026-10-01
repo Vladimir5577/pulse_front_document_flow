@@ -360,6 +360,7 @@ export function PurchaseResponsibleList() {
           loaded={inbox.queueLoaded}
           pendingLabel="На оплату"
           emptyLabel="Заявок на оплату нет"
+          tone="success"
           onPress={() => {
             setInboxLane('pay');
             inbox.open();
