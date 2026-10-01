@@ -1,7 +1,6 @@
 'use client';
 
-import { Calendar, Hierarchy, ListUl, Person } from '@gravity-ui/icons';
-import { Button, Input, Spinner, Table, Tag, TagGroup, TextField, Tooltip } from '@heroui/react';
+import { Button, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -27,6 +26,7 @@ import { PurchaseDetail } from '../PurchaseDetail';
 import { PurchaseAdminNav } from '../components/PurchaseAdminNav';
 import { PurchaseDecisionInboxButton } from '../components/PurchaseDecisionInboxButton';
 import { PurchaseDetailPanelToggle } from '../components/PurchaseDetailPanelToggle';
+import { InformationHint } from '../components/InformationHint';
 import { PurchaseProgressCell } from '../components/PurchaseProgressCell';
 import {
   ADMIN_DEFAULT_FILTER,
@@ -40,7 +40,7 @@ import {
 import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
-import { formatPurchaseAmount, formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
+import { formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
 
 function parsePurchaseId(value: string | null): number | null {
   if (!value) return null;
@@ -84,7 +84,7 @@ function readListFilter(isAdmin: boolean): { statuses: string[]; minAmount: numb
 /**
  * Список тех, кто видит все заявки (VIEW_ALL: директор, отдел закупок,
  * финдиректор). Справа та же карточка, что у автора. На узком экране она
- * занимает экран. Ховер по названию — тултип «кто создал + обоснование».
+ * занимает экран. У названия значок с автором и описанием.
  */
 export function PurchaseResponsibleList() {
   const dispatch = useAppDispatch();
@@ -274,7 +274,7 @@ export function PurchaseResponsibleList() {
         <Table.ScrollContainer className="overflow-x-auto lg:max-h-full lg:overflow-y-auto">
           <Table.Content aria-label="Заявки на закупку — согласование" className="w-full min-w-fit">
             <Table.Header className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10">
-              <Table.Column isRowHeader className="w-[64px]">№</Table.Column>
+              <Table.Column isRowHeader className="w-[40px]">№</Table.Column>
               <Table.Column className="min-w-0">Название</Table.Column>
               <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
               <Table.Column className="w-[180px]">Прогресс</Table.Column>
@@ -297,76 +297,16 @@ export function PurchaseResponsibleList() {
                     onAction={() => handleSelect(item.id)}
                   >
                     <Table.Cell className="text-muted font-mono text-xs">{item.id}</Table.Cell>
-                    <Table.Cell className="min-w-0 font-medium">
-                      {/* Ховер: кто создал + обоснование */}
-                      <Tooltip delay={300}>
-                        <Tooltip.Trigger className="block max-w-[420px] cursor-pointer text-left">
-                          <span className="min-w-0 truncate underline-offset-2 group-hover/row:underline">{item.title}</span>
-                        </Tooltip.Trigger>
-                        <Tooltip.Content className="max-w-[95vw]" placement="top">
-                          <div className="w-96 max-w-full space-y-2.5 p-1.5">
-                            {/* Шапка: полное название (в колонке обрезается) + классификация */}
-                            <div>
-                              <div className="text-sm font-semibold leading-snug break-words">{item.title}</div>
-                              <div className="mt-0.5 text-xs opacity-60">
-                                {[
-                                  `№${item.id}`,
-                                  item.category?.name,
-                                  item.law?.label,
-                                  item.method?.label,
-                                ].filter(Boolean).join(' · ')}
-                              </div>
-                            </div>
-
-                            <div className="h-px bg-current opacity-15" />
-
-                            {/* Автор + должность */}
-                            <div className="flex items-start gap-2 text-sm">
-                              <Person className="mt-0.5 size-4 shrink-0 opacity-50" />
-                              <div className="min-w-0">
-                                <div className="font-medium">{item.createdBy?.name ?? '—'}</div>
-                                {item.createdBy?.position ? (
-                                  <div className="text-xs opacity-60">{item.createdBy.position}</div>
-                                ) : null}
-                              </div>
-                            </div>
-
-                            {/* Департамент: в таблице колонки нет, полный путь виден только здесь */}
-                            <div className="flex items-start gap-2 text-sm">
-                              <Hierarchy className="mt-0.5 size-4 shrink-0 opacity-50" />
-                              <span className="min-w-0 break-words">
-                                {item.organization.path ?? item.organization.name ?? '—'}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm">
-                              <ListUl className="size-4 shrink-0 opacity-50" />
-                              <span>
-                                {item.itemsCount} поз. ·{' '}
-                                <span className="font-semibold">{formatPurchaseAmount(item.totalAmount)}</span>
-                              </span>
-                            </div>
-
-                            {item.createdAt ? (
-                              <div className="flex items-center gap-2 text-sm">
-                                <Calendar className="size-4 shrink-0 opacity-50" />
-                                <span>создана {formatDate(item.createdAt)}</span>
-                              </div>
-                            ) : null}
-
-                            <div className="h-px bg-current opacity-15" />
-
-                            <div>
-                              <div className="mb-1 text-xs font-medium uppercase tracking-wide opacity-60">
-                                Описание
-                              </div>
-                              <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm leading-relaxed">
-                                {item.description?.trim() || '—'}
-                              </p>
-                            </div>
-                          </div>
-                        </Tooltip.Content>
-                      </Tooltip>
+                    <Table.Cell className="max-w-0 min-w-0 font-medium">
+                      <div className="flex min-w-0 items-center gap-1">
+                        <span className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
+                          {item.title}
+                        </span>
+                        <InformationHint
+                          heading={item.createdBy?.name ?? '—'}
+                          text={item.description?.trim() || 'Без описания'}
+                        />
+                      </div>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} withCounter /></Table.Cell>

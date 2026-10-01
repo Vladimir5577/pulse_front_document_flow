@@ -19,6 +19,7 @@ import { PurchaseDetail } from '../PurchaseDetail';
 import { PurchaseAdminNav } from '../components/PurchaseAdminNav';
 import { PurchaseDecisionInboxButton } from '../components/PurchaseDecisionInboxButton';
 import { PurchaseDetailPanelToggle } from '../components/PurchaseDetailPanelToggle';
+import { InformationHint } from '../components/InformationHint';
 import { PurchaseProgressCell } from '../components/PurchaseProgressCell';
 import { PURCHASE_STATUS_CHOICES } from '../constants';
 import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
@@ -149,7 +150,7 @@ export function PurchaseSimpleList() {
         <Table.ScrollContainer>
           <Table.Content aria-label="Список заявок на закупку">
             <Table.Header>
-              <Table.Column isRowHeader>№</Table.Column>
+              <Table.Column isRowHeader className="w-[40px]">№</Table.Column>
               <Table.Column>Название</Table.Column>
               <Table.Column className="w-[180px]">Прогресс</Table.Column>
               <Table.Column>Сумма, ₽</Table.Column>
@@ -170,7 +171,17 @@ export function PurchaseSimpleList() {
                     onAction={() => syncUrl(item.id)}
                   >
                     <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
-                    <Table.Cell className="font-medium underline-offset-2 group-hover/row:underline">{item.title}</Table.Cell>
+                    <Table.Cell className="max-w-0 font-medium">
+                      <div className="flex min-w-0 items-center gap-1">
+                        <span className="min-w-0 truncate underline-offset-2 group-hover/row:underline">
+                          {item.title}
+                        </span>
+                        <InformationHint
+                          heading={item.createdBy?.name ?? '—'}
+                          text={item.description?.trim() || 'Без описания'}
+                        />
+                      </div>
+                    </Table.Cell>
                     <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} /></Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>

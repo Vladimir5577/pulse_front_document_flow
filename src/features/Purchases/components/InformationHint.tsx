@@ -4,7 +4,13 @@ import { CircleInfo } from '@gravity-ui/icons';
 import { Popover } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 
-export function InformationHint({ text }: { text: string }) {
+export function InformationHint({
+  text,
+  heading = 'Описание позиции',
+}: {
+  text: string;
+  heading?: string;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
 
@@ -40,9 +46,14 @@ export function InformationHint({ text }: { text: string }) {
       >
         <CircleInfo className="size-3.5" />
       </div>
-      <Popover.Content className="max-w-sm" placement="top" triggerRef={triggerRef}>
+      <Popover.Content
+        className="pointer-events-none max-w-sm"
+        isNonModal
+        placement="top"
+        triggerRef={triggerRef}
+      >
         <Popover.Dialog>
-          <Popover.Heading>Описание позиции</Popover.Heading>
+          <Popover.Heading>{heading}</Popover.Heading>
           <p className="mt-2 whitespace-pre-wrap text-sm">{text}</p>
         </Popover.Dialog>
       </Popover.Content>
