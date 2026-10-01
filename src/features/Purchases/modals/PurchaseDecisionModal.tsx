@@ -638,7 +638,11 @@ export function PurchaseDecisionModal({
 
                       return (
                         <div key={stage.id}>
-                          <h4 className="text-foreground mb-2 text-sm font-semibold">{stage.title}</h4>
+                          <h4 className="text-foreground mb-2 text-sm font-semibold">
+                            {stage.candidateRoleCode === 'PROFILE_DEPUTY'
+                              ? 'Назначить ответственного профильного зама'
+                              : stage.title}
+                          </h4>
                           {pool.length === 0 ? (
                             <p className="text-muted text-xs">
                               Отметить некого: носителей нужной роли нет либо единственный
