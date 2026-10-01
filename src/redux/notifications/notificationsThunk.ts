@@ -1,10 +1,12 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  NotificationItem,
   NotificationsLatestResponse,
   NotificationsListResponse,
 } from '@/types/features/notifications';
 
 import type { AppDispatch, RootState } from '../store';
+import { fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
 import {
   notificationsLatestFetch,
   notificationsLatestFetched,
@@ -19,6 +21,13 @@ import {
 const DEFAULT_NOTIFICATIONS_PAGE = 1;
 const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 30;
 const DEFAULT_LATEST_LIMIT = 20;
+
+/** Первая загрузка колокольчика не трогает очередь закупок: её уже читает меню. */
+let notificationsLatestPrimed = false;
+
+/** Тип собирается из routing key `purchase.notification.*` → `PURCHASE_*`. */
+const isPurchaseNotification = (item: NotificationItem): boolean =>
+  item.type.startsWith('PURCHASE_') || (item.link?.startsWith('/purchases/') ?? false);
 
 export interface FetchNotificationsListParams {
   page?: number;
@@ -74,6 +83,11 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
 
       const accessToken = getState().auth.accessToken;
       const limit = params.limit ?? DEFAULT_LATEST_LIMIT;
+      const knownIds = new Set(
+        getState().notifications.latest
+          .map((item) => item.id)
+          .filter((id): id is number => id != null),
+      );
 
       const query = new URLSearchParams({
         limit: String(limit),
@@ -90,6 +104,14 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
       );
 
       dispatch(notificationsLatestFetched(responseData));
+
+      const hasNewPurchase = notificationsLatestPrimed && responseData.notifications.some(
+        (item) => isPurchaseNotification(item) && (item.id == null || !knownIds.has(item.id)),
+      );
+      notificationsLatestPrimed = true;
+      if (hasNewPurchase) {
+        void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+      }
 
       return responseData;
     } catch (e: unknown) {

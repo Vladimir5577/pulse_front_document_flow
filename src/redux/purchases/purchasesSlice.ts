@@ -38,6 +38,9 @@ const initialState: PurchasesState = {
   access: null,
   accessLoading: false,
   accessLoaded: false,
+  decisionQueue: [],
+  decisionQueueLoading: false,
+  decisionQueueLoaded: false,
 };
 
 const purchasesSlice = createSlice({
@@ -167,6 +170,24 @@ const purchasesSlice = createSlice({
       state.accessLoading = false;
       state.accessLoaded = true;
     },
+    /** foreground — спиннер модалки. Фоновое обновление уже загруженной очереди его не включает. */
+    purchaseDecisionQueueFetch: (state, action: PayloadAction<boolean>) => {
+      if (!state.decisionQueueLoaded || action.payload) {
+        state.decisionQueueLoading = true;
+      }
+    },
+    purchaseDecisionQueueFetched: (state, action: PayloadAction<PurchaseDetail[]>) => {
+      state.decisionQueueLoading = false;
+      state.decisionQueueLoaded = true;
+      state.decisionQueue = action.payload;
+    },
+    purchaseDecisionQueueFetchError: (state) => {
+      state.decisionQueueLoading = false;
+      state.decisionQueueLoaded = true;
+    },
+    purchaseDecisionRemoved: (state, action: PayloadAction<number>) => {
+      state.decisionQueue = state.decisionQueue.filter((item) => item.id !== action.payload);
+    },
   },
 });
 
@@ -194,6 +215,10 @@ export const {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionQueueFetch,
+  purchaseDecisionQueueFetched,
+  purchaseDecisionQueueFetchError,
+  purchaseDecisionRemoved,
 } = purchasesSlice.actions;
 
 export const purchasesReducer = purchasesSlice.reducer;

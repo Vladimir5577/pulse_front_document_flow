@@ -3,7 +3,11 @@
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  purchaseDecisionQueueFetched,
+  purchaseDecisionRemoved,
+} from '@/redux/purchases/purchasesSlice';
 import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
@@ -15,10 +19,10 @@ export function usePurchaseDecisionInbox(options?: {
   const dispatch = useAppDispatch();
   const onDecided = options?.onDecided;
   const enabled = options?.enabled !== false;
+  const queue = useAppSelector((state) => state.purchases.decisionQueue);
+  const queueLoading = useAppSelector((state) => state.purchases.decisionQueueLoading);
+  const queueLoaded = useAppSelector((state) => state.purchases.decisionQueueLoaded);
 
-  const [queue, setQueue] = useState<PurchaseDetail[]>([]);
-  const [queueLoading, setQueueLoading] = useState(false);
-  const [queueLoaded, setQueueLoaded] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [focusId, setFocusId] = useState<number | null>(null);
   const ticket = useRef(0);
@@ -27,24 +31,9 @@ export function usePurchaseDecisionInbox(options?: {
     if (!enabled) {
       return;
     }
-    const id = ++ticket.current;
-    setQueueLoading(true);
-    void dispatch(fetchPurchaseDecisionRequired())
-      .then((items) => {
-        if (ticket.current === id) {
-          setQueue(items);
-        }
-      })
-      .catch(() => {
-        // apiFetch показывает toast
-      })
-      .finally(() => {
-        if (ticket.current !== id) {
-          return;
-        }
-        setQueueLoading(false);
-        setQueueLoaded(true);
-      });
+    void dispatch(fetchPurchaseDecisionRequired()).catch(() => {
+      // apiFetch показывает toast
+    });
   }, [dispatch, enabled]);
 
   useEffect(load, [load]);
@@ -53,8 +42,7 @@ export function usePurchaseDecisionInbox(options?: {
     const id = ++ticket.current;
     setFocusId(purchaseId ?? null);
     setOpen(true);
-    setQueueLoading(true);
-    void dispatch(fetchPurchaseDecisionRequired())
+    void dispatch(fetchPurchaseDecisionRequired({ foreground: true }))
       .then((items) => {
         if (ticket.current !== id) {
           return;
@@ -64,31 +52,23 @@ export function usePurchaseDecisionInbox(options?: {
           && !items.some((item) => item.id === purchaseId)
           && fallback?.id === purchaseId
         ) {
-          setQueue([fallback, ...items]);
-          return;
+          dispatch(purchaseDecisionQueueFetched([fallback, ...items]));
         }
-        setQueue(items);
       })
       .catch(() => {
         if (ticket.current === id && fallback && fallback.id === purchaseId) {
-          setQueue([fallback]);
+          dispatch(purchaseDecisionQueueFetched([fallback]));
         }
-      })
-      .finally(() => {
-        if (ticket.current !== id) {
-          return;
-        }
-        setQueueLoading(false);
-        setQueueLoaded(true);
       });
   }, [dispatch]);
 
   const handleDecided = useCallback(
     (purchaseId: number) => {
-      setQueue((current) => current.filter((item) => item.id !== purchaseId));
+      dispatch(purchaseDecisionRemoved(purchaseId));
       onDecided?.(purchaseId);
+      void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
     },
-    [onDecided],
+    [dispatch, onDecided],
   );
 
   return {

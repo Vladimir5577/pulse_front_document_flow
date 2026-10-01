@@ -612,6 +612,10 @@ export interface PurchasesState {
   access: PurchaseMyAccess | null;
   accessLoading: boolean;
   accessLoaded: boolean;
+  /** Заявки, ждущие моего решения. Одно место для бейджа меню и кнопок очереди. */
+  decisionQueue: PurchaseDetail[];
+  decisionQueueLoading: boolean;
+  decisionQueueLoaded: boolean;
 }
 
 /** Тело POST /{id}/triage — все кнопки модалки разбора. */

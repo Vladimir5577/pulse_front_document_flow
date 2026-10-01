@@ -36,19 +36,33 @@ export function notificationsTopicUrl(hubUrl: string, userId: number | null): UR
  * пока открыта страница: их ровно столько, сколько уведомлений.
  */
 export function startNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
-  refresh();
-
   const source = topicUrl ? new EventSource(topicUrl) : null;
   let pingTimer: number | undefined;
   if (source) {
-    // onopen срабатывает и после каждого реконнекта: истории у хаба нет,
-    // пропущенное за обрыв добираем запросом.
-    source.onopen = refresh;
+    let opened = false;
+    let fetchedWithoutHub = false;
+    // onopen — и первое подключение, и реконнект: истории у хаба нет,
+    // пропущенное за обрыв добираем запросом. До open не читаем /latest,
+    // иначе на загрузке страницы запрос уходит дважды.
+    source.onopen = () => {
+      opened = true;
+      refresh();
+    };
+    // Хаб не открылся: колокольчик всё равно должен получить ленту один раз.
+    source.onerror = () => {
+      if (opened || fetchedWithoutHub) {
+        return;
+      }
+      fetchedWithoutHub = true;
+      refresh();
+    };
     // Пачка пингов подряд — один запрос.
     source.onmessage = () => {
       window.clearTimeout(pingTimer);
       pingTimer = window.setTimeout(refresh, PING_DEBOUNCE_MS);
     };
+  } else {
+    refresh();
   }
 
   // Срок меряем по часам, а не одним setTimeout на 3 часа: таймер во сне

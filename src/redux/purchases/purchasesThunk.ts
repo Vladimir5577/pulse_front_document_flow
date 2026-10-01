@@ -21,6 +21,9 @@ import {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionQueueFetch,
+  purchaseDecisionQueueFetched,
+  purchaseDecisionQueueFetchError,
   purchaseAction,
   purchaseActionDone,
   purchaseDeleted,
@@ -496,22 +499,42 @@ export const savePurchaseFileEditor = (
     });
 
 
+/** Поздний ответ предыдущего запроса очереди не затирает более новый. */
+let decisionQueueTicket = 0;
+
 /**
  * Inbox: заявки, ждущие моего решения, в порядке показа.
  * Карточками целиком — модалка сразу рисует позиции и обоснование.
+ * Пишет в стор: бейдж меню и кнопки очереди читают одно и то же.
  */
-export const fetchPurchaseDecisionRequired = () =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
-    const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-      '/spa/api/purchases/decision-required',
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
-      },
-    );
-
-    return data.items;
+export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; foreground?: boolean }) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
+    const ticket = ++decisionQueueTicket;
+    dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
+    try {
+      const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
+        '/spa/api/purchases/decision-required',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+          isCustomErrorHandler: options?.silent,
+        },
+      );
+      if (ticket !== decisionQueueTicket) {
+        return data.items;
+      }
+      dispatch(purchaseDecisionQueueFetched(data.items));
+      return data.items;
+    } catch (error) {
+      if (ticket === decisionQueueTicket) {
+        dispatch(purchaseDecisionQueueFetchError());
+      }
+      if (options?.silent) {
+        return getState().purchases.decisionQueue;
+      }
+      throw error;
+    }
   };
 
 /**
