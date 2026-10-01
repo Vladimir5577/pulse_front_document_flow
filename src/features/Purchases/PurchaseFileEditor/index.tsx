@@ -28,7 +28,7 @@ const DEPARTMENT_COLORS = [
 
 /**
  * Тишина после моей последней правки, которой хватает, чтобы плагин докрасил её
- * (onParagraphText ~1 с + пауза в наборе 2 с) и покраска ушла на сервер.
+ * (onParagraphText ~1 с + пауза в наборе 2 с) перед записью по кнопке.
  */
 const QUIET_BEFORE_LEAVE_MS = 3500;
 const SETTLE_TIMEOUT_MS = 10_000;
@@ -74,6 +74,12 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   // Мои правки ещё не ушли на сервер (onDocumentStateChange) и когда была последняя.
   const unsentRef = useRef(false);
   const lastChangeAtRef = useRef(0);
+  // Сессия OnlyOffice сама гасит onDocumentStateChange. Для ухода со страницы
+  // «не сохранено» — пока не нажали нашу кнопку записи.
+  const dirtyRef = useRef(false);
+  const allowLeaveRef = useRef(false);
+  const editModeRef = useRef(false);
+  editModeRef.current = session?.mode === 'edit';
   const backHref = `/purchases?purchase=${purchaseId}`;
 
   const goBack = useCallback(() => {
@@ -118,8 +124,10 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
           events: {
             onDocumentStateChange: (event: { data: boolean }) => {
               unsentRef.current = event.data;
-              if (event.data) {
+              if (event.data && session.mode === 'edit') {
                 lastChangeAtRef.current = Date.now();
+                dirtyRef.current = true;
+                allowLeaveRef.current = false;
               }
             },
             // Сессия закрылась и файл ушёл в новую редакцию — открыть её заново.
@@ -140,10 +148,45 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     };
   }, [session]);
 
+  useEffect(() => {
+    const unsaved = () => editModeRef.current && dirtyRef.current && !allowLeaveRef.current;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!unsaved()) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!unsaved() || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const anchor = (event.target as Element | null)?.closest?.('a');
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) {
+        return;
+      }
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) {
+        return;
+      }
+      if (window.confirm('Файл не сохранён. Уйти без сохранения?')) {
+        allowLeaveRef.current = true;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, []);
+
   /**
-   * Дождаться, пока мои правки и их покраска уйдут на сервер. Без этого закрытие
-   * сразу после набора сносит редактор вместе с неотправленными правками, а
-   * «Сохранить» фиксирует документ без них.
+   * Дождаться, пока мои правки и их покраска дойдут до Document Server.
+   * Иначе «Сохранить» фиксирует документ без них.
    */
   const settle = useCallback(async () => {
     const deadline = Date.now() + SETTLE_TIMEOUT_MS;
@@ -155,22 +198,24 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     }
   }, []);
 
-  // Документ общий: закрытие просто выводит из сессии. Правки уже у остальных и
-  // лягут в файл, когда выйдет последний, — отменять их за всех нельзя.
-  const handleClose = useCallback(async () => {
+  // Закрытие из сессии выводит и файл не пишет. Запись — только storeDocument.
+  const handleClose = useCallback(() => {
+    if (editModeRef.current && dirtyRef.current && !window.confirm('Файл не сохранён. Уйти без сохранения?')) {
+      return;
+    }
+    allowLeaveRef.current = true;
     setClosing(true);
-    await settle();
     editorRef.current?.destroyEditor();
     editorRef.current = null;
     goBack();
-  }, [goBack, settle]);
+  }, [goBack]);
 
-  const storeDocument = useCallback(async (): Promise<boolean> => {
+  const storeDocument = useCallback(async (acceptRevisions = false): Promise<boolean> => {
     if (!session) {
       return false;
     }
     await settle();
-    const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session));
+    const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session, acceptRevisions));
     if (saved.saveAck) {
       return true;
     }
@@ -195,6 +240,8 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     setSaving(true);
     try {
       if (await storeDocument()) {
+        dirtyRef.current = false;
+        allowLeaveRef.current = true;
         leaveEditor();
         goBack();
       }
@@ -211,9 +258,11 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     }
     setSaving(true);
     try {
-      if (!(await storeDocument())) {
+      if (!(await storeDocument(session.contractReview === 'ACCEPT'))) {
         return;
       }
+      dirtyRef.current = false;
+      allowLeaveRef.current = true;
       await dispatch(passPurchaseContractReview(purchaseId, session.taskId));
       leaveEditor();
       router.push(`/purchases?purchase=${purchaseId}&decision=1`);

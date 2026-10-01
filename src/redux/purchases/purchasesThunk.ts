@@ -477,6 +477,7 @@ export const savePurchaseFileEditor = (
   purchaseId: number,
   fileId: number,
   session: Pick<PurchaseFileEditorOpen, 'token' | 'mode' | 'config'>,
+  acceptRevisions = false,
 ) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveId: string; saveAck: boolean }> =>
     apiFetch<{ saveId: string; saveAck: boolean }>(`${purchaseFileEditorPath(purchaseId, fileId)}/save`, {
@@ -486,7 +487,12 @@ export const savePurchaseFileEditor = (
         Authorization: `Bearer ${getState().auth.accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ key: session.config.document.key, mode: session.mode, token: session.token }),
+      body: JSON.stringify({
+        key: session.config.document.key,
+        mode: session.mode,
+        token: session.token,
+        acceptRevisions,
+      }),
     });
 
 

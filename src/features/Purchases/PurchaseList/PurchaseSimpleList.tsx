@@ -164,13 +164,13 @@ export function PurchaseSimpleList() {
                     key={item.id}
                     id={String(item.id)}
                     className={[
-                      'cursor-pointer',
+                      'group/row cursor-pointer',
                       item.id === selectedId ? '[&_td]:!bg-accent/7 hover:[&_td]:!bg-accent/7' : '',
                     ].filter(Boolean).join(' ')}
                     onAction={() => syncUrl(item.id)}
                   >
                     <Table.Cell className="text-muted text-xs">{item.id}</Table.Cell>
-                    <Table.Cell className="font-medium">{item.title}</Table.Cell>
+                    <Table.Cell className="font-medium underline-offset-2 group-hover/row:underline">{item.title}</Table.Cell>
                     <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} /></Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
                     <Table.Cell className={overdue ? 'text-danger text-sm font-medium' : 'text-muted text-sm'}>

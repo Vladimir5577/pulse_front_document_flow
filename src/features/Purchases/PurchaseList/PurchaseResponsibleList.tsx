@@ -290,7 +290,7 @@ export function PurchaseResponsibleList() {
                     key={item.id}
                     id={String(item.id)}
                     className={cn(
-                      'cursor-pointer',
+                      'group/row cursor-pointer',
                       isSelected && '[&_td]:!bg-accent/15 hover:[&_td]:!bg-accent/20',
                       index === items.length - 1 && '[&_td]:border-b-0',
                     )}
@@ -301,7 +301,7 @@ export function PurchaseResponsibleList() {
                       {/* Ховер: кто создал + обоснование */}
                       <Tooltip delay={300}>
                         <Tooltip.Trigger className="block max-w-[420px] cursor-pointer text-left">
-                          <span className="min-w-0 truncate">{item.title}</span>
+                          <span className="min-w-0 truncate underline-offset-2 group-hover/row:underline">{item.title}</span>
                         </Tooltip.Trigger>
                         <Tooltip.Content className="max-w-[95vw]" placement="top">
                           <div className="w-96 max-w-full space-y-2.5 p-1.5">
