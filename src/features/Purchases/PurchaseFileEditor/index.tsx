@@ -79,8 +79,11 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const editModeRef = useRef(false);
-  editModeRef.current = session?.mode === 'edit';
   const backHref = `/purchases?purchase=${purchaseId}`;
+
+  useEffect(() => {
+    editModeRef.current = session?.mode === 'edit';
+  }, [session]);
 
   const goBack = useCallback(() => {
     router.push(backHref);

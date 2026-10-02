@@ -31,9 +31,33 @@ export function HeaderButtons({
     const win = window.open('', '_blank');
     if (!win) return;
 
+    const clone = body.cloneNode(true) as HTMLElement;
+    const sections = clone.querySelectorAll('section.docx');
+    const last = sections[sections.length - 1];
+    const article = last?.querySelector('article');
+    // Word ставит lastRenderedPageBreak в конец, превью из-за этого рисует пустую секцию.
+    if (
+      sections.length > 1
+      && article
+      && !article.textContent?.trim()
+      && !article.querySelector('img, table, svg, canvas')
+    ) {
+      last.remove();
+    }
+
     win.document.title = filename;
-    win.document.head.innerHTML = styleRef.current?.innerHTML ?? '';
-    win.document.body.innerHTML = body.innerHTML;
+    win.document.head.innerHTML = `${styleRef.current?.innerHTML ?? ''}
+<style>
+  @page { margin: 0; }
+  .docx-wrapper { padding: 0 !important; background: transparent !important; }
+  .docx-wrapper > section.docx {
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+  }
+  .docx-wrapper > section.docx:last-child { break-after: auto; }
+</style>`;
+    win.document.body.innerHTML = clone.innerHTML;
     win.document.body.style.margin = '0';
     win.focus();
     win.print();
