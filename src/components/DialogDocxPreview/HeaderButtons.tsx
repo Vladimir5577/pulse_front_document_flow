@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { downloadAuthedFile } from '@/lib/download';
 
 type HeaderButtonsProps = {
@@ -11,6 +11,7 @@ type HeaderButtonsProps = {
   ready: boolean;
   bodyRef: RefObject<HTMLDivElement | null>;
   styleRef: RefObject<HTMLDivElement | null>;
+  actions?: ReactNode;
 };
 
 export function HeaderButtons({
@@ -19,6 +20,7 @@ export function HeaderButtons({
   ready,
   bodyRef,
   styleRef,
+  actions,
 }: HeaderButtonsProps) {
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -48,7 +50,8 @@ export function HeaderButtons({
 
   return (
     <div className="flex items-center gap-1">
-      <Button isDisabled={isDownloading} size="sm" variant="outline" onPress={handleDownload}>
+      {actions}
+      <Button isDisabled={isDownloading} className={actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handleDownload}>
         {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
         Скачать
       </Button>

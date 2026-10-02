@@ -2,7 +2,7 @@
 
 import { Modal, Spinner } from '@heroui/react';
 import Image from 'next/image';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type WheelEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type WheelEvent } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
 import { useAppSelector } from '@/redux/hooks';
 import { HeaderButtons } from './HeaderButtons';
@@ -19,6 +19,9 @@ type DialogImagePreviewProps = {
   downloadUrl?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Заголовок вместо имени файла. */
+  heading?: ReactNode;
+  actions?: ReactNode;
 };
 
 export function DialogImagePreview({
@@ -27,6 +30,8 @@ export function DialogImagePreview({
   downloadUrl = url,
   isOpen,
   onOpenChange,
+  heading,
+  actions,
 }: DialogImagePreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -196,8 +201,8 @@ export function DialogImagePreview({
         <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
-            <HeaderButtons blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
+            <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
+            <HeaderButtons actions={actions} blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
           </Modal.Header>
           <Modal.Body className="flex min-h-0 flex-1 flex-col items-center justify-center">
             {loading ? (

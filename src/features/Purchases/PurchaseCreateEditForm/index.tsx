@@ -20,6 +20,7 @@ import {
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseSavePayload } from '@/types/features/purchases';
 
+import { InformationHint } from '../components/InformationHint';
 import { formatPurchaseAmount } from '../utils/utils';
 
 /** Файл, выбранный до сохранения заявки: грузится после создания, когда появится id. */
@@ -389,7 +390,7 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
             <Widget.Title>Позиция {index + 1}</Widget.Title>
           </Widget.Header>
           <Widget.Content className="space-y-3">
-            <div className="grid grid-cols-[1fr_90px_130px] items-end gap-2">
+            <div className="grid grid-cols-[1fr_90px_168px] items-end gap-2">
               <TextField>
                 <Label>Наименование</Label>
                 <Input
@@ -409,7 +410,13 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
                 />
               </TextField>
               <TextField>
-                <Label>Цена за ед., ₽</Label>
+                <div className="flex items-center">
+                  <Label>Цена за ед., ₽</Label>
+                  <InformationHint
+                    heading="Цена за ед."
+                    text="Укажите приблизительную стоимость товара, чтобы директор мог взвешенно принять решение об одобрении закупки."
+                  />
+                </div>
                 <Input
                   type="number"
                   min="0"

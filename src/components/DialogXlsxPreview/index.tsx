@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Modal, Spinner } from '@heroui/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
 import { parseXlsxSheets, type XlsxSheetPreview } from '@/lib/parsers/parseXlsx';
 import { useAppSelector } from '@/redux/hooks';
@@ -29,6 +29,8 @@ type DialogXlsxPreviewProps = {
   downloadUrl?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  heading?: ReactNode;
+  actions?: ReactNode;
 };
 
 export function DialogXlsxPreview({
@@ -37,6 +39,8 @@ export function DialogXlsxPreview({
   downloadUrl = url,
   isOpen,
   onOpenChange,
+  heading,
+  actions,
 }: DialogXlsxPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [failed, setFailed] = useState(false);
@@ -98,8 +102,9 @@ export function DialogXlsxPreview({
         <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
+            <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
+              actions={actions}
               downloadUrl={downloadUrl}
               filename={filename}
               ready={sheet != null}

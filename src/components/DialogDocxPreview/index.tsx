@@ -2,7 +2,7 @@
 
 import { Modal, Spinner } from '@heroui/react';
 import { renderAsync } from 'docx-preview';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
 import { parseDocHtml } from '@/lib/parsers/parseDoc';
@@ -17,6 +17,8 @@ type DialogDocxPreviewProps = {
   downloadUrl?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  heading?: ReactNode;
+  actions?: ReactNode;
 };
 
 export function DialogDocxPreview({
@@ -25,6 +27,8 @@ export function DialogDocxPreview({
   downloadUrl = url,
   isOpen,
   onOpenChange,
+  heading,
+  actions,
 }: DialogDocxPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [failed, setFailed] = useState(false);
@@ -92,8 +96,9 @@ export function DialogDocxPreview({
         <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
+            <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
+              actions={actions}
               bodyRef={bodyRef}
               downloadUrl={downloadUrl}
               filename={filename}
