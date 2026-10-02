@@ -179,12 +179,22 @@ export function buildPurchaseMemoHtml(
   <meta charset="utf-8">
   <title>Служебная записка — заявка №${detail.id}</title>
   <style>
-    @page { size: A4; margin: 20mm 15mm 20mm 25mm; }
+    /* margin: 0 — иначе Chrome печатает дату, заголовок, URL и номер страницы */
+    @page { size: A4; margin: 0; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       color: #111;
       font: 14pt "Times New Roman", Times, serif;
+    }
+    .print-frame { width: 100%; border-collapse: collapse; }
+    .print-frame > thead > tr > td,
+    .print-frame > tfoot > tr > td,
+    .print-frame > tbody > tr > td { padding: 0; border: none; vertical-align: top; }
+    .print-gap { height: 0; }
+    @media screen {
+      .print-frame > thead,
+      .print-frame > tfoot { display: none; }
     }
     .sheet { max-width: 190mm; margin: 0 auto; padding: 8mm 4mm; }
     .to {
@@ -233,7 +243,8 @@ export function buildPurchaseMemoHtml(
     .line { border-bottom: 1px solid #111; height: 18pt; margin: 10pt 0 4pt; }
     .cap { font-size: 11pt; }
     @media print {
-      .sheet { padding: 0; }
+      .print-gap { height: 20mm; }
+      .sheet { max-width: none; margin: 0; padding: 0 15mm 0 25mm; }
       .noprint { display: none !important; }
     }
     .noprint {
@@ -245,6 +256,10 @@ export function buildPurchaseMemoHtml(
 </head>
 <body>
   ${toolbar}
+  <table class="print-frame">
+    <thead><tr><td><div class="print-gap"></div></td></tr></thead>
+    <tfoot><tr><td><div class="print-gap"></div></td></tr></tfoot>
+    <tbody><tr><td>
   <div class="sheet">
     <div class="to">
       Начальнику отдела<br>
@@ -295,6 +310,8 @@ export function buildPurchaseMemoHtml(
       </tr>
     </table>
   </div>
+    </td></tr></tbody>
+  </table>
 </body>
 </html>`;
 }

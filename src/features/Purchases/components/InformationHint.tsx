@@ -39,13 +39,14 @@ export function InformationHint({
 
   return (
     <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
-      <div
+      <Popover.Trigger
         ref={triggerRef}
+        aria-label={heading}
         className="text-accent ml-1 shrink-0"
         onMouseEnter={() => setIsOpen(true)}
       >
         <CircleInfo className="size-3.5" />
-      </div>
+      </Popover.Trigger>
       <Popover.Content
         className="pointer-events-none max-w-sm"
         isNonModal

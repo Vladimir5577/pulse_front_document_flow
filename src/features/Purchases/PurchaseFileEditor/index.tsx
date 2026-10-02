@@ -291,7 +291,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4.5rem)] flex-col">
+    <div className="flex h-[calc(100dvh-4rem)] flex-col">
       <div className="bg-background flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
         <span className="min-w-0 truncate text-sm">{session.config.document.title}</span>
         {session.mode === 'view' ? (

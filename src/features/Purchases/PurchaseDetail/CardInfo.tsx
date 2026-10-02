@@ -274,7 +274,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           <dt className="text-muted text-sm">Закон</dt>
           <dd>{detail.law?.label ?? '—'}</dd>
 
-          <dt className="text-muted text-sm">Категория закупки</dt>
+          <dt className="text-muted text-sm">Способ закупки</dt>
           <dd>{detail.method?.label ?? '—'}</dd>
 
           {detail.description ? (
@@ -358,15 +358,15 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
                 value={classifyDraft.method || null}
                 onChange={(next: Key | null) =>
                   setClassifyDraft((prev) => ({ ...prev, method: next ? String(next) : '' }))}
-                aria-label="Категория закупки"
+                aria-label="Способ закупки"
               >
-                <Label>Категория закупки</Label>
+                <Label>Способ закупки</Label>
                 <Select.Trigger>
                   <Select.Value />
                   <Select.Indicator />
                 </Select.Trigger>
                 <Select.Popover>
-                  <ListBox aria-label="Категории закупки">
+                  <ListBox aria-label="Способы закупки">
                     <ListBox.Item id="" textValue="— Не выбрана —">
                       — Не выбрана —
                       <ListBox.ItemIndicator />
