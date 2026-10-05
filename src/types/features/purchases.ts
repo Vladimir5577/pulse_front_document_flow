@@ -278,6 +278,8 @@ export interface PurchaseTask {
   contractReview: string | null;
   /** Кнопка в редакторе уже нажата — согласование открыто. */
   contractReviewPassed: boolean;
+  /** По каким договорам кнопка уже нажата: отметка у каждого договора своя. */
+  contractReviewedFileIds: number[];
   decision: PurchaseChoice;
   decidedBy: PurchaseUserRef | null;
   decidedAt: string | null;

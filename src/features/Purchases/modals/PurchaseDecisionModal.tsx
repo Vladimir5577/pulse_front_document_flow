@@ -746,7 +746,13 @@ export function PurchaseDecisionModal({
                   ) : null}
 
                   {showBindings ? (
-                    <PurchaseBindingDocuments purchase={purchase} bindings={bindings} isDisabled={isSaving} />
+                    <PurchaseBindingDocuments
+                      purchase={purchase}
+                      bindings={bindings}
+                      isDisabled={isSaving}
+                      // На шаге счетов рецензии уже утверждены: новый договор прошёл бы мимо них.
+                      canAddContract={!isInvoiceStep}
+                    />
                   ) : null}
                   {bindingGaps != null && purchase.actions.canApproveTask ? (
                     <p className="text-danger text-xs">{bindingGaps}</p>
@@ -799,6 +805,7 @@ export function PurchaseDecisionModal({
                       {myTask?.contractReview === 'ACCEPT'
                         ? 'Невозможно согласовать без утверждения рецензий'
                         : 'Невозможно согласовать без рецензирования договора'}
+                      {contractFiles.length > 1 ? ' — по каждому договору' : ''}
                     </p>
                   ) : null}
                   {needsContractReview && contractFiles.length === 0 ? (
@@ -811,7 +818,7 @@ export function PurchaseDecisionModal({
                     <Button
                       key={contractFile.id}
                       fullWidth
-                      variant={contractReviewPassed ? 'secondary' : 'primary'}
+                      variant={myTask?.contractReviewedFileIds.includes(contractFile.id) ? 'secondary' : 'primary'}
                       isDisabled={isSaving}
                       onPress={() => {
                         onOpenChange(false);

@@ -156,10 +156,12 @@ interface DocumentsProps {
   purchase: PurchaseDetail;
   bindings: Bindings;
   isDisabled: boolean;
+  /** Договор прикладывают до рецензий; на шаге счетов — только смотреть. */
+  canAddContract: boolean;
 }
 
 /** Счета и договоры заявки: загрузка, цвет счёта, удаление. */
-export function PurchaseBindingDocuments({ purchase, bindings, isDisabled }: DocumentsProps) {
+export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAddContract }: DocumentsProps) {
   const confirmDialog = useConfirm();
   const disabled = isDisabled || bindings.isBusy;
 
@@ -222,15 +224,17 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled }: Doc
             {type === 'INVOICE' ? 'Счета' : 'Договоры'}
           </span>
           {renderList(type)}
-          <AttachmentAddZone
-            disabled={disabled}
-            variant="trigger"
-            onAttachmentAdd={(added) => void bindings.upload(added, type)}
-          >
-            <Button size="sm" variant="secondary" isDisabled={disabled}>
-              {type === 'INVOICE' ? 'Прикрепить счёт' : 'Прикрепить договор'}
-            </Button>
-          </AttachmentAddZone>
+          {type === 'INVOICE' || canAddContract ? (
+            <AttachmentAddZone
+              disabled={disabled}
+              variant="trigger"
+              onAttachmentAdd={(added) => void bindings.upload(added, type)}
+            >
+              <Button size="sm" variant="secondary" isDisabled={disabled}>
+                {type === 'INVOICE' ? 'Прикрепить счёт' : 'Прикрепить договор'}
+              </Button>
+            </AttachmentAddZone>
+          ) : null}
         </div>
       ))}
     </div>
@@ -292,11 +296,12 @@ export function PurchaseItemBinding({ purchase, item, bindings, isDisabled }: It
 
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {!item.inStock && contracts.length > 1
-        ? renderSelect('Договор', contracts, item.contractFileId, 'contractFileId')
+      {/* У позиции со склада выбора нет, но место держим: иначе количество и цена съедут вправо. */}
+      {contracts.length > 1
+        ? (item.inStock ? <span className="w-40" /> : renderSelect('Договор', contracts, item.contractFileId, 'contractFileId'))
         : null}
-      {!item.inStock && invoices.length > 1
-        ? renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId')
+      {invoices.length > 1
+        ? (item.inStock ? <span className="w-40" /> : renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId'))
         : null}
       <Checkbox
         isSelected={item.inStock}

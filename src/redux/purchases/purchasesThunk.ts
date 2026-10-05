@@ -496,12 +496,17 @@ export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number
       },
     );
 
-export const passPurchaseContractReview = (purchaseId: number, taskId: number) =>
+/** Отметка по одному договору: на заявке их может быть несколько. */
+export const passPurchaseContractReview = (purchaseId: number, taskId: number, fileId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     await apiFetch<unknown>(`/spa/api/purchases/${purchaseId}/tasks/${taskId}/contract-review`, {
       method: 'POST',
       credentials: 'include',
-      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ fileId }),
     });
   };
 
