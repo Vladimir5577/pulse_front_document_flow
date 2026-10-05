@@ -25,6 +25,13 @@ import type {
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
 import { InformationHint } from '../components/InformationHint';
+import {
+  PurchaseBindingDocuments,
+  PurchaseItemBinding,
+  purchaseBindingGaps,
+  purchaseItemInvoiceColor,
+  usePurchaseBindings,
+} from '../components/PurchaseDocumentBindings';
 
 interface PurchaseDecisionModalProps {
   isOpen: boolean;
@@ -48,7 +55,9 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
       draft[item.id] = {
         included: !item.excluded,
         quantity: item.approvedQuantity ?? item.quantity,
-        price: item.estimatedPrice,
+        // У позиции со склада сервер отдаёт ноль: в черновик его не берём, иначе
+        // после снятия отметки в поле остался бы ноль вместо настоящей цены.
+        price: item.inStock ? '' : item.estimatedPrice,
       };
     }
   }
@@ -126,11 +135,33 @@ export function PurchaseDecisionModal({
   );
   const isTriage = myStage?.purpose.value === 'TRIAGE';
 
+  // По id и открытию, а не по объекту: загрузка счёта и раскладка обновляют
+  // заявку в очереди, и набранные количество и цена не должны при этом сбрасываться.
+  const purchaseId = purchase?.id;
   useEffect(() => {
     setItems(buildDraft(purchase));
     setAssignments({});
     setFiles([]);
-  }, [purchase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purchaseId, isOpen]);
+
+  const bindings = usePurchaseBindings(purchaseId);
+
+  // Отметку «на складе» сняли: сервер вернул настоящую цену — кладём её в пустой черновик.
+  const stockKey = purchase?.items.map((item) => `${item.id}:${item.inStock}`).join(',');
+  useEffect(() => {
+    setItems((current) => {
+      const next = { ...current };
+      for (const item of purchase?.items ?? []) {
+        if (item.id != null && !item.inStock && next[item.id]?.price === '') {
+          next[item.id] = { ...next[item.id], price: item.estimatedPrice };
+        }
+      }
+
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockKey]);
 
   useEffect(() => {
     if (isOpen && !isLoading && queue.length === 0) {
@@ -153,7 +184,8 @@ export function PurchaseDecisionModal({
         return sum;
       }
       const quantity = Number((draft?.quantity ?? item.approvedQuantity ?? item.quantity).replace(',', '.'));
-      const price = Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
+      // Позиция со склада не покупается: цена ноль.
+      const price = item.inStock ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
 
       return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
     }, 0);
@@ -276,7 +308,7 @@ export function PurchaseDecisionModal({
                 id: item.id,
                 included: true,
                 quantity: items[item.id]?.quantity,
-                estimatedPrice: items[item.id]?.price,
+                estimatedPrice: item.inStock ? undefined : items[item.id]?.price,
               }]
           ))
           : undefined,
@@ -317,7 +349,7 @@ export function PurchaseDecisionModal({
     setSaving(true);
     try {
       for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
+        await dispatch(uploadPurchaseFile(purchase.id, file, 'OTHER'));
       }
       if (isTriage) {
         await dispatch(sendPurchaseTriage(purchase.id, { action: 'reject', reason: result.value }));
@@ -334,7 +366,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, isTriage, myTask, promptDialog, purchase]);
+  }, [dispatch, finish, isTriage, promptDialog, purchase]);
 
   const handleReturnToSourcing = useCallback(async () => {
     if (!purchase || purchase.actions.activeTaskId == null) {
@@ -357,7 +389,7 @@ export function PurchaseDecisionModal({
     setSaving(true);
     try {
       for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
+        await dispatch(uploadPurchaseFile(purchase.id, file, 'OTHER'));
       }
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'return', result.value));
       finish(purchase.id, 'Заявка возвращена в отдел закупок');
@@ -366,7 +398,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, finish, myTask, promptDialog, purchase]);
+  }, [dispatch, finish, promptDialog, purchase]);
 
   const handleCancel = useCallback(async () => {
     if (!purchase) {
@@ -397,16 +429,27 @@ export function PurchaseDecisionModal({
     });
   }, []);
 
-  const contractFile = purchase?.files.find((file) => file.type.value === 'CONTRACT') ?? null;
+  const contractFiles = purchase?.files.filter((file) => file.type.value === 'CONTRACT') ?? [];
   const needsContractReview = !isTriage && myTask?.contractReview != null && (purchase?.actions.canApproveTask ?? false);
   const contractReviewPassed = myTask?.contractReviewPassed === true;
   const requiredFileType = !isTriage ? myTask?.requiresFileType ?? null : null;
   const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
     (choice) => choice.value === requiredFileType,
   )?.label;
-  const hasRequiredFile = requiredFileType == null
-    || files.length > 0
-    || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false);
+  // Счета грузятся сразу и раскладываются по позициям — у них свой блок и своя проверка.
+  const isInvoiceStep = requiredFileType === 'INVOICE';
+  const canBind = !isTriage && (purchase?.actions.canBindDocuments ?? false);
+  const showBindings = canBind && purchase != null && (
+    isInvoiceStep
+    || purchase.files.some((file) => file.type.value === 'INVOICE')
+    || contractFiles.length > 1
+  );
+  const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase) : null;
+  const hasRequiredFile = isInvoiceStep
+    ? bindingGaps == null
+    : requiredFileType == null
+      || files.length > 0
+      || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
     : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value, nextStagePurpose(purchase?.stages ?? [], myStage));
@@ -477,7 +520,11 @@ export function PurchaseDecisionModal({
                       const included = isTriage ? (draft?.included ?? true) : !item.excluded;
 
                       return (
-                        <li key={item.id ?? item.name} className="flex items-center gap-3 py-2">
+                        <li
+                          key={item.id ?? item.name}
+                          className="flex items-center gap-3 border-l-4 border-l-transparent py-2 pl-2"
+                          style={{ borderLeftColor: purchaseItemInvoiceColor(purchase, item) ?? undefined }}
+                        >
                           {isTriage ? (
                             <Checkbox
                               aria-label={`Закупать «${item.name}»`}
@@ -541,11 +588,11 @@ export function PurchaseDecisionModal({
                             <TextField
                               aria-label={`Цена «${item.name}»`}
                               className="w-28"
-                              isDisabled={isSaving}
+                              isDisabled={isSaving || item.inStock}
                             >
                               <Input
                                 inputMode="decimal"
-                                value={trimZeros(draft?.price ?? item.estimatedPrice)}
+                                value={item.inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
                                 onChange={(event) =>
                                   item.id != null
                                   && setItems((current) => ({
@@ -563,6 +610,14 @@ export function PurchaseDecisionModal({
                               {formatPurchaseAmount(Number(item.estimatedPrice))}
                             </span>
                           )}
+                          {showBindings ? (
+                            <PurchaseItemBinding
+                              purchase={purchase}
+                              item={item}
+                              bindings={bindings}
+                              isDisabled={isSaving}
+                            />
+                          ) : null}
                         </li>
                       );
                     })}
@@ -690,7 +745,14 @@ export function PurchaseDecisionModal({
                     })
                   ) : null}
 
-                  {requiredFileType != null && purchase.actions.canApproveTask ? (
+                  {showBindings ? (
+                    <PurchaseBindingDocuments purchase={purchase} bindings={bindings} isDisabled={isSaving} />
+                  ) : null}
+                  {bindingGaps != null && purchase.actions.canApproveTask ? (
+                    <p className="text-danger text-xs">{bindingGaps}</p>
+                  ) : null}
+
+                  {requiredFileType != null && !isInvoiceStep && purchase.actions.canApproveTask ? (
                     <div className="flex flex-col gap-2">
                       <span className="text-muted text-xs">
                         Документ: {requiredFileLabel ?? requiredFileType}
@@ -739,27 +801,34 @@ export function PurchaseDecisionModal({
                         : 'Невозможно согласовать без рецензирования договора'}
                     </p>
                   ) : null}
-                  {needsContractReview ? (
+                  {needsContractReview && contractFiles.length === 0 ? (
+                    <Button fullWidth variant="primary" isDisabled>
+                      {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
+                    </Button>
+                  ) : null}
+                  {/* Договоров может быть несколько: у каждого своя кнопка. */}
+                  {needsContractReview ? contractFiles.map((contractFile) => (
                     <Button
+                      key={contractFile.id}
                       fullWidth
                       variant={contractReviewPassed ? 'secondary' : 'primary'}
-                      isDisabled={contractFile == null || isSaving}
+                      isDisabled={isSaving}
                       onPress={() => {
-                        if (!purchase || contractFile == null) {
-                          return;
-                        }
                         onOpenChange(false);
                         router.push(`/purchases/${purchase.id}/files/${contractFile.id}/edit`);
                       }}
                     >
-                      {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
+                      <span className="min-w-0 truncate">
+                        {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
+                        {contractFiles.length > 1 ? `: ${contractFile.originalName}` : ''}
+                      </span>
                     </Button>
-                  ) : null}
+                  )) : null}
                   {(isTriage || purchase.actions.canApproveTask) ? (
                     <Button
                       fullWidth
                       variant="primary"
-                      isDisabled={!hasIncluded || !hasRequiredFile || (needsContractReview && !contractReviewPassed)}
+                      isDisabled={!hasIncluded || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
                       isPending={isSaving}
                       onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                     >

@@ -35,8 +35,14 @@ export function Files({ detail, purchaseId }: FilesProps) {
   const requiredFileType = detail.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.isActive && task.requiresFileType)?.requiresFileType ?? null;
-  const effectiveUploadType = typeFilter === 'ALL' ? (requiredFileType || 'OTHER') : typeFilter;
-  const hasContract = detail.files.some((file) => file.type.value === 'CONTRACT');
+  // Подставляем только недостающий документ: договоров и счетов может быть
+  // несколько, и второй не должен появляться без явного выбора типа.
+  const requiredIsMissing = requiredFileType != null
+    && !detail.files.some((file) => file.type.value === requiredFileType)
+    && (requiredFileType !== 'INVOICE' || detail.actions.canBindDocuments);
+  const effectiveUploadType = typeFilter === 'ALL'
+    ? (requiredIsMissing ? requiredFileType : 'OTHER')
+    : typeFilter;
   const visibleFiles = typeFilter === 'ALL'
     ? detail.files
     : detail.files.filter((file) => file.type.value === typeFilter);
@@ -108,13 +114,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
                   onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
                 />
                 <Button size="sm" variant="secondary" isPending={uploadPending}
-                  onPress={() => {
-                    if (effectiveUploadType === 'CONTRACT' && hasContract) {
-                      toast.error('К заявке уже прикреплён договор');
-                      return;
-                    }
-                    fileInputRef.current?.click();
-                  }}>
+                  onPress={() => fileInputRef.current?.click()}>
               Загрузить файл
                 </Button>
               </>
@@ -131,7 +131,12 @@ export function Files({ detail, purchaseId }: FilesProps) {
               {visibleFiles.map((file) => {
                 const canPreview = canPreviewDocumentFile(fileKind(file));
                 return (
-                  <li key={file.id} className="flex items-center gap-2 text-sm">
+                  <li
+                    key={file.id}
+                    /* Полоска — цвет счёта, как у позиций в модалке решения. */
+                    className="flex items-center gap-2 border-l-4 border-l-transparent pl-2 text-sm"
+                    style={{ borderLeftColor: file.color ?? undefined }}
+                  >
                     <button
                       type="button"
                       className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}

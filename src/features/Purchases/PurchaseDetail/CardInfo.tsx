@@ -140,7 +140,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
 
     try {
       for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchaseId, file, myTask.requiresFileType ?? 'OTHER'));
+        await dispatch(uploadPurchaseFile(purchaseId, file, 'OTHER'));
       }
       await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'return', result.value));
       toast.success('Заявка возвращена в отдел закупок');
