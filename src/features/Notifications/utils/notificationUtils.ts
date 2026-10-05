@@ -156,11 +156,21 @@ export function shouldShowBrowserNotification(id: number): boolean {
   return true;
 }
 
+const NOTIFICATION_ICON = '/logo/icon-192.png';
+
+export function ensureNotificationWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return Promise.resolve(null);
+  }
+  return navigator.serviceWorker.register('/sw.js').catch(() => null);
+}
+
 interface ShowBrowserNotificationParams {
   title: string;
   body?: string | null;
   tag?: string;
   link?: string | null;
+  id?: number | null;
   onClick?: () => void;
 }
 
@@ -169,14 +179,37 @@ export function showBrowserNotification({
   body,
   tag,
   link,
+  id,
   onClick,
 }: ShowBrowserNotificationParams): void {
-  const browserNotification = new Notification(title, {
+  const options: NotificationOptions = {
     body: body ?? undefined,
     tag,
-    icon: '/logo/logo.svg',
-  });
+    icon: NOTIFICATION_ICON,
+    data: { link: link ?? null, id: id ?? null },
+  };
 
+  void ensureNotificationWorker()
+    .then(async (registration) => {
+      if (!registration) {
+        showPageNotification(title, options, link, onClick);
+        return;
+      }
+      const ready = await navigator.serviceWorker.ready;
+      await ready.showNotification(title, options);
+    })
+    .catch(() => {
+      showPageNotification(title, options, link, onClick);
+    });
+}
+
+function showPageNotification(
+  title: string,
+  options: NotificationOptions,
+  link?: string | null,
+  onClick?: () => void,
+): void {
+  const browserNotification = new Notification(title, options);
   browserNotification.onclick = () => {
     window.focus();
     onClick?.();

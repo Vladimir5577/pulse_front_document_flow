@@ -20,6 +20,7 @@ import {
   startNotificationsFeed,
   unreadCountFaviconHref,
 } from '@/features/Notifications/utils/notificationUtils';
+import { enablePushSubscription, hasPushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { resolveMercureUrl } from '@/features/Projects/utils/mercureUrl';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -48,6 +49,7 @@ export function NotificationsBell() {
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount } = useAppSelector((state) => state.notifications);
   const userId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
@@ -62,39 +64,70 @@ export function NotificationsBell() {
   );
 
   useEffect(() => {
-    if (!hasInitializedSeenIdsRef.current) {
-      markNotificationIdsAsSeen(latest.map((notification) => notification.id));
-      hasInitializedSeenIdsRef.current = true;
-      return;
-    }
+    if (!isBrowserNotificationsActive(getBrowserNotificationsEnabled)) return;
+    void enablePushSubscription(accessToken).catch(() => undefined);
+  }, [accessToken, getBrowserNotificationsEnabled]);
 
-    if (!isBrowserNotificationsActive(getBrowserNotificationsEnabled)) {
-      markNotificationIdsAsSeen(latest.map((notification) => notification.id));
-      return;
-    }
+  useEffect(() => {
+    let cancelled = false;
 
-    for (const notification of latest) {
-      const notificationId = notification.id;
-      if (notificationId == null || !shouldShowBrowserNotification(notificationId)) {
-        continue;
+    void (async () => {
+      if (!hasInitializedSeenIdsRef.current) {
+        markNotificationIdsAsSeen(latest.map((notification) => notification.id));
+        hasInitializedSeenIdsRef.current = true;
+        return;
       }
 
-      if (!isPageInactive()) {
-        continue;
+      if (!isBrowserNotificationsActive(getBrowserNotificationsEnabled)) {
+        markNotificationIdsAsSeen(latest.map((notification) => notification.id));
+        return;
       }
 
-      showBrowserNotification({
-        title: notification.title,
-        body: notification.message,
-        tag: String(notificationId),
-        link: notification.link,
-        onClick: () => {
-          void dispatch(markNotificationAsRead(notificationId))
-            .then(() => dispatch(fetchNotificationsLatest()));
-        },
-      });
-    }
+      const pushOn = await hasPushSubscription();
+      if (cancelled) return;
+
+      for (const notification of latest) {
+        const notificationId = notification.id;
+        if (notificationId == null || !shouldShowBrowserNotification(notificationId)) {
+          continue;
+        }
+
+        if (!isPageInactive() || pushOn) {
+          continue;
+        }
+
+        showBrowserNotification({
+          title: notification.title,
+          body: notification.message,
+          tag: String(notificationId),
+          link: notification.link,
+          id: notificationId,
+          onClick: () => {
+            void dispatch(markNotificationAsRead(notificationId))
+              .then(() => dispatch(fetchNotificationsLatest()));
+          },
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [dispatch, getBrowserNotificationsEnabled, latest]);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent<{ type?: string; id?: number | null; link?: string | null }>) => {
+      const data = event.data;
+      if (!data || data.type !== 'notification-click') return;
+      if (data.id != null) {
+        void dispatch(markNotificationAsRead(data.id)).then(() => dispatch(fetchNotificationsLatest()));
+      }
+      if (data.link) window.location.assign(data.link);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [dispatch]);
 
   const badgeText = useMemo(() => {
     if (unreadCount <= 0) {

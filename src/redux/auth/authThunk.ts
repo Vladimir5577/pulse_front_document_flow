@@ -1,5 +1,6 @@
 import type { AppDispatch, RootState } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
+import { disablePushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { apiFetch } from '@/lib/api';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
@@ -78,6 +79,8 @@ export const logout = (refreshToken: string) => async (dispatch: AppDispatch, ge
   if (getState().auth.isRefreshTokenInFlight) {
     return;
   }
+
+  await disablePushSubscription(getState().auth.accessToken).catch(() => undefined);
 
   dispatch(clearUser());
 

@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 import { ThemeFamilySelector } from '@/features/Settings/ThemeFamilySelector';
 import React from 'react';
 import { clearUser } from '@/redux/auth/authSlice';
+import { disablePushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { BrowserNotificationsToggle } from '@/features/Settings/BrowserNotificationsToggle';
 import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
 import { ProfileSettingsForm } from '@/features/Settings/ProfileSettingsForm';
@@ -31,6 +32,7 @@ function SettingsField({ label, children, htmlFor }: SettingsFieldProps) {
 
 export default function Settings() {
   const dispatch = useAppDispatch();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const isRefreshTokenInFlight = useAppSelector((state) => state.auth.isRefreshTokenInFlight);
   const [, , removeToken] = useLocalStorage<string>('accessToken');
@@ -39,6 +41,7 @@ export default function Settings() {
 
   const logout = async () => {
     setIsLogoutLoading(true);
+    await disablePushSubscription(accessToken).catch(() => undefined);
     removeToken();
     removeRefreshToken();
     try {
