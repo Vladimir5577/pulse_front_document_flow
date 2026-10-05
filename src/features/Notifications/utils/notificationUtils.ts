@@ -1,3 +1,5 @@
+import { resolveMercureUrl, subscribeMercure } from '@/lib/mercure';
+
 export const BROWSER_NOTIFICATIONS_STORAGE_KEY = 'browserNotificationsEnabled';
 export const DEFAULT_FAVICON_HREF = '/logo/logo.svg';
 
@@ -5,73 +7,42 @@ const FAVICON_SIZE = 64;
 
 const PING_DEBOUNCE_MS = 300;
 
-/** URL подписки на пинги колокольчика; null — realtime выключен, /latest читается один раз. */
-export function notificationsTopicUrl(hubUrl: string, userId: number | null): URL | null {
-  if (!hubUrl || userId == null) {
-    return null;
-  }
-  try {
-    const url = new URL(hubUrl);
-    url.searchParams.append('topic', `/notifications/user/${userId}`);
-    return url;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Держит колокольчик свежим по пингам Mercure. Возвращает отписку.
  *
- * Пинг пустой — хаб anonymous, содержимое уведомлений через него не ходит, — по
- * нему перечитываем /latest своим JWT. Без хаба /latest читается один раз.
+ * Пинг пустой — содержимое уведомлений через хаб не ходит, по нему перечитываем
+ * /latest своим JWT. Без хаба /latest читается один раз.
  */
-export function startNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
-  let stop = openNotificationsFeed(refresh, topicUrl);
-  // claim() нового worker рвёт уже открытый EventSource и сам он не всегда переподключается.
-  const onControllerChange = () => {
-    stop();
-    stop = openNotificationsFeed(refresh, topicUrl);
-  };
-  navigator.serviceWorker?.addEventListener('controllerchange', onControllerChange);
-  return () => {
-    navigator.serviceWorker?.removeEventListener('controllerchange', onControllerChange);
-    stop();
-  };
-}
+export function startNotificationsFeed(refresh: () => void, userId: number | null): () => void {
+  if (userId == null || !resolveMercureUrl()) {
+    refresh();
+    return () => {};
+  }
 
-function openNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
-  const source = topicUrl ? new EventSource(topicUrl) : null;
   let pingTimer: number | undefined;
-  if (source) {
-    let opened = false;
-    let fetchedWithoutHub = false;
-    // onopen — и первое подключение, и реконнект: истории у хаба нет,
-    // пропущенное за обрыв добираем запросом. До open не читаем /latest,
-    // иначе на загрузке страницы запрос уходит дважды.
-    source.onopen = () => {
+  let opened = false;
+  let fetchedWithoutHub = false;
+  const stop = subscribeMercure(`/notifications/user/${userId}`, {
+    // onOpen — и первое подключение, и реконнект: истории у хаба нет.
+    // До open не читаем /latest, иначе на загрузке страницы запрос уходит дважды.
+    onOpen: () => {
       opened = true;
       refresh();
-    };
-    // Хаб не открылся: колокольчик всё равно должен получить ленту один раз.
-    source.onerror = () => {
-      if (opened || fetchedWithoutHub) {
-        return;
-      }
+    },
+    onError: () => {
+      if (opened || fetchedWithoutHub) return;
       fetchedWithoutHub = true;
       refresh();
-    };
-    // Пачка пингов подряд — один запрос.
-    source.onmessage = () => {
+    },
+    onMessage: () => {
       window.clearTimeout(pingTimer);
       pingTimer = window.setTimeout(refresh, PING_DEBOUNCE_MS);
-    };
-  } else {
-    refresh();
-  }
+    },
+  });
 
   return () => {
     window.clearTimeout(pingTimer);
-    source?.close();
+    stop();
   };
 }
 

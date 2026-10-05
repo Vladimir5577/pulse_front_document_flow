@@ -6,9 +6,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-// Пустой fetch: Chrome ставит сайт как приложение, а не ярлык.
-// respondWith(fetch()) нельзя — буферизует same-origin SSE, подписка Mercure висит, колокольчик не обновляется.
-self.addEventListener('fetch', () => {});
+// fetch не слушаем: иначе Chrome гоняет same-origin SSE через worker,
+// подписка Mercure висит, а onmessage у колокольчика не вызывается.
 
 function targetUrl(link) {
   try {

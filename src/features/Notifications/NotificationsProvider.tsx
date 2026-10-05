@@ -2,7 +2,6 @@
 
 import { useEffect, type ReactNode } from 'react';
 
-import { resolveMercureUrl } from '@/features/Projects/utils/mercureUrl';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchNotificationsLatest } from '@/redux/notifications/notificationsThunk';
@@ -10,7 +9,6 @@ import { fetchNotificationsLatest } from '@/redux/notifications/notificationsThu
 import {
   BROWSER_NOTIFICATIONS_STORAGE_KEY,
   isBrowserNotificationsActive,
-  notificationsTopicUrl,
   startNotificationsFeed,
 } from './utils/notificationUtils';
 import { enablePushSubscription } from './utils/pushUtils';
@@ -25,7 +23,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(
     () => startNotificationsFeed(
       () => void dispatch(fetchNotificationsLatest()),
-      notificationsTopicUrl(resolveMercureUrl(), userId),
+      userId,
     ),
     [dispatch, userId],
   );

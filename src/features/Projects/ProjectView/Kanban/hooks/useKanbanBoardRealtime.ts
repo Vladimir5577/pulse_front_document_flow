@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+
+import { subscribeMercure } from '@/lib/mercure';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { wasLocalCardActionRecent } from '@/redux/projects/cardActionGuard';
 import {
@@ -12,7 +14,6 @@ import {
 import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
 import type { AppDispatch, RootState } from '@/redux/store';
 import type { KanbanItem } from '@/types/features/projects';
-import { resolveMercureUrl } from '../../../utils/mercureUrl';
 
 /**
  * Полезная нагрузка частичного обновления карточки (бэкенд: card_updated).
@@ -88,81 +89,64 @@ function ensureColumnKnown(columnKey: string | undefined) {
  * напрямую. События, отправленные текущим пользователем, игнорируются
  * (защита от «эха» собственного перемещения).
  *
- * Подписка анонимная: Mercure-хаб запущен с директивой `anonymous`, поэтому JWT
- * для чтения не требуется. EventSource не умеет слать заголовки, и проксирование
- * next.config сюда не применяется — нужен прямой публичный URL хаба.
  */
 export function useKanbanBoardRealtime(boardId: number): void {
   const dispatch = useAppDispatch();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
 
   useEffect(() => {
-    const mercureUrl = resolveMercureUrl();
-    if (!mercureUrl || !Number.isFinite(boardId)) {
+    if (!Number.isFinite(boardId)) {
       return;
     }
 
-    let url: URL;
-    try {
-      url = new URL(mercureUrl);
-    } catch {
-      return;
-    }
-    url.searchParams.append('topic', `/kanban/board/${boardId}`);
-
-    const source = new EventSource(url);
-
-    source.onmessage = (event: MessageEvent<string>) => {
-      let data: KanbanBoardEvent;
-      try {
-        data = JSON.parse(event.data) as KanbanBoardEvent;
-      } catch {
-        return;
-      }
-
-      // senderId у Mercure — id ПОЛЬЗОВАТЕЛЯ, вкладки он не различает. Эхо
-      // своих действий из этой вкладки отсеиваем по окну недавних локальных
-      // действий; события того же пользователя из ДРУГОЙ вкладки применяем —
-      // иначе вторая вкладка не синхронизируется вовсе.
-      if (currentUserId !== null && data.senderId === currentUserId) {
-        const cardId = data.type === 'card_deleted' ? data.cardId : data.card.id;
-        if (wasLocalCardActionRecent(cardId)) {
+    return subscribeMercure(`/kanban/board/${boardId}`, {
+      onMessage: (raw) => {
+        let data: KanbanBoardEvent;
+        try {
+          data = JSON.parse(raw) as KanbanBoardEvent;
+        } catch {
           return;
         }
-      }
 
-      if (data.type === 'card_updated') {
-        // Частичный патч: применяем как есть, бэкенд прислал только изменённые поля
-        // (включая перемещение — position и при смене колонки columnId/columnTitle/status).
-        const columnKey =
-          data.card.columnId != null
-            ? String(data.card.columnId)
-            : data.card.status != null
-              ? String(data.card.status)
-              : undefined;
-        if (!dispatch(ensureColumnKnown(columnKey))) {
+        // senderId у Mercure — id ПОЛЬЗОВАТЕЛЯ, вкладки он не различает. Эхо
+        // своих действий из этой вкладки отсеиваем по окну недавних локальных
+        // действий; события того же пользователя из ДРУГОЙ вкладки применяем —
+        // иначе вторая вкладка не синхронизируется вовсе.
+        if (currentUserId !== null && data.senderId === currentUserId) {
+          const cardId = data.type === 'card_deleted' ? data.cardId : data.card.id;
+          if (wasLocalCardActionRecent(cardId)) {
+            return;
+          }
+        }
+
+        if (data.type === 'card_updated') {
+          // Частичный патч: применяем как есть, бэкенд прислал только изменённые поля
+          // (включая перемещение — position и при смене колонки columnId/columnTitle/status).
+          const columnKey =
+            data.card.columnId != null
+              ? String(data.card.columnId)
+              : data.card.status != null
+                ? String(data.card.status)
+                : undefined;
+          if (!dispatch(ensureColumnKnown(columnKey))) {
+            return;
+          }
+          dispatch(boardCardPatched({ card: data.card }));
           return;
         }
-        dispatch(boardCardPatched({ card: data.card }));
-        return;
-      }
 
-      if (data.type === 'card_created') {
-        if (!dispatch(ensureColumnKnown(data.card.status))) {
+        if (data.type === 'card_created') {
+          if (!dispatch(ensureColumnKnown(data.card.status))) {
+            return;
+          }
+          dispatch(boardItemAdded(data.card));
           return;
         }
-        dispatch(boardItemAdded(data.card));
-        return;
-      }
 
-      if (data.type === 'card_deleted') {
-        dispatch(boardItemRemoved(data.cardId));
-        return;
-      }
-    };
-
-    return () => {
-      source.close();
-    };
+        if (data.type === 'card_deleted') {
+          dispatch(boardItemRemoved(data.cardId));
+        }
+      },
+    });
   }, [boardId, currentUserId, dispatch]);
 }
