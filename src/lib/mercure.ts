@@ -27,6 +27,7 @@ interface MercureSubscription {
 export function subscribeMercure(topic: string, subscription: MercureSubscription): () => void {
   const hubUrl = resolveMercureUrl();
   if (!hubUrl || !topic) {
+    console.log('[mercure] подписка выключена', topic || '(пустой топик)');
     return () => {};
   }
 
@@ -39,12 +40,38 @@ export function subscribeMercure(topic: string, subscription: MercureSubscriptio
   url.searchParams.append('topic', topic);
 
   let source: EventSource | null = null;
+  let stopped = false;
+  let retryTimer: number | undefined;
+  let retryMs = 1000;
+
   const open = () => {
-    source?.close();
-    source = new EventSource(url);
-    source.onmessage = (event: MessageEvent<string>) => subscription.onMessage(event.data);
-    if (subscription.onOpen) source.onopen = () => subscription.onOpen?.();
-    if (subscription.onError) source.onerror = () => subscription.onError?.();
+    if (stopped) return;
+    window.clearTimeout(retryTimer);
+    const previous = source;
+    source = null;
+    previous?.close();
+
+    const next = new EventSource(url);
+    source = next;
+    console.log('[mercure] подключение', topic);
+    next.onmessage = (event: MessageEvent<string>) => {
+      console.log('[mercure] сообщение', topic, event.data);
+      subscription.onMessage(event.data);
+    };
+    next.onopen = () => {
+      retryMs = 1000;
+      console.log('[mercure] открыто', topic);
+      subscription.onOpen?.();
+    };
+    next.onerror = () => {
+      if (stopped || source !== next) return;
+      console.log('[mercure] ошибка', topic, next.readyState);
+      subscription.onError?.();
+      // 0 — браузер переподключит сам. 2 — соединение закрыто и само уже не встанет.
+      if (next.readyState !== EventSource.CLOSED) return;
+      retryTimer = window.setTimeout(open, retryMs);
+      retryMs = Math.min(retryMs * 2, 30_000);
+    };
   };
 
   open();
@@ -52,8 +79,11 @@ export function subscribeMercure(topic: string, subscription: MercureSubscriptio
   const onControllerChange = () => open();
   navigator.serviceWorker?.addEventListener('controllerchange', onControllerChange);
   return () => {
+    stopped = true;
+    window.clearTimeout(retryTimer);
     navigator.serviceWorker?.removeEventListener('controllerchange', onControllerChange);
-    source?.close();
+    const previous = source;
     source = null;
+    previous?.close();
   };
 }
