@@ -3,18 +3,9 @@ export const DEFAULT_FAVICON_HREF = '/logo/logo.svg';
 
 const FAVICON_SIZE = 64;
 
-/** Без Mercure поллинг — единственный канал, поэтому частый. */
-const POLL_INTERVAL_MS = 60 * 1000;
-/** С Mercure поллинг только страховка: пинги могут тихо перестать доходить (401 у публикатора). */
-const REALTIME_POLL_INTERVAL_MS = 5 * 60 * 1000;
-/**
- * Компьютеры оставляют включёнными на ночь: через столько после открытия страницы
- * поллинг выключается и возвращается только перезагрузкой. Пинги Mercure работают дальше.
- */
-export const POLL_LIFETIME_MS = 3 * 60 * 60 * 1000;
 const PING_DEBOUNCE_MS = 300;
 
-/** URL подписки на пинги колокольчика; null — realtime выключен, живём на поллинге. */
+/** URL подписки на пинги колокольчика; null — realtime выключен, /latest читается один раз. */
 export function notificationsTopicUrl(hubUrl: string, userId: number | null): URL | null {
   if (!hubUrl || userId == null) {
     return null;
@@ -29,13 +20,26 @@ export function notificationsTopicUrl(hubUrl: string, userId: number | null): UR
 }
 
 /**
- * Держит колокольчик свежим: пинги Mercure плюс редкий поллинг. Возвращает отписку.
+ * Держит колокольчик свежим по пингам Mercure. Возвращает отписку.
  *
  * Пинг пустой — хаб anonymous, содержимое уведомлений через него не ходит, — по
- * нему перечитываем /latest своим JWT. Поллинг живёт POLL_LIFETIME_MS, пинги —
- * пока открыта страница: их ровно столько, сколько уведомлений.
+ * нему перечитываем /latest своим JWT. Без хаба /latest читается один раз.
  */
 export function startNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
+  let stop = openNotificationsFeed(refresh, topicUrl);
+  // claim() нового worker рвёт уже открытый EventSource и сам он не всегда переподключается.
+  const onControllerChange = () => {
+    stop();
+    stop = openNotificationsFeed(refresh, topicUrl);
+  };
+  navigator.serviceWorker?.addEventListener('controllerchange', onControllerChange);
+  return () => {
+    navigator.serviceWorker?.removeEventListener('controllerchange', onControllerChange);
+    stop();
+  };
+}
+
+function openNotificationsFeed(refresh: () => void, topicUrl: URL | null): () => void {
   const source = topicUrl ? new EventSource(topicUrl) : null;
   let pingTimer: number | undefined;
   if (source) {
@@ -65,19 +69,7 @@ export function startNotificationsFeed(refresh: () => void, topicUrl: URL | null
     refresh();
   }
 
-  // Срок меряем по часам, а не одним setTimeout на 3 часа: таймер во сне
-  // компьютера стоит, и после пробуждения поллинг прожил бы лишнее.
-  const startedAt = Date.now();
-  const pollId = window.setInterval(() => {
-    if (Date.now() - startedAt >= POLL_LIFETIME_MS) {
-      window.clearInterval(pollId);
-      return;
-    }
-    refresh();
-  }, source ? REALTIME_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
-
   return () => {
-    window.clearInterval(pollId);
     window.clearTimeout(pingTimer);
     source?.close();
   };

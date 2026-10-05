@@ -6,10 +6,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode !== 'navigate') return;
-  event.respondWith(fetch(event.request));
-});
+// Пустой fetch: Chrome ставит сайт как приложение, а не ярлык.
+// respondWith(fetch()) нельзя — буферизует same-origin SSE, подписка Mercure висит, колокольчик не обновляется.
+self.addEventListener('fetch', () => {});
 
 function targetUrl(link) {
   try {
@@ -41,6 +40,9 @@ self.addEventListener('push', (event) => {
         : { link: data.link || null, id: data.id ?? null },
     });
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      client.postMessage({ type: 'notifications-ping' });
+    }
     const looking = windows.some((client) => client.focused && client.visibilityState === 'visible');
     if (!looking) return;
     // ponytail: закрываем сразу, но показ уже засчитан — иначе Chrome рисует заглушку и может отключить подписку.

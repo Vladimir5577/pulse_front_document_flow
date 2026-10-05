@@ -13,15 +13,12 @@ import {
   isBrowserNotificationsActive,
   isPageInactive,
   markNotificationIdsAsSeen,
-  notificationsTopicUrl,
   setDocumentFavicon,
   shouldShowBrowserNotification,
   showBrowserNotification,
-  startNotificationsFeed,
   unreadCountFaviconHref,
 } from '@/features/Notifications/utils/notificationUtils';
-import { enablePushSubscription, hasPushSubscription } from '@/features/Notifications/utils/pushUtils';
-import { resolveMercureUrl } from '@/features/Projects/utils/mercureUrl';
+import { hasPushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -48,25 +45,10 @@ export function NotificationsBell() {
   const dispatch = useAppDispatch();
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount } = useAppSelector((state) => state.notifications);
-  const userId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
   const hasInitializedSeenIdsRef = useRef(false);
-
-  useEffect(
-    () => startNotificationsFeed(
-      () => void dispatch(fetchNotificationsLatest()),
-      notificationsTopicUrl(resolveMercureUrl(), userId),
-    ),
-    [dispatch, userId],
-  );
-
-  useEffect(() => {
-    if (!isBrowserNotificationsActive(getBrowserNotificationsEnabled)) return;
-    void enablePushSubscription(accessToken).catch(() => undefined);
-  }, [accessToken, getBrowserNotificationsEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +101,12 @@ export function NotificationsBell() {
     if (!('serviceWorker' in navigator)) return;
     const onMessage = (event: MessageEvent<{ type?: string; id?: number | null; link?: string | null }>) => {
       const data = event.data;
-      if (!data || data.type !== 'notification-click') return;
+      if (!data) return;
+      if (data.type === 'notifications-ping') {
+        void dispatch(fetchNotificationsLatest());
+        return;
+      }
+      if (data.type !== 'notification-click') return;
       if (data.id != null) {
         void dispatch(markNotificationAsRead(data.id)).then(() => dispatch(fetchNotificationsLatest()));
       }

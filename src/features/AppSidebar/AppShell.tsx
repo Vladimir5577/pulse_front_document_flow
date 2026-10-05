@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 
 import { FOOTER_ITEMS, NAV_GROUPS, NAV_ITEMS } from '../NavItems';
 
+import { NotificationsProvider } from '@/features/Notifications/NotificationsProvider';
 import { RightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 import {
   APP_ASIDE_DEFAULT_SIZE,
@@ -57,26 +58,28 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
   }, [pathname, basePath]);
 
   return (
-    <AppAsideProvider>
-      <AppLayout
-        className="projects-resizable"
-        aside={<AppAsideSlot />}
-        asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
-        asideMaxSize={APP_ASIDE_MAX_SIZE}
-        asideMinSize={APP_ASIDE_MIN_SIZE as unknown as number}
-        // ponytail: патч heroui_pro .../app-layout.js — ye=b, me=q||b; collapsible:false;
-        // aside Handle disabled={!open} → нет col-resize в закрытом состоянии
-        asideResizable
-        defaultAsideOpen={false}
-        navbar={title ? <DashboardNavbar title={title} /> : <></>}
-        navigate={navigate}
-        sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
-        sidebarCollapsible="offcanvas"
-        toggleShortcut={false}
-      >
-        {children}
-      </AppLayout>
-      <RightsDeniedModal />
-    </AppAsideProvider>
+    <NotificationsProvider>
+      <AppAsideProvider>
+        <AppLayout
+          className="projects-resizable"
+          aside={<AppAsideSlot />}
+          asideDefaultSize={APP_ASIDE_DEFAULT_SIZE}
+          asideMaxSize={APP_ASIDE_MAX_SIZE}
+          asideMinSize={APP_ASIDE_MIN_SIZE as unknown as number}
+          // ponytail: патч heroui_pro .../app-layout.js — ye=b, me=q||b; collapsible:false;
+          // aside Handle disabled={!open} → нет col-resize в закрытом состоянии
+          asideResizable
+          defaultAsideOpen={false}
+          navbar={title ? <DashboardNavbar title={title} /> : <></>}
+          navigate={navigate}
+          sidebar={<DashboardSidebar basePath={basePath} pathname={pathname} />}
+          sidebarCollapsible="offcanvas"
+          toggleShortcut={false}
+        >
+          {children}
+        </AppLayout>
+        <RightsDeniedModal />
+      </AppAsideProvider>
+    </NotificationsProvider>
   );
 }
