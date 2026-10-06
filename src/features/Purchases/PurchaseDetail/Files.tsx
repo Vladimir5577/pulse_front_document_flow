@@ -15,6 +15,8 @@ import { useAppDispatch } from '@/redux/hooks';
 import { uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
 
+import { usePurchaseBindings } from '../components/PurchaseDocumentBindings';
+import { PurchaseColorPicker } from '../components/PurchaseColorPicker';
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { FilePreview, fileKind } from './FilePreview';
 
@@ -47,6 +49,8 @@ export function Files({ detail, purchaseId }: FilesProps) {
     ? detail.files
     : detail.files.filter((file) => file.type.value === typeFilter);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bindings = usePurchaseBindings(purchaseId);
+  const canPickColor = detail.actions.canBindDocuments && !bindings.isBusy;
 
   const handleUploadFile = useCallback(async (file: File | null) => {
     if (!file) {
@@ -131,12 +135,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
               {visibleFiles.map((file) => {
                 const canPreview = canPreviewDocumentFile(fileKind(file));
                 return (
-                  <li
-                    key={file.id}
-                    /* Полоска — цвет счёта, как у позиций в модалке решения. */
-                    className="flex items-center gap-2 border-l-4 border-l-transparent pl-2 text-sm"
-                    style={{ borderLeftColor: file.color ?? undefined }}
-                  >
+                  <li key={file.id} className="flex items-center gap-2 text-sm">
                     <button
                       type="button"
                       className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}
@@ -171,6 +170,13 @@ export function Files({ detail, purchaseId }: FilesProps) {
                       >
                         <ArrowDownToLine className="size-4" />
                       </button>
+                      {file.type.value === 'INVOICE' ? (
+                        <PurchaseColorPicker
+                          file={file}
+                          isDisabled={!canPickColor}
+                          onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
+                        />
+                      ) : null}
                     </span>
                   </li>
                 );

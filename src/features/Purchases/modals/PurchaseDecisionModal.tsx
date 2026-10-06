@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
+import { downloadAuthedFile } from '@/lib/download';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
@@ -19,6 +22,7 @@ import {
 import type {
   PurchaseApprover,
   PurchaseDetail,
+  PurchaseFile,
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
@@ -86,6 +90,7 @@ export function PurchaseDecisionModal({
   const [items, setItems] = useState<ItemDraft>({});
   const [isSaving, setSaving] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
   const [index, setIndex] = useState(0);
   const didSeek = useRef(false);
 
@@ -142,6 +147,7 @@ export function PurchaseDecisionModal({
     setItems(buildDraft(purchase));
     setAssignments({});
     setFiles([]);
+    setPreviewFile(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseId, isOpen]);
 
@@ -438,6 +444,10 @@ export function PurchaseDecisionModal({
   )?.label;
   // Счета грузятся сразу и раскладываются по позициям — у них свой блок и своя проверка.
   const isInvoiceStep = requiredFileType === 'INVOICE';
+  const isContractStep = requiredFileType === 'CONTRACT';
+  const savedContracts = isContractStep
+    ? purchase?.files.filter((file) => file.type.value === 'CONTRACT') ?? []
+    : [];
   const canBind = !isTriage && (purchase?.actions.canBindDocuments ?? false);
   const showBindings = canBind && purchase != null && (
     isInvoiceStep
@@ -455,6 +465,7 @@ export function PurchaseDecisionModal({
     : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value, nextStagePurpose(purchase?.stages ?? [], myStage));
 
   return (
+    <>
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="top">
         <Modal.Dialog className="max-w-7xl">
@@ -761,10 +772,27 @@ export function PurchaseDecisionModal({
                   {requiredFileType != null && !isInvoiceStep && purchase.actions.canApproveTask ? (
                     <div className="flex flex-col gap-2">
                       <span className="text-muted text-xs">
-                        Документ: {requiredFileLabel ?? requiredFileType}
+                        {isContractStep ? 'Договоры' : `Документ: ${requiredFileLabel ?? requiredFileType}`}
                       </span>
-                      {files.length > 0 ? (
+                      {savedContracts.length > 0 || files.length > 0 ? (
                         <ul className="flex flex-col gap-1">
+                          {savedContracts.map((file) => (
+                            <li key={file.id}>
+                              <button
+                                type="button"
+                                className="text-foreground min-w-0 cursor-pointer truncate text-left text-sm hover:underline"
+                                onClick={() => {
+                                  if (canPreviewDocumentFile(fileKind(file))) {
+                                    setPreviewFile(file);
+                                    return;
+                                  }
+                                  void downloadAuthedFile(file.downloadUrl, file.originalName);
+                                }}
+                              >
+                                {file.originalName}
+                              </button>
+                            </li>
+                          ))}
                           {files.map((file) => (
                             <li
                               key={`${file.name}-${file.size}-${file.lastModified}`}
@@ -791,11 +819,15 @@ export function PurchaseDecisionModal({
                         onAttachmentAdd={(added) => setFiles((current) => [...current, ...added])}
                       >
                         <Button size="sm" variant="secondary" isDisabled={isSaving}>
-                          Прикрепить файл
+                          {isContractStep ? 'Прикрепить договор' : 'Прикрепить файл'}
                         </Button>
                       </AttachmentAddZone>
                       {!hasRequiredFile ? (
-                        <p className="text-danger text-xs">Без этого документа шаг не закрыть.</p>
+                        <p className="text-danger text-xs">
+                          {isContractStep
+                            ? 'Чтобы согласовать, нужен хотя бы один договор.'
+                            : 'Без этого документа шаг не закрыть.'}
+                        </p>
                       ) : null}
                     </div>
                   ) : null}
@@ -854,5 +886,9 @@ export function PurchaseDecisionModal({
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
+    {previewFile != null && purchase?.id != null ? (
+      <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
+    ) : null}
+    </>
   );
 }

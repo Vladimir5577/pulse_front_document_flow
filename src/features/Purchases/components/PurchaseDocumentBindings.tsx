@@ -1,12 +1,15 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
+import { ArrowDownToLine, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, ListBox, Select } from '@heroui/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { PurchaseColorPicker } from '@/features/Purchases/components/PurchaseColorPicker';
 import { useConfirm } from '@/components/Dialog';
+import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch } from '@/redux/hooks';
 import {
@@ -49,8 +52,13 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
   const withoutContract = filesOfType(purchase, 'CONTRACT').length > 0
     ? toBuy.filter((item) => item.contractFileId == null).length
     : 0;
+  if (withoutContract > 0) {
+    return `Позиций без договора: ${withoutContract}.`;
+  }
 
-  return withoutContract > 0 ? `Позиций без договора: ${withoutContract}.` : null;
+  return filesOfType(purchase, 'SIGNED_CONTRACT').length === 0
+    ? 'Прикрепите подписанный договор.'
+    : null;
 }
 
 /** Действия раскладки: одна правка за раз, пока идёт запрос — элементы заблокированы. */
@@ -82,7 +90,7 @@ export function usePurchaseBindings(purchaseId: number | undefined) {
   );
 
   const upload = useCallback(
-    (files: File[], type: 'INVOICE' | 'CONTRACT') =>
+    (files: File[], type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT') =>
       purchaseId == null
         ? Promise.resolve()
         : run(async () => {
@@ -104,54 +112,6 @@ export function usePurchaseBindings(purchaseId: number | undefined) {
 
 type Bindings = ReturnType<typeof usePurchaseBindings>;
 
-/**
- * Цвет счёта. Палитра браузера шлёт событие на каждое движение мыши, поэтому
- * сохраняем, когда выбор остановился.
- */
-function InvoiceColorInput({ file, isDisabled, onPick }: {
-  file: PurchaseFile;
-  isDisabled: boolean;
-  onPick: (color: string) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-  }, []);
-  // Свой выбор держим, пока сервер не вернул новый цвет: иначе образец мигнёт старым.
-  useEffect(() => setDraft(null), [file.color]);
-
-  return (
-    <input
-      type="color"
-      aria-label={`Цвет счёта ${file.originalName}`}
-      title="Цвет счёта"
-      className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-      value={draft ?? file.color ?? '#2563EB'}
-      onChange={(event) => {
-        if (isDisabled) {
-          return;
-        }
-        const color = event.target.value.toUpperCase();
-        setDraft(color);
-        if (timer.current) {
-          clearTimeout(timer.current);
-        }
-        timer.current = setTimeout(() => {
-          if (color !== (file.color ?? '').toUpperCase()) {
-            onPick(color);
-          } else {
-            setDraft(null);
-          }
-        }, 500);
-      }}
-    />
-  );
-}
-
 interface DocumentsProps {
   purchase: PurchaseDetail;
   bindings: Bindings;
@@ -160,10 +120,19 @@ interface DocumentsProps {
   canAddContract: boolean;
 }
 
-/** Счета и договоры заявки: загрузка, цвет счёта, удаление. */
+/** Счета, подписанный договор и уже прошедшие рецензию договоры. */
 export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAddContract }: DocumentsProps) {
   const confirmDialog = useConfirm();
   const disabled = isDisabled || bindings.isBusy;
+  const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
+
+  const openFile = (file: PurchaseFile) => {
+    if (canPreviewDocumentFile(fileKind(file))) {
+      setPreviewFile(file);
+      return;
+    }
+    void downloadAuthedFile(file.downloadUrl, file.originalName);
+  };
 
   const handleRemove = async (file: PurchaseFile) => {
     const ok = await confirmDialog({
@@ -176,7 +145,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
     }
   };
 
-  const renderList = (type: 'INVOICE' | 'CONTRACT') => {
+  const renderList = (type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT') => {
     const files = filesOfType(purchase, type);
 
     return files.length === 0 ? null : (
@@ -184,7 +153,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
         {files.map((file) => (
           <li key={file.id} className="flex items-center gap-2">
             {type === 'INVOICE' ? (
-              <InvoiceColorInput
+              <PurchaseColorPicker
                 file={file}
                 isDisabled={disabled}
                 onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
@@ -194,11 +163,23 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
               type="button"
               className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline"
               title={file.originalName}
-              onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+              onClick={() => openFile(file)}
             >
               {file.originalName}
             </button>
-            {file.canDelete ? (
+            {type === 'CONTRACT' ? (
+              <button
+                type="button"
+                title="Скачать файл"
+                aria-label={`Сохранить ${file.originalName}`}
+                className="text-muted hover:text-foreground shrink-0 cursor-pointer"
+                onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+              >
+                <ArrowDownToLine className="size-4" />
+              </button>
+            ) : null}
+            {/* Договор после рецензий из модалки не сносят — только скачивают. */}
+            {type !== 'CONTRACT' && file.canDelete ? (
               <Button
                 isIconOnly
                 size="sm"
@@ -216,27 +197,36 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
     );
   };
 
+  const sections = [
+    { type: 'INVOICE' as const, title: 'Счета', addLabel: 'Прикрепить счёт', canAdd: true },
+    { type: 'SIGNED_CONTRACT' as const, title: 'Подписанный договор', addLabel: 'Прикрепить подписанный договор', canAdd: true },
+    { type: 'CONTRACT' as const, title: 'Договоры', addLabel: 'Прикрепить договор', canAdd: canAddContract },
+  ].filter((section) => section.canAdd || filesOfType(purchase, section.type).length > 0);
+
   return (
     <div className="flex flex-col gap-3">
-      {(['INVOICE', 'CONTRACT'] as const).map((type) => (
-        <div key={type} className="flex flex-col gap-2">
+      {sections.map((section) => (
+        <div key={section.type} className="flex flex-col gap-2">
           <span className="text-foreground text-sm font-semibold">
-            {type === 'INVOICE' ? 'Счета' : 'Договоры'}
+            {section.title}
           </span>
-          {renderList(type)}
-          {type === 'INVOICE' || canAddContract ? (
+          {renderList(section.type)}
+          {section.canAdd ? (
             <AttachmentAddZone
               disabled={disabled}
               variant="trigger"
-              onAttachmentAdd={(added) => void bindings.upload(added, type)}
+              onAttachmentAdd={(added) => void bindings.upload(added, section.type)}
             >
               <Button size="sm" variant="secondary" isDisabled={disabled}>
-                {type === 'INVOICE' ? 'Прикрепить счёт' : 'Прикрепить договор'}
+                {section.addLabel}
               </Button>
             </AttachmentAddZone>
           ) : null}
         </div>
       ))}
+      {previewFile != null && purchase.id != null ? (
+        <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
+      ) : null}
     </div>
   );
 }
