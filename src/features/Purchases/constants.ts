@@ -114,6 +114,8 @@ export const PURCHASE_CONTRACT_REVIEW_CHOICES: readonly PurchaseChoice[] = [
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [
   { value: 'TECHNICAL_SPEC', label: 'Техническое задание' },
   { value: 'CONTRACT', label: 'Договор' },
+  { value: 'SIGNED_CONTRACT', label: 'Подписанный договор' },
+  { value: 'INVOICE', label: 'Счёт' },
   { value: 'UPD', label: 'УПД' },
   { value: 'OTHER', label: 'Прочее' },
 ] as const;

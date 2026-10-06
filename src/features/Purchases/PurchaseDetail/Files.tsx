@@ -15,6 +15,8 @@ import { useAppDispatch } from '@/redux/hooks';
 import { uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
 
+import { usePurchaseBindings } from '../components/PurchaseDocumentBindings';
+import { PurchaseColorPicker } from '../components/PurchaseColorPicker';
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { FilePreview, fileKind } from './FilePreview';
 
@@ -35,12 +37,20 @@ export function Files({ detail, purchaseId }: FilesProps) {
   const requiredFileType = detail.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.isActive && task.requiresFileType)?.requiresFileType ?? null;
-  const effectiveUploadType = typeFilter === 'ALL' ? (requiredFileType || 'OTHER') : typeFilter;
-  const hasContract = detail.files.some((file) => file.type.value === 'CONTRACT');
+  // Подставляем только недостающий документ: договоров и счетов может быть
+  // несколько, и второй не должен появляться без явного выбора типа.
+  const requiredIsMissing = requiredFileType != null
+    && !detail.files.some((file) => file.type.value === requiredFileType)
+    && (requiredFileType !== 'INVOICE' || detail.actions.canBindDocuments);
+  const effectiveUploadType = typeFilter === 'ALL'
+    ? (requiredIsMissing ? requiredFileType : 'OTHER')
+    : typeFilter;
   const visibleFiles = typeFilter === 'ALL'
     ? detail.files
     : detail.files.filter((file) => file.type.value === typeFilter);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bindings = usePurchaseBindings(purchaseId);
+  const canPickColor = detail.actions.canBindDocuments && !bindings.isBusy;
 
   const handleUploadFile = useCallback(async (file: File | null) => {
     if (!file) {
@@ -108,13 +118,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
                   onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
                 />
                 <Button size="sm" variant="secondary" isPending={uploadPending}
-                  onPress={() => {
-                    if (effectiveUploadType === 'CONTRACT' && hasContract) {
-                      toast.error('К заявке уже прикреплён договор');
-                      return;
-                    }
-                    fileInputRef.current?.click();
-                  }}>
+                  onPress={() => fileInputRef.current?.click()}>
               Загрузить файл
                 </Button>
               </>
@@ -166,6 +170,13 @@ export function Files({ detail, purchaseId }: FilesProps) {
                       >
                         <ArrowDownToLine className="size-4" />
                       </button>
+                      {file.type.value === 'INVOICE' ? (
+                        <PurchaseColorPicker
+                          file={file}
+                          isDisabled={!canPickColor}
+                          onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
+                        />
+                      ) : null}
                     </span>
                   </li>
                 );

@@ -266,7 +266,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
       }
       dirtyRef.current = false;
       allowLeaveRef.current = true;
-      await dispatch(passPurchaseContractReview(purchaseId, session.taskId));
+      await dispatch(passPurchaseContractReview(purchaseId, session.taskId, fileId));
       leaveEditor();
       router.push(`/purchases?purchase=${purchaseId}&decision=1`);
     } catch {
@@ -274,7 +274,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     } finally {
       setSaving(false);
     }
-  }, [dispatch, leaveEditor, purchaseId, router, session, storeDocument]);
+  }, [dispatch, fileId, leaveEditor, purchaseId, router, session, storeDocument]);
 
   if (failed) {
     return (

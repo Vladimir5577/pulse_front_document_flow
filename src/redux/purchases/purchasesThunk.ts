@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  PurchaseBindingsPayload,
   PurchaseClassificationPayload,
   PurchaseComment,
   PurchaseDetail,
@@ -29,6 +30,7 @@ import {
   purchaseDeleted,
   purchaseDetailFetch,
   purchaseDetailFetched,
+  purchaseDetailSynced,
   purchaseDetailFetchError,
   purchaseListFetch,
   purchaseListFetched,
@@ -399,7 +401,7 @@ export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
 
 
 
-export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string) =>
+export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string, refresh = fetchPurchaseDetail) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
     const accessToken = getState().auth.accessToken;
     const formData = new FormData();
@@ -415,7 +417,7 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
       body: formData,
     });
 
-    await dispatch(fetchPurchaseDetail(purchaseId));
+    await dispatch(refresh(purchaseId));
     return responseData;
   };
 
@@ -435,7 +437,7 @@ export const renamePurchaseFile = (purchaseId: number, fileId: number, originalN
     return responseData;
   };
 
-export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
+export const deletePurchaseFile = (purchaseId: number, fileId: number, refresh = fetchPurchaseDetail) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
     await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/files/${fileId}`, {
@@ -443,7 +445,34 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number) =>
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    await dispatch(fetchPurchaseDetail(purchaseId));
+    await dispatch(refresh(purchaseId));
+  };
+
+/** Раскладка позиций по счетам и договорам, цвета счетов. Сохраняется сразу, по одной правке. */
+export const savePurchaseBindings = (purchaseId: number, payload: PurchaseBindingsPayload) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/files/bindings`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
+  };
+
+/** Перечитать заявку после загрузки или удаления файла в модалке решения, не трогая чужую открытую карточку. */
+export const syncPurchaseDetail = (purchaseId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
   };
 
 const purchaseFileEditorPath = (purchaseId: number, fileId: number) =>
@@ -467,12 +496,17 @@ export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number
       },
     );
 
-export const passPurchaseContractReview = (purchaseId: number, taskId: number) =>
+/** Отметка по одному договору: на заявке их может быть несколько. */
+export const passPurchaseContractReview = (purchaseId: number, taskId: number, fileId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     await apiFetch<unknown>(`/spa/api/purchases/${purchaseId}/tasks/${taskId}/contract-review`, {
       method: 'POST',
       credentials: 'include',
-      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ fileId }),
     });
   };
 

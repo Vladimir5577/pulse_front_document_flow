@@ -144,6 +144,18 @@ export interface PurchaseItem {
   excluded: boolean;
   /** Утверждённое директором количество; null — сколько просил автор. */
   approvedQuantity: string | null;
+  /** По какому договору закупают позицию. Один договор на заявке — он и есть. */
+  contractFileId: number | null;
+  /** По какому счёту позицию оплачивают. */
+  invoiceFileId: number | null;
+  /** Есть на складе: не покупается, счёт и договор не нужны. */
+  inStock: boolean;
+}
+
+/** Правка раскладки позиций по счетам и договорам. Присланное поле меняется, остальное остаётся. */
+export interface PurchaseBindingsPayload {
+  items?: Array<{ id: number; contractFileId?: number | null; invoiceFileId?: number | null; inStock?: boolean }>;
+  files?: Array<{ id: number; color: string }>;
 }
 
 export interface PurchaseComment {
@@ -180,6 +192,8 @@ export interface PurchaseFile {
   /** Расширение объекта в хранилище. Показанное имя на тип файла не влияет. */
   extension: string;
   type: PurchaseChoice;
+  /** Цвет счёта (#RRGGBB): им помечены позиции, которые по нему оплачивают. */
+  color: string | null;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   /** false — вложение уже «сработало» на своей стадии (например договор после оплаты). */
@@ -264,6 +278,8 @@ export interface PurchaseTask {
   contractReview: string | null;
   /** Кнопка в редакторе уже нажата — согласование открыто. */
   contractReviewPassed: boolean;
+  /** По каким договорам кнопка уже нажата: отметка у каждого договора своя. */
+  contractReviewedFileIds: number[];
   decision: PurchaseChoice;
   decidedBy: PurchaseUserRef | null;
   decidedAt: string | null;
@@ -358,6 +374,8 @@ export interface PurchaseActions {
   /** Поставщик и цены: работа отдела закупок, и только пока заявка на их этапе. */
   canEditSourcing: boolean;
   canComment: boolean;
+  /** Счета, их цвета и раскладка позиций: отдел закупок на своём шаге. */
+  canBindDocuments: boolean;
 }
 
 export interface PurchaseDetail extends PurchaseListItem {

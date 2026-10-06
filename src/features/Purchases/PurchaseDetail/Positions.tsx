@@ -7,13 +7,36 @@ import { Fragment, useCallback, useMemo, useState } from 'react';
 import { WikiText } from '@/components/WikiText';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
-import type { PurchaseDetail } from '@/types/features/purchases';
+import type { PurchaseDetail, PurchaseItem } from '@/types/features/purchases';
 
 import { OTHER_CATEGORY_ID, numberedPurchaseMemoGroups } from '../utils/printPurchaseMemo';
 import { formatPurchaseNumber } from '../utils/utils';
 
 interface PositionsProps {
   detail: PurchaseDetail;
+}
+
+/** По какому счёту и договору идёт позиция. Договор называем, только когда их несколько. */
+function PositionDocuments({ detail, item }: { detail: PurchaseDetail; item: PurchaseItem }) {
+  if (item.inStock) {
+    return <div className="text-muted text-xs font-normal">Есть на складе</div>;
+  }
+  const invoice = detail.files.find((file) => file.id === item.invoiceFileId);
+  const contract = detail.files.filter((file) => file.type.value === 'CONTRACT').length > 1
+    ? detail.files.find((file) => file.id === item.contractFileId)
+    : undefined;
+  if (!invoice && !contract) {
+    return null;
+  }
+
+  return (
+    <div className="text-muted flex flex-wrap items-center gap-x-3 text-xs font-normal">
+      {invoice ? (
+        <span className="min-w-0 truncate">{invoice.originalName}</span>
+      ) : null}
+      {contract ? <span className="min-w-0 truncate">Договор: {contract.originalName}</span> : null}
+    </div>
+  );
 }
 
 export function Positions({ detail }: PositionsProps) {
@@ -93,13 +116,21 @@ export function Positions({ detail }: PositionsProps) {
                                 item.approvedQuantity !== null
                                 && approved !== Number(item.quantity);
 
+                      const invoiceColor = item.excluded || item.inStock
+                        ? null
+                        : detail.files.find((file) => file.id === item.invoiceFileId)?.color ?? null;
+
                       return (
                         <Table.Row
                           key={item.id ?? item.position}
                           id={String(item.id ?? `pos-${item.position}`)}
                           className={item.excluded ? 'text-muted' : undefined}
                         >
-                          <Table.Cell className="text-muted tabular-nums">
+                          <Table.Cell
+                            className="text-muted tabular-nums"
+                            /* Полоска слева — цвет счёта позиции, как в модалке решения. */
+                            style={{ boxShadow: invoiceColor ? `inset 4px 0 0 ${invoiceColor}` : undefined }}
+                          >
                             {index}
                           </Table.Cell>
                           <Table.Cell className="min-w-0 font-medium">
@@ -111,6 +142,7 @@ export function Positions({ detail }: PositionsProps) {
                                         снята директором
                               </span>
                             ) : null}
+                            {!item.excluded ? <PositionDocuments detail={detail} item={item} /> : null}
                             {item.description ? (
                               <div className="text-muted text-xs font-normal whitespace-pre-wrap">
                                 <WikiText text={item.description} />

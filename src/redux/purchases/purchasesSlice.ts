@@ -99,6 +99,19 @@ const purchasesSlice = createSlice({
           : item,
       );
     },
+    /**
+     * Заявка изменилась из модалки решения: счёт, цвет, раскладка позиций.
+     * Обновляем её в очереди, а открытую карточку — только если это она же:
+     * в модалке листают чужие заявки, и карточка не должна на них переключаться.
+     */
+    purchaseDetailSynced: (state, action: PayloadAction<PurchaseDetail>) => {
+      state.decisionQueue = state.decisionQueue.map((item) =>
+        item.id === action.payload.id ? action.payload : item,
+      );
+      if (state.detail?.id === action.payload.id) {
+        state.detail = action.payload;
+      }
+    },
     purchaseDetailFetchError: (state, action: PayloadAction<string>) => {
       state.detailLoading = false;
       state.detailError = action.payload;
@@ -200,6 +213,7 @@ export const {
   purchaseDetailFetch,
   purchaseDetailFetched,
   purchaseDetailFetchError,
+  purchaseDetailSynced,
   purchaseDetailCleared,
   purchaseSave,
   purchaseSaved,
