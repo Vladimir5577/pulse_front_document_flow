@@ -56,20 +56,13 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
     }
   }, [categoriesLoaded, dispatch]);
 
-  const lastRejectComment = useMemo(() => {
-    if (!detail || detail.status.value !== 'REJECTED') {
-      return null;
-    }
-    const entry = [...detail.history].reverse().find((h) => h.toStatus.value === 'REJECTED');
-    return entry?.comment ?? null;
-  }, [detail]);
-
   const memoHtml = useMemo(
     () => (detail ? buildPurchaseMemoHtmlForDetail(detail, categories) : ''),
     [categories, detail],
   );
 
   const shown = detail?.id === purchaseId ? detail : null;
+  const lastRejectComment = shown?.status.value === 'REJECTED' ? shown.rejectComment : null;
 
   useEffect(() => {
     if (!shown || window.location.hash !== '#purchase-files') {

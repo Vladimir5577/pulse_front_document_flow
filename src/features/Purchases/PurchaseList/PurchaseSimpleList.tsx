@@ -222,6 +222,7 @@ export function PurchaseSimpleList() {
             <PurchaseDecisionInboxButton
               count={inbox.queue.length}
               loaded={inbox.queueLoaded}
+              shortLabel="Решение"
               onPress={() => inbox.open()}
             />
             <PurchaseDecisionModal

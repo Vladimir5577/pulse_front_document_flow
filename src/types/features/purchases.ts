@@ -384,10 +384,15 @@ export interface PurchaseDetail extends PurchaseListItem {
   supplier: string | null;
   stages: PurchaseStage[];
   items: PurchaseItem[];
-  comments: PurchaseComment[];
-  history: PurchaseHistoryEntry[];
+  /** Причина отказа — только при REJECTED, иначе null. */
+  rejectComment: string | null;
   files: PurchaseFile[];
   actions: PurchaseActions;
+}
+
+export interface PurchasePagedList<T> {
+  items: T[];
+  pagination: PurchasePagination;
 }
 
 export interface PurchasePagination {

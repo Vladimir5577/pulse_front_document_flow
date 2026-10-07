@@ -7,7 +7,9 @@ import type {
   PurchaseFile,
   PurchaseFileEditorOpen,
   PurchaseFilters,
+  PurchaseHistoryEntry,
   PurchaseListApiResponse,
+  PurchasePagedList,
   PurchaseMyAccess,
   PurchaseRequestKind,
   PurchaseRoutePreview,
@@ -40,7 +42,7 @@ import {
   purchaseSaveError,
 } from './purchasesSlice';
 
-import { DEFAULT_PURCHASE_PAGE_SIZE } from '@/features/Purchases/constants';
+import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_FEED_PAGE_SIZE } from '@/features/Purchases/constants';
 
 export interface FetchPurchaseListParams {
   page?: number;
@@ -262,9 +264,57 @@ export const addPurchaseComment = (purchaseId: number, text: string) =>
       body: JSON.stringify({ text }),
     });
 
-    // Комментарий примешивается к карточке повторной загрузкой
-    await dispatch(fetchPurchaseDetail(purchaseId));
     return responseData;
+  };
+
+export const fetchPurchaseComments = (purchaseId: number, page: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseComment>> => {
+    const accessToken = getState().auth.accessToken;
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(PURCHASE_FEED_PAGE_SIZE),
+    });
+    return apiFetch<PurchasePagedList<PurchaseComment>>(
+      `/spa/api/purchases/${purchaseId}/comments?${query}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  };
+
+export const fetchPurchaseHistory = (purchaseId: number, page: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseHistoryEntry>> => {
+    const accessToken = getState().auth.accessToken;
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(PURCHASE_FEED_PAGE_SIZE),
+    });
+    return apiFetch<PurchasePagedList<PurchaseHistoryEntry>>(
+      `/spa/api/purchases/${purchaseId}/history?${query}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  };
+
+/** Строка ленты. Сервер пускает только ROLE_ADMIN. */
+export const deletePurchaseActivity = (
+  purchaseId: number,
+  kind: 'comment' | 'history',
+  entryId: number,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    const path = kind === 'comment' ? 'comments' : 'history';
+    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/${path}/${entryId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
   };
 
 /** Категория/закон/способ — правит отдел закупок на этапе рассмотрения. */

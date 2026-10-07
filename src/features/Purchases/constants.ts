@@ -28,6 +28,9 @@ export const PURCHASE_ADMIN_LINKS: readonly PurchaseAdminLink[] = [
 
 export const DEFAULT_PURCHASE_PAGE_SIZE = 20;
 
+/** Комментарии и история в карточке заявки. */
+export const PURCHASE_FEED_PAGE_SIZE = 10;
+
 /**
  * Статусы заявки. Согласование ими не описывается: весь его отрезок — один
  * ON_APPROVAL, а «у кого заявка» лежит в этапах маршрута. Поэтому новый

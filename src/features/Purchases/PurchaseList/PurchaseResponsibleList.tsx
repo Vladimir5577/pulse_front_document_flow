@@ -348,6 +348,7 @@ export function PurchaseResponsibleList() {
         className="min-w-0 flex-1"
         count={decisionQueue.length}
         loaded={inbox.queueLoaded}
+        shortLabel="Решение"
         onPress={() => {
           setInboxLane('decision');
           inbox.open();
@@ -360,6 +361,7 @@ export function PurchaseResponsibleList() {
           loaded={inbox.queueLoaded}
           pendingLabel="На оплату"
           emptyLabel="Заявок на оплату нет"
+          shortLabel="Оплата"
           tone="success"
           onPress={() => {
             setInboxLane('pay');

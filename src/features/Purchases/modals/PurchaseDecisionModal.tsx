@@ -645,15 +645,12 @@ export function PurchaseDecisionModal({
                       ) : null}
                     </span>
                   </div>
-                </section>
 
-                <aside className="space-y-4 md:border-l md:pl-4">
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap justify-start gap-2">
                     {purchase.actions.canRejectTask ? (
                       <Button
-                        fullWidth
-                        variant="primary"
-                        className="!bg-warning !text-white hover:!bg-warning/90"
+                        size="sm"
+                        variant="secondary"
                         isPending={isSaving}
                         onPress={() => void handleReject()}
                       >
@@ -662,7 +659,7 @@ export function PurchaseDecisionModal({
                     ) : null}
                     {purchase.actions.canReturnToSourcing ? (
                       <Button
-                        fullWidth
+                        size="sm"
                         variant="secondary"
                         isPending={isSaving}
                         onPress={() => void handleReturnToSourcing()}
@@ -672,8 +669,8 @@ export function PurchaseDecisionModal({
                     ) : null}
                     {isTriage ? (
                       <Button
-                        fullWidth
-                        variant="danger"
+                        size="sm"
+                        variant="secondary"
                         isPending={isSaving}
                         onPress={() => void handleCancel()}
                       >
@@ -681,11 +678,9 @@ export function PurchaseDecisionModal({
                       </Button>
                     ) : null}
                   </div>
+                </section>
 
-                  {purchase.route.name ? (
-                    <p className="text-muted text-xs">Маршрут: {purchase.route.name}</p>
-                  ) : null}
-
+                <aside className="space-y-4 md:border-l md:pl-4">
                   {isTriage && isFinalDecision ? (
                     <p className="text-muted text-xs">
                       Итоговое решение: пакет документов собран и подписан. После
@@ -698,7 +693,7 @@ export function PurchaseDecisionModal({
                       экране маршрутов согласования.
                     </p>
                   ) : isTriage ? (
-                    assignableStages.map((stage) => {
+                    assignableStages.map((stage, index) => {
                       const pool = poolFor(stage.candidateRoleCode);
                       const selected = assignments[stage.id] ?? [];
 
@@ -751,6 +746,9 @@ export function PurchaseDecisionModal({
                               ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
                               : 'Без отметки шаг будет пропущен.'}
                           </p>
+                          {index === assignableStages.length - 1 && purchase.route.name ? (
+                            <p className="text-muted mt-2 text-xs">Маршрут: {purchase.route.name}</p>
+                          ) : null}
                         </div>
                       );
                     })
