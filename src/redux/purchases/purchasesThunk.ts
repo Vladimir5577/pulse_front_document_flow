@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  PurchaseApprovedContract,
   PurchaseBindingsPayload,
   PurchaseClassificationPayload,
   PurchaseComment,
@@ -545,6 +546,34 @@ export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
       },
     );
+
+/** Договоры. Поиск, фильтр и страница считаются на сервере. */
+export const fetchPurchaseApprovedContracts = (params: {
+  page: number;
+  search: string;
+  confirmed: boolean;
+}) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseApprovedContract>> => {
+    const query = new URLSearchParams({
+      page: String(params.page),
+      page_size: String(DEFAULT_PURCHASE_PAGE_SIZE),
+    });
+    const search = params.search.trim();
+    if (search !== '') {
+      query.set('search', search);
+    }
+    if (params.confirmed) {
+      query.set('confirmed', '1');
+    }
+
+    return apiFetch<PurchasePagedList<PurchaseApprovedContract>>(
+      `/spa/api/purchases/approved-contracts?${query.toString()}`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+  };
 
 /** Отметка по одному договору: на заявке их может быть несколько. */
 export const passPurchaseContractReview = (purchaseId: number, taskId: number, fileId: number) =>

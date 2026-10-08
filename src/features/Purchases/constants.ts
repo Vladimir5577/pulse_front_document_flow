@@ -22,6 +22,7 @@ interface PurchaseAdminLink {
  */
 export const PURCHASE_ADMIN_LINKS: readonly PurchaseAdminLink[] = [
   { href: '/purchases/categories', label: 'Категории закупок', capability: 'MANAGE_DICTIONARIES' },
+  { href: '/purchases/approved-contracts', label: 'Подтвержденные договоры', capability: 'MANAGE_DICTIONARIES' },
   { href: '/purchases/approvers', label: 'Участники', adminOnly: true },
   { href: '/purchases/routes', label: 'Маршруты согласования', adminOnly: true },
 ] as const;

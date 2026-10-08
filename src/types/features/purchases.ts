@@ -34,6 +34,26 @@ export interface PurchaseCategory {
   items: PurchaseCategoryItem[];
 }
 
+/** Кто закрыл задачу отдела по этому договору: decided_by и decided_at. */
+export interface PurchaseContractApprover {
+  name: string;
+  decidedAt: string | null;
+}
+
+/** Договор, по которому утвердили рецензии. */
+export interface PurchaseApprovedContract {
+  id: number;
+  name: string;
+  purchaseId: number;
+  uploadedBy: PurchaseUserRef | null;
+  createdAt: string | null;
+  /** Рецензии по этому договору уже утверждены. */
+  confirmed: boolean;
+  approvedByLegal: PurchaseContractApprover | null;
+  approvedByAccounting: PurchaseContractApprover | null;
+  approvedByDeputy: PurchaseContractApprover | null;
+}
+
 /**
  * Полномочие в модуле закупок — enum PurchaseCapability на бэке.
  *
