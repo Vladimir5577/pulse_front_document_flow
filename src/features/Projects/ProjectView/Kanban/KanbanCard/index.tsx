@@ -140,7 +140,7 @@ export const KanbanCard = memo(function KanbanCard({
 
   const borderColor = resolveCardBorderColor(task.borderColor);
   const showStickerLabel =
-    !task.priority && task.labels.length === 0 && task.assignees.length === 0;
+    !task.priority && task.labels.length === 0 && !task.assignees?.length;
   const showLabelsAnchor = task.labels.length > 0 || openLabelsCardId === task.id;
 
   const openLabelsPopover = () => {
@@ -322,7 +322,7 @@ export const KanbanCard = memo(function KanbanCard({
             </Chip>
           </span>
         ))}
-        {task.assignees.length > 0 ? (
+        {task.assignees?.length ? (
           <span className="inline-flex shrink-0">
             {task.assignees.map((a) => (
               <span
