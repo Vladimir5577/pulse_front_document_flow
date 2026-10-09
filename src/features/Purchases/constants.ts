@@ -114,6 +114,13 @@ export const PURCHASE_CONTRACT_REVIEW_CHOICES: readonly PurchaseChoice[] = [
   { value: 'ACCEPT', label: 'Утверждение рецензий' },
 ] as const;
 
+/** Статус договора справочника (enum PurchaseContractStatus на бэке). */
+export const PURCHASE_CONTRACT_STATUS_CHOICES: readonly PurchaseChoice[] = [
+  { value: 'ACTIVE', label: 'Действующий' },
+  { value: 'VOID', label: 'Утратил силу' },
+  { value: 'EXHAUSTED', label: 'Исчерпан по сумме' },
+] as const;
+
 /** Тип вложения (enum PurchaseFileType на бэке). */
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [
   { value: 'TECHNICAL_SPEC', label: 'Техническое задание' },

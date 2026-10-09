@@ -3,6 +3,7 @@ import type {
   PurchaseApprovedContract,
   PurchaseBindingsPayload,
   PurchaseClassificationPayload,
+  PurchaseChoice,
   PurchaseComment,
   PurchaseDetail,
   PurchaseFile,
@@ -452,13 +453,22 @@ export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
 
 
 
-export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string, refresh = fetchPurchaseDetail) =>
+export const uploadPurchaseFile = (
+  purchaseId: number,
+  file: File,
+  type?: string,
+  refresh = fetchPurchaseDetail,
+  contractFileId?: number,
+) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
     const accessToken = getState().auth.accessToken;
     const formData = new FormData();
     formData.append('file', file);
     if (type) {
       formData.append('type', type);
+    }
+    if (contractFileId != null) {
+      formData.append('contractFileId', String(contractFileId));
     }
 
     const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files`, {
@@ -471,6 +481,48 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
     await dispatch(refresh(purchaseId));
     return responseData;
   };
+
+/** Ссылка на договор справочника. Рецензии по ней не повторяются. */
+export const attachPurchaseContract = (purchaseId: number, contractId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/contracts`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ contractId }),
+    });
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
+  };
+
+export const detachPurchaseContract = (purchaseId: number, contractId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(
+      `/spa/api/purchases/${purchaseId}/contracts/${contractId}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
+  };
+
+export const updatePurchaseContractStatus = (contractId: number, status: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseChoice> =>
+    apiFetch<PurchaseChoice>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    });
 
 export const renamePurchaseFile = (purchaseId: number, fileId: number, originalName: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {

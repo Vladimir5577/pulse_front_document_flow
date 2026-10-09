@@ -40,18 +40,34 @@ export interface PurchaseContractApprover {
   decidedAt: string | null;
 }
 
-/** Договор, по которому утвердили рецензии. */
+/** Договор справочника: файл остаётся там, где его загрузили, заявки держат ссылку. */
 export interface PurchaseApprovedContract {
   id: number;
+  /** Файл договора на заявке, где его загрузили. Им открывается просмотр. */
+  fileId: number;
   name: string;
   purchaseId: number;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
-  /** Рецензии по этому договору уже утверждены. */
+  status: PurchaseChoice;
+  /** Действующий: его можно прикрепить к новой заявке. */
   confirmed: boolean;
   approvedByLegal: PurchaseContractApprover | null;
   approvedByAccounting: PurchaseContractApprover | null;
   approvedByDeputy: PurchaseContractApprover | null;
+  /** Подписанные сканы, прикреплённые к этому договору. */
+  signedContracts: Array<{ id: number; name: string; purchaseId: number }>;
+  /** Заявки, к которым прикреплён этот договор. */
+  relatedRequests: Array<{ id: number; title: string }>;
+}
+
+/** Договор, прикреплённый к заявке ссылкой. */
+export interface PurchaseLinkedContract {
+  id: number;
+  name: string;
+  status: PurchaseChoice;
+  file: PurchaseFile | null;
+  signed: PurchaseFile[];
 }
 
 /**
@@ -214,6 +230,8 @@ export interface PurchaseFile {
   type: PurchaseChoice;
   /** Цвет счёта (#RRGGBB): им помечены позиции, которые по нему оплачивают. */
   color: string | null;
+  /** Подписанный договор: id договора, который он подписывает. */
+  contractFileId: number | null;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   /** false — вложение уже «сработало» на своей стадии (например договор после оплаты). */
@@ -223,6 +241,8 @@ export interface PurchaseFile {
   /** docx и мой этап сейчас: откроется правкой (рецензированием), иначе просмотром. */
   canEdit: boolean;
   downloadUrl: string;
+  /** Заявка, на которой лежит файл. У прикреплённого договора это не текущая заявка. */
+  purchaseId?: number;
 }
 
 /**
@@ -407,6 +427,8 @@ export interface PurchaseDetail extends PurchaseListItem {
   /** Причина отказа — только при REJECTED, иначе null. */
   rejectComment: string | null;
   files: PurchaseFile[];
+  /** Договоры справочника, прикреплённые к заявке ссылкой. */
+  contracts: PurchaseLinkedContract[];
   actions: PurchaseActions;
 }
 

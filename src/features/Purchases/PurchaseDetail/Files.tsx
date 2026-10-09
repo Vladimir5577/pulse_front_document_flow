@@ -39,15 +39,21 @@ export function Files({ detail, purchaseId }: FilesProps) {
     .find((task) => task.isActive && task.requiresFileType)?.requiresFileType ?? null;
   // Подставляем только недостающий документ: договоров и счетов может быть
   // несколько, и второй не должен появляться без явного выбора типа.
+  const linkedFiles = (detail.contracts ?? []).flatMap((contract) => {
+    const files = [...(contract.file != null ? [contract.file] : []), ...contract.signed];
+    return files.filter((file) => !detail.files.some((own) => own.id === file.id));
+  });
+  const allFiles = [...detail.files, ...linkedFiles];
+  const hasType = (type: string) => allFiles.some((file) => file.type.value === type);
   const requiredIsMissing = requiredFileType != null
-    && !detail.files.some((file) => file.type.value === requiredFileType)
+    && !hasType(requiredFileType)
     && (requiredFileType !== 'INVOICE' || detail.actions.canBindDocuments);
   const effectiveUploadType = typeFilter === 'ALL'
     ? (requiredIsMissing ? requiredFileType : 'OTHER')
     : typeFilter;
   const visibleFiles = typeFilter === 'ALL'
-    ? detail.files
-    : detail.files.filter((file) => file.type.value === typeFilter);
+    ? allFiles
+    : allFiles.filter((file) => file.type.value === typeFilter);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bindings = usePurchaseBindings(purchaseId);
   const canPickColor = detail.actions.canBindDocuments && !bindings.isBusy;
@@ -82,7 +88,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
     <>
       <Widget id="purchase-files" className="w-full scroll-mt-4">
         <Widget.Header className="flex h-auto w-full flex-row flex-wrap items-center gap-2 py-3">
-          <Widget.Title>Файлы ({detail.files.length})</Widget.Title>
+          <Widget.Title>Файлы ({allFiles.length})</Widget.Title>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <Select
               className="w-56"
@@ -126,7 +132,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
           </div>
         </Widget.Header>
         <Widget.Content>
-          {detail.files.length === 0 ? (
+          {allFiles.length === 0 ? (
             <div className="text-muted text-sm">Файлов нет.</div>
           ) : visibleFiles.length === 0 ? (
             <div className="text-muted text-sm">Файлов этого типа нет.</div>
@@ -152,7 +158,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
                       {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
                     </span>
                     <span className="ml-auto flex shrink-0 items-center gap-3">
-                      {file.extension === 'docx' ? (
+                      {file.extension === 'docx' && (file.purchaseId ?? purchaseId) === purchaseId ? (
                         <Button
                           size="sm"
                           variant="secondary"
