@@ -512,6 +512,18 @@ export const detachPurchaseContract = (purchaseId: number, contractId: number) =
     return responseData;
   };
 
+export const renamePurchaseContract = (contractId: number, name: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ name: string }> =>
+    apiFetch<{ name: string }>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name }),
+    });
+
 export const updatePurchaseContractStatus = (contractId: number, status: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseChoice> =>
     apiFetch<PurchaseChoice>(`/spa/api/purchases/approved-contracts/${contractId}`, {
@@ -604,6 +616,8 @@ export const fetchPurchaseApprovedContracts = (params: {
   page: number;
   search: string;
   confirmed: boolean;
+  /** Не показывать договор, уже прикреплённый к этой заявке. */
+  excludePurchaseId?: number;
 }) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseApprovedContract>> => {
     const query = new URLSearchParams({
@@ -617,6 +631,9 @@ export const fetchPurchaseApprovedContracts = (params: {
     if (params.confirmed) {
       query.set('confirmed', '1');
     }
+    if (params.excludePurchaseId != null) {
+      query.set('exclude_purchase', String(params.excludePurchaseId));
+    }
 
     return apiFetch<PurchasePagedList<PurchaseApprovedContract>>(
       `/spa/api/purchases/approved-contracts?${query.toString()}`,
@@ -626,6 +643,33 @@ export const fetchPurchaseApprovedContracts = (params: {
       },
     );
   };
+
+/** Заявки, к которым прикреплён договор. */
+export const fetchPurchaseContractRequests = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{ id: number; title: string }>> =>
+    apiFetch<Array<{ id: number; title: string }>>(
+      `/spa/api/purchases/approved-contracts/${contractId}/requests`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+
+/** Файлы, прикреплённые к договору. */
+export const fetchPurchaseContractFiles = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
+    id: number;
+    name: string;
+    purchaseId: number;
+    type: PurchaseChoice;
+  }>> =>
+    apiFetch<Array<{ id: number; name: string; purchaseId: number; type: PurchaseChoice }>>(
+      `/spa/api/purchases/approved-contracts/${contractId}/files`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
 
 /** Отметка по одному договору: на заявке их может быть несколько. */
 export const passPurchaseContractReview = (purchaseId: number, taskId: number, fileId: number) =>

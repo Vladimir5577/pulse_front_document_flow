@@ -45,7 +45,10 @@ export interface PurchaseApprovedContract {
   id: number;
   /** Файл договора на заявке, где его загрузили. Им открывается просмотр. */
   fileId: number;
+  /** Своё имя договора. Не имя файла. */
   name: string;
+  /** Имя файла договора: по нему определяется тип при просмотре. */
+  fileName: string;
   purchaseId: number;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
@@ -57,8 +60,10 @@ export interface PurchaseApprovedContract {
   approvedByDeputy: PurchaseContractApprover | null;
   /** Подписанные сканы, прикреплённые к этому договору. */
   signedContracts: Array<{ id: number; name: string; purchaseId: number }>;
-  /** Заявки, к которым прикреплён этот договор. */
-  relatedRequests: Array<{ id: number; title: string }>;
+  /** Сколько заявок прикреплено. Сам список — отдельный запрос. */
+  relatedRequestCount: number;
+  /** Сколько файлов прикреплено к договору. Сам список — отдельный запрос. */
+  relatedFileCount: number;
 }
 
 /** Договор, прикреплённый к заявке ссылкой. */

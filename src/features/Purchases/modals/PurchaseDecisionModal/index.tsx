@@ -1,17 +1,12 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Xmark } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Modal, Spinner, Switch, TextField } from '@heroui/react';
+import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
+import { Button, Checkbox, Input, Modal, Spinner, TextField } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm, usePrompt } from '@/components/Dialog';
-import { Pagination } from '@/components/Pagination';
-import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
-import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
-import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
-import { downloadAuthedFile } from '@/lib/download';
+import { FilePreview } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
@@ -20,30 +15,32 @@ import {
   decidePurchaseTask,
   deletePurchaseFile,
   detachPurchaseContract,
-  fetchPurchaseApprovedContracts,
   attachPurchaseContract,
   sendPurchaseTriage,
   syncPurchaseDetail,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
 import type {
-  PurchaseApprovedContract,
   PurchaseApprover,
   PurchaseDetail,
   PurchaseFile,
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
-import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_FILE_TYPE_CHOICES } from '../constants';
-import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
-import { InformationHint } from '../components/InformationHint';
+import { PURCHASE_FILE_TYPE_CHOICES } from '../../constants';
+import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../../utils/utils';
+import { InformationHint } from '../../components/InformationHint';
 import {
   PurchaseBindingDocuments,
   PurchaseItemBinding,
   purchaseBindingGaps,
   purchaseItemInvoiceColor,
   usePurchaseBindings,
-} from '../components/PurchaseDocumentBindings';
+} from '../../components/PurchaseDocumentBindings';
+import { ContractConfirmedPickerModal } from '../ContractConfirmedPickerModal';
+import { ContractFileStep } from './ContractFileStep';
+import { ContractReviewStep } from './ContractReviewStep';
+import { TriageStep } from './TriageStep';
 
 interface PurchaseDecisionModalProps {
   isOpen: boolean;
@@ -79,122 +76,6 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
 
 const trimZeros = (value: string): string =>
   value.includes('.') ? value.replace(/\.?0+$/, '') : value;
-
-function ConfirmedContractPicker({
-  isOpen,
-  purchaseId,
-  isDisabled,
-  onOpenChange,
-  onPick,
-}: {
-  isOpen: boolean;
-  purchaseId: number;
-  isDisabled: boolean;
-  onOpenChange: (open: boolean) => void;
-  onPick: (contractId: number) => void;
-}) {
-  const dispatch = useAppDispatch();
-  const [searchDraft, setSearchDraft] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState<PurchaseApprovedContract[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setSearch(searchDraft);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(handle);
-  }, [searchDraft]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    void dispatch(fetchPurchaseApprovedContracts({ page, search, confirmed: true }))
-      .then((data) => {
-        if (!cancelled) {
-          setItems(data.items.filter((item) => !item.relatedRequests.some((request) => request.id === purchaseId)));
-          setTotal(data.pagination.total_items);
-          setTotalPages(Math.max(1, data.pagination.total_pages));
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setItems([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [dispatch, isOpen, page, purchaseId, search]);
-
-  return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container placement="top">
-        <Modal.Dialog className="max-w-lg">
-          <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading>Подтвержденные договоры</Modal.Heading>
-          </Modal.Header>
-          <Modal.Body>
-            <DocumentsFlowTextFilter
-              aria-label="Поиск по договорам"
-              placeholder="Название договора"
-              value={searchDraft}
-              onChange={setSearchDraft}
-            />
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <Spinner size="lg" color="accent" />
-              </div>
-            ) : items.length === 0 ? (
-              <div className="text-muted text-sm pt-5">
-                Подтвержденных договоров нет.
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <Button
-                      fullWidth
-                      variant="ghost"
-                      className="justify-start"
-                      isDisabled={isDisabled}
-                      onPress={() => onPick(item.id)}
-                    >
-                      <span className="min-w-0 truncate">{item.name}</span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!loading && total > DEFAULT_PURCHASE_PAGE_SIZE ? (
-              <Pagination
-                currentPage={page}
-                totalPages={totalPages}
-                totalItems={total}
-                itemsPerPage={DEFAULT_PURCHASE_PAGE_SIZE}
-                isLoading={loading}
-                onPageChange={setPage}
-              />
-            ) : null}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
-  );
-}
 
 export function PurchaseDecisionModal({
   isOpen,
@@ -871,77 +752,16 @@ export function PurchaseDecisionModal({
                   </section>
 
                   <aside className="space-y-4 md:border-l md:pl-4">
-                    {isTriage && isFinalDecision ? (
-                      <p className="text-muted text-xs">
-                        Итоговое решение: пакет документов собран и подписан. После
-                        согласования заявка пойдёт дальше по маршруту.
-                      </p>
-                    ) : isTriage && assignableStages.length === 0 ? (
-                      <p className="text-muted text-xs">
-                        В этом маршруте нет шагов, куда назначают согласантов — заявку
-                        подпишут только те, кто в нём прописан. Такой шаг добавляется на
-                        экране маршрутов согласования.
-                      </p>
-                    ) : isTriage ? (
-                      assignableStages.map((stage, index) => {
-                        const pool = poolFor(stage.candidateRoleCode);
-                        const selected = assignments[stage.id] ?? [];
-
-                        return (
-                          <div key={stage.id}>
-                            <h4 className="text-foreground mb-2 text-sm font-semibold">
-                              {stage.candidateRoleCode === 'PROFILE_DEPUTY'
-                                ? 'Назначить ответственного профильного зама'
-                                : stage.title}
-                            </h4>
-                            {pool.length === 0 ? (
-                              <p className="text-muted text-xs">
-                                Отметить некого: носителей нужной роли нет либо единственный
-                                из них — заявитель. Роли выдаются на экране участников.
-                              </p>
-                            ) : (
-                              <ul className="flex flex-col gap-2">
-                                {pool.map((approver) => (
-                                  <li key={approver.id}>
-                                    <Switch
-                                      className="w-full"
-                                      isSelected={
-                                        approver.user.id != null && selected.includes(approver.user.id)
-                                      }
-                                      isDisabled={isSaving}
-                                      onChange={() => toggleApprover(stage.id, approver.user.id)}
-                                    >
-                                      <Switch.Content className="w-full flex-row items-center gap-3">
-                                        <Switch.Control>
-                                          <Switch.Thumb />
-                                        </Switch.Control>
-                                        <span className="min-w-0">
-                                          <span className="block truncate text-sm text-foreground">
-                                            {approver.user.name}
-                                          </span>
-                                          {approver.user.position ? (
-                                            <span className="text-muted block truncate text-xs">
-                                              {approver.user.position}
-                                            </span>
-                                          ) : null}
-                                        </span>
-                                      </Switch.Content>
-                                    </Switch>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                            <p className="text-muted mt-2 text-xs">
-                              {selected.length > 0
-                                ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
-                                : 'Без отметки шаг будет пропущен.'}
-                            </p>
-                            {index === assignableStages.length - 1 && purchase.route.name ? (
-                              <p className="text-muted mt-2 text-xs">Маршрут: {purchase.route.name}</p>
-                            ) : null}
-                          </div>
-                        );
-                      })
+                    {isTriage ? (
+                      <TriageStep
+                        isFinalDecision={isFinalDecision}
+                        stages={assignableStages}
+                        assignments={assignments}
+                        isSaving={isSaving}
+                        routeName={purchase.route.name}
+                        poolFor={poolFor}
+                        onToggle={toggleApprover}
+                      />
                     ) : null}
 
                     {showBindings ? (
@@ -958,164 +778,37 @@ export function PurchaseDecisionModal({
                     ) : null}
 
                     {requiredFileType != null && !isInvoiceStep && purchase.actions.canApproveTask ? (
-                      <div className="flex flex-col gap-2">
-                        <span className="text-muted text-xs">
-                          {isContractStep ? 'Договоры' : `Документ: ${requiredFileLabel ?? requiredFileType}`}
-                        </span>
-                        {savedContracts.length > 0 || linkedContracts.length > 0 || files.length > 0 ? (
-                          <ul className="flex flex-col gap-1">
-                            {linkedContracts.map((contract) => (
-                              <li key={contract.id} className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline"
-                                  onClick={() => {
-                                    const file = contract.file;
-                                    if (file == null) {
-                                      return;
-                                    }
-                                    if (canPreviewDocumentFile(fileKind(file))) {
-                                      setPreviewFile(file);
-                                      return;
-                                    }
-                                    void downloadAuthedFile(file.downloadUrl, file.originalName);
-                                  }}
-                                >
-                                  {contract.name}
-                                </button>
-                                <Button
-                                  isIconOnly
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label={`Открепить ${contract.name}`}
-                                  isDisabled={isSaving}
-                                  onPress={() => void handleDetachContract(contract.id, contract.name)}
-                                >
-                                  <Xmark className="size-3" />
-                                </Button>
-                              </li>
-                            ))}
-                            {savedContracts.map((file) => (
-                              <li key={file.id} className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline"
-                                  onClick={() => {
-                                    if (canPreviewDocumentFile(fileKind(file))) {
-                                      setPreviewFile(file);
-                                      return;
-                                    }
-                                    void downloadAuthedFile(file.downloadUrl, file.originalName);
-                                  }}
-                                >
-                                  {file.originalName}
-                                </button>
-                                {isContractStep && file.canDelete ? (
-                                  <Button
-                                    isIconOnly
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label={`Удалить ${file.originalName}`}
-                                    isDisabled={isSaving}
-                                    onPress={() => void handleRemoveContract(file)}
-                                  >
-                                    <Xmark className="size-3" />
-                                  </Button>
-                                ) : null}
-                              </li>
-                            ))}
-                            {files.map((file) => (
-                              <li
-                                key={`${file.name}-${file.size}-${file.lastModified}`}
-                                className="flex items-center justify-between gap-2"
-                              >
-                                <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
-                                <Button
-                                  isIconOnly
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label={`Убрать файл ${file.name}`}
-                                  isDisabled={isSaving}
-                                  onPress={() => setFiles((current) => current.filter((item) => item !== file))}
-                                >
-                                  <Xmark className="size-3" />
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                        {isContractStep ? (
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              isDisabled={isSaving}
-                              onPress={() => setPickerOpen(true)}
-                            >
-                              Выбор из подтвержденных договоров
-                            </Button>
-                            <AttachmentAddZone
-                              disabled={isSaving}
-                              variant="trigger"
-                              onAttachmentAdd={(added) => setFiles((current) => [...current, ...added])}
-                            >
-                              <Button size="sm" variant="secondary" isDisabled={isSaving}>
-                                Загрузить новый договор
-                              </Button>
-                            </AttachmentAddZone>
-                          </div>
-                        ) : (
-                          <AttachmentAddZone
-                            disabled={isSaving}
-                            variant="trigger"
-                            onAttachmentAdd={(added) => setFiles((current) => [...current, ...added])}
-                          >
-                            <Button size="sm" variant="secondary" isDisabled={isSaving}>
-                              Прикрепить файл
-                            </Button>
-                          </AttachmentAddZone>
-                        )}
-                        {!hasRequiredFile ? (
-                          <p className="text-danger text-xs">
-                            {isContractStep
-                              ? 'Чтобы согласовать, нужен хотя бы один договор.'
-                              : 'Без этого документа шаг не закрыть.'}
-                          </p>
-                        ) : null}
-                      </div>
+                      <ContractFileStep
+                        isContractStep={isContractStep}
+                        requiredFileLabel={requiredFileLabel}
+                        requiredFileType={requiredFileType}
+                        savedContracts={savedContracts}
+                        linkedContracts={linkedContracts}
+                        pendingFiles={files}
+                        isSaving={isSaving}
+                        hasRequiredFile={hasRequiredFile}
+                        onPreview={setPreviewFile}
+                        onDetach={(contractId, name) => void handleDetachContract(contractId, name)}
+                        onRemoveSaved={(file) => void handleRemoveContract(file)}
+                        onRemovePending={(file) => setFiles((current) => current.filter((item) => item !== file))}
+                        onPickExisting={() => setPickerOpen(true)}
+                        onAddFiles={(added) => setFiles((current) => [...current, ...added])}
+                      />
                     ) : null}
 
-                    {needsContractReview && !contractReviewPassed ? (
-                      <p className="text-danger text-xs">
-                        {myTask?.contractReview === 'ACCEPT'
-                          ? 'Невозможно согласовать без утверждения рецензий'
-                          : 'Невозможно согласовать без рецензирования договора'}
-                        {contractFiles.length > 1 ? ' — по каждому договору' : ''}
-                      </p>
-                    ) : null}
-                    {needsContractReview && contractFiles.length === 0 ? (
-                      <Button fullWidth variant="primary" isDisabled>
-                        {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
-                      </Button>
-                    ) : null}
-                    {/* Договоров может быть несколько: у каждого своя кнопка. */}
-                    {needsContractReview ? contractFiles.map((contractFile) => (
-                      <Button
-                        key={contractFile.id}
-                        fullWidth
-                        variant={myTask?.contractReviewedFileIds.includes(contractFile.id) ? 'secondary' : 'primary'}
-                        isDisabled={isSaving}
-                        onPress={() => {
+                    {needsContractReview && myTask?.contractReview != null ? (
+                      <ContractReviewStep
+                        review={myTask.contractReview}
+                        passed={contractReviewPassed}
+                        files={contractFiles}
+                        reviewedIds={myTask.contractReviewedFileIds}
+                        isSaving={isSaving}
+                        onEdit={(fileId) => {
                           onOpenChange(false);
-                          router.push(`/purchases/${purchase.id}/files/${contractFile.id}/edit`);
+                          router.push(`/purchases/${purchase.id}/files/${fileId}/edit`);
                         }}
-                      >
-                        <span className="min-w-0 truncate">
-                          {myTask?.contractReview === 'ACCEPT' ? 'Утвердить рецензии' : 'Рецензировать'}
-                          {contractFiles.length > 1 ? `: ${contractFile.originalName}` : ''}
-                        </span>
-                      </Button>
-                    )) : null}
+                      />
+                    ) : null}
                     {(isTriage || purchase.actions.canApproveTask) ? (
                       <Button
                         fullWidth
@@ -1143,7 +836,7 @@ export function PurchaseDecisionModal({
         <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
       ) : null}
       {purchase?.id != null ? (
-        <ConfirmedContractPicker
+        <ContractConfirmedPickerModal
           isOpen={pickerOpen}
           purchaseId={purchase.id}
           isDisabled={isSaving}

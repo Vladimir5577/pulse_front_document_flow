@@ -2,31 +2,27 @@
 
 import { ArrowLeft } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, ListBox, Select, Spinner, Table, Tag, TagGroup } from '@heroui/react';
+import { Button, ListBox, Modal, Select, Spinner, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Selection } from 'react-aria-components';
 
+import { usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
+import { toast } from '@/components/Toast';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { fetchPurchaseApprovedContracts, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseApprovedContracts, fetchPurchaseContractFiles, fetchPurchaseContractRequests, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseApprovedContract, PurchaseChoice, PurchaseContractApprover, PurchaseFile } from '@/types/features/purchases';
 
 import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
 import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_CONTRACT_STATUS_CHOICES, PURCHASE_NAV_LINK_CLASS } from '../../constants';
 import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
-
-const CONTRACT_FILTERS = [
-  { id: 'confirmed', label: 'Подтвержденные' },
-  { id: 'all', label: 'Все' },
-] as const;
 
 function previewFile(purchaseId: number, id: number, name: string): PurchaseFile {
   const dot = name.lastIndexOf('.');
@@ -90,10 +86,156 @@ function ContractStatus({
   );
 }
 
+function ContractRequests({
+  contract,
+  onClose,
+}: {
+  contract: PurchaseApprovedContract;
+  onClose: () => void;
+}) {
+  const dispatch = useAppDispatch();
+  const [items, setItems] = useState<Array<{ id: number; title: string }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void dispatch(fetchPurchaseContractRequests(contract.id))
+      .then((rows) => {
+        if (!cancelled) {
+          setItems(rows);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setItems([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [contract.id, dispatch]);
+
+  return (
+    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Modal.Container placement="top">
+        <Modal.Dialog className="max-w-lg">
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <Modal.Heading className="min-w-0 truncate" title={contract.name}>Заявки</Modal.Heading>
+          </Modal.Header>
+          <Modal.Body>
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <Spinner size="lg" color="accent" />
+              </div>
+            ) : items.length === 0 ? (
+              <p className="text-muted text-sm">Заявок нет.</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {items.map((request) => (
+                  <li key={request.id}>
+                    <Link
+                      href={`/purchases/${request.id}`}
+                      className="block truncate underline-offset-2 hover:underline"
+                      title={request.title}
+                    >
+                      №{request.id} {request.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Modal.Body>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  );
+}
+
+function ContractFiles({
+  contract,
+  onClose,
+  onOpen,
+}: {
+  contract: PurchaseApprovedContract;
+  onClose: () => void;
+  onOpen: (purchaseId: number, id: number, name: string) => void;
+}) {
+  const dispatch = useAppDispatch();
+  const [items, setItems] = useState<Array<{ id: number; name: string; purchaseId: number; type: PurchaseChoice }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void dispatch(fetchPurchaseContractFiles(contract.id))
+      .then((rows) => {
+        if (!cancelled) {
+          setItems(rows);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setItems([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [contract.id, dispatch]);
+
+  return (
+    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Modal.Container placement="top">
+        <Modal.Dialog className="max-w-lg">
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <Modal.Heading className="min-w-0 truncate" title={contract.name}>Файлы</Modal.Heading>
+          </Modal.Header>
+          <Modal.Body>
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <Spinner size="lg" color="accent" />
+              </div>
+            ) : items.length === 0 ? (
+              <p className="text-muted text-sm">Файлов нет.</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {items.map((file) => (
+                  <li key={file.id}>
+                    <button
+                      type="button"
+                      className="block w-full cursor-pointer truncate text-left underline-offset-2 hover:underline"
+                      title={file.name}
+                      onClick={() => onOpen(file.purchaseId, file.id, file.name)}
+                    >
+                      {file.type.label}: {file.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Modal.Body>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  );
+}
+
 /** Договоры, по которым утвердили рецензии. Ведёт отдел закупок. */
 export default function ApprovedContracts() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const promptDialog = usePrompt();
   const { can, isLoaded } = usePurchaseAccess();
   const canView = can('MANAGE_DICTIONARIES');
   const [items, setItems] = useState<PurchaseApprovedContract[]>([]);
@@ -101,11 +243,12 @@ export default function ApprovedContracts() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [onlyConfirmed, setOnlyConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<{ purchaseId: number; file: PurchaseFile } | null>(null);
+  const [requestsContract, setRequestsContract] = useState<PurchaseApprovedContract | null>(null);
+  const [filesContract, setFilesContract] = useState<PurchaseApprovedContract | null>(null);
 
   const openPreview = (purchaseId: number, id: number, name: string) => {
     const file = previewFile(purchaseId, id, name);
@@ -131,7 +274,7 @@ export default function ApprovedContracts() {
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    void dispatch(fetchPurchaseApprovedContracts({ page, search, confirmed: onlyConfirmed }))
+    void dispatch(fetchPurchaseApprovedContracts({ page, search, confirmed: false }))
       .then((data) => {
         if (!cancelled) {
           setItems(data.items);
@@ -152,7 +295,7 @@ export default function ApprovedContracts() {
     return () => {
       cancelled = true;
     };
-  }, [canView, dispatch, onlyConfirmed, page, search]);
+  }, [canView, dispatch, page, search]);
 
   if (!isLoaded || !canView) {
     return (
@@ -163,12 +306,6 @@ export default function ApprovedContracts() {
     );
   }
 
-  const handleFilter = (keys: Selection) => {
-    const id = keys === 'all' ? 'all' : [...keys][0];
-    setOnlyConfirmed(id === 'confirmed');
-    setPage(1);
-  };
-
   const changeStatus = async (item: PurchaseApprovedContract, status: string) => {
     try {
       const next = await dispatch(updatePurchaseContractStatus(item.id, status));
@@ -176,14 +313,29 @@ export default function ApprovedContracts() {
         if (row.id !== item.id) {
           return [row];
         }
-        if (onlyConfirmed && next.value !== 'ACTIVE') {
-          return [];
-        }
         return [{ ...row, status: next, confirmed: next.value === 'ACTIVE' }];
       }));
-      if (onlyConfirmed && next.value !== 'ACTIVE') {
-        setTotal((current) => Math.max(0, current - 1));
-      }
+    } catch {
+      // apiFetch показывает toast
+    }
+  };
+
+  const rename = async (item: PurchaseApprovedContract) => {
+    const name = await promptDialog({
+      title: 'Переименовать договор',
+      label: 'Название',
+      defaultValue: item.name,
+      confirmLabel: 'Сохранить',
+      required: true,
+    });
+    const nextName = name?.trim() ?? '';
+    if (nextName === '' || nextName === item.name) {
+      return;
+    }
+    try {
+      const next = await dispatch(renamePurchaseContract(item.id, nextName));
+      setItems((current) => current.map((row) => (row.id === item.id ? { ...row, name: next.name } : row)));
+      toast.success('Договор переименован');
     } catch {
       // apiFetch показывает toast
     }
@@ -211,21 +363,6 @@ export default function ApprovedContracts() {
             />
           </div>
         </div>
-        <TagGroup
-          aria-label="Фильтр договоров"
-          className="shrink-0"
-          selectionMode="single"
-          selectedKeys={new Set([onlyConfirmed ? 'confirmed' : 'all'])}
-          onSelectionChange={handleFilter}
-        >
-          <TagGroup.List className="flex flex-wrap gap-1.5">
-            {CONTRACT_FILTERS.map((filter) => (
-              <Tag key={filter.id} id={filter.id} textValue={filter.label}>
-                {filter.label}
-              </Tag>
-            ))}
-          </TagGroup.List>
-        </TagGroup>
 
         {failed ? (
           <p className="text-danger shrink-0 text-sm" role="alert">Не удалось загрузить список.</p>
@@ -257,10 +394,12 @@ export default function ApprovedContracts() {
                     <Table.Column>Статус</Table.Column>
                     <Table.Column>Подписанный договор</Table.Column>
                     <Table.Column>Связанные заявки</Table.Column>
+                    <Table.Column>Связанные файлы</Table.Column>
                     <Table.Column>Загрузил</Table.Column>
                     <Table.Column>Утверждено Юротделом</Table.Column>
                     <Table.Column>Утверждено Бухгалтерией</Table.Column>
                     <Table.Column>Утверждено Профзамом</Table.Column>
+                    <Table.Column>Действия</Table.Column>
                   </Table.Header>
                   <Table.Body>
                     {items.map((item, index) => (
@@ -274,7 +413,7 @@ export default function ApprovedContracts() {
                             type="button"
                             title={item.name}
                             className="block w-full max-w-[280px] cursor-pointer truncate text-left underline-offset-2 hover:underline"
-                            onClick={() => openPreview(item.purchaseId, item.fileId, item.name)}
+                            onClick={() => openPreview(item.purchaseId, item.fileId, item.fileName || item.name)}
                           >
                             {item.name}
                           </button>
@@ -294,7 +433,7 @@ export default function ApprovedContracts() {
                                 <button
                                   key={file.id}
                                   type="button"
-                                  className="cursor-pointer truncate text-left underline-offset-2 hover:underline"
+                                  className="cursor-pointer text-accent truncate text-left underline-offset-2 hover:underline"
                                   title={file.name}
                                   onClick={() => openPreview(file.purchaseId, file.id, file.name)}
                                 >
@@ -304,22 +443,30 @@ export default function ApprovedContracts() {
                             </span>
                           )}
                         </Table.Cell>
-                        <Table.Cell className="max-w-0 min-w-0">
-                          {item.relatedRequests.length === 0 ? (
+                        <Table.Cell>
+                          {item.relatedRequestCount === 0 ? (
                             <span className="text-muted">—</span>
                           ) : (
-                            <span className="flex min-w-0 max-w-[280px] flex-col gap-0.5">
-                              {item.relatedRequests.map((request) => (
-                                <Link
-                                  key={request.id}
-                                  href={`/purchases/${request.id}`}
-                                  className="truncate underline-offset-2 hover:underline"
-                                  title={request.title}
-                                >
-                                  №{request.id} {request.title}
-                                </Link>
-                              ))}
-                            </span>
+                            <button
+                              type="button"
+                              className="cursor-pointer text-accent whitespace-nowrap underline-offset-2 hover:underline"
+                              onClick={() => setRequestsContract(item)}
+                            >
+                              Заявки {item.relatedRequestCount} шт.
+                            </button>
+                          )}
+                        </Table.Cell>
+                        <Table.Cell>
+                          {item.relatedFileCount === 0 ? (
+                            <span className="text-muted">—</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="cursor-pointer text-accent whitespace-nowrap underline-offset-2 hover:underline"
+                              onClick={() => setFilesContract(item)}
+                            >
+                              Файлы {item.relatedFileCount} шт.
+                            </button>
                           )}
                         </Table.Cell>
                         <Table.Cell>
@@ -331,6 +478,11 @@ export default function ApprovedContracts() {
                         <Table.Cell><Approver mark={item.approvedByLegal} /></Table.Cell>
                         <Table.Cell><Approver mark={item.approvedByAccounting} /></Table.Cell>
                         <Table.Cell><Approver mark={item.approvedByDeputy} /></Table.Cell>
+                        <Table.Cell>
+                          <Button size="sm" variant="tertiary" onPress={() => void rename(item)}>
+                            Переименовать
+                          </Button>
+                        </Table.Cell>
                       </Table.Row>
                     ))}
                   </Table.Body>
@@ -356,6 +508,16 @@ export default function ApprovedContracts() {
           file={preview.file}
           purchaseId={preview.purchaseId}
           onClose={() => setPreview(null)}
+        />
+      ) : null}
+      {requestsContract != null ? (
+        <ContractRequests contract={requestsContract} onClose={() => setRequestsContract(null)} />
+      ) : null}
+      {filesContract != null ? (
+        <ContractFiles
+          contract={filesContract}
+          onClose={() => setFilesContract(null)}
+          onOpen={openPreview}
         />
       ) : null}
     </div>
