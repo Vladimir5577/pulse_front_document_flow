@@ -209,7 +209,7 @@ html.glass-light body,
 html[data-theme='glass-light'] body,
 html.glass-dark body,
 html[data-theme='glass-dark'] body {
-  min-height: 100vh;
+  min-height: 100svh;
   background-color: var(--background);
   background-image: var(--background-gradient);
   background-attachment: fixed;
