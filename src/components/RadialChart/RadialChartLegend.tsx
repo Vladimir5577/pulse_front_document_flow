@@ -36,7 +36,7 @@ function LegendValue({ value, unit }: { value: number; unit?: string }) {
     <Tooltip delay={300}>
       <Tooltip.Trigger
         aria-label={fullLabel}
-        className="text-sm min-w-[90px] shrink-0 self-start font-bold cursor-default"
+        className="text-sm min-w-[90px] shrink-0 self-start font-bold tabular-nums cursor-default"
       >
         {shortLabel}
       </Tooltip.Trigger>

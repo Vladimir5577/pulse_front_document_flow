@@ -236,7 +236,7 @@ export const KpiCard = React.memo(function KpiCard({
           </div>
         </Card.Header>
         <Card.Content className="flex-grow">
-          <div className="text-3xl font-bold">
+          <div className="text-3xl font-bold tabular-nums">
             {value}
             {unit && <span className="ml-1 text-md font-semibold text-muted-foreground">{unit}</span>}
           </div>
