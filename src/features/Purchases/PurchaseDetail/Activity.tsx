@@ -9,7 +9,7 @@ import { toast } from '@/components/Toast';
 import { WikiText } from '@/components/WikiText';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { addPurchaseComment } from '@/redux/purchases/purchasesThunk';
+import { addPurchaseComment, fetchPurchaseDetail } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseHistoryEntry } from '@/types/features/purchases';
 
 interface ActivityProps {
@@ -74,27 +74,40 @@ export function Activity({ detail, purchaseId }: ActivityProps) {
   const dispatch = useAppDispatch();
   const [commentText, setCommentText] = useState('');
   const [commentSaving, setCommentSaving] = useState(false);
+  const [createdCommentId, setCreatedCommentId] = useState<number | null>(null);
   const commentSavingRef = useRef(false);
   const feed = useMemo(() => buildActivityFeed(detail), [detail]);
 
   const handleAddComment = useCallback(async () => {
     const text = commentText.trim();
-    if (!text || commentSavingRef.current) {
+    if ((!text && createdCommentId === null) || commentSavingRef.current) {
       return;
     }
     commentSavingRef.current = true;
     setCommentSaving(true);
     try {
-      await dispatch(addPurchaseComment(purchaseId, text));
-      setCommentText('');
-      toast.success('Комментарий добавлен');
+      if (createdCommentId === null) {
+        const comment = await dispatch(addPurchaseComment(purchaseId, text));
+        setCreatedCommentId(comment.id);
+        setCommentText('');
+        toast.success('Комментарий добавлен');
+      }
+      try {
+        await dispatch(fetchPurchaseDetail(purchaseId));
+      } catch {
+        toast.error('Не удалось обновить активность', {
+          description: 'Комментарий сохранён. Повторите обновление.',
+        });
+        return;
+      }
+      setCreatedCommentId(null);
     } catch {
       // apiFetch показывает toast
     } finally {
       commentSavingRef.current = false;
       setCommentSaving(false);
     }
-  }, [commentText, dispatch, purchaseId]);
+  }, [commentText, createdCommentId, dispatch, purchaseId]);
 
   return (
     <Widget className="w-full">
@@ -106,6 +119,7 @@ export function Activity({ detail, purchaseId }: ActivityProps) {
           <div className="space-y-2">
             <TextField aria-label="Комментарий">
               <TextArea
+                disabled={commentSaving || createdCommentId !== null}
                 rows={3}
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}
@@ -115,14 +129,14 @@ export function Activity({ detail, purchaseId }: ActivityProps) {
             <Button
               size="sm"
               variant="primary"
-              isDisabled={!commentText.trim()}
+              isDisabled={!commentText.trim() && createdCommentId === null}
               isPending={commentSaving}
               onPress={() => void handleAddComment()}
             >
               {({ isPending }) => (
                 <>
                   {isPending ? <Spinner color="current" size="sm" /> : null}
-                  Комментировать
+                  {createdCommentId === null ? 'Комментировать' : 'Обновить активность'}
                 </>
               )}
             </Button>

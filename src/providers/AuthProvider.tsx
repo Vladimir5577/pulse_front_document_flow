@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import Auth from '@/features/Auth';
 import ConnectionError from '@/features/Auth/ConnectionError';
@@ -11,13 +11,14 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
-import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import { replaceSession, setTokens } from '@/redux/auth/authSlice';
+import { hasSameTokenUser } from '@/redux/auth/tokenIdentity';
 import {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
   readPersistedTokens,
 } from '@/redux/middleware/authStorageListener';
-import type { RootState } from '@/redux/store';
+import { store, type RootState } from '@/redux/store';
 
 interface Props {
   children: ReactNode;
@@ -37,8 +38,6 @@ export const AuthProvider = ({ children }: Props) => {
   const [getRefreshToken] = useLocalStorage<string>('refreshToken');
   const [hydrated, setHydrated] = useState(false);
   const [ready, setReady] = useState(isSharedPath());
-  const lastFetchedTokenRef = useRef<string | null>(null);
-  const isFetchingMeRef = useRef(false);
 
   const isAuthRequired = () => {
     return !meUser && !isSharedPath();
@@ -70,6 +69,7 @@ export const AuthProvider = ({ children }: Props) => {
   // Выход/вход в соседней вкладке. Без storage текущая ходила с живым токеном до 401.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage) return;
       if (
         event.key !== null &&
         event.key !== ACCESS_TOKEN_KEY &&
@@ -79,22 +79,29 @@ export const AuthProvider = ({ children }: Props) => {
       }
 
       const persisted = readPersistedTokens();
+      const current = store.getState().auth;
 
       if (!persisted) {
-        if (accessToken || refreshToken) {
-          dispatch(clearUser());
+        if (current.accessToken || current.refreshToken) {
+          dispatch(replaceSession(null));
         }
         return;
       }
 
-      if (persisted.accessToken !== accessToken || persisted.refreshToken !== refreshToken) {
+      // Отложенное удаление A может прийти, когда в хранилище уже лежит B.
+      // Сбрасываем только эту вкладку, не удаляя общие токены новой сессии.
+      if (event.newValue === null || !current.accessToken ||
+          !hasSameTokenUser(current.accessToken, persisted.accessToken)) {
+        setReady(false);
+        dispatch(replaceSession(persisted));
+      } else if (persisted.accessToken !== current.accessToken || persisted.refreshToken !== current.refreshToken) {
         dispatch(setTokens(persisted));
       }
     };
 
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, [accessToken, dispatch, refreshToken]);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!hydrated) {
@@ -102,38 +109,25 @@ export const AuthProvider = ({ children }: Props) => {
     }
 
     if (accessToken && refreshToken) {
-      if (isFetchingMeRef.current) {
-        return;
-      }
-      if (lastFetchedTokenRef.current === accessToken) {
-        setReady(true);
-        return;
-      }
-
       // Тихий refresh: пользователь уже в сторе, повторный fetchMe не нужен.
       if (meUser) {
-        lastFetchedTokenRef.current = accessToken;
         setReady(true);
         return;
       }
 
-      isFetchingMeRef.current = true;
-      lastFetchedTokenRef.current = accessToken;
+      let cancelled = false;
       setReady(false);
 
       (async () => {
         try {
           await dispatch(fetchMe(accessToken));
         } finally {
-          isFetchingMeRef.current = false;
-          setReady(true);
+          if (!cancelled) setReady(true);
         }
       })();
-      return;
+      return () => { cancelled = true; };
     }
 
-    lastFetchedTokenRef.current = null;
-    isFetchingMeRef.current = false;
     setReady(true);
   }, [accessToken, dispatch, hydrated, meUser, refreshToken, pathname]);
 

@@ -28,6 +28,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { formatFileSize } from '@/lib/utils';
+import { useAppSelector } from '@/redux/hooks';
 
 import { ACCEPTED_ATTACHMENTS, readAttachment } from './attachments';
 import {
@@ -237,6 +238,11 @@ const SUGGESTIONS = [
 ] as const;
 
 export default function AiChat() {
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  return userId == null ? null : <UserChat key={userId} userId={userId} />;
+}
+
+function UserChat({ userId }: { userId: number }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attachments, setAttachments] = useState<PendingFile[]>([]);
   const [value, setValue] = useState('');
@@ -247,9 +253,9 @@ export default function AiChat() {
   const attachmentsRef = useRef<PendingFile[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
-  const hydrated = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
 
-  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
+  const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(`${AI_CHAT_STORAGE_KEY}:${userId}`);
 
   const remaining = MAX_CONTEXT_MESSAGES - messages.length;
   const atLimit = remaining <= 0;
@@ -269,17 +275,22 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
+    try {
+      localStorage.removeItem(AI_CHAT_STORAGE_KEY);
+    } catch {
+      // private mode
+    }
     const stored = readStored();
     if (stored?.length) setMessages(stored);
-    hydrated.current = true;
+    setHydrated(true);
   }, [readStored]);
 
   // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
   // чанк. Финальное состояние запишется, когда isStreaming станет false.
   useEffect(() => {
-    if (!hydrated.current || isStreaming) return;
+    if (!hydrated || isStreaming) return;
     writeStored(persistable(messages));
-  }, [messages, isStreaming, writeStored]);
+  }, [hydrated, messages, isStreaming, writeStored]);
 
   useEffect(() => {
     return () => {

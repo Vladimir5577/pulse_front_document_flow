@@ -138,6 +138,9 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
   /* Файлы до сохранения живут в памяти формы; грузятся после создания заявки. */
   const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
   const [prefilled, setPrefilled] = useState(false);
+  const [savedPurchase, setSavedPurchase] = useState<{ id: number; payload: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSaving = saveLoading || isSubmitting;
 
   useEffect(() => {
     if (isEdit && purchaseId) {
@@ -237,6 +240,7 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
+      if (isSaving) return;
       const payload = buildPayload();
       if (!payload) {
         return;
@@ -256,35 +260,52 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
         return;
       }
 
+      setIsSubmitting(true);
       try {
-        const saved = isEdit && purchaseId
-          ? await dispatch(updatePurchase(purchaseId, payload))
-          : await dispatch(createPurchase(payload));
+        const serializedPayload = JSON.stringify(payload);
+        let savedId = savedPurchase?.id ?? purchaseId;
+        if (savedPurchase?.payload !== serializedPayload) {
+          const saved = savedId !== undefined
+            ? await dispatch(updatePurchase(savedId, payload))
+            : await dispatch(createPurchase(payload));
+          savedId = saved.id;
+          setSavedPurchase({ id: saved.id, payload: serializedPayload });
+        }
+        if (savedId === undefined) return;
 
         /* Файлы грузим после создания: до него у заявки нет id, а эндпоинт
            загрузки его требует. */
         let filesFailed = 0;
         for (const attachment of attachments) {
           try {
-            await dispatch(uploadPurchaseFile(saved.id, attachment.file, attachment.type || undefined));
+            await dispatch(uploadPurchaseFile(savedId, attachment.file, attachment.type || undefined));
+            setAttachments((prev) => prev.filter((entry) => entry !== attachment));
           } catch {
             filesFailed += 1;
           }
         }
         if (filesFailed > 0) {
-          toast.warning(`Не удалось загрузить файлов: ${filesFailed}. Прикрепите их в карточке заявки.`);
+          toast.warning(`Заявка сохранена, но не удалось загрузить файлов: ${filesFailed}`);
+          return;
         }
 
         if (submitAfterSave) {
-          await dispatch(transitionPurchase(saved.id, 'submit'));
+          try {
+            await dispatch(transitionPurchase(savedId, 'submit'));
+          } catch {
+            toast.error('Заявка сохранена, но не удалось подать на согласование');
+            return;
+          }
           toast.success('Заявка отправлена на согласование');
         } else {
           toast.success(isEdit ? 'Заявка сохранена' : 'Черновик создан');
         }
 
-        router.push(`/purchases?purchase=${saved.id}`);
+        router.push(`/purchases?purchase=${savedId}`);
       } catch {
         // apiFetch показывает toast
+      } finally {
+        setIsSubmitting(false);
       }
     },
     [
@@ -293,9 +314,11 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
       confirmed,
       dispatch,
       isEdit,
+      isSaving,
       purchaseId,
       routeStages,
       router,
+      savedPurchase,
     ],
   );
 
@@ -376,7 +399,7 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
                   ...files.map((file) => ({ file, type: 'TECHNICAL_SPEC' })),
                 ])}
                 onRemove={(file) => setAttachments((prev) => prev.filter((a) => a.file !== file))}
-                disabled={saveLoading}
+                disabled={isSaving}
               />
             ) : null}
           </div>
@@ -490,10 +513,10 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
       </label>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" isPending={saveLoading} onPress={() => void handleSave(false)}>
+        <Button variant="secondary" isPending={isSaving} onPress={() => void handleSave(false)}>
           {isEdit ? 'Сохранить' : 'Сохранить черновик'}
         </Button>
-        <Button variant="primary" isPending={saveLoading} onPress={() => void handleSave(true)}>
+        <Button variant="primary" isPending={isSaving} onPress={() => void handleSave(true)}>
           {isEdit ? 'Сохранить и подать' : 'Создать и подать на согласование'}
         </Button>
       </div>
