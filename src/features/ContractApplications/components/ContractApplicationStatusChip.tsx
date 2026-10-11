@@ -51,7 +51,7 @@ export function ContractApplicationStatusChip({
       aria-label={statusLabel}
       className={cn(
         'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
-        // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
+        // oklch(65.56% 0.1647 308.14) = #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
         customBg,
       )}
     >
