@@ -56,7 +56,7 @@ export function ContainersAndScrapChart({
   maxHeight = 300,
 }: Props) {
   return (
-    <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none">
+    <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus:not(:focus-visible)]:outline-hidden [&_*:focus:not(:focus-visible)]:shadow-none">
       <div className="relative mx-auto w-full min-w-0 shrink-0" style={{ height: maxHeight }}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ left: 12, right: 12 }}>

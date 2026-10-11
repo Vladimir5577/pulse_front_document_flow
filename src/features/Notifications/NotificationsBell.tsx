@@ -203,7 +203,7 @@ export function NotificationsBell() {
         sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px]
         overflow-hidden
       ">
-        <div className="w-full overflow-hidden border-0 outline-none ring-0 p-0">
+        <div className="w-full overflow-clip border-0 outline-none ring-0 p-0">
           <div className="flex items-center justify-between border-b px-3 py-2">
             <h6 className="text-sm font-semibold">Уведомления</h6>
             <ButtonLink

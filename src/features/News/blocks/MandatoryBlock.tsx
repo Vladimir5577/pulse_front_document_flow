@@ -57,7 +57,7 @@ export function MandatoryBlock() {
             return (
               <div
                 key={item.id}
-                className="group rounded-xl border border-default-100 p-2.5 hover:border-warning/30 hover:bg-warning/5 transition-all duration-200"
+                className="group rounded-xl border border-default-100 p-2.5 hover:border-warning/30 hover:bg-warning/5 transition-colors duration-200"
               >
                 <span className="text-[10px] font-bold text-muted uppercase">
                   {item.type?.label ?? 'Публикация'}

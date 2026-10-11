@@ -36,7 +36,7 @@ function LegendValue({ value, unit }: { value: number; unit?: string }) {
     <Tooltip delay={300}>
       <Tooltip.Trigger
         aria-label={fullLabel}
-        className="text-sm min-w-[90px] shrink-0 self-start font-bold cursor-default"
+        className="text-sm min-w-[90px] shrink-0 self-start font-bold tabular-nums cursor-default"
       >
         {shortLabel}
       </Tooltip.Trigger>
@@ -88,7 +88,7 @@ export function RadialChartLegend({ data, unit, onChartClick, selectedLegendInde
             {onChartClick ? (
               <button
                 type="button"
-                className="flex min-w-0 flex-1 border-0 bg-transparent p-1 text-left font-inherit [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none"
+                className="flex min-w-0 flex-1 rounded-sm border-0 bg-transparent p-1 text-left font-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onClick={() => handleLegendClick(index)}
               >
                 {labelContent}

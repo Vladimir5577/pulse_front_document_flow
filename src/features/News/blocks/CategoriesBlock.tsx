@@ -79,7 +79,7 @@ export function CategoriesBlock() {
             <button
               key={option.value}
               onClick={() => handleFilterChange(option.value)}
-              className={`cursor-pointer flex items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 text-left ${
+              className={`cursor-pointer flex items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors duration-200 text-left ${
                 isActive
                   ? 'bg-accent/10 text-accent font-semibold'
                   : 'text-muted-foreground hover:bg-default-100 hover:text-foreground'

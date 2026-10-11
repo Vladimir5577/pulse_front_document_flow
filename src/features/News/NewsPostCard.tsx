@@ -146,7 +146,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   return (
     <Card
       role="article"
-      className={`relative overflow-hidden border border-default-200 bg-surface p-4 shadow-sm transition-all duration-200 hover:shadow-md ${
+      className={`relative overflow-clip border border-default-200 bg-surface p-4 shadow-sm transition-shadow duration-200 hover:shadow-md ${
         needsAcknowledgment ? 'border-warning/35 bg-[color-mix(in_oklab,var(--warning)_8%,var(--surface))] ring-1 ring-warning/10' : ''
       }`}
     >
@@ -185,7 +185,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
             {isLongText && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline focus:outline-none"
+                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline rounded-sm outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {isExpanded ? 'Свернуть' : 'Читать полностью'}
               </button>

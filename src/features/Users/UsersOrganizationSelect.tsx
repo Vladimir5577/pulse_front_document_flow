@@ -322,7 +322,7 @@ export function UsersOrganizationSelect({ className }: UsersOrganizationSelectPr
           type="button"
           aria-label="Организация"
           style={{ borderColor: 'var(--field-border)' }}
-          className={`relative isolate flex min-h-9 w-full items-center justify-between gap-2 rounded-field border bg-field px-3 py-2 text-sm text-field-foreground shadow-field outline-none transition-colors hover:bg-field-hover ${className ?? ''}`}
+          className={`relative isolate flex min-h-9 w-full items-center justify-between gap-2 rounded-field border bg-field px-3 py-2 text-sm text-field-foreground shadow-field outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent transition-colors hover:bg-field-hover ${className ?? ''}`}
         >
           <span className="truncate">{triggerLabel}</span>
           <ChevronDown

@@ -85,7 +85,7 @@ export default function LoginForm() {
               title="Показать пароль"
               aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
               onClick={() => setShowPassword((visible) => !visible)}
-              className="shrink-0 opacity-70 transition hover:opacity-100"
+              className="shrink-0 opacity-70 transition hover:opacity-100 active:opacity-100"
             >
               {showPassword ? <EyeSlash className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

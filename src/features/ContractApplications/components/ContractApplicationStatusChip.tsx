@@ -37,9 +37,9 @@ export function ContractApplicationStatusChip({
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
   const customBg =
     status === 'contract_sent'
-      ? 'bg-[#AD71DD] text-white'
+      ? 'bg-[oklch(65.56%_0.1647_308.14)] text-white'
       : status === 'other'
-        ? 'bg-[#777] text-white'
+        ? 'bg-[oklch(56.93%_0_none)] text-white'
         : null;
 
   return (
@@ -51,7 +51,7 @@ export function ContractApplicationStatusChip({
       aria-label={statusLabel}
       className={cn(
         'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
-        // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
+        // oklch(65.56% 0.1647 308.14) = #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
         customBg,
       )}
     >

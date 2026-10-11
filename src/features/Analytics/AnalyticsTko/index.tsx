@@ -143,7 +143,7 @@ export default function AnalyticsTko() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4 md:gap-5">
           {(showAllKpi ? [...primaryKpis, ...secondaryKpis] : primaryKpis).map((kpi) => (
             <Link key={kpi.metricKey} href={getTkoKpiHref(kpi.metricKey)} className="block h-full">
               {buildKpiCard(kpi, weeks, lastWeek)}

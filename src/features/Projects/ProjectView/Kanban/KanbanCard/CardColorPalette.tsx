@@ -89,7 +89,7 @@ export function CardColorPalette({
             type="button"
             aria-label={option.label}
             title={option.label}
-            className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-[transform,box-shadow,opacity] ${
+            className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-[box-shadow,opacity] motion-safe:transition-[scale,box-shadow,opacity] ${
               isActive ? 'ring-accent ring-2 ring-offset-1' : ''
             } ${
               option.id
@@ -98,7 +98,7 @@ export function CardColorPalette({
             } ${
               disabled
                 ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-sm'
+                : 'cursor-pointer motion-safe:hover:not-active:scale-110 hover:opacity-90 hover:shadow-sm active:scale-[0.97]'
             }`}
             style={swatchColor ? { backgroundColor: swatchColor } : undefined}
             disabled={disabled}

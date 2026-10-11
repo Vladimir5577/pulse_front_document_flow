@@ -148,7 +148,7 @@ export const AuthProvider = ({ children }: Props) => {
           children
         )
       ) : (
-        <div className="flex min-h-screen flex-col items-center justify-center p-4">
+        <div className="flex min-h-dvh flex-col items-center justify-center p-4">
           <Spinner size="lg" color="accent" />
         </div>
       )}

@@ -157,7 +157,7 @@ export function TourWidget() {
           left: insetAnimate.left ?? undefined,
         } as never
       }
-      className="max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)]"
+      className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]"
       initial={false}
       layout={!shouldReduceMotion}
       style={{
@@ -228,7 +228,7 @@ export function TourWidget() {
           style={{ pointerEvents: isMinimized ? 'none' : 'auto' }}
           transition={collapseTransition}
         >
-          <div className="flex max-h-[min(400px,calc(100vh-10rem))] flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex max-h-[min(400px,calc(100dvh-10rem))] flex-col gap-4 overflow-y-auto p-4">
             {!activeLesson ? (
               <div className="flex flex-col gap-3">
                 <p className="text-muted text-xs leading-relaxed">{welcomeText}</p>
@@ -242,7 +242,7 @@ export function TourWidget() {
                       return (
                         <div
                           key={key}
-                          className="group border-border bg-default/10 hover:bg-default/20 flex flex-col gap-2 rounded-xl border p-3 transition-all duration-200"
+                          className="group border-border bg-default/10 hover:bg-default/20 flex flex-col gap-2 rounded-xl border p-3 transition-colors duration-200"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-col gap-0.5">

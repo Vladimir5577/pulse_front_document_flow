@@ -20,28 +20,28 @@ html[data-theme='glass-dark'] {
   --default-soft: color-mix(in oklab, var(--foreground) 14%, var(--background));
   --border: oklch(28% 0.006 286.033);
   --link: var(--foreground);
-  --board-toolbar-bg: oklch(100% 0 0 / 0.045);
-  --board-toolbar-border-top: oklch(100% 0 0 / 0.05);
-  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.04);
+  --board-toolbar-bg: oklch(100% 0 none / 0.045);
+  --board-toolbar-border-top: oklch(100% 0 none / 0.05);
+  --board-toolbar-border-bottom: oklch(100% 0 none / 0.04);
   --board-tab-radius: 4px;
   --board-tab-inactive-text: oklch(68% 0.01 286);
   --board-tab-active-text: oklch(92% 0.005 286);
-  --board-tab-active-bg: oklch(100% 0 0 / 0.06);
-  --board-tab-hover-bg: oklch(100% 0 0 / 0.04);
-  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.08);
-  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.055);
+  --board-tab-active-bg: oklch(100% 0 none / 0.06);
+  --board-tab-hover-bg: oklch(100% 0 none / 0.04);
+  --board-tab-mobile-active-bg: oklch(100% 0 none / 0.08);
+  --board-tab-mobile-hover-bg: oklch(100% 0 none / 0.055);
   --board-tab-indicator-color: oklch(72% 0.14 248);
   --board-tab-indicator-height: 1px;
   --board-tab-indicator-height-mobile: 2px;
-  --board-control-bg: oklch(100% 0 0 / 0.06);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.09);
-  --board-control-border: oklch(100% 0 0 / 0.1);
+  --board-control-bg: oklch(100% 0 none / 0.06);
+  --board-control-bg-hover: oklch(100% 0 none / 0.09);
+  --board-control-border: oklch(100% 0 none / 0.1);
   --board-control-text: oklch(86% 0.006 286);
   --board-accent-bg: oklch(58% 0.15 244 / 0.88);
   --board-accent-bg-hover: oklch(61% 0.15 244 / 0.92);
   --board-move-btn-text: oklch(72% 0.01 286 / 0.72);
   --board-move-btn-text-hover: oklch(90% 0.005 286);
-  --board-kbd-bg: oklch(100% 0 0 / 0.05);
+  --board-kbd-bg: oklch(100% 0 none / 0.05);
   --board-kbd-text: oklch(74% 0.01 286);
 }
 
@@ -65,7 +65,7 @@ html[data-theme='glass-dark'] .app-chrome-header .button--icon-only.button--ghos
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .app-chrome-header .button--icon-only.button--ghost:hover,
   html[data-theme='glass-light'] .app-chrome-header .button--icon-only.button--ghost:hover,
   html.glass-dark .app-chrome-header .button--icon-only.button--ghost:hover,
@@ -100,7 +100,7 @@ html[data-theme='glass-dark'] .sidebar [data-slot='sidebar-group-label'] .sideba
   color: color-mix(in oklch, var(--foreground) 82%, transparent);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
   html[data-theme='glass-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
   html.glass-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
@@ -137,28 +137,28 @@ html[data-theme='glass-dark'] .app-chrome-header .button--icon-only svg:not([dat
 html.glass-light,
 html[data-theme='glass-light'] {
   color-scheme: light;
-  --board-toolbar-bg: oklch(100% 0 0 / 0.48);
-  --board-toolbar-border-top: oklch(0% 0 0 / 0.05);
-  --board-toolbar-border-bottom: oklch(0% 0 0 / 0.04);
+  --board-toolbar-bg: oklch(100% 0 none / 0.48);
+  --board-toolbar-border-top: oklch(0% 0 none / 0.05);
+  --board-toolbar-border-bottom: oklch(0% 0 none / 0.04);
   --board-tab-radius: 4px;
   --board-tab-inactive-text: oklch(52% 0.015 286);
   --board-tab-active-text: oklch(26% 0.02 286);
-  --board-tab-active-bg: oklch(0% 0 0 / 0.05);
-  --board-tab-hover-bg: oklch(0% 0 0 / 0.035);
-  --board-tab-mobile-active-bg: oklch(0% 0 0 / 0.07);
-  --board-tab-mobile-hover-bg: oklch(0% 0 0 / 0.05);
+  --board-tab-active-bg: oklch(0% 0 none / 0.05);
+  --board-tab-hover-bg: oklch(0% 0 none / 0.035);
+  --board-tab-mobile-active-bg: oklch(0% 0 none / 0.07);
+  --board-tab-mobile-hover-bg: oklch(0% 0 none / 0.05);
   --board-tab-indicator-color: oklch(48% 0.2 252);
   --board-tab-indicator-height: 1px;
   --board-tab-indicator-height-mobile: 2px;
-  --board-control-bg: oklch(100% 0 0 / 0.38);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.52);
-  --board-control-border: oklch(0% 0 0 / 0.1);
+  --board-control-bg: oklch(100% 0 none / 0.38);
+  --board-control-bg-hover: oklch(100% 0 none / 0.52);
+  --board-control-border: oklch(0% 0 none / 0.1);
   --board-control-text: oklch(32% 0.02 286);
   --board-accent-bg: oklch(52% 0.16 244 / 0.92);
   --board-accent-bg-hover: oklch(55% 0.16 244 / 0.96);
   --board-move-btn-text: oklch(48% 0.02 286 / 0.62);
   --board-move-btn-text-hover: oklch(26% 0.02 286);
-  --board-kbd-bg: oklch(0% 0 0 / 0.04);
+  --board-kbd-bg: oklch(0% 0 none / 0.04);
   --board-kbd-text: oklch(46% 0.015 286);
 }
 
@@ -166,34 +166,34 @@ html[data-theme='glass-light'] {
    Enable via: <html data-board-style="b"> */
 html[data-board-style='b'].glass-light,
 html[data-board-style='b'][data-theme='glass-light'] {
-  --board-toolbar-bg: oklch(100% 0 0 / 0.58);
-  --board-toolbar-border-top: oklch(0% 0 0 / 0.07);
-  --board-toolbar-border-bottom: oklch(0% 0 0 / 0.06);
-  --board-tab-active-bg: oklch(0% 0 0 / 0.07);
-  --board-tab-hover-bg: oklch(0% 0 0 / 0.05);
-  --board-tab-mobile-active-bg: oklch(0% 0 0 / 0.09);
-  --board-tab-mobile-hover-bg: oklch(0% 0 0 / 0.065);
+  --board-toolbar-bg: oklch(100% 0 none / 0.58);
+  --board-toolbar-border-top: oklch(0% 0 none / 0.07);
+  --board-toolbar-border-bottom: oklch(0% 0 none / 0.06);
+  --board-tab-active-bg: oklch(0% 0 none / 0.07);
+  --board-tab-hover-bg: oklch(0% 0 none / 0.05);
+  --board-tab-mobile-active-bg: oklch(0% 0 none / 0.09);
+  --board-tab-mobile-hover-bg: oklch(0% 0 none / 0.065);
   --board-tab-indicator-color: oklch(44% 0.21 252);
-  --board-control-bg: oklch(100% 0 0 / 0.48);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.6);
-  --board-control-border: oklch(0% 0 0 / 0.14);
+  --board-control-bg: oklch(100% 0 none / 0.48);
+  --board-control-bg-hover: oklch(100% 0 none / 0.6);
+  --board-control-border: oklch(0% 0 none / 0.14);
   --board-accent-bg: oklch(50% 0.17 244 / 0.95);
   --board-accent-bg-hover: oklch(53% 0.17 244 / 1);
 }
 
 html[data-board-style='b'].glass-dark,
 html[data-board-style='b'][data-theme='glass-dark'] {
-  --board-toolbar-bg: oklch(100% 0 0 / 0.06);
-  --board-toolbar-border-top: oklch(100% 0 0 / 0.07);
-  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.05);
-  --board-tab-active-bg: oklch(100% 0 0 / 0.08);
-  --board-tab-hover-bg: oklch(100% 0 0 / 0.055);
-  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.1);
-  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.07);
+  --board-toolbar-bg: oklch(100% 0 none / 0.06);
+  --board-toolbar-border-top: oklch(100% 0 none / 0.07);
+  --board-toolbar-border-bottom: oklch(100% 0 none / 0.05);
+  --board-tab-active-bg: oklch(100% 0 none / 0.08);
+  --board-tab-hover-bg: oklch(100% 0 none / 0.055);
+  --board-tab-mobile-active-bg: oklch(100% 0 none / 0.1);
+  --board-tab-mobile-hover-bg: oklch(100% 0 none / 0.07);
   --board-tab-indicator-color: oklch(76% 0.16 248);
-  --board-control-bg: oklch(100% 0 0 / 0.08);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.11);
-  --board-control-border: oklch(100% 0 0 / 0.14);
+  --board-control-bg: oklch(100% 0 none / 0.08);
+  --board-control-bg-hover: oklch(100% 0 none / 0.11);
+  --board-control-border: oklch(100% 0 none / 0.14);
   --board-accent-bg: oklch(60% 0.16 244 / 0.92);
   --board-accent-bg-hover: oklch(63% 0.16 244 / 0.96);
 }
@@ -209,7 +209,7 @@ html.glass-light body,
 html[data-theme='glass-light'] body,
 html.glass-dark body,
 html[data-theme='glass-dark'] body {
-  min-height: 100vh;
+  min-height: 100svh;
   background-color: var(--background);
   background-image: var(--background-gradient);
   background-attachment: fixed;
@@ -300,11 +300,11 @@ html[data-theme='glass-dark'] .projects-board-toolbar {
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
-  margin-top: -0.5rem;
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
-  border-top: 1px solid var(--board-toolbar-border-top);
-  border-bottom: 1px solid var(--board-toolbar-border-bottom);
+  margin-block-start: -0.5rem;
+  padding-block-start: 0.375rem;
+  padding-block-end: 0.375rem;
+  border-block-start: 1px solid var(--board-toolbar-border-top);
+  border-block-end: 1px solid var(--board-toolbar-border-bottom);
 }
 
 /* Skeleton toolbar: match h-10 */
@@ -321,18 +321,18 @@ html[data-theme='glass-light'] .projects-board-toolbar {
   --foreground: var(--board-tab-active-text);
   --muted: var(--board-tab-inactive-text);
   --default-foreground: var(--board-tab-active-text);
-  --separator: oklch(0% 0 0 / 0.1);
-  --border: oklch(0% 0 0 / 0.08);
+  --separator: oklch(0% 0 none / 0.1);
+  --border: oklch(0% 0 none / 0.08);
 }
 
 html.glass-light .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-bottom-color: oklch(0% 0 0 / 0.08);
+  border-block-end-color: oklch(0% 0 none / 0.08);
 }
 
 html.glass-dark .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-dark'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-bottom-color: oklch(100% 0 0 / 0.06);
+  border-block-end-color: oklch(100% 0 none / 0.06);
 }
 
 html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
@@ -358,7 +358,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .tabs--secondary .tabs__ta
   background-color: var(--board-tab-active-bg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html.glass-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
@@ -375,8 +375,8 @@ html[data-theme='glass-dark'] .projects-board-toolbar .tabs__indicator {
   border-radius: 999px;
   height: var(--board-tab-indicator-height);
   min-height: var(--board-tab-indicator-height);
-  top: auto;
-  bottom: 0;
+  inset-block-start: auto;
+  inset-block-end: 0;
   box-shadow: none;
   background-color: var(--board-tab-indicator-color);
 }
@@ -390,7 +390,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .button--outline {
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .button--outline:hover,
   html[data-theme='glass-light'] .projects-board-toolbar .button--outline:hover,
   html.glass-dark .projects-board-toolbar .button--outline:hover,
@@ -408,7 +408,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .button--primary {
   color: var(--snow);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .button--primary:hover,
   html[data-theme='glass-light'] .projects-board-toolbar .button--primary:hover,
   html.glass-dark .projects-board-toolbar .button--primary:hover,
@@ -426,7 +426,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar kbd {
   color: var(--board-kbd-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
   html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
   html.glass-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
@@ -462,7 +462,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-me
   color: inherit;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
   html[data-theme='glass-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
   html.glass-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
@@ -476,7 +476,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .tabs__tab .boards-tabs-me
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
   html[data-theme='glass-dark'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
   html.glass-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true'])[data-hovered='true'],
@@ -539,7 +539,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .button--ghost:not(.boards
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .button--ghost:not(.boards-tabs-menu__btn):hover,
   html[data-theme='glass-light'] .projects-board-toolbar .button--ghost:not(.boards-tabs-menu__btn):hover,
   html.glass-dark .projects-board-toolbar .button--ghost:not(.boards-tabs-menu__btn):hover,
@@ -558,7 +558,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .board-move-buttons__btn {
   --button-bg-pressed: var(--board-tab-active-bg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .board-move-buttons__btn:hover,
   html[data-theme='glass-light'] .projects-board-toolbar .board-move-buttons__btn:hover,
   html.glass-dark .projects-board-toolbar .board-move-buttons__btn:hover,
@@ -589,7 +589,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar .board-move-buttons__btn {
   }
 }
 
-@media (max-width: 768px) and (hover: hover) {
+@media (max-width: 768px) and (hover: hover) and (pointer: fine) {
   html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html.glass-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,

@@ -30,7 +30,7 @@
     background-color: color-mix(in oklab, var(--accent) 15%, transparent);
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .documents-flow-data-grid .table__row[data-selected='true']:hover .table__cell,
     .documents-flow-data-grid .table__row[data-selected='true'][data-hovered='true'] .table__cell {
       background-color: color-mix(in oklab, var(--accent) 20%, transparent);

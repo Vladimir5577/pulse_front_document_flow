@@ -11,7 +11,7 @@ export default function AnalyticsFinance() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4 md:mb-6 md:gap-5">
         <Link href={'/analytics-finance/leftovers'} className="block">
           <KpiCard
             icon="coin"

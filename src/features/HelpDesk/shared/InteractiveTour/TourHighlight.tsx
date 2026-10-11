@@ -88,7 +88,7 @@ export function TourHighlight() {
       />
 
       <div
-        className="border-accent pointer-events-none fixed animate-pulse rounded-xl border-2 shadow-[0_0_15px_rgba(var(--accent-rgb,99,102,241),0.6)] transition-all duration-200"
+        className="border-accent pointer-events-none fixed motion-safe:animate-pulse rounded-xl border-2 shadow-[0_0_15px_rgba(var(--accent-rgb,99,102,241),0.6)] motion-safe:transition-[top,left,width,height] duration-200"
         style={{
           zIndex: TOUR_Z_HIGHLIGHT_BORDER,
           top: `${borderTop}px`,
@@ -106,7 +106,7 @@ export function TourHighlight() {
           left: `${borderLeft - 4}px`,
         }}
       >
-        <span className="bg-accent absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" />
+        <span className="bg-accent absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full opacity-75" />
         <span className="bg-accent relative inline-flex h-4 w-4 rounded-full" />
       </div>
     </>

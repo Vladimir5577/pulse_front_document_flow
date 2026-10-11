@@ -54,7 +54,7 @@ export function ColumnMoveButtons({
           aria-label="Переместить колонку влево"
           size="sm"
           variant="ghost"
-          className="text-background/50 hover:text-muted/80 h-5 w-5 min-w-5 shrink-0 p-0"
+          className="text-background/50 hover:text-muted/80 h-5 w-5 min-w-5 shrink-0 p-0 after:absolute after:-inset-x-3 after:-top-3 after:bottom-0"
           onPress={handleMoveLeft}
         >
           <ChevronLeft className="size-2.5 stroke-[1.25]" />
@@ -76,7 +76,7 @@ export function ColumnMoveButtons({
           aria-label="Переместить колонку вправо"
           size="sm"
           variant="ghost"
-          className="text-background/50 hover:text-muted/80 h-5 w-5 min-w-5 shrink-0 p-0"
+          className="text-background/50 hover:text-muted/80 h-5 w-5 min-w-5 shrink-0 p-0 after:absolute after:-inset-x-3 after:-top-3 after:bottom-0"
           onPress={handleMoveRight}
         >
           <ChevronRight className="size-2.5 stroke-[1.25]" />

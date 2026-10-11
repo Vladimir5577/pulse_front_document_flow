@@ -33,7 +33,7 @@
 }
 
 .documents-flow-detail-tabs {
-  margin-top: 3.55rem;
+  margin-block-start: 3.55rem;
   border-radius: inherit;
   display: flex;
   flex-direction: column;
@@ -44,7 +44,7 @@
 }
 
 .documents-flow-detail-tabs--flush {
-  margin-top: 0;
+  margin-block-start: 0;
   height: auto;
 }
 
@@ -65,7 +65,7 @@
 
 .documents-flow-detail-tabs .tabs__panel[data-orientation='horizontal'] {
   flex: 0 0 auto;
-  margin-top: 0;
+  margin-block-start: 0;
   min-height: auto;
   overflow: visible;
 }
@@ -102,8 +102,8 @@
   background-color: var(--accent);
   box-shadow: none;
   border-radius: 0;
-  top: auto;
-  bottom: 0;
+  inset-block-start: auto;
+  inset-block-end: 0;
   height: 2px;
   min-height: 2px;
   z-index: 0;
@@ -112,9 +112,9 @@
 .documents-flow-detail-tabs .tabs--secondary .tabs__tab[data-selected='true']::after {
   content: '';
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inset-inline-start: 0;
   height: 2px;
   border-radius: var(--radius-sm, 6px);
   background-color: var(--accent);

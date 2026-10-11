@@ -274,7 +274,7 @@ export function NewsCreate() {
                   coverInputRef.current?.click();
                 }
               }}
-              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center text-sm transition-all duration-200 ${
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center text-sm transition-colors motion-safe:transition-[scale,background-color,border-color] duration-200 ${
                 isDragOver 
                   ? 'border-accent bg-accent/5 scale-[0.99]' 
                   : coverPreviewUrl 
@@ -283,21 +283,26 @@ export function NewsCreate() {
               }`}
             >
               {coverPreviewUrl ? (
-                <div className="relative w-full group overflow-hidden rounded-xl border border-default-100">
+                <div className="relative w-full group overflow-clip rounded-xl border border-default-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={coverPreviewUrl}
                     alt="Превью обложки"
                     className="aspect-[21/9] w-full rounded-xl object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
-                    <span className="text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5" onClick={(e) => {
-                      e.stopPropagation();
-                      clearCover();
-                    }}>
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100 flex items-center justify-center transition-opacity duration-200">
+                    <button
+                      type="button"
+                      className="cursor-pointer text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5 outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        clearCover();
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
                       <TrashBin className="size-4" />
                       Удалить обложку
-                    </span>
+                    </button>
                   </div>
                 </div>
               ) : (
