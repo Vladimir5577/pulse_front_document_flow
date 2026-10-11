@@ -283,7 +283,7 @@ export function NewsCreate() {
               }`}
             >
               {coverPreviewUrl ? (
-                <div className="relative w-full group overflow-hidden rounded-xl border border-default-100">
+                <div className="relative w-full group overflow-clip rounded-xl border border-default-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={coverPreviewUrl}
