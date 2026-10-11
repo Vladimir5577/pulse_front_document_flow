@@ -99,7 +99,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 md:mb-6 md:gap-5">
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4 md:mb-6 md:gap-5">
         <Link href="/analytics-appeals/complaints" className="block">
           <KpiCard
             {...kpiIcon}
