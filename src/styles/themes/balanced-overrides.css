@@ -348,7 +348,7 @@ html[data-theme='balanced-dark'] .documents-flow-detail-panel {
   background-color: var(--balanced-detail-surface);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border-left-color: oklch(100% 0 0 / 0.12);
+  border-inline-start-color: oklch(100% 0 0 / 0.12);
   box-shadow: none;
 }
 
@@ -387,8 +387,8 @@ html.balanced-dark .projects-resizable .resizable__handle--horizontal::before,
 html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal::before {
   position: absolute;
   inset-block: 0;
-  left: calc(50% - 8px);
-  right: auto;
+  inset-inline-start: calc(50% - 8px);
+  inset-inline-end: auto;
   width: 8px;
   z-index: 1;
   background-color: var(--balanced-flow-chrome);
@@ -434,7 +434,7 @@ html[data-theme='balanced-dark'] .projects-detail-panel {
   background-color: var(--background);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border-left-color: var(--separator);
+  border-inline-start-color: var(--separator);
   box-shadow: none;
 }
 
@@ -554,7 +554,7 @@ html.balanced-light .projects-board-toolbar .tabs--secondary[data-orientation='h
 html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container,
 html.balanced-dark .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container,
 html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary[data-orientation='horizontal'] > .tabs__list-container {
-  border-bottom: none !important;
+  border-block-end: none !important;
 }
 
 /* Skeleton tabs: same as real Tabs — no bottom border on balanced */
@@ -562,7 +562,7 @@ html.balanced-light .projects-board-toolbar .border-b,
 html[data-theme='balanced-light'] .projects-board-toolbar .border-b,
 html.balanced-dark .projects-board-toolbar .border-b,
 html[data-theme='balanced-dark'] .projects-board-toolbar .border-b {
-  border-bottom: none !important;
+  border-block-end: none !important;
 }
 
 html.balanced-light .projects-board-toolbar .tabs__list-container__scroll-prev,
@@ -588,7 +588,7 @@ html:is(.balanced-light, .balanced-dark, [data-theme='balanced-light'], [data-th
   max-height: 28px;
   width: 28px;
   min-width: 28px;
-  margin-bottom: 2px;
+  margin-block-end: 2px;
 }
 
 @media (min-width: 40rem) {
@@ -641,8 +641,8 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
   width: auto !important;
   height: var(--board-tab-indicator-height) !important;
   min-height: var(--board-tab-indicator-height);
-  top: auto !important;
-  bottom: 0;
+  inset-block-start: auto !important;
+  inset-block-end: 0;
   box-shadow: none !important;
   background-color: var(--board-tab-indicator-color) !important;
 }
