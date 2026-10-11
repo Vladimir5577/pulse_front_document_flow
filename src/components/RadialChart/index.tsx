@@ -34,7 +34,7 @@ export function RadialChart({ chartData, className, unit, onChartClick, legendSe
   return (
     <div
       className={cn(
-        'flex min-h-0 min-w-0 flex-1 flex-col gap-2 pb-0 text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none',
+        'flex min-h-0 min-w-0 flex-1 flex-col gap-2 pb-0 text-xs [&_*:focus:not(:focus-visible)]:outline-hidden [&_*:focus:not(:focus-visible)]:shadow-none',
         className,
       )}
     >

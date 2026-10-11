@@ -48,7 +48,7 @@ export function StackedChart({
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none">
+    <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus:not(:focus-visible)]:outline-hidden [&_*:focus:not(:focus-visible)]:shadow-none">
       <div className="relative mx-auto aspect-video w-full min-h-[220px] min-w-0 shrink-0">
         <ResponsiveContainer
           width="100%"
