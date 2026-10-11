@@ -346,7 +346,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                 {files.map((file) => (
                   <Card
                     key={file.id ?? `${file.title}-${file.downloadUrl}`}
-                    className="flex flex-row items-center gap-3 p-3 border border-default-100 hover:border-accent/30 transition-all duration-200"
+                    className="flex flex-row items-center gap-3 p-3 border border-default-100 hover:border-accent/30 transition-colors duration-200"
                   >
                     {file.previewUrl ? (
                       <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-default-100 bg-default-50">

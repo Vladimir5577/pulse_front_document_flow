@@ -146,7 +146,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   return (
     <Card
       role="article"
-      className={`relative overflow-hidden border border-default-200 bg-surface p-4 shadow-sm transition-all duration-200 hover:shadow-md ${
+      className={`relative overflow-hidden border border-default-200 bg-surface p-4 shadow-sm transition-shadow duration-200 hover:shadow-md ${
         needsAcknowledgment ? 'border-warning/35 bg-[color-mix(in_oklab,var(--warning)_8%,var(--surface))] ring-1 ring-warning/10' : ''
       }`}
     >

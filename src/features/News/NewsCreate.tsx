@@ -274,7 +274,7 @@ export function NewsCreate() {
                   coverInputRef.current?.click();
                 }
               }}
-              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center text-sm transition-all duration-200 ${
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-center text-sm transition-colors motion-safe:transition-[transform,background-color,border-color] duration-200 ${
                 isDragOver 
                   ? 'border-accent bg-accent/5 scale-[0.99]' 
                   : coverPreviewUrl 

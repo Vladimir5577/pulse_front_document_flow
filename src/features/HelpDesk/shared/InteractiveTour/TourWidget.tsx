@@ -242,7 +242,7 @@ export function TourWidget() {
                       return (
                         <div
                           key={key}
-                          className="group border-border bg-default/10 hover:bg-default/20 flex flex-col gap-2 rounded-xl border p-3 transition-all duration-200"
+                          className="group border-border bg-default/10 hover:bg-default/20 flex flex-col gap-2 rounded-xl border p-3 transition-colors duration-200"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-col gap-0.5">
