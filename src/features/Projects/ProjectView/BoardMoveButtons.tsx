@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
 const moveButtonBaseClassName =
-  'board-move-buttons__btn size-5 min-w-5 p-0 text-muted data-[hovered=true]:text-foreground data-[hovered=true]:ring-1 data-[hovered=true]:ring-inset data-[hovered=true]:ring-border/35';
+  'board-move-buttons__btn size-5 min-w-5 p-0 text-muted data-[hovered=true]:text-foreground data-[hovered=true]:ring-1 data-[hovered=true]:ring-inset data-[hovered=true]:ring-border/35 after:absolute after:content-[''] after:inset-[min(0px,calc((100%_-_44px)/2))]';
 
 interface Props {
   canMoveLeft: boolean;
