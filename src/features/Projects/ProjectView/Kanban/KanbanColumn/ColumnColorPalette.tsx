@@ -24,7 +24,7 @@ export function ColumnColorPalette({ activeColor, disabled = false, onSelect }: 
             type="button"
             aria-label={option.label}
             title={option.label}
-            className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-[box-shadow,opacity] motion-safe:transition-[transform,box-shadow,opacity] ${
+            className={`flex size-6 shrink-0 items-center justify-center rounded-full transition-[box-shadow,opacity] motion-safe:transition-[scale,box-shadow,opacity] ${
               isActive ? 'ring-accent ring-2 ring-offset-1' : ''
             } ${
               disabled
