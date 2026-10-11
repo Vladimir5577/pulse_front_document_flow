@@ -293,7 +293,7 @@ export function NewsCreate() {
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100 flex items-center justify-center transition-opacity duration-200">
                     <button
                       type="button"
-                      className="cursor-pointer text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="cursor-pointer text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5 outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       onClick={(e) => {
                         e.stopPropagation();
                         clearCover();
