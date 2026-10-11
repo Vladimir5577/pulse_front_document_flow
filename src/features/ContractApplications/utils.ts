@@ -37,13 +37,13 @@ export function getContractApplicationStatusButtonClass(status: string): string 
       return 'bg-warning text-white hover:bg-warning';
     case 'contract_sent':
       // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
-      return 'bg-[#AD71DD] text-white hover:bg-[#AD71DD]';
+      return 'bg-[oklch(65.56%_0.1647_308.14)] text-white hover:bg-[oklch(65.56%_0.1647_308.14)]';
     case 'signed':
       return 'bg-success text-white hover:bg-success';
     case 'rejected':
       return 'bg-danger text-white hover:bg-danger';
     case 'other':
-      return 'bg-[#777] text-white hover:bg-[#999]';
+      return 'bg-[oklch(56.93%_0_none)] text-white hover:bg-[oklch(68.3%_0_none)]';
     default:
       return 'bg-accent text-white hover:bg-accent';
   }

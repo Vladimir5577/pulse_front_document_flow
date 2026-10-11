@@ -20,28 +20,28 @@ html[data-theme='glass-dark'] {
   --default-soft: color-mix(in oklab, var(--foreground) 14%, var(--background));
   --border: oklch(28% 0.006 286.033);
   --link: var(--foreground);
-  --board-toolbar-bg: oklch(100% 0 0 / 0.045);
-  --board-toolbar-border-top: oklch(100% 0 0 / 0.05);
-  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.04);
+  --board-toolbar-bg: oklch(100% 0 none / 0.045);
+  --board-toolbar-border-top: oklch(100% 0 none / 0.05);
+  --board-toolbar-border-bottom: oklch(100% 0 none / 0.04);
   --board-tab-radius: 4px;
   --board-tab-inactive-text: oklch(68% 0.01 286);
   --board-tab-active-text: oklch(92% 0.005 286);
-  --board-tab-active-bg: oklch(100% 0 0 / 0.06);
-  --board-tab-hover-bg: oklch(100% 0 0 / 0.04);
-  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.08);
-  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.055);
+  --board-tab-active-bg: oklch(100% 0 none / 0.06);
+  --board-tab-hover-bg: oklch(100% 0 none / 0.04);
+  --board-tab-mobile-active-bg: oklch(100% 0 none / 0.08);
+  --board-tab-mobile-hover-bg: oklch(100% 0 none / 0.055);
   --board-tab-indicator-color: oklch(72% 0.14 248);
   --board-tab-indicator-height: 1px;
   --board-tab-indicator-height-mobile: 2px;
-  --board-control-bg: oklch(100% 0 0 / 0.06);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.09);
-  --board-control-border: oklch(100% 0 0 / 0.1);
+  --board-control-bg: oklch(100% 0 none / 0.06);
+  --board-control-bg-hover: oklch(100% 0 none / 0.09);
+  --board-control-border: oklch(100% 0 none / 0.1);
   --board-control-text: oklch(86% 0.006 286);
   --board-accent-bg: oklch(58% 0.15 244 / 0.88);
   --board-accent-bg-hover: oklch(61% 0.15 244 / 0.92);
   --board-move-btn-text: oklch(72% 0.01 286 / 0.72);
   --board-move-btn-text-hover: oklch(90% 0.005 286);
-  --board-kbd-bg: oklch(100% 0 0 / 0.05);
+  --board-kbd-bg: oklch(100% 0 none / 0.05);
   --board-kbd-text: oklch(74% 0.01 286);
 }
 
@@ -137,28 +137,28 @@ html[data-theme='glass-dark'] .app-chrome-header .button--icon-only svg:not([dat
 html.glass-light,
 html[data-theme='glass-light'] {
   color-scheme: light;
-  --board-toolbar-bg: oklch(100% 0 0 / 0.48);
-  --board-toolbar-border-top: oklch(0% 0 0 / 0.05);
-  --board-toolbar-border-bottom: oklch(0% 0 0 / 0.04);
+  --board-toolbar-bg: oklch(100% 0 none / 0.48);
+  --board-toolbar-border-top: oklch(0% 0 none / 0.05);
+  --board-toolbar-border-bottom: oklch(0% 0 none / 0.04);
   --board-tab-radius: 4px;
   --board-tab-inactive-text: oklch(52% 0.015 286);
   --board-tab-active-text: oklch(26% 0.02 286);
-  --board-tab-active-bg: oklch(0% 0 0 / 0.05);
-  --board-tab-hover-bg: oklch(0% 0 0 / 0.035);
-  --board-tab-mobile-active-bg: oklch(0% 0 0 / 0.07);
-  --board-tab-mobile-hover-bg: oklch(0% 0 0 / 0.05);
+  --board-tab-active-bg: oklch(0% 0 none / 0.05);
+  --board-tab-hover-bg: oklch(0% 0 none / 0.035);
+  --board-tab-mobile-active-bg: oklch(0% 0 none / 0.07);
+  --board-tab-mobile-hover-bg: oklch(0% 0 none / 0.05);
   --board-tab-indicator-color: oklch(48% 0.2 252);
   --board-tab-indicator-height: 1px;
   --board-tab-indicator-height-mobile: 2px;
-  --board-control-bg: oklch(100% 0 0 / 0.38);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.52);
-  --board-control-border: oklch(0% 0 0 / 0.1);
+  --board-control-bg: oklch(100% 0 none / 0.38);
+  --board-control-bg-hover: oklch(100% 0 none / 0.52);
+  --board-control-border: oklch(0% 0 none / 0.1);
   --board-control-text: oklch(32% 0.02 286);
   --board-accent-bg: oklch(52% 0.16 244 / 0.92);
   --board-accent-bg-hover: oklch(55% 0.16 244 / 0.96);
   --board-move-btn-text: oklch(48% 0.02 286 / 0.62);
   --board-move-btn-text-hover: oklch(26% 0.02 286);
-  --board-kbd-bg: oklch(0% 0 0 / 0.04);
+  --board-kbd-bg: oklch(0% 0 none / 0.04);
   --board-kbd-text: oklch(46% 0.015 286);
 }
 
@@ -166,34 +166,34 @@ html[data-theme='glass-light'] {
    Enable via: <html data-board-style="b"> */
 html[data-board-style='b'].glass-light,
 html[data-board-style='b'][data-theme='glass-light'] {
-  --board-toolbar-bg: oklch(100% 0 0 / 0.58);
-  --board-toolbar-border-top: oklch(0% 0 0 / 0.07);
-  --board-toolbar-border-bottom: oklch(0% 0 0 / 0.06);
-  --board-tab-active-bg: oklch(0% 0 0 / 0.07);
-  --board-tab-hover-bg: oklch(0% 0 0 / 0.05);
-  --board-tab-mobile-active-bg: oklch(0% 0 0 / 0.09);
-  --board-tab-mobile-hover-bg: oklch(0% 0 0 / 0.065);
+  --board-toolbar-bg: oklch(100% 0 none / 0.58);
+  --board-toolbar-border-top: oklch(0% 0 none / 0.07);
+  --board-toolbar-border-bottom: oklch(0% 0 none / 0.06);
+  --board-tab-active-bg: oklch(0% 0 none / 0.07);
+  --board-tab-hover-bg: oklch(0% 0 none / 0.05);
+  --board-tab-mobile-active-bg: oklch(0% 0 none / 0.09);
+  --board-tab-mobile-hover-bg: oklch(0% 0 none / 0.065);
   --board-tab-indicator-color: oklch(44% 0.21 252);
-  --board-control-bg: oklch(100% 0 0 / 0.48);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.6);
-  --board-control-border: oklch(0% 0 0 / 0.14);
+  --board-control-bg: oklch(100% 0 none / 0.48);
+  --board-control-bg-hover: oklch(100% 0 none / 0.6);
+  --board-control-border: oklch(0% 0 none / 0.14);
   --board-accent-bg: oklch(50% 0.17 244 / 0.95);
   --board-accent-bg-hover: oklch(53% 0.17 244 / 1);
 }
 
 html[data-board-style='b'].glass-dark,
 html[data-board-style='b'][data-theme='glass-dark'] {
-  --board-toolbar-bg: oklch(100% 0 0 / 0.06);
-  --board-toolbar-border-top: oklch(100% 0 0 / 0.07);
-  --board-toolbar-border-bottom: oklch(100% 0 0 / 0.05);
-  --board-tab-active-bg: oklch(100% 0 0 / 0.08);
-  --board-tab-hover-bg: oklch(100% 0 0 / 0.055);
-  --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.1);
-  --board-tab-mobile-hover-bg: oklch(100% 0 0 / 0.07);
+  --board-toolbar-bg: oklch(100% 0 none / 0.06);
+  --board-toolbar-border-top: oklch(100% 0 none / 0.07);
+  --board-toolbar-border-bottom: oklch(100% 0 none / 0.05);
+  --board-tab-active-bg: oklch(100% 0 none / 0.08);
+  --board-tab-hover-bg: oklch(100% 0 none / 0.055);
+  --board-tab-mobile-active-bg: oklch(100% 0 none / 0.1);
+  --board-tab-mobile-hover-bg: oklch(100% 0 none / 0.07);
   --board-tab-indicator-color: oklch(76% 0.16 248);
-  --board-control-bg: oklch(100% 0 0 / 0.08);
-  --board-control-bg-hover: oklch(100% 0 0 / 0.11);
-  --board-control-border: oklch(100% 0 0 / 0.14);
+  --board-control-bg: oklch(100% 0 none / 0.08);
+  --board-control-bg-hover: oklch(100% 0 none / 0.11);
+  --board-control-border: oklch(100% 0 none / 0.14);
   --board-accent-bg: oklch(60% 0.16 244 / 0.92);
   --board-accent-bg-hover: oklch(63% 0.16 244 / 0.96);
 }
@@ -321,18 +321,18 @@ html[data-theme='glass-light'] .projects-board-toolbar {
   --foreground: var(--board-tab-active-text);
   --muted: var(--board-tab-inactive-text);
   --default-foreground: var(--board-tab-active-text);
-  --separator: oklch(0% 0 0 / 0.1);
-  --border: oklch(0% 0 0 / 0.08);
+  --separator: oklch(0% 0 none / 0.1);
+  --border: oklch(0% 0 none / 0.08);
 }
 
 html.glass-light .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-block-end-color: oklch(0% 0 0 / 0.08);
+  border-block-end-color: oklch(0% 0 none / 0.08);
 }
 
 html.glass-dark .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-dark'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-block-end-color: oklch(100% 0 0 / 0.06);
+  border-block-end-color: oklch(100% 0 none / 0.06);
 }
 
 html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
