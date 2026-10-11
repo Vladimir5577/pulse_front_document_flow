@@ -489,6 +489,27 @@ export const openPurchaseFileEditor = (purchaseId: number, fileId: number) =>
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
     });
 
+export const heartbeatPurchaseFileEditor = (
+  purchaseId: number,
+  fileId: number,
+  session: Pick<PurchaseFileEditorOpen, 'token' | 'mode' | 'config'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ expiresAt: string }> =>
+    apiFetch<{ expiresAt: string }>(`${purchaseFileEditorPath(purchaseId, fileId)}/heartbeat`, {
+      method: 'POST',
+      credentials: 'include',
+      isCustomErrorHandler: true,
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        key: session.config.document.key,
+        mode: session.mode,
+        token: session.token,
+      }),
+    });
+
 export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number, saveId: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
     apiFetch<{ saveAck: boolean }>(
