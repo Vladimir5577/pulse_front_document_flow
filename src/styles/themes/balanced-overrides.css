@@ -108,7 +108,7 @@ html[data-theme='balanced-dark'] .app-chrome-header .button--icon-only.button--g
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .app-chrome-header .button--icon-only.button--ghost:hover,
   html[data-theme='balanced-light'] .app-chrome-header .button--icon-only.button--ghost:hover,
   html.balanced-dark .app-chrome-header .button--icon-only.button--ghost:hover,
@@ -143,7 +143,7 @@ html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sid
   color: color-mix(in oklch, var(--foreground) 82%, transparent);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
   html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
   html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading__action:hover,
@@ -309,7 +309,7 @@ html[data-theme='balanced-dark'] .documents-flow-resizable .resizable__handle--h
   backdrop-filter: blur(12px);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .documents-flow-resizable .resizable__handle--horizontal:hover,
   html[data-theme='balanced-light'] .documents-flow-resizable .resizable__handle--horizontal:hover,
   html.balanced-dark .documents-flow-resizable .resizable__handle--horizontal:hover,
@@ -396,7 +396,7 @@ html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizon
   backdrop-filter: blur(12px);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-resizable .resizable__handle--horizontal:hover::before,
   html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal:hover::before,
   html.balanced-dark .projects-resizable .resizable__handle--horizontal:hover::before,
@@ -500,7 +500,7 @@ html[data-theme='balanced-dark'] .documents-flow-detail-panel .tabs--secondary .
   opacity: 1;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html[data-theme='balanced-light'] .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html.balanced-dark .projects-detail-panel .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
@@ -623,7 +623,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs_
   background-color: var(--board-tab-active-bg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
@@ -656,7 +656,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .button--outline {
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .button--outline:hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .button--outline:hover,
   html.balanced-dark .projects-board-toolbar .button--outline:hover,
@@ -674,7 +674,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .button--primary {
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .button--primary:hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .button--primary:hover,
   html.balanced-dark .projects-board-toolbar .button--primary:hover,
@@ -692,7 +692,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
   color: oklch(88% 0.006 286);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
   html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab[data-selected='true']:hover,
@@ -728,7 +728,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs
   color: inherit;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
   html.balanced-dark .projects-board-toolbar .tabs__tab .boards-tabs-menu__btn:hover,
@@ -742,7 +742,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__tab .boards-tabs
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
   html.balanced-dark .projects-board-toolbar .tabs__tab[data-selected='true'] .boards-tabs-menu__btn:not([aria-expanded='true']):hover,
@@ -801,7 +801,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .board-move-buttons__bt
   --button-bg-pressed: var(--board-tab-active-bg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .board-move-buttons__btn:hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .board-move-buttons__btn:hover,
   html.balanced-dark .projects-board-toolbar .board-move-buttons__btn:hover,
@@ -832,7 +832,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .board-move-buttons__bt
   }
 }
 
-@media (max-width: 768px) and (hover: hover) {
+@media (max-width: 768px) and (hover: hover) and (pointer: fine) {
   html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
   html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']):hover,
@@ -849,7 +849,7 @@ html[data-theme='balanced-light'] .kanban-add-column-btn {
   color: var(--board-control-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   html.balanced-light .kanban-add-column-btn:hover,
   html[data-theme='balanced-light'] .kanban-add-column-btn:hover {
     background-color: oklch(100% 0 none / 0.28);
