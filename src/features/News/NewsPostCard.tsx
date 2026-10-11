@@ -185,7 +185,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
             {isLongText && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline rounded-sm outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {isExpanded ? 'Свернуть' : 'Читать полностью'}
               </button>

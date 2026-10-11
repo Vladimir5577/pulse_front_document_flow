@@ -20,7 +20,7 @@ export function AddPostBlock() {
         />
         <button
           onClick={() => router.push('/news/create')}
-          className="cursor-pointer flex-1 rounded-full bg-default-100 px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-default-200 active:bg-default-200 transition-colors duration-200 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="cursor-pointer flex-1 rounded-full bg-default-100 px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-default-200 active:bg-default-200 transition-colors duration-200 outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Что у вас нового, {user?.respectname || 'коллега'}?
         </button>
