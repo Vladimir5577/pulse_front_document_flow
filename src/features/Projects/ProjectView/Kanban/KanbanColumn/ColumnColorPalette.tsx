@@ -29,7 +29,7 @@ export function ColumnColorPalette({ activeColor, disabled = false, onSelect }: 
             } ${
               disabled
                 ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-sm'
+                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-sm active:scale-[0.97]'
             }`}
             style={{ backgroundColor: optionColor }}
             disabled={disabled}
