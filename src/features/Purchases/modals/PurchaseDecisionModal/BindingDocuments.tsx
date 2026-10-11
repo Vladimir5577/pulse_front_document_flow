@@ -47,9 +47,26 @@ const contractDocuments = (purchase: PurchaseDetail): PurchaseFile[] => {
   return [...local, ...linked];
 };
 
-const hasSignedContract = (purchase: PurchaseDetail): boolean =>
-  filesOfType(purchase, 'SIGNED_CONTRACT').length > 0
-  || (purchase.contracts ?? []).some((contract) => contract.signed.length > 0);
+/**
+ * Договор этой заявки, которого ещё нет в справочнике.
+ * Утверждённый — ссылка, и у неё уже есть подписанный скан.
+ */
+const unapprovedContracts = (purchase: PurchaseDetail): PurchaseFile[] => {
+  const approvedIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
+    contract.signed.length > 0 && contract.file != null ? [contract.file.id] : []
+  )));
+
+  return filesOfType(purchase, 'CONTRACT').filter((file) => !approvedIds.has(file.id));
+};
+
+const signedCovers = (purchase: PurchaseDetail, file: PurchaseFile, onlyOne: boolean): boolean => {
+  const signed = filesOfType(purchase, 'SIGNED_CONTRACT');
+  if (signed.some((scan) => scan.contractFileId === file.id)) {
+    return true;
+  }
+
+  return onlyOne && signed.some((scan) => scan.contractFileId == null);
+};
 
 /** Чего не хватает, чтобы закрыть шаг «счета». Зеркалит PurchaseDocumentBinding::assertComplete на бэке. */
 export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
@@ -71,9 +88,18 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
     return `Позиций без договора: ${withoutContract}.`;
   }
 
-  return hasSignedContract(purchase)
-    ? null
-    : 'Прикрепите подписанный договор.';
+  const pending = unapprovedContracts(purchase);
+  if (pending.length > 0) {
+    const missing = pending.some((file) => !signedCovers(purchase, file, pending.length === 1));
+    return missing ? 'Прикрепите подписанные договоры ко всем договорам.' : null;
+  }
+
+  const hasApprovedLink = (purchase.contracts ?? []).some((contract) => contract.signed.length > 0);
+  if (hasApprovedLink || filesOfType(purchase, 'SIGNED_CONTRACT').length > 0) {
+    return null;
+  }
+
+  return 'Прикрепите подписанные договоры ко всем договорам.';
 }
 
 /** Действия раскладки: одна правка за раз, пока идёт запрос — элементы заблокированы. */
@@ -183,7 +209,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
     </button>
   );
 
-  const removeButton = (file: PurchaseFile) => file.canDelete ? (
+  const removeButton = (file: PurchaseFile, allowed = file.canDelete) => allowed ? (
     <Button
       isIconOnly
       size="sm"
@@ -203,14 +229,18 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
       onAttachmentAdd={(added) => void bindings.upload(added, 'SIGNED_CONTRACT', contractId)}
     >
       <Button size="sm" variant="secondary" isDisabled={disabled}>
-        Прикрепить файлы
+        Прикрепить подписанные
       </Button>
     </AttachmentAddZone>
   );
 
   const contracts = filesOfType(purchase, 'CONTRACT');
+  /** Файл утверждённого договора: он уже в справочнике, к нему ничего не добавить и не удалить. */
+  const approvedFileIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
+    contract.file != null ? [contract.file.id] : []
+  )));
   const linkedOnly = (purchase.contracts ?? []).filter(
-    (contract) => contract.file != null && !contracts.some((file) => file.id === contract.file?.id),
+    (contract) => contract.file == null || !contracts.some((file) => file.id === contract.file?.id),
   );
   const signed = filesOfType(purchase, 'SIGNED_CONTRACT');
   const looseSigned = signed.filter((file) => file.contractFileId == null);
@@ -250,31 +280,39 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
         <span className="text-foreground text-sm font-semibold">Договоры</span>
         {contracts.length > 0 || linkedOnly.length > 0 ? (
           <ul className="flex flex-col gap-2">
-            {contracts.map((contract) => (
-              <li key={contract.id} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  {fileName(contract)}
-                  {downloadButton(contract)}
-                  {attachSigned(contract.id)}
-                </div>
-                {signed
-                  .filter((file) => file.contractFileId === contract.id)
-                  .map((file) => (
-                    <div key={file.id} className="flex items-center gap-2 pl-4">
-                      {fileName(file)}
-                      {downloadButton(file)}
-                      {removeButton(file)}
-                    </div>
-                  ))}
-              </li>
-            ))}
-            {linkedOnly.map((contract) => contract.file == null ? null : (
+            {contracts.map((contract) => {
+              const isNew = !approvedFileIds.has(contract.id);
+
+              return (
+                <li key={contract.id} className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    {fileName(contract)}
+                    {downloadButton(contract)}
+                    {isNew ? removeButton(contract, true) : null}
+                    {isNew ? attachSigned(contract.id) : null}
+                  </div>
+                  {signed
+                    .filter((file) => file.contractFileId === contract.id)
+                    .map((file) => (
+                      <div key={file.id} className="flex items-center gap-2 pl-4">
+                        {fileName(file)}
+                        {downloadButton(file)}
+                        {isNew ? removeButton(file, true) : null}
+                      </div>
+                    ))}
+                </li>
+              );
+            })}
+            {linkedOnly.map((contract) => (
               <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  {fileName(contract.file)}
-                  {downloadButton(contract.file)}
-                  {attachSigned(contract.file.id)}
-                </div>
+                {contract.file != null ? (
+                  <div className="flex items-center gap-2">
+                    {fileName(contract.file)}
+                    {downloadButton(contract.file)}
+                  </div>
+                ) : (
+                  <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
+                )}
                 {contract.signed.map((file) => (
                   <div key={file.id} className="flex items-center gap-2 pl-4">
                     {fileName(file)}

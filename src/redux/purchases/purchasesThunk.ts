@@ -655,15 +655,48 @@ export const fetchPurchaseContractRequests = (contractId: number) =>
       },
     );
 
+export const deletePurchaseApprovedContract = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await apiFetch<undefined>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+  };
+
+/** Договор, заведённый в справочнике: обязателен подписанный скан. */
+export const createPurchaseApprovedContract = (payload: {
+  name: string;
+  contract: File | null;
+  signed: File[];
+  other: File[];
+}) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ id: number; name: string }> => {
+    const body = new FormData();
+    body.append('name', payload.name);
+    if (payload.contract != null) {
+      body.append('contract', payload.contract);
+    }
+    payload.signed.forEach((file) => body.append('signed[]', file));
+    payload.other.forEach((file) => body.append('other[]', file));
+
+    return apiFetch<{ id: number; name: string }>('/spa/api/purchases/approved-contracts', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      body,
+    });
+  };
+
 /** Файлы, прикреплённые к договору. */
 export const fetchPurchaseContractFiles = (contractId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
     id: number;
     name: string;
-    purchaseId: number;
+    purchaseId: number | null;
     type: PurchaseChoice;
   }>> =>
-    apiFetch<Array<{ id: number; name: string; purchaseId: number; type: PurchaseChoice }>>(
+    apiFetch<Array<{ id: number; name: string; purchaseId: number | null; type: PurchaseChoice }>>(
       `/spa/api/purchases/approved-contracts/${contractId}/files`,
       {
         credentials: 'include',

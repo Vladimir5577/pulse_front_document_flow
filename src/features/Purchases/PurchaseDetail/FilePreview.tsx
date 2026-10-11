@@ -30,7 +30,8 @@ export function FilePreview({
   onClose,
 }: {
   file: PurchaseFile;
-  purchaseId: number;
+  /** Пусто у файла справочника, который не лежит на заявке. Переименование и удаление тогда недоступны. */
+  purchaseId: number | null;
   onClose: () => void;
 }) {
   const dispatch = useAppDispatch();
@@ -43,7 +44,7 @@ export function FilePreview({
 
   const saveName = async () => {
     const trimmed = name.trim();
-    if (!trimmed || trimmed === savedName) {
+    if (purchaseId == null || !trimmed || trimmed === savedName) {
       setName(savedName);
       setEditingName(false);
       return;
@@ -66,7 +67,7 @@ export function FilePreview({
       confirmLabel: 'Удалить',
       danger: true,
     });
-    if (!ok) {
+    if (!ok || purchaseId == null) {
       return;
     }
     setDeleting(true);

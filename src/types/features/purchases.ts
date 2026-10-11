@@ -43,13 +43,14 @@ export interface PurchaseContractApprover {
 /** Договор справочника: файл остаётся там, где его загрузили, заявки держат ссылку. */
 export interface PurchaseApprovedContract {
   id: number;
-  /** Файл договора на заявке, где его загрузили. Им открывается просмотр. */
-  fileId: number;
+  /** Файл договора. Пусто, если в справочник завели только скан. */
+  fileId: number | null;
   /** Своё имя договора. Не имя файла. */
   name: string;
   /** Имя файла договора: по нему определяется тип при просмотре. */
   fileName: string;
-  purchaseId: number;
+  /** Заявка, на которой лежит файл договора. Пусто у договора, заведённого в справочнике. */
+  purchaseId: number | null;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   status: PurchaseChoice;
@@ -59,7 +60,7 @@ export interface PurchaseApprovedContract {
   approvedByAccounting: PurchaseContractApprover | null;
   approvedByDeputy: PurchaseContractApprover | null;
   /** Подписанные сканы, прикреплённые к этому договору. */
-  signedContracts: Array<{ id: number; name: string; purchaseId: number }>;
+  signedContracts: Array<{ id: number; name: string; purchaseId: number | null }>;
   /** Сколько заявок прикреплено. Сам список — отдельный запрос. */
   relatedRequestCount: number;
   /** Сколько файлов прикреплено к договору. Сам список — отдельный запрос. */

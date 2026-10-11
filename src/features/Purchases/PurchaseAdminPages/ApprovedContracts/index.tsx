@@ -1,14 +1,15 @@
 'use client';
 
-import { ArrowLeft } from '@gravity-ui/icons';
+import { ArrowLeft, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, ListBox, Modal, Select, Spinner, Table } from '@heroui/react';
+import { Button, Input, Label, ListBox, Modal, Select, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { usePrompt } from '@/components/Dialog';
+import { useConfirm, usePrompt } from '@/components/Dialog';
+import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
@@ -17,14 +18,20 @@ import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FileP
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { fetchPurchaseApprovedContracts, fetchPurchaseContractFiles, fetchPurchaseContractRequests, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
+import { createPurchaseApprovedContract, deletePurchaseApprovedContract, fetchPurchaseApprovedContracts, fetchPurchaseContractFiles, fetchPurchaseContractRequests, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseApprovedContract, PurchaseChoice, PurchaseContractApprover, PurchaseFile } from '@/types/features/purchases';
 
 import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
 import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_CONTRACT_STATUS_CHOICES, PURCHASE_NAV_LINK_CLASS } from '../../constants';
 import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
-function previewFile(purchaseId: number, id: number, name: string): PurchaseFile {
+function fileDownloadUrl(contractId: number, purchaseId: number | null, fileId: number): string {
+  return purchaseId != null
+    ? `/spa/api/purchases/${purchaseId}/files/${fileId}/download`
+    : `/spa/api/purchases/approved-contracts/${contractId}/files/${fileId}/download`;
+}
+
+function previewFile(contractId: number, purchaseId: number | null, id: number, name: string): PurchaseFile {
   const dot = name.lastIndexOf('.');
   return {
     id,
@@ -38,7 +45,7 @@ function previewFile(purchaseId: number, id: number, name: string): PurchaseFile
     canDelete: false,
     canRename: false,
     canEdit: false,
-    downloadUrl: `/spa/api/purchases/${purchaseId}/files/${id}/download`,
+    downloadUrl: fileDownloadUrl(contractId, purchaseId, id),
   };
 }
 
@@ -164,10 +171,10 @@ function ContractFiles({
 }: {
   contract: PurchaseApprovedContract;
   onClose: () => void;
-  onOpen: (purchaseId: number, id: number, name: string) => void;
+  onOpen: (contractId: number, purchaseId: number | null, id: number, name: string) => void;
 }) {
   const dispatch = useAppDispatch();
-  const [items, setItems] = useState<Array<{ id: number; name: string; purchaseId: number; type: PurchaseChoice }>>([]);
+  const [items, setItems] = useState<Array<{ id: number; name: string; purchaseId: number | null; type: PurchaseChoice }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -216,7 +223,7 @@ function ContractFiles({
                       type="button"
                       className="block w-full cursor-pointer truncate text-left underline-offset-2 hover:underline"
                       title={file.name}
-                      onClick={() => onOpen(file.purchaseId, file.id, file.name)}
+                      onClick={() => onOpen(contract.id, file.purchaseId, file.id, file.name)}
                     >
                       {file.type.label}: {file.name}
                     </button>
@@ -231,12 +238,128 @@ function ContractFiles({
   );
 }
 
+function ChosenFiles({ files, onRemove }: { files: File[]; onRemove: (index: number) => void }) {
+  if (files.length === 0) {
+    return null;
+  }
+
+  return (
+    <ul className="flex flex-col gap-1">
+      {files.map((file, index) => (
+        <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm" title={file.name}>{file.name}</span>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label={`Убрать ${file.name}`}
+            onPress={() => onRemove(index)}
+          >
+            <Xmark className="size-3" />
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AddContractModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const dispatch = useAppDispatch();
+  const [name, setName] = useState('');
+  const [contractFile, setContractFile] = useState<File | null>(null);
+  const [signed, setSigned] = useState<File[]>([]);
+  const [others, setOthers] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
+  const canSave = name.trim() !== '' && signed.length > 0 && !saving;
+
+  const save = async () => {
+    if (!canSave) {
+      return;
+    }
+    setSaving(true);
+    try {
+      await dispatch(createPurchaseApprovedContract({
+        name: name.trim(),
+        contract: contractFile,
+        signed,
+        other: others,
+      }));
+      toast.success('Договор добавлен');
+      onCreated();
+    } catch {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+      <Modal.Container placement="top">
+        <Modal.Dialog className="max-w-lg">
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <Modal.Heading>Добавить договор</Modal.Heading>
+          </Modal.Header>
+          <Modal.Body>
+            <div className="flex flex-col gap-4">
+              <TextField isRequired className="w-full">
+                <Label>Название договора</Label>
+                <Input
+                  autoFocus
+                  fullWidth
+                  maxLength={255}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </TextField>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm">Договор</span>
+                <AttachmentAddZone
+                  disabled={saving}
+                  onAttachmentAdd={(files) => setContractFile(files[0] ?? null)}
+                />
+                <ChosenFiles files={contractFile != null ? [contractFile] : []} onRemove={() => setContractFile(null)} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm">Подписанный договор *</span>
+                <AttachmentAddZone
+                  disabled={saving}
+                  onAttachmentAdd={(files) => setSigned((current) => [...current, ...files])}
+                />
+                <ChosenFiles
+                  files={signed}
+                  onRemove={(index) => setSigned((current) => current.filter((_, item) => item !== index))}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm">Прочие файлы договора</span>
+                <AttachmentAddZone
+                  disabled={saving}
+                  onAttachmentAdd={(files) => setOthers((current) => [...current, ...files])}
+                />
+                <ChosenFiles
+                  files={others}
+                  onRemove={(index) => setOthers((current) => current.filter((_, item) => item !== index))}
+                />
+              </div>
+            </div>
+          </Modal.Body>
+          <Modal.Footer className="flex justify-end gap-2">
+            <Button variant="secondary" isDisabled={saving} onPress={onClose}>Отмена</Button>
+            <Button variant="primary" isDisabled={!canSave} onPress={() => void save()}>Добавить</Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  );
+}
+
 /** Договоры, по которым утвердили рецензии. Ведёт отдел закупок. */
 export default function ApprovedContracts() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const promptDialog = usePrompt();
-  const { can, isLoaded } = usePurchaseAccess();
+  const confirmDialog = useConfirm();
+  const { can, isAdmin, isLoaded } = usePurchaseAccess();
   const canView = can('MANAGE_DICTIONARIES');
   const [items, setItems] = useState<PurchaseApprovedContract[]>([]);
   const [total, setTotal] = useState(0);
@@ -246,12 +369,14 @@ export default function ApprovedContracts() {
   const [searchDraft, setSearchDraft] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [preview, setPreview] = useState<{ purchaseId: number; file: PurchaseFile } | null>(null);
+  const [preview, setPreview] = useState<{ purchaseId: number | null; file: PurchaseFile } | null>(null);
   const [requestsContract, setRequestsContract] = useState<PurchaseApprovedContract | null>(null);
   const [filesContract, setFilesContract] = useState<PurchaseApprovedContract | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [revision, setRevision] = useState(0);
 
-  const openPreview = (purchaseId: number, id: number, name: string) => {
-    const file = previewFile(purchaseId, id, name);
+  const openPreview = (contractId: number, purchaseId: number | null, id: number, name: string) => {
+    const file = previewFile(contractId, purchaseId, id, name);
     if (!canPreviewDocumentFile(fileKind(file))) {
       void downloadAuthedFile(file.downloadUrl, file.originalName);
       return;
@@ -295,7 +420,7 @@ export default function ApprovedContracts() {
     return () => {
       cancelled = true;
     };
-  }, [canView, dispatch, page, search]);
+  }, [canView, dispatch, page, revision, search]);
 
   if (!isLoaded || !canView) {
     return (
@@ -341,6 +466,32 @@ export default function ApprovedContracts() {
     }
   };
 
+  const remove = async (item: PurchaseApprovedContract) => {
+    const ok = await confirmDialog({
+      title: `Удалить договор «${item.name || 'без названия'}»?`,
+      message: 'Файлы договора будут удалены. Связи с заявками снимутся, сами заявки останутся.',
+      confirmLabel: 'Удалить',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    try {
+      await dispatch(deletePurchaseApprovedContract(item.id));
+      setItems((current) => current.filter((row) => row.id !== item.id));
+      setTotal((current) => Math.max(0, current - 1));
+      if (requestsContract?.id === item.id) {
+        setRequestsContract(null);
+      }
+      if (filesContract?.id === item.id) {
+        setFilesContract(null);
+      }
+      toast.success('Договор удалён');
+    } catch {
+      // apiFetch показывает toast
+    }
+  };
+
   return (
     <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <Button
@@ -353,7 +504,7 @@ export default function ApprovedContracts() {
         <span>Закупки</span>
       </Button>
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="w-full min-w-0 sm:w-56">
             <DocumentsFlowTextFilter
               aria-label="Поиск по договорам"
@@ -362,6 +513,9 @@ export default function ApprovedContracts() {
               onChange={setSearchDraft}
             />
           </div>
+          <Button size="sm" variant="primary" onPress={() => setAdding(true)}>
+            Добавить договор
+          </Button>
         </div>
 
         {failed ? (
@@ -409,14 +563,18 @@ export default function ApprovedContracts() {
                         className={index === items.length - 1 ? '[&_td]:border-b-0' : undefined}
                       >
                         <Table.Cell className="w-[280px] max-w-[280px] font-medium">
-                          <button
-                            type="button"
-                            title={item.name}
-                            className="block w-full max-w-[280px] cursor-pointer truncate text-left underline-offset-2 hover:underline"
-                            onClick={() => openPreview(item.purchaseId, item.fileId, item.fileName || item.name)}
-                          >
-                            {item.name}
-                          </button>
+                          {item.fileId == null ? (
+                            <span className="block max-w-[280px] truncate" title={item.name}>{item.name || '—'}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              title={item.name}
+                              className="block w-full max-w-[280px] cursor-pointer truncate text-left underline-offset-2 hover:underline"
+                              onClick={() => openPreview(item.id, item.purchaseId, item.fileId as number, item.fileName || item.name)}
+                            >
+                              {item.name || '—'}
+                            </button>
+                          )}
                         </Table.Cell>
                         <Table.Cell>
                           <ContractStatus
@@ -435,7 +593,7 @@ export default function ApprovedContracts() {
                                   type="button"
                                   className="cursor-pointer text-accent truncate text-left underline-offset-2 hover:underline"
                                   title={file.name}
-                                  onClick={() => openPreview(file.purchaseId, file.id, file.name)}
+                                  onClick={() => openPreview(item.id, file.purchaseId, file.id, file.name)}
                                 >
                                   {file.name}
                                 </button>
@@ -479,9 +637,16 @@ export default function ApprovedContracts() {
                         <Table.Cell><Approver mark={item.approvedByAccounting} /></Table.Cell>
                         <Table.Cell><Approver mark={item.approvedByDeputy} /></Table.Cell>
                         <Table.Cell>
-                          <Button size="sm" variant="tertiary" onPress={() => void rename(item)}>
-                            Переименовать
-                          </Button>
+                          <span className="flex gap-1">
+                            {isAdmin ? (
+                              <Button size="sm" variant="tertiary" className="text-danger" onPress={() => void remove(item)}>
+                                Удалить
+                              </Button>
+                            ) : null}
+                            <Button size="sm" variant="tertiary" onPress={() => void rename(item)}>
+                              Переименовать
+                            </Button>
+                          </span>
                         </Table.Cell>
                       </Table.Row>
                     ))}
@@ -518,6 +683,16 @@ export default function ApprovedContracts() {
           contract={filesContract}
           onClose={() => setFilesContract(null)}
           onOpen={openPreview}
+        />
+      ) : null}
+      {adding ? (
+        <AddContractModal
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdding(false);
+            setPage(1);
+            setRevision((current) => current + 1);
+          }}
         />
       ) : null}
     </div>

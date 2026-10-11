@@ -15,7 +15,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import { uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
 
-import { usePurchaseBindings } from '../components/PurchaseDocumentBindings';
+import { usePurchaseBindings } from '../modals/PurchaseDecisionModal/BindingDocuments';
 import { PurchaseColorPicker } from '../components/PurchaseColorPicker';
 import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { FilePreview, fileKind } from './FilePreview';

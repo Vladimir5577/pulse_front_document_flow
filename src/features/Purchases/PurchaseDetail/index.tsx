@@ -19,6 +19,7 @@ import { buildPurchaseMemoHtmlForDetail } from '../utils/printPurchaseMemo';
 
 import { Activity } from './Activity';
 import { CardInfo } from './CardInfo';
+import { Contract } from './Contract';
 import { Files } from './Files';
 import { Positions } from './Positions';
 import { Route } from './Route';
@@ -176,6 +177,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
         actionLoading={actionLoading}
         onOpenDecision={() => inbox.open(shown.id, shown)}
       />
+      <Contract detail={shown} purchaseId={purchaseId} />
       <Files detail={shown} purchaseId={purchaseId} />
       <Positions detail={shown} />
       {/*<Route detail={shown} />*/}

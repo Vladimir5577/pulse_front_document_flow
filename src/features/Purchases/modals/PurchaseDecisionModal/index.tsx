@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Modal, Spinner, TextField } from '@heroui/react';
+import { Button, Modal, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -28,18 +28,16 @@ import type {
 } from '@/types/features/purchases';
 
 import { PURCHASE_FILE_TYPE_CHOICES } from '../../constants';
-import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../../utils/utils';
-import { InformationHint } from '../../components/InformationHint';
+import { nextStagePurpose, purchaseDecisionActionLabel } from '../../utils/utils';
 import {
   PurchaseBindingDocuments,
-  PurchaseItemBinding,
   purchaseBindingGaps,
-  purchaseItemInvoiceColor,
   usePurchaseBindings,
-} from '../../components/PurchaseDocumentBindings';
+} from './BindingDocuments';
 import { ContractConfirmedPickerModal } from '../ContractConfirmedPickerModal';
 import { ContractFileStep } from './ContractFileStep';
 import { ContractReviewStep } from './ContractReviewStep';
+import { Items, useItemDraft } from './Items';
 import { TriageStep } from './TriageStep';
 
 interface PurchaseDecisionModalProps {
@@ -53,29 +51,6 @@ interface PurchaseDecisionModalProps {
   /** Заявка получила решение и уходит из очереди. */
   onDecided: (purchaseId: number) => void;
 }
-
-/** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
-type ItemDraft = Record<number, { included: boolean; quantity: string; price: string }>;
-
-const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
-  const draft: ItemDraft = {};
-  for (const item of purchase?.items ?? []) {
-    if (item.id != null) {
-      draft[item.id] = {
-        included: !item.excluded,
-        quantity: item.approvedQuantity ?? item.quantity,
-        // У позиции со склада сервер отдаёт ноль: в черновик его не берём, иначе
-        // после снятия отметки в поле остался бы ноль вместо настоящей цены.
-        price: item.inStock ? '' : item.estimatedPrice,
-      };
-    }
-  }
-
-  return draft;
-};
-
-const trimZeros = (value: string): string =>
-  value.includes('.') ? value.replace(/\.?0+$/, '') : value;
 
 export function PurchaseDecisionModal({
   isOpen,
@@ -92,7 +67,6 @@ export function PurchaseDecisionModal({
 
   const [approvers, setApprovers] = useState<PurchaseApprover[]>([]);
   const [assignments, setAssignments] = useState<Record<number, number[]>>({});
-  const [items, setItems] = useState<ItemDraft>({});
   const [isSaving, setSaving] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
@@ -145,35 +119,16 @@ export function PurchaseDecisionModal({
     stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
   );
   const isTriage = myStage?.purpose.value === 'TRIAGE';
+  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, isTriage);
 
-  // По id и открытию, а не по объекту: загрузка счёта и раскладка обновляют
-  // заявку в очереди, и набранные количество и цена не должны при этом сбрасываться.
   const purchaseId = purchase?.id;
   useEffect(() => {
-    setItems(buildDraft(purchase));
     setAssignments({});
     setFiles([]);
     setPreviewFile(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseId, isOpen]);
 
   const bindings = usePurchaseBindings(purchaseId);
-
-  // Отметку «на складе» сняли: сервер вернул настоящую цену — кладём её в пустой черновик.
-  const stockKey = purchase?.items.map((item) => `${item.id}:${item.inStock}`).join(',');
-  useEffect(() => {
-    setItems((current) => {
-      const next = { ...current };
-      for (const item of purchase?.items ?? []) {
-        if (item.id != null && !item.inStock && next[item.id]?.price === '') {
-          next[item.id] = { ...next[item.id], price: item.estimatedPrice };
-        }
-      }
-
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stockKey]);
 
   useEffect(() => {
     if (isOpen && !isLoading && queue.length === 0) {
@@ -181,31 +136,6 @@ export function PurchaseDecisionModal({
       toast.success('Заявок на решение больше нет');
     }
   }, [isLoading, isOpen, onOpenChange, queue.length]);
-
-  const draftAmount = useMemo(() => {
-    if (!purchase) {
-      return 0;
-    }
-
-    return purchase.items.reduce((sum, item) => {
-      const draft = item.id != null ? items[item.id] : undefined;
-      if (isTriage && (!draft || !draft.included)) {
-        return sum;
-      }
-      if (!isTriage && item.excluded) {
-        return sum;
-      }
-      const quantity = Number((draft?.quantity ?? item.approvedQuantity ?? item.quantity).replace(',', '.'));
-      // Позиция со склада не покупается: цена ноль.
-      const price = item.inStock ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
-
-      return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
-    }, 0);
-  }, [isTriage, items, purchase]);
-
-  const hasIncluded = isTriage
-    ? Object.values(items).some((item) => item.included)
-    : (purchase?.items.some((item) => !item.excluded) ?? false);
 
   const isFinalDecision = useMemo(() => {
     if (!purchase) {
@@ -596,126 +526,16 @@ export function PurchaseDecisionModal({
                       <p className="text-muted text-sm">Описание не заполнено.</p>
                     )}
 
-                    <ul className="divide-default-200 divide-y">
-                      {purchase.items.map((item) => {
-                        const draft = item.id != null ? items[item.id] : undefined;
-                        const included = isTriage ? (draft?.included ?? true) : !item.excluded;
-
-                        return (
-                          <li
-                            key={item.id ?? item.name}
-                            className="flex items-center gap-3 border-l-4 border-l-transparent py-2 pl-2"
-                            style={{ borderLeftColor: purchaseItemInvoiceColor(purchase, item) ?? undefined }}
-                          >
-                            {isTriage ? (
-                              <Checkbox
-                                aria-label={`Закупать «${item.name}»`}
-                                isSelected={included}
-                                isDisabled={isSaving}
-                                onChange={(selected) =>
-                                  item.id != null
-                                  && setItems((current) => ({
-                                    ...current,
-                                    [item.id as number]: {
-                                      included: selected,
-                                      quantity: current[item.id as number]?.quantity ?? item.quantity,
-                                      price: current[item.id as number]?.price ?? item.estimatedPrice,
-                                    },
-                                  }))}
-                              >
-                                <Checkbox.Content>
-                                  <Checkbox.Control>
-                                    <Checkbox.Indicator />
-                                  </Checkbox.Control>
-                                </Checkbox.Content>
-                              </Checkbox>
-                            ) : null}
-
-                            <div className="flex min-w-0 flex-1 items-center gap-1">
-                              <span
-                                className={`min-w-0 truncate text-sm ${included ? 'text-foreground' : 'text-muted line-through'}`}
-                              >
-                                {item.name}
-                              </span>
-                              <InformationHint text={item.description?.trim() || 'Без описания'} />
-                            </div>
-
-                            {editsLines ? (
-                              <TextField
-                                aria-label={`Количество «${item.name}»`}
-                                className="w-24"
-                                isDisabled={!included || isSaving}
-                              >
-                                <Input
-                                  inputMode="decimal"
-                                  value={trimZeros(draft?.quantity ?? item.quantity)}
-                                  onChange={(event) =>
-                                    item.id != null
-                                    && setItems((current) => ({
-                                      ...current,
-                                      [item.id as number]: {
-                                        included: current[item.id as number]?.included ?? true,
-                                        quantity: event.target.value,
-                                        price: current[item.id as number]?.price ?? item.estimatedPrice,
-                                      },
-                                    }))}
-                                />
-                              </TextField>
-                            ) : (
-                              <span className="text-muted w-24 text-right text-sm">
-                                {trimZeros(item.approvedQuantity ?? item.quantity)}
-                              </span>
-                            )}
-                            {editsLines && !isTriage ? (
-                              <TextField
-                                aria-label={`Цена «${item.name}»`}
-                                className="w-28"
-                                isDisabled={isSaving || item.inStock}
-                              >
-                                <Input
-                                  inputMode="decimal"
-                                  value={item.inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
-                                  onChange={(event) =>
-                                    item.id != null
-                                    && setItems((current) => ({
-                                      ...current,
-                                      [item.id as number]: {
-                                        included: current[item.id as number]?.included ?? true,
-                                        quantity: current[item.id as number]?.quantity ?? item.quantity,
-                                        price: event.target.value,
-                                      },
-                                    }))}
-                                />
-                              </TextField>
-                            ) : (
-                              <span className="w-28 text-right text-sm">
-                                {formatPurchaseAmount(Number(item.estimatedPrice))}
-                              </span>
-                            )}
-                            {showBindings ? (
-                              <PurchaseItemBinding
-                                purchase={purchase}
-                                item={item}
-                                bindings={bindings}
-                                isDisabled={isSaving}
-                              />
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <div className="flex items-baseline justify-between border-t pt-2">
-                      <span className="text-muted text-sm">Итого к согласованию</span>
-                      <span className="text-lg font-semibold">
-                        {formatPurchaseAmount(draftAmount)}
-                        {draftAmount !== purchase.totalAmount ? (
-                          <span className="text-muted ml-2 text-xs line-through">
-                            {formatPurchaseAmount(purchase.totalAmount)}
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
+                    <Items
+                      purchase={purchase}
+                      items={items}
+                      setItems={setItems}
+                      isTriage={isTriage}
+                      isSaving={isSaving}
+                      editsLines={editsLines}
+                      showBindings={showBindings}
+                      bindings={bindings}
+                    />
 
                     <div className="flex flex-wrap justify-start gap-2">
                       {purchase.actions.canRejectTask ? (
