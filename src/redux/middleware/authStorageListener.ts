@@ -1,5 +1,6 @@
 import { type Middleware } from '@reduxjs/toolkit';
 import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import { AI_CHAT_STORAGE_KEY } from '@/features/AiChat/constants';
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
 export const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -49,6 +50,9 @@ function clearPersistedTokens(): void {
   try {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
+    Object.keys(localStorage)
+      .filter((key) => key === AI_CHAT_STORAGE_KEY || key.startsWith(`${AI_CHAT_STORAGE_KEY}:`))
+      .forEach((key) => localStorage.removeItem(key));
   } catch {
     // ignore
   }

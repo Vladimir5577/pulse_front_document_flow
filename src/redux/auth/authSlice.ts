@@ -40,6 +40,10 @@ const authSlice = createSlice({
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
     },
+    replaceSession: (_state, action: PayloadAction<{ accessToken: string; refreshToken: string } | null>) => ({
+      ...initialState,
+      ...action.payload,
+    }),
     setRefreshTokenInFlight: (state, action: PayloadAction<boolean>) => {
       state.isRefreshTokenInFlight = action.payload;
     },
@@ -146,6 +150,7 @@ export const {
   userFetched,
   userAvatarUpdated,
   setTokens,
+  replaceSession,
   setRefreshTokenInFlight,
   userFetchError,
   clearUser,

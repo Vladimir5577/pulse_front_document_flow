@@ -36,6 +36,7 @@ import {
   createPurchase,
   fetchPurchaseRoutePreview,
   transitionPurchase,
+  updatePurchase,
 } from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseCategory,
@@ -213,6 +214,9 @@ export function QuickPurchaseKiosk() {
   const [isCartOpen, setCartOpen] = useState(false);
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
+  const [savedPurchase, setSavedPurchase] = useState<{ id: number; payload: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSaving = saveLoading || isSubmitting;
 
   const qtyById = useMemo(
     () => Object.fromEntries(cart.map((line) => [line.itemId, line.quantity])),
@@ -330,6 +334,7 @@ export function QuickPurchaseKiosk() {
 
   const handleSave = useCallback(
     async (submitAfterSave: boolean) => {
+      if (isSaving) return;
       if (submitAfterSave && cart.length === 0) {
         toast.error('Добавьте хотя бы одну позицию перед подачей');
         return;
@@ -359,28 +364,44 @@ export function QuickPurchaseKiosk() {
         return;
       }
 
+      setIsSubmitting(true);
       try {
-        const saved = await dispatch(
-          createPurchase({
-            createdAs: 'FAST',
-            title: buildTitle(cart, categories),
-            items,
-          }),
-        );
+        const payload = {
+          createdAs: 'FAST' as const,
+          title: buildTitle(cart, categories),
+          items,
+        };
+        const serializedPayload = JSON.stringify(payload);
+        let savedId = savedPurchase?.id;
+        if (savedPurchase?.payload !== serializedPayload) {
+          const saved = savedId !== undefined
+            ? await dispatch(updatePurchase(savedId, payload))
+            : await dispatch(createPurchase(payload));
+          savedId = saved.id;
+          setSavedPurchase({ id: saved.id, payload: serializedPayload });
+        }
+        if (savedId === undefined) return;
 
         if (submitAfterSave) {
-          await dispatch(transitionPurchase(saved.id, 'submit'));
+          try {
+            await dispatch(transitionPurchase(savedId, 'submit'));
+          } catch {
+            toast.error('Заявка сохранена, но не удалось отправить в отдел закупок');
+            return;
+          }
           toast.success('Заявка отправлена в отдел закупок');
         } else {
           toast.success('Черновик создан');
         }
 
-        router.push(`/purchases?purchase=${saved.id}`);
+        router.push(`/purchases?purchase=${savedId}`);
       } catch {
         // apiFetch показывает toast
+      } finally {
+        setIsSubmitting(false);
       }
     },
-    [cart, categories, confirmed, dispatch, router],
+    [cart, categories, confirmed, dispatch, isSaving, router, savedPurchase],
   );
 
   const cartPanel = (
@@ -554,7 +575,7 @@ export function QuickPurchaseKiosk() {
           <Button
             variant="secondary"
             className="w-full whitespace-normal"
-            isPending={saveLoading}
+            isPending={isSaving}
             onPress={() => void handleSave(false)}
           >
             Сохранить черновик
@@ -562,7 +583,7 @@ export function QuickPurchaseKiosk() {
           <Button
             variant="primary"
             className="w-full whitespace-normal"
-            isPending={saveLoading}
+            isPending={isSaving}
             onPress={() => void handleSave(true)}
           >
             Подать заявку

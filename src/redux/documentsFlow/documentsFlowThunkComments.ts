@@ -26,9 +26,8 @@ export const createDocumentComment = (
   documentId: number,
   body: string,
   files: File[],
-  direction: 'incoming' | 'outgoing',
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<DocumentCommentDto> => {
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentCommentDto> => {
     const formData = new FormData();
     const trimmed = body.trim();
     if (trimmed) {
@@ -46,8 +45,6 @@ export const createDocumentComment = (
       headers: authHeaders(accessToken),
       body: formData,
     });
-
-    await refreshDocumentDetail(dispatch, documentId, direction);
 
     return comment;
   };

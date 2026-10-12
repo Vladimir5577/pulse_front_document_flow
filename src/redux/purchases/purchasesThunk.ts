@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { toast } from '@/components/Toast';
 import type {
   PurchaseBindingsPayload,
   PurchaseClassificationPayload,
@@ -250,7 +251,7 @@ export const transitionPurchase = (
   };
 
 export const addPurchaseComment = (purchaseId: number, text: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseComment> => {
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseComment> => {
     const accessToken = getState().auth.accessToken;
     const responseData = await apiFetch<PurchaseComment>(`/spa/api/purchases/${purchaseId}/comments`, {
       method: 'POST',
@@ -262,8 +263,6 @@ export const addPurchaseComment = (purchaseId: number, text: string) =>
       body: JSON.stringify({ text }),
     });
 
-    // Комментарий примешивается к карточке повторной загрузкой
-    await dispatch(fetchPurchaseDetail(purchaseId));
     return responseData;
   };
 
@@ -417,7 +416,11 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
       body: formData,
     });
 
-    await dispatch(refresh(purchaseId));
+    try {
+      await dispatch(refresh(purchaseId));
+    } catch {
+      toast.warning('Файл загружен, но не удалось обновить заявку');
+    }
     return responseData;
   };
 
@@ -484,6 +487,27 @@ export const openPurchaseFileEditor = (purchaseId: number, fileId: number) =>
       method: 'POST',
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+
+export const heartbeatPurchaseFileEditor = (
+  purchaseId: number,
+  fileId: number,
+  session: Pick<PurchaseFileEditorOpen, 'token' | 'mode' | 'config'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ expiresAt: string }> =>
+    apiFetch<{ expiresAt: string }>(`${purchaseFileEditorPath(purchaseId, fileId)}/heartbeat`, {
+      method: 'POST',
+      credentials: 'include',
+      isCustomErrorHandler: true,
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        key: session.config.document.key,
+        mode: session.mode,
+        token: session.token,
+      }),
     });
 
 export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number, saveId: string) =>

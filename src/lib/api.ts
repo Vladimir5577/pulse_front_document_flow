@@ -99,6 +99,11 @@ async function tryRefreshToken(staleAccessToken: string | null): Promise<Refresh
       return 'rejected';
     }
 
+    // За время запроса соседняя вкладка могла войти в другую сессию.
+    if (adoptIfAccessChanged(staleAccessToken)) {
+      return 'ok';
+    }
+
     if (!store.getState().auth.refreshToken) {
       return 'rejected';
     }

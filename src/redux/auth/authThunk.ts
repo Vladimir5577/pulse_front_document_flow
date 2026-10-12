@@ -2,6 +2,8 @@ import type { AppDispatch, RootState } from '../store';
 import { userFetch, userFetched, setTokens, userFetchError, clearUser } from './authSlice';
 import { disablePushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { apiFetch } from '@/lib/api';
+import { readPersistedTokens } from '@/redux/middleware/authStorageListener';
+import { hasSameTokenUser } from './tokenIdentity';
 import { UserApi, LoginApiResponse, KanbanProjectNavItem } from '@/types/global';
 
 export const login = (login: string, password: string) => async (dispatch: AppDispatch) => {
@@ -40,7 +42,7 @@ export const login = (login: string, password: string) => async (dispatch: AppDi
   }
 };
 
-export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) => {
+export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
   try {
     dispatch(userFetch());
 
@@ -67,11 +69,15 @@ export const fetchMe = (accessToken: string) => async (dispatch: AppDispatch) =>
 
     responseData.projects = projects;
 
-    dispatch(userFetched(responseData));
+    if (getState().auth.accessToken === accessToken) {
+      dispatch(userFetched(responseData));
+    }
     return responseData;
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : '';
-    dispatch(userFetchError(message || 'connection_error'));
+    if (getState().auth.accessToken === accessToken) {
+      dispatch(userFetchError(message || 'connection_error'));
+    }
   }
 };
 
@@ -80,9 +86,15 @@ export const logout = (refreshToken: string) => async (dispatch: AppDispatch, ge
     return;
   }
 
-  await disablePushSubscription(getState().auth.accessToken).catch(() => undefined);
+  const accessToken = getState().auth.accessToken;
+  await disablePushSubscription(accessToken).catch(() => undefined);
 
-  dispatch(clearUser());
+  const persisted = readPersistedTokens();
+  const currentAccessToken = getState().auth.accessToken;
+  if (accessToken && currentAccessToken && hasSameTokenUser(accessToken, currentAccessToken) &&
+      (!persisted || hasSameTokenUser(accessToken, persisted.accessToken))) {
+    dispatch(clearUser());
+  }
 
   try {
     await fetch('/spa/api/logout', {

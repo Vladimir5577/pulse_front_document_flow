@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, ChevronDown, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
+import { ArrowRotateRight, ArrowUp, ChevronDown, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
 import { Badge, Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { toast } from '@/components/Toast';
 import { getOversizedDocumentCommentFiles } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize, cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchIncomingDocument, fetchOutgoingDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import {
   createDocumentComment,
   deleteDocumentComment,
@@ -60,6 +61,8 @@ export function DocumentChatSection({
   const [body, setBody] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdCommentId, setCreatedCommentId] = useState<number | null>(null);
+  const isSubmittingRef = useRef(false);
 
   const sortedComments = [...comments].sort((a, b) => {
     const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
@@ -124,18 +127,38 @@ export function DocumentChatSection({
 
   const handleSubmit = async () => {
     const trimmed = body.trim();
-    if (!canComment || isSubmitting) return;
-    if (!trimmed && selectedFiles.length === 0) return;
+    if (!canComment || isSubmittingRef.current) return;
+    if (createdCommentId === null && !trimmed && selectedFiles.length === 0) return;
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      await dispatch(createDocumentComment(documentId, trimmed, selectedFiles, direction));
-      setBody('');
-      setSelectedFiles([]);
-      toast.success('Комментарий добавлен');
+      if (createdCommentId === null) {
+        const comment = await dispatch(createDocumentComment(documentId, trimmed, selectedFiles));
+        setCreatedCommentId(comment.id);
+        setBody('');
+        setSelectedFiles([]);
+        toast.success('Комментарий добавлен');
+      }
+      try {
+        await dispatch(
+          direction === 'incoming'
+            ? fetchIncomingDocument(documentId)
+            : fetchOutgoingDocument(documentId),
+        );
+      } catch {
+        toast.error('Не удалось обновить обсуждение', {
+          description: 'Комментарий сохранён. Повторите обновление.',
+        });
+        return;
+      }
+      setCreatedCommentId(null);
       scrollToBottom('smooth');
       window.setTimeout(() => scrollToBottom('smooth'), 200);
+    } catch {
+      // apiFetch показывает toast
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
@@ -152,7 +175,8 @@ export function DocumentChatSection({
   };
 
   const canSubmit =
-    (body.trim().length > 0 || selectedFiles.length > 0) && !isSubmitting && canComment;
+    (createdCommentId !== null || body.trim().length > 0 || selectedFiles.length > 0) &&
+    !isSubmitting && canComment;
 
   return (
     <div
@@ -255,7 +279,7 @@ export function DocumentChatSection({
                   <TextArea
                     ref={inputRef}
                     className="min-h-[76px] w-full rounded-2xl px-3.5 py-2.5"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || createdCommentId !== null}
                     placeholder="Написать комментарий..."
                     rows={3}
                     value={body}
@@ -281,7 +305,7 @@ export function DocumentChatSection({
                     isIconOnly
                     aria-label="Прикрепить файл"
                     className="rounded-full"
-                    isDisabled={isSubmitting}
+                    isDisabled={isSubmitting || createdCommentId !== null}
                     variant="outline"
                     onMouseDown={preventInputBlur}
                     onPress={() => fileInputRef.current?.click()}
@@ -290,7 +314,7 @@ export function DocumentChatSection({
                   </Button>
                   <Button
                     isIconOnly
-                    aria-label="Отправить"
+                    aria-label={createdCommentId === null ? 'Отправить' : 'Обновить обсуждение'}
                     className="rounded-full"
                     isDisabled={!canSubmit}
                     variant="primary"
@@ -299,6 +323,8 @@ export function DocumentChatSection({
                   >
                     {isSubmitting ? (
                       <Spinner color="current" size="sm" />
+                    ) : createdCommentId !== null ? (
+                      <ArrowRotateRight className="size-4" />
                     ) : (
                       <ArrowUp className="size-4" />
                     )}
