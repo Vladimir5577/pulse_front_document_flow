@@ -70,6 +70,7 @@ export const spaApiErrorDictionary = {
       'Маршрут для этого вида заявок не настроен или больше не годится — обратитесь к администратору',
     purchase_route_not_found: 'Заготовка маршрута не найдена',
     purchase_route_stage_invalid: 'Проверьте этап: в нём нужна хотя бы одна задача',
+    purchase_route_review_minutes_invalid: 'Время на этап — целое число минут от 1 до 525600, либо пусто',
     purchase_route_stage_order_invalid:
       'Порядок этапов не годится: разбор один, выбор людей — после разбора, исполнение — после согласования',
     purchase_route_task_invalid:

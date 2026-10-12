@@ -69,6 +69,12 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   if (filters.minAmount !== null && filters.minAmount > 0) {
     query.set('min_amount', String(filters.minAmount));
   }
+  if (filters.overdue) {
+    query.set('overdue', '1');
+  }
+  if (filters.progress) {
+    query.set('progress', filters.progress);
+  }
 
   return query.toString();
 };

@@ -6,9 +6,10 @@ import { Button, Checkbox, ListBox, Select } from '@heroui/react';
 import { useCallback, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { PurchaseColorPicker } from '@/features/Purchases/components/PurchaseColorPicker';
 import { useConfirm } from '@/components/Dialog';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { PurchaseColorPicker } from '@/features/Purchases/components/PurchaseColorPicker';
+import { PURCHASE_CONTRACT_FILE_ACCEPT } from '@/features/Purchases/constants';
 import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch } from '@/redux/hooks';
@@ -49,11 +50,11 @@ const contractDocuments = (purchase: PurchaseDetail): PurchaseFile[] => {
 
 /**
  * Договор этой заявки, которого ещё нет в справочнике.
- * Утверждённый — ссылка, и у неё уже есть подписанный скан.
+ * Выбранный из справочника подписанный скан не требует: он уже утверждён.
  */
 const unapprovedContracts = (purchase: PurchaseDetail): PurchaseFile[] => {
   const approvedIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
-    contract.signed.length > 0 && contract.file != null ? [contract.file.id] : []
+    contract.file != null ? [contract.file.id] : []
   )));
 
   return filesOfType(purchase, 'CONTRACT').filter((file) => !approvedIds.has(file.id));
@@ -94,8 +95,7 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
     return missing ? 'Прикрепите подписанные договоры ко всем договорам.' : null;
   }
 
-  const hasApprovedLink = (purchase.contracts ?? []).some((contract) => contract.signed.length > 0);
-  if (hasApprovedLink || filesOfType(purchase, 'SIGNED_CONTRACT').length > 0) {
+  if ((purchase.contracts ?? []).length > 0 || filesOfType(purchase, 'SIGNED_CONTRACT').length > 0) {
     return null;
   }
 
@@ -332,6 +332,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
         ))}
         {canAddContract ? (
           <AttachmentAddZone
+            accept={PURCHASE_CONTRACT_FILE_ACCEPT}
             disabled={disabled}
             variant="trigger"
             onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}

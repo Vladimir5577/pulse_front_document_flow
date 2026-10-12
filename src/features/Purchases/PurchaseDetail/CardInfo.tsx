@@ -236,11 +236,17 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
 
   const { actions } = detail;
   const overdue = isPurchaseOverdue(detail.dueDate, detail.status.value);
+  const stageMinutesLeft = detail.stages.find((stage) => stage.isActive)?.minutesLeft ?? null;
 
   return (
     <Widget className="w-full">
       <Widget.Content className="space-y-6 py-5">
         <PurchaseStepper stages={detail.stages} status={detail.status.value} />
+        {stageMinutesLeft !== null ? (
+          <p className={stageMinutesLeft < 0 ? 'text-danger text-sm font-medium' : 'text-sm'}>
+            Времени до конца этапа: {stageMinutesLeft} мин.
+          </p>
+        ) : null}
 
         <dl className="grid gap-3 sm:grid-cols-[180px_1fr]">
           <dt className="text-muted text-sm">Название</dt>

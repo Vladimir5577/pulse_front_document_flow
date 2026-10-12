@@ -211,7 +211,10 @@ export function PurchaseRouteEditor({
    */
   const changePurpose = useCallback(
     (index: number, purpose: PurchaseStagePurpose) => {
-      patchStage(index, { purpose, allowsReject: !isExecution(purpose) });
+      patchStage(index, {
+        purpose,
+        allowsReject: !isExecution(purpose),
+      });
     },
     [patchStage],
   );
@@ -334,6 +337,26 @@ export function PurchaseRouteEditor({
                       placeholder={`По умолчанию: ${labelOf(purposes, stage.purpose)}`}
                       value={stage.title ?? ''}
                       onChange={(event) => patchStage(stageIndex, { title: event.target.value })}
+                    />
+                  </TextField>
+
+                  <TextField className="w-40" isDisabled={isSaving}>
+                    <Label>Время на этап, мин</Label>
+                    <Input
+                      inputMode="numeric"
+                      placeholder="без ограничения"
+                      value={stage.reviewMinutes === null ? '' : String(stage.reviewMinutes)}
+                      onChange={(event) => {
+                        const raw = event.target.value.trim();
+                        if (raw === '') {
+                          patchStage(stageIndex, { reviewMinutes: null });
+                          return;
+                        }
+                        const minutes = Number.parseInt(raw, 10);
+                        if (Number.isFinite(minutes) && minutes >= 1 && minutes <= 525600) {
+                          patchStage(stageIndex, { reviewMinutes: minutes });
+                        }
+                      }}
                     />
                   </TextField>
 

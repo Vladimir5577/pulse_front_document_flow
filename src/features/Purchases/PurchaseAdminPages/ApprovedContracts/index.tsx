@@ -22,7 +22,7 @@ import { createPurchaseApprovedContract, deletePurchaseApprovedContract, fetchPu
 import type { PurchaseApprovedContract, PurchaseChoice, PurchaseContractApprover, PurchaseFile } from '@/types/features/purchases';
 
 import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
-import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_CONTRACT_STATUS_CHOICES, PURCHASE_NAV_LINK_CLASS } from '../../constants';
+import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_CONTRACT_FILE_ACCEPT, PURCHASE_CONTRACT_STATUS_CHOICES, PURCHASE_NAV_LINK_CLASS } from '../../constants';
 import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
 function fileDownloadUrl(contractId: number, purchaseId: number | null, fileId: number): string {
@@ -314,6 +314,7 @@ function AddContractModal({ onClose, onCreated }: { onClose: () => void; onCreat
               <div className="flex flex-col gap-2">
                 <span className="text-sm">Договор</span>
                 <AttachmentAddZone
+                  accept={PURCHASE_CONTRACT_FILE_ACCEPT}
                   disabled={saving}
                   onAttachmentAdd={(files) => setContractFile(files[0] ?? null)}
                 />

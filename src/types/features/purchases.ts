@@ -357,6 +357,10 @@ export interface PurchaseStage {
   candidateRole: PurchaseTaskRole | null;
   startedAt: string | null;
   completedAt: string | null;
+  /** Этап открыт дольше отведённых минут. */
+  overdue: boolean;
+  /** Минут до срока открытого этапа. Отрицательное — насколько просрочен. null — срока нет. */
+  minutesLeft: number | null;
   tasks: PurchaseTask[];
 }
 
@@ -366,6 +370,8 @@ export interface PurchaseStageSummary {
   title: string;
   status: { value: PurchaseStageStatus; label: string };
   isActive: boolean;
+  /** Этап открыт дольше отведённых минут. */
+  overdue: boolean;
 }
 
 /** Кто держит заявку сейчас — для строки списка. */
@@ -509,6 +515,8 @@ export interface PurchaseRouteTemplateStage {
   purpose: PurchaseStagePurpose;
   /** Можно ли с этого этапа вернуть заявку автору. На исполнении — нельзя. */
   allowsReject: boolean;
+  /** Сколько минут этап может быть открыт. Пусто — срока нет. */
+  reviewMinutes: number | null;
   tasks: PurchaseRouteTemplateTask[];
 }
 
@@ -584,6 +592,8 @@ export interface PurchaseRouteStagePayload {
   purpose: PurchaseStagePurpose;
   title?: string | null;
   allowsReject?: boolean;
+  /** Сколько минут этап может быть открыт. Пусто — срока нет. */
+  reviewMinutes?: number | null;
   tasks: PurchaseRouteTaskPayload[];
 }
 
@@ -607,6 +617,10 @@ export interface PurchaseFilters {
   statuses: string[];
   /** Скрыть заявки дешевле порога. null = без порога. */
   minAmount: number | null;
+  /** Только заявки, у которых открытый этап вышел за отведённые минуты. */
+  overdue: boolean;
+  /** new — первый этап, progress — любой следующий, done — маршрут пройден. Пусто — без отбора. */
+  progress: '' | 'new' | 'progress' | 'done';
 }
 
 export interface PurchaseItemPayload {

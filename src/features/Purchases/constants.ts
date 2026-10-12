@@ -65,29 +65,32 @@ export const ADMIN_STATUS_VALUES: readonly string[] = PURCHASE_STATUS_CHOICES.ma
 /**
  * Три фильтра списка вместо чекбоксов по каждому статусу.
  *
- * Новые — ещё не согласованы. В процессе — согласование пройдено, заявка
- * на оплате или поставке. Завершенные — доставлены или отменены.
+ * Новые — заявка на первом этапе маршрута. В процессе — на любом следующем.
+ * Завершенные — все этапы пройдены.
  */
 export const PURCHASE_LIST_GROUPS: readonly {
-  id: string;
+  id: 'new' | 'progress' | 'done';
   label: string;
-  statuses: readonly string[];
 }[] = [
-  { id: 'new', label: 'Новые', statuses: ['DRAFT', 'ON_APPROVAL', 'REJECTED'] },
-  { id: 'progress', label: 'В процессе', statuses: ['APPROVED', 'INVOICE_PAID'] },
-  { id: 'done', label: 'Завершенные', statuses: ['DELIVERED', 'CANCELLED'] },
+  { id: 'new', label: 'Новые' },
+  { id: 'progress', label: 'В процессе' },
+  { id: 'done', label: 'Завершенные' },
 ];
 
-/** Пустой statuses — без отбора по группе: виден весь скоуп роли. */
+/** Пустой progress — без отбора по месту на маршруте. */
 export const DIRECTOR_DEFAULT_FILTER = {
   statuses: [] as string[],
   minAmount: null as number | null,
+  overdue: false,
+  progress: '' as '' | 'new' | 'progress' | 'done',
 };
 
-/** Админ — все заявки, без рабочей очереди директора. Пустой statuses = без фильтра. */
+/** Админ — все заявки. Пустой progress = без фильтра по этапу. */
 export const ADMIN_DEFAULT_FILTER = {
   statuses: [] as string[],
   minAmount: null as number | null,
+  overdue: false,
+  progress: '' as '' | 'new' | 'progress' | 'done',
 };
 
 export const DIRECTOR_FILTER_STORAGE_KEY = 'purchases:director-filter';
@@ -120,6 +123,14 @@ export const PURCHASE_CONTRACT_STATUS_CHOICES: readonly PurchaseChoice[] = [
   { value: 'VOID', label: 'Утратил силу' },
   { value: 'EXHAUSTED', label: 'Исчерпан по сумме' },
 ] as const;
+
+/** Файл договора: только Word. Подписанный скан и счёт — любые. */
+export const PURCHASE_CONTRACT_FILE_ACCEPT = '.doc,.docx';
+
+export function isPurchaseContractFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return lower.endsWith('.doc') || lower.endsWith('.docx');
+}
 
 /** Тип вложения (enum PurchaseFileType на бэке). */
 export const PURCHASE_FILE_TYPE_CHOICES: readonly PurchaseChoice[] = [

@@ -11,20 +11,32 @@ import {
   type ReactNode,
 } from 'react';
 
+import { toast } from '@/components/Toast';
+
 type AttachmentAddZoneProps = {
   disabled?: boolean;
   isUploading?: boolean;
   onAttachmentAdd: (files: File[]) => void | Promise<void>;
   /** `trigger` — только скрытый input и обёртка над children (кнопка и т.п.). */
   variant?: 'default' | 'trigger';
+  /** Например `.doc,.docx`. И пикер, и перетаскивание пропускают только эти расширения. */
+  accept?: string;
   children?: ReactNode;
 };
+
+function extensionsOf(accept: string | undefined): string[] {
+  if (!accept || accept === '*/*') {
+    return [];
+  }
+  return accept.split(',').map((part) => part.trim().toLowerCase()).filter((part) => part.startsWith('.'));
+}
 
 export function AttachmentAddZone({
   disabled,
   isUploading = false,
   onAttachmentAdd,
   variant = 'default',
+  accept,
   children,
 }: AttachmentAddZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -38,7 +50,17 @@ export function AttachmentAddZone({
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList?.length || disabled) return;
-    void onAttachmentAdd(Array.from(fileList));
+    const extensions = extensionsOf(accept);
+    const files = Array.from(fileList);
+    const accepted = extensions.length === 0
+      ? files
+      : files.filter((file) => extensions.some((ext) => file.name.toLowerCase().endsWith(ext)));
+    if (accepted.length < files.length) {
+      toast.error(`Допустимые расширения: ${extensions.join(', ')}`);
+    }
+    if (accepted.length > 0) {
+      void onAttachmentAdd(accepted);
+    }
     if (inputRef.current) {
       inputRef.current.value = '';
     }
@@ -65,7 +87,7 @@ export function AttachmentAddZone({
         <input
           ref={inputRef}
           multiple
-          accept="*/*"
+          accept={accept ?? '*/*'}
           className="sr-only"
           disabled={disabled}
           id={inputId}
@@ -91,10 +113,11 @@ export function AttachmentAddZone({
 
   return (
     <>
-      <input
-        ref={inputRef}
-        multiple
-        className="sr-only"
+        <input
+          ref={inputRef}
+          multiple
+          accept={accept}
+          className="sr-only"
         disabled={disabled}
         type="file"
         onChange={(event) => handleFiles(event.target.files)}

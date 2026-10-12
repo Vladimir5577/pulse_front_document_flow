@@ -2,7 +2,7 @@
 
 import { FileText } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Button, Input, Label, ListBox, Select, Spinner, Table, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Label, ListBox, Select, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -54,6 +54,7 @@ export function PurchaseSimpleList() {
   const hasDecisionRole = roles.length > 0;
 
   const [searchDraft, setSearchDraft] = useState(filters.search);
+  const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
   const inbox = usePurchaseDecisionInbox({
     enabled: hasDecisionRole,
     onDecided: () => {
@@ -119,6 +120,23 @@ export function PurchaseSimpleList() {
     },
     [dispatch],
   );
+
+  const handleOverdueFilter = useCallback((overdue: boolean) => {
+    dispatch(purchaseFiltersChanged({ overdue }));
+    void dispatch(fetchPurchaseList({ page: 1, filters: { overdue } }));
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      const parsed = Number(minAmountDraft.replace(/\s/g, '').replace(',', '.'));
+      const minAmount = minAmountDraft.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+      if (minAmount !== filters.minAmount) {
+        dispatch(purchaseFiltersChanged({ minAmount }));
+        void dispatch(fetchPurchaseList({ page: 1, filters: { minAmount } }));
+      }
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [dispatch, filters.minAmount, minAmountDraft]);
 
   const tableContent = useMemo(() => {
     if (loading && items.length === 0) {
@@ -257,32 +275,55 @@ export function PurchaseSimpleList() {
                 />
               </TextField>
 
-              <Select
-                className="w-full"
-                value={filters.status || null}
-                onChange={handleStatusChange}
-                aria-label="Статус"
-              >
-                <Label>Статус</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox aria-label="Список статусов">
-                    <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
-                      {ALL_OPTION.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                    {PURCHASE_STATUS_CHOICES.map((choice) => (
-                      <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-                        {choice.label}
+              <div className="flex flex-wrap items-end gap-2">
+                <Select
+                  className="min-w-0 flex-1"
+                  value={filters.status || null}
+                  onChange={handleStatusChange}
+                  aria-label="Статус"
+                >
+                  <Label>Статус</Label>
+                  <Select.Trigger>
+                    <Select.Value />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Список статусов">
+                      <ListBox.Item id={ALL_OPTION.value} textValue={ALL_OPTION.label}>
+                        {ALL_OPTION.label}
                         <ListBox.ItemIndicator />
                       </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
+                      {PURCHASE_STATUS_CHOICES.map((choice) => (
+                        <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
+                          {choice.label}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+                <div className="flex shrink-0 items-end gap-2">
+                  <TextField aria-label="Скрывать заявки дешевле суммы" className="w-28">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="Цена от"
+                      value={minAmountDraft}
+                      onChange={(event) => setMinAmountDraft(event.target.value)}
+                    />
+                  </TextField>
+                  <Checkbox
+                    isSelected={filters.overdue}
+                    onChange={handleOverdueFilter}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <span className="text-sm">Просроченные</span>
+                    </Checkbox.Content>
+                  </Checkbox>
+                </div>
+              </div>
             </div>
 
             <Widget.Description>Всего заявок: {total}</Widget.Description>

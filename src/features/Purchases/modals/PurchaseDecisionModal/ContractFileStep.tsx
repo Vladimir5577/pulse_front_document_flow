@@ -3,6 +3,7 @@ import { Button } from '@heroui/react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { PURCHASE_CONTRACT_FILE_ACCEPT } from '@/features/Purchases/constants';
 import { fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
 import type { PurchaseFile, PurchaseLinkedContract } from '@/types/features/purchases';
@@ -127,7 +128,12 @@ export function ContractFileStep({
           <Button size="sm" variant="secondary" isDisabled={isSaving} onPress={onPickExisting}>
             Выбор из подтвержденных договоров
           </Button>
-          <AttachmentAddZone disabled={isSaving} variant="trigger" onAttachmentAdd={onAddFiles}>
+          <AttachmentAddZone
+            accept={PURCHASE_CONTRACT_FILE_ACCEPT}
+            disabled={isSaving}
+            variant="trigger"
+            onAttachmentAdd={onAddFiles}
+          >
             <Button size="sm" variant="secondary" isDisabled={isSaving}>
               Загрузить новый договор
             </Button>

@@ -17,7 +17,7 @@ import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
 
 import { usePurchaseBindings } from '../modals/PurchaseDecisionModal/BindingDocuments';
 import { PurchaseColorPicker } from '../components/PurchaseColorPicker';
-import { PURCHASE_FILE_TYPE_CHOICES } from '../constants';
+import { isPurchaseContractFile, PURCHASE_CONTRACT_FILE_ACCEPT, PURCHASE_FILE_TYPE_CHOICES } from '../constants';
 import { FilePreview, fileKind } from './FilePreview';
 
 interface FilesProps {
@@ -60,6 +60,13 @@ export function Files({ detail, purchaseId }: FilesProps) {
 
   const handleUploadFile = useCallback(async (file: File | null) => {
     if (!file) {
+      return;
+    }
+    if (effectiveUploadType === 'CONTRACT' && !isPurchaseContractFile(file.name)) {
+      toast.error('Допустимые расширения: .doc, .docx');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
     setUploadPending(true);
@@ -120,6 +127,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept={effectiveUploadType === 'CONTRACT' ? PURCHASE_CONTRACT_FILE_ACCEPT : undefined}
                   className="hidden"
                   onChange={(event) => void handleUploadFile(event.target.files?.[0] ?? null)}
                 />

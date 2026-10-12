@@ -15,6 +15,8 @@ const DEFAULT_FILTERS: PurchaseFilters = {
   status: '',
   statuses: [],
   minAmount: null,
+  overdue: false,
+  progress: '',
 };
 
 const initialState: PurchasesState = {
@@ -89,11 +91,12 @@ const purchasesSlice = createSlice({
             dueDate: action.payload.dueDate,
             currentStage: action.payload.currentStage,
             myApprovedTaskId: action.payload.myApprovedTaskId,
-            stages: action.payload.stages.map(({ id, title, status, isActive }) => ({
+            stages: action.payload.stages.map(({ id, title, status, isActive, overdue }) => ({
               id,
               title,
               status,
               isActive,
+              overdue,
             })),
           }
           : item,
