@@ -1,11 +1,13 @@
 'use client';
 
+import { ArrowRotateRight } from '@gravity-ui/icons';
 import { Button, Checkbox, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
@@ -16,6 +18,7 @@ import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
+  fetchPurchaseDecisionRequired,
   fetchPurchaseDetail,
   fetchPurchaseList,
   purgePurchase,
@@ -93,9 +96,9 @@ function readListFilter(isAdmin: boolean): {
 }
 
 /**
- * Список тех, кто видит все заявки (VIEW_ALL: директор, отдел закупок,
- * финдиректор). Справа та же карточка, что у автора. На узком экране она
- * занимает экран. У названия значок с автором и описанием.
+ * Единственный список закупок. Состав строк решает бэк. «На оплату» — только
+ * у директора, «Удалить» — только у админа. Справа карточка заявки; на узком
+ * экране она занимает экран.
  */
 export function PurchaseResponsibleList() {
   const dispatch = useAppDispatch();
@@ -188,6 +191,14 @@ export function PurchaseResponsibleList() {
     },
     [pathname, searchParams],
   );
+
+  const handleRefresh = useCallback(() => {
+    void dispatch(fetchPurchaseList({ page }));
+    void dispatch(fetchPurchaseDecisionRequired());
+    if (selectedId != null) {
+      void dispatch(fetchPurchaseDetail(selectedId));
+    }
+  }, [dispatch, page, selectedId]);
 
   const handleSelect = useCallback(
     (purchaseId: number) => {
@@ -425,6 +436,15 @@ export function PurchaseResponsibleList() {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ButtonIcon
+              label="Обновить список"
+              size="sm"
+              variant="secondary"
+              isPending={loading}
+              onPress={handleRefresh}
+            >
+              <ArrowRotateRight className="size-4" />
+            </ButtonIcon>
             <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
               Создать заявку
             </Button>
