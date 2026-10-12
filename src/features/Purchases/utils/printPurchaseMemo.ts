@@ -2,8 +2,6 @@ import { triggerBrowserDownload } from '@/lib/download';
 import { formatDate } from '@/lib/utils';
 import type { PurchaseCategory, PurchaseDetail, PurchaseItem } from '@/types/features/purchases';
 
-import { formatPurchaseAmount, formatPurchaseNumber } from './utils';
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -28,13 +26,6 @@ function itemQty(item: PurchaseItem): number {
   return item.approvedQuantity !== null
     ? Number(item.approvedQuantity)
     : Number(item.quantity);
-}
-
-function itemSum(item: PurchaseItem): number | null {
-  if (item.excluded) {
-    return null;
-  }
-  return itemQty(item) * Number(item.estimatedPrice);
 }
 
 export type PurchaseMemoGroup = {
@@ -98,75 +89,43 @@ export function numberedPurchaseMemoGroups(
 
 export function buildPurchaseMemoHtmlForDetail(
   detail: PurchaseDetail,
-  categories: PurchaseCategory[],
+  _categories: PurchaseCategory[],
+  parties: { addressee: string; sender: string; signature: string },
 ): string {
-  const groups = numberedPurchaseMemoGroups(detail.items, categories);
-  return buildPurchaseMemoHtml(
-    detail,
-    groups,
-    groups.some((group) => group.categoryId !== OTHER_CATEGORY_ID),
-    { toolbar: false },
-  );
+  return buildPurchaseMemoHtml(detail, { toolbar: false, ...parties });
+}
+
+/** «от» только у первой строки, как в шапке записки. */
+function senderHeader(sender: string): string {
+  const lines = sender.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) {
+    return '';
+  }
+  const [first, ...rest] = lines;
+  const prefixed = /^от\b/i.test(first) ? first : `от ${first}`;
+  return [prefixed, ...rest].join('\n');
 }
 
 export function buildPurchaseMemoHtml(
   detail: PurchaseDetail,
-  groups: PurchaseMemoGroup[],
-  showGroups: boolean,
-  options?: { toolbar?: boolean },
+  options?: {
+    toolbar?: boolean;
+    addressee?: string;
+    sender?: string;
+    signature?: string;
+  },
 ): string {
-  const org = present(detail.organization.path) ?? present(detail.organization.name);
-  const author = present(detail.createdBy?.name);
-  const authorPosition = present(detail.createdBy?.position);
-  const date = present(detail.createdAt) ? formatDate(detail.createdAt) : formatDate(new Date().toISOString());
-
-  const rows: string[] = [];
-  const addRow = (label: string, value: string | null) => {
-    if (!value) {
-      return;
-    }
-    rows.push(
-      `<tr><th>${escapeHtml(label)}</th><td>${htmlMultiline(value)}</td></tr>`,
-    );
-  };
-
-  addRow('Название', present(detail.title));
-  addRow('Департамент', org);
-  addRow(
-    'Заявитель',
-    author ? (authorPosition ? `${author}, ${authorPosition}` : author) : null,
-  );
-  addRow('Исполнитель', present(detail.executor?.name));
-  addRow('Поставщик', present(detail.supplier));
-  addRow('Срок поставки', present(detail.dueDate) ? formatDate(detail.dueDate) : null);
-  addRow('Сумма', formatPurchaseAmount(detail.totalAmount));
-  addRow('Категория', present(detail.category?.name));
-  addRow('Описание', present(detail.description));
-  addRow('Техническое задание', present(detail.technicalSpec));
-
-  const itemRows = groups.flatMap((group) => {
-    const header =
-      showGroups
-        ? `<tr class="group"><td colspan="5">${escapeHtml(group.categoryName)}</td></tr>`
-        : '';
-    const lines = group.rows
-      .map(({ item, index }) => {
-        const sum = itemSum(item);
-        const note = item.excluded ? ' <span class="muted">(снята директором)</span>' : '';
-        const description = present(item.description)
-          ? `<div class="note">${htmlMultiline(item.description!)}</div>`
-          : '';
-        return `<tr class="${item.excluded ? 'excluded' : ''}">
-          <td class="num">${index}</td>
-          <td>${escapeHtml(item.name)}${note}${description}</td>
-          <td class="num">${itemQty(item)}</td>
-          <td class="num">${formatPurchaseNumber(Number(item.estimatedPrice))}</td>
-          <td class="num">${sum === null ? '—' : formatPurchaseNumber(sum)}</td>
-        </tr>`;
-      })
-      .join('');
-    return header + lines;
-  }).join('');
+  const addressee = present(options?.addressee);
+  const sender = present(options?.sender);
+  const signature = present(options?.signature);
+  const date = formatDate(new Date().toISOString());
+  const items = detail.items.filter((item) => !item.excluded);
+  const itemLines = items.length === 0
+    ? '<p>Позиции не добавлены.</p>'
+    : `<p class="items">${items.map((item) => {
+      const unit = present(item.unit) ?? 'шт.';
+      return `- ${escapeHtml(item.name)} – ${itemQty(item)} ${escapeHtml(unit)};`;
+    }).join('<br>')}</p>`;
 
   const toolbar =
     options?.toolbar === false
@@ -205,42 +164,17 @@ export function buildPurchaseMemoHtml(
       line-height: 1.35;
     }
     h1 {
-      font-size: 16pt;
-      font-weight: bold;
-      text-align: center;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin: 24pt 0 6pt;
-    }
-    .meta { text-align: center; margin: 0 0 18pt; }
-    .lead { margin: 0 0 16pt; text-align: justify; }
-    table.fields { width: 100%; border-collapse: collapse; margin-bottom: 16pt; }
-    table.fields th {
-      width: 38%;
-      padding: 4pt 10pt 4pt 0;
+      font: inherit;
       font-weight: normal;
-      text-align: left;
-      vertical-align: top;
-      color: #333;
+      text-align: center;
+      margin: 24pt 0 18pt;
     }
-    table.fields td { padding: 4pt 0; vertical-align: top; }
-    table.items { width: 100%; border-collapse: collapse; margin: 8pt 0 16pt; font-size: 12pt; }
-    table.items th, table.items td {
-      border: 1px solid #222;
-      padding: 4pt 6pt;
-      vertical-align: top;
-    }
-    table.items th { font-weight: bold; text-align: center; background: #f3f3f3; }
-    table.items .num { text-align: right; white-space: nowrap; }
-    table.items tr.group td { font-weight: bold; background: #efefef; }
-    table.items .note { margin-top: 4pt; font-size: 11pt; }
-    .excluded td { color: #555; text-decoration: line-through; }
-    .excluded .note, .excluded .muted { text-decoration: none; }
-    .muted { color: #555; font-size: 11pt; }
-    h2 { font-size: 14pt; margin: 18pt 0 8pt; }
+    .lead { margin: 0 0 12pt; text-align: justify; text-indent: 1.25cm; }
+    .items { margin: 0 0 16pt; line-height: 1.45; }
     .signs { margin-top: 28pt; width: 100%; border-collapse: collapse; }
     .signs td { padding: 16pt 0 0; width: 50%; vertical-align: top; }
-    .line { border-bottom: 1px solid #111; height: 18pt; margin: 10pt 0 4pt; }
+    .signs td.sign-date { text-align: right; }
+    .line { width: 50%; margin-left: auto; border-bottom: 1px solid #111; height: 35pt; margin-top: 10pt; margin-bottom: 5pt;}
     .cap { font-size: 11pt; }
     @media print {
       .print-gap { height: 20mm; }
@@ -262,50 +196,18 @@ export function buildPurchaseMemoHtml(
     <tbody><tr><td>
   <div class="sheet">
     <div class="to">
-      Начальнику отдела<br>
-      ${org ? escapeHtml(org) : '______________________________'}<br>
-      ${author ? `от ${escapeHtml(author)}${authorPosition ? `, ${escapeHtml(authorPosition)}` : ''}` : ''}
+      ${addressee ? htmlMultiline(addressee) : '______________________________'}<br>
+      ${sender ? htmlMultiline(senderHeader(sender)) : ''}
     </div>
     <h1>Служебная записка</h1>
-    <p class="meta">по заявке на закупку №${detail.id} от ${escapeHtml(date)}</p>
-    <p class="lead">
-      Прошу рассмотреть и согласовать закупку${present(detail.title) ? `: ${escapeHtml(present(detail.title)!)}` : ''}.
-    </p>
-    <table class="fields">${rows.join('')}</table>
-    <h2>Позиции</h2>
-    ${
-  groups.length === 0
-    ? '<p>Позиции не добавлены.</p>'
-    : `<table class="items">
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Наименование</th>
-            <th>Кол-во</th>
-            <th>Цена, ₽</th>
-            <th>Итого, ₽</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${itemRows}
-          <tr>
-            <td colspan="4"><b>Итого</b></td>
-            <td class="num"><b>${formatPurchaseNumber(detail.totalAmount)}</b></td>
-          </tr>
-        </tbody>
-      </table>`
-}
+    <p class="lead">Прошу рассмотреть и согласовать закупку:</p>
+    ${itemLines}
     <table class="signs">
       <tr>
-        <td>
-          <div>Заявитель</div>
+        <td>${signature ? htmlMultiline(signature) : ''}</td>
+        <td class="sign-date">
           <div class="line"></div>
-          <div class="cap">${author ? escapeHtml(author) : ''}</div>
-        </td>
-        <td>
-          <div>Начальник отдела</div>
-          <div class="line"></div>
-          <div class="cap">подпись, расшифровка, дата</div>
+          <div class="cap">${escapeHtml(date)}</div>
         </td>
       </tr>
     </table>
@@ -438,7 +340,7 @@ function wordDocumentXml(html: string): string {
           : child.classList.contains('to')
             ? '<w:ind w:left="3600"/>'
             : '';
-    const rPr = child.tagName === 'H1' || child.tagName === 'H2' ? '<w:b/>' : '';
+    const rPr = child.tagName === 'H2' ? '<w:b/>' : '';
     parts.push(wordParagraph(child, pPr, rPr));
   }
   parts.push(

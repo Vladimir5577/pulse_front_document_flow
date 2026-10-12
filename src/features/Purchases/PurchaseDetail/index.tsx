@@ -3,7 +3,7 @@
 import { ArrowLeft, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
@@ -15,7 +15,6 @@ import { StatusChip } from '../components/StatusChip';
 import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
 import { PurchaseMemoModal } from '../modals/PurchaseMemoModal';
-import { buildPurchaseMemoHtmlForDetail } from '../utils/printPurchaseMemo';
 
 import { Activity } from './Activity';
 import { CardInfo } from './CardInfo';
@@ -56,11 +55,6 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       void dispatch(fetchPurchaseCategories());
     }
   }, [categoriesLoaded, dispatch]);
-
-  const memoHtml = useMemo(
-    () => (detail ? buildPurchaseMemoHtmlForDetail(detail, categories) : ''),
-    [categories, detail],
-  );
 
   const shown = detail?.id === purchaseId ? detail : null;
   const lastRejectComment = shown?.status.value === 'REJECTED' ? shown.rejectComment : null;
@@ -140,9 +134,9 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       </div>
 
       <PurchaseMemoModal
-        html={memoHtml}
+        detail={shown}
+        categories={categories}
         isOpen={memoOpen}
-        purchaseId={shown.id}
         onOpenChange={setMemoOpen}
       />
 
