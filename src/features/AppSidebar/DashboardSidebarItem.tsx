@@ -25,7 +25,7 @@ export function DashboardSidebarItem({
   pathname,
 }: DashboardSidebarItemProps) {
   const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
-  const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionQueue.length);
+  const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionCount.total);
   const Icon = item.icon;
   const fullHref = basePath + item.href;
   const isCurrent =

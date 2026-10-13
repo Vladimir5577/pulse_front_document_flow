@@ -18,7 +18,7 @@ import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
-  fetchPurchaseDecisionRequired,
+  fetchPurchaseDecisionCount,
   fetchPurchaseDetail,
   fetchPurchaseList,
   purgePurchase,
@@ -132,21 +132,17 @@ export function PurchaseResponsibleList() {
   });
   useOpenDecisionFromUrl(inbox.open, isReady && (isLg || selectedId == null) ? selectedId : null);
 
-  const payQueue = useMemo(
-    () => (isDirector ? inbox.queue.filter(isDirectorPayHandoff) : []),
-    [inbox.queue, isDirector],
-  );
-  const decisionQueue = useMemo(
-    () => (isDirector ? inbox.queue.filter((item) => !isDirectorPayHandoff(item)) : inbox.queue),
-    [inbox.queue, isDirector],
-  );
+  const payCount = isDirector ? inbox.count.pay : 0;
+  const decisionCount = inbox.count.total - payCount;
 
+  // Модалку открыли на конкретной заявке: у директора полоса — по её карточке.
+  const decisionCard = useAppSelector((state) => state.purchases.decisionCard);
   useEffect(() => {
-    if (inbox.focusId == null) {
+    if (!isDirector || inbox.focusId == null || decisionCard?.id !== inbox.focusId) {
       return;
     }
-    setInboxLane(payQueue.some((item) => item.id === inbox.focusId) ? 'pay' : 'decision');
-  }, [inbox.focusId, payQueue]);
+    setInboxLane(isDirectorPayHandoff(decisionCard) ? 'pay' : 'decision');
+  }, [decisionCard, inbox.focusId, isDirector]);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -195,7 +191,7 @@ export function PurchaseResponsibleList() {
 
   const handleRefresh = useCallback(() => {
     void dispatch(fetchPurchaseList({ page }));
-    void dispatch(fetchPurchaseDecisionRequired());
+    void dispatch(fetchPurchaseDecisionCount());
     if (selectedId != null) {
       void dispatch(fetchPurchaseDetail(selectedId));
     }
@@ -367,8 +363,8 @@ export function PurchaseResponsibleList() {
     <div className="mb-3 flex shrink-0 gap-2">
       <PurchaseDecisionInboxButton
         className="min-w-0 flex-1"
-        count={decisionQueue.length}
-        loaded={inbox.queueLoaded}
+        count={decisionCount}
+        loaded={inbox.countLoaded}
         shortLabel="Решение"
         onPress={() => {
           setInboxLane('decision');
@@ -378,8 +374,8 @@ export function PurchaseResponsibleList() {
       {isDirector ? (
         <PurchaseDecisionInboxButton
           className="min-w-0 flex-1"
-          count={payQueue.length}
-          loaded={inbox.queueLoaded}
+          count={payCount}
+          loaded={inbox.countLoaded}
           pendingLabel="На оплату"
           emptyLabel="Заявок на оплату нет"
           shortLabel="Оплата"
@@ -399,8 +395,7 @@ export function PurchaseResponsibleList() {
       {reviewButton}
       <PurchaseDecisionModal
         isOpen={inbox.isOpen}
-        queue={inboxLane === 'pay' ? payQueue : decisionQueue}
-        isLoading={inbox.queueLoading}
+        lane={isDirector ? inboxLane : undefined}
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}

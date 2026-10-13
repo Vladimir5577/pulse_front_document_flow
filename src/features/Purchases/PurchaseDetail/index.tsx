@@ -96,8 +96,6 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       : `space-y-4 p-2 md:p-6 ${sections}`}>
       <PurchaseDecisionModal
         isOpen={inbox.isOpen}
-        queue={inbox.queue}
-        isLoading={inbox.queueLoading}
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}
@@ -169,7 +167,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
         detail={shown}
         purchaseId={purchaseId}
         actionLoading={actionLoading}
-        onOpenDecision={() => inbox.open(shown.id, shown)}
+        onOpenDecision={() => inbox.open(shown.id)}
       />
       <Contract detail={shown} purchaseId={purchaseId} />
       <Files detail={shown} purchaseId={purchaseId} />

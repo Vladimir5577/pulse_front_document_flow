@@ -6,7 +6,7 @@ import type {
 } from '@/types/features/notifications';
 
 import type { AppDispatch, RootState } from '../store';
-import { fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount } from '../purchases/purchasesThunk';
 import {
   notificationsLatestFetch,
   notificationsLatestFetched,
@@ -110,7 +110,7 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
       );
       notificationsLatestPrimed = true;
       if (hasNewPurchase) {
-        void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+        void dispatch(fetchPurchaseDecisionCount());
       }
 
       return responseData;

@@ -6,6 +6,8 @@ import type {
   PurchaseClassificationPayload,
   PurchaseChoice,
   PurchaseComment,
+  PurchaseDecisionCount,
+  PurchaseDecisionLane,
   PurchaseDetail,
   PurchaseFile,
   PurchaseFileEditorOpen,
@@ -27,9 +29,9 @@ import {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
-  purchaseDecisionQueueFetch,
-  purchaseDecisionQueueFetched,
-  purchaseDecisionQueueFetchError,
+  purchaseDecisionCardChanged,
+  purchaseDecisionCountFetched,
+  purchaseDecisionCountFetchError,
   purchaseAction,
   purchaseActionDone,
   purchaseDeleted,
@@ -773,42 +775,71 @@ export const savePurchaseFileEditor = (
     });
 
 
-/** Поздний ответ предыдущего запроса очереди не затирает более новый. */
-let decisionQueueTicket = 0;
+/** Параллельные просьбы о счётчике (меню, список, уведомления) делят один запрос. */
+let decisionCountRequest: Promise<PurchaseDecisionCount> | null = null;
 
 /**
- * Inbox: заявки, ждущие моего решения, в порядке показа.
- * Карточками целиком — модалка сразу рисует позиции и обоснование.
- * Пишет в стор: бейдж меню и кнопки очереди читают одно и то же.
+ * Сколько заявок ждут моего решения — для бейджа меню и кнопок очереди.
+ * Один COUNT на сервере: саму очередь ради цифры не грузим.
  */
-export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; foreground?: boolean }) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
-    const ticket = ++decisionQueueTicket;
-    dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
-    try {
-      const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-        '/spa/api/purchases/decision-required',
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
-          isCustomErrorHandler: options?.silent,
-        },
-      );
-      if (ticket !== decisionQueueTicket) {
-        return data.items;
-      }
-      dispatch(purchaseDecisionQueueFetched(data.items));
-      return data.items;
-    } catch (error) {
-      if (ticket === decisionQueueTicket) {
-        dispatch(purchaseDecisionQueueFetchError());
-      }
-      if (options?.silent) {
-        return getState().purchases.decisionQueue;
-      }
-      throw error;
+export const fetchPurchaseDecisionCount = () =>
+  (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDecisionCount> => {
+    decisionCountRequest ??= apiFetch<PurchaseDecisionCount>('/spa/api/purchases/decision-required/count', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      isCustomErrorHandler: true,
+    })
+      .then((count) => {
+        dispatch(purchaseDecisionCountFetched(count));
+        return count;
+      })
+      // Фоновый запрос: ошибка не всплывает, остаётся последнее известное число.
+      .catch(() => {
+        dispatch(purchaseDecisionCountFetchError());
+        return getState().purchases.decisionCount;
+      })
+      .finally(() => {
+        decisionCountRequest = null;
+      });
+
+    return decisionCountRequest;
+  };
+
+/**
+ * Страница очереди «Нужно решение»: лёгкие строки списка, старые первыми.
+ * Карточку текущей заявки модалка берёт отдельно — loadPurchaseDecisionCard.
+ */
+export const fetchPurchaseDecisionPage = (page: number, pageSize: number, lane?: PurchaseDecisionLane) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseListApiResponse> => {
+    const query = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+    if (lane) {
+      query.set('lane', lane);
     }
+
+    return apiFetch<PurchaseListApiResponse>(`/spa/api/purchases/decision-required?${query.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+  };
+
+/** Поздний ответ по прошлой заявке не подменяет карточку, которую уже листнули. */
+let decisionCardTicket = 0;
+
+/** Карточка заявки для модалки решения. Не трогает открытую карточку справа от списка. */
+export const loadPurchaseDecisionCard = (purchaseId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const ticket = ++decisionCardTicket;
+    const card = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+    if (ticket === decisionCardTicket) {
+      dispatch(purchaseDecisionCardChanged(card));
+    }
+    return card;
   };
 
 /**

@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { DEFAULT_PURCHASE_PAGE_SIZE } from '@/features/Purchases/constants';
 import type {
   PurchaseCategory,
+  PurchaseDecisionCount,
   PurchaseDetail,
   PurchaseFilters,
   PurchaseListApiResponse,
@@ -40,9 +41,9 @@ const initialState: PurchasesState = {
   access: null,
   accessLoading: false,
   accessLoaded: false,
-  decisionQueue: [],
-  decisionQueueLoading: false,
-  decisionQueueLoaded: false,
+  decisionCount: { total: 0, pay: 0 },
+  decisionCountLoaded: false,
+  decisionCard: null,
 };
 
 const purchasesSlice = createSlice({
@@ -104,13 +105,13 @@ const purchasesSlice = createSlice({
     },
     /**
      * Заявка изменилась из модалки решения: счёт, цвет, раскладка позиций.
-     * Обновляем её в очереди, а открытую карточку — только если это она же:
+     * Обновляем её в модалке, а открытую карточку — только если это она же:
      * в модалке листают чужие заявки, и карточка не должна на них переключаться.
      */
     purchaseDetailSynced: (state, action: PayloadAction<PurchaseDetail>) => {
-      state.decisionQueue = state.decisionQueue.map((item) =>
-        item.id === action.payload.id ? action.payload : item,
-      );
+      if (state.decisionCard?.id === action.payload.id) {
+        state.decisionCard = action.payload;
+      }
       if (state.detail?.id === action.payload.id) {
         state.detail = action.payload;
       }
@@ -186,23 +187,16 @@ const purchasesSlice = createSlice({
       state.accessLoading = false;
       state.accessLoaded = true;
     },
-    /** foreground — спиннер модалки. Фоновое обновление уже загруженной очереди его не включает. */
-    purchaseDecisionQueueFetch: (state, action: PayloadAction<boolean>) => {
-      if (!state.decisionQueueLoaded || action.payload) {
-        state.decisionQueueLoading = true;
-      }
+    purchaseDecisionCountFetched: (state, action: PayloadAction<PurchaseDecisionCount>) => {
+      state.decisionCountLoaded = true;
+      state.decisionCount = action.payload;
     },
-    purchaseDecisionQueueFetched: (state, action: PayloadAction<PurchaseDetail[]>) => {
-      state.decisionQueueLoading = false;
-      state.decisionQueueLoaded = true;
-      state.decisionQueue = action.payload;
+    /** Счётчик не пришёл — кнопки не крутят спиннер вечно, показывают последнее известное. */
+    purchaseDecisionCountFetchError: (state) => {
+      state.decisionCountLoaded = true;
     },
-    purchaseDecisionQueueFetchError: (state) => {
-      state.decisionQueueLoading = false;
-      state.decisionQueueLoaded = true;
-    },
-    purchaseDecisionRemoved: (state, action: PayloadAction<number>) => {
-      state.decisionQueue = state.decisionQueue.filter((item) => item.id !== action.payload);
+    purchaseDecisionCardChanged: (state, action: PayloadAction<PurchaseDetail | null>) => {
+      state.decisionCard = action.payload;
     },
   },
 });
@@ -232,10 +226,9 @@ export const {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
-  purchaseDecisionQueueFetch,
-  purchaseDecisionQueueFetched,
-  purchaseDecisionQueueFetchError,
-  purchaseDecisionRemoved,
+  purchaseDecisionCountFetched,
+  purchaseDecisionCountFetchError,
+  purchaseDecisionCardChanged,
 } = purchasesSlice.actions;
 
 export const purchasesReducer = purchasesSlice.reducer;

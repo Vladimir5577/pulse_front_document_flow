@@ -697,11 +697,24 @@ export interface PurchasesState {
   access: PurchaseMyAccess | null;
   accessLoading: boolean;
   accessLoaded: boolean;
-  /** Заявки, ждущие моего решения. Одно место для бейджа меню и кнопок очереди. */
-  decisionQueue: PurchaseDetail[];
-  decisionQueueLoading: boolean;
-  decisionQueueLoaded: boolean;
+  /** Сколько заявок ждут моего решения. Одно место для бейджа меню и кнопок очереди. */
+  decisionCount: PurchaseDecisionCount;
+  decisionCountLoaded: boolean;
+  /**
+   * Карточка, открытая в модалке решения. В сторе, а не в модалке: загрузка
+   * файла или договора в модалке перечитывает её через purchaseDetailSynced.
+   */
+  decisionCard: PurchaseDetail | null;
 }
+
+/** GET /decision-required/count. pay — подпись директора перед оплатой, только у директора. */
+export interface PurchaseDecisionCount {
+  total: number;
+  pay: number;
+}
+
+/** Очередь «Нужно решение» у директора делится на две кнопки; у остальных — одна. */
+export type PurchaseDecisionLane = 'decision' | 'pay';
 
 /** Тело POST /{id}/triage — все кнопки модалки разбора. */
 export interface PurchaseTriagePayload {

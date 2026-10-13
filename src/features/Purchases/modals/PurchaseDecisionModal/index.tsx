@@ -9,21 +9,25 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { FilePreview } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseApprovers } from '@/redux/purchases/purchaseApproversThunk';
 import {
   decidePurchaseTask,
   deletePurchaseFile,
   detachPurchaseContract,
   attachPurchaseContract,
+  fetchPurchaseDecisionPage,
+  loadPurchaseDecisionCard,
   sendPurchaseTriage,
   syncPurchaseDetail,
   uploadPurchaseFile,
 } from '@/redux/purchases/purchasesThunk';
+import { purchaseDecisionCardChanged } from '@/redux/purchases/purchasesSlice';
 import type {
   PurchaseApprover,
-  PurchaseDetail,
+  PurchaseDecisionLane,
   PurchaseFile,
+  PurchaseListItem,
   PurchaseTriagePayload,
 } from '@/types/features/purchases';
 
@@ -40,13 +44,21 @@ import { ContractReviewStep } from './ContractReviewStep';
 import { Items, useItemDraft } from './Items';
 import { TriageStep } from './TriageStep';
 
+/** id по порядку показа: заявка открытия — первой и только на первой странице. */
+function decisionIds(rows: PurchaseListItem[], page: number, focusId: number | null): number[] {
+  const rest = rows.map((row) => row.id).filter((id) => id !== focusId);
+  return focusId != null && page === 1 ? [focusId, ...rest] : rest;
+}
+
+/** Сколько строк очереди за раз. Очередь админа — десятки тысяч заявок, целиком её не грузим. */
+const DECISION_PAGE_SIZE = 20;
+
 interface PurchaseDecisionModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Inbox — карточки целиком, отдаёт /decision-required. */
-  queue: PurchaseDetail[];
-  isLoading: boolean;
-  /** Открыть сразу эту заявку; дальше карусель по остальным. */
+  /** Полоса очереди директора; без неё — вся очередь. */
+  lane?: PurchaseDecisionLane;
+  /** Открыть сразу эту заявку; дальше — очередь по порядку. */
   initialPurchaseId?: number | null;
   /** Заявка получила решение и уходит из очереди. */
   onDecided: (purchaseId: number) => void;
@@ -55,8 +67,7 @@ interface PurchaseDecisionModalProps {
 export function PurchaseDecisionModal({
   isOpen,
   onOpenChange,
-  queue,
-  isLoading,
+  lane,
   initialPurchaseId = null,
   onDecided,
 }: PurchaseDecisionModalProps) {
@@ -71,8 +82,21 @@ export function PurchaseDecisionModal({
   const [files, setFiles] = useState<File[]>([]);
   const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Очередь страницами: строки текущей страницы, её номер и позиция в ней.
+  // Заявка, на которой модалку открыли, идёт первой и из страниц выкидывается.
+  const [rows, setRows] = useState<PurchaseListItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [index, setIndex] = useState(0);
-  const didSeek = useRef(false);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [isPageLoading, setPageLoading] = useState(false);
+  const [isPageLoaded, setPageLoaded] = useState(false);
+  const [failedCardId, setFailedCardId] = useState<number | null>(null);
+  // Заявка после решения осталась в очереди на том же месте (у админа на этапе ещё
+  // чья-то задача) — id не сменился, карточку перечитываем по этому счётчику.
+  const [cardReload, setCardReload] = useState(0);
+  const pageTicket = useRef(0);
+  const card = useAppSelector((state) => state.purchases.decisionCard);
 
   useEffect(() => {
     if (!isOpen) {
@@ -85,33 +109,107 @@ export function PurchaseDecisionModal({
       });
   }, [dispatch, isOpen]);
 
-  useEffect(() => {
-    didSeek.current = false;
-  }, [initialPurchaseId, isOpen]);
+  const ids = useMemo(() => decisionIds(rows, page, focusId), [focusId, page, rows]);
+
+  /**
+   * Загрузить страницу очереди и встать на её первую, последнюю или ту же позицию.
+   * «Ту же» — после решения: заявка ушла из очереди, на её место встала следующая.
+   * Возвращает id заявки, на которой встали (null — не загрузилось или ответ устарел).
+   */
+  const loadPage = useCallback(
+    async (pageNumber: number, at: 'first' | 'last' | number, focus: number | null): Promise<number | null> => {
+      const ticket = ++pageTicket.current;
+      setPageLoading(true);
+      try {
+        let target = pageNumber;
+        let place = at;
+        let data = await dispatch(fetchPurchaseDecisionPage(target, DECISION_PAGE_SIZE, lane));
+        // Решили последнюю заявку на последней странице — страница опустела, встаём в конец предыдущей.
+        while (data.items.length === 0 && target > 1 && ticket === pageTicket.current) {
+          target -= 1;
+          place = 'last';
+          data = await dispatch(fetchPurchaseDecisionPage(target, DECISION_PAGE_SIZE, lane));
+        }
+        if (ticket !== pageTicket.current) {
+          return null;
+        }
+        const pageIds = decisionIds(data.items, target, focus);
+        const lastIndex = Math.max(0, pageIds.length - 1);
+        const nextIndex = place === 'first' ? 0 : place === 'last' ? lastIndex : Math.min(place, lastIndex);
+        setRows(data.items);
+        setPage(target);
+        setTotal(data.pagination.total_items);
+        setIndex(nextIndex);
+        setPageLoaded(true);
+        return pageIds[nextIndex] ?? null;
+      } catch {
+        // apiFetch показывает toast
+        return null;
+      } finally {
+        if (ticket === pageTicket.current) {
+          setPageLoading(false);
+        }
+      }
+    },
+    [dispatch, lane],
+  );
 
   useEffect(() => {
-    if (!isOpen || didSeek.current) {
+    if (!isOpen) {
       return;
     }
-    if (initialPurchaseId == null) {
-      setIndex(0);
-      didSeek.current = true;
-      return;
+    setFocusId(initialPurchaseId);
+    setRows([]);
+    setPage(1);
+    setIndex(0);
+    setPageLoaded(false);
+    void loadPage(1, 'first', initialPurchaseId);
+  }, [initialPurchaseId, isOpen, loadPage]);
+
+  // Открытие начинается без карточки: старая от прошлого раза не мелькнёт. Только в
+  // момент открытия — закрытая модалка соседнего экрана не должна сбросить открытую.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (isOpen && !wasOpen.current) {
+      dispatch(purchaseDecisionCardChanged(null));
     }
-    const found = queue.findIndex((item) => item.id === initialPurchaseId);
-    if (found >= 0) {
-      setIndex(found);
-      didSeek.current = true;
-    }
-  }, [initialPurchaseId, isOpen, queue]);
+    wasOpen.current = isOpen;
+  }, [dispatch, isOpen]);
+
+  const currentId = ids[index] ?? null;
 
   useEffect(() => {
-    if (index >= queue.length) {
-      setIndex(Math.max(0, queue.length - 1));
+    if (!isOpen || currentId == null) {
+      return;
     }
-  }, [index, queue.length]);
+    setFailedCardId(null);
+    void dispatch(loadPurchaseDecisionCard(currentId)).catch(() => {
+      setFailedCardId(currentId);
+    });
+  }, [cardReload, currentId, dispatch, isOpen]);
 
-  const purchase = queue[index];
+  const purchase = card != null && card.id === currentId ? card : undefined;
+  const hasPrev = index > 0 || page > 1;
+  const hasNext = index < ids.length - 1 || page * DECISION_PAGE_SIZE < total;
+  // Заявка открытия стоит первой, а со своего места в очереди выкинута: дальше первой страницы позиции сдвинуты на неё.
+  const position = (page - 1) * DECISION_PAGE_SIZE + index + 1 + (page > 1 && focusId != null ? 1 : 0);
+  const shownTotal = Math.max(total, ids.length);
+
+  const goPrev = useCallback(() => {
+    if (index > 0) {
+      setIndex(index - 1);
+    } else if (page > 1) {
+      void loadPage(page - 1, 'last', focusId);
+    }
+  }, [focusId, index, loadPage, page]);
+
+  const goNext = useCallback(() => {
+    if (index < ids.length - 1) {
+      setIndex(index + 1);
+    } else if (page * DECISION_PAGE_SIZE < total) {
+      void loadPage(page + 1, 'first', focusId);
+    }
+  }, [focusId, ids.length, index, loadPage, page, total]);
   const myTask = purchase?.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.id === purchase.actions.activeTaskId);
@@ -131,11 +229,11 @@ export function PurchaseDecisionModal({
   const bindings = usePurchaseBindings(purchaseId);
 
   useEffect(() => {
-    if (isOpen && !isLoading && queue.length === 0) {
+    if (isOpen && isPageLoaded && !isPageLoading && ids.length === 0) {
       onOpenChange(false);
       toast.success('Заявок на решение больше нет');
     }
-  }, [isLoading, isOpen, onOpenChange, queue.length]);
+  }, [ids.length, isOpen, isPageLoaded, isPageLoading, onOpenChange]);
 
   const isFinalDecision = useMemo(() => {
     if (!purchase) {
@@ -177,8 +275,17 @@ export function PurchaseDecisionModal({
     (purchaseId: number, successMessage: string) => {
       toast.success(successMessage);
       onDecided(purchaseId);
+      // Заявка ушла из очереди: перечитываем ту же страницу, на её место встаёт следующая.
+      const wasFocus = purchaseId === focusId;
+      const focus = wasFocus ? null : focusId;
+      setFocusId(focus);
+      void loadPage(page, wasFocus ? 0 : index, focus).then((nextId) => {
+        if (nextId === purchaseId) {
+          setCardReload((current) => current + 1);
+        }
+      });
     },
-    [onDecided],
+    [focusId, index, loadPage, onDecided, page],
   );
 
   const decideTriage = useCallback(
@@ -475,28 +582,28 @@ export function PurchaseDecisionModal({
               <Modal.Heading className="min-w-0 truncate" title={purchase?.title}>
                 {purchase ? purchase.title : 'Заявки на решение'}
               </Modal.Heading>
-              {queue.length > 0 ? (
+              {ids.length > 0 ? (
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
                     isIconOnly
                     aria-label="Предыдущая заявка"
-                    isDisabled={index <= 0 || isSaving}
-                    onPress={() => setIndex((current) => Math.max(0, current - 1))}
+                    isDisabled={!hasPrev || isSaving || isPageLoading}
+                    onPress={goPrev}
                   >
                     <ArrowLeft className="size-4" />
                   </Button>
                   <span className="text-muted text-sm tabular-nums">
-                    {index + 1} из {queue.length}
+                    {Math.min(position, shownTotal)} из {shownTotal}
                   </span>
                   <Button
                     size="sm"
                     variant="secondary"
                     isIconOnly
                     aria-label="Следующая заявка"
-                    isDisabled={index >= queue.length - 1 || isSaving}
-                    onPress={() => setIndex((current) => Math.min(queue.length - 1, current + 1))}
+                    isDisabled={!hasNext || isSaving || isPageLoading}
+                    onPress={goNext}
                   >
                     <ArrowRight className="size-4" />
                   </Button>
@@ -505,7 +612,11 @@ export function PurchaseDecisionModal({
             </Modal.Header>
 
             <Modal.Body>
-              {isLoading || !purchase ? (
+              {failedCardId != null && failedCardId === currentId ? (
+                <p className="text-danger py-16 text-center text-sm" role="alert">
+                  Не удалось открыть заявку №{currentId}. Перейдите к следующей.
+                </p>
+              ) : !purchase ? (
                 <div className="flex justify-center py-16">
                   <Spinner size="lg" color="accent" />
                 </div>

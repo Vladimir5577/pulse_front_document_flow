@@ -4,77 +4,39 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  purchaseDecisionQueueFetched,
-  purchaseDecisionRemoved,
-} from '@/redux/purchases/purchasesSlice';
-import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseDetail } from '@/types/features/purchases';
+import { fetchPurchaseDecisionCount } from '@/redux/purchases/purchasesThunk';
 
+/**
+ * Кнопка и модалка «Нужно решение». Саму очередь модалка листает страницами,
+ * здесь — только счётчик из стора (его грузит меню) и открытие на нужной заявке.
+ */
 export function usePurchaseDecisionInbox(options?: {
   onDecided?: (purchaseId: number) => void;
-  /** false — не грузить: родитель ещё выбирает вид и inbox живёт в другом дереве. */
-  enabled?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const onDecided = options?.onDecided;
-  const enabled = options?.enabled !== false;
-  const queue = useAppSelector((state) => state.purchases.decisionQueue);
-  const queueLoading = useAppSelector((state) => state.purchases.decisionQueueLoading);
-  const queueLoaded = useAppSelector((state) => state.purchases.decisionQueueLoaded);
+  const count = useAppSelector((state) => state.purchases.decisionCount);
+  const countLoaded = useAppSelector((state) => state.purchases.decisionCountLoaded);
 
   const [isOpen, setOpen] = useState(false);
   const [focusId, setFocusId] = useState<number | null>(null);
-  const ticket = useRef(0);
 
-  const load = useCallback(() => {
-    if (!enabled) {
-      return;
-    }
-    void dispatch(fetchPurchaseDecisionRequired()).catch(() => {
-      // apiFetch показывает toast
-    });
-  }, [dispatch, enabled]);
-
-  useEffect(load, [load]);
-
-  const open = useCallback((purchaseId?: number, fallback?: PurchaseDetail) => {
-    const id = ++ticket.current;
+  const open = useCallback((purchaseId?: number) => {
     setFocusId(purchaseId ?? null);
     setOpen(true);
-    void dispatch(fetchPurchaseDecisionRequired({ foreground: true }))
-      .then((items) => {
-        if (ticket.current !== id) {
-          return;
-        }
-        if (
-          purchaseId != null
-          && !items.some((item) => item.id === purchaseId)
-          && fallback?.id === purchaseId
-        ) {
-          dispatch(purchaseDecisionQueueFetched([fallback, ...items]));
-        }
-      })
-      .catch(() => {
-        if (ticket.current === id && fallback && fallback.id === purchaseId) {
-          dispatch(purchaseDecisionQueueFetched([fallback]));
-        }
-      });
-  }, [dispatch]);
+  }, []);
 
   const handleDecided = useCallback(
     (purchaseId: number) => {
-      dispatch(purchaseDecisionRemoved(purchaseId));
       onDecided?.(purchaseId);
-      void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+      void dispatch(fetchPurchaseDecisionCount());
     },
     [dispatch, onDecided],
   );
 
   return {
-    queue,
-    queueLoading,
-    queueLoaded,
+    count,
+    countLoaded,
     isOpen,
     setOpen,
     focusId,

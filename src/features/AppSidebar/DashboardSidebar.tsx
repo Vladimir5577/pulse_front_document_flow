@@ -7,7 +7,7 @@ import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
-import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount } from '@/redux/purchases/purchasesThunk';
 
 import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
@@ -33,7 +33,7 @@ export function DashboardSidebar({
   useEffect(() => {
     if (!accessToken) return;
     void dispatch(fetchAckPendingCount());
-    void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+    void dispatch(fetchPurchaseDecisionCount());
   }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {
