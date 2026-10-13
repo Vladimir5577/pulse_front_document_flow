@@ -95,6 +95,8 @@ export function PurchaseDecisionModal({
   // Заявка после решения осталась в очереди на том же месте (у админа на этапе ещё
   // чья-то задача) — id не сменился, карточку перечитываем по этому счётчику.
   const [cardReload, setCardReload] = useState(0);
+  // Страница, где заявка открытия встретилась на своём месте: после неё позиции не сдвинуты.
+  const [focusSeenPage, setFocusSeenPage] = useState<number | null>(null);
   const pageTicket = useRef(0);
   const card = useAppSelector((state) => state.purchases.decisionCard);
 
@@ -141,6 +143,9 @@ export function PurchaseDecisionModal({
         setTotal(data.pagination.total_items);
         setIndex(nextIndex);
         setPageLoaded(true);
+        if (focus != null && data.items.some((row) => row.id === focus)) {
+          setFocusSeenPage(target);
+        }
         return pageIds[nextIndex] ?? null;
       } catch {
         // apiFetch показывает toast
@@ -159,6 +164,7 @@ export function PurchaseDecisionModal({
       return;
     }
     setFocusId(initialPurchaseId);
+    setFocusSeenPage(null);
     setRows([]);
     setPage(1);
     setIndex(0);
@@ -172,6 +178,10 @@ export function PurchaseDecisionModal({
   useEffect(() => {
     if (isOpen && !wasOpen.current) {
       dispatch(purchaseDecisionCardChanged(null));
+    }
+    // Иначе при следующем открытии автозакрытие увидит пустую очередь прошлого раза.
+    if (!isOpen) {
+      setPageLoaded(false);
     }
     wasOpen.current = isOpen;
   }, [dispatch, isOpen]);
@@ -191,8 +201,10 @@ export function PurchaseDecisionModal({
   const purchase = card != null && card.id === currentId ? card : undefined;
   const hasPrev = index > 0 || page > 1;
   const hasNext = index < ids.length - 1 || page * DECISION_PAGE_SIZE < total;
-  // Заявка открытия стоит первой, а со своего места в очереди выкинута: дальше первой страницы позиции сдвинуты на неё.
-  const position = (page - 1) * DECISION_PAGE_SIZE + index + 1 + (page > 1 && focusId != null ? 1 : 0);
+  // Заявка открытия стоит первой, а со своего места в очереди выкинута: до её родной
+  // страницы включительно позиции сдвинуты на неё, после — уже нет.
+  const focusShift = page > 1 && focusId != null && (focusSeenPage == null || focusSeenPage >= page) ? 1 : 0;
+  const position = (page - 1) * DECISION_PAGE_SIZE + index + 1 + focusShift;
   const shownTotal = Math.max(total, ids.length);
 
   const goPrev = useCallback(() => {
@@ -276,16 +288,20 @@ export function PurchaseDecisionModal({
       toast.success(successMessage);
       onDecided(purchaseId);
       // Заявка ушла из очереди: перечитываем ту же страницу, на её место встаёт следующая.
+      // Решённую карточку убираем сразу: пока грузится страница, по ней не нажать второй раз.
+      dispatch(purchaseDecisionCardChanged(null));
       const wasFocus = purchaseId === focusId;
       const focus = wasFocus ? null : focusId;
       setFocusId(focus);
       void loadPage(page, wasFocus ? 0 : index, focus).then((nextId) => {
-        if (nextId === purchaseId) {
+        // id на месте не сменился (заявка осталась в очереди или страница не загрузилась) —
+        // эффект карточки сам не сработает, перечитываем явно.
+        if (nextId === purchaseId || nextId === null) {
           setCardReload((current) => current + 1);
         }
       });
     },
-    [focusId, index, loadPage, onDecided, page],
+    [dispatch, focusId, index, loadPage, onDecided, page],
   );
 
   const decideTriage = useCallback(

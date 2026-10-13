@@ -775,35 +775,34 @@ export const savePurchaseFileEditor = (
     });
 
 
-/** Параллельные просьбы о счётчике (меню, список, уведомления) делят один запрос. */
-let decisionCountRequest: Promise<PurchaseDecisionCount> | null = null;
+/** Поздний ответ не затирает более свежий: после решения число должно быть посчитано уже без неё. */
+let decisionCountTicket = 0;
 
 /**
  * Сколько заявок ждут моего решения — для бейджа меню и кнопок очереди.
  * Один COUNT на сервере: саму очередь ради цифры не грузим.
  */
 export const fetchPurchaseDecisionCount = () =>
-  (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDecisionCount> => {
-    decisionCountRequest ??= apiFetch<PurchaseDecisionCount>('/spa/api/purchases/decision-required/count', {
-      method: 'GET',
-      credentials: 'include',
-      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
-      isCustomErrorHandler: true,
-    })
-      .then((count) => {
-        dispatch(purchaseDecisionCountFetched(count));
-        return count;
-      })
-      // Фоновый запрос: ошибка не всплывает, остаётся последнее известное число.
-      .catch(() => {
-        dispatch(purchaseDecisionCountFetchError());
-        return getState().purchases.decisionCount;
-      })
-      .finally(() => {
-        decisionCountRequest = null;
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDecisionCount> => {
+    const ticket = ++decisionCountTicket;
+    try {
+      const count = await apiFetch<PurchaseDecisionCount>('/spa/api/purchases/decision-required/count', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+        isCustomErrorHandler: true,
       });
-
-    return decisionCountRequest;
+      if (ticket === decisionCountTicket) {
+        dispatch(purchaseDecisionCountFetched(count));
+      }
+      return count;
+    } catch {
+      // Фоновый запрос: ошибка не всплывает, остаётся последнее известное число.
+      if (ticket === decisionCountTicket) {
+        dispatch(purchaseDecisionCountFetchError());
+      }
+      return getState().purchases.decisionCount;
+    }
   };
 
 /**
