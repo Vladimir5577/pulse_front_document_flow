@@ -3,7 +3,7 @@
 import { ArrowRotateRight } from '@gravity-ui/icons';
 import { Button, Checkbox, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 
@@ -40,6 +40,7 @@ import {
 } from '../constants';
 import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
+import { PurchaseCreateChoiceModal } from '../modals/PurchaseCreateChoiceModal';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
 import { formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
 
@@ -102,7 +103,6 @@ function readListFilter(isAdmin: boolean): {
  */
 export function PurchaseResponsibleList() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
@@ -120,6 +120,7 @@ export function PurchaseResponsibleList() {
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
   const [inboxLane, setInboxLane] = useState<'decision' | 'pay'>('decision');
+  const [createOpen, setCreateOpen] = useState(false);
 
   const inbox = usePurchaseDecisionInbox({
     onDecided: (purchaseId) => {
@@ -320,10 +321,12 @@ export function PurchaseResponsibleList() {
                         <span className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
                           {item.title}
                         </span>
-                        <InformationHint
-                          heading={item.createdBy?.name ?? '—'}
-                          text={item.description?.trim() || 'Без описания'}
-                        />
+                        {item.createdAs.value === 'FAST' ? null : (
+                          <InformationHint
+                            heading={item.createdBy?.name ?? '—'}
+                            text={item.description?.trim() || 'Без описания'}
+                          />
+                        )}
                       </div>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
@@ -402,6 +405,7 @@ export function PurchaseResponsibleList() {
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}
       />
+      <PurchaseCreateChoiceModal isOpen={createOpen} onOpenChange={setCreateOpen} />
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -445,7 +449,7 @@ export function PurchaseResponsibleList() {
             >
               <ArrowRotateRight className="size-4" />
             </ButtonIcon>
-            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+            <Button variant="primary" size="sm" onPress={() => setCreateOpen(true)}>
               Создать заявку
             </Button>
           </div>

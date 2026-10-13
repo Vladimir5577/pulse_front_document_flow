@@ -22,12 +22,12 @@ import {
   Tooltip,
 } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { Resizable } from '@heroui-pro/react/resizable';
 import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -49,10 +49,6 @@ interface CartLine {
   quantity: number;
 }
 
-const CART_MIN_SIZE = 28;
-const CART_DEFAULT_SIZE = 34;
-const CART_MAX_SIZE = 42;
-const CART_LIST_DEFAULT_SIZE = 100 - CART_DEFAULT_SIZE;
 const SHELL =
   'flex h-[calc(100dvh-4rem)] min-h-0 min-w-0 flex-col overflow-hidden';
 const ART_MOTION =
@@ -719,41 +715,17 @@ export function QuickPurchaseKiosk() {
     return <div className={SHELL}>{catalogPane}</div>;
   }
 
-  if (!isCartOpen) {
-    return <div className={SHELL}>{catalogPane}</div>;
-  }
-
   return (
-    <div className={SHELL}>
-      <Resizable
-        autoSaveId="purchases:quick-cart"
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id="purchases-quick-catalog"
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={CART_LIST_DEFAULT_SIZE}
-          minSize={100 - CART_MAX_SIZE}
-        >
-          {catalogPane}
-        </Resizable.Panel>
-        <Resizable.Handle
-          aria-label="Изменить ширину состава заявки"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id="purchases-quick-cart"
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={CART_DEFAULT_SIZE}
-          maxSize={CART_MAX_SIZE}
-          minSize={CART_MIN_SIZE}
-        >
-          {cartPanel}
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      <div className={SHELL}>{catalogPane}</div>
+      {isCartOpen ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            {cartPanel}
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }
 
