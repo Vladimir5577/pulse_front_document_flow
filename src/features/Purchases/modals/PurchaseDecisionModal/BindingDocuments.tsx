@@ -6,9 +6,10 @@ import { Button, Checkbox, ListBox, Select } from '@heroui/react';
 import { useCallback, useRef, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { PurchaseColorPicker } from '@/features/Purchases/components/PurchaseColorPicker';
 import { useConfirm } from '@/components/Dialog';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { PurchaseColorPicker } from '@/features/Purchases/components/PurchaseColorPicker';
+import { PURCHASE_CONTRACT_FILE_ACCEPT } from '@/features/Purchases/constants';
 import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch } from '@/redux/hooks';
@@ -36,6 +37,38 @@ import type {
 const filesOfType = (purchase: PurchaseDetail, type: string): PurchaseFile[] =>
   purchase.files.filter((file) => file.type.value === type);
 
+/** Свои договоры и те, что прикреплены ссылкой. Одна и та же строка не дублируется. */
+const contractDocuments = (purchase: PurchaseDetail): PurchaseFile[] => {
+  const local = filesOfType(purchase, 'CONTRACT');
+  const ids = new Set(local.map((file) => file.id));
+  const linked = (purchase.contracts ?? []).flatMap((contract) => (
+    contract.file != null && !ids.has(contract.file.id) ? [contract.file] : []
+  ));
+
+  return [...local, ...linked];
+};
+
+/**
+ * Договор этой заявки, которого ещё нет в справочнике.
+ * Выбранный из справочника подписанный скан не требует: он уже утверждён.
+ */
+const unapprovedContracts = (purchase: PurchaseDetail): PurchaseFile[] => {
+  const approvedIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
+    contract.file != null ? [contract.file.id] : []
+  )));
+
+  return filesOfType(purchase, 'CONTRACT').filter((file) => !approvedIds.has(file.id));
+};
+
+const signedCovers = (purchase: PurchaseDetail, file: PurchaseFile, onlyOne: boolean): boolean => {
+  const signed = filesOfType(purchase, 'SIGNED_CONTRACT');
+  if (signed.some((scan) => scan.contractFileId === file.id)) {
+    return true;
+  }
+
+  return onlyOne && signed.some((scan) => scan.contractFileId == null);
+};
+
 /** Чего не хватает, чтобы закрыть шаг «счета». Зеркалит PurchaseDocumentBinding::assertComplete на бэке. */
 export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
   const toBuy = purchase.items.filter((item) => !item.excluded && !item.inStock);
@@ -49,16 +82,24 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
   if (withoutInvoice > 0) {
     return `Позиций без счёта: ${withoutInvoice}. Укажите счёт или отметьте «на складе».`;
   }
-  const withoutContract = filesOfType(purchase, 'CONTRACT').length > 0
+  const withoutContract = contractDocuments(purchase).length > 0
     ? toBuy.filter((item) => item.contractFileId == null).length
     : 0;
   if (withoutContract > 0) {
     return `Позиций без договора: ${withoutContract}.`;
   }
 
-  return filesOfType(purchase, 'SIGNED_CONTRACT').length === 0
-    ? 'Прикрепите подписанный договор.'
-    : null;
+  const pending = unapprovedContracts(purchase);
+  if (pending.length > 0) {
+    const missing = pending.some((file) => !signedCovers(purchase, file, pending.length === 1));
+    return missing ? 'Прикрепите подписанные договоры ко всем договорам.' : null;
+  }
+
+  if ((purchase.contracts ?? []).length > 0 || filesOfType(purchase, 'SIGNED_CONTRACT').length > 0) {
+    return null;
+  }
+
+  return 'Прикрепите подписанные договоры ко всем договорам.';
 }
 
 /** Действия раскладки: одна правка за раз, пока идёт запрос — элементы заблокированы. */
@@ -90,12 +131,12 @@ export function usePurchaseBindings(purchaseId: number | undefined) {
   );
 
   const upload = useCallback(
-    (files: File[], type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT') =>
+    (files: File[], type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT', contractFileId?: number) =>
       purchaseId == null
         ? Promise.resolve()
         : run(async () => {
           for (const file of files) {
-            await dispatch(uploadPurchaseFile(purchaseId, file, type, syncPurchaseDetail));
+            await dispatch(uploadPurchaseFile(purchaseId, file, type, syncPurchaseDetail, contractFileId));
           }
         }),
     [dispatch, purchaseId, run],
@@ -120,7 +161,7 @@ interface DocumentsProps {
   canAddContract: boolean;
 }
 
-/** Счета, подписанный договор и уже прошедшие рецензию договоры. */
+/** Счета и договоры. Подписанный скан крепится к конкретному договору. */
 export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAddContract }: DocumentsProps) {
   const confirmDialog = useConfirm();
   const disabled = isDisabled || bindings.isBusy;
@@ -145,85 +186,163 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
     }
   };
 
-  const renderList = (type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT') => {
-    const files = filesOfType(purchase, type);
+  const fileName = (file: PurchaseFile) => (
+    <button
+      type="button"
+      className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline"
+      title={file.originalName}
+      onClick={() => openFile(file)}
+    >
+      {file.originalName}
+    </button>
+  );
 
-    return files.length === 0 ? null : (
-      <ul className="flex flex-col gap-1">
-        {files.map((file) => (
-          <li key={file.id} className="flex items-center gap-2">
-            {type === 'INVOICE' ? (
-              <PurchaseColorPicker
-                file={file}
-                isDisabled={disabled}
-                onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
-              />
-            ) : null}
-            <button
-              type="button"
-              className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline"
-              title={file.originalName}
-              onClick={() => openFile(file)}
-            >
-              {file.originalName}
-            </button>
-            {type === 'CONTRACT' ? (
-              <button
-                type="button"
-                title="Скачать файл"
-                aria-label={`Сохранить ${file.originalName}`}
-                className="text-muted hover:text-foreground shrink-0 cursor-pointer"
-                onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
-              >
-                <ArrowDownToLine className="size-4" />
-              </button>
-            ) : null}
-            {/* Договор после рецензий из модалки не сносят — только скачивают. */}
-            {type !== 'CONTRACT' && file.canDelete ? (
-              <Button
-                isIconOnly
-                size="sm"
-                variant="ghost"
-                aria-label={`Удалить ${file.originalName}`}
-                isDisabled={disabled}
-                onPress={() => void handleRemove(file)}
-              >
-                <Xmark className="size-3" />
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    );
-  };
+  const downloadButton = (file: PurchaseFile) => (
+    <button
+      type="button"
+      title="Скачать файл"
+      aria-label={`Сохранить ${file.originalName}`}
+      className="text-muted hover:text-foreground shrink-0 cursor-pointer"
+      onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
+    >
+      <ArrowDownToLine className="size-4" />
+    </button>
+  );
 
-  const sections = [
-    { type: 'INVOICE' as const, title: 'Счета', addLabel: 'Прикрепить счёт', canAdd: true },
-    { type: 'SIGNED_CONTRACT' as const, title: 'Подписанный договор', addLabel: 'Прикрепить подписанный договор', canAdd: true },
-    { type: 'CONTRACT' as const, title: 'Договоры', addLabel: 'Прикрепить договор', canAdd: canAddContract },
-  ].filter((section) => section.canAdd || filesOfType(purchase, section.type).length > 0);
+  const removeButton = (file: PurchaseFile, allowed = file.canDelete) => allowed ? (
+    <Button
+      isIconOnly
+      size="sm"
+      variant="ghost"
+      aria-label={`Удалить ${file.originalName}`}
+      isDisabled={disabled}
+      onPress={() => void handleRemove(file)}
+    >
+      <Xmark className="size-3" />
+    </Button>
+  ) : null;
+
+  const attachSigned = (contractId?: number) => (
+    <AttachmentAddZone
+      disabled={disabled}
+      variant="trigger"
+      onAttachmentAdd={(added) => void bindings.upload(added, 'SIGNED_CONTRACT', contractId)}
+    >
+      <Button size="sm" variant="secondary" isDisabled={disabled}>
+        Прикрепить подписанные
+      </Button>
+    </AttachmentAddZone>
+  );
+
+  const contracts = filesOfType(purchase, 'CONTRACT');
+  /** Файл утверждённого договора: он уже в справочнике, к нему ничего не добавить и не удалить. */
+  const approvedFileIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
+    contract.file != null ? [contract.file.id] : []
+  )));
+  const linkedOnly = (purchase.contracts ?? []).filter(
+    (contract) => contract.file == null || !contracts.some((file) => file.id === contract.file?.id),
+  );
+  const signed = filesOfType(purchase, 'SIGNED_CONTRACT');
+  const looseSigned = signed.filter((file) => file.contractFileId == null);
+  const invoices = filesOfType(purchase, 'INVOICE');
 
   return (
     <div className="flex flex-col gap-3">
-      {sections.map((section) => (
-        <div key={section.type} className="flex flex-col gap-2">
-          <span className="text-foreground text-sm font-semibold">
-            {section.title}
-          </span>
-          {renderList(section.type)}
-          {section.canAdd ? (
-            <AttachmentAddZone
-              disabled={disabled}
-              variant="trigger"
-              onAttachmentAdd={(added) => void bindings.upload(added, section.type)}
-            >
-              <Button size="sm" variant="secondary" isDisabled={disabled}>
-                {section.addLabel}
-              </Button>
-            </AttachmentAddZone>
-          ) : null}
-        </div>
-      ))}
+      <div className="flex flex-col gap-2">
+        <span className="text-foreground text-sm font-semibold">Счета</span>
+        {invoices.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {invoices.map((file) => (
+              <li key={file.id} className="flex items-center gap-2">
+                <PurchaseColorPicker
+                  file={file}
+                  isDisabled={disabled}
+                  onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
+                />
+                {fileName(file)}
+                {removeButton(file)}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <AttachmentAddZone
+          disabled={disabled}
+          variant="trigger"
+          onAttachmentAdd={(added) => void bindings.upload(added, 'INVOICE')}
+        >
+          <Button size="sm" variant="secondary" isDisabled={disabled}>
+            Прикрепить счёт
+          </Button>
+        </AttachmentAddZone>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="text-foreground text-sm font-semibold">Договоры</span>
+        {contracts.length > 0 || linkedOnly.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {contracts.map((contract) => {
+              const isNew = !approvedFileIds.has(contract.id);
+
+              return (
+                <li key={contract.id} className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    {fileName(contract)}
+                    {downloadButton(contract)}
+                    {isNew ? removeButton(contract, true) : null}
+                    {isNew ? attachSigned(contract.id) : null}
+                  </div>
+                  {signed
+                    .filter((file) => file.contractFileId === contract.id)
+                    .map((file) => (
+                      <div key={file.id} className="flex items-center gap-2 pl-4">
+                        {fileName(file)}
+                        {downloadButton(file)}
+                        {isNew ? removeButton(file, true) : null}
+                      </div>
+                    ))}
+                </li>
+              );
+            })}
+            {linkedOnly.map((contract) => (
+              <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
+                {contract.file != null ? (
+                  <div className="flex items-center gap-2">
+                    {fileName(contract.file)}
+                    {downloadButton(contract.file)}
+                  </div>
+                ) : (
+                  <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
+                )}
+                {contract.signed.map((file) => (
+                  <div key={file.id} className="flex items-center gap-2 pl-4">
+                    {fileName(file)}
+                    {downloadButton(file)}
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        ) : attachSigned()}
+        {looseSigned.map((file) => (
+          <div key={file.id} className="flex items-center gap-2">
+            {fileName(file)}
+            {downloadButton(file)}
+            {removeButton(file)}
+          </div>
+        ))}
+        {canAddContract ? (
+          <AttachmentAddZone
+            accept={PURCHASE_CONTRACT_FILE_ACCEPT}
+            disabled={disabled}
+            variant="trigger"
+            onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}
+          >
+            <Button size="sm" variant="secondary" isDisabled={disabled}>
+              Прикрепить договор
+            </Button>
+          </AttachmentAddZone>
+        ) : null}
+      </div>
       {previewFile != null && purchase.id != null ? (
         <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
       ) : null}
@@ -247,7 +366,7 @@ export function PurchaseItemBinding({ purchase, item, bindings, isDisabled }: It
 
   const disabled = isDisabled || bindings.isBusy;
   const invoices = filesOfType(purchase, 'INVOICE');
-  const contracts = filesOfType(purchase, 'CONTRACT');
+  const contracts = contractDocuments(purchase);
 
   const renderSelect = (
     label: string,

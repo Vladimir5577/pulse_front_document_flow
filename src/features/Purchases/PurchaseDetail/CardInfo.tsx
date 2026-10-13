@@ -33,6 +33,30 @@ interface CardInfoProps {
   onOpenDecision: () => void;
 }
 
+function plural(count: number, one: string, few: string, many: string): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+/** 1526 → «25 часов 26 минут». Ноль часов или ноль минут не пишем. */
+function formatStageMinutes(total: number): string {
+  const sign = total < 0 ? '-' : '';
+  const abs = Math.abs(total);
+  const hours = Math.floor(abs / 60);
+  const minutes = abs % 60;
+  const parts: string[] = [];
+  if (hours > 0) {
+    parts.push(`${hours} ${plural(hours, 'час', 'часа', 'часов')}`);
+  }
+  if (minutes > 0 || hours === 0) {
+    parts.push(`${minutes} ${plural(minutes, 'минута', 'минуты', 'минут')}`);
+  }
+  return sign + parts.join(' ');
+}
+
 export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: CardInfoProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -236,11 +260,17 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
 
   const { actions } = detail;
   const overdue = isPurchaseOverdue(detail.dueDate, detail.status.value);
+  const stageMinutesLeft = detail.stages.find((stage) => stage.isActive)?.minutesLeft ?? null;
 
   return (
     <Widget className="w-full">
       <Widget.Content className="space-y-6 py-5">
         <PurchaseStepper stages={detail.stages} status={detail.status.value} />
+        {stageMinutesLeft !== null ? (
+          <p className={stageMinutesLeft < 0 ? 'text-danger text-sm font-medium' : 'text-sm'}>
+            Времени до конца этапа: {formatStageMinutes(stageMinutesLeft)}
+          </p>
+        ) : null}
 
         <dl className="grid gap-3 sm:grid-cols-[180px_1fr]">
           <dt className="text-muted text-sm">Название</dt>

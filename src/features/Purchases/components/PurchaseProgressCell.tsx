@@ -28,11 +28,14 @@ export function PurchaseProgressCell({
   ).length;
   const isCancelled = status.value === 'CANCELLED';
   const isRejected = status.value === 'REJECTED';
+  const overdue = route.some((stage) => stage.overdue);
   const label = currentStage?.title || displayPurchaseStatusLabel(status, currentStage);
 
   return (
     <div className={cn('flex w-full flex-col gap-1', isCancelled && 'opacity-50')}>
-      <span className="text-foreground truncate text-xs leading-tight">{label}</span>
+      <span className={cn('truncate text-xs leading-tight', overdue ? 'text-danger font-medium' : 'text-foreground')}>
+        {label}
+      </span>
       {route.length > 0 ? (
         <span
           aria-label={`Прогресс: ${label}, этап ${reached} из ${route.length}`}
@@ -47,11 +50,12 @@ export function PurchaseProgressCell({
               key={stage.id}
               className={cn(
                 'h-2 flex-1 rounded-xs',
-                stage.status.value === 'COMPLETED' && 'bg-success',
-                stage.isActive && (isRejected ? 'bg-danger' : 'bg-warning'),
-                stage.status.value !== 'COMPLETED' && !stage.isActive && 'bg-default',
+                stage.overdue && 'bg-danger',
+                !stage.overdue && stage.status.value === 'COMPLETED' && 'bg-success',
+                !stage.overdue && stage.isActive && (isRejected ? 'bg-danger' : 'bg-warning'),
+                !stage.overdue && stage.status.value !== 'COMPLETED' && !stage.isActive && 'bg-default',
               )}
-              title={stage.title}
+              title={stage.overdue ? `${stage.title}: просрочено` : stage.title}
             />
           ))}
         </span>

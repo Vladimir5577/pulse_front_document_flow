@@ -5,14 +5,13 @@ import { Spinner } from '@heroui/react';
 import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 
 import { PurchaseResponsibleList } from './PurchaseResponsibleList';
-import { PurchaseSimpleList } from './PurchaseSimpleList';
 
 /**
- * Список заявок. Кто видит все (VIEW_ALL) получает сплит с фильтрами,
- * остальные — свои заявки. Разбор в обоих случаях одна и та же модалка.
+ * Один список на всех. Кому какие заявки видны, решает бэк:
+ * с VIEW_ALL — все, остальным — свои и те, где они в маршруте.
  */
 export default function PurchaseList() {
-  const { can, isLoaded } = usePurchaseAccess();
+  const { isLoaded } = usePurchaseAccess();
 
   if (!isLoaded) {
     return (
@@ -22,9 +21,5 @@ export default function PurchaseList() {
     );
   }
 
-  if (can('VIEW_ALL')) {
-    return <PurchaseResponsibleList />;
-  }
-
-  return <PurchaseSimpleList />;
+  return <PurchaseResponsibleList />;
 }

@@ -1,11 +1,13 @@
 'use client';
 
-import { Button, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
+import { ArrowRotateRight } from '@gravity-ui/icons';
+import { Button, Checkbox, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
@@ -16,6 +18,7 @@ import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { purchaseFiltersChanged } from '@/redux/purchases/purchasesSlice';
 import {
+  fetchPurchaseDecisionRequired,
   fetchPurchaseDetail,
   fetchPurchaseList,
   purgePurchase,
@@ -31,14 +34,13 @@ import { PurchaseProgressCell } from '../components/PurchaseProgressCell';
 import {
   ADMIN_DEFAULT_FILTER,
   ADMIN_FILTER_STORAGE_KEY,
-  ADMIN_STATUS_VALUES,
   DIRECTOR_DEFAULT_FILTER,
   DIRECTOR_FILTER_STORAGE_KEY,
-  DIRECTOR_STATUS_VALUES,
   PURCHASE_LIST_GROUPS,
 } from '../constants';
 import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
+import { PurchaseCreateChoiceModal } from '../modals/PurchaseCreateChoiceModal';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
 import { formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
 
@@ -51,44 +53,56 @@ function parsePurchaseId(value: string | null): number | null {
 
 function filterStorage(isAdmin: boolean) {
   return isAdmin
-    ? { key: ADMIN_FILTER_STORAGE_KEY, allowed: ADMIN_STATUS_VALUES, fallback: ADMIN_DEFAULT_FILTER }
-    : { key: DIRECTOR_FILTER_STORAGE_KEY, allowed: DIRECTOR_STATUS_VALUES, fallback: DIRECTOR_DEFAULT_FILTER };
+    ? { key: ADMIN_FILTER_STORAGE_KEY, fallback: ADMIN_DEFAULT_FILTER }
+    : { key: DIRECTOR_FILTER_STORAGE_KEY, fallback: DIRECTOR_DEFAULT_FILTER };
 }
 
 /** Выбор переживает перезагрузку. Ошибки квоты/приватного режима молча глотаем. */
-function persistListFilter(isAdmin: boolean, statuses: string[], minAmount: number | null) {
+function persistListFilter(
+  isAdmin: boolean,
+  minAmount: number | null,
+  overdue: boolean,
+  progress: '' | 'new' | 'progress' | 'done',
+) {
   try {
-    localStorage.setItem(filterStorage(isAdmin).key, JSON.stringify({ statuses, minAmount }));
+    localStorage.setItem(filterStorage(isAdmin).key, JSON.stringify({ minAmount, overdue, progress }));
   } catch {
     // localStorage недоступен — фильтр просто не переживёт перезагрузку
   }
 }
 
-/** Сохранённый фильтр или дефолт; битый JSON и неизвестные статусы отбрасываются. */
-function readListFilter(isAdmin: boolean): { statuses: string[]; minAmount: number | null } {
-  const { key, allowed, fallback } = filterStorage(isAdmin);
+/** Сохранённый фильтр или дефолт. Старый набор статусов больше не читаем: группа — это место на маршруте. */
+function readListFilter(isAdmin: boolean): {
+  statuses: string[];
+  minAmount: number | null;
+  overdue: boolean;
+  progress: '' | 'new' | 'progress' | 'done';
+} {
+  const { key, fallback } = filterStorage(isAdmin);
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '');
-    const saved = raw as { statuses?: unknown; minAmount?: unknown };
+    const saved = raw as { minAmount?: unknown; overdue?: unknown; progress?: unknown };
+    const progress = saved.progress === 'new' || saved.progress === 'progress' || saved.progress === 'done'
+      ? saved.progress
+      : '';
     return {
-      statuses: Array.isArray(saved.statuses)
-        ? saved.statuses.filter((s): s is string => typeof s === 'string' && allowed.includes(s))
-        : fallback.statuses,
+      statuses: [],
       minAmount: typeof saved.minAmount === 'number' && saved.minAmount > 0 ? saved.minAmount : null,
+      overdue: saved.overdue === true,
+      progress,
     };
   } catch {
-    return { ...fallback };
+    return { ...fallback, statuses: [] };
   }
 }
 
 /**
- * Список тех, кто видит все заявки (VIEW_ALL: директор, отдел закупок,
- * финдиректор). Справа та же карточка, что у автора. На узком экране она
- * занимает экран. У названия значок с автором и описанием.
+ * Единственный список закупок. Состав строк решает бэк. «На оплату» — только
+ * у директора, «Удалить» — только у админа. Справа карточка заявки; на узком
+ * экране она занимает экран.
  */
 export function PurchaseResponsibleList() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const confirmDialog = useConfirm();
@@ -106,6 +120,7 @@ export function PurchaseResponsibleList() {
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
   const [inboxLane, setInboxLane] = useState<'decision' | 'pay'>('decision');
+  const [createOpen, setCreateOpen] = useState(false);
 
   const inbox = usePurchaseDecisionInbox({
     onDecided: (purchaseId) => {
@@ -178,6 +193,14 @@ export function PurchaseResponsibleList() {
     [pathname, searchParams],
   );
 
+  const handleRefresh = useCallback(() => {
+    void dispatch(fetchPurchaseList({ page }));
+    void dispatch(fetchPurchaseDecisionRequired());
+    if (selectedId != null) {
+      void dispatch(fetchPurchaseDetail(selectedId));
+    }
+  }, [dispatch, page, selectedId]);
+
   const handleSelect = useCallback(
     (purchaseId: number) => {
       syncUrl(purchaseId);
@@ -189,28 +212,24 @@ export function PurchaseResponsibleList() {
     syncUrl(null);
   }, [syncUrl]);
 
-  const allowedStatuses = isAdmin ? ADMIN_STATUS_VALUES : DIRECTOR_STATUS_VALUES;
-  const selectedGroup = useMemo(() => {
-    const current = [...filters.statuses].sort().join(',');
-    return PURCHASE_LIST_GROUPS.find((group) => {
-      const mine = group.statuses.filter((status) => allowedStatuses.includes(status)).sort().join(',');
-      return mine !== '' && mine === current;
-    })?.id ?? null;
-  }, [allowedStatuses, filters.statuses]);
+  const selectedGroup = filters.progress || null;
 
   const handleStatusesFilter = useCallback(
     (keys: Selection) => {
       const id = keys === 'all' ? null : [...keys][0];
-      const group = PURCHASE_LIST_GROUPS.find((item) => item.id === id);
-      const statuses = group
-        ? group.statuses.filter((status) => allowedStatuses.includes(status))
-        : [];
-      persistListFilter(isAdmin, statuses, filters.minAmount);
-      dispatch(purchaseFiltersChanged({ statuses }));
-      void dispatch(fetchPurchaseList({ page: 1, filters: { statuses } }));
+      const progress = id === 'new' || id === 'progress' || id === 'done' ? id : '';
+      persistListFilter(isAdmin, filters.minAmount, filters.overdue, progress);
+      dispatch(purchaseFiltersChanged({ progress, statuses: [] }));
+      void dispatch(fetchPurchaseList({ page: 1, filters: { progress, statuses: [] } }));
     },
-    [allowedStatuses, dispatch, filters.minAmount, isAdmin],
+    [dispatch, filters.minAmount, filters.overdue, isAdmin],
   );
+
+  const handleOverdueFilter = useCallback((overdue: boolean) => {
+    persistListFilter(isAdmin, filters.minAmount, overdue, filters.progress);
+    dispatch(purchaseFiltersChanged({ overdue }));
+    void dispatch(fetchPurchaseList({ page: 1, filters: { overdue } }));
+  }, [dispatch, filters.minAmount, filters.progress, isAdmin]);
 
   // Debounce порога цены — как у поиска (автоприменение)
   useEffect(() => {
@@ -218,13 +237,13 @@ export function PurchaseResponsibleList() {
       const parsed = Number(minAmountDraft.replace(/\s/g, '').replace(',', '.'));
       const minAmount = minAmountDraft.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
       if (minAmount !== filters.minAmount) {
-        persistListFilter(isAdmin, filters.statuses, minAmount);
+        persistListFilter(isAdmin, minAmount, filters.overdue, filters.progress);
         dispatch(purchaseFiltersChanged({ minAmount }));
         void dispatch(fetchPurchaseList({ page: 1, filters: { minAmount } }));
       }
     }, 400);
     return () => clearTimeout(handle);
-  }, [dispatch, filters.minAmount, filters.statuses, isAdmin, minAmountDraft]);
+  }, [dispatch, filters.minAmount, filters.overdue, filters.progress, isAdmin, minAmountDraft]);
 
   const handlePurge = useCallback(async (item: PurchaseListItem) => {
     const ok = await confirmDialog({
@@ -302,10 +321,12 @@ export function PurchaseResponsibleList() {
                         <span className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
                           {item.title}
                         </span>
-                        <InformationHint
-                          heading={item.createdBy?.name ?? '—'}
-                          text={item.description?.trim() || 'Без описания'}
-                        />
+                        {item.createdAs.value === 'FAST' ? null : (
+                          <InformationHint
+                            heading={item.createdBy?.name ?? '—'}
+                            text={item.description?.trim() || 'Без описания'}
+                          />
+                        )}
                       </div>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
@@ -348,6 +369,7 @@ export function PurchaseResponsibleList() {
         className="min-w-0 flex-1"
         count={decisionQueue.length}
         loaded={inbox.queueLoaded}
+        shortLabel="Решение"
         onPress={() => {
           setInboxLane('decision');
           inbox.open();
@@ -360,6 +382,7 @@ export function PurchaseResponsibleList() {
           loaded={inbox.queueLoaded}
           pendingLabel="На оплату"
           emptyLabel="Заявок на оплату нет"
+          shortLabel="Оплата"
           tone="success"
           onPress={() => {
             setInboxLane('pay');
@@ -382,6 +405,7 @@ export function PurchaseResponsibleList() {
         onDecided={inbox.handleDecided}
         onOpenChange={inbox.setOpen}
       />
+      <PurchaseCreateChoiceModal isOpen={createOpen} onOpenChange={setCreateOpen} />
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -393,17 +417,39 @@ export function PurchaseResponsibleList() {
                 onChange={setSearchDraft}
               />
             </div>
-            <TextField aria-label="Скрывать заявки дешевле суммы" className="w-28 shrink-0">
-              <Input
-                inputMode="numeric"
-                placeholder="Цена от"
-                value={minAmountDraft}
-                onChange={(event) => setMinAmountDraft(event.target.value)}
-              />
-            </TextField>
+            <div className="flex shrink-0 items-center gap-2">
+              <TextField aria-label="Скрывать заявки дешевле суммы" className="w-28">
+                <Input
+                  inputMode="numeric"
+                  placeholder="Цена от"
+                  value={minAmountDraft}
+                  onChange={(event) => setMinAmountDraft(event.target.value)}
+                />
+              </TextField>
+              <Checkbox
+                isSelected={filters.overdue}
+                onChange={handleOverdueFilter}
+              >
+                <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <span className="text-sm">Просроченные</span>
+                </Checkbox.Content>
+              </Checkbox>
+            </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm" onPress={() => router.push('/purchases/new')}>
+            <ButtonIcon
+              label="Обновить список"
+              size="sm"
+              variant="secondary"
+              isPending={loading}
+              onPress={handleRefresh}
+            >
+              <ArrowRotateRight className="size-4" />
+            </ButtonIcon>
+            <Button variant="primary" size="sm" onPress={() => setCreateOpen(true)}>
               Создать заявку
             </Button>
           </div>
@@ -411,6 +457,7 @@ export function PurchaseResponsibleList() {
 
         <TagGroup
           aria-label="Фильтр заявок"
+          variant="surface"
           className="shrink-0"
           selectionMode="single"
           selectedKeys={selectedGroup ? new Set([selectedGroup]) : new Set()}

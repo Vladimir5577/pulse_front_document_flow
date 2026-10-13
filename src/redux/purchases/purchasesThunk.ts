@@ -1,14 +1,18 @@
 import { apiFetch } from '@/lib/api';
 import { toast } from '@/components/Toast';
 import type {
+  PurchaseApprovedContract,
   PurchaseBindingsPayload,
   PurchaseClassificationPayload,
+  PurchaseChoice,
   PurchaseComment,
   PurchaseDetail,
   PurchaseFile,
   PurchaseFileEditorOpen,
   PurchaseFilters,
+  PurchaseHistoryEntry,
   PurchaseListApiResponse,
+  PurchasePagedList,
   PurchaseMyAccess,
   PurchaseRequestKind,
   PurchaseRoutePreview,
@@ -41,7 +45,7 @@ import {
   purchaseSaveError,
 } from './purchasesSlice';
 
-import { DEFAULT_PURCHASE_PAGE_SIZE } from '@/features/Purchases/constants';
+import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_FEED_PAGE_SIZE } from '@/features/Purchases/constants';
 
 export interface FetchPurchaseListParams {
   page?: number;
@@ -65,6 +69,12 @@ const buildPurchaseListQuery = (page: number, pageSize: number, filters: Purchas
   }
   if (filters.minAmount !== null && filters.minAmount > 0) {
     query.set('min_amount', String(filters.minAmount));
+  }
+  if (filters.overdue) {
+    query.set('overdue', '1');
+  }
+  if (filters.progress) {
+    query.set('progress', filters.progress);
   }
 
   return query.toString();
@@ -266,6 +276,56 @@ export const addPurchaseComment = (purchaseId: number, text: string) =>
     return responseData;
   };
 
+export const fetchPurchaseComments = (purchaseId: number, page: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseComment>> => {
+    const accessToken = getState().auth.accessToken;
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(PURCHASE_FEED_PAGE_SIZE),
+    });
+    return apiFetch<PurchasePagedList<PurchaseComment>>(
+      `/spa/api/purchases/${purchaseId}/comments?${query}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  };
+
+export const fetchPurchaseHistory = (purchaseId: number, page: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseHistoryEntry>> => {
+    const accessToken = getState().auth.accessToken;
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(PURCHASE_FEED_PAGE_SIZE),
+    });
+    return apiFetch<PurchasePagedList<PurchaseHistoryEntry>>(
+      `/spa/api/purchases/${purchaseId}/history?${query}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+  };
+
+/** Строка ленты. Сервер пускает только ROLE_ADMIN. */
+export const deletePurchaseActivity = (
+  purchaseId: number,
+  kind: 'comment' | 'history',
+  entryId: number,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+    const path = kind === 'comment' ? 'comments' : 'history';
+    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/${path}/${entryId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  };
+
 /** Категория/закон/способ — правит отдел закупок на этапе рассмотрения. */
 export const classifyPurchase = (purchaseId: number, payload: PurchaseClassificationPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
@@ -400,13 +460,22 @@ export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
 
 
 
-export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string, refresh = fetchPurchaseDetail) =>
+export const uploadPurchaseFile = (
+  purchaseId: number,
+  file: File,
+  type?: string,
+  refresh = fetchPurchaseDetail,
+  contractFileId?: number,
+) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
     const accessToken = getState().auth.accessToken;
     const formData = new FormData();
     formData.append('file', file);
     if (type) {
       formData.append('type', type);
+    }
+    if (contractFileId != null) {
+      formData.append('contractFileId', String(contractFileId));
     }
 
     const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files`, {
@@ -423,6 +492,60 @@ export const uploadPurchaseFile = (purchaseId: number, file: File, type?: string
     }
     return responseData;
   };
+
+/** Ссылка на договор справочника. Рецензии по ней не повторяются. */
+export const attachPurchaseContract = (purchaseId: number, contractId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/contracts`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ contractId }),
+    });
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
+  };
+
+export const detachPurchaseContract = (purchaseId: number, contractId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const responseData = await apiFetch<PurchaseDetail>(
+      `/spa/api/purchases/${purchaseId}/contracts/${contractId}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+    dispatch(purchaseDetailSynced(responseData));
+    return responseData;
+  };
+
+export const renamePurchaseContract = (contractId: number, name: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ name: string }> =>
+    apiFetch<{ name: string }>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name }),
+    });
+
+export const updatePurchaseContractStatus = (contractId: number, status: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseChoice> =>
+    apiFetch<PurchaseChoice>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    });
 
 export const renamePurchaseFile = (purchaseId: number, fileId: number, originalName: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
@@ -514,6 +637,99 @@ export const fetchPurchaseFileEditorStatus = (purchaseId: number, fileId: number
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
     apiFetch<{ saveAck: boolean }>(
       `${purchaseFileEditorPath(purchaseId, fileId)}?saveId=${encodeURIComponent(saveId)}`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+
+/** Договоры. Поиск, фильтр и страница считаются на сервере. */
+export const fetchPurchaseApprovedContracts = (params: {
+  page: number;
+  search: string;
+  confirmed: boolean;
+  /** Не показывать договор, уже прикреплённый к этой заявке. */
+  excludePurchaseId?: number;
+}) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchasePagedList<PurchaseApprovedContract>> => {
+    const query = new URLSearchParams({
+      page: String(params.page),
+      page_size: String(DEFAULT_PURCHASE_PAGE_SIZE),
+    });
+    const search = params.search.trim();
+    if (search !== '') {
+      query.set('search', search);
+    }
+    if (params.confirmed) {
+      query.set('confirmed', '1');
+    }
+    if (params.excludePurchaseId != null) {
+      query.set('exclude_purchase', String(params.excludePurchaseId));
+    }
+
+    return apiFetch<PurchasePagedList<PurchaseApprovedContract>>(
+      `/spa/api/purchases/approved-contracts?${query.toString()}`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+  };
+
+/** Заявки, к которым прикреплён договор. */
+export const fetchPurchaseContractRequests = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{ id: number; title: string }>> =>
+    apiFetch<Array<{ id: number; title: string }>>(
+      `/spa/api/purchases/approved-contracts/${contractId}/requests`,
+      {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      },
+    );
+
+export const deletePurchaseApprovedContract = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    await apiFetch<undefined>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+    });
+  };
+
+/** Договор, заведённый в справочнике: обязателен подписанный скан. */
+export const createPurchaseApprovedContract = (payload: {
+  name: string;
+  contract: File | null;
+  signed: File[];
+  other: File[];
+}) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ id: number; name: string }> => {
+    const body = new FormData();
+    body.append('name', payload.name);
+    if (payload.contract != null) {
+      body.append('contract', payload.contract);
+    }
+    payload.signed.forEach((file) => body.append('signed[]', file));
+    payload.other.forEach((file) => body.append('other[]', file));
+
+    return apiFetch<{ id: number; name: string }>('/spa/api/purchases/approved-contracts', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      body,
+    });
+  };
+
+/** Файлы, прикреплённые к договору. */
+export const fetchPurchaseContractFiles = (contractId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
+    id: number;
+    name: string;
+    purchaseId: number | null;
+    type: PurchaseChoice;
+  }>> =>
+    apiFetch<Array<{ id: number; name: string; purchaseId: number | null; type: PurchaseChoice }>>(
+      `/spa/api/purchases/approved-contracts/${contractId}/files`,
       {
         credentials: 'include',
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },

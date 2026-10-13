@@ -9,6 +9,7 @@ export function PurchaseDecisionInboxButton({
   onPress,
   pendingLabel = 'Нужно решение',
   emptyLabel = 'Заявок на решение нет',
+  shortLabel,
   tone = 'primary',
   className = 'mb-3 shrink-0',
 }: {
@@ -17,9 +18,16 @@ export function PurchaseDecisionInboxButton({
   onPress: () => void;
   pendingLabel?: string;
   emptyLabel?: string;
+  /** Короткая подпись без иконки ниже lg. */
+  shortLabel?: string;
   tone?: 'primary' | 'success';
   className?: string;
 }) {
+  const fullLabel = count > 0 ? `${pendingLabel} (${count})` : emptyLabel;
+  const compactLabel = shortLabel
+    ? (count > 0 ? `${shortLabel} (${count})` : shortLabel)
+    : fullLabel;
+
   return (
     <Button
       fullWidth
@@ -37,8 +45,13 @@ export function PurchaseDecisionInboxButton({
       {({ isPending }) => (
         isPending ? <Spinner color="current" size="sm" /> : (
           <>
-            <ListUl className="size-5" />
-            {count > 0 ? `${pendingLabel} (${count})` : emptyLabel}
+            <ListUl className={shortLabel ? 'size-5 max-lg:hidden' : 'size-5'} />
+            {shortLabel ? (
+              <>
+                <span className="lg:hidden">{compactLabel}</span>
+                <span className="hidden lg:inline">{fullLabel}</span>
+              </>
+            ) : fullLabel}
           </>
         )
       )}

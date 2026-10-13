@@ -34,6 +34,48 @@ export interface PurchaseCategory {
   items: PurchaseCategoryItem[];
 }
 
+/** Кто закрыл задачу отдела по этому договору: decided_by и decided_at. */
+export interface PurchaseContractApprover {
+  name: string;
+  decidedAt: string | null;
+}
+
+/** Договор справочника: файл остаётся там, где его загрузили, заявки держат ссылку. */
+export interface PurchaseApprovedContract {
+  id: number;
+  /** Файл договора. Пусто, если в справочник завели только скан. */
+  fileId: number | null;
+  /** Своё имя договора. Не имя файла. */
+  name: string;
+  /** Имя файла договора: по нему определяется тип при просмотре. */
+  fileName: string;
+  /** Заявка, на которой лежит файл договора. Пусто у договора, заведённого в справочнике. */
+  purchaseId: number | null;
+  uploadedBy: PurchaseUserRef | null;
+  createdAt: string | null;
+  status: PurchaseChoice;
+  /** Действующий: его можно прикрепить к новой заявке. */
+  confirmed: boolean;
+  approvedByLegal: PurchaseContractApprover | null;
+  approvedByAccounting: PurchaseContractApprover | null;
+  approvedByDeputy: PurchaseContractApprover | null;
+  /** Подписанные сканы, прикреплённые к этому договору. */
+  signedContracts: Array<{ id: number; name: string; purchaseId: number | null }>;
+  /** Сколько заявок прикреплено. Сам список — отдельный запрос. */
+  relatedRequestCount: number;
+  /** Сколько файлов прикреплено к договору. Сам список — отдельный запрос. */
+  relatedFileCount: number;
+}
+
+/** Договор, прикреплённый к заявке ссылкой. */
+export interface PurchaseLinkedContract {
+  id: number;
+  name: string;
+  status: PurchaseChoice;
+  file: PurchaseFile | null;
+  signed: PurchaseFile[];
+}
+
 /**
  * Полномочие в модуле закупок — enum PurchaseCapability на бэке.
  *
@@ -194,6 +236,8 @@ export interface PurchaseFile {
   type: PurchaseChoice;
   /** Цвет счёта (#RRGGBB): им помечены позиции, которые по нему оплачивают. */
   color: string | null;
+  /** Подписанный договор: id договора, который он подписывает. */
+  contractFileId: number | null;
   uploadedBy: PurchaseUserRef | null;
   createdAt: string | null;
   /** false — вложение уже «сработало» на своей стадии (например договор после оплаты). */
@@ -203,6 +247,8 @@ export interface PurchaseFile {
   /** docx и мой этап сейчас: откроется правкой (рецензированием), иначе просмотром. */
   canEdit: boolean;
   downloadUrl: string;
+  /** Заявка, на которой лежит файл. У прикреплённого договора это не текущая заявка. */
+  purchaseId?: number;
 }
 
 /**
@@ -311,6 +357,10 @@ export interface PurchaseStage {
   candidateRole: PurchaseTaskRole | null;
   startedAt: string | null;
   completedAt: string | null;
+  /** Этап открыт дольше отведённых минут. */
+  overdue: boolean;
+  /** Минут до срока открытого этапа. Отрицательное — насколько просрочен. null — срока нет. */
+  minutesLeft: number | null;
   tasks: PurchaseTask[];
 }
 
@@ -320,6 +370,8 @@ export interface PurchaseStageSummary {
   title: string;
   status: { value: PurchaseStageStatus; label: string };
   isActive: boolean;
+  /** Этап открыт дольше отведённых минут. */
+  overdue: boolean;
 }
 
 /** Кто держит заявку сейчас — для строки списка. */
@@ -384,10 +436,17 @@ export interface PurchaseDetail extends PurchaseListItem {
   supplier: string | null;
   stages: PurchaseStage[];
   items: PurchaseItem[];
-  comments: PurchaseComment[];
-  history: PurchaseHistoryEntry[];
+  /** Причина отказа — только при REJECTED, иначе null. */
+  rejectComment: string | null;
   files: PurchaseFile[];
+  /** Договоры справочника, прикреплённые к заявке ссылкой. */
+  contracts: PurchaseLinkedContract[];
   actions: PurchaseActions;
+}
+
+export interface PurchasePagedList<T> {
+  items: T[];
+  pagination: PurchasePagination;
 }
 
 export interface PurchasePagination {
@@ -456,6 +515,8 @@ export interface PurchaseRouteTemplateStage {
   purpose: PurchaseStagePurpose;
   /** Можно ли с этого этапа вернуть заявку автору. На исполнении — нельзя. */
   allowsReject: boolean;
+  /** Сколько минут этап может быть открыт. Пусто — срока нет. */
+  reviewMinutes: number | null;
   tasks: PurchaseRouteTemplateTask[];
 }
 
@@ -531,6 +592,8 @@ export interface PurchaseRouteStagePayload {
   purpose: PurchaseStagePurpose;
   title?: string | null;
   allowsReject?: boolean;
+  /** Сколько минут этап может быть открыт. Пусто — срока нет. */
+  reviewMinutes?: number | null;
   tasks: PurchaseRouteTaskPayload[];
 }
 
@@ -554,6 +617,10 @@ export interface PurchaseFilters {
   statuses: string[];
   /** Скрыть заявки дешевле порога. null = без порога. */
   minAmount: number | null;
+  /** Только заявки, у которых открытый этап вышел за отведённые минуты. */
+  overdue: boolean;
+  /** new — первый этап, progress — любой следующий, done — маршрут пройден. Пусто — без отбора. */
+  progress: '' | 'new' | 'progress' | 'done';
 }
 
 export interface PurchaseItemPayload {

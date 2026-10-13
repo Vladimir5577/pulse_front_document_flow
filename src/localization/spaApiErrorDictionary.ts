@@ -43,6 +43,7 @@ export const spaApiErrorDictionary = {
     purchase_category_not_found: 'Категория или позиция не найдена',
     purchase_comment_required: 'Напишите комментарий — без причины возврат не оформить',
     purchase_contract_exists: 'К заявке уже прикреплён договор',
+    purchase_contract_unavailable: 'Этот договор нельзя прикрепить',
     purchase_contract_convert_failed: 'Не удалось прочитать договор .doc. Сохраните его в Word как .docx и загрузите снова',
     purchase_concurrent_update: 'Кто-то изменил это раньше вас. Обновите страницу и повторите',
     purchase_file_editor_failed: 'Не удалось сохранить файл в редакторе',
@@ -69,6 +70,7 @@ export const spaApiErrorDictionary = {
       'Маршрут для этого вида заявок не настроен или больше не годится — обратитесь к администратору',
     purchase_route_not_found: 'Заготовка маршрута не найдена',
     purchase_route_stage_invalid: 'Проверьте этап: в нём нужна хотя бы одна задача',
+    purchase_route_review_minutes_invalid: 'Время на этап — целое число минут от 1 до 525600, либо пусто',
     purchase_route_stage_order_invalid:
       'Порядок этапов не годится: разбор один, выбор людей — после разбора, исполнение — после согласования',
     purchase_route_task_invalid:
@@ -214,6 +216,7 @@ export const spaApiErrorDictionary = {
     purchase_category_not_found: 'Category or item not found',
     purchase_comment_required: 'Add a comment — a return needs a reason',
     purchase_contract_exists: 'This request already has a contract attached',
+    purchase_contract_unavailable: 'This contract cannot be attached',
     purchase_contract_convert_failed: 'Could not read the .doc contract. Save it as .docx in Word and upload again',
     purchase_concurrent_update: 'Someone changed this before you. Refresh the page and try again',
     purchase_file_editor_failed: 'Could not save the file from the editor',
