@@ -70,6 +70,8 @@ export const spaApiErrorDictionary = {
       'Маршрут для этого вида заявок не настроен или больше не годится — обратитесь к администратору',
     purchase_route_not_found: 'Заготовка маршрута не найдена',
     purchase_route_stage_invalid: 'Проверьте этап: в нём нужна хотя бы одна задача',
+    purchase_route_dynamic_mixed:
+      'Этап с выбором людей на разборе не может содержать других задач — вынесите их в отдельный этап',
     purchase_route_review_minutes_invalid: 'Время на этап — целое число минут от 1 до 525600, либо пусто',
     purchase_route_stage_order_invalid:
       'Порядок этапов не годится: разбор один, выбор людей — после разбора, исполнение — после согласования',
@@ -243,6 +245,8 @@ export const spaApiErrorDictionary = {
       'The route for this request type is not configured or no longer valid — contact an administrator',
     purchase_route_not_found: 'Route template not found',
     purchase_route_stage_invalid: 'Check the stage: it needs at least one task',
+    purchase_route_dynamic_mixed:
+      'A stage whose people are picked at triage cannot hold other tasks — move them to a separate stage',
     purchase_route_stage_order_invalid:
       'Invalid stage order: one triage, dynamic stages after triage, execution after approval',
     purchase_route_task_invalid:

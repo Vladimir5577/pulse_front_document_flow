@@ -404,6 +404,8 @@ export interface PurchaseActions {
   canEdit: boolean;
   canDelete: boolean;
   canSubmit: boolean;
+  /** Отмена автором: пока разбор не решён или после возврата на доработку. */
+  canCancel: boolean;
   canApproveTask: boolean;
   canRejectTask: boolean;
   /**
@@ -670,7 +672,7 @@ export interface PurchaseSourcingPayload {
  * Оплата и закрытие отсюда ушли: они стали этапами маршрута и закрываются той
  * же парой кнопок, что и подпись.
  */
-export type PurchaseTransitionAction = 'submit';
+export type PurchaseTransitionAction = 'submit' | 'cancel';
 
 export interface PurchasesState {
   items: PurchaseListItem[];

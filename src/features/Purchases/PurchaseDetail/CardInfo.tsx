@@ -145,6 +145,24 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
   }, [confirmDialog, detail.createdAs.value, runTransition]);
 
   /**
+   * Отмена автором: пока разбор не решён или когда заявку вернули на доработку.
+   * Директор отменяет из модалки разбора. Причина обязательна — её видно в истории.
+   */
+  const handleCancel = useCallback(async () => {
+    const reason = await promptDialog({
+      title: 'Отменить заявку?',
+      label: 'Причина отмены (обязательно)',
+      placeholder: 'Почему закупка больше не нужна?',
+      confirmLabel: 'Отменить заявку',
+      required: true,
+      multiline: true,
+    });
+    if (!reason) return;
+
+    await runTransition('cancel', { comment: reason }, 'Заявка отменена');
+  }, [promptDialog, runTransition]);
+
+  /**
    * Вернуть заявку на этап ресёрча. Отдельно от «вернуть на доработку»: те, кто
    * идёт после закупок, бракуют пакет документов, а не саму заявку — автор этих
    * документов не готовил и починить их не может.
@@ -513,6 +531,12 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           {actions.canDelete ? (
             <Button variant="secondary" size="sm" className="text-danger" onPress={() => void handleDelete()}>
               Удалить черновик
+            </Button>
+          ) : null}
+          {actions.canCancel ? (
+            <Button variant="secondary" size="sm" className="text-danger" isPending={actionLoading}
+              onPress={() => void handleCancel()}>
+              Отменить заявку
             </Button>
           ) : null}
         </div>
