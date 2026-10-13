@@ -141,11 +141,12 @@ export function DocumentChatSection({
         toast.success('Комментарий добавлен');
       }
       try {
-        await dispatch(
-          direction === 'incoming'
-            ? fetchIncomingDocument(documentId)
-            : fetchOutgoingDocument(documentId),
-        );
+        // Отдельные вызовы: dispatch не принимает объединение двух разных thunk (TS2769).
+        if (direction === 'incoming') {
+          await dispatch(fetchIncomingDocument(documentId));
+        } else {
+          await dispatch(fetchOutgoingDocument(documentId));
+        }
       } catch {
         toast.error('Не удалось обновить обсуждение', {
           description: 'Комментарий сохранён. Повторите обновление.',
