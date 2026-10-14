@@ -1,5 +1,6 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import authSlice, { clearUser } from '@/redux/auth/authSlice';
+import authSlice, { clearUser, replaceSession, setTokens } from '@/redux/auth/authSlice';
+import { hasSameTokenUser } from '@/redux/auth/tokenIdentity';
 import analyticsSlice from '@/redux/analyticsFinance/analyticsSlice';
 import analyticsEmployeesSlice from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
 import analyticsSummarySlice from '@/redux/analyticsSummary/analyticsSummarySlice';
@@ -60,8 +61,14 @@ const appReducer = combineReducers({
 
 // при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».
 // Каждый slice на это отвечает своим initialState, и в Redux попадает уже он.
-const rootReducer: typeof appReducer = (state, action) =>
-  appReducer(clearUser.match(action) ? undefined : state, action);
+const rootReducer: typeof appReducer = (state, action) => {
+  const userChanged = setTokens.match(action) && state?.auth?.accessToken &&
+    !hasSameTokenUser(state.auth.accessToken, action.payload.accessToken);
+  return appReducer(
+    clearUser.match(action) || replaceSession.match(action) || userChanged ? undefined : state,
+    action,
+  );
+};
 
 export const store = configureStore({
   reducer: rootReducer,

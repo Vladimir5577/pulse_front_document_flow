@@ -8,6 +8,7 @@ import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   fetchPurchaseFileEditorStatus,
+  heartbeatPurchaseFileEditor,
   openPurchaseFileEditor,
   passPurchaseContractReview,
   savePurchaseFileEditor,
@@ -70,6 +71,8 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [savingStopped, setSavingStopped] = useState(false);
+  const savingStoppedRef = useRef(false);
   const editorRef = useRef<DocsEditor | null>(null);
   // Мои правки ещё не ушли на сервер (onDocumentStateChange) и когда была последняя.
   const unsentRef = useRef(false);
@@ -152,6 +155,62 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   }, [session]);
 
   useEffect(() => {
+    if (!session || failed || closing) {
+      return;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    let failures = 0;
+    let errorToast: string | number | undefined;
+
+    const heartbeat = async () => {
+      if (cancelled || inFlight || savingStoppedRef.current || !editorRef.current) {
+        return;
+      }
+      inFlight = true;
+      try {
+        await dispatch(heartbeatPurchaseFileEditor(purchaseId, fileId, session));
+        failures = 0;
+      } catch (error) {
+        if (cancelled || !editorRef.current) {
+          return;
+        }
+        failures += 1;
+        const forbidden = typeof error === 'object' && error !== null && 'status' in error && error.status === 403;
+        if (forbidden || failures >= 2) {
+          savingStoppedRef.current = true;
+          setSavingStopped(true);
+          stopHeartbeat();
+          errorToast = toast.error('Сохранение остановлено', {
+            description: 'Не удалось продлить сессию редактора. Откройте файл заново.',
+            duration: Infinity,
+          });
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void heartbeat();
+      }
+    };
+    const timer = window.setInterval(() => void heartbeat(), 60_000);
+    const stopHeartbeat = () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stopHeartbeat();
+      if (errorToast !== undefined) {
+        toast.dismiss(errorToast);
+      }
+    };
+  }, [closing, dispatch, failed, fileId, purchaseId, session]);
+
+  useEffect(() => {
     const unsaved = () => editModeRef.current && dirtyRef.current && !allowLeaveRef.current;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!unsaved()) {
@@ -214,20 +273,23 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   }, [goBack]);
 
   const storeDocument = useCallback(async (acceptRevisions = false): Promise<boolean> => {
-    if (!session) {
+    if (!session || savingStoppedRef.current) {
       return false;
     }
     await settle();
+    if (savingStoppedRef.current) {
+      return false;
+    }
     const saved = await dispatch(savePurchaseFileEditor(purchaseId, fileId, session, acceptRevisions));
     if (saved.saveAck) {
-      return true;
+      return !savingStoppedRef.current;
     }
     const started = Date.now();
     while (Date.now() - started < 20_000) {
       await new Promise((resolve) => window.setTimeout(resolve, 400));
       const status = await dispatch(fetchPurchaseFileEditorStatus(purchaseId, fileId, saved.saveId));
       if (status.saveAck) {
-        return true;
+        return !savingStoppedRef.current;
       }
     }
     toast.error('Файл не сохранился', { description: 'Редактор не подтвердил запись. Попробуйте ещё раз.' });
@@ -235,6 +297,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
   }, [dispatch, fileId, purchaseId, session, settle]);
 
   const leaveEditor = useCallback(() => {
+    setClosing(true);
     editorRef.current?.destroyEditor();
     editorRef.current = null;
   }, []);
@@ -327,7 +390,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
           <Button
             size="sm"
             variant={session.contractReview ? 'secondary' : 'primary'}
-            isDisabled={closing}
+            isDisabled={closing || savingStopped}
             isPending={saving}
             onPress={() => void handleSave()}
           >
@@ -343,7 +406,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
           <Button
             size="sm"
             variant="primary"
-            isDisabled={closing}
+            isDisabled={closing || savingStopped}
             isPending={saving}
             onPress={() => void handleReviewPassed()}
           >

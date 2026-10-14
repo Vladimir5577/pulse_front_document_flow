@@ -97,6 +97,7 @@ export function DialogCreateTask({
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [loadingBoards, setLoadingBoards] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdCardId, setCreatedCardId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -114,6 +115,7 @@ export function DialogCreateTask({
     setIsLoadingFiles(false);
     setLoadingBoards(false);
     setIsSubmitting(false);
+    setCreatedCardId(null);
   }, [isOpen, defaultTitle, defaultDescription]);
 
   const handleSelectProject = useCallback(
@@ -211,31 +213,41 @@ export function DialogCreateTask({
       const dueDate = dateFromLocal(dueDateInput);
       if (dueDate) body.dueDate = dueDate;
 
-      const created = await apiFetch<{ id: number }>('/spa/api/kanban/cards', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-        isCustomErrorHandler: true,
-      });
-      if (selectedAssigneeId != null) {
-        await apiFetch(`/spa/api/kanban/cards/${created.id}/assignees`, {
-          method: 'PUT',
+      let cardId = createdCardId;
+      if (cardId === null) {
+        const created = await apiFetch<{ id: number }>('/spa/api/kanban/cards', {
+          method: 'POST',
           credentials: 'include',
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ user_ids: [selectedAssigneeId] }),
+          body: JSON.stringify(body),
           isCustomErrorHandler: true,
         });
+        cardId = created.id;
+        setCreatedCardId(cardId);
+      }
+      if (selectedAssigneeId != null) {
+        try {
+          await apiFetch(`/spa/api/kanban/cards/${cardId}/assignees`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ user_ids: [selectedAssigneeId] }),
+            isCustomErrorHandler: true,
+          });
+        } catch {
+          toast.error('Задача создана, но не удалось назначить исполнителя');
+          return;
+        }
       }
       if (attachedFiles.length > 0) {
         try {
-          await uploadCardAttachments(created.id, attachedFiles, accessToken);
+          await uploadCardAttachments(cardId, attachedFiles, accessToken);
         } catch {
           toast.error('Задача создана, но не удалось прикрепить файлы');
           onOpenChange(false);
@@ -315,7 +327,7 @@ export function DialogCreateTask({
                 dueDateInput={dueDateInput}
                 title={title}
                 description={description}
-                disabled={isSubmitting}
+                disabled={isSubmitting || createdCardId !== null}
                 sourceFilesCount={sourceFiles.length}
                 sourceFilesLabel={filesLabel}
                 sourceFilesPreview={sourceFilesPreview}
@@ -334,7 +346,7 @@ export function DialogCreateTask({
               <Button
                 type="button"
                 variant="secondary"
-                isDisabled={isSubmitting}
+                isDisabled={isSubmitting || createdCardId !== null}
                 onPress={handleBack}
               >
                 <ArrowLeft className="size-4" />
