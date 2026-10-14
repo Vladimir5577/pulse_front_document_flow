@@ -82,6 +82,10 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
   if (withoutInvoice > 0) {
     return `Позиций без счёта: ${withoutInvoice}. Укажите счёт или отметьте «на складе».`;
   }
+  // Быстрая заявка идёт без договора: шаг «Счёт» закрывает один счёт.
+  if (purchase.createdAs.value === 'FAST') {
+    return null;
+  }
   const withoutContract = contractDocuments(purchase).length > 0
     ? toBuy.filter((item) => item.contractFileId == null).length
     : 0;
@@ -276,73 +280,75 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
         </AttachmentAddZone>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-foreground text-sm font-semibold">Договоры</span>
-        {contracts.length > 0 || linkedOnly.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {contracts.map((contract) => {
-              const isNew = !approvedFileIds.has(contract.id);
+      {purchase.createdAs.value === 'FAST' ? null : (
+        <div className="flex flex-col gap-2">
+          <span className="text-foreground text-sm font-semibold">Договоры</span>
+          {contracts.length > 0 || linkedOnly.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {contracts.map((contract) => {
+                const isNew = !approvedFileIds.has(contract.id);
 
-              return (
-                <li key={contract.id} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    {fileName(contract)}
-                    {downloadButton(contract)}
-                    {isNew ? removeButton(contract, true) : null}
-                    {isNew ? attachSigned(contract.id) : null}
-                  </div>
-                  {signed
-                    .filter((file) => file.contractFileId === contract.id)
-                    .map((file) => (
-                      <div key={file.id} className="flex items-center gap-2 pl-4">
-                        {fileName(file)}
-                        {downloadButton(file)}
-                        {isNew ? removeButton(file, true) : null}
-                      </div>
-                    ))}
+                return (
+                  <li key={contract.id} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      {fileName(contract)}
+                      {downloadButton(contract)}
+                      {isNew ? removeButton(contract, true) : null}
+                      {isNew ? attachSigned(contract.id) : null}
+                    </div>
+                    {signed
+                      .filter((file) => file.contractFileId === contract.id)
+                      .map((file) => (
+                        <div key={file.id} className="flex items-center gap-2 pl-4">
+                          {fileName(file)}
+                          {downloadButton(file)}
+                          {isNew ? removeButton(file, true) : null}
+                        </div>
+                      ))}
+                  </li>
+                );
+              })}
+              {linkedOnly.map((contract) => (
+                <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
+                  {contract.file != null ? (
+                    <div className="flex items-center gap-2">
+                      {fileName(contract.file)}
+                      {downloadButton(contract.file)}
+                    </div>
+                  ) : (
+                    <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
+                  )}
+                  {contract.signed.map((file) => (
+                    <div key={file.id} className="flex items-center gap-2 pl-4">
+                      {fileName(file)}
+                      {downloadButton(file)}
+                    </div>
+                  ))}
                 </li>
-              );
-            })}
-            {linkedOnly.map((contract) => (
-              <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
-                {contract.file != null ? (
-                  <div className="flex items-center gap-2">
-                    {fileName(contract.file)}
-                    {downloadButton(contract.file)}
-                  </div>
-                ) : (
-                  <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
-                )}
-                {contract.signed.map((file) => (
-                  <div key={file.id} className="flex items-center gap-2 pl-4">
-                    {fileName(file)}
-                    {downloadButton(file)}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        ) : attachSigned()}
-        {looseSigned.map((file) => (
-          <div key={file.id} className="flex items-center gap-2">
-            {fileName(file)}
-            {downloadButton(file)}
-            {removeButton(file)}
-          </div>
-        ))}
-        {canAddContract ? (
-          <AttachmentAddZone
-            accept={PURCHASE_CONTRACT_FILE_ACCEPT}
-            disabled={disabled}
-            variant="trigger"
-            onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}
-          >
-            <Button size="sm" variant="secondary" isDisabled={disabled}>
+              ))}
+            </ul>
+          ) : attachSigned()}
+          {looseSigned.map((file) => (
+            <div key={file.id} className="flex items-center gap-2">
+              {fileName(file)}
+              {downloadButton(file)}
+              {removeButton(file)}
+            </div>
+          ))}
+          {canAddContract ? (
+            <AttachmentAddZone
+              accept={PURCHASE_CONTRACT_FILE_ACCEPT}
+              disabled={disabled}
+              variant="trigger"
+              onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}
+            >
+              <Button size="sm" variant="secondary" isDisabled={disabled}>
               Прикрепить договор
-            </Button>
-          </AttachmentAddZone>
-        ) : null}
-      </div>
+              </Button>
+            </AttachmentAddZone>
+          ) : null}
+        </div>
+      )}
       {previewFile != null && purchase.id != null ? (
         <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
       ) : null}
