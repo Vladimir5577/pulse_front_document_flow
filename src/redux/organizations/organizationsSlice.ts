@@ -27,9 +27,6 @@ const organizationsSlice = createSlice({
   name: 'organizations',
   initialState,
   reducers: {
-    // -----------------------------------------------------------------------
-    // List
-    // -----------------------------------------------------------------------
     organizationsListFetch: (state) => {
       state.loading = true;
       state.error = null;
@@ -78,9 +75,6 @@ const organizationsSlice = createSlice({
       state.error = initialState.error;
     },
 
-    // -----------------------------------------------------------------------
-    // View  (`GET /spa/api/organizations/{id}`)
-    // -----------------------------------------------------------------------
     organizationViewFetch: (state) => {
       state.view.loading = true;
       state.view.error = null;

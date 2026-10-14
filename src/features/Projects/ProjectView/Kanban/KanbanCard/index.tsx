@@ -358,9 +358,6 @@ export const KanbanCard = memo(function KanbanCard({
           onOpenStickerUserAssignee={onOpenStickerUserAssignee}
         />
       )}
-      {/*{task.description && (*/}
-      {/*  <p className="text-muted line-clamp-2 text-xs">{task.description}</p>*/}
-      {/*)}*/}
     </div>
   );
 });

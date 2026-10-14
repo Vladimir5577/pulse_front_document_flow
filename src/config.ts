@@ -11,7 +11,7 @@ export const analyticsChartColors = [
   '#d63875',
   '#ffde00',
   '#bababa',
-  // те же цвета, темнее на 30% (70% исходного + 20% black)
+  // те же цвета: 80% исходного + 20% чёрного
   'color-mix(in srgb, var(--accent) 80%, black)',
   'color-mix(in srgb, var(--success) 80%, black)',
   'color-mix(in srgb, var(--warning) 80%, black)',
@@ -20,7 +20,7 @@ export const analyticsChartColors = [
   'color-mix(in srgb, #d63875 80%, black)',
   'color-mix(in srgb, #ffde00 80%, black)',
   'color-mix(in srgb, #bababa 80%, black)',
-  // те же цвета, темнее на 30% (70% исходного + 40% black)
+  // те же цвета: 60% исходного + 40% чёрного
   'color-mix(in srgb, var(--accent) 60%, black)',
   'color-mix(in srgb, var(--success) 60%, black)',
   'color-mix(in srgb, var(--warning) 60%, black)',
@@ -29,7 +29,7 @@ export const analyticsChartColors = [
   'color-mix(in srgb, #d63875 60%, black)',
   'color-mix(in srgb, #ffde00 60%, black)',
   'color-mix(in srgb, #bababa 60%, black)',
-  // те же цвета, темнее на 30% (70% исходного + 60% black)
+  // те же цвета: 40% исходного + 60% чёрного
   'color-mix(in srgb, var(--accent) 40%, black)',
   'color-mix(in srgb, var(--success) 40%, black)',
   'color-mix(in srgb, var(--warning) 40%, black)',

@@ -185,7 +185,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   return (
     <div className="mx-auto max-w-4xl px-2 py-4 md:p-6 space-y-6">
       
-      {/* Back button link */}
       <div className="flex items-center justify-between">
         <Button
           size="sm"
@@ -198,10 +197,8 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         </Button>
       </div>
 
-      {/* Main Article Container */}
       <article className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
         
-        {/* Big Beautiful Title & Meta in Header */}
         <div id="tour-news-detail-header" className="p-6 md:p-8 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {typeStyle && (
@@ -258,7 +255,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             </div>
           )}
 
-          {/* Author info card style */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-default-100 pt-4">
             <div className="flex items-center gap-3">
               <AvatarWithNameLetters
@@ -288,7 +284,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             </div>
           </div>
 
-          {/* Acknowledge Button if required */}
           {canAcknowledge && (
             <div
               id="tour-news-detail-ack"
@@ -311,7 +306,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           )}
         </div>
 
-        {/* Big gorgeous Cover Image */}
         {coverUrl && (
           <div className="relative border-y border-default-100 bg-default-50 overflow-hidden aspect-[21/9]">
             <NewsPostCover
@@ -323,7 +317,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           </div>
         )}
 
-        {/* Article Body */}
         <div className="p-6 md:p-8 space-y-6">
           {detail.content ? (
             <div className="prose dark:prose-invert max-w-none min-w-0 break-words text-foreground leading-relaxed text-base whitespace-pre-wrap font-normal">
@@ -333,7 +326,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             <p className="text-center py-8 text-sm text-muted-foreground italic">Текст отсутствует.</p>
           )}
 
-          {/* Attachments Section */}
           <div id="tour-news-detail-files" className="border-t border-default-100 pt-6 space-y-4">
             <h3 className="text-sm font-bold text-muted uppercase tracking-wider">
               Вложенные файлы ({files.length})
@@ -398,7 +390,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         </div>
       </article>
 
-      {/* Discussion stream below article */}
       <Widget
         id="tour-news-detail-comments"
         className="w-full rounded-3xl border border-default-200 bg-surface shadow-sm"
@@ -420,7 +411,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             </p>
           )}
 
-          {/* New Comment Text Area */}
           <div className="flex gap-3">
             <AvatarWithNameLetters
               name={currentUser?.respectname ?? 'Вы'}
@@ -457,7 +447,6 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             </div>
           </div>
 
-          {/* Comments list stream */}
           <div className="space-y-4 pt-4 border-t border-default-100">
             {commentsLoading && comments.length === 0 ? (
               <div className="flex justify-center py-8">

@@ -163,7 +163,6 @@ export const createBoardCardSubtask = (cardId: number, title: string) =>
     return subtask;
   };
 
-/** Поля, которые можно изменить у подзадачи. */
 export interface BoardCardSubtaskPatch {
   title?: string;
   isCompleted?: boolean;

@@ -109,7 +109,6 @@ export function useHorizontalDragToScroll(
         return;
       }
 
-      // Нечего скроллить
       if (el.scrollWidth <= el.clientWidth) {
         return;
       }

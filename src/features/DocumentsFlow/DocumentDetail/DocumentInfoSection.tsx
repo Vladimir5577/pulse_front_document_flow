@@ -23,7 +23,7 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 
 type DocumentInfoSectionProps = {
   document: DocumentListItemDto;
-  /** Свёрнуто по умолчанию — удобно рядом с чатом. */
+  /** Аккордеон вместо статичного блока; раскрытие задаётся defaultExpanded/expanded. */
   collapsible?: boolean;
   defaultExpanded?: boolean;
   /** Управляемый режим (аккордеон «Реквизиты»). */

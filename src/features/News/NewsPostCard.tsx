@@ -37,7 +37,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   const typeStyle = getNewsTypeStyle(item.type?.value);
   const detailHref = `/news/${item.id}`;
 
-  // Текст поста - сворачиваемый/разворачиваемый
   const [isExpanded, setIsExpanded] = useState(false);
   const isLongText = (item.content ?? '').length > 280;
   const displayedContent = isLongText && !isExpanded 
@@ -150,7 +149,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         needsAcknowledgment ? 'border-warning/35 bg-[color-mix(in_oklab,var(--warning)_8%,var(--surface))] ring-1 ring-warning/10' : ''
       }`}
     >
-      {/* 1. Title, meta, body */}
       <div className="space-y-2">
         <div className="flex items-start justify-between gap-3 mb-0">
           <h3 className="min-w-0 break-words text-base font-extrabold md:text-lg text-foreground hover:text-accent transition-colors">
@@ -194,7 +192,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         )}
       </div>
 
-      {/* 3. Cover image */}
       {coverUrl && (
         <div className="mt-3 overflow-hidden rounded-xl border border-default-100 bg-default-50">
           <Link href={detailHref} className="block cursor-pointer group">
@@ -208,7 +205,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         </div>
       )}
 
-      {/* 4. Stats Counters Bar */}
       <div className="mt-4 flex items-center justify-between border-t border-default-100/60 pt-3 text-xs text-muted-foreground font-medium">
         <div className="flex items-center gap-3">
           {item.isRequiredAcknowledgment && (
@@ -230,7 +226,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         </div>
       </div>
 
-      {/* 5. Post Actions Bar */}
       <div className="mt-2.5 flex items-center gap-2 border-t border-default-100/60 pt-2">
         {item.isRequiredAcknowledgment && !isAcknowledged && (
           <Button
@@ -271,14 +266,12 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         </Button>
       </div>
 
-      {/* 6. Expandable Social Comment Section */}
       {showComments && (
         <div className="mt-4 border-t border-default-100 pt-3.5 space-y-3.5">
           <h4 className="text-xs font-bold text-muted uppercase tracking-wider px-1">
             Обсуждение ({commentsCount})
           </h4>
 
-          {/* Quick inline comment write form */}
           <div className="flex items-start gap-2.5">
             <AvatarWithNameLetters
               name={currentUser?.respectname ?? 'Вы'}
@@ -314,7 +307,6 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
             </div>
           </div>
 
-          {/* Comments List */}
           <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
             {loadingComments ? (
               <div className="flex justify-center py-6">

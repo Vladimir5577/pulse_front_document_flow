@@ -49,7 +49,6 @@ export default function News() {
         <div className="flex flex-col gap-4">
           {canCreatePost && <AddPostBlock />}
           <CategoriesBlock />
-          {/*<MandatoryBlock />*/}
           <FeedBlock />
         </div>
       )}

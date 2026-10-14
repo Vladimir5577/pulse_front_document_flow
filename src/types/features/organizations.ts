@@ -22,9 +22,6 @@ export interface OrganizationsListResponse {
   pagination: OrganizationsPagination;
 }
 
-// ---------------------------------------------------------------------------
-// Organization view  `GET /spa/api/organizations/{id}`
-// ---------------------------------------------------------------------------
 
 export type OrganizationType = 'organization' | 'filial' | 'department';
 
@@ -83,9 +80,6 @@ export interface OrganizationViewResponse {
   users: OrganizationUser[];
 }
 
-// ---------------------------------------------------------------------------
-// Redux state
-// ---------------------------------------------------------------------------
 
 export interface OrganizationsState {
   items: OrganizationListItem[];

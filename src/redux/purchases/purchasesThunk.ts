@@ -676,7 +676,6 @@ export const fetchPurchaseApprovedContracts = (params: {
     );
   };
 
-/** Заявки, к которым прикреплён договор. */
 export const fetchPurchaseContractRequests = (contractId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{ id: number; title: string }>> =>
     apiFetch<Array<{ id: number; title: string }>>(
@@ -720,7 +719,6 @@ export const createPurchaseApprovedContract = (payload: {
     });
   };
 
-/** Файлы, прикреплённые к договору. */
 export const fetchPurchaseContractFiles = (contractId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
     id: number;

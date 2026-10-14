@@ -182,7 +182,6 @@ export const toPayload = (draft: RouteDraft): Omit<PurchaseRouteSavePayload, 've
   })),
 });
 
-/** Переставить элемент списка на строку вверх или вниз. */
 export const move = <T>(items: T[], index: number, direction: -1 | 1): T[] => {
   const next = [...items];
   const target = index + direction;

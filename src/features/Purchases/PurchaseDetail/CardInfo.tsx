@@ -282,8 +282,6 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           <dt className="text-muted text-sm">Заявитель</dt>
           <dd>{detail.createdBy?.name ?? '—'}</dd>
 
-          {/*<dt className="text-muted text-sm">Исполнитель</dt>*/}
-          {/*<dd>{detail.executor?.name ?? '—'}</dd>*/}
 
           {/* Результат ресёрча отдела закупок: автор поставщика не знает */}
           <dt className="text-muted text-sm">Поставщик</dt>

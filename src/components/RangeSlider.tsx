@@ -170,7 +170,7 @@ export default function RangeSlider({
       left: valueToPercent(values[0]),
       right: valueToPercent(values[1]),
     }),
-    // eslint-disable-next-line
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Зависимости valueToPercent перечислены напрямую, без пересчёта из-за новой ссылки на функцию.
     [values, sortedLabels, resolvedMin, resolvedMax],
   );
 
@@ -376,7 +376,7 @@ export default function RangeSlider({
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-    // eslint-disable-next-line
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Обработчики сохраняются между кадрами перетаскивания; текущий диапазон берётся из ref.
   }, [dragging, range, resolvedMax, resolvedMin, sortedLabels, step]);
 
   const startDrag = (type: 'left' | 'right' | 'middle', e: React.PointerEvent) => {

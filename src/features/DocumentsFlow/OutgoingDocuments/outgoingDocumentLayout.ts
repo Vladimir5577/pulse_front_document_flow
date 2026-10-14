@@ -7,10 +7,8 @@ export const OUTGOING_DETAIL_DEFAULT_SIZE_LG = 50;
 /** Дефолтная ширина detail на xl (1280+). */
 export const OUTGOING_DETAIL_DEFAULT_SIZE_XL = 70;
 
-/** Максимальная ширина detail на lg. */
 export const OUTGOING_DETAIL_MAX_SIZE_LG = 50;
 
-/** Максимальная ширина detail на xl. */
 export const OUTGOING_DETAIL_MAX_SIZE_XL = 70;
 
 export const OUTGOING_RESIZABLE_AUTO_SAVE_ID = 'documents-flow:outgoing-detail';

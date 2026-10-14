@@ -34,7 +34,7 @@ export interface AppShellProps {
   children: ReactNode;
   /**
    * Prefix used for navigation and active-state matching.
-   * Empty in the standalone template; `/templates/dashboard` when embedded in the frontend preview.
+   * По умолчанию префикс пустой; основной layout использует это значение.
    */
   basePath?: string;
 }

@@ -14,7 +14,6 @@ export function findBoardCard(
   return null;
 }
 
-/** Вставляет карточку в массив колонки по position. */
 export function insertCardByPosition(cards: KanbanItem[], card: KanbanItem): void {
   const firstGreaterIndex = cards.findIndex((it) => it.position > card.position);
   if (firstGreaterIndex !== -1) {

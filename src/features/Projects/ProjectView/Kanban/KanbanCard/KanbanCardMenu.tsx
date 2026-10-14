@@ -256,20 +256,6 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
                   Дублировать на другую доску
                 </button>
               </span>
-              {/*<span*/}
-              {/*  className="block w-full"*/}
-              {/*  title={!hasOtherBoards ? 'В проекте пока нет других досок' : undefined}*/}
-              {/*>*/}
-              {/*  <button*/}
-              {/*    type="button"*/}
-              {/*    disabled={isDisabled || !hasOtherBoards}*/}
-              {/*    className={optionButtonClassName}*/}
-              {/*    onClick={() => openBoardTransfer('move')}*/}
-              {/*  >*/}
-              {/*    <PaperPlane className="size-4" />*/}
-              {/*    Перенести на другую доску*/}
-              {/*  </button>*/}
-              {/*</span>*/}
               <div className="my-1 px-2 py-1.5">
                 <div className="flex flex-col">
                   <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
@@ -291,15 +277,6 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
                 <Archive className="size-4 text-danger" />
                 <span className="text-danger">Архивировать задачу</span>
               </button>
-              {/* <button
-                type="button"
-                disabled={isDisabled}
-                className={optionButtonClassName}
-                onClick={() => void handleDelete()}
-              >
-                <TrashBin className="size-4 text-danger" />
-                <span className="text-danger">Удалить задачу</span>
-              </button> */}
             </Popover.Dialog>
           </Popover.Content>
         </Popover>

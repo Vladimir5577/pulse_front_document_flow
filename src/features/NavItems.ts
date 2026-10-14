@@ -45,7 +45,7 @@ export type NavGroup = {
     readonly tooltip: string;
   };
 };
-/** Документооборот, Входящие документы, Исходящие документы. */
+/** Документооборот: входящие, исходящие документы и документы к ознакомлению. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
   id: 'documents',
   label: 'Документооборот',
@@ -60,7 +60,6 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     { href: '/acknowledgment', icon: CircleCheck, label: 'К ознакомлению' },
   ],
 } as const;
-/** Справочники. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   id: 'directory',
   label: 'Справочники',

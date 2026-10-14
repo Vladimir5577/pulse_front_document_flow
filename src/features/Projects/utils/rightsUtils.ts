@@ -2,13 +2,10 @@ import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
 
 export { showRightsDeniedModal } from '@/features/Projects/modals/RightsDeniedModal';
 
-/** Действия с досками проекта в Kanban. */
 export const KANBAN_BOARD_ACTIONS = ['board_add', 'board_edit', 'board_delete'] as const;
 
-/** Действия с колонками доски в Kanban. */
 export const KANBAN_COLUMN_ACTIONS = ['column_add', 'column_edit', 'column_delete'] as const;
 
-/** Действия с карточками доски в Kanban. */
 export const KANBAN_CARD_ACTIONS = [
   'card_add',
   'card_edit',
@@ -18,7 +15,6 @@ export const KANBAN_CARD_ACTIONS = [
   'card_comments_delete',
 ] as const;
 
-/** Действия с метками доски в Kanban. */
 export const KANBAN_LABEL_ACTIONS = ['label_delete'] as const;
 
 export type KanbanBoardAction = (typeof KANBAN_BOARD_ACTIONS)[number];

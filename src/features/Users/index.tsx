@@ -62,7 +62,6 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'login', name: 'Логин', className: 'min-w-[100px]' },
   { id: 'phone', name: 'Телефон', className: 'min-w-[120px]' },
   { id: 'profession', name: 'Должность', className: 'min-w-[140px]' },
-  // { id: 'createdAt', name: 'Регистрации', className: 'min-w-[150px]', sortable: true },
   { id: 'lastSeenAt', name: 'Онлайн', className: 'min-w-[150px]', sortable: true },
   { id: 'status', name: 'Статус', className: 'min-w-[140px]' },
 ];

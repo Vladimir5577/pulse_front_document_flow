@@ -23,7 +23,6 @@ function recipientHistoryPath(
   return documentsFlowUrl(`/${direction}/${documentId}/recipients/${userId}/history`);
 }
 
-/** Загружает историю статусов получателя документа. */
 export const fetchDocumentRecipientHistory = (
   direction: DocumentFlowDirection,
   documentId: number,

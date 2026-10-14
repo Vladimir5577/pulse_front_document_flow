@@ -28,7 +28,6 @@ export const fetchPurchaseRoutes = () =>
       headers: authHeaders(getState),
     });
 
-/** Новая заготовка. */
 export const createPurchaseRoute = (payload: PurchaseRouteSavePayload) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRouteTemplate> => {
     const data = await apiFetch<{ item: PurchaseRouteTemplate }>(BASE, {

@@ -38,7 +38,7 @@ import { InventorySortHeader } from '../components/InventorySortHeader';
 import { DEFAULT_INVENTORY_PAGE_SIZE, INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../constants';
 import { useNomenclaturePageUrl } from '../hooks/useNomenclaturePageUrl';
 
-/** Как в пикере вида: пауза, чтобы набор не превратился в запрос на каждую букву. */
+/** Пауза, чтобы набор не превратился в запрос на каждую букву. */
 const SEARCH_DEBOUNCE_MS = 500;
 
 const SORTABLE_COLUMNS = new Set<string>(['name', 'createdAt']);

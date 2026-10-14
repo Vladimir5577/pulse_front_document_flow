@@ -27,7 +27,6 @@ export function NewsCreate() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const filesInputRef = useRef<HTMLInputElement>(null);
 
-  // Для эффекта перетаскивания (Drag and Drop)
   const [isDragOver, setIsDragOver] = useState(false);
 
   useEffect(() => {
@@ -140,7 +139,6 @@ export function NewsCreate() {
   return (
     <div className="mx-auto max-w-3xl px-2 py-4 md:p-6 space-y-6">
       
-      {/* Back button */}
       <div className="flex items-center">
         <Button
           size="sm"
@@ -160,7 +158,6 @@ export function NewsCreate() {
         </div>
 
         <div className="p-6 md:p-8 space-y-6">
-          {/* Title input */}
           <div id="tour-news-create-title">
             <TextField isRequired name="news-title" className="w-full">
               <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Заголовок публикации</Label>
@@ -176,9 +173,7 @@ export function NewsCreate() {
             </TextField>
           </div>
 
-          {/* Grid for Category and acknowledgement settings */}
           <div id="tour-news-create-settings" className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Publication Type */}
             <Select
               value={type}
               aria-label="Тип публикации"
@@ -202,7 +197,6 @@ export function NewsCreate() {
               </Select.Popover>
             </Select>
 
-            {/* Quick settings switches (Status & Acknowledge) */}
             <div className="flex flex-col justify-end space-y-3.5 pb-2.5">
               <Label className="text-xs font-bold text-muted uppercase tracking-wider block">Параметры</Label>
               <div className="flex flex-wrap gap-4 items-center">
@@ -234,7 +228,6 @@ export function NewsCreate() {
             </div>
           </div>
 
-          {/* Rich Content body */}
           <div id="tour-news-create-content">
             <TextField name="news-content" className="w-full">
               <Label className="text-xs font-bold text-muted uppercase tracking-wider mb-1.5 block">Текст публикации</Label>
@@ -249,7 +242,6 @@ export function NewsCreate() {
             </TextField>
           </div>
 
-          {/* Elegant Drag and Drop Cover Select */}
           <div id="tour-news-create-cover" className="space-y-2">
             <Label htmlFor="news-cover-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Обложка публикации</Label>
             <input
@@ -310,7 +302,6 @@ export function NewsCreate() {
             </div>
           </div>
 
-          {/* Files attachment section */}
           <div id="tour-news-create-files" className="space-y-3">
             <Label htmlFor="news-files-input" className="text-xs font-bold text-muted uppercase tracking-wider block">Вложения к публикации</Label>
             <input
@@ -339,7 +330,6 @@ export function NewsCreate() {
               )}
             </div>
 
-            {/* Render selected files listing */}
             {files.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
                 {files.map((file, index) => (
@@ -372,7 +362,6 @@ export function NewsCreate() {
             )}
           </div>
 
-          {/* Form Actions footer */}
           <div id="tour-news-create-submit" className="flex gap-3 justify-end border-t border-default-100 pt-5">
             <Button
               variant="secondary"

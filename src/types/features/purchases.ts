@@ -613,7 +613,7 @@ export interface PurchaseRouteSavePayload {
 export interface PurchaseFilters {
   search: string;
   status: string;
-  /** Мультивыбор статусов чекбоксами (директорский вид). Пусто = без ограничения; приоритетнее status. */
+  /** Отбор по статусам; UI сейчас передаёт пустой массив. Пусто = без ограничения; приоритетнее status. */
   statuses: string[];
   /** Скрыть заявки дешевле порога. null = без порога. */
   minAmount: number | null;

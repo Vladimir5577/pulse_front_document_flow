@@ -36,7 +36,6 @@ export function formatValueMillionsFull(
     .replace(/[\u00A0\u202F]/g, ' ');
 }
 
-// DATES
 export const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
 
 export function formatDate(iso: string | null | undefined): string {

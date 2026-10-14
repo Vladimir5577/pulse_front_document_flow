@@ -68,7 +68,6 @@ export default function OrganizationItem({ id }: OrganizationItemProps) {
 
       <OrgRequisites org={org} />
 
-      {/* Child organizations tree */}
       {sortedChildren.length > 0 && (
         <Widget className="w-full">
           <Widget.Header>

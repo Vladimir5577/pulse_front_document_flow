@@ -72,7 +72,6 @@ const projectsBoardViewSlice = createSlice({
       if (!board) return;
       board.columns = action.payload;
     },
-    /** Точечное обновление полей колонки. */
     boardColumnPatched(
       state,
       action: PayloadAction<{
@@ -204,7 +203,6 @@ const projectsBoardViewSlice = createSlice({
       board.cardsByColumnId[columnKey] ??= [];
       insertCardByPosition(board.cardsByColumnId[columnKey], action.payload);
     },
-    /** Удаляет карточку из cardsByColumnId. */
     boardItemRemoved(state, action: PayloadAction<number>) {
       const board = state.data;
       if (!board) return;
