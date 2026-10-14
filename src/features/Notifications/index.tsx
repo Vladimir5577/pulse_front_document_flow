@@ -22,6 +22,7 @@ import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
 
 import { NotificationReadControl } from './components/NotificationReadControl';
+import { safeSameOriginPath } from './utils/notificationUtils';
 
 const PAGE_SEARCH_PARAM = 'page';
 const LG_MEDIA = '(min-width: 1024px)';
@@ -152,8 +153,8 @@ export default function Notifications() {
     return (
       <div className="divide-divider divide-y">
         {items.map((notification) => {
-          const href = notification.link || '#';
-          const taskMatch = /\/task-(\d+)/.exec(href);
+          const href = safeSameOriginPath(notification.link);
+          const taskMatch = href ? /\/task-(\d+)/.exec(href) : null;
           const taskId = taskMatch ? Number(taskMatch[1]) : null;
           const isRead = notification.isRead;
           const isSelected = taskId != null && taskId === selectedCardId;
@@ -168,9 +169,10 @@ export default function Notifications() {
               )}
             >
               <Link
-                href={href}
+                href={href ?? '#'}
                 className="min-w-0 flex-1 px-4 py-3"
                 onClick={(event) => {
+                  if (!href) event.preventDefault();
                   handleMarkAsRead(notification.id);
                   if (taskId == null) return;
                   event.preventDefault();

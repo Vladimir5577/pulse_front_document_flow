@@ -27,7 +27,6 @@ interface MercureSubscription {
 export function subscribeMercure(topic: string, subscription: MercureSubscription): () => void {
   const hubUrl = resolveMercureUrl();
   if (!hubUrl || !topic) {
-    console.log('[mercure] подписка выключена', topic || '(пустой топик)');
     return () => {};
   }
 
@@ -53,14 +52,11 @@ export function subscribeMercure(topic: string, subscription: MercureSubscriptio
 
     const next = new EventSource(url);
     source = next;
-    console.log('[mercure] подключение', topic);
     next.onmessage = (event: MessageEvent<string>) => {
-      console.log('[mercure] сообщение', topic, event.data);
       subscription.onMessage(event.data);
     };
     next.onopen = () => {
       retryMs = 1000;
-      console.log('[mercure] открыто', topic);
       subscription.onOpen?.();
     };
     next.onerror = () => {

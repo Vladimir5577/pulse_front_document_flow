@@ -30,6 +30,7 @@ interface UpdateProfilePayload {
   login: string;
   phone: string;
   status: string;
+  currentPassword?: string;
   password: string;
   passwordRepeat: string;
   avatarFile: File | null;
@@ -78,6 +79,10 @@ export async function updateProfileData(
   formData.set('login', payload.login.trim());
   formData.set('phone', payload.phone.trim());
   formData.set('status', payload.status);
+
+  if (payload.currentPassword !== undefined) {
+    formData.set('currentPassword', payload.currentPassword);
+  }
 
   if (payload.password.trim().length > 0) {
     formData.set('password', payload.password);

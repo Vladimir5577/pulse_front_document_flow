@@ -13,6 +13,7 @@ import {
   isBrowserNotificationsActive,
   isPageInactive,
   markNotificationIdsAsSeen,
+  safeSameOriginPath,
   setDocumentFavicon,
   shouldShowBrowserNotification,
   showBrowserNotification,
@@ -110,7 +111,8 @@ export function NotificationsBell() {
       if (data.id != null) {
         void dispatch(markNotificationAsRead(data.id)).then(() => dispatch(fetchNotificationsLatest()));
       }
-      if (data.link) window.location.assign(data.link);
+      const path = safeSameOriginPath(data.link);
+      if (path) window.location.assign(path);
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
@@ -228,7 +230,7 @@ export function NotificationsBell() {
               <div className="text-muted px-3 py-4 text-center text-sm">Нет уведомлений</div>
             ) : (
               latest.map((notification) => {
-                const href = notification.link || '#';
+                const href = safeSameOriginPath(notification.link);
                 const isMarkReadProcessing = notification.id === markReadProcessId;
 
                 return (
@@ -237,9 +239,10 @@ export function NotificationsBell() {
                     className={`hover:bg-default flex items-stretch border-b last:border-none ${isMarkReadProcessing ? 'pointer-events-none' : ''}`}
                   >
                     <Link
-                      href={href}
+                      href={href ?? '#'}
                       className="flex min-w-0 flex-1 items-start gap-2 px-3 py-2"
-                      onClick={() => {
+                      onClick={(event) => {
+                        if (!href) event.preventDefault();
                         setIsOpen(false);
                         handleMarkAsRead(notification.id);
                       }}

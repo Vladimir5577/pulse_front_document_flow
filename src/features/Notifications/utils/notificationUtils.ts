@@ -7,6 +7,26 @@ const FAVICON_SIZE = 64;
 
 const PING_DEBOUNCE_MS = 300;
 
+export function safeSameOriginPath(link: string | null | undefined): string | null {
+  if (
+    typeof window === 'undefined' ||
+    typeof link !== 'string' ||
+    !link.startsWith('/') ||
+    link.startsWith('//') ||
+    link.startsWith('/\\') ||
+    /\p{Cc}/u.test(link)
+  ) {
+    return null;
+  }
+
+  try {
+    const url = new URL(link, window.location.origin);
+    return url.origin === window.location.origin ? link : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Держит колокольчик свежим по пингам Mercure. Возвращает отписку.
  *
@@ -176,8 +196,9 @@ function showPageNotification(
   browserNotification.onclick = () => {
     window.focus();
     onClick?.();
-    if (link) {
-      window.location.assign(link);
+    const path = safeSameOriginPath(link);
+    if (path) {
+      window.location.assign(path);
     }
     browserNotification.close();
   };

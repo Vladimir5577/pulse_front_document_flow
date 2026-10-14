@@ -17,6 +17,7 @@ interface ProfileFormState {
   login: string;
   phone: string;
   status: string;
+  currentPassword: string;
   password: string;
   passwordRepeat: string;
 }
@@ -25,6 +26,7 @@ const DEFAULT_FORM_STATE: ProfileFormState = {
   login: '',
   phone: '',
   status: '',
+  currentPassword: '',
   password: '',
   passwordRepeat: '',
 };
@@ -78,6 +80,7 @@ export function ProfileSettingsForm() {
           login: profile.login,
           phone: profile.phone,
           status: profile.status,
+          currentPassword: '',
           password: '',
           passwordRepeat: '',
         };
@@ -112,6 +115,11 @@ export function ProfileSettingsForm() {
     );
   }, [avatarFile, form, initialForm]);
 
+  const requiresCurrentPassword =
+    form.login.trim() !== initialForm.login ||
+    form.password.trim().length > 0 ||
+    form.passwordRepeat.trim().length > 0;
+
   const setField = (key: keyof ProfileFormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -142,7 +150,7 @@ export function ProfileSettingsForm() {
   };
 
   const handleCancel = () => {
-    setForm({ ...initialForm, password: '', passwordRepeat: '' });
+    setForm({ ...initialForm, currentPassword: '', password: '', passwordRepeat: '' });
     setAvatarFile(null);
     setAvatarUrl(initialAvatarUrl);
     revokeLocalAvatarObjectUrl();
@@ -159,6 +167,11 @@ export function ProfileSettingsForm() {
       return;
     }
 
+    if (requiresCurrentPassword && form.currentPassword === '') {
+      toast.error('Ошибка валидации', { description: 'Для смены логина или пароля введите текущий пароль.' });
+      return;
+    }
+
     setIsSaving(true);
     const submittedAvatarUrl = localAvatarObjectUrlRef.current;
     try {
@@ -166,6 +179,7 @@ export function ProfileSettingsForm() {
         login: form.login,
         phone: form.phone,
         status: form.status,
+        currentPassword: requiresCurrentPassword ? form.currentPassword : undefined,
         password: form.password,
         passwordRepeat: form.passwordRepeat,
         avatarFile,
@@ -175,6 +189,7 @@ export function ProfileSettingsForm() {
         login: savedProfile.login,
         phone: savedProfile.phone,
         status: savedProfile.status,
+        currentPassword: '',
         password: '',
         passwordRepeat: '',
       };
@@ -182,6 +197,7 @@ export function ProfileSettingsForm() {
         login: current.login === form.login ? nextState.login : current.login,
         phone: current.phone === form.phone ? nextState.phone : current.phone,
         status: current.status === form.status ? nextState.status : current.status,
+        currentPassword: current.currentPassword === form.currentPassword ? '' : current.currentPassword,
         password: current.password === form.password ? '' : current.password,
         passwordRepeat: current.passwordRepeat === form.passwordRepeat ? '' : current.passwordRepeat,
       }));
@@ -195,6 +211,8 @@ export function ProfileSettingsForm() {
       dispatch(userAvatarUpdated(savedProfile.avatarUrl));
 
       toast.success('Профиль сохранен');
+    } catch {
+      // apiFetch уже показывает ошибку сервера; введённые данные оставляем для повторной попытки.
     } finally {
       setIsSaving(false);
     }
@@ -276,6 +294,19 @@ export function ProfileSettingsForm() {
         <Label>Логин</Label>
         <Input value={form.login} variant="secondary" onChange={(event) => setField('login', event.target.value)} />
       </TextField>
+
+      {requiresCurrentPassword && (
+        <TextField className="w-full" name="profile-current-password">
+          <Label>Текущий пароль</Label>
+          <Input
+            type="password"
+            autoComplete="current-password"
+            value={form.currentPassword}
+            variant="secondary"
+            onChange={(event) => setField('currentPassword', event.target.value)}
+          />
+        </TextField>
+      )}
 
       <TextField className="w-full" name="profile-new-password">
         <Label>Новый пароль</Label>
