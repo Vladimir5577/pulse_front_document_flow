@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, Plus } from '@gravity-ui/icons';
 import { Button, Spinner, Tabs } from '@heroui/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
@@ -45,10 +45,12 @@ export function ContractApplicationDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
+  const initializedDetailId = useRef<number | null>(null);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
+    initializedDetailId.current = null;
     void dispatch(fetchContractApplicationDetail(applicationId));
   }, [dispatch, applicationId]);
 
@@ -59,7 +61,8 @@ export function ContractApplicationDetailPanel({
   }, [dispatch]);
 
   useEffect(() => {
-    if (detail?.id === applicationId) {
+    if (detail?.id === applicationId && initializedDetailId.current !== applicationId) {
+      initializedDetailId.current = applicationId;
       setAdminComment(detail.adminComment ?? '');
     }
   }, [detail, applicationId]);
@@ -99,7 +102,7 @@ export function ContractApplicationDetailPanel({
     try {
       await dispatch(
         updateContractApplication(applicationId, {
-          adminComment: adminComment.trim() || null,
+          adminComment: adminComment.trim(),
         }),
       );
       toast.success('Комментарий сохранён');

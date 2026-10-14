@@ -37,7 +37,7 @@ export function StackedChartStackedAreas({
               activeDot={{ r: 3, fill: series.color, strokeWidth: 0 }}
               dot={(props) => {
                 const isSelected = props.index === selectedPeriodIndex;
-                if (!isSelected) {
+                if (!isSelected || props.cx == null || props.cy == null) {
                   return null;
                 }
                 return (

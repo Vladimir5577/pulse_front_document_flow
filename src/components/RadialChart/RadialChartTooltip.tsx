@@ -6,7 +6,7 @@ interface RadialChartTooltipProps {
   active?: boolean;
   payload?: ReadonlyArray<{
     color?: string;
-    payload?: { label?: string; value?: number; fill?: string };
+    payload?: { label?: string; value?: number | null; fill?: string };
   }>;
   unit?: string;
 }
@@ -32,7 +32,7 @@ export function RadialChartTooltip({ active, payload, unit }: RadialChartTooltip
           <span className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: swatch }} />
           {`${row.label ?? ''}:`}
         </span>
-        <span className="font-bold">{formatValueWithUnit(Number(row.value ?? 0), unit)}</span>
+        <span className="font-bold">{row.value == null ? '—' : formatValueWithUnit(row.value, unit)}</span>
       </div>
     </div>
   );

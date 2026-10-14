@@ -60,6 +60,8 @@ const notificationsSlice = createSlice({
     },
     notificationsMarkAsReadOptimistic: (state, action: PayloadAction<number>) => {
       const targetId = action.payload;
+      const wasUnread = state.items.some((item) => item.id === targetId && !item.isRead)
+        || state.latest.some((item) => item.id === targetId && !item.isRead);
 
       state.items = state.items.map((item) => {
         if (item.id !== targetId || item.isRead) {
@@ -70,7 +72,9 @@ const notificationsSlice = createSlice({
       });
 
       state.latest = state.latest.filter((item) => item.id !== targetId);
-      state.unreadCount = Math.max(0, state.unreadCount - 1);
+      if (wasUnread) {
+        state.unreadCount = Math.max(0, state.unreadCount - 1);
+      }
     },
     notificationsMarkAllAsReadOptimistic: (state) => {
       state.items = state.items.map((item) => ({ ...item, isRead: true }));

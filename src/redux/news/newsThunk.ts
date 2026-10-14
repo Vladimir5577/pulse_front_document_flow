@@ -45,9 +45,9 @@ export interface FetchNewsListParams {
 
 export const fetchNewsList = (params: FetchNewsListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(newsListFetch());
+    const requestId = getState().news.listRequestId;
     try {
-      dispatch(newsListFetch());
-
       const state = getState().news;
       const page = params.page ?? state.page ?? DEFAULT_NEWS_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_NEWS_PAGE_SIZE;
@@ -79,13 +79,13 @@ export const fetchNewsList = (params: FetchNewsListParams = {}) =>
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      dispatch(newsListFetched(responseData));
+      if (getState().news.listRequestId === requestId) {
+        dispatch(newsListFetched(responseData));
+      }
       return responseData;
     } catch (e: unknown) {
-      if (e instanceof Error) {
-        dispatch(newsListFetchError(e.message));
-      } else {
-        dispatch(newsListFetchError('An unknown error occurred'));
+      if (getState().news.listRequestId === requestId) {
+        dispatch(newsListFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
       }
       throw e;
     }

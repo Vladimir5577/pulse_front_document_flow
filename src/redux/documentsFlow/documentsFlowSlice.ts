@@ -38,6 +38,7 @@ const initialState: DocumentsFlowState = {
     orgTreeNodes: [],
   },
   inDocuments: {
+    requestId: 0,
     loading: false,
     error: null,
     items: [],
@@ -48,6 +49,7 @@ const initialState: DocumentsFlowState = {
     selectedDocumentId: null,
   },
   outDocuments: {
+    requestId: 0,
     loading: false,
     error: null,
     items: [],
@@ -129,6 +131,7 @@ const documentsFlowSlice = createSlice({
       state.picker.orgTreeNodes = [];
     },
     incomingListFetch: (state) => {
+      state.inDocuments.requestId += 1;
       state.inDocuments.loading = true;
       state.inDocuments.error = null;
     },
@@ -188,6 +191,7 @@ const documentsFlowSlice = createSlice({
       }
     },
     outgoingListFetch: (state) => {
+      state.outDocuments.requestId += 1;
       state.outDocuments.loading = true;
       state.outDocuments.error = null;
     },
@@ -250,7 +254,10 @@ const documentsFlowSlice = createSlice({
     },
     outgoingDetailFetched: (state, action: PayloadAction<OutgoingDocumentDetailResponse>) => {
       state.outgoingDetail.loading = false;
-      state.outgoingDetail.data = action.payload;
+      const current = state.outgoingDetail.data;
+      state.outgoingDetail.data = current?.document.id === action.payload.document.id
+        ? { ...current, ...action.payload }
+        : action.payload;
     },
     outgoingDetailFetchError: (state, action: PayloadAction<string>) => {
       state.outgoingDetail.loading = false;

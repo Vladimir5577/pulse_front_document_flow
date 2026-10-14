@@ -193,6 +193,7 @@ export const fetchAckAdminDocuments = (params: {
 } = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     dispatch(ackAdminListFetch());
+    const requestId = getState().acknowledgment.adminListRequestId;
     try {
       const query = new URLSearchParams({ page: String(params.page ?? 1) });
       if (params.categoryId) query.set('categoryId', String(params.categoryId));
@@ -202,10 +203,14 @@ export const fetchAckAdminDocuments = (params: {
         credentials: 'include',
         headers: authHeaders(getState().auth.accessToken),
       });
-      dispatch(ackAdminListFetched(data));
+      if (getState().acknowledgment.adminListRequestId === requestId) {
+        dispatch(ackAdminListFetched(data));
+      }
       return data;
     } catch (error) {
-      dispatch(ackAdminListFetchError(errorMessage(error)));
+      if (getState().acknowledgment.adminListRequestId === requestId) {
+        dispatch(ackAdminListFetchError(errorMessage(error)));
+      }
       throw error;
     }
   };

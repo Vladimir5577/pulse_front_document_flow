@@ -1,7 +1,7 @@
 'use client';
 
 import { Input, Label, TextField } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCard } from '@/redux/taskView/thunks/cards';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
@@ -42,15 +42,22 @@ export function EditInfoDueDate() {
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
   const [dueDateInput, setDueDateInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const isEditing = useRef(false);
 
   useEffect(() => {
-    setDueDateInput(dateToLocal(card?.dueDate));
-  }, [card, cardId]);
+    isEditing.current = false;
+  }, [cardId]);
+
+  useEffect(() => {
+    if (!isEditing.current) setDueDateInput(dateToLocal(card?.dueDate));
+  }, [card?.dueDate, cardId]);
 
   const handleDueDateBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    isEditing.current = false;
     if (cardId == null || isSaving) return;
 
-    const nextDueDate = dateFromLocal(e.currentTarget.value);
+    const submittedValue = e.currentTarget.value;
+    const nextDueDate = dateFromLocal(submittedValue);
     if (dueDatesEqual(card?.dueDate, nextDueDate)) return;
 
     setIsSaving(true);
@@ -58,7 +65,9 @@ export function EditInfoDueDate() {
       try {
         await dispatch(updateBoardCard(cardId, { dueDate: nextDueDate }));
       } catch {
-        setDueDateInput(dateToLocal(card?.dueDate));
+        setDueDateInput((current) =>
+          !isEditing.current && current === submittedValue ? dateToLocal(card?.dueDate) : current,
+        );
       } finally {
         setIsSaving(false);
       }
@@ -68,6 +77,7 @@ export function EditInfoDueDate() {
   const applyDefaultDueDateForPicker = (input: HTMLInputElement) => {
     if (card?.dueDate != null || dueDateInput) return;
     const defaultValue = getDefaultDueDateLocal();
+    isEditing.current = true;
     setDueDateInput(defaultValue);
     input.value = defaultValue;
   };
@@ -86,7 +96,12 @@ export function EditInfoDueDate() {
             onBlur={handleDueDateBlur}
             onClick={(e) => applyDefaultDueDateForPicker(e.currentTarget)}
             onFocus={(e) => applyDefaultDueDateForPicker(e.currentTarget)}
-            onChange={(e) => setDueDateInput(e.target.value)}
+            onChange={(e) => {
+              // Флаг — только от настоящей правки: фокус без правки не должен
+              // мешать Mercure обновить поле (иначе blur вернёт старый срок).
+              isEditing.current = true;
+              setDueDateInput(e.target.value);
+            }}
           />
         </TextField>
       </InfoFieldRow>

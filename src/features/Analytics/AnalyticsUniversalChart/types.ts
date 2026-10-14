@@ -22,12 +22,12 @@ export type AnalyticsUniversalChartProps = {
   hideYAxis?: boolean;
 };
 
-export type BreakdownSeries = Record<string, number[]>;
+export type BreakdownSeries = Record<string, (number | null)[]>;
 export type BreakdownLabels = Record<string, string>;
 
-export type PeriodTotal = { label: string; value: number };
+export type PeriodTotal = { label: string; value: number | null };
 
-export type RadialSlice = { label: string; value: number; fill: string };
+export type RadialSlice = { label: string; value: number | null; fill: string };
 
 export type ChildrenSumMismatch = {
   periodLabel: string;

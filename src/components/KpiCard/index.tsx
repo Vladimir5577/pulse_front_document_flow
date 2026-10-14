@@ -81,7 +81,7 @@ export const Sparkline = React.memo(function Sparkline({
   values = [4, 6, 5, 7, 6, 8, 9],
   color = 'accent',
 }: {
-  values?: number[];
+  values?: (number | null)[];
   color?: KpiColor;
 }) {
   const strokeColor = kpiColorValues[color];
@@ -89,20 +89,22 @@ export const Sparkline = React.memo(function Sparkline({
   const h = 28;
   const normalizedValues =
     values.length >= 2 ? values : values.length === 1 ? [values[0]!, values[0]!] : [0, 0];
-  const max = Math.max(...normalizedValues);
-  const min = Math.min(...normalizedValues);
+  const presentValues = normalizedValues.filter((value): value is number => value != null);
+  const max = presentValues.length ? Math.max(...presentValues) : 0;
+  const min = presentValues.length ? Math.min(...presentValues) : 0;
   const range = max - min || 1;
   const step = w / (normalizedValues.length - 1);
   const pts = normalizedValues.map((v, i) => {
+    if (v == null) return null;
     const x = i * step;
     const y = h - ((v - min) / range) * h;
     return [x, y] as const;
   });
-  const d = pts.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(' ');
+  const d = pts.map((p, i) => p == null ? '' : `${i === 0 || pts[i - 1] == null ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
   const area = `${d} L${w},${h} L0,${h} Z`;
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
-      <path d={area} fill={strokeColor} opacity="0.12" />
+      {presentValues.length === normalizedValues.length && <path d={area} fill={strokeColor} opacity="0.12" />}
       <path
         d={d}
         stroke={strokeColor}
@@ -184,7 +186,7 @@ export const KpiCard = React.memo(function KpiCard({
   deltaSuffix?: string;
   status?: string;
   statusTone?: string;
-  spark?: number[];
+  spark?: (number | null)[];
   sparkColor?: KpiColor;
   isHoverEffect?: boolean;
   dataNotActual?: boolean;

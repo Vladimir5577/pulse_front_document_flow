@@ -6,7 +6,7 @@ import { cn, formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 
 export interface RadialChartLegendDatum {
   label?: string;
-  value?: number;
+  value?: number | null;
   fill?: string;
 }
 
@@ -28,7 +28,8 @@ function formatValueFullWithUnit(value: number, unit?: string): string {
   return unit ? `${formatted} ${unit}` : formatted;
 }
 
-function LegendValue({ value, unit }: { value: number; unit?: string }) {
+function LegendValue({ value, unit }: { value: number | null; unit?: string }) {
+  if (value == null) return <span className="text-sm min-w-[90px] shrink-0 self-start font-bold">—</span>;
   const shortLabel = formatValueWithUnit(value, unit);
   const fullLabel = formatValueFullWithUnit(value, unit);
 
@@ -56,7 +57,7 @@ export function RadialChartLegend({ data, unit, onChartClick, selectedLegendInde
     <div className="flex flex-col gap-1">
       {data.map((item, index) => {
         const label = String(item.label ?? '');
-        const value = Number(item.value ?? 0);
+        const value = item.value ?? null;
         const isLegendSelected =
           selectedLegendIndex !== undefined &&
           selectedLegendIndex >= 0 &&

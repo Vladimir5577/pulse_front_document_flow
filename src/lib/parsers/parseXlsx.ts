@@ -52,37 +52,81 @@ function columnIndex(ref: string): number {
   return Array.from(letters).reduce((index, letter) => index * 26 + (letter.charCodeAt(0) - 64), 0) - 1;
 }
 
-const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
+const DATE_FORMATS = new Map([
+  [14, 'mm-dd-yy'], [15, 'd-mmm-yy'], [16, 'd-mmm'], [17, 'mmm-yy'],
+  [18, 'h:mm AM/PM'], [19, 'h:mm:ss AM/PM'], [20, 'h:mm'], [21, 'h:mm:ss'],
+  [22, 'm/d/yy h:mm'], [45, 'mm:ss'], [46, '[h]:mm:ss'], [47, 'mmss.0'],
+]);
 
-async function readDateStyles(zip: ZipArchive): Promise<Set<number>> {
+async function readDateStyles(zip: ZipArchive): Promise<Map<number, string>> {
   const styles = await readXml(zip, 'xl/styles.xml');
-  const dateStyles = new Set<number>();
+  const dateStyles = new Map<number, string>();
   if (!styles) return dateStyles;
 
-  const customDateFormats = new Set<number>();
+  const dateFormats = new Map(DATE_FORMATS);
   for (const format of Array.from(styles.getElementsByTagName('numFmt'))) {
     const code = format.getAttribute('formatCode') ?? '';
-    const meaningful = code.replace(/\[[^\]]*\]|"[^"]*"|\\./g, '');
+    const meaningful = code.replace(/"[^"]*"|\\.|_.|\*./g, '')
+      .replace(/\[([^\]]*)\]/g, (token, content: string) => /^[hms]+$/i.test(content) ? token : '')
+      .split(';')[0];
     if (/[ymdhs]/i.test(meaningful)) {
-      customDateFormats.add(Number(format.getAttribute('numFmtId')));
+      dateFormats.set(Number(format.getAttribute('numFmtId')), meaningful);
     }
   }
 
   const cellFormats = styles.getElementsByTagName('cellXfs')[0];
   Array.from(cellFormats?.getElementsByTagName('xf') ?? []).forEach((format, index) => {
     const id = Number(format.getAttribute('numFmtId') ?? 0);
-    if (DATE_FORMAT_IDS.has(id) || customDateFormats.has(id)) dateStyles.add(index);
+    const code = dateFormats.get(id);
+    if (code) dateStyles.set(index, code);
   });
 
   return dateStyles;
 }
 
-function excelDate(serial: number): string {
-  const date = new Date(Math.round((serial - 25569) * 86400 * 1000));
+function excelDate(serial: number, format: string): string {
+  if (!Number.isFinite(serial)) return String(serial);
+  const tokens = format.replace(/AM\/PM|A\/P/ig, '').match(/\[[hms]+\]|y+|m+|d+|h+|s+/ig) ?? [];
+  const isMinute = (token: string, index: number) => /^m{1,2}$/i.test(token)
+    && (/h/i.test(tokens[index - 1] ?? '') || /^s/i.test(tokens[index + 1] ?? ''));
+  const hasTime = /[hs]|\[m+\]|AM\/PM|A\/P/i.test(format);
+  const hasDate = tokens.some((token, index) => /^[yd]/i.test(token)
+    || (/^m/i.test(token) && !isMinute(token, index)));
+  const precision = Math.min(format.match(/s[^a-z]*\.(0+)/i)?.[1].length ?? 0, 3);
+  const factor = 10 ** precision;
+  const roundedSerial = hasTime ? Math.round(serial * 86400 * factor) / factor / 86400 : serial;
+  let time = '';
+  if (hasTime) {
+    const elapsed = format.match(/\[([hms])\1*\]/i)?.[1]?.toLowerCase();
+    const seconds = Math.round(Math.abs(serial) * 86400 * factor) / factor;
+    const wholeSeconds = Math.floor(seconds);
+    const hours = Math.floor(wholeSeconds / 3600) % 24;
+    const minutes = Math.floor(wholeSeconds / 60) % 60;
+    const pad = (value: number) => String(value).padStart(2, '0');
+    const parts: string[] = [];
+    if (elapsed === 's') {
+      parts.push(String(wholeSeconds));
+    } else if (elapsed === 'm') {
+      parts.push(String(Math.floor(wholeSeconds / 60)));
+    } else {
+      if (/h/i.test(format)) {
+        parts.push(elapsed === 'h' ? String(Math.floor(wholeSeconds / 3600))
+          : pad(/AM\/PM|A\/P/i.test(format) ? hours % 12 || 12 : hours));
+      }
+      if (tokens.some(isMinute)) parts.push(pad(minutes));
+    }
+    if (/s/i.test(format) && elapsed !== 's') parts.push(pad(wholeSeconds % 60));
+    time = parts.join(':');
+    if (precision) time += `.${String(Math.round(seconds * factor) % factor).padStart(precision, '0')}`;
+    if (/AM\/PM|A\/P/i.test(format)) time += hours < 12 ? ' AM' : ' PM';
+    if (serial < 0 && !hasDate) time = `-${time}`;
+  }
+  if (!hasDate) return time;
+  const date = new Date(Math.round((roundedSerial - 25569) * 86400 * 1000));
   if (Number.isNaN(date.getTime())) return String(serial);
   const day = String(date.getUTCDate()).padStart(2, '0');
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${day}.${month}.${date.getUTCFullYear()}`;
+  return `${day}.${month}.${date.getUTCFullYear()}${time ? ` ${time}` : ''}`;
 }
 
 async function readSharedStrings(zip: ZipArchive): Promise<string[]> {
@@ -121,7 +165,7 @@ async function readSheetList(zip: ZipArchive): Promise<{ name: string; path: str
 function cellValue(
   cell: Element,
   strings: string[],
-  dateStyles: Set<number>,
+  dateStyles: Map<number, string>,
 ): string {
   const type = cell.getAttribute('t');
   const raw = cell.getElementsByTagName('v')[0]?.textContent ?? '';
@@ -129,7 +173,9 @@ function cellValue(
   if (type === 's') return strings[Number(raw)] ?? '';
   if (type === 'inlineStr') return collectText(cell);
   if (type === 'b') return raw === '1' ? 'да' : 'нет';
-  if (raw && dateStyles.has(Number(cell.getAttribute('s') ?? -1))) return excelDate(Number(raw));
+  if (type === 'str' || type === 'e') return raw;
+  const format = dateStyles.get(Number(cell.getAttribute('s') ?? -1));
+  if (raw && (type === null || type === 'n') && format) return excelDate(Number(raw), format);
   return raw;
 }
 

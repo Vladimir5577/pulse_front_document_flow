@@ -37,7 +37,7 @@ import {
 import { ContractConfirmedPickerModal } from '../ContractConfirmedPickerModal';
 import { ContractFileStep } from './ContractFileStep';
 import { ContractReviewStep } from './ContractReviewStep';
-import { Items, useItemDraft } from './Items';
+import { isValidItemNumber, Items, normalizeItemNumber, useItemDraft } from './Items';
 import { TriageStep } from './TriageStep';
 
 interface PurchaseDecisionModalProps {
@@ -172,6 +172,14 @@ export function PurchaseDecisionModal({
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
   /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
   const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
+  const hasInvalidItems = editsLines && purchase?.items.some((item) => {
+    const draft = item.id != null ? items[item.id] : undefined;
+    const included = isTriage ? (draft?.included ?? true) : !item.excluded;
+    return included && (
+      !isValidItemNumber(draft?.quantity ?? item.approvedQuantity ?? item.quantity)
+      || (!isTriage && !item.inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice))
+    );
+  });
 
   const finish = useCallback(
     (purchaseId: number, successMessage: string) => {
@@ -204,6 +212,10 @@ export function PurchaseDecisionModal({
     if (!purchase) {
       return;
     }
+    if (hasInvalidItems) {
+      toast.error('Введите корректные количество и цену');
+      return;
+    }
 
     const successMessage = isFinalDecision
       ? 'Заявка согласована и ушла дальше по маршруту'
@@ -220,12 +232,14 @@ export function PurchaseDecisionModal({
           .map((item) => ({
             id: item.id as number,
             included: items[item.id as number]?.included ?? true,
-            quantity: items[item.id as number]?.quantity,
+            quantity: items[item.id as number]?.included === false
+              ? undefined
+              : normalizeItemNumber(items[item.id as number]?.quantity ?? item.approvedQuantity ?? item.quantity),
           })),
       },
       successMessage,
     );
-  }, [assignedCount, assignments, assignableStages.length, decideTriage, isFinalDecision, items, purchase]);
+  }, [assignedCount, assignments, assignableStages.length, decideTriage, hasInvalidItems, isFinalDecision, items, purchase]);
 
   const handleAttachContract = useCallback(async (contractId: number) => {
     if (!purchase) {
@@ -290,6 +304,10 @@ export function PurchaseDecisionModal({
     if (!purchase || purchase.actions.activeTaskId == null) {
       return;
     }
+    if (hasInvalidItems) {
+      toast.error('Введите корректные количество и цену');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -308,8 +326,10 @@ export function PurchaseDecisionModal({
               : [{
                 id: item.id,
                 included: true,
-                quantity: items[item.id]?.quantity,
-                estimatedPrice: item.inStock ? undefined : items[item.id]?.price,
+                quantity: normalizeItemNumber(items[item.id]?.quantity ?? item.approvedQuantity ?? item.quantity),
+                estimatedPrice: item.inStock
+                  ? undefined
+                  : normalizeItemNumber(items[item.id]?.price ?? item.estimatedPrice),
               }]
           ))
           : undefined,
@@ -327,7 +347,7 @@ export function PurchaseDecisionModal({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, editsLines, files, finish, isTriage, items, myStage, myTask, purchase]);
+  }, [dispatch, editsLines, files, finish, hasInvalidItems, isTriage, items, myStage, myTask, purchase]);
 
   const handleReject = useCallback(async () => {
     if (!purchase) {

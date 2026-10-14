@@ -35,6 +35,7 @@ const initialState: AcknowledgmentState = {
   adminPage: 1,
   adminLimit: ACK_ADMIN_PAGE_SIZE,
   adminLoading: false,
+  adminListRequestId: 0,
   adminError: null,
 
   adminDocument: null,
@@ -144,6 +145,7 @@ const acknowledgmentSlice = createSlice({
     },
 
     ackAdminListFetch: (state) => {
+      state.adminListRequestId += 1;
       state.adminLoading = true;
       state.adminError = null;
     },

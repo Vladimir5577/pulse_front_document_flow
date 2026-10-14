@@ -39,6 +39,7 @@ const getNiceStep = (rawStep: number) => {
 export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero, hideYAxis }: Props) {
   const { minDomain, maxDomain, ticks } = useMemo(() => {
     const values = chartData
+      .filter((item) => stackDataKeys.some((key) => item[key] != null))
       .map((item) =>
         stackDataKeys.reduce((acc, key) => {
           const v = Number((item as Record<string, unknown>)[key]);

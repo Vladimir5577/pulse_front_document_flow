@@ -187,7 +187,7 @@ export function OutgoingDocumentDetailPanel({
       await dispatch(
         updateOutgoingDocument(documentId, {
           name: name.trim(),
-          description: description.trim() || undefined,
+          description: description.trim(),
           organizationId: orgId,
           status,
           deadline: deadline || null,

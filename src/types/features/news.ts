@@ -81,6 +81,7 @@ export interface NewsAcknowledgedPayload {
 }
 
 export interface NewsState {
+  listRequestId: number;
   items: NewsItem[];
   typeChoices: NewsTypeChoice[];
   page: number;

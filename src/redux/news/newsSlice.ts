@@ -13,6 +13,7 @@ const DEFAULT_NEWS_PAGE_SIZE = 10;
 const DEFAULT_COMMENTS_LIMIT = 10;
 
 const initialState: NewsState = {
+  listRequestId: 0,
   items: [],
   typeChoices: [],
   page: DEFAULT_NEWS_PAGE,
@@ -43,6 +44,7 @@ const newsSlice = createSlice({
   initialState,
   reducers: {
     newsListFetch: (state) => {
+      state.listRequestId += 1;
       state.loading = true;
       state.error = null;
     },

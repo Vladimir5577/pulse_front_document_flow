@@ -10,7 +10,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -93,10 +93,12 @@ export function VacancyFeedbackDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
+  const initializedDetailId = useRef<number | null>(null);
   const [resumeBusy, setResumeBusy] = useState(false);
   const [previewResume, setPreviewResume] = useState(false);
 
   useEffect(() => {
+    initializedDetailId.current = null;
     void dispatch(fetchVacancyFeedbackDetail(feedbackId));
   }, [dispatch, feedbackId]);
 
@@ -107,7 +109,8 @@ export function VacancyFeedbackDetailPanel({
   }, [dispatch]);
 
   useEffect(() => {
-    if (detail?.id === feedbackId) {
+    if (detail?.id === feedbackId && initializedDetailId.current !== feedbackId) {
+      initializedDetailId.current = feedbackId;
       setAdminComment(detail.adminComment ?? '');
     }
   }, [detail, feedbackId]);
@@ -130,7 +133,7 @@ export function VacancyFeedbackDetailPanel({
     try {
       await dispatch(
         updateVacancyFeedback(feedbackId, {
-          adminComment: adminComment.trim() || null,
+          adminComment: adminComment.trim(),
         }),
       );
       toast.success('Комментарий сохранён');

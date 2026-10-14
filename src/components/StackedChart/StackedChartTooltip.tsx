@@ -16,7 +16,8 @@ interface StackedChartTooltipProps {
   unit?: string;
 }
 
-function formatValueWithUnit(value: number, unit?: string): string {
+function formatValueWithUnit(value: number | null, unit?: string): string {
+  if (value == null) return '—';
   const formatted = formatValueMillions(value);
   return unit ? `${formatted} ${unit}` : formatted;
 }
@@ -34,7 +35,7 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
         <div className="font-medium text-foreground">{itemPayload.label ?? ''}</div>
         {stackSeries.map((series) => {
           const raw = itemPayload[series.dataKey];
-          const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
+          const num = raw == null ? null : Number(raw);
           return (
             <div key={series.dataKey} className="flex w-full items-center justify-between gap-3">
               <span className="flex max-w-[200px] items-center gap-1.5 text-muted-foreground">
@@ -47,7 +48,7 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
         })}
         <div className="mt-1 flex w-full items-center justify-between gap-2 border-t border-border/50 pt-1.5 font-medium">
           <span className="text-muted-foreground">Всего</span>
-          <span>{formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}</span>
+          <span>{formatValueWithUnit(itemPayload.value, unit)}</span>
         </div>
       </div>
     );
@@ -58,7 +59,7 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
       <div className="flex w-full items-center justify-between gap-1">
         <span className="text-muted-foreground">{`${itemPayload.label ?? ''}:`}</span>
         <span className="font-bold">
-          {formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}
+          {formatValueWithUnit(itemPayload.value, unit)}
         </span>
       </div>
     </div>

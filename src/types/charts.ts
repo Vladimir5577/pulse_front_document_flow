@@ -1,8 +1,8 @@
 /** Chart row: total + optional per-category numeric fields (same keys as `stackSeries[].dataKey`) */
 export interface StackedChartDatum {
   label: string;
-  value: number;
-  [key: string]: string | number | undefined;
+  value: number | null;
+  [key: string]: string | number | null | undefined;
 }
 
 export interface StackedChartStackSeries {

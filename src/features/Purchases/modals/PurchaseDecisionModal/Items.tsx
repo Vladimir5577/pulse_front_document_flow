@@ -14,25 +14,33 @@ import { formatPurchaseAmount } from '../../utils/utils';
 /** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
 type ItemDraft = Record<number, { included: boolean; quantity: string; price: string }>;
 
+const trimZeros = (value: string): string =>
+  value.includes('.') ? value.replace(/\.?0+$/, '') : value;
+
+export const normalizeItemNumber = (value: string): string => value.trim().replace(',', '.');
+
+export const isValidItemNumber = (value: string): boolean => {
+  const normalized = normalizeItemNumber(value);
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)
+    && Number.isFinite(Number(normalized));
+};
+
 const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
   const draft: ItemDraft = {};
   for (const item of purchase?.items ?? []) {
     if (item.id != null) {
       draft[item.id] = {
         included: !item.excluded,
-        quantity: item.approvedQuantity ?? item.quantity,
+        quantity: trimZeros(item.approvedQuantity ?? item.quantity),
         // У позиции со склада сервер отдаёт ноль: в черновик его не берём, иначе
         // после снятия отметки в поле остался бы ноль вместо настоящей цены.
-        price: item.inStock ? '' : item.estimatedPrice,
+        price: item.inStock ? '' : trimZeros(item.estimatedPrice),
       };
     }
   }
 
   return draft;
 };
-
-const trimZeros = (value: string): string =>
-  value.includes('.') ? value.replace(/\.?0+$/, '') : value;
 
 /**
  * Черновик состава. Сбрасывается при смене заявки, а не при каждом ответе
@@ -54,7 +62,7 @@ export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boole
       const next = { ...current };
       for (const item of purchase?.items ?? []) {
         if (item.id != null && !item.inStock && next[item.id]?.price === '') {
-          next[item.id] = { ...next[item.id], price: item.estimatedPrice };
+          next[item.id] = { ...next[item.id], price: trimZeros(item.estimatedPrice) };
         }
       }
 
@@ -83,8 +91,11 @@ const draftAmount = (purchase: PurchaseDetail, items: ItemDraft, isTriage: boole
     // Позиция со склада не покупается: цена ноль.
     const price = item.inStock ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
 
-    return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
-  }, 0);
+    const lineAmount = quantity * price;
+    return Number.isFinite(lineAmount)
+      ? sum + Math.round((lineAmount + Number.EPSILON * lineAmount) * 100)
+      : sum;
+  }, 0) / 100;
 
 export function Items({
   purchase,
@@ -161,10 +172,11 @@ export function Items({
                   aria-label={`Количество «${item.name}»`}
                   className="w-24"
                   isDisabled={!included || isSaving}
+                  isInvalid={included && !isValidItemNumber(draft?.quantity ?? item.approvedQuantity ?? item.quantity)}
                 >
                   <Input
                     inputMode="decimal"
-                    value={trimZeros(draft?.quantity ?? item.quantity)}
+                    value={draft?.quantity ?? item.approvedQuantity ?? item.quantity}
                     onChange={(event) =>
                       item.id != null
                     && setItems((current) => ({
@@ -187,10 +199,11 @@ export function Items({
                   aria-label={`Цена «${item.name}»`}
                   className="w-28"
                   isDisabled={isSaving || item.inStock}
+                  isInvalid={included && !item.inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice)}
                 >
                   <Input
                     inputMode="decimal"
-                    value={item.inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
+                    value={item.inStock ? '0' : (draft?.price ?? item.estimatedPrice)}
                     onChange={(event) =>
                       item.id != null
                     && setItems((current) => ({

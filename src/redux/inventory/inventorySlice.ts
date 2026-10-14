@@ -43,6 +43,9 @@ const DEFAULT_UPD_FILTERS: InventoryUpdFilters = {
 const DEFAULT_SORT: InventorySort = { column: 'createdAt', direction: 'DESC' };
 
 const initialState: InventoryState = {
+  listRequestId: 0,
+  nomenclatureRequestId: 0,
+  updListRequestId: 0,
   items: [],
   page: 1,
   pageSize: DEFAULT_INVENTORY_PAGE_SIZE,
@@ -122,6 +125,7 @@ const inventorySlice = createSlice({
   initialState,
   reducers: {
     inventoryListFetch: (state) => {
+      state.listRequestId += 1;
       state.loading = true;
       state.error = null;
     },
@@ -231,6 +235,7 @@ const inventorySlice = createSlice({
     },
 
     inventoryNomenclatureFetch: (state) => {
+      state.nomenclatureRequestId += 1;
       state.nomenclatureLoading = true;
     },
     inventoryNomenclatureFetched: (
@@ -317,6 +322,7 @@ const inventorySlice = createSlice({
     },
 
     inventoryUpdListFetch: (state) => {
+      state.updListRequestId += 1;
       state.updLoading = true;
       state.updError = null;
     },

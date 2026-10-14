@@ -10,7 +10,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
@@ -47,9 +47,11 @@ export function CitizenAppealDetailPanel({
   );
 
   const [adminComment, setAdminComment] = useState('');
+  const initializedDetailId = useRef<number | null>(null);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
   useEffect(() => {
+    initializedDetailId.current = null;
     void dispatch(fetchCitizenAppealDetail(appealId));
   }, [appealId, dispatch]);
 
@@ -61,7 +63,8 @@ export function CitizenAppealDetailPanel({
   }, [dispatch]);
 
   useEffect(() => {
-    if (detail?.id === appealId) {
+    if (detail?.id === appealId && initializedDetailId.current !== appealId) {
+      initializedDetailId.current = appealId;
       setAdminComment(detail.adminComment ?? '');
     }
   }, [appealId, detail]);
@@ -83,7 +86,7 @@ export function CitizenAppealDetailPanel({
     try {
       await dispatch(
         updateCitizenAppeal(appealId, {
-          adminComment: adminComment.trim() || null,
+          adminComment: adminComment.trim(),
         }),
       );
       toast.success('Комментарий сохранён');

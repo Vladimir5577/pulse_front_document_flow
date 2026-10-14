@@ -258,6 +258,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     ) {
       await new Promise((resolve) => window.setTimeout(resolve, 200));
     }
+    return !unsentRef.current && Date.now() - lastChangeAtRef.current >= QUIET_BEFORE_LEAVE_MS;
   }, []);
 
   // Закрытие из сессии выводит и файл не пишет. Запись — только storeDocument.
@@ -276,7 +277,10 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     if (!session || savingStoppedRef.current) {
       return false;
     }
-    await settle();
+    if (!(await settle())) {
+      toast.error('Изменения не сохранены, попробуйте ещё раз');
+      return false;
+    }
     if (savingStoppedRef.current) {
       return false;
     }

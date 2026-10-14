@@ -31,7 +31,7 @@ export type FinanceKpiCardData = {
   kpiCurrent: string;
   kpiChangePercent: string;
   kpiChangeDirection: 'up' | 'down' | 'flat';
-  kpiTrend: number[];
+  kpiTrend: (number | null)[];
 };
 
 export interface AnalyticsState {

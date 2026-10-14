@@ -70,8 +70,8 @@ export default function AnalyticsUniversalChart({
   const sortedBreakdownKeys = useMemo(() => {
     const { series } = breakdownData;
     return Object.keys(series).sort((a, b) => {
-      const sumA = series[a]?.reduce((s, v) => s + v, 0) ?? 0;
-      const sumB = series[b]?.reduce((s, v) => s + v, 0) ?? 0;
+      const sumA = series[a]?.reduce<number>((s, v) => s + (v ?? 0), 0) ?? 0;
+      const sumB = series[b]?.reduce<number>((s, v) => s + (v ?? 0), 0) ?? 0;
       return sumB - sumA;
     });
   }, [breakdownData]);
@@ -157,11 +157,11 @@ export default function AnalyticsUniversalChart({
   const stackSeriesForView = sliceFocused ? [baseStackSeries![currentSlice]] : baseStackSeries;
 
   const periodLabel = periodTotals[clampedPeriodIndex]?.label ?? '';
-  const periodValue = Number(periodTotals[clampedPeriodIndex]?.value ?? 0);
-  const periodValueShort = unit
+  const periodValue = periodTotals[clampedPeriodIndex]?.value;
+  const periodValueShort = periodValue == null ? '—' : unit
     ? `${formatValueMillions(periodValue)} ${unit}`
     : formatValueMillions(periodValue);
-  const periodValueFull = unit
+  const periodValueFull = periodValue == null ? '—' : unit
     ? `${formatValueMillionsFull(periodValue)} ${unit}`
     : formatValueMillionsFull(periodValue);
   const weekCount = periodTotals.length;

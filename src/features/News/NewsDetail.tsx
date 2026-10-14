@@ -126,7 +126,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
     try {
       await dispatch(createNewsComment(postId, trimmed));
-      setCommentText('');
+      setCommentText((current) => current === commentText ? '' : current);
       toast.success('Комментарий отправлен');
     } catch {
       // Ошибка обрабатывается в apiFetch

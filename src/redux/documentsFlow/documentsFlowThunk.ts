@@ -188,8 +188,9 @@ export interface FetchIncomingDocumentsParams {
 
 export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(incomingListFetch());
+    const requestId = getState().documentsFlow.inDocuments.requestId;
     try {
-      dispatch(incomingListFetch());
       const state = getState().documentsFlow.inDocuments;
       const page = params.page ?? state.page ?? DEFAULT_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -218,11 +219,15 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
         },
       );
 
-      dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
+      if (getState().documentsFlow.inDocuments.requestId === requestId) {
+        dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
+      }
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
-      dispatch(incomingListFetchError(message));
+      if (getState().documentsFlow.inDocuments.requestId === requestId) {
+        dispatch(incomingListFetchError(message));
+      }
       throw e;
     }
   };
@@ -235,8 +240,9 @@ export interface FetchOutgoingDocumentsParams {
 
 export const fetchOutgoingDocuments = (params: FetchOutgoingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(outgoingListFetch());
+    const requestId = getState().documentsFlow.outDocuments.requestId;
     try {
-      dispatch(outgoingListFetch());
       const state = getState().documentsFlow.outDocuments;
       const page = params.page ?? state.page ?? DEFAULT_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -260,11 +266,15 @@ export const fetchOutgoingDocuments = (params: FetchOutgoingDocumentsParams = {}
         },
       );
 
-      dispatch(outgoingListFetched({ response: data, page, pageSize, filters }));
+      if (getState().documentsFlow.outDocuments.requestId === requestId) {
+        dispatch(outgoingListFetched({ response: data, page, pageSize, filters }));
+      }
       return data;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
-      dispatch(outgoingListFetchError(message));
+      if (getState().documentsFlow.outDocuments.requestId === requestId) {
+        dispatch(outgoingListFetchError(message));
+      }
       throw e;
     }
   };

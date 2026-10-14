@@ -245,6 +245,7 @@ export type OutgoingDocumentsFilters = {
 };
 
 export type DocumentsFlowInDocumentsState = {
+  requestId: number;
   loading: boolean;
   error: string | null;
   items: IncomingDocumentListItemDto[];
@@ -257,6 +258,7 @@ export type DocumentsFlowInDocumentsState = {
 };
 
 export type DocumentsFlowOutDocumentsState = {
+  requestId: number;
   loading: boolean;
   error: string | null;
   items: DocumentListItemDto[];

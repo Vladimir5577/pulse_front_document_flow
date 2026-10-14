@@ -35,8 +35,8 @@ export function findMetricByKey(
   return undefined;
 }
 
-export function extractMetricTrend(periods: AnalyticsUniversalChartWeek[], key: string): number[] {
-  return periods.map((week) => findMetricByKey(week.reports, key)?.valueNumber ?? 0);
+export function extractMetricTrend(periods: AnalyticsUniversalChartWeek[], key: string): (number | null)[] {
+  return periods.map((week) => findMetricByKey(week.reports, key)?.valueNumber ?? null);
 }
 
 export function extractChildrenBreakdown(
@@ -58,7 +58,7 @@ export function extractChildrenBreakdown(
     series[childKey] = periods.map((week) => {
       const metric = findMetricByKey(week.reports, rootMetricKey);
       const child = metric?.children?.find((node) => node.metric_key === childKey);
-      return child?.valueNumber ?? 0;
+      return child?.valueNumber ?? null;
     });
   }
 
@@ -88,7 +88,7 @@ export function buildStackedChartData(
   return trendWithValues.map((point, index) => {
     const row: StackedChartDatum = { label: point.label, value: point.value };
     stackSeries.forEach((stack) => {
-      row[stack.dataKey] = breakdownSeries[stack.dataKey]?.[index] ?? 0;
+      row[stack.dataKey] = breakdownSeries[stack.dataKey]?.[index] ?? null;
     });
     return row;
   });
@@ -102,7 +102,7 @@ export function buildRadialSlices(
 ): RadialSlice[] {
   return sortedKeys.map((key, i) => ({
     label: breakdownLabels[key] ?? key,
-    value: breakdownSeries[key]?.[periodIndex] ?? 0,
+    value: breakdownSeries[key]?.[periodIndex] ?? null,
     fill: chartColors[i % chartColors.length],
   }));
 }
@@ -117,11 +117,11 @@ export function findChildrenSumMismatches(
 
   periods.forEach((week, index) => {
     const metric = findMetricByKey(week.reports, rootMetricKey);
-    if (!metric || !metric.children?.length) {
+    if (!metric || metric.valueNumber == null || !metric.children?.length || metric.children.some((child) => child.valueNumber == null)) {
       return;
     }
 
-    const parentValue = metric.valueNumber ?? 0;
+    const parentValue = metric.valueNumber;
     const childrenSum = metric.children.reduce(
       (sum, child) => sum + (child.valueNumber ?? 0),
       0,

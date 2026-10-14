@@ -32,6 +32,7 @@ const DEFAULT_FORM_STATE: ProfileFormState = {
 export function ProfileSettingsForm() {
   const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const userId = useAppSelector((state) => state.auth.user?.id);
   const [form, setForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
   const [initialForm, setInitialForm] = React.useState<ProfileFormState>(DEFAULT_FORM_STATE);
   const [statusOptions, setStatusOptions] = React.useState<ProfileStatusOption[]>([]);
@@ -42,6 +43,7 @@ export function ProfileSettingsForm() {
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const localAvatarObjectUrlRef = React.useRef<string | null>(null);
+  const initializedUserId = React.useRef<number | null>(null);
 
   const revokeLocalAvatarObjectUrl = React.useCallback(() => {
     if (localAvatarObjectUrlRef.current) {
@@ -51,10 +53,16 @@ export function ProfileSettingsForm() {
   }, []);
 
   React.useEffect(() => {
-    if (!accessToken) {
+    initializedUserId.current = null;
+    return revokeLocalAvatarObjectUrl;
+  }, [userId, revokeLocalAvatarObjectUrl]);
+
+  React.useEffect(() => {
+    if (!accessToken || userId == null) {
       setIsLoading(false);
       return;
     }
+    if (initializedUserId.current === userId) return;
 
     let mounted = true;
 
@@ -65,6 +73,7 @@ export function ProfileSettingsForm() {
         if (!mounted) {
           return;
         }
+        initializedUserId.current = userId;
         const nextState: ProfileFormState = {
           login: profile.login,
           phone: profile.phone,
@@ -89,9 +98,8 @@ export function ProfileSettingsForm() {
     void run();
     return () => {
       mounted = false;
-      revokeLocalAvatarObjectUrl();
     };
-  }, [accessToken, revokeLocalAvatarObjectUrl]);
+  }, [accessToken, userId, revokeLocalAvatarObjectUrl]);
 
   const hasChanges = useMemo(() => {
     return (
@@ -152,6 +160,7 @@ export function ProfileSettingsForm() {
     }
 
     setIsSaving(true);
+    const submittedAvatarUrl = localAvatarObjectUrlRef.current;
     try {
       const savedProfile = await updateProfileData(accessToken, {
         login: form.login,
@@ -169,11 +178,19 @@ export function ProfileSettingsForm() {
         password: '',
         passwordRepeat: '',
       };
-      setForm(nextState);
+      setForm((current) => ({
+        login: current.login === form.login ? nextState.login : current.login,
+        phone: current.phone === form.phone ? nextState.phone : current.phone,
+        status: current.status === form.status ? nextState.status : current.status,
+        password: current.password === form.password ? '' : current.password,
+        passwordRepeat: current.passwordRepeat === form.passwordRepeat ? '' : current.passwordRepeat,
+      }));
       setInitialForm(nextState);
-      setAvatarFile(null);
-      revokeLocalAvatarObjectUrl();
-      setAvatarUrl(savedProfile.avatarUrl);
+      if (localAvatarObjectUrlRef.current === submittedAvatarUrl) {
+        setAvatarFile(null);
+        revokeLocalAvatarObjectUrl();
+        setAvatarUrl(savedProfile.avatarUrl);
+      }
       setInitialAvatarUrl(savedProfile.avatarUrl);
       dispatch(userAvatarUpdated(savedProfile.avatarUrl));
 

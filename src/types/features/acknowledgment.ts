@@ -112,6 +112,7 @@ export interface AcknowledgmentState {
   adminPage: number;
   adminLimit: number;
   adminLoading: boolean;
+  adminListRequestId: number;
   adminError: string | null;
 
   adminDocument: AckDocument | null;

@@ -126,9 +126,9 @@ export interface FetchInventoryListParams {
 
 export const fetchInventoryList = (params: FetchInventoryListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    dispatch(inventoryListFetch());
+    const requestId = getState().inventory.listRequestId;
     try {
-      dispatch(inventoryListFetch());
-
       const state = getState().inventory;
       const page = params.page ?? state.page ?? 1;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_INVENTORY_PAGE_SIZE;
@@ -140,9 +140,13 @@ export const fetchInventoryList = (params: FetchInventoryListParams = {}) =>
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryListFetched(responseData));
+      if (getState().inventory.listRequestId === requestId) {
+        dispatch(inventoryListFetched(responseData));
+      }
     } catch (error) {
-      dispatch(inventoryListFetchError(errorMessage(error)));
+      if (getState().inventory.listRequestId === requestId) {
+        dispatch(inventoryListFetchError(errorMessage(error)));
+      }
     }
   };
 
@@ -293,8 +297,9 @@ export const fetchInventoryCategories = (onlyActive = false) =>
  */
 export const fetchInventoryNomenclature = (page?: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    dispatch(inventoryNomenclatureFetch());
+    const requestId = getState().inventory.nomenclatureRequestId;
     try {
-      dispatch(inventoryNomenclatureFetch());
       const state = getState().inventory;
       const accessToken = getState().auth.accessToken;
 
@@ -303,7 +308,9 @@ export const fetchInventoryNomenclature = (page?: number) =>
           `${BASE}/nomenclature`,
           { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
         );
-        dispatch(inventoryNomenclatureFetched({ nomenclature: responseData.nomenclature }));
+        if (getState().inventory.nomenclatureRequestId === requestId) {
+          dispatch(inventoryNomenclatureFetched({ nomenclature: responseData.nomenclature }));
+        }
         return;
       }
 
@@ -320,9 +327,13 @@ export const fetchInventoryNomenclature = (page?: number) =>
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryNomenclatureFetched(responseData));
+      if (getState().inventory.nomenclatureRequestId === requestId) {
+        dispatch(inventoryNomenclatureFetched(responseData));
+      }
     } catch {
-      dispatch(inventoryNomenclatureFetchError());
+      if (getState().inventory.nomenclatureRequestId === requestId) {
+        dispatch(inventoryNomenclatureFetchError());
+      }
     }
   };
 
@@ -550,9 +561,9 @@ export const buildInventoryUpdQuery = (page: number, filters: InventoryUpdFilter
 
 export const fetchInventoryUpdList = (page?: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    dispatch(inventoryUpdListFetch());
+    const requestId = getState().inventory.updListRequestId;
     try {
-      dispatch(inventoryUpdListFetch());
-
       const state = getState().inventory;
       const accessToken = getState().auth.accessToken;
 
@@ -561,9 +572,13 @@ export const fetchInventoryUpdList = (page?: number) =>
         { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
       );
 
-      dispatch(inventoryUpdListFetched(responseData));
+      if (getState().inventory.updListRequestId === requestId) {
+        dispatch(inventoryUpdListFetched(responseData));
+      }
     } catch (error) {
-      dispatch(inventoryUpdListFetchError(errorMessage(error)));
+      if (getState().inventory.updListRequestId === requestId) {
+        dispatch(inventoryUpdListFetchError(errorMessage(error)));
+      }
     }
   };
 

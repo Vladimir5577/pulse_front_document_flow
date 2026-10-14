@@ -288,6 +288,9 @@ export interface InventoryItemPayload {
 }
 
 export interface InventoryState {
+  listRequestId: number;
+  nomenclatureRequestId: number;
+  updListRequestId: number;
   items: InventoryItem[];
   page: number;
   pageSize: number;

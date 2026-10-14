@@ -2,7 +2,7 @@
 
 import { Badge, Button, Skeleton, Spinner, Table, Tabs } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useConfirm } from '@/components/Dialog';
@@ -74,6 +74,11 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   const [assignees, setAssignees] = useState<AckAssignee[]>([]);
   const [reportFilter, setReportFilter] = useState<'' | AckReportFilter>('');
   const [uploading, setUploading] = useState(false);
+  const initializedDocument = useRef<{ id: number; detailReady: boolean } | null>(null);
+
+  useLayoutEffect(() => {
+    initializedDocument.current = null;
+  }, [documentId]);
 
   useEffect(() => {
     setReportFilter('');
@@ -94,30 +99,34 @@ export function AcknowledgmentAdminDocumentDetailPanel({
       ? storeDocument
       : (adminItems.find((row) => row.id === documentId) ?? storeDocument);
   const detailReady = storeDocument?.id === documentId;
+  const assigneeDocumentId = document?.id;
+  const documentAudience = document?.audience;
+  const documentIsDraft = document?.isDraft;
 
   useLayoutEffect(() => {
     if (!document || document.id !== documentId) return;
+    if (initializedDocument.current?.id === documentId
+      && (initializedDocument.current.detailReady || !detailReady)) return;
+    initializedDocument.current = { id: documentId, detailReady };
     setTitle(document.title);
     setCategoryId(document.category?.id ?? null);
     setAudience(document.audience);
     setDeadline(document.deadline ?? '');
-    if (storeDocument?.id === documentId) {
-      setDescription(storeDocument.description ?? '');
-    }
-  }, [document, documentId, storeDocument]);
+    setDescription(detailReady ? storeDocument?.description ?? '' : '');
+  }, [document, documentId, detailReady, storeDocument]);
 
   useEffect(() => {
-    if (!document || document.id !== documentId || document.audience !== 'SELECTED' || !document.isDraft) {
+    if (assigneeDocumentId !== documentId || documentAudience !== 'SELECTED' || !documentIsDraft) {
       return;
     }
     let cancelled = false;
-    void dispatch(fetchAckSelectedAssignees(document.id)).then((people) => {
+    void dispatch(fetchAckSelectedAssignees(documentId)).then((people) => {
       if (!cancelled) setAssignees(people);
     });
     return () => {
       cancelled = true;
     };
-  }, [dispatch, document, documentId]);
+  }, [dispatch, assigneeDocumentId, documentAudience, documentIsDraft, documentId]);
 
   const life = document && document.id === documentId ? ackLifecycle(document) : null;
   const isDraft = life?.key === 'draft';

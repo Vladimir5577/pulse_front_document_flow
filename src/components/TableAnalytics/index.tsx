@@ -13,7 +13,7 @@ type BreakdownTableRow = {
   id: string;
   category: string;
   unit: string;
-  values: number[];
+  values: (number | null)[];
   level: number;
 };
 
@@ -55,13 +55,13 @@ function buildRowsFromAllMetrics(
   for (const metric of reports) {
     const existing = metricMap.get(metric.metric_key);
     if (existing) {
-      existing.values[weekIndex] = metric.valueNumber ?? 0;
+      existing.values[weekIndex] = metric.valueNumber;
       if (!existing.unit && metric.unit) {
         existing.unit = metric.unit;
       }
     } else {
-      const values = Array.from({ length: weeksCount }, () => 0);
-      values[weekIndex] = metric.valueNumber ?? 0;
+      const values: (number | null)[] = Array.from({ length: weeksCount }, () => null);
+      values[weekIndex] = metric.valueNumber;
       metricMap.set(metric.metric_key, {
         id: metric.metric_key,
         category: metric.name,
@@ -121,7 +121,11 @@ export const TableAnalytics = memo(function TableAnalytics({
         compareResult = left.category.localeCompare(right.category, 'ru');
       } else if (sort.columnId.startsWith('period-')) {
         const periodIndex = Number(sort.columnId.replace('period-', ''));
-        compareResult = left.values[periodIndex] - right.values[periodIndex];
+        const leftValue = left.values[periodIndex];
+        const rightValue = right.values[periodIndex];
+        if (leftValue == null) return rightValue == null ? 0 : 1;
+        if (rightValue == null) return -1;
+        compareResult = leftValue - rightValue;
       }
 
       return sort.direction === 'asc' ? compareResult : -compareResult;
@@ -200,14 +204,14 @@ export const TableAnalytics = memo(function TableAnalytics({
                     </Table.Cell>
                     {row.values.map((value, valueIndex) => (
                       <Table.Cell key={`${row.id}-${valueIndex}`}>
-                        <MetricValue
+                        {value == null ? '—' : <MetricValue
                           value={value}
                           unit={row.unit || undefined}
                           metricKey={row.id}
                           periodStartDate={periodStartDates[valueIndex] ?? ''}
                           periodEndDate={periodEndDates[valueIndex] ?? ''}
                           onValueClick={rowValueClick}
-                        />
+                        />}
                       </Table.Cell>
                     ))}
                   </Table.Row>

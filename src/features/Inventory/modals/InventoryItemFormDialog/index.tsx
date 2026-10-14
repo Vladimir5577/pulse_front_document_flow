@@ -215,6 +215,7 @@ export function InventoryItemFormDialog({
         setForm((prev) => ({
           ...prev,
           nomenclatures: prev.nomenclatures.slice(created),
+          quantity: String(payload.quantity),
         }));
         void dispatch(fetchInventoryList());
       }

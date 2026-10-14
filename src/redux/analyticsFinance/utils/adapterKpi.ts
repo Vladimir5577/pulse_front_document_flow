@@ -18,16 +18,15 @@ export function findRootMetric(
 export function extractMetricTrend(
   weeks: FinanceReportsApiResponse['weeks'],
   metricKey: string,
-): number[] {
-  return weeks.map((week) => findRootMetric(week.reports, metricKey)?.valueNumber ?? 0);
+): (number | null)[] {
+  return weeks.map((week) => findRootMetric(week.reports, metricKey)?.valueNumber ?? null);
 }
 
 
-function formatFinanceKpiChangePercent(change: number, current: number): string {
-  if (current === 0) {
-    return change === 0 ? '0.00%' : `${change > 0 ? '+' : ''}0.00%`;
-  }
-  return (change < 0 ? '' : '+') + ((change / current) * 100).toFixed(2) + '%';
+function formatFinanceKpiChangePercent(change: number, previous: number): string {
+  if (previous === 0) return '';
+  const percent = (change / previous) * 100;
+  return (percent < 0 ? '' : '+') + percent.toFixed(2) + '%';
 }
 
 function getFinanceKpiChangeDirection(change: number): FinanceKpiChangeDirection {
@@ -36,15 +35,15 @@ function getFinanceKpiChangeDirection(change: number): FinanceKpiChangeDirection
   return 'flat';
 }
 
-function buildFinanceKpiBlock(trend: number[]): FinanceKpiCardData {
-  const current = trend[trend.length - 1] ?? 0;
+function buildFinanceKpiBlock(trend: (number | null)[]): FinanceKpiCardData {
+  const current = trend[trend.length - 1] ?? null;
   const previous = trend.length >= 2 ? trend[trend.length - 2] : current;
-  const change = current - previous;
+  const change = current != null && previous != null ? current - previous : null;
 
   return {
-    kpiChangePercent: formatFinanceKpiChangePercent(change, current),
-    kpiChangeDirection: getFinanceKpiChangeDirection(change),
-    kpiCurrent: formatValueMillions(current),
+    kpiChangePercent: change != null && previous != null ? formatFinanceKpiChangePercent(change, previous) : '',
+    kpiChangeDirection: getFinanceKpiChangeDirection(change ?? 0),
+    kpiCurrent: current == null ? '—' : formatValueMillions(current),
     kpiTrend: trend,
   };
 }
