@@ -139,7 +139,7 @@ export function Positions({ detail }: PositionsProps) {
                             </span>
                             {item.excluded ? (
                               <span className="text-danger ml-2 text-xs font-normal">
-                                        снята директором
+                                  снята
                               </span>
                             ) : null}
                             {!item.excluded ? <PositionDocuments detail={detail} item={item} /> : null}

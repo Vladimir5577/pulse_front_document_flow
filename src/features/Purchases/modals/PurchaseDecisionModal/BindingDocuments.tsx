@@ -3,7 +3,7 @@
 import { ArrowDownToLine, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Checkbox, ListBox, Select } from '@heroui/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm } from '@/components/Dialog';
@@ -70,8 +70,17 @@ const signedCovers = (purchase: PurchaseDetail, file: PurchaseFile, onlyOne: boo
 };
 
 /** Чего не хватает, чтобы закрыть шаг «счета». Зеркалит PurchaseDocumentBinding::assertComplete на бэке. */
-export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
-  const toBuy = purchase.items.filter((item) => !item.excluded && !item.inStock);
+export function purchaseBindingGaps(
+  purchase: PurchaseDetail,
+  draft?: Record<number, { included: boolean; inStock: boolean }>,
+): string | null {
+  const toBuy = purchase.items.filter((item) => {
+    const row = item.id != null ? draft?.[item.id] : undefined;
+    const excluded = row != null ? !row.included : item.excluded;
+    const inStock = row != null ? row.inStock : item.inStock;
+
+    return !excluded && !inStock;
+  });
   if (toBuy.length === 0) {
     return null;
   }
@@ -361,10 +370,15 @@ interface ItemProps {
   item: PurchaseItem;
   bindings: Bindings;
   isDisabled: boolean;
+  belowStock?: ReactNode;
+  inStock: boolean;
+  onInStockChange: (selected: boolean) => void;
 }
 
 /** Строка позиции: «на складе», а при нескольких документах — выбор договора и счёта. */
-export function PurchaseItemBinding({ purchase, item, bindings, isDisabled }: ItemProps) {
+export function PurchaseItemBinding({
+  purchase, item, bindings, isDisabled, belowStock, inStock, onInStockChange,
+}: ItemProps) {
   const itemId = item.id;
   if (itemId == null || item.excluded) {
     return null;
@@ -413,23 +427,26 @@ export function PurchaseItemBinding({ purchase, item, bindings, isDisabled }: It
     <div className="flex shrink-0 items-center gap-2">
       {/* У позиции со склада выбора нет, но место держим: иначе количество и цена съедут вправо. */}
       {contracts.length > 1
-        ? (item.inStock ? <span className="w-40" /> : renderSelect('Договор', contracts, item.contractFileId, 'contractFileId'))
+        ? (inStock ? <span className="w-40" /> : renderSelect('Договор', contracts, item.contractFileId, 'contractFileId'))
         : null}
       {invoices.length > 1
-        ? (item.inStock ? <span className="w-40" /> : renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId'))
+        ? (inStock ? <span className="w-40" /> : renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId'))
         : null}
-      <Checkbox
-        isSelected={item.inStock}
-        isDisabled={disabled}
-        onChange={(selected) => void bindings.save({ items: [{ id: itemId, inStock: selected }] })}
-      >
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <span className="text-muted text-xs whitespace-nowrap">На складе</span>
-        </Checkbox.Content>
-      </Checkbox>
+      <div className="flex flex-col items-start gap-1">
+        <Checkbox
+          isSelected={inStock}
+          isDisabled={disabled}
+          onChange={onInStockChange}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <span className="text-muted text-xs whitespace-nowrap">На складе</span>
+          </Checkbox.Content>
+        </Checkbox>
+        {belowStock}
+      </div>
     </div>
   );
 }

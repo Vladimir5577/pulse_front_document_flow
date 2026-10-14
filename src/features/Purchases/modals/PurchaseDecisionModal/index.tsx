@@ -119,7 +119,9 @@ export function PurchaseDecisionModal({
     stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
   );
   const isTriage = myStage?.purpose.value === 'TRIAGE';
-  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, isTriage);
+  /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
+  const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
+  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, editsLines);
 
   const purchaseId = purchase?.id;
   useEffect(() => {
@@ -170,8 +172,6 @@ export function PurchaseDecisionModal({
   );
 
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
-  /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
-  const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
 
   const finish = useCallback(
     (purchaseId: number, successMessage: string) => {
@@ -303,13 +303,14 @@ export function PurchaseDecisionModal({
         undefined,
         editsLines && !isTriage
           ? purchase.items.flatMap((item) => (
-            item.id == null || item.excluded
+            item.id == null
               ? []
               : [{
                 id: item.id,
-                included: true,
+                included: items[item.id]?.included ?? !item.excluded,
+                inStock: items[item.id]?.inStock ?? item.inStock,
                 quantity: items[item.id]?.quantity,
-                estimatedPrice: item.inStock ? undefined : items[item.id]?.price,
+                estimatedPrice: (items[item.id]?.inStock ?? item.inStock) ? undefined : items[item.id]?.price,
               }]
           ))
           : undefined,
@@ -454,7 +455,7 @@ export function PurchaseDecisionModal({
     || purchase.files.some((file) => file.type.value === 'INVOICE')
     || contractFiles.length > 1
   );
-  const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase) : null;
+  const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase, items) : null;
   const hasRequiredFile = isInvoiceStep
     ? bindingGaps == null
     : requiredFileType == null
@@ -640,9 +641,11 @@ export function PurchaseDecisionModal({
                         {primaryLabel}
                       </Button>
                     ) : null}
-                    {isTriage && !hasIncluded ? (
+                    {editsLines && !hasIncluded ? (
                       <p className="text-danger text-xs">
-                        Все позиции сняты — это отказ, оформите его кнопкой отказа.
+                        {isTriage
+                          ? 'Все позиции сняты — это отказ, оформите его кнопкой отказа.'
+                          : 'Все позиции сняты — верните заявку на доработку.'}
                       </p>
                     ) : null}
                   </aside>

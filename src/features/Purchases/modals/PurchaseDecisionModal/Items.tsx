@@ -12,7 +12,7 @@ import {
 import { formatPurchaseAmount } from '../../utils/utils';
 
 /** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
-type ItemDraft = Record<number, { included: boolean; quantity: string; price: string }>;
+type ItemDraft = Record<number, { included: boolean; quantity: string; price: string; inStock: boolean }>;
 
 const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
   const draft: ItemDraft = {};
@@ -20,6 +20,7 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
     if (item.id != null) {
       draft[item.id] = {
         included: !item.excluded,
+        inStock: item.inStock,
         quantity: item.approvedQuantity ?? item.quantity,
         // У позиции со склада сервер отдаёт ноль: в черновик его не берём, иначе
         // после снятия отметки в поле остался бы ноль вместо настоящей цены.
@@ -38,7 +39,7 @@ const trimZeros = (value: string): string =>
  * Черновик состава. Сбрасывается при смене заявки, а не при каждом ответе
  * сервера: загрузка счёта не должна стирать набранные количество и цену.
  */
-export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boolean, isTriage: boolean) {
+export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boolean, editsLines: boolean) {
   const [items, setItems] = useState<ItemDraft>({});
   const purchaseId = purchase?.id;
 
@@ -63,25 +64,25 @@ export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stockKey]);
 
-  const hasIncluded = isTriage
+  const hasIncluded = editsLines
     ? Object.values(items).some((item) => item.included)
     : (purchase?.items.some((item) => !item.excluded) ?? false);
 
   return { items, setItems, hasIncluded };
 }
 
-const draftAmount = (purchase: PurchaseDetail, items: ItemDraft, isTriage: boolean): number =>
+const draftAmount = (purchase: PurchaseDetail, items: ItemDraft, editsLines: boolean): number =>
   purchase.items.reduce((sum, item) => {
     const draft = item.id != null ? items[item.id] : undefined;
-    if (isTriage && (!draft || !draft.included)) {
+    if (editsLines && (!draft || !draft.included)) {
       return sum;
     }
-    if (!isTriage && item.excluded) {
+    if (!editsLines && item.excluded) {
       return sum;
     }
     const quantity = Number((draft?.quantity ?? item.approvedQuantity ?? item.quantity).replace(',', '.'));
     // Позиция со склада не покупается: цена ноль.
-    const price = item.inStock ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
+    const price = (draft?.inStock ?? item.inStock) ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
 
     return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
   }, 0);
@@ -106,54 +107,73 @@ export function Items({
   bindings: ReturnType<typeof usePurchaseBindings>;
 }) {
   const amount = useMemo(
-    () => draftAmount(purchase, items, isTriage),
-    [isTriage, items, purchase],
+    () => draftAmount(purchase, items, editsLines),
+    [editsLines, items, purchase],
   );
+
+  const hasActions = editsLines || showBindings;
+  const columns = hasActions
+    ? 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_auto]'
+    : 'grid-cols-[minmax(8rem,1fr)_6rem_7rem]';
 
   return (
     <>
-      <ul className="divide-default-200 divide-y">
+      <ul className={`divide-default-200 grid divide-y gap-x-3 overflow-x-auto ${columns}`}>
+        {purchase.items.length > 0 ? (
+          <li className="text-muted col-span-full grid grid-cols-subgrid items-center border-l-4 border-l-transparent pb-1 pl-2 text-xs">
+            <span>Наименование</span>
+            <span className="text-left">Кол-во</span>
+            <span className="text-left">Цена</span>
+            {hasActions ? <span>Действия</span> : null}
+          </li>
+        ) : null}
         {purchase.items.map((item) => {
           const draft = item.id != null ? items[item.id] : undefined;
-          const included = isTriage ? (draft?.included ?? true) : !item.excluded;
+          const included = editsLines ? (draft?.included ?? !item.excluded) : !item.excluded;
+          const inStock = draft?.inStock ?? item.inStock;
+          const skipPurchase = editsLines ? (
+            <Checkbox
+              aria-label={`Не закупать «${item.name}»`}
+              isSelected={!included}
+              isDisabled={isSaving}
+              onChange={(selected) =>
+                item.id != null
+              && setItems((current) => ({
+                ...current,
+                [item.id as number]: {
+                  ...current[item.id as number],
+                  included: !selected,
+                  inStock: selected ? false : (current[item.id as number]?.inStock ?? item.inStock),
+                  quantity: current[item.id as number]?.quantity ?? item.quantity,
+                  price: current[item.id as number]?.price ?? item.estimatedPrice,
+                },
+              }))}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <span className="text-muted text-xs whitespace-nowrap">Не закупать</span>
+              </Checkbox.Content>
+            </Checkbox>
+          ) : null;
+          const showStock = showBindings && item.id != null && !item.excluded;
 
           return (
             <li
               key={item.id ?? item.name}
-              className="flex items-center gap-3 border-l-4 border-l-transparent py-2 pl-2"
+              className="col-span-full grid grid-cols-subgrid items-center border-l-4 border-l-transparent py-2 pl-2"
               style={{ borderLeftColor: purchaseItemInvoiceColor(purchase, item) ?? undefined }}
             >
-              {isTriage ? (
-                <Checkbox
-                  aria-label={`Закупать «${item.name}»`}
-                  isSelected={included}
-                  isDisabled={isSaving}
-                  onChange={(selected) =>
-                    item.id != null
-                  && setItems((current) => ({
-                    ...current,
-                    [item.id as number]: {
-                      included: selected,
-                      quantity: current[item.id as number]?.quantity ?? item.quantity,
-                      price: current[item.id as number]?.price ?? item.estimatedPrice,
-                    },
-                  }))}
-                >
-                  <Checkbox.Content>
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
-                  </Checkbox.Content>
-                </Checkbox>
-              ) : null}
-
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 <span
                   className={`min-w-0 truncate text-sm ${included ? 'text-foreground' : 'text-muted line-through'}`}
                 >
                   {item.name}
                 </span>
-                <InformationHint text={item.description?.trim() || 'Без описания'} />
+                {purchase.createdAs.value === 'FAST' ? null : (
+                  <InformationHint text={item.description?.trim() || 'Без описания'} />
+                )}
               </div>
 
               {editsLines ? (
@@ -170,7 +190,9 @@ export function Items({
                     && setItems((current) => ({
                       ...current,
                       [item.id as number]: {
+                        ...current[item.id as number],
                         included: current[item.id as number]?.included ?? true,
+                        inStock: current[item.id as number]?.inStock ?? item.inStock,
                         quantity: event.target.value,
                         price: current[item.id as number]?.price ?? item.estimatedPrice,
                       },
@@ -186,17 +208,19 @@ export function Items({
                 <TextField
                   aria-label={`Цена «${item.name}»`}
                   className="w-28"
-                  isDisabled={isSaving || item.inStock}
+                  isDisabled={!included || isSaving || inStock}
                 >
                   <Input
                     inputMode="decimal"
-                    value={item.inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
+                    value={inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
                     onChange={(event) =>
                       item.id != null
                     && setItems((current) => ({
                       ...current,
                       [item.id as number]: {
+                        ...current[item.id as number],
                         included: current[item.id as number]?.included ?? true,
+                        inStock: current[item.id as number]?.inStock ?? item.inStock,
                         quantity: current[item.id as number]?.quantity ?? item.quantity,
                         price: event.target.value,
                       },
@@ -208,13 +232,31 @@ export function Items({
                   {formatPurchaseAmount(Number(item.estimatedPrice))}
                 </span>
               )}
-              {showBindings ? (
-                <PurchaseItemBinding
-                  purchase={purchase}
-                  item={item}
-                  bindings={bindings}
-                  isDisabled={isSaving}
-                />
+              {hasActions ? (
+                <div className="flex shrink-0 items-center gap-2">
+                  {showStock ? (
+                    <PurchaseItemBinding
+                      purchase={purchase}
+                      item={item}
+                      bindings={bindings}
+                      isDisabled={isSaving}
+                      inStock={inStock}
+                      onInStockChange={(selected) =>
+                        item.id != null
+                      && setItems((current) => ({
+                        ...current,
+                        [item.id as number]: {
+                          ...current[item.id as number],
+                          included: selected ? true : (current[item.id as number]?.included ?? !item.excluded),
+                          inStock: selected,
+                          quantity: current[item.id as number]?.quantity ?? item.quantity,
+                          price: current[item.id as number]?.price || item.estimatedPrice,
+                        },
+                      }))}
+                      belowStock={skipPurchase}
+                    />
+                  ) : skipPurchase}
+                </div>
               ) : null}
             </li>
           );

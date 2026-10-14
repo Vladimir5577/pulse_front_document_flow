@@ -387,7 +387,7 @@ export const decidePurchaseTask = (
   taskId: number,
   decision: 'approve' | 'reject' | 'return',
   comment?: string,
-  items?: Array<{ id: number; included: boolean; quantity?: string; estimatedPrice?: string }>,
+  items?: Array<{ id: number; included: boolean; inStock?: boolean; quantity?: string; estimatedPrice?: string }>,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     dispatch(purchaseAction());
