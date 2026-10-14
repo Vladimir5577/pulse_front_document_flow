@@ -2,7 +2,6 @@
 
 import { ArrowDownToLine, Eye, File as FileIcon, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
-import { renderAsync } from 'docx-preview';
 import { useState } from 'react';
 
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -13,6 +12,7 @@ import {
   documentCommentFileDownloadPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
+import { renderDocxSafely } from '@/lib/docxPreview';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
 import { parseDocHtml } from '@/lib/parsers/parseDoc';
@@ -90,11 +90,7 @@ async function printAuthedPreviewFile(
     if (isOleCompound(header)) {
       body.innerHTML = await parseDocHtml(blob, filename);
     } else {
-      await renderAsync(blob, body, style, {
-        inWrapper: true,
-        breakPages: true,
-        ignoreLastRenderedPageBreak: false,
-      });
+      await renderDocxSafely(blob, body, style);
     }
     printWindow.focus();
     printWindow.print();

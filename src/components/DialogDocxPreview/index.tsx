@@ -1,8 +1,8 @@
 'use client';
 
 import { Modal, Spinner } from '@heroui/react';
-import { renderAsync } from 'docx-preview';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { renderDocxSafely } from '@/lib/docxPreview';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
 import { parseDocHtml } from '@/lib/parsers/parseDoc';
@@ -70,11 +70,7 @@ export function DialogDocxPreview({
           bodyRef.current.innerHTML = await parseDocHtml(blob, filename);
         } else {
           // ponytail: HTML approximation of DOCX — convert to PDF on backend if layout fidelity matters
-          await renderAsync(blob, bodyRef.current, styleRef.current ?? undefined, {
-            inWrapper: true,
-            breakPages: true,
-            ignoreLastRenderedPageBreak: false,
-          });
+          await renderDocxSafely(blob, bodyRef.current, styleRef.current ?? undefined);
         }
         if (!cancelled) setReady(true);
       })
