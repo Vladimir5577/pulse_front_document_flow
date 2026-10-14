@@ -1,4 +1,5 @@
-import { Checkbox, Input, TextField } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import { Checkbox, Input, ListBox, Select, TextField } from '@heroui/react';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 
 import type { PurchaseDetail } from '@/types/features/purchases';
@@ -34,6 +35,27 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
 
 const trimZeros = (value: string): string =>
   value.includes('.') ? value.replace(/\.?0+$/, '') : value;
+
+/** Полные классы сетки: Tailwind не видит собранную из кусков строку. */
+function itemsGrid(showInvoice: boolean, showContract: boolean, hasActions: boolean): string {
+  if (showInvoice && showContract && hasActions) {
+    return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_10rem_10rem_auto]';
+  }
+  if (showInvoice && showContract) {
+    return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_10rem_10rem]';
+  }
+  if ((showInvoice || showContract) && hasActions) {
+    return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_10rem_auto]';
+  }
+  if (showInvoice || showContract) {
+    return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_10rem]';
+  }
+  if (hasActions) {
+    return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_auto]';
+  }
+
+  return 'grid-cols-[minmax(8rem,1fr)_6rem_7rem]';
+}
 
 /**
  * Черновик состава. Сбрасывается при смене заявки, а не при каждом ответе
@@ -111,10 +133,13 @@ export function Items({
     [editsLines, items, purchase],
   );
 
-  const hasActions = editsLines || showBindings;
-  const columns = hasActions
-    ? 'grid-cols-[minmax(8rem,1fr)_6rem_7rem_auto]'
-    : 'grid-cols-[minmax(8rem,1fr)_6rem_7rem]';
+  const hasActions = !isTriage && (editsLines || showBindings);
+  const invoices = purchase.files.filter((file) => file.type.value === 'INVOICE');
+  const showInvoice = showBindings && invoices.length > 0;
+  const showContract = showBindings
+    && purchase.createdAs.value !== 'FAST'
+    && (purchase.contracts?.length ?? 0) > 0;
+  const columns = itemsGrid(showInvoice, showContract, hasActions);
 
   return (
     <>
@@ -124,6 +149,8 @@ export function Items({
             <span>Наименование</span>
             <span className="text-left">Кол-во</span>
             <span className="text-left">Цена</span>
+            {showInvoice ? <span>Счёт</span> : null}
+            {showContract ? <span>Договор</span> : null}
             {hasActions ? <span>Действия</span> : null}
           </li>
         ) : null}
@@ -136,18 +163,24 @@ export function Items({
               aria-label={`Не закупать «${item.name}»`}
               isSelected={!included}
               isDisabled={isSaving}
-              onChange={(selected) =>
-                item.id != null
-              && setItems((current) => ({
-                ...current,
-                [item.id as number]: {
-                  ...current[item.id as number],
-                  included: !selected,
-                  inStock: selected ? false : (current[item.id as number]?.inStock ?? item.inStock),
-                  quantity: current[item.id as number]?.quantity ?? item.quantity,
-                  price: current[item.id as number]?.price ?? item.estimatedPrice,
-                },
-              }))}
+              onChange={(selected) => {
+                if (item.id == null) {
+                  return;
+                }
+                setItems((current) => ({
+                  ...current,
+                  [item.id as number]: {
+                    ...current[item.id as number],
+                    included: !selected,
+                    inStock: selected ? false : (current[item.id as number]?.inStock ?? item.inStock),
+                    quantity: current[item.id as number]?.quantity ?? item.quantity,
+                    price: current[item.id as number]?.price ?? item.estimatedPrice,
+                  },
+                }));
+                if (selected) {
+                  void bindings.save({ items: [{ id: item.id, contractId: null, invoiceFileId: null }] });
+                }
+              }}
             >
               <Checkbox.Content>
                 <Checkbox.Control>
@@ -232,27 +265,119 @@ export function Items({
                   {formatPurchaseAmount(Number(item.estimatedPrice))}
                 </span>
               )}
+              {showInvoice ? (
+                <Select
+                  className="w-40"
+                  aria-label={`Счёт для «${item.name}»`}
+                  placeholder="Счёт"
+                  isDisabled={isSaving || inStock || !included || item.id == null}
+                  value={item.invoiceFileId != null ? String(item.invoiceFileId) : null}
+                  onChange={(next: Key | null) => {
+                    if (item.id == null) {
+                      return;
+                    }
+                    void bindings.save({ items: [{ id: item.id, invoiceFileId: next != null ? Number(next) : null }] });
+                    if (next != null) {
+                      setItems((current) => ({
+                        ...current,
+                        [item.id as number]: {
+                          ...current[item.id as number],
+                          included: current[item.id as number]?.included ?? true,
+                          inStock: false,
+                          quantity: current[item.id as number]?.quantity ?? item.quantity,
+                          price: current[item.id as number]?.price || item.estimatedPrice,
+                        },
+                      }));
+                    }
+                  }}
+                >
+                  <Select.Trigger className="min-w-0">
+                    <Select.Value className="min-w-0 truncate" />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Счёт">
+                      {invoices.map((file) => (
+                        <ListBox.Item key={file.id} id={String(file.id)} textValue={file.originalName}>
+                          {file.color ? (
+                            <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: file.color }} />
+                          ) : null}
+                          <span className="min-w-0 truncate">{file.originalName}</span>
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+              ) : null}
+              {showContract ? (
+                <Select
+                  className="w-40"
+                  aria-label={`Договор для «${item.name}»`}
+                  placeholder="Договор"
+                  isDisabled={isSaving || inStock || !included || item.id == null}
+                  value={item.contractId != null ? String(item.contractId) : null}
+                  onChange={(next: Key | null) => {
+                    if (item.id == null) {
+                      return;
+                    }
+                    void bindings.save({ items: [{ id: item.id, contractId: next != null ? Number(next) : null }] });
+                    if (next != null) {
+                      setItems((current) => ({
+                        ...current,
+                        [item.id as number]: {
+                          ...current[item.id as number],
+                          included: current[item.id as number]?.included ?? true,
+                          inStock: false,
+                          quantity: current[item.id as number]?.quantity ?? item.quantity,
+                          price: current[item.id as number]?.price || item.estimatedPrice,
+                        },
+                      }));
+                    }
+                  }}
+                >
+                  <Select.Trigger className="min-w-0">
+                    <Select.Value className="min-w-0 truncate" />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox aria-label="Договор">
+                      {(purchase.contracts ?? []).map((contract) => (
+                        <ListBox.Item key={contract.id} id={String(contract.id)} textValue={contract.name}>
+                          <span className="min-w-0 truncate">{contract.name}</span>
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+              ) : null}
               {hasActions ? (
                 <div className="flex shrink-0 items-center gap-2">
                   {showStock ? (
                     <PurchaseItemBinding
-                      purchase={purchase}
                       item={item}
                       bindings={bindings}
                       isDisabled={isSaving}
                       inStock={inStock}
-                      onInStockChange={(selected) =>
-                        item.id != null
-                      && setItems((current) => ({
-                        ...current,
-                        [item.id as number]: {
-                          ...current[item.id as number],
-                          included: selected ? true : (current[item.id as number]?.included ?? !item.excluded),
-                          inStock: selected,
-                          quantity: current[item.id as number]?.quantity ?? item.quantity,
-                          price: current[item.id as number]?.price || item.estimatedPrice,
-                        },
-                      }))}
+                      onInStockChange={(selected) => {
+                        if (item.id == null) {
+                          return;
+                        }
+                        setItems((current) => ({
+                          ...current,
+                          [item.id]: {
+                            ...current[item.id],
+                            included: selected ? true : (current[item.id]?.included ?? !item.excluded),
+                            inStock: selected,
+                            quantity: current[item.id]?.quantity ?? item.quantity,
+                            price: current[item.id]?.price || item.estimatedPrice,
+                          },
+                        }));
+                        if (selected) {
+                          void bindings.save({ items: [{ id: item.id, contractId: null, invoiceFileId: null }] });
+                        }
+                      }}
                       belowStock={skipPurchase}
                     />
                   ) : skipPurchase}

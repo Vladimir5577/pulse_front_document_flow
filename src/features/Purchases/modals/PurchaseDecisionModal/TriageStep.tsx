@@ -42,6 +42,7 @@ export function TriageStep({
   return stages.map((stage, index) => {
     const pool = poolFor(stage.candidateRoleCode);
     const selected = assignments[stage.id] ?? [];
+    const singleDeputy = stage.candidateRoleCode === 'PROFILE_DEPUTY';
 
     return (
       <div key={stage.id}>
@@ -85,10 +86,12 @@ export function TriageStep({
             ))}
           </ul>
         )}
-        <p className="text-muted mt-2 text-xs">
-          {selected.length > 0
-            ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
-            : 'Без отметки шаг будет пропущен.'}
+        <p className={singleDeputy && selected.length !== 1 ? 'text-danger mt-2 text-xs' : 'text-muted mt-2 text-xs'}>
+          {singleDeputy
+            ? 'Профильный зам: он утвердит текст договора и подпишет заявку на своём шаге.'
+            : selected.length > 0
+              ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
+              : 'Без отметки шаг будет пропущен.'}
         </p>
         {index === stages.length - 1 && routeName ? (
           <p className="text-muted mt-2 text-xs">Маршрут: {routeName}</p>

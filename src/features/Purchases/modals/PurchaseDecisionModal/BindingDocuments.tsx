@@ -1,8 +1,7 @@
 'use client';
 
 import { ArrowDownToLine, Xmark } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Checkbox, ListBox, Select } from '@heroui/react';
+import { Button, Checkbox } from '@heroui/react';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
@@ -29,8 +28,7 @@ import type {
 /**
  * Раскладка позиций заявки по счетам и договорам.
  *
- * Пока документ своего типа один, выбирать нечего: сервер сам относит к нему все
- * позиции. Выбор в строке появляется со вторым счётом или договором.
+ * Счёт и договор выбирают в строке явно, даже если документ один.
  * Каждая правка сохраняется сразу — закрытая модалка раскладку не теряет.
  */
 
@@ -48,14 +46,16 @@ const contractDocuments = (purchase: PurchaseDetail): PurchaseFile[] => {
   return [...local, ...linked];
 };
 
-/**
- * Договор этой заявки, которого ещё нет в справочнике.
- * Выбранный из справочника подписанный скан не требует: он уже утверждён.
- */
+/** Файл уже в справочнике. Неподтверждённый договор заявки сюда не входит. */
+const confirmedContractFileIds = (purchase: PurchaseDetail): Set<number> => new Set(
+  (purchase.contracts ?? []).flatMap((contract) => (
+    contract.status.value !== 'DRAFT' && contract.file != null ? [contract.file.id] : []
+  )),
+);
+
+/** Договор этой заявки, которого ещё нет в справочнике. Утверждённый скан не требует. */
 const unapprovedContracts = (purchase: PurchaseDetail): PurchaseFile[] => {
-  const approvedIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
-    contract.file != null ? [contract.file.id] : []
-  )));
+  const approvedIds = confirmedContractFileIds(purchase);
 
   return filesOfType(purchase, 'CONTRACT').filter((file) => !approvedIds.has(file.id));
 };
@@ -95,11 +95,12 @@ export function purchaseBindingGaps(
   if (purchase.createdAs.value === 'FAST') {
     return null;
   }
-  const withoutContract = contractDocuments(purchase).length > 0
-    ? toBuy.filter((item) => item.contractFileId == null).length
-    : 0;
-  if (withoutContract > 0) {
-    return `Позиций без договора: ${withoutContract}.`;
+  const contractCount = purchase.contracts?.length ?? 0;
+  if (contractCount > 0) {
+    const withoutContract = toBuy.filter((item) => item.contractId == null).length;
+    if (withoutContract > 0) {
+      return `Позиций без договора: ${withoutContract}.`;
+    }
   }
 
   const pending = unapprovedContracts(purchase);
@@ -249,9 +250,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
 
   const contracts = filesOfType(purchase, 'CONTRACT');
   /** Файл утверждённого договора: он уже в справочнике, к нему ничего не добавить и не удалить. */
-  const approvedFileIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
-    contract.file != null ? [contract.file.id] : []
-  )));
+  const approvedFileIds = confirmedContractFileIds(purchase);
   const linkedOnly = (purchase.contracts ?? []).filter(
     (contract) => contract.file == null || !contracts.some((file) => file.id === contract.file?.id),
   );
@@ -366,7 +365,6 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
 }
 
 interface ItemProps {
-  purchase: PurchaseDetail;
   item: PurchaseItem;
   bindings: Bindings;
   isDisabled: boolean;
@@ -375,9 +373,9 @@ interface ItemProps {
   onInStockChange: (selected: boolean) => void;
 }
 
-/** Строка позиции: «на складе», а при нескольких документах — выбор договора и счёта. */
+/** Строка позиции: «на складе» и «не закупать». Счёт и договор — отдельные колонки. */
 export function PurchaseItemBinding({
-  purchase, item, bindings, isDisabled, belowStock, inStock, onInStockChange,
+  item, bindings, isDisabled, belowStock, inStock, onInStockChange,
 }: ItemProps) {
   const itemId = item.id;
   if (itemId == null || item.excluded) {
@@ -385,53 +383,9 @@ export function PurchaseItemBinding({
   }
 
   const disabled = isDisabled || bindings.isBusy;
-  const invoices = filesOfType(purchase, 'INVOICE');
-  const contracts = contractDocuments(purchase);
-
-  const renderSelect = (
-    label: string,
-    files: PurchaseFile[],
-    value: number | null,
-    field: 'invoiceFileId' | 'contractFileId',
-  ) => (
-    <Select
-      className="w-40"
-      aria-label={`${label} для «${item.name}»`}
-      placeholder={label}
-      isDisabled={disabled}
-      value={value != null ? String(value) : null}
-      onChange={(next: Key | null) =>
-        void bindings.save({ items: [{ id: itemId, [field]: next != null ? Number(next) : null }] })}
-    >
-      <Select.Trigger className="min-w-0">
-        <Select.Value className="min-w-0 truncate" />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox aria-label={label}>
-          {files.map((file) => (
-            <ListBox.Item key={file.id} id={String(file.id)} textValue={file.originalName}>
-              {file.color ? (
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: file.color }} />
-              ) : null}
-              <span className="min-w-0 truncate">{file.originalName}</span>
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
 
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {/* У позиции со склада выбора нет, но место держим: иначе количество и цена съедут вправо. */}
-      {contracts.length > 1
-        ? (inStock ? <span className="w-40" /> : renderSelect('Договор', contracts, item.contractFileId, 'contractFileId'))
-        : null}
-      {invoices.length > 1
-        ? (inStock ? <span className="w-40" /> : renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId'))
-        : null}
       <div className="flex flex-col items-start gap-1">
         <Checkbox
           isSelected={inStock}

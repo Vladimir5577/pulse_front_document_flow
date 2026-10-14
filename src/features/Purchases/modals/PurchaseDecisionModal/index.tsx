@@ -419,17 +419,22 @@ export function PurchaseDecisionModal({
     if (userId == null) {
       return;
     }
+    const single = assignableStages.some(
+      (stage) => stage.id === stageId && stage.candidateRoleCode === 'PROFILE_DEPUTY',
+    );
     setAssignments((current) => {
       const forStage = current[stageId] ?? [];
 
       return {
         ...current,
-        [stageId]: forStage.includes(userId)
-          ? forStage.filter((id) => id !== userId)
-          : [...forStage, userId],
+        [stageId]: single
+          ? [userId]
+          : forStage.includes(userId)
+            ? forStage.filter((id) => id !== userId)
+            : [...forStage, userId],
       };
     });
-  }, []);
+  }, [assignableStages]);
 
   const contractFiles = purchase?.files.filter((file) => file.type.value === 'CONTRACT') ?? [];
   const needsContractReview = !isTriage && myTask?.contractReview != null && (purchase?.actions.canApproveTask ?? false);
@@ -438,7 +443,7 @@ export function PurchaseDecisionModal({
   const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
     (choice) => choice.value === requiredFileType,
   )?.label;
-  // Счета грузятся сразу и раскладываются по позициям — у них свой блок и своя проверка.
+  // Счета грузятся сразу и выбираются в строке — у них свой блок и своя проверка.
   const isInvoiceStep = requiredFileType === 'INVOICE';
   const isContractStep = requiredFileType === 'CONTRACT';
   const savedContracts = isContractStep
@@ -462,6 +467,9 @@ export function PurchaseDecisionModal({
       || files.length > 0
       || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false)
       || (isContractStep && (purchase?.contracts?.length ?? 0) > 0);
+  const deputyReady = !isTriage || isFinalDecision || assignableStages
+    .filter((stage) => stage.candidateRoleCode === 'PROFILE_DEPUTY')
+    .every((stage) => (assignments[stage.id] ?? []).length === 1);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
     : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value, nextStagePurpose(purchase?.stages ?? [], myStage));
@@ -634,7 +642,7 @@ export function PurchaseDecisionModal({
                       <Button
                         fullWidth
                         variant="primary"
-                        isDisabled={!hasIncluded || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
+                        isDisabled={!hasIncluded || !deputyReady || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
                         isPending={isSaving}
                         onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                       >

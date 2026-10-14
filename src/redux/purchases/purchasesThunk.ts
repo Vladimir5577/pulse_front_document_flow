@@ -652,8 +652,18 @@ export const fetchPurchaseApprovedContracts = (params: {
 
 /** Заявки, к которым прикреплён договор. */
 export const fetchPurchaseContractRequests = (contractId: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{ id: number; title: string }>> =>
-    apiFetch<Array<{ id: number; title: string }>>(
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
+    id: number;
+    title: string;
+    total: number;
+    items: Array<{ name: string; quantity: number; amount: number }>;
+  }>> =>
+    apiFetch<Array<{
+      id: number;
+      title: string;
+      total: number;
+      items: Array<{ name: string; quantity: number; amount: number }>;
+    }>>(
       `/spa/api/purchases/approved-contracts/${contractId}/requests`,
       {
         credentials: 'include',
