@@ -70,7 +70,7 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
   }
 
   return (
-    <div className={`flex items-start ${isCancelled ? 'opacity-40' : ''}`}>
+    <div className={`flex flex-wrap items-start justify-start gap-x-3 gap-y-2 ${isCancelled ? 'opacity-40' : ''}`}>
       {cells.map((cell) => {
         let circleClass = 'border-default-300 bg-transparent';
         if (cell.state === 'done') {
@@ -84,7 +84,7 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
         }
 
         return (
-          <div key={cell.key} className="flex flex-1 flex-col items-center text-center">
+          <div key={cell.key} className="flex w-20 flex-col items-center text-center">
             <div
               className={`flex size-6 items-center justify-center rounded-full border-2 text-xs ${circleClass}`}
               aria-hidden
@@ -94,7 +94,7 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
               {cell.state === 'skipped' ? <Minus className="size-3.5" /> : null}
             </div>
             <div
-              className={`mt-1.5 text-[11px] leading-tight ${
+              className={`mt-1.5 break-words text-[11px] leading-tight ${
                 cell.state === 'current' || cell.state === 'rejected'
                   ? 'font-medium text-foreground'
                   : 'text-muted'
@@ -102,7 +102,9 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
             >
               {cell.label}
             </div>
-            {cell.hint ? <div className="text-[10px] leading-tight text-muted">{cell.hint}</div> : null}
+            {cell.hint ? (
+              <div className="break-words text-[10px] leading-tight text-muted">{cell.hint}</div>
+            ) : null}
           </div>
         );
       })}
