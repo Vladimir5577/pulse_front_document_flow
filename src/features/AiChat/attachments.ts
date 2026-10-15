@@ -4,7 +4,7 @@ import {
   MAX_PDF_ATTACHMENT_SIZE,
   MAX_TEXT_ATTACHMENT_SIZE,
 } from './constants';
-import { readDocx, readXlsx } from './office';
+import { readDoc, readDocx, readXlsx } from './office';
 import type { ChatContentPart } from './streamChat';
 
 /**
@@ -12,17 +12,18 @@ import type { ChatContentPart } from './streamChat';
  *
  * Картинки и PDF уходят в модель как есть, остальное превращается в текст
  * здесь же, в браузере: блок `document` у Anthropic понимает только PDF.
+ * JPEG/PNG/GIF/WEBP модель берёт напрямую, остальные картинки пережимаем в PNG.
  */
 export const ACCEPTED_ATTACHMENTS =
-  'image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,text/markdown,.pdf,.txt,.csv,.md,.doc,.docx,.xls,.xlsx,.xlsm';
+  'image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif,.svg,.pdf,.txt,.csv,.md,.doc,.docx,.xls,.xlsx,.xlsm';
 
 const TEXT_EXTENSIONS = ['.txt', '.csv', '.md'];
-/** Старые бинарные форматы Office: не zip, распаковщиком их не взять. */
-const LEGACY_WORD_EXTENSIONS = ['.doc'];
-const LEGACY_EXCEL_EXTENSIONS = ['.xls'];
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.avif', '.svg', '.ico'];
+/** Эти типы Claude принимает как image. Остальное рисуем в PNG через canvas. */
+const DIRECT_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
 
 function isImage(file: File): boolean {
-  return file.type.startsWith('image/');
+  return file.type.startsWith('image/') || hasExtension(file, IMAGE_EXTENSIONS);
 }
 
 function isPdf(file: File): boolean {
@@ -47,33 +48,62 @@ function isXlsx(file: File): boolean {
   return hasExtension(file, ['.xlsx', '.xlsm']);
 }
 
-/**
- * `.doc` и `.xls` — формат до 2007 года, внутри бинарный OLE, а не zip.
- * Разбирать его ради редких файлов не стоит: Word и Excel пересохраняют
- * такое в пару кликов.
- */
-function legacyOfficeHint(file: File): string | null {
-  if (hasExtension(file, LEGACY_WORD_EXTENSIONS)) {
-    return `«${file.name}»: это старый формат Word. Пересохраните в .docx или в PDF (Файл → Сохранить как) и приложите снова.`;
-  }
+/** `.docx` тоже кончается на `.doc`, поэтому расширение проверяем после OOXML. */
+function isDoc(file: File): boolean {
+  return hasExtension(file, ['.doc']) && !isDocx(file);
+}
 
-  if (hasExtension(file, LEGACY_EXCEL_EXTENSIONS)) {
-    return `«${file.name}»: это старый формат Excel. Пересохраните в .xlsx (Файл → Сохранить как) и приложите снова.`;
-  }
-
-  return null;
+function isXls(file: File): boolean {
+  return hasExtension(file, ['.xls']) && !isXlsx(file);
 }
 
 function formatMb(bytes: number): string {
   return `${Math.round(bytes / (1024 * 1024))} МБ`;
 }
 
+function imageMediaType(file: File): string {
+  if (file.type === 'image/jpg') return 'image/jpeg';
+  return file.type;
+}
+
+/** Картинку, которую модель не ест напрямую, рисуем в PNG. */
+async function rasterPng(file: File): Promise<File> {
+  if (typeof createImageBitmap !== 'function') {
+    throw new Error(`Картинку «${file.name}» здесь не прочитать. Подойдут JPEG, PNG, WEBP и GIF`);
+  }
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error(`Картинку «${file.name}» не удалось открыть. Подойдут JPEG, PNG, WEBP, GIF и BMP`);
+  }
+
+  try {
+    if (!bitmap.width || !bitmap.height) {
+      throw new Error(`Картинка «${file.name}» пустая`);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error(`Не удалось прочитать картинку «${file.name}»`);
+    ctx.drawImage(bitmap, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error(`Не удалось прочитать картинку «${file.name}»`);
+    const base = file.name.replace(/\.[^.]+$/, '') || 'image';
+    return new File([blob], `${base}.png`, { type: 'image/png' });
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Отдаёт содержимое файла в base64 без префикса `data:...;base64,`. */
-function readAsBase64(file: File): Promise<string> {
+function readAsBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(new Error(`Не удалось прочитать файл «${file.name}»`));
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
     reader.readAsDataURL(file);
   });
 }
@@ -87,12 +117,14 @@ function readAsBase64(file: File): Promise<string> {
  */
 export async function readAttachment(file: File): Promise<ChatContentPart> {
   if (isImage(file)) {
-    if (file.size > MAX_ATTACHMENT_SIZE) {
+    const direct = DIRECT_IMAGE_TYPES.has(imageMediaType(file));
+    const image = direct ? file : await rasterPng(file);
+    if (image.size > MAX_ATTACHMENT_SIZE) {
       throw new Error(`Картинка «${file.name}» больше ${formatMb(MAX_ATTACHMENT_SIZE)}`);
     }
     return {
       type: 'image',
-      source: { type: 'base64', media_type: file.type, data: await readAsBase64(file) },
+      source: { type: 'base64', media_type: imageMediaType(image), data: await readAsBase64(image) },
     };
   }
 
@@ -119,16 +151,14 @@ export async function readAttachment(file: File): Promise<ChatContentPart> {
 
   // Word и Excel распаковываем и отдаём текстом: моделям такие файлы
   // напрямую не скормить, они видят в них бинарный мусор.
-  if (isDocx(file) || isXlsx(file)) {
+  // .xls — тот же разбор, что у xlsx: parseXlsxSheets сам узнаёт OLE.
+  if (isDocx(file) || isDoc(file) || isXlsx(file) || isXls(file)) {
     if (file.size > MAX_OFFICE_ATTACHMENT_SIZE) {
       throw new Error(`Документ «${file.name}» больше ${formatMb(MAX_OFFICE_ATTACHMENT_SIZE)}`);
     }
-    const text = isDocx(file) ? await readDocx(file) : await readXlsx(file);
+    const text = isDocx(file) ? await readDocx(file) : isDoc(file) ? await readDoc(file) : await readXlsx(file);
     return { type: 'text', text: `Содержимое файла «${file.name}»:\n\n${text}` };
   }
-
-  const hint = legacyOfficeHint(file);
-  if (hint) throw new Error(hint);
 
   throw new Error(
     `Файл «${file.name}» не поддерживается: можно картинки, PDF, Word, Excel, txt, csv и md`,

@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
+import { readAttachment } from './attachments';
 import { readDocx, readXlsx } from './office';
 
 async function zipToFile(zip: JSZip, name: string): Promise<File> {
@@ -101,6 +102,13 @@ describe('readDocx', () => {
     const file = new File(['\xD0\xCF\x11\xE0 not a zip'], 'старый.doc');
 
     await expect(readDocx(file)).rejects.toThrow(/повреждён или это старый формат/);
+  });
+
+  it('docx не уходит в разборщик старого .doc', async () => {
+    const part = await readAttachment(await docxFile(paragraph('Привет'), 'письмо.docx'));
+
+    expect(part.type).toBe('text');
+    if (part.type === 'text') expect(part.text).toContain('Привет');
   });
 
   it('не отправляет модели документ из одних картинок', async () => {

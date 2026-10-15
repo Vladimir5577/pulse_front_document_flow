@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ArrowRotateRight,
   ArrowUp,
   Briefcase,
   ChartColumn,
@@ -37,7 +38,9 @@ import {
   THINKING_WORD_INTERVAL_MS,
   THINKING_WORDS,
 } from './constants';
+import { FilePreviewModal, ResultFileRow, SourceFileRow, type PreviewRequest, type PreviewSource } from './FileCard';
 import { Markdown } from './Markdown';
+import { FILE_INSTRUCTION, replayPart, splitReply, type ReplyFile } from './officeReply';
 import { AiChatError, type ChatContentPart, type ChatRequestMessage, streamChat } from './streamChat';
 
 type ChatRole = 'user' | 'assistant';
@@ -47,6 +50,10 @@ type ChatFile = {
   name: string;
   size: number;
   src?: string;
+  /** Оригинал для предпросмотра. В localStorage не пишем. */
+  blob?: Blob;
+  /** Чтобы отправить файл снова, не скачивая его на диск. */
+  part?: ChatContentPart;
 };
 
 /** Вложение в композере: превью для UI плюс готовая часть запроса для модели. */
@@ -78,6 +85,10 @@ type ChatMessage = {
    * В localStorage не уезжает — там был бы base64 на несколько мегабайт.
    */
   content?: string | ChatContentPart[];
+  /** Файлы из блока aifile. Бинарник собирается при скачивании, в хранилище лежит текст. */
+  results?: ReplyFile[];
+  /** Незакрытый блок файла: ответ ещё стримится. */
+  draftingFile?: boolean;
   isError?: boolean;
 };
 
@@ -111,6 +122,14 @@ function revokeSrc(src?: string) {
   if (src?.startsWith('blob:')) URL.revokeObjectURL(src);
 }
 
+/** Картинки, которые браузер умеет показать в `<img>`. TIFF и похожие остаются строкой файла. */
+function previewableImage(file: { name?: string; type?: string }): boolean {
+  return (
+    /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(file.type ?? '') ||
+    /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico)$/i.test(file.name ?? '')
+  );
+}
+
 /** Скриншоты из буфера приходят безымянным image.png — даём осмысленное имя. */
 function withReadableName(file: File): File {
   if (file.name && file.name !== 'image.png') return file;
@@ -126,20 +145,46 @@ function withReadableName(file: File): File {
  * переносить историю в IndexedDB.
  */
 function persistable(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map(({ id, role, text, files, isError }) => ({
+  return messages.map(({ id, role, text, files, isError, results }) => ({
     id,
     role,
     text,
     isError,
+    results,
     files: files?.map(({ id: fileId, name, size }) => ({ id: fileId, name, size })),
   }));
+}
+
+function assistantText(message: ChatMessage): string {
+  if (!message.results?.length) return message.text;
+  const fences = message.results
+    .map((file) => `\`\`\`aifile\nname: ${file.name}\n---\n${file.body}\n\`\`\``)
+    .join('\n\n');
+  return [message.text, fences].filter(Boolean).join('\n\n');
 }
 
 /** История для модели: без пузырей с ошибками и без пустых ответов. */
 function toRequestMessages(messages: ChatMessage[]): ChatRequestMessage[] {
   return messages
-    .filter((message) => !message.isError && (message.content || message.text))
-    .map(({ role, text, content }) => ({ role, content: content ?? text }));
+    .filter((message) => !message.isError && (message.content || message.text || message.results?.length))
+    .map((message) => ({
+      role: message.role,
+      content:
+        message.role === 'assistant' ? assistantText(message) : (message.content ?? message.text),
+    }));
+}
+
+/** Просьба вернуть файл — только в запрос, в пузырь пользователя она не попадает. */
+function withInstruction(content: string | ChatContentPart[]): string | ChatContentPart[] {
+  const note = `\n\n${FILE_INSTRUCTION}`;
+  if (typeof content === 'string') return content + note;
+  let attached = false;
+  const parts = content.map((part) => {
+    if (attached || part.type !== 'text') return part;
+    attached = true;
+    return { ...part, text: part.text + note };
+  });
+  return attached ? parts : [{ type: 'text', text: FILE_INSTRUCTION.trim() }, ...parts];
 }
 
 function pluralMessages(count: number): string {
@@ -150,7 +195,17 @@ function pluralMessages(count: number): string {
   return 'сообщений';
 }
 
-function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => void }) {
+function ChatFileChip({
+  file,
+  onRemove,
+  onOpen,
+  onRework,
+}: {
+  file: ChatFile;
+  onRemove?: () => void;
+  onOpen?: () => void;
+  onRework?: () => void;
+}) {
   const isImage = Boolean(file.src);
 
   return (
@@ -160,6 +215,7 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
           ? 'relative size-16 shrink-0 overflow-hidden rounded-[calc(var(--radius)*1.5)] border border-border'
           : 'flex h-16 max-w-64 shrink-0 items-center gap-2.5 rounded-[calc(var(--radius)*1.5)] border border-border px-3'
       }
+      onClick={onOpen}
     >
       {isImage ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -180,9 +236,23 @@ function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => voi
           className={`pointer-events-auto size-5 min-h-5 min-w-5 ${isImage ? 'bg-default/80 absolute top-1.5 right-1.5' : ''}`}
           size="sm"
           variant="ghost"
+          onClick={(event) => event.stopPropagation()}
           onPress={onRemove}
         >
           <Xmark className="size-3" />
+        </Button>
+      ) : null}
+      {onRework ? (
+        <Button
+          isIconOnly
+          aria-label="Доработать"
+          className="bg-default/80 pointer-events-auto absolute bottom-1.5 left-1.5 size-5 min-h-5 min-w-5"
+          size="sm"
+          variant="ghost"
+          onClick={(event) => event.stopPropagation()}
+          onPress={onRework}
+        >
+          <ArrowRotateRight className="size-3" />
         </Button>
       ) : null}
     </div>
@@ -241,6 +311,7 @@ export default function AiChat() {
   const [attachments, setAttachments] = useState<PendingFile[]>([]);
   const [value, setValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [preview, setPreview] = useState<PreviewRequest | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -305,12 +376,15 @@ export default function AiChat() {
 
     for (const file of selected) {
       try {
+        const part = await readAttachment(file);
+        const showImage = part.type === 'image' && previewableImage(file);
         prepared.push({
           id: nextId(),
           name: file.name,
           size: file.size,
-          src: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-          part: await readAttachment(file),
+          src: showImage ? URL.createObjectURL(file) : undefined,
+          blob: file,
+          part,
         });
       } catch (error) {
         toast.error('Вложение не добавлено', {
@@ -356,12 +430,18 @@ export default function AiChat() {
         id: nextId(),
         role: 'user',
         text,
-        files: files.length ? files.map(({ id, name, size, src }) => ({ id, name, size, src })) : undefined,
+        files: files.length
+          ? files.map(({ id, name, size, src, blob, part }) => ({ id, name, size, src, blob, part }))
+          : undefined,
         content: buildContent(text, files),
       };
 
       const assistantId = nextId();
       const history = toRequestMessages([...messages, userMessage]);
+      const last = history[history.length - 1];
+      if (last?.role === 'user') {
+        history[history.length - 1] = { ...last, content: withInstruction(last.content) };
+      }
 
       setMessages((current) => [
         ...current,
@@ -388,7 +468,12 @@ export default function AiChat() {
           signal: controller.signal,
           onDelta: (chunk) => {
             received += chunk;
-            replaceAssistant({ text: received });
+            const split = splitReply(received);
+            replaceAssistant({
+              text: split.commentary,
+              results: split.files.length ? split.files : undefined,
+              draftingFile: split.pending,
+            });
           },
         });
 
@@ -413,10 +498,58 @@ export default function AiChat() {
       } finally {
         abortRef.current = null;
         setIsStreaming(false);
+        replaceAssistant({ draftingFile: false });
       }
     },
     [atLimit, attachments, isStreaming, messages, value],
   );
+
+  const reworkResult = (file: ReplyFile) => {
+    setAttachments((current) => [
+      ...current,
+      {
+        id: nextId(),
+        name: file.name,
+        size: new Blob([file.body]).size,
+        part: replayPart(file),
+      },
+    ]);
+    setPreview(null);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const reworkSource = (file: PreviewSource) => {
+    const part = file.part;
+    if (!part) {
+      toast.error('Файл уже не в этом сеансе', {
+        description: 'После обновления страницы прикрепите его заново.',
+      });
+      return;
+    }
+    setAttachments((current) => [
+      ...current,
+      {
+        id: nextId(),
+        name: file.name,
+        size: file.size,
+        src:
+          file.blob && previewableImage({ type: file.blob.type, name: file.name })
+            ? URL.createObjectURL(file.blob)
+            : undefined,
+        blob: file.blob,
+        part,
+      },
+    ]);
+    setPreview(null);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const saveAnswerAsFile = (message: ChatMessage) => {
+    const file: ReplyFile = { name: 'ответ.docx', body: message.text };
+    setMessages((current) =>
+      current.map((item) => (item.id === message.id ? { ...item, results: [file] } : item)),
+    );
+  };
 
   const composer = (
     <div className="mx-auto w-full max-w-[714px]">
@@ -436,21 +569,40 @@ export default function AiChat() {
         className="bg-default hover:bg-default-hover focus-within:border-[var(--field-border-focus,var(--border))] relative flex cursor-text flex-col overflow-hidden rounded-[calc(var(--radius)*2)] border border-border transition-colors"
         onClick={() => inputRef.current?.focus()}
       >
-        {attachments.length ? (
+        {attachments.some((file) => file.src) ? (
           <div className="flex flex-wrap gap-2 px-3 pt-3 pb-1">
-            {attachments.map((file) => (
-              <ChatFileChip
-                key={file.id}
-                file={file}
-                onRemove={() => {
-                  setAttachments((current) => {
-                    const removed = current.find((item) => item.id === file.id);
-                    if (removed) revokeSrc(removed.src);
-                    return current.filter((item) => item.id !== file.id);
-                  });
-                }}
-              />
-            ))}
+            {attachments
+              .filter((file) => file.src)
+              .map((file) => (
+                <ChatFileChip
+                  key={file.id}
+                  file={file}
+                  onOpen={() => setPreview({ kind: 'source', file })}
+                  onRemove={() => {
+                    setAttachments((current) => {
+                      const removed = current.find((item) => item.id === file.id);
+                      if (removed) revokeSrc(removed.src);
+                      return current.filter((item) => item.id !== file.id);
+                    });
+                  }}
+                />
+              ))}
+          </div>
+        ) : null}
+        {attachments.some((file) => !file.src) ? (
+          <div className="border-border mx-3 mt-3 rounded-xl border p-1">
+            {attachments
+              .filter((file) => !file.src)
+              .map((file) => (
+                <SourceFileRow
+                  key={file.id}
+                  file={file}
+                  onOpen={file.blob ? () => setPreview({ kind: 'source', file }) : undefined}
+                  onRemove={() => {
+                    setAttachments((current) => current.filter((item) => item.id !== file.id));
+                  }}
+                />
+              ))}
           </div>
         ) : null}
         <TextField className="min-w-0 w-full" name="ai-chat-input">
@@ -461,7 +613,11 @@ export default function AiChat() {
             className={`min-h-14 w-full resize-none border-transparent bg-transparent px-3 pb-14 shadow-none outline-none ${attachments.length ? 'pt-1' : 'pt-3'}`}
             disabled={atLimit}
             placeholder={
-              atLimit ? 'Контекст заполнен — начните новый чат' : 'Напишите сообщение или перетащите файл...'
+              atLimit
+                ? 'Контекст заполнен — начните новый чат'
+                : attachments.length
+                  ? 'Что изменить или добавить к файлу...'
+                  : 'Напишите сообщение или перетащите файл...'
             }
             rows={2}
             value={value}
@@ -584,14 +740,35 @@ export default function AiChat() {
             <>
               <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
                 <div className="mx-auto flex w-full max-w-[714px] flex-col gap-8 px-4 pt-8 pb-8">
-                  {messages.map((message) =>
+                  {messages.map((message, index) =>
                     message.role === 'user' ? (
                       <div key={message.id} className="flex w-full flex-col items-end">
-                        {message.files?.length ? (
+                        {message.files?.some((file) => file.src) ? (
                           <div className="mb-2 flex max-w-[80%] flex-wrap justify-end gap-2">
-                            {message.files.map((file) => (
-                              <ChatFileChip key={file.id} file={file} />
-                            ))}
+                            {message.files
+                              .filter((file) => file.src)
+                              .map((file) => (
+                                <ChatFileChip
+                                  key={file.id}
+                                  file={file}
+                                  onOpen={() => setPreview({ kind: 'source', file })}
+                                  onRework={file.part ? () => reworkSource(file) : undefined}
+                                />
+                              ))}
+                          </div>
+                        ) : null}
+                        {message.files?.some((file) => !file.src) ? (
+                          <div className="border-border bg-default mb-2 w-full max-w-[80%] rounded-xl border p-1">
+                            {message.files
+                              .filter((file) => !file.src)
+                              .map((file) => (
+                                <SourceFileRow
+                                  key={file.id}
+                                  file={file}
+                                  onOpen={file.blob ? () => setPreview({ kind: 'source', file }) : undefined}
+                                  onRework={file.part ? () => reworkSource(file) : undefined}
+                                />
+                              ))}
                           </div>
                         ) : null}
                         {message.text ? (
@@ -611,10 +788,33 @@ export default function AiChat() {
                               <TriangleExclamation className="mt-0.5 size-4 shrink-0" />
                               <span>{message.text}</span>
                             </div>
-                          ) : message.text ? (
-                            <Markdown text={message.text} />
                           ) : (
-                            <ThinkingIndicator />
+                            <>
+                              {message.text ? <Markdown text={message.text} /> : null}
+                              {message.results?.length ? (
+                                <div className="border-border bg-default mt-3 rounded-xl border p-1">
+                                  {message.results.map((file, fileIndex) => (
+                                    <ResultFileRow
+                                      key={`${file.name}-${fileIndex}`}
+                                      file={file}
+                                      onOpen={() => setPreview({ kind: 'result', file })}
+                                      onRework={() => reworkResult(file)}
+                                    />
+                                  ))}
+                                </div>
+                              ) : null}
+                              {message.draftingFile ? (
+                                <p className="text-muted mt-2 text-sm">Собираю файл…</p>
+                              ) : null}
+                              {!message.text && !message.results?.length && !message.draftingFile ? (
+                                <ThinkingIndicator />
+                              ) : null}
+                              {message.text && !message.results?.length && !(isStreaming && index === messages.length - 1) ? (
+                                <Button className="mt-2" size="sm" variant="ghost" onPress={() => saveAnswerAsFile(message)}>
+                                  Сохранить файлом
+                                </Button>
+                              ) : null}
+                            </>
                           )}
                         </div>
                       </div>
@@ -628,6 +828,19 @@ export default function AiChat() {
           )}
         </Widget.Content>
       </Widget>
+      <FilePreviewModal
+        target={preview}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null);
+        }}
+        onRework={
+          preview?.kind === 'result'
+            ? () => reworkResult(preview.file)
+            : preview?.kind === 'source' && preview.file.part
+              ? () => reworkSource(preview.file)
+              : undefined
+        }
+      />
     </div>
   );
 }

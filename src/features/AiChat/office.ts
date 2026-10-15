@@ -10,6 +10,7 @@
  * ничего нового в сборку не приезжает. Загружаем его динамически — парсер
  * нужен только тем, кто реально приложил офисный файл.
  */
+import { parseDocText } from '@/lib/parsers/parseDoc';
 import { parseXlsxSheets } from '@/lib/parsers/parseXlsx';
 import { MAX_OFFICE_ROWS_PER_SHEET, MAX_OFFICE_TEXT_LENGTH } from './constants';
 
@@ -93,6 +94,14 @@ export async function readDocx(file: File): Promise<string> {
   return truncate(text, file.name);
 }
 
+/**
+ * Старый .doc (OLE). Тот же потолок, что у docx: текст без вёрстки и картинок.
+ * Разбор уже есть в превью документооборота — второй парсер не пишем.
+ */
+export async function readDoc(file: File): Promise<string> {
+  return truncate(await parseDocText(file, file.name), file.name);
+}
+
 function csvCell(value: string): string {
   return /[",;\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
@@ -102,7 +111,8 @@ function csvCell(value: string): string {
  *
  * Формулы не считаем: в файле уже лежит последнее вычисленное значение, оно
  * нам и нужно. Длинные листы режем — прайс на десять тысяч строк не влезет
- * в контекст и выйдет в заметные деньги.
+ * в контекст и выйдет в заметные деньги. Сюда же попадает .xls: разборщик
+ * xlsx узнаёт OLE и читает старый BIFF8.
  */
 export async function readXlsx(file: File): Promise<string> {
   const sheets = await parseXlsxSheets(file, {
