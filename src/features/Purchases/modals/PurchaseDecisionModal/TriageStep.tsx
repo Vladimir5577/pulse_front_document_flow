@@ -45,7 +45,7 @@ export function TriageStep({
     const singleDeputy = stage.candidateRoleCode === 'PROFILE_DEPUTY';
 
     return (
-      <div key={stage.id}>
+      <div key={stage.id} className="max-w-full">
         <h4 className="text-foreground mb-2 text-sm font-semibold">
           {stage.candidateRoleCode === 'PROFILE_DEPUTY'
             ? 'Назначить ответственного профильного зама'
@@ -71,11 +71,11 @@ export function TriageStep({
                       <Switch.Thumb />
                     </Switch.Control>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm text-foreground">
+                      <span className="block text-sm text-foreground">
                         {approver.user.name}
                       </span>
                       {approver.user.position ? (
-                        <span className="text-muted block truncate text-xs">
+                        <span className="text-muted block max-w-full text-xs">
                           {approver.user.position}
                         </span>
                       ) : null}
