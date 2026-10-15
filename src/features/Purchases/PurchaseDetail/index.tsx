@@ -171,7 +171,9 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
         actionLoading={actionLoading}
         onOpenDecision={() => inbox.open(shown.id, shown)}
       />
-      <Contract detail={shown} purchaseId={purchaseId} />
+      {shown.createdAs.value === 'FAST' ? null : (
+        <Contract detail={shown} purchaseId={purchaseId} />
+      )}
       <Files detail={shown} purchaseId={purchaseId} />
       <Positions detail={shown} />
       {/*<Route detail={shown} />*/}
