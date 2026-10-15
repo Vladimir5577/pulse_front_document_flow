@@ -580,7 +580,7 @@ export function PurchaseDecisionModal({
                     </div>
                   </section>
 
-                  <aside className="space-y-4 md:border-l md:pl-4">
+                  <aside className="max-w-full space-y-4 overflow-hidden md:border-l md:pl-4">
                     {isTriage ? (
                       <TriageStep
                         isFinalDecision={isFinalDecision}
