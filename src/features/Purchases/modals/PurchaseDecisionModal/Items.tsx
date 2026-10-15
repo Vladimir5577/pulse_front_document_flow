@@ -364,18 +364,19 @@ export function Items({
                         if (item.id == null) {
                           return;
                         }
+                        const id = item.id;
                         setItems((current) => ({
                           ...current,
-                          [item.id]: {
-                            ...current[item.id],
-                            included: selected ? true : (current[item.id]?.included ?? !item.excluded),
+                          [id]: {
+                            ...current[id],
+                            included: selected ? true : (current[id]?.included ?? !item.excluded),
                             inStock: selected,
-                            quantity: current[item.id]?.quantity ?? item.quantity,
-                            price: current[item.id]?.price || item.estimatedPrice,
+                            quantity: current[id]?.quantity ?? item.quantity,
+                            price: current[id]?.price || item.estimatedPrice,
                           },
                         }));
                         if (selected) {
-                          void bindings.save({ items: [{ id: item.id, contractId: null, invoiceFileId: null }] });
+                          void bindings.save({ items: [{ id, contractId: null, invoiceFileId: null }] });
                         }
                       }}
                       belowStock={skipPurchase}
