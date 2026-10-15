@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -178,6 +179,12 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       <Positions detail={shown} />
       {/*<Route detail={shown} />*/}
       <Activity detail={shown} purchaseId={purchaseId} />
+      <Link
+        href={embedded ? `/purchases/${shown.id}` : `/purchases?purchase=${shown.id}`}
+        className={`text-accent w-fit text-sm hover:underline ${embedded ? 'hidden lg:block' : ''}`}
+      >
+        {embedded ? 'Показать заявку на всю страницу' : 'Показать заявку в списке'}
+      </Link>
     </div>
   );
 }
