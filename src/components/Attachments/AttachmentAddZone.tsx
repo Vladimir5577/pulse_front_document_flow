@@ -113,11 +113,11 @@ export function AttachmentAddZone({
 
   return (
     <>
-        <input
-          ref={inputRef}
-          multiple
-          accept={accept}
-          className="sr-only"
+      <input
+        ref={inputRef}
+        multiple
+        accept={accept}
+        className="sr-only"
         disabled={disabled}
         type="file"
         onChange={(event) => handleFiles(event.target.files)}
