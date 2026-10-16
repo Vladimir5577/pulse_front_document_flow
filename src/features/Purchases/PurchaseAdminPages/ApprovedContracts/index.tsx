@@ -4,7 +4,6 @@ import { ArrowLeft, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, Input, Label, ListBox, Modal, Select, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -18,10 +17,12 @@ import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FileP
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { createPurchaseApprovedContract, deletePurchaseApprovedContract, fetchPurchaseApprovedContracts, fetchPurchaseContractFiles, fetchPurchaseContractRequests, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
+import { createPurchaseApprovedContract, deletePurchaseApprovedContract, fetchPurchaseApprovedContracts, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseApprovedContract, PurchaseChoice, PurchaseContractApprover, PurchaseFile } from '@/types/features/purchases';
 
 import { PurchaseAccessGate } from '../../components/PurchaseAccessGate';
+import { ContractFiles } from './ContractFiles';
+import { ContractRequests } from './ContractRequests';
 import { DEFAULT_PURCHASE_PAGE_SIZE, PURCHASE_CONTRACT_FILE_ACCEPT, PURCHASE_CONTRACT_STATUS_CHOICES, PURCHASE_NAV_LINK_CLASS } from '../../constants';
 import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
@@ -90,151 +91,6 @@ function ContractStatus({
         </ListBox>
       </Select.Popover>
     </Select>
-  );
-}
-
-function ContractRequests({
-  contract,
-  onClose,
-}: {
-  contract: PurchaseApprovedContract;
-  onClose: () => void;
-}) {
-  const dispatch = useAppDispatch();
-  const [items, setItems] = useState<Array<{ id: number; title: string }>>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    void dispatch(fetchPurchaseContractRequests(contract.id))
-      .then((rows) => {
-        if (!cancelled) {
-          setItems(rows);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setItems([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [contract.id, dispatch]);
-
-  return (
-    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Modal.Container placement="top">
-        <Modal.Dialog className="max-w-lg">
-          <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading className="min-w-0 truncate" title={contract.name}>Заявки</Modal.Heading>
-          </Modal.Header>
-          <Modal.Body>
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <Spinner size="lg" color="accent" />
-              </div>
-            ) : items.length === 0 ? (
-              <p className="text-muted text-sm">Заявок нет.</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {items.map((request) => (
-                  <li key={request.id}>
-                    <Link
-                      href={`/purchases/${request.id}`}
-                      className="block truncate underline-offset-2 hover:underline"
-                      title={request.title}
-                    >
-                      №{request.id} {request.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
-  );
-}
-
-function ContractFiles({
-  contract,
-  onClose,
-  onOpen,
-}: {
-  contract: PurchaseApprovedContract;
-  onClose: () => void;
-  onOpen: (contractId: number, purchaseId: number | null, id: number, name: string) => void;
-}) {
-  const dispatch = useAppDispatch();
-  const [items, setItems] = useState<Array<{ id: number; name: string; purchaseId: number | null; type: PurchaseChoice }>>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    void dispatch(fetchPurchaseContractFiles(contract.id))
-      .then((rows) => {
-        if (!cancelled) {
-          setItems(rows);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setItems([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [contract.id, dispatch]);
-
-  return (
-    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Modal.Container placement="top">
-        <Modal.Dialog className="max-w-lg">
-          <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading className="min-w-0 truncate" title={contract.name}>Файлы</Modal.Heading>
-          </Modal.Header>
-          <Modal.Body>
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <Spinner size="lg" color="accent" />
-              </div>
-            ) : items.length === 0 ? (
-              <p className="text-muted text-sm">Файлов нет.</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {items.map((file) => (
-                  <li key={file.id}>
-                    <button
-                      type="button"
-                      className="block w-full cursor-pointer truncate text-left underline-offset-2 hover:underline"
-                      title={file.name}
-                      onClick={() => onOpen(contract.id, file.purchaseId, file.id, file.name)}
-                    >
-                      {file.type.label}: {file.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
   );
 }
 
@@ -585,14 +441,14 @@ export default function ApprovedContracts() {
                         </Table.Cell>
                         <Table.Cell className="max-w-0 min-w-0">
                           {item.signedContracts.length === 0 ? (
-                            <span className="text-muted">—</span>
+                            <span>—</span>
                           ) : (
                             <span className="flex min-w-0 max-w-[280px] flex-col gap-0.5">
                               {item.signedContracts.map((file) => (
                                 <button
                                   key={file.id}
                                   type="button"
-                                  className="cursor-pointer text-accent truncate text-left underline-offset-2 hover:underline"
+                                  className="text-primary cursor-pointer truncate text-left underline-offset-2 hover:underline"
                                   title={file.name}
                                   onClick={() => openPreview(item.id, file.purchaseId, file.id, file.name)}
                                 >

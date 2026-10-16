@@ -289,7 +289,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           <dt className="text-muted text-sm">Поставщик</dt>
           <dd>{detail.supplier ?? '—'}</dd>
 
-          <dt className="text-muted text-sm">Срок поставки</dt>
+          <dt className="text-muted text-sm">Желаемый срок поставки</dt>
           <dd className={overdue ? 'text-danger font-medium' : ''}>
             {detail.dueDate ? formatDate(detail.dueDate) : '—'}
             {overdue ? ' (просрочено)' : ''}

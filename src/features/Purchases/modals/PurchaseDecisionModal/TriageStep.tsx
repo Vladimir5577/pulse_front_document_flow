@@ -42,9 +42,10 @@ export function TriageStep({
   return stages.map((stage, index) => {
     const pool = poolFor(stage.candidateRoleCode);
     const selected = assignments[stage.id] ?? [];
+    const singleDeputy = stage.candidateRoleCode === 'PROFILE_DEPUTY';
 
     return (
-      <div key={stage.id}>
+      <div key={stage.id} className="max-w-full">
         <h4 className="text-foreground mb-2 text-sm font-semibold">
           {stage.candidateRoleCode === 'PROFILE_DEPUTY'
             ? 'Назначить ответственного профильного зама'
@@ -70,11 +71,11 @@ export function TriageStep({
                       <Switch.Thumb />
                     </Switch.Control>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm text-foreground">
+                      <span className="block text-sm text-foreground">
                         {approver.user.name}
                       </span>
                       {approver.user.position ? (
-                        <span className="text-muted block truncate text-xs">
+                        <span className="text-muted block max-w-full text-xs">
                           {approver.user.position}
                         </span>
                       ) : null}
@@ -85,10 +86,12 @@ export function TriageStep({
             ))}
           </ul>
         )}
-        <p className="text-muted mt-2 text-xs">
-          {selected.length > 0
-            ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
-            : 'Без отметки шаг будет пропущен.'}
+        <p className={singleDeputy && selected.length !== 1 ? 'text-danger mt-2 text-xs' : 'text-muted mt-2 text-xs'}>
+          {singleDeputy
+            ? 'Профильный зам: он утвердит текст договора и подпишет заявку на своём шаге.'
+            : selected.length > 0
+              ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
+              : 'Без отметки шаг будет пропущен.'}
         </p>
         {index === stages.length - 1 && routeName ? (
           <p className="text-muted mt-2 text-xs">Маршрут: {routeName}</p>

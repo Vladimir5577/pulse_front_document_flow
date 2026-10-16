@@ -22,9 +22,7 @@ function PositionDocuments({ detail, item }: { detail: PurchaseDetail; item: Pur
     return <div className="text-muted text-xs font-normal">Есть на складе</div>;
   }
   const invoice = detail.files.find((file) => file.id === item.invoiceFileId);
-  const contract = detail.files.filter((file) => file.type.value === 'CONTRACT').length > 1
-    ? detail.files.find((file) => file.id === item.contractFileId)
-    : undefined;
+  const contract = detail.contracts.find((entry) => entry.id === item.contractId);
   if (!invoice && !contract) {
     return null;
   }
@@ -34,7 +32,7 @@ function PositionDocuments({ detail, item }: { detail: PurchaseDetail; item: Pur
       {invoice ? (
         <span className="min-w-0 truncate">{invoice.originalName}</span>
       ) : null}
-      {contract ? <span className="min-w-0 truncate">Договор: {contract.originalName}</span> : null}
+      {contract ? <span className="min-w-0 truncate">Договор: {contract.name}</span> : null}
     </div>
   );
 }
@@ -139,7 +137,7 @@ export function Positions({ detail }: PositionsProps) {
                             </span>
                             {item.excluded ? (
                               <span className="text-danger ml-2 text-xs font-normal">
-                                        снята директором
+                                  снята
                               </span>
                             ) : null}
                             {!item.excluded ? <PositionDocuments detail={detail} item={item} /> : null}

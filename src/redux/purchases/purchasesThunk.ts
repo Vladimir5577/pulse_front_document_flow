@@ -387,7 +387,7 @@ export const decidePurchaseTask = (
   taskId: number,
   decision: 'approve' | 'reject' | 'return',
   comment?: string,
-  items?: Array<{ id: number; included: boolean; quantity?: string; estimatedPrice?: string }>,
+  items?: Array<{ id: number; included: boolean; inStock?: boolean; quantity?: string; estimatedPrice?: string }>,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     dispatch(purchaseAction());
@@ -652,8 +652,18 @@ export const fetchPurchaseApprovedContracts = (params: {
 
 /** Заявки, к которым прикреплён договор. */
 export const fetchPurchaseContractRequests = (contractId: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{ id: number; title: string }>> =>
-    apiFetch<Array<{ id: number; title: string }>>(
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<Array<{
+    id: number;
+    title: string;
+    total: number;
+    items: Array<{ name: string; quantity: number; amount: number }>;
+  }>> =>
+    apiFetch<Array<{
+      id: number;
+      title: string;
+      total: number;
+      items: Array<{ name: string; quantity: number; amount: number }>;
+    }>>(
       `/spa/api/purchases/approved-contracts/${contractId}/requests`,
       {
         credentials: 'include',
