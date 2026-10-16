@@ -426,17 +426,19 @@ export function PurchaseResponsibleList() {
                   onChange={(event) => setMinAmountDraft(event.target.value)}
                 />
               </TextField>
-              <Checkbox
-                isSelected={filters.overdue}
-                onChange={handleOverdueFilter}
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="text-sm">Просроченные</span>
-                </Checkbox.Content>
-              </Checkbox>
+              <div className="hidden lg:contents">
+                <Checkbox
+                  isSelected={filters.overdue}
+                  onChange={handleOverdueFilter}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="text-sm">Просроченные</span>
+                  </Checkbox.Content>
+                </Checkbox>
+              </div>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
