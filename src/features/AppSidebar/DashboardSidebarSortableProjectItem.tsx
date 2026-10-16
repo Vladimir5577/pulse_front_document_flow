@@ -36,8 +36,8 @@ export function DashboardSidebarSortableProjectItem({
   return (
     <Sidebar.MenuItem
       ref={ref}
+      // touch-none здесь глушит скролл сайдбара: жест начинается на строке проекта
       className={cn(
-        'touch-none',
         isDragging
           ? '!cursor-grabbing opacity-50 [&_*]:!cursor-grabbing'
           : 'cursor-pointer',

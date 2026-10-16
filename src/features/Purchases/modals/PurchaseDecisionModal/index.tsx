@@ -119,7 +119,9 @@ export function PurchaseDecisionModal({
     stage.tasks.some((task) => task.id === purchase.actions.activeTaskId),
   );
   const isTriage = myStage?.purpose.value === 'TRIAGE';
-  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, isTriage);
+  /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
+  const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
+  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, editsLines);
 
   const purchaseId = purchase?.id;
   useEffect(() => {
@@ -170,14 +172,13 @@ export function PurchaseDecisionModal({
   );
 
   const assignedCount = Object.values(assignments).reduce((sum, ids) => sum + ids.length, 0);
-  /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
-  const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
   const hasInvalidItems = editsLines && purchase?.items.some((item) => {
     const draft = item.id != null ? items[item.id] : undefined;
-    const included = isTriage ? (draft?.included ?? true) : !item.excluded;
+    const included = draft?.included ?? !item.excluded;
+    const inStock = draft?.inStock ?? item.inStock;
     return included && (
       !isValidItemNumber(draft?.quantity ?? item.approvedQuantity ?? item.quantity)
-      || (!isTriage && !item.inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice))
+      || (!isTriage && !inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice))
     );
   });
 
@@ -321,13 +322,14 @@ export function PurchaseDecisionModal({
         undefined,
         editsLines && !isTriage
           ? purchase.items.flatMap((item) => (
-            item.id == null || item.excluded
+            item.id == null
               ? []
               : [{
                 id: item.id,
-                included: true,
+                included: items[item.id]?.included ?? !item.excluded,
+                inStock: items[item.id]?.inStock ?? item.inStock,
                 quantity: normalizeItemNumber(items[item.id]?.quantity ?? item.approvedQuantity ?? item.quantity),
-                estimatedPrice: item.inStock
+                estimatedPrice: (items[item.id]?.inStock ?? item.inStock)
                   ? undefined
                   : normalizeItemNumber(items[item.id]?.price ?? item.estimatedPrice),
               }]
@@ -438,17 +440,22 @@ export function PurchaseDecisionModal({
     if (userId == null) {
       return;
     }
+    const single = assignableStages.some(
+      (stage) => stage.id === stageId && stage.candidateRoleCode === 'PROFILE_DEPUTY',
+    );
     setAssignments((current) => {
       const forStage = current[stageId] ?? [];
 
       return {
         ...current,
-        [stageId]: forStage.includes(userId)
-          ? forStage.filter((id) => id !== userId)
-          : [...forStage, userId],
+        [stageId]: single
+          ? [userId]
+          : forStage.includes(userId)
+            ? forStage.filter((id) => id !== userId)
+            : [...forStage, userId],
       };
     });
-  }, []);
+  }, [assignableStages]);
 
   const contractFiles = purchase?.files.filter((file) => file.type.value === 'CONTRACT') ?? [];
   const needsContractReview = !isTriage && myTask?.contractReview != null && (purchase?.actions.canApproveTask ?? false);
@@ -457,7 +464,7 @@ export function PurchaseDecisionModal({
   const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
     (choice) => choice.value === requiredFileType,
   )?.label;
-  // Счета грузятся сразу и раскладываются по позициям — у них свой блок и своя проверка.
+  // Счета грузятся сразу и выбираются в строке — у них свой блок и своя проверка.
   const isInvoiceStep = requiredFileType === 'INVOICE';
   const isContractStep = requiredFileType === 'CONTRACT';
   const savedContracts = isContractStep
@@ -474,13 +481,16 @@ export function PurchaseDecisionModal({
     || purchase.files.some((file) => file.type.value === 'INVOICE')
     || contractFiles.length > 1
   );
-  const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase) : null;
+  const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase, items) : null;
   const hasRequiredFile = isInvoiceStep
     ? bindingGaps == null
     : requiredFileType == null
       || files.length > 0
       || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false)
       || (isContractStep && (purchase?.contracts?.length ?? 0) > 0);
+  const deputyReady = !isTriage || isFinalDecision || assignableStages
+    .filter((stage) => stage.candidateRoleCode === 'PROFILE_DEPUTY')
+    .every((stage) => (assignments[stage.id] ?? []).length === 1);
   const primaryLabel = isTriage && !isFinalDecision
     ? 'Отправить дальше'
     : purchaseDecisionActionLabel(myStage?.purpose.value, myTask?.title, myTask?.assignmentType, myStage?.candidateRole?.label, myTask?.approverRole?.value, nextStagePurpose(purchase?.stages ?? [], myStage));
@@ -591,7 +601,7 @@ export function PurchaseDecisionModal({
                     </div>
                   </section>
 
-                  <aside className="space-y-4 md:border-l md:pl-4">
+                  <aside className="max-w-full space-y-4 overflow-hidden md:border-l md:pl-4">
                     {isTriage ? (
                       <TriageStep
                         isFinalDecision={isFinalDecision}
@@ -653,16 +663,18 @@ export function PurchaseDecisionModal({
                       <Button
                         fullWidth
                         variant="primary"
-                        isDisabled={!hasIncluded || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
+                        isDisabled={!hasIncluded || !deputyReady || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
                         isPending={isSaving}
                         onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                       >
                         {primaryLabel}
                       </Button>
                     ) : null}
-                    {isTriage && !hasIncluded ? (
+                    {editsLines && !hasIncluded ? (
                       <p className="text-danger text-xs">
-                        Все позиции сняты — это отказ, оформите его кнопкой отказа.
+                        {isTriage
+                          ? 'Все позиции сняты — это отказ, оформите его кнопкой отказа.'
+                          : 'Все позиции сняты — верните заявку на доработку.'}
                       </p>
                     ) : null}
                   </aside>

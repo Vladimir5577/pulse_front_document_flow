@@ -1,9 +1,8 @@
 'use client';
 
 import { ArrowDownToLine, Xmark } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Checkbox, ListBox, Select } from '@heroui/react';
-import { useCallback, useRef, useState } from 'react';
+import { Button, Checkbox } from '@heroui/react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm } from '@/components/Dialog';
@@ -29,8 +28,7 @@ import type {
 /**
  * Раскладка позиций заявки по счетам и договорам.
  *
- * Пока документ своего типа один, выбирать нечего: сервер сам относит к нему все
- * позиции. Выбор в строке появляется со вторым счётом или договором.
+ * Счёт и договор выбирают в строке явно, даже если документ один.
  * Каждая правка сохраняется сразу — закрытая модалка раскладку не теряет.
  */
 
@@ -48,14 +46,16 @@ const contractDocuments = (purchase: PurchaseDetail): PurchaseFile[] => {
   return [...local, ...linked];
 };
 
-/**
- * Договор этой заявки, которого ещё нет в справочнике.
- * Выбранный из справочника подписанный скан не требует: он уже утверждён.
- */
+/** Файл уже в справочнике. Неподтверждённый договор заявки сюда не входит. */
+const confirmedContractFileIds = (purchase: PurchaseDetail): Set<number> => new Set(
+  (purchase.contracts ?? []).flatMap((contract) => (
+    contract.status.value !== 'DRAFT' && contract.file != null ? [contract.file.id] : []
+  )),
+);
+
+/** Договор этой заявки, которого ещё нет в справочнике. Утверждённый скан не требует. */
 const unapprovedContracts = (purchase: PurchaseDetail): PurchaseFile[] => {
-  const approvedIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
-    contract.file != null ? [contract.file.id] : []
-  )));
+  const approvedIds = confirmedContractFileIds(purchase);
 
   return filesOfType(purchase, 'CONTRACT').filter((file) => !approvedIds.has(file.id));
 };
@@ -70,8 +70,17 @@ const signedCovers = (purchase: PurchaseDetail, file: PurchaseFile, onlyOne: boo
 };
 
 /** Чего не хватает, чтобы закрыть шаг «счета». Зеркалит PurchaseDocumentBinding::assertComplete на бэке. */
-export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
-  const toBuy = purchase.items.filter((item) => !item.excluded && !item.inStock);
+export function purchaseBindingGaps(
+  purchase: PurchaseDetail,
+  draft?: Record<number, { included: boolean; inStock: boolean }>,
+): string | null {
+  const toBuy = purchase.items.filter((item) => {
+    const row = item.id != null ? draft?.[item.id] : undefined;
+    const excluded = row != null ? !row.included : item.excluded;
+    const inStock = row != null ? row.inStock : item.inStock;
+
+    return !excluded && !inStock;
+  });
   if (toBuy.length === 0) {
     return null;
   }
@@ -82,11 +91,16 @@ export function purchaseBindingGaps(purchase: PurchaseDetail): string | null {
   if (withoutInvoice > 0) {
     return `Позиций без счёта: ${withoutInvoice}. Укажите счёт или отметьте «на складе».`;
   }
-  const withoutContract = contractDocuments(purchase).length > 0
-    ? toBuy.filter((item) => item.contractFileId == null).length
-    : 0;
-  if (withoutContract > 0) {
-    return `Позиций без договора: ${withoutContract}.`;
+  // Быстрая заявка идёт без договора: шаг «Счёт» закрывает один счёт.
+  if (purchase.createdAs.value === 'FAST') {
+    return null;
+  }
+  const contractCount = purchase.contracts?.length ?? 0;
+  if (contractCount > 0) {
+    const withoutContract = toBuy.filter((item) => item.contractId == null).length;
+    if (withoutContract > 0) {
+      return `Позиций без договора: ${withoutContract}.`;
+    }
   }
 
   const pending = unapprovedContracts(purchase);
@@ -236,9 +250,7 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
 
   const contracts = filesOfType(purchase, 'CONTRACT');
   /** Файл утверждённого договора: он уже в справочнике, к нему ничего не добавить и не удалить. */
-  const approvedFileIds = new Set((purchase.contracts ?? []).flatMap((contract) => (
-    contract.file != null ? [contract.file.id] : []
-  )));
+  const approvedFileIds = confirmedContractFileIds(purchase);
   const linkedOnly = (purchase.contracts ?? []).filter(
     (contract) => contract.file == null || !contracts.some((file) => file.id === contract.file?.id),
   );
@@ -276,73 +288,75 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
         </AttachmentAddZone>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-foreground text-sm font-semibold">Договоры</span>
-        {contracts.length > 0 || linkedOnly.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {contracts.map((contract) => {
-              const isNew = !approvedFileIds.has(contract.id);
+      {purchase.createdAs.value === 'FAST' ? null : (
+        <div className="flex flex-col gap-2">
+          <span className="text-foreground text-sm font-semibold">Договоры</span>
+          {contracts.length > 0 || linkedOnly.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {contracts.map((contract) => {
+                const isNew = !approvedFileIds.has(contract.id);
 
-              return (
-                <li key={contract.id} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    {fileName(contract)}
-                    {downloadButton(contract)}
-                    {isNew ? removeButton(contract, true) : null}
-                    {isNew ? attachSigned(contract.id) : null}
-                  </div>
-                  {signed
-                    .filter((file) => file.contractFileId === contract.id)
-                    .map((file) => (
-                      <div key={file.id} className="flex items-center gap-2 pl-4">
-                        {fileName(file)}
-                        {downloadButton(file)}
-                        {isNew ? removeButton(file, true) : null}
-                      </div>
-                    ))}
+                return (
+                  <li key={contract.id} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      {fileName(contract)}
+                      {downloadButton(contract)}
+                      {isNew ? removeButton(contract, true) : null}
+                      {isNew ? attachSigned(contract.id) : null}
+                    </div>
+                    {signed
+                      .filter((file) => file.contractFileId === contract.id)
+                      .map((file) => (
+                        <div key={file.id} className="flex items-center gap-2 pl-4">
+                          {fileName(file)}
+                          {downloadButton(file)}
+                          {isNew ? removeButton(file, true) : null}
+                        </div>
+                      ))}
+                  </li>
+                );
+              })}
+              {linkedOnly.map((contract) => (
+                <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
+                  {contract.file != null ? (
+                    <div className="flex items-center gap-2">
+                      {fileName(contract.file)}
+                      {downloadButton(contract.file)}
+                    </div>
+                  ) : (
+                    <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
+                  )}
+                  {contract.signed.map((file) => (
+                    <div key={file.id} className="flex items-center gap-2 pl-4">
+                      {fileName(file)}
+                      {downloadButton(file)}
+                    </div>
+                  ))}
                 </li>
-              );
-            })}
-            {linkedOnly.map((contract) => (
-              <li key={`linked-${contract.id}`} className="flex flex-col gap-1">
-                {contract.file != null ? (
-                  <div className="flex items-center gap-2">
-                    {fileName(contract.file)}
-                    {downloadButton(contract.file)}
-                  </div>
-                ) : (
-                  <span className="min-w-0 truncate text-sm" title={contract.name}>{contract.name}</span>
-                )}
-                {contract.signed.map((file) => (
-                  <div key={file.id} className="flex items-center gap-2 pl-4">
-                    {fileName(file)}
-                    {downloadButton(file)}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        ) : attachSigned()}
-        {looseSigned.map((file) => (
-          <div key={file.id} className="flex items-center gap-2">
-            {fileName(file)}
-            {downloadButton(file)}
-            {removeButton(file)}
-          </div>
-        ))}
-        {canAddContract ? (
-          <AttachmentAddZone
-            accept={PURCHASE_CONTRACT_FILE_ACCEPT}
-            disabled={disabled}
-            variant="trigger"
-            onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}
-          >
-            <Button size="sm" variant="secondary" isDisabled={disabled}>
+              ))}
+            </ul>
+          ) : attachSigned()}
+          {looseSigned.map((file) => (
+            <div key={file.id} className="flex items-center gap-2">
+              {fileName(file)}
+              {downloadButton(file)}
+              {removeButton(file)}
+            </div>
+          ))}
+          {canAddContract ? (
+            <AttachmentAddZone
+              accept={PURCHASE_CONTRACT_FILE_ACCEPT}
+              disabled={disabled}
+              variant="trigger"
+              onAttachmentAdd={(added) => void bindings.upload(added, 'CONTRACT')}
+            >
+              <Button size="sm" variant="secondary" isDisabled={disabled}>
               Прикрепить договор
-            </Button>
-          </AttachmentAddZone>
-        ) : null}
-      </div>
+              </Button>
+            </AttachmentAddZone>
+          ) : null}
+        </div>
+      )}
       {previewFile != null && purchase.id != null ? (
         <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
       ) : null}
@@ -351,79 +365,42 @@ export function PurchaseBindingDocuments({ purchase, bindings, isDisabled, canAd
 }
 
 interface ItemProps {
-  purchase: PurchaseDetail;
   item: PurchaseItem;
   bindings: Bindings;
   isDisabled: boolean;
+  belowStock?: ReactNode;
+  inStock: boolean;
+  onInStockChange: (selected: boolean) => void;
 }
 
-/** Строка позиции: «на складе», а при нескольких документах — выбор договора и счёта. */
-export function PurchaseItemBinding({ purchase, item, bindings, isDisabled }: ItemProps) {
+/** Строка позиции: «на складе» и «не закупать». Счёт и договор — отдельные колонки. */
+export function PurchaseItemBinding({
+  item, bindings, isDisabled, belowStock, inStock, onInStockChange,
+}: ItemProps) {
   const itemId = item.id;
   if (itemId == null || item.excluded) {
     return null;
   }
 
   const disabled = isDisabled || bindings.isBusy;
-  const invoices = filesOfType(purchase, 'INVOICE');
-  const contracts = contractDocuments(purchase);
-
-  const renderSelect = (
-    label: string,
-    files: PurchaseFile[],
-    value: number | null,
-    field: 'invoiceFileId' | 'contractFileId',
-  ) => (
-    <Select
-      className="w-40"
-      aria-label={`${label} для «${item.name}»`}
-      placeholder={label}
-      isDisabled={disabled}
-      value={value != null ? String(value) : null}
-      onChange={(next: Key | null) =>
-        void bindings.save({ items: [{ id: itemId, [field]: next != null ? Number(next) : null }] })}
-    >
-      <Select.Trigger className="min-w-0">
-        <Select.Value className="min-w-0 truncate" />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox aria-label={label}>
-          {files.map((file) => (
-            <ListBox.Item key={file.id} id={String(file.id)} textValue={file.originalName}>
-              {file.color ? (
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: file.color }} />
-              ) : null}
-              <span className="min-w-0 truncate">{file.originalName}</span>
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
 
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {/* У позиции со склада выбора нет, но место держим: иначе количество и цена съедут вправо. */}
-      {contracts.length > 1
-        ? (item.inStock ? <span className="w-40" /> : renderSelect('Договор', contracts, item.contractFileId, 'contractFileId'))
-        : null}
-      {invoices.length > 1
-        ? (item.inStock ? <span className="w-40" /> : renderSelect('Счёт', invoices, item.invoiceFileId, 'invoiceFileId'))
-        : null}
-      <Checkbox
-        isSelected={item.inStock}
-        isDisabled={disabled}
-        onChange={(selected) => void bindings.save({ items: [{ id: itemId, inStock: selected }] })}
-      >
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <span className="text-muted text-xs whitespace-nowrap">На складе</span>
-        </Checkbox.Content>
-      </Checkbox>
+      <div className="flex flex-col items-start gap-1">
+        <Checkbox
+          isSelected={inStock}
+          isDisabled={disabled}
+          onChange={onInStockChange}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <span className="text-muted text-xs whitespace-nowrap">На складе</span>
+          </Checkbox.Content>
+        </Checkbox>
+        {belowStock}
+      </div>
     </div>
   );
 }

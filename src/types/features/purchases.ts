@@ -186,8 +186,8 @@ export interface PurchaseItem {
   excluded: boolean;
   /** Утверждённое директором количество; null — сколько просил автор. */
   approvedQuantity: string | null;
-  /** По какому договору закупают позицию. Один договор на заявке — он и есть. */
-  contractFileId: number | null;
+  /** Договор справочника, по которому закупают позицию. */
+  contractId: number | null;
   /** По какому счёту позицию оплачивают. */
   invoiceFileId: number | null;
   /** Есть на складе: не покупается, счёт и договор не нужны. */
@@ -196,7 +196,7 @@ export interface PurchaseItem {
 
 /** Правка раскладки позиций по счетам и договорам. Присланное поле меняется, остальное остаётся. */
 export interface PurchaseBindingsPayload {
-  items?: Array<{ id: number; contractFileId?: number | null; invoiceFileId?: number | null; inStock?: boolean }>;
+  items?: Array<{ id: number; contractId?: number | null; invoiceFileId?: number | null; inStock?: boolean }>;
   files?: Array<{ id: number; color: string }>;
 }
 

@@ -33,7 +33,7 @@ export function Contract({ detail, purchaseId }: ContractProps) {
     .find((task) => task.id === detail.actions.activeTaskId) ?? null;
   const canManage = detail.actions.canApproveTask && myTask?.requiresFileType === 'CONTRACT';
 
-  const linked = detail.contracts ?? [];
+  const linked = (detail.contracts ?? []).filter((contract) => contract.status.value !== 'DRAFT');
   const linkedFileIds = new Set(linked.flatMap((contract) => (
     contract.file != null ? [contract.file.id] : []
   )));
