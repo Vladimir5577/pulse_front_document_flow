@@ -77,7 +77,8 @@ export function purchaseBindingGaps(
   const toBuy = purchase.items.filter((item) => {
     const row = item.id != null ? draft?.[item.id] : undefined;
     const excluded = row != null ? !row.included : item.excluded;
-    const inStock = row != null ? row.inStock : item.inStock;
+    // Снятую в окне отметку склада сервер применит решением, и счёт ей понадобится уже после него.
+    const inStock = row != null ? row.inStock || item.inStock : item.inStock;
 
     return !excluded && !inStock;
   });

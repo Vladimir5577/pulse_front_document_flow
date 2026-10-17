@@ -13,7 +13,21 @@ import {
 import { formatPurchaseAmount } from '../../utils/utils';
 
 /** Правки состава: галочка, количество и цена. Цену меняет только отдел закупок. */
-type ItemDraft = Record<number, { included: boolean; quantity: string; price: string; inStock: boolean }>;
+type ItemDraft = Record<number, {
+  included: boolean;
+  quantity: string;
+  price: string;
+  inStock: boolean;
+  /** Счёт и договор позиции, которую решение вернёт со склада: уходят вместе с решением. */
+  invoiceFileId?: number | null;
+  contractId?: number | null;
+}>;
+
+/** Позицию сняли со склада в окне, а сервер ещё считает её складской: вернёт её только решение. */
+export const awaitsStockRelease = (
+  item: PurchaseDetail['items'][number],
+  draft: ItemDraft[number] | undefined,
+): boolean => (draft?.included ?? !item.excluded) && !(draft?.inStock ?? item.inStock) && item.inStock;
 
 const trimZeros = (value: string): string =>
   value.includes('.') ? value.replace(/\.?0+$/, '') : value;
@@ -169,6 +183,14 @@ export function Items({
           const draft = item.id != null ? items[item.id] : undefined;
           const included = editsLines ? (draft?.included ?? !item.excluded) : !item.excluded;
           const inStock = draft?.inStock ?? item.inStock;
+          // Со склада в закупку позицию возвращает только решение: сервер пересогласует
+          // выросшую сумму. Её счёт, договор и цена копятся в черновике и уходят с решением.
+          const awaitsRelease = awaitsStockRelease(item, draft);
+          const price = draft?.price ?? item.estimatedPrice;
+          // Пустая цена у такой позиции — «оставить цену автора»: карточка отдаёт ей ноль.
+          const keepsAuthorPrice = awaitsRelease && price === '';
+          const invoiceFileId = awaitsRelease ? draft?.invoiceFileId : item.invoiceFileId;
+          const contractId = awaitsRelease ? draft?.contractId : item.contractId;
           const skipPurchase = editsLines ? (
             <Checkbox
               aria-label={`Не закупать «${item.name}»`}
@@ -183,7 +205,8 @@ export function Items({
                   [item.id as number]: {
                     ...current[item.id as number],
                     included: !selected,
-                    inStock: selected ? false : (current[item.id as number]?.inStock ?? item.inStock),
+                    // Передумали снимать — склад как на сервере: иначе решение вернуло бы позицию в закупку.
+                    inStock: selected ? false : item.inStock,
                     quantity: current[item.id as number]?.quantity ?? item.quantity,
                     price: current[item.id as number]?.price ?? item.estimatedPrice,
                   },
@@ -218,6 +241,9 @@ export function Items({
                 {purchase.createdAs.value === 'FAST' ? null : (
                   <InformationHint text={item.description?.trim() || 'Без описания'} />
                 )}
+                {awaitsRelease ? (
+                  <span className="text-warning text-xs whitespace-nowrap">в закупку после решения</span>
+                ) : null}
               </div>
 
               {editsLines ? (
@@ -254,11 +280,12 @@ export function Items({
                   aria-label={`Цена «${item.name}»`}
                   className="w-28"
                   isDisabled={!included || isSaving || inStock}
-                  isInvalid={included && !inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice)}
+                  isInvalid={included && !inStock && !keepsAuthorPrice && !isValidItemNumber(price)}
                 >
                   <Input
                     inputMode="decimal"
-                    value={inStock ? '0' : (draft?.price ?? item.estimatedPrice)}
+                    placeholder={keepsAuthorPrice ? 'цена автора' : undefined}
+                    value={inStock ? '0' : price}
                     onChange={(event) =>
                       item.id != null
                     && setItems((current) => ({
@@ -284,12 +311,17 @@ export function Items({
                   aria-label={`Счёт для «${item.name}»`}
                   placeholder="Счёт"
                   isDisabled={isSaving || inStock || !included || item.id == null}
-                  value={item.invoiceFileId != null ? String(item.invoiceFileId) : null}
+                  value={invoiceFileId != null ? String(invoiceFileId) : null}
                   onChange={(next: Key | null) => {
                     if (item.id == null) {
                       return;
                     }
-                    void bindings.save({ items: [{ id: item.id, invoiceFileId: next != null ? Number(next) : null }] });
+                    const picked = next != null ? Number(next) : null;
+                    if (awaitsRelease) {
+                      setItems((current) => ({ ...current, [item.id as number]: { ...current[item.id as number], invoiceFileId: picked } }));
+                      return;
+                    }
+                    void bindings.save({ items: [{ id: item.id, invoiceFileId: picked }] });
                     if (next != null) {
                       setItems((current) => ({
                         ...current,
@@ -298,7 +330,7 @@ export function Items({
                           included: current[item.id as number]?.included ?? true,
                           inStock: false,
                           quantity: current[item.id as number]?.quantity ?? item.quantity,
-                          price: current[item.id as number]?.price || item.estimatedPrice,
+                          price: current[item.id as number]?.price || (item.inStock ? '' : trimZeros(item.estimatedPrice)),
                         },
                       }));
                     }
@@ -329,12 +361,17 @@ export function Items({
                   aria-label={`Договор для «${item.name}»`}
                   placeholder="Договор"
                   isDisabled={isSaving || inStock || !included || item.id == null}
-                  value={item.contractId != null ? String(item.contractId) : null}
+                  value={contractId != null ? String(contractId) : null}
                   onChange={(next: Key | null) => {
                     if (item.id == null) {
                       return;
                     }
-                    void bindings.save({ items: [{ id: item.id, contractId: next != null ? Number(next) : null }] });
+                    const picked = next != null ? Number(next) : null;
+                    if (awaitsRelease) {
+                      setItems((current) => ({ ...current, [item.id as number]: { ...current[item.id as number], contractId: picked } }));
+                      return;
+                    }
+                    void bindings.save({ items: [{ id: item.id, contractId: picked }] });
                     if (next != null) {
                       setItems((current) => ({
                         ...current,
@@ -343,7 +380,7 @@ export function Items({
                           included: current[item.id as number]?.included ?? true,
                           inStock: false,
                           quantity: current[item.id as number]?.quantity ?? item.quantity,
-                          price: current[item.id as number]?.price || item.estimatedPrice,
+                          price: current[item.id as number]?.price || (item.inStock ? '' : trimZeros(item.estimatedPrice)),
                         },
                       }));
                     }
@@ -385,7 +422,9 @@ export function Items({
                             included: selected ? true : (current[id]?.included ?? !item.excluded),
                             inStock: selected,
                             quantity: current[id]?.quantity ?? item.quantity,
-                            price: current[id]?.price || item.estimatedPrice,
+                            // Пока сервер считает позицию складской, его цена — ноль, а не настоящая:
+                            // оставляем пусто — сервер сохранит цену автора, stockKey подставит её после решения.
+                            price: current[id]?.price || (item.inStock ? '' : trimZeros(item.estimatedPrice)),
                           },
                         }));
                         if (selected) {
@@ -412,6 +451,12 @@ export function Items({
           ) : null}
         </span>
       </div>
+      {editsLines && purchase.items.some((item) => awaitsStockRelease(item, item.id != null ? items[item.id] : undefined)) ? (
+        <p className="text-warning text-xs">
+          Позиции со склада вернутся в закупку по цене автора, если вы её не измените. Итог выше её не
+          учитывает: сумма вырастет, и подписи после ресёрча, если они уже есть, придётся собрать заново.
+        </p>
+      ) : null}
     </>
   );
 }

@@ -37,7 +37,7 @@ import {
 import { ContractConfirmedPickerModal } from '../ContractConfirmedPickerModal';
 import { ContractFileStep } from './ContractFileStep';
 import { ContractReviewStep } from './ContractReviewStep';
-import { isValidItemNumber, Items, normalizeItemNumber, useItemDraft } from './Items';
+import { awaitsStockRelease, isValidItemNumber, Items, normalizeItemNumber, useItemDraft } from './Items';
 import { TriageStep } from './TriageStep';
 
 interface PurchaseDecisionModalProps {
@@ -175,10 +175,12 @@ export function PurchaseDecisionModal({
   const hasInvalidItems = editsLines && purchase?.items.some((item) => {
     const draft = item.id != null ? items[item.id] : undefined;
     const included = draft?.included ?? !item.excluded;
-    const inStock = draft?.inStock ?? item.inStock;
+    const price = draft?.price ?? item.estimatedPrice;
+    // Возвращаемой со склада позиции пустая цена законна: сервер оставит цену автора.
+    const priced = !(draft?.inStock ?? item.inStock) && !(awaitsStockRelease(item, draft) && price === '');
     return included && (
       !isValidItemNumber(draft?.quantity ?? item.approvedQuantity ?? item.quantity)
-      || (!isTriage && !inStock && !isValidItemNumber(draft?.price ?? item.estimatedPrice))
+      || (!isTriage && priced && !isValidItemNumber(price))
     );
   });
 
@@ -321,19 +323,32 @@ export function PurchaseDecisionModal({
         'approve',
         undefined,
         editsLines && !isTriage
-          ? purchase.items.flatMap((item) => (
-            item.id == null
-              ? []
-              : [{
-                id: item.id,
-                included: items[item.id]?.included ?? !item.excluded,
-                inStock: items[item.id]?.inStock ?? item.inStock,
-                quantity: normalizeItemNumber(items[item.id]?.quantity ?? item.approvedQuantity ?? item.quantity),
-                estimatedPrice: (items[item.id]?.inStock ?? item.inStock)
-                  ? undefined
-                  : normalizeItemNumber(items[item.id]?.price ?? item.estimatedPrice),
-              }]
-          ))
+          ? purchase.items.flatMap((item) => {
+            if (item.id == null) {
+              return [];
+            }
+            const draft = items[item.id];
+            const included = draft?.included ?? !item.excluded;
+            const inStock = draft?.inStock ?? item.inStock;
+            const price = draft?.price ?? item.estimatedPrice;
+            const releasing = awaitsStockRelease(item, draft);
+            // Снятую позицию не проверяем — и числа её не шлём, как на разборе.
+            return [{
+              id: item.id,
+              included,
+              inStock,
+              quantity: included
+                ? normalizeItemNumber(draft?.quantity ?? item.approvedQuantity ?? item.quantity)
+                : undefined,
+              // Пустая цена у возвращаемой со склада позиции — оставить цену автора.
+              estimatedPrice: included && !inStock && !(releasing && price === '')
+                ? normalizeItemNumber(price)
+                : undefined,
+              // Раскладка не примет счёт и договор складской позиции — они едут с решением.
+              ...(releasing && draft?.invoiceFileId !== undefined ? { invoiceFileId: draft.invoiceFileId } : {}),
+              ...(releasing && draft?.contractId !== undefined ? { contractId: draft.contractId } : {}),
+            }];
+          })
           : undefined,
       ));
       finish(
