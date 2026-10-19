@@ -400,12 +400,8 @@ export function FilePreviewModal({
         if (kindOf(name, blob) === 'doc' || isOleCompound(header)) {
           bodyRef.current.innerHTML = await parseDocHtml(blob, name);
         } else {
-          const { renderAsync } = await import('docx-preview');
-          await renderAsync(blob, bodyRef.current, styleRef.current ?? undefined, {
-            inWrapper: true,
-            breakPages: true,
-            ignoreLastRenderedPageBreak: false,
-          });
+          const { renderDocxSafely } = await import('@/lib/docxPreview');
+          await renderDocxSafely(blob, bodyRef.current, styleRef.current ?? undefined);
         }
         if (!cancelled) setHtmlReady(true);
       } catch (error) {
