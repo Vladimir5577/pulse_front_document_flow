@@ -82,6 +82,7 @@ export const spaApiErrorDictionary = {
     purchase_items_contract_required: 'Укажите договор для каждой закупаемой позиции',
     purchase_deputy_required: 'Назначьте одного профильного зама',
     purchase_binding_invalid: 'Не удалось сохранить привязку: обновите страницу и повторите',
+    purchase_instock_locked: 'Позиция на складе. Снять её можно решением по составу, не раскладкой по счетам',
     purchase_task_not_active: 'Сейчас не ваша очередь: заявка стоит на другой задаче',
     purchase_task_not_found: 'Задача согласования не найдена',
     purchase_task_not_revokable:
@@ -255,6 +256,7 @@ export const spaApiErrorDictionary = {
     purchase_items_contract_required: 'Choose a contract for every item to be purchased',
     purchase_deputy_required: 'Choose exactly one profile deputy',
     purchase_binding_invalid: 'Could not save the link: refresh the page and try again',
+    purchase_instock_locked: 'This item is in stock. Take it off stock in the decision, not in the invoice layout',
     purchase_task_not_active: 'Not your turn: the request is on a different task',
     purchase_task_not_found: 'Approval task not found',
     purchase_task_not_revokable:

@@ -69,6 +69,24 @@ const signedCovers = (purchase: PurchaseDetail, file: PurchaseFile, onlyOne: boo
   return onlyOne && signed.some((scan) => scan.contractFileId == null);
 };
 
+/** Все позиции на складе или сняты: договор и счёт для закрытия шага не нужны. */
+export function purchaseNothingToBuy(
+  purchase: PurchaseDetail,
+  draft?: Record<number, { included: boolean; inStock: boolean }>,
+): boolean {
+  if (purchase.items.length === 0) {
+    return false;
+  }
+
+  return purchase.items.every((item) => {
+    const row = item.id != null ? draft?.[item.id] : undefined;
+    const excluded = row != null ? !row.included : item.excluded;
+    const inStock = row != null ? row.inStock : item.inStock;
+
+    return excluded || inStock;
+  });
+}
+
 /** Чего не хватает, чтобы закрыть шаг «счета». Зеркалит PurchaseDocumentBinding::assertComplete на бэке. */
 export function purchaseBindingGaps(
   purchase: PurchaseDetail,
@@ -85,11 +103,11 @@ export function purchaseBindingGaps(
     return null;
   }
   if (filesOfType(purchase, 'INVOICE').length === 0) {
-    return 'Прикрепите счёт или отметьте, что позиции есть на складе.';
+    return 'Прикрепите счёт или отметьте «На складе» или «Не закупать».';
   }
   const withoutInvoice = toBuy.filter((item) => item.invoiceFileId == null).length;
   if (withoutInvoice > 0) {
-    return `Позиций без счёта: ${withoutInvoice}. Укажите счёт или отметьте «на складе».`;
+    return `Позиций без счёта: ${withoutInvoice}. Укажите счёт или отметьте «На складе» или «Не закупать».`;
   }
   // Быстрая заявка идёт без договора: шаг «Счёт» закрывает один счёт.
   if (purchase.createdAs.value === 'FAST') {
@@ -377,8 +395,7 @@ interface ItemProps {
 export function PurchaseItemBinding({
   item, bindings, isDisabled, belowStock, inStock, onInStockChange,
 }: ItemProps) {
-  const itemId = item.id;
-  if (itemId == null || item.excluded) {
+  if (item.id == null) {
     return null;
   }
 

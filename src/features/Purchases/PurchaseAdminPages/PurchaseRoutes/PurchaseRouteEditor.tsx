@@ -405,6 +405,33 @@ export function PurchaseRouteEditor({
                   </Checkbox.Content>
                 </Checkbox>
 
+                <div className="flex flex-wrap gap-4">
+                  <Checkbox
+                    isSelected={stage.allowsInStock}
+                    isDisabled={isSaving}
+                    onChange={(isSelected) => patchStage(stageIndex, { allowsInStock: isSelected })}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <span className="text-xs">Отметка «На складе»</span>
+                    </Checkbox.Content>
+                  </Checkbox>
+                  <Checkbox
+                    isSelected={stage.allowsExclude}
+                    isDisabled={isSaving}
+                    onChange={(isSelected) => patchStage(stageIndex, { allowsExclude: isSelected })}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <span className="text-xs">Отметка «Не закупать»</span>
+                    </Checkbox.Content>
+                  </Checkbox>
+                </div>
+
                 <ul className="space-y-2">
                   {stage.tasks.map((task, taskIndex) => (
                     <li key={task.key} className="bg-surface space-y-2 rounded-lg p-2">

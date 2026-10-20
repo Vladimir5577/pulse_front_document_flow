@@ -32,6 +32,7 @@ import { nextStagePurpose, purchaseDecisionActionLabel } from '../../utils/utils
 import {
   PurchaseBindingDocuments,
   purchaseBindingGaps,
+  purchaseNothingToBuy,
   usePurchaseBindings,
 } from './BindingDocuments';
 import { ContractConfirmedPickerModal } from '../ContractConfirmedPickerModal';
@@ -121,7 +122,11 @@ export function PurchaseDecisionModal({
   const isTriage = myStage?.purpose.value === 'TRIAGE';
   /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
   const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
-  const { items, setItems, hasIncluded } = useItemDraft(purchase, isOpen, editsLines);
+  const { items, setItems, hasIncluded } = useItemDraft(
+    purchase,
+    isOpen,
+    editsLines || myStage?.allowsExclude === true,
+  );
 
   const purchaseId = purchase?.id;
   useEffect(() => {
@@ -221,11 +226,14 @@ export function PurchaseDecisionModal({
             id: item.id as number,
             included: items[item.id as number]?.included ?? true,
             quantity: items[item.id as number]?.quantity,
+            inStock: myStage?.allowsInStock === true
+              ? (items[item.id as number]?.inStock ?? item.inStock)
+              : undefined,
           })),
       },
       successMessage,
     );
-  }, [assignedCount, assignments, assignableStages.length, decideTriage, isFinalDecision, items, purchase]);
+  }, [assignedCount, assignments, assignableStages.length, decideTriage, isFinalDecision, items, myStage?.allowsInStock, purchase]);
 
   const handleAttachContract = useCallback(async (contractId: number) => {
     if (!purchase) {
@@ -301,7 +309,7 @@ export function PurchaseDecisionModal({
         purchase.actions.activeTaskId,
         'approve',
         undefined,
-        editsLines && !isTriage
+        !isTriage && (editsLines || myStage?.allowsExclude === true || myStage?.allowsInStock === true)
           ? purchase.items.flatMap((item) => (
             item.id == null
               ? []
@@ -310,7 +318,7 @@ export function PurchaseDecisionModal({
                 included: items[item.id]?.included ?? !item.excluded,
                 inStock: items[item.id]?.inStock ?? item.inStock,
                 quantity: items[item.id]?.quantity,
-                estimatedPrice: (items[item.id]?.inStock ?? item.inStock) ? undefined : items[item.id]?.price,
+                estimatedPrice: items[item.id]?.price,
               }]
           ))
           : undefined,
@@ -437,7 +445,12 @@ export function PurchaseDecisionModal({
   }, [assignableStages]);
 
   const contractFiles = purchase?.files.filter((file) => file.type.value === 'CONTRACT') ?? [];
-  const needsContractReview = !isTriage && myTask?.contractReview != null && (purchase?.actions.canApproveTask ?? false);
+  const nothingToBuy = purchase != null && purchaseNothingToBuy(purchase, items);
+  const marksEditable = myStage?.allowsExclude === true || myStage?.allowsInStock === true;
+  const needsContractReview = !isTriage
+    && myTask?.contractReview != null
+    && (purchase?.actions.canApproveTask ?? false)
+    && !nothingToBuy;
   const contractReviewPassed = myTask?.contractReviewPassed === true;
   const requiredFileType = !isTriage ? myTask?.requiresFileType ?? null : null;
   const requiredFileLabel = PURCHASE_FILE_TYPE_CHOICES.find(
@@ -461,12 +474,13 @@ export function PurchaseDecisionModal({
     || contractFiles.length > 1
   );
   const bindingGaps = isInvoiceStep && purchase ? purchaseBindingGaps(purchase, items) : null;
-  const hasRequiredFile = isInvoiceStep
-    ? bindingGaps == null
-    : requiredFileType == null
-      || files.length > 0
-      || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false)
-      || (isContractStep && (purchase?.contracts?.length ?? 0) > 0);
+  const hasRequiredFile = (isContractStep && nothingToBuy)
+    || (isInvoiceStep
+      ? bindingGaps == null
+      : requiredFileType == null
+        || files.length > 0
+        || (purchase?.files.some((file) => file.type.value === requiredFileType) ?? false)
+        || (isContractStep && (purchase?.contracts?.length ?? 0) > 0));
   const deputyReady = !isTriage || isFinalDecision || assignableStages
     .filter((stage) => stage.candidateRoleCode === 'PROFILE_DEPUTY')
     .every((stage) => (assignments[stage.id] ?? []).length === 1);
@@ -543,6 +557,8 @@ export function PurchaseDecisionModal({
                       isSaving={isSaving}
                       editsLines={editsLines}
                       showBindings={showBindings}
+                      showExclude={myStage?.allowsExclude === true}
+                      showInStock={myStage?.allowsInStock === true}
                       bindings={bindings}
                     />
 
@@ -642,14 +658,14 @@ export function PurchaseDecisionModal({
                       <Button
                         fullWidth
                         variant="primary"
-                        isDisabled={!hasIncluded || !deputyReady || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
+                        isDisabled={(!hasIncluded && !marksEditable) || !deputyReady || !hasRequiredFile || bindings.isBusy || (needsContractReview && !contractReviewPassed)}
                         isPending={isSaving}
                         onPress={() => void (isTriage ? handleSend() : handleApproveTask())}
                       >
                         {primaryLabel}
                       </Button>
                     ) : null}
-                    {editsLines && !hasIncluded ? (
+                    {editsLines && !hasIncluded && !marksEditable ? (
                       <p className="text-danger text-xs">
                         {isTriage
                           ? 'Все позиции сняты — это отказ, оформите его кнопкой отказа.'

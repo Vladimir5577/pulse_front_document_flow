@@ -42,6 +42,8 @@ export interface DraftStage {
   purpose: PurchaseStagePurpose;
   title: string | null;
   allowsReject: boolean;
+  allowsInStock: boolean;
+  allowsExclude: boolean;
   /** Сколько минут этап может быть открыт. Пусто — срока нет. */
   reviewMinutes: number | null;
   tasks: DraftTask[];
@@ -81,6 +83,8 @@ export const makeStage = (purpose: PurchaseStagePurpose = 'SIGN_OFF'): DraftStag
   purpose,
   title: null,
   allowsReject: !isExecution(purpose),
+  allowsInStock: false,
+  allowsExclude: false,
   reviewMinutes: null,
   tasks: [makeTask()],
 });
@@ -108,6 +112,8 @@ export const withDynamicApprovalStage = (
     purpose: 'SIGN_OFF',
     title: null,
     allowsReject: true,
+    allowsInStock: false,
+    allowsExclude: false,
     reviewMinutes: null,
     tasks: [makeTask({ assignmentType: 'DYNAMIC_USERS', candidateRoleCode: poolRoleCode })],
   };
@@ -128,6 +134,8 @@ export const toDraft = (template: PurchaseRouteTemplate): RouteDraft => ({
     purpose: stage.purpose,
     title: stage.title,
     allowsReject: stage.allowsReject,
+    allowsInStock: stage.allowsInStock,
+    allowsExclude: stage.allowsExclude,
     reviewMinutes: stage.reviewMinutes ?? null,
     tasks: stage.tasks.map((task) => ({
       key: nextKey(),
@@ -177,6 +185,8 @@ export const toPayload = (draft: RouteDraft): Omit<PurchaseRouteSavePayload, 've
     purpose: stage.purpose,
     title: stage.title,
     allowsReject: stage.allowsReject,
+    allowsInStock: stage.allowsInStock,
+    allowsExclude: stage.allowsExclude,
     reviewMinutes: stage.reviewMinutes,
     tasks: stage.tasks.map(taskPayload),
   })),

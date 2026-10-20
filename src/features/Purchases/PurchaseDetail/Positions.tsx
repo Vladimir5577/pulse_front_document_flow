@@ -18,8 +18,8 @@ interface PositionsProps {
 
 /** По какому счёту и договору идёт позиция. Договор называем, только когда их несколько. */
 function PositionDocuments({ detail, item }: { detail: PurchaseDetail; item: PurchaseItem }) {
-  if (item.inStock) {
-    return <div className="text-muted text-xs font-normal">Есть на складе</div>;
+  if (item.inStock || item.excluded) {
+    return null;
   }
   const invoice = detail.files.find((file) => file.id === item.invoiceFileId);
   const contract = detail.contracts.find((entry) => entry.id === item.contractId);
@@ -136,11 +136,12 @@ export function Positions({ detail }: PositionsProps) {
                               {item.name}
                             </span>
                             {item.excluded ? (
-                              <span className="text-danger ml-2 text-xs font-normal">
-                                  снята
-                              </span>
+                              <span className="text-danger ml-2 text-xs font-normal">Не закупать</span>
                             ) : null}
-                            {!item.excluded ? <PositionDocuments detail={detail} item={item} /> : null}
+                            {item.inStock ? (
+                              <span className="text-warning ml-2 text-xs font-normal">На складе</span>
+                            ) : null}
+                            <PositionDocuments detail={detail} item={item} />
                             {item.description ? (
                               <div className="text-muted text-xs font-normal whitespace-pre-wrap">
                                 <WikiText text={item.description} />
@@ -159,7 +160,7 @@ export function Positions({ detail }: PositionsProps) {
                             {formatPurchaseNumber(Number(item.estimatedPrice))}
                           </Table.Cell>
                           <Table.Cell className="text-right tabular-nums">
-                            {item.excluded
+                            {item.excluded || item.inStock
                               ? '—'
                               : formatPurchaseNumber(approved * Number(item.estimatedPrice))}
                           </Table.Cell>
@@ -178,6 +179,13 @@ export function Positions({ detail }: PositionsProps) {
                 {formatPurchaseNumber(detail.totalAmount)}
               </Table.Cell>
             </Table.Row>
+            {detail.items.some((item) => item.excluded || item.inStock) ? (
+              <Table.Row id="items-total-note">
+                <Table.Cell colSpan={5} className="text-muted text-xs font-normal">
+                  «На складе» и «Не закупать» в итог не входят
+                </Table.Cell>
+              </Table.Row>
+            ) : null}
           </Table.Body>
         </Table.Content>
       </Table.ScrollContainer>

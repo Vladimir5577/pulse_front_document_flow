@@ -149,6 +149,8 @@ export interface PurchaseListItem {
   executor: PurchaseUserRef | null;
   totalAmount: number;
   itemsCount: number;
+  /** Все позиции сняты («Не закупать»). В списке вместо названия этапа. */
+  allExcluded: boolean;
   /** Какой кнопкой создана. Не меняется: от неё форма и потолок суммы. */
   createdAs: PurchaseChoice;
   /**
@@ -347,6 +349,10 @@ export interface PurchaseStage {
   position: number;
   title: string;
   purpose: { value: PurchaseStagePurpose; label: string };
+  /** На решении этого этапа можно отметить «На складе». */
+  allowsInStock: boolean;
+  /** На решении этого этапа можно снять позицию — «Не закупать». */
+  allowsExclude: boolean;
   /** Оплата, поставка, закрытие: согласование позади, отказа на них нет. */
   isExecution: boolean;
   status: { value: PurchaseStageStatus; label: string };
@@ -515,6 +521,10 @@ export interface PurchaseRouteTemplateStage {
   purpose: PurchaseStagePurpose;
   /** Можно ли с этого этапа вернуть заявку автору. На исполнении — нельзя. */
   allowsReject: boolean;
+  /** На решении этого этапа можно отметить «На складе». */
+  allowsInStock: boolean;
+  /** На решении этого этапа можно снять позицию — «Не закупать». */
+  allowsExclude: boolean;
   /** Сколько минут этап может быть открыт. Пусто — срока нет. */
   reviewMinutes: number | null;
   tasks: PurchaseRouteTemplateTask[];
@@ -592,6 +602,8 @@ export interface PurchaseRouteStagePayload {
   purpose: PurchaseStagePurpose;
   title?: string | null;
   allowsReject?: boolean;
+  allowsInStock?: boolean;
+  allowsExclude?: boolean;
   /** Сколько минут этап может быть открыт. Пусто — срока нет. */
   reviewMinutes?: number | null;
   tasks: PurchaseRouteTaskPayload[];

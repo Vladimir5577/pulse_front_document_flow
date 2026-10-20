@@ -48,7 +48,7 @@ export function TriageStep({
       <div key={stage.id} className="max-w-full">
         <h4 className="text-foreground mb-2 text-sm font-semibold">
           {stage.candidateRoleCode === 'PROFILE_DEPUTY'
-            ? 'Назначить ответственного профильного зама'
+            ? 'Назначить ответственного за заявку'
             : stage.title}
         </h4>
         {pool.length === 0 ? (
@@ -88,7 +88,7 @@ export function TriageStep({
         )}
         <p className={singleDeputy && selected.length !== 1 ? 'text-danger mt-2 text-xs' : 'text-muted mt-2 text-xs'}>
           {singleDeputy
-            ? 'Профильный зам: он утвердит текст договора и подпишет заявку на своём шаге.'
+            ? 'Ответственный за заявку: он утвердит текст договора и подпишет заявку на своём шаге.'
             : selected.length > 0
               ? 'Отмеченные становятся ответственными сразу и подпишут на своём шаге.'
               : 'Без отметки шаг будет пропущен.'}
