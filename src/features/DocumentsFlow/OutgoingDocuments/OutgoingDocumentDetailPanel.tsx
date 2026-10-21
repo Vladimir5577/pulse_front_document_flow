@@ -521,7 +521,7 @@ export function OutgoingDocumentDetailPanel({
       <Tabs.Panel id="files" className="flex flex-col gap-3 px-4 pt-3 pb-4">
         <DocumentFilesSection
           canEdit={canEdit}
-          canEditOffice={canEdit && doc.status === 'DRAFT'}
+          canEditOffice={canEdit}
           comments={data.comments ?? []}
           direction="outgoing"
           documentId={documentId}

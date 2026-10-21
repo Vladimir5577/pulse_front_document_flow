@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Pencil, TrashBin } from '@gravity-ui/icons';
-import { Button, Label, Spinner } from '@heroui/react';
+import { ArrowDownToLine, Eye, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -23,7 +23,10 @@ import {
 } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import {
+  createOutgoingOfficeFile,
+  uploadOutgoingDocumentAttachments,
+} from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import {
   fetchIncomingDocument,
   fetchOutgoingDocument,
@@ -53,7 +56,7 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
-  /** Черновик исходящего: docx и xlsx открываются в редакторе. */
+  /** Исходящий, который можно править: docx и xlsx открываются в редакторе. */
   canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
@@ -107,6 +110,24 @@ export function DocumentFilesSection({
     }
     await dispatch(fetchOutgoingDocument(documentId));
   }, [direction, dispatch, documentId]);
+
+  const handleCreateInEditor = useCallback(
+    async (format: 'docx' | 'xlsx') => {
+      if (!canEdit || direction !== 'outgoing') return;
+
+      setIsBusy(true);
+      try {
+        const created = await dispatch(createOutgoingOfficeFile(documentId, format));
+        await refreshFiles();
+        router.push(`/document-out/${documentId}/files/${created.id}/edit`);
+      } catch {
+        // apiFetch показывает toast
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [canEdit, direction, dispatch, documentId, refreshFiles, router],
+  );
 
   const handleAttachmentAdd = useCallback(
     async (newFiles: File[]) => {
@@ -310,7 +331,32 @@ export function DocumentFilesSection({
 
       {canEdit ? (
         <div className="border-border bg-default flex flex-col gap-2 rounded-xl border p-3">
-          <Label>Прикрепить к документу</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label>Прикрепить к документу</Label>
+            {direction === 'outgoing' ? (
+              <Dropdown>
+                <Button isDisabled={isBusy} size="sm" variant="ghost">
+                  <Plus className="size-4" />
+                  Создать
+                </Button>
+                <Dropdown.Popover className="min-w-[240px]">
+                  <Dropdown.Menu
+                    aria-label="Формат файла"
+                    onAction={(key) => {
+                      if (key === 'docx' || key === 'xlsx') void handleCreateInEditor(key);
+                    }}
+                  >
+                    <Dropdown.Item id="docx" textValue="Документ Word">
+                      <Label>Документ Word (.docx)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                      <Label>Таблица Excel (.xlsx)</Label>
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            ) : null}
+          </div>
           <AttachmentAddZone
             disabled={isBusy}
             isUploading={isBusy}
