@@ -510,6 +510,26 @@ export const publishOutgoingDocument = (id: number) =>
     return document;
   };
 
+/** Черновик из редактора: статус «Новый» и публикация одним сохранением. POST /publish черновик отклоняет. */
+export const publishDraftOutgoingDocument = (id: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const accessToken = getState().auth.accessToken;
+    const data = await apiFetch<OutgoingDocumentDetailRaw>(documentsFlowUrl(`/outgoing/${id}`), {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+    const doc = data.document;
+    return dispatch(
+      updateOutgoingDocument(id, {
+        name: doc.name,
+        organizationId: doc.organization?.id ?? 0,
+        status: 'NEW',
+        isPublished: true,
+      }),
+    );
+  };
+
 export const updateOutgoingRecipients = (id: number, payload: UpdateOutgoingRecipientsRequest) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;

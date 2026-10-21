@@ -1,11 +1,12 @@
 'use client';
 
 import { Button, Spinner } from '@heroui/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch } from '@/redux/hooks';
+import { publishDraftOutgoingDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import {
   fetchDocumentFileEditorStatus,
   openDocumentFileEditor,
@@ -46,6 +47,7 @@ function loadDocsApi(src: string): Promise<void> {
 export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const publishOnSave = useSearchParams().get('send') === '1';
   const [session, setSession] = useState<DocumentFileEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -196,6 +198,10 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
         toast.error('Файл не сохранился', { description: 'Редактор не подтвердил запись. Попробуйте ещё раз.' });
         return;
       }
+      if (publishOnSave) {
+        await dispatch(publishDraftOutgoingDocument(documentId));
+        toast.success('Документ создан и отправлен');
+      }
       dirtyRef.current = false;
       allowLeaveRef.current = true;
       editorRef.current?.destroyEditor();
@@ -206,7 +212,7 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
     } finally {
       setSaving(false);
     }
-  }, [dispatch, documentId, fileId, goBack, session, settle]);
+  }, [dispatch, documentId, fileId, goBack, publishOnSave, session, settle]);
 
   if (failed) {
     return (
@@ -258,7 +264,7 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
             {({ isPending }) => (
               <>
                 {isPending ? <Spinner color="current" size="sm" /> : null}
-                Сохранить
+                {publishOnSave ? 'Сохранить и отправить' : 'Сохранить'}
               </>
             )}
           </Button>

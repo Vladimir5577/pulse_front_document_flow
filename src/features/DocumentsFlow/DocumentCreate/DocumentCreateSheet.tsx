@@ -365,7 +365,9 @@ export function DocumentCreateSheet({
         try {
           const created = await dispatch(createOutgoingOfficeFile(document.id, officeFormat));
           leaveForm();
-          router.push(`/document-out/${document.id}/files/${created.id}/edit`);
+          // Файл создаётся только у черновика. Отправка — по «Сохранить» в редакторе, если получатели уже есть.
+          const send = recipients.length > 0 ? '?send=1' : '';
+          router.push(`/document-out/${document.id}/files/${created.id}/edit${send}`);
         } catch {
           leaveForm();
           router.push(`/document-out/${document.id}`);
