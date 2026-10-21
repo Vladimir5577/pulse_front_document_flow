@@ -1,22 +1,25 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
+import { Plus, Xmark } from '@gravity-ui/icons';
 import { Button, Label } from '@heroui/react';
 import { useCallback } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
+  onCreateInEditor: () => void;
   disabled?: boolean;
 };
 
 export function DocumentCreateAttachments({
   files,
   onChange,
+  onCreateInEditor,
   disabled,
 }: DocumentCreateAttachmentsProps) {
   const handleAttachmentAdd = useCallback(
@@ -46,7 +49,20 @@ export function DocumentCreateAttachments({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <Label>Файлы документа</Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label>Файлы документа</Label>
+        <ButtonIcon
+          className="max-h-[25px] max-w-[25px]"
+          isDisabled={disabled}
+          label="Создать в редакторе"
+          size="sm"
+          type="button"
+          variant="ghost"
+          onPress={onCreateInEditor}
+        >
+          <Plus className="size-4" />
+        </ButtonIcon>
+      </div>
 
       {files.length > 0 ? (
         <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">

@@ -22,7 +22,10 @@ import { formatDateTimeHumanized } from '@/lib/utils';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { uploadOutgoingDocumentAttachments } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import {
+  createOutgoingOfficeFile,
+  uploadOutgoingDocumentAttachments,
+} from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/documentsFlow';
 import type { OrganizationsListResponse } from '@/types/features/organizations';
@@ -81,6 +84,8 @@ export function DocumentCreateSheet({
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const userId = useAppSelector((state) => state.auth.user?.id);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
+  const [working, setWorking] = useState(false);
+  const busy = submitting || working;
   const restoredFromDraftRef = useRef(false);
   const dueDateInputRef = useRef<HTMLInputElement>(null);
 
@@ -277,7 +282,7 @@ export function DocumentCreateSheet({
 
   const sheetTitle = documentType?.name ? `Форма: ${documentType.name}` : 'Форма';
 
-  const handleSubmit = async (mode: 'draft' | 'send') => {
+  const handleSubmit = async (mode: 'draft' | 'send' | 'office') => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setTitleError('Название документа обязательно для заполнения');
@@ -312,6 +317,7 @@ export function DocumentCreateSheet({
         ? parsedOrgId
         : undefined;
 
+    setWorking(true);
     try {
       const document = await dispatch(
         submitCreateDocument(
@@ -324,7 +330,7 @@ export function DocumentCreateSheet({
             executorUserIds: executors.map((user) => user.id),
             recipientUserIds: recipients.map((user) => user.id),
           },
-          mode,
+          mode === 'office' ? 'draft' : mode,
         ),
       );
 
@@ -343,6 +349,27 @@ export function DocumentCreateSheet({
         }
       }
 
+      const leaveForm = () => {
+        if (userId != null) {
+          clearDocumentCreateDraft(userId, documentType.id);
+          onDraftChange?.();
+        }
+        restoredFromDraftRef.current = false;
+        onOpenChange(false);
+      };
+
+      if (mode === 'office' && document?.id) {
+        try {
+          const created = await dispatch(createOutgoingOfficeFile(document.id));
+          leaveForm();
+          router.push(`/document-out/${document.id}/files/${created.id}/edit`);
+        } catch {
+          leaveForm();
+          router.push(`/document-out/${document.id}`);
+        }
+        return;
+      }
+
       if (attachmentsUploaded) {
         toast.success(
           mode === 'draft'
@@ -350,17 +377,14 @@ export function DocumentCreateSheet({
             : `Документ «${trimmedTitle}» создан и отправлен`,
         );
       }
-      if (userId != null) {
-        clearDocumentCreateDraft(userId, documentType.id);
-        onDraftChange?.();
-      }
-      restoredFromDraftRef.current = false;
-      onOpenChange(false);
+      leaveForm();
       if (document?.id) {
         router.push(`/document-out/${document.id}`);
       }
     } catch {
       // apiFetch shows toast; файлы остаются в форме для повторной отправки
+    } finally {
+      setWorking(false);
     }
   };
 
@@ -525,9 +549,10 @@ export function DocumentCreateSheet({
                 </DisclosureGroup>
 
                 <DocumentCreateAttachments
-                  disabled={submitting}
+                  disabled={busy}
                   files={attachmentFiles}
                   onChange={setAttachmentFiles}
+                  onCreateInEditor={() => void handleSubmit('office')}
                 />
               </form>
             </Sheet.Body>
@@ -543,17 +568,17 @@ export function DocumentCreateSheet({
               >
                 <Button
                   className="w-full sm:w-auto"
-                  isDisabled={submitting}
+                  isDisabled={busy}
                   type="button"
                   variant="outline"
                   onPress={() => void handleSubmit('draft')}
                 >
-                  {submitting ? <Spinner size="sm" color="accent" /> : null}
+                  {busy ? <Spinner size="sm" color="accent" /> : null}
                   Сохранить как черновик
                 </Button>
                 <Button
                   className="w-full sm:w-auto"
-                  isDisabled={submitting}
+                  isDisabled={busy}
                   type="button"
                   variant="primary"
                   onPress={() => void handleSubmit('send')}

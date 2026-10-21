@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import type { DocumentAttachmentDto } from '@/types/features/documentsFlow';
+import type { DocumentAttachmentDto, DocumentFileEditorOpen } from '@/types/features/documentsFlow';
 import type { AppDispatch, RootState } from '../store';
 
 type UploadAttachmentsOptions = {
@@ -51,3 +51,53 @@ export const uploadOutgoingDocumentAttachments = (
 
     return uploaded;
   };
+
+/** Пустой docx у черновика. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
+export const createOutgoingOfficeFile = (documentId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentAttachmentDto> =>
+    apiFetch<DocumentAttachmentDto>(documentsFlowUrl(`/outgoing/${documentId}/office-file`), {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+    });
+
+const documentFileEditorPath = (documentId: number, fileId: number) =>
+  documentsFlowUrl(`/outgoing/${documentId}/attachments/${fileId}/editor`);
+
+export const openDocumentFileEditor = (documentId: number, fileId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentFileEditorOpen> =>
+    apiFetch<DocumentFileEditorOpen>(documentFileEditorPath(documentId, fileId), {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+    });
+
+export const fetchDocumentFileEditorStatus = (documentId: number, fileId: number, saveId: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
+    apiFetch<{ saveAck: boolean }>(
+      `${documentFileEditorPath(documentId, fileId)}?saveId=${encodeURIComponent(saveId)}`,
+      {
+        credentials: 'include',
+        headers: authHeaders(getState().auth.accessToken),
+      },
+    );
+
+export const saveDocumentFileEditor = (
+  documentId: number,
+  fileId: number,
+  session: Pick<DocumentFileEditorOpen, 'token' | 'mode' | 'config'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveId: string; saveAck: boolean }> =>
+    apiFetch<{ saveId: string; saveAck: boolean }>(`${documentFileEditorPath(documentId, fileId)}/save`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        ...authHeaders(getState().auth.accessToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        key: session.config.document.key,
+        mode: session.mode,
+        token: session.token,
+      }),
+    });

@@ -24,13 +24,19 @@ export function sortDocumentCreationStatuses(
   });
 }
 
-/** Сырой ответ API: новый массив или legacy `statusChoices`. */
+/**
+ * Сырой ответ API.
+ * GET detail отдаёт files/comments и статусы (массив или legacy `statusChoices`).
+ * PUT /recipients статусы и вложения не присылает.
+ */
 export type OutgoingDocumentDetailRaw = Omit<
   OutgoingDocumentDetailResponse,
-  'allowedDocumentStatuses'
+  'allowedDocumentStatuses' | 'files' | 'comments'
 > & {
   allowedDocumentStatuses?: DocumentStatusChoiceDto[];
   statusChoices?: Record<string, string>;
+  files?: OutgoingDocumentDetailResponse['files'];
+  comments?: OutgoingDocumentDetailResponse['comments'];
 };
 
 export function extractOutgoingDocumentStatusesFromRaw(
@@ -59,8 +65,14 @@ export function prepareOutgoingDetailResponse(
       DEFAULT_OUTGOING_DOCUMENT_STATUSES,
   );
 
+  // PUT участников не содержит вложений: без этого карточка затирает уже открытые файлы.
+  const previous =
+    currentDetail != null && currentDetail.document.id === raw.document.id ? currentDetail : null;
+
   return {
     ...rest,
+    files: raw.files ?? previous?.files ?? [],
+    comments: raw.comments ?? previous?.comments ?? [],
     allowedDocumentStatuses,
   };
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowDownToLine, Eye, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
@@ -52,6 +53,8 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
+  /** Черновик исходящего: docx открывается в редакторе. */
+  canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
 
@@ -81,9 +84,11 @@ export function DocumentFilesSection({
   files,
   comments = [],
   canEdit = false,
+  canEditOffice = false,
   direction = 'outgoing',
 }: DocumentFilesSectionProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -202,6 +207,8 @@ export function DocumentFilesSection({
                   const actionsDisabled = isBusy || isDownloading || isDeleting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
+                  const canOpenEditor =
+                    canEditOffice && file.source === 'document' && getFileExtension(file.filename) === 'docx';
 
                   return (
                     <li key={file.key}>
@@ -230,6 +237,20 @@ export function DocumentFilesSection({
                           </span>
                         </Button>
                         <div className="flex shrink-0 items-center gap-0.5">
+                          {canOpenEditor ? (
+                            <Button
+                              isIconOnly
+                              aria-label={`Править ${file.filename}`}
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() =>
+                                router.push(`/document-out/${documentId}/files/${file.id}/edit`)
+                              }
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          ) : null}
                           {canPreview ? (
                             <Button
                               isIconOnly

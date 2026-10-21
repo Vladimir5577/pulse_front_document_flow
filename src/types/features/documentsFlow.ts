@@ -96,6 +96,16 @@ export interface DocumentAttachmentDto {
   createdAt?: string | null;
 }
 
+/** Ответ открытия OnlyOffice. config собран и подписан сервером. */
+export interface DocumentFileEditorOpen {
+  mode: 'edit' | 'view';
+  token: string;
+  documentServerUrl: string;
+  config: {
+    document: { key: string; title: string };
+  } & Record<string, unknown>;
+}
+
 /** Файл в комментарии к документу. */
 export interface DocumentCommentFileDto {
   id: number;
