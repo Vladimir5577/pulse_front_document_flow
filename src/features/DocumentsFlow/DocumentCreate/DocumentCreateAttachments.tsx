@@ -1,18 +1,19 @@
 'use client';
 
 import { Plus, Xmark } from '@gravity-ui/icons';
-import { Button, Label } from '@heroui/react';
+import { Button, Dropdown, Label } from '@heroui/react';
 import { useCallback } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
+
+type OfficeFileFormat = 'docx' | 'xlsx';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
-  onCreateInEditor: () => void;
+  onCreateInEditor: (format: OfficeFileFormat) => void;
   disabled?: boolean;
 };
 
@@ -51,17 +52,32 @@ export function DocumentCreateAttachments({
     <div className="flex w-full flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <Label>Файлы документа</Label>
-        <ButtonIcon
-          className="max-h-[25px] max-w-[25px]"
-          isDisabled={disabled}
-          label="Создать в редакторе"
-          size="sm"
-          type="button"
-          variant="ghost"
-          onPress={onCreateInEditor}
-        >
-          <Plus className="size-4" />
-        </ButtonIcon>
+        <Dropdown>
+          <Button
+            isDisabled={disabled}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <Plus className="size-4" />
+            Создать
+          </Button>
+          <Dropdown.Popover className="min-w-[240px]">
+            <Dropdown.Menu
+              aria-label="Формат файла"
+              onAction={(key) => {
+                if (key === 'docx' || key === 'xlsx') onCreateInEditor(key);
+              }}
+            >
+              <Dropdown.Item id="docx" textValue="Документ Word">
+                <Label>Документ Word (.docx)</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                <Label>Таблица Excel (.xlsx)</Label>
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
       </div>
 
       {files.length > 0 ? (

@@ -282,7 +282,10 @@ export function DocumentCreateSheet({
 
   const sheetTitle = documentType?.name ? `Форма: ${documentType.name}` : 'Форма';
 
-  const handleSubmit = async (mode: 'draft' | 'send' | 'office') => {
+  const handleSubmit = async (
+    mode: 'draft' | 'send' | 'office',
+    officeFormat: 'docx' | 'xlsx' = 'docx',
+  ) => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setTitleError('Название документа обязательно для заполнения');
@@ -360,7 +363,7 @@ export function DocumentCreateSheet({
 
       if (mode === 'office' && document?.id) {
         try {
-          const created = await dispatch(createOutgoingOfficeFile(document.id));
+          const created = await dispatch(createOutgoingOfficeFile(document.id, officeFormat));
           leaveForm();
           router.push(`/document-out/${document.id}/files/${created.id}/edit`);
         } catch {
@@ -552,7 +555,7 @@ export function DocumentCreateSheet({
                   disabled={busy}
                   files={attachmentFiles}
                   onChange={setAttachmentFiles}
-                  onCreateInEditor={() => void handleSubmit('office')}
+                  onCreateInEditor={(format) => void handleSubmit('office', format)}
                 />
               </form>
             </Sheet.Body>

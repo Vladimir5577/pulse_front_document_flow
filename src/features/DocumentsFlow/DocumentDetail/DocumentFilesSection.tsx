@@ -53,7 +53,7 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
-  /** Черновик исходящего: docx открывается в редакторе. */
+  /** Черновик исходящего: docx и xlsx открываются в редакторе. */
   canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
@@ -208,7 +208,9 @@ export function DocumentFilesSection({
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
                   const canOpenEditor =
-                    canEditOffice && file.source === 'document' && getFileExtension(file.filename) === 'docx';
+                    canEditOffice &&
+                    file.source === 'document' &&
+                    (ext === 'docx' || ext === 'xlsx');
 
                   return (
                     <li key={file.key}>
