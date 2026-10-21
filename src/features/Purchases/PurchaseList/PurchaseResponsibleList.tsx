@@ -317,7 +317,8 @@ export function PurchaseResponsibleList() {
                     <Table.Cell className="text-muted font-mono text-xs">{item.id}</Table.Cell>
                     <Table.Cell className="max-w-0 min-w-0 font-medium">
                       <div className="flex min-w-0 items-center gap-1">
-                        <span className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
+                        <span title={item.title} 
+                          className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
                           {item.title}
                         </span>
                         {item.createdAs.value === 'FAST' ? null : (

@@ -342,32 +342,32 @@ export function Items({
                 </Select>
               ) : null}
               <div className="flex shrink-0 items-center gap-2">
-                  {item.id != null ? (
-                    <PurchaseItemBinding
-                      item={item}
-                      bindings={bindings}
-                      isDisabled={isSaving || !showInStock}
-                      inStock={inStock}
-                      onInStockChange={(selected) => {
-                        if (!showInStock || item.id == null) {
-                          return;
-                        }
-                        const id = item.id;
-                        setItems((current) => ({
-                          ...current,
-                          [id]: {
-                            ...current[id],
-                            included: selected ? true : (current[id]?.included ?? !item.excluded),
-                            inStock: selected,
-                            quantity: current[id]?.quantity ?? item.quantity,
-                            price: current[id]?.price || item.estimatedPrice,
-                          },
-                        }));
-                      }}
-                      belowStock={skipPurchase}
-                    />
-                  ) : skipPurchase}
-                </div>
+                {item.id != null ? (
+                  <PurchaseItemBinding
+                    item={item}
+                    bindings={bindings}
+                    isDisabled={isSaving || !showInStock}
+                    inStock={inStock}
+                    onInStockChange={(selected) => {
+                      if (!showInStock || item.id == null) {
+                        return;
+                      }
+                      const id = item.id;
+                      setItems((current) => ({
+                        ...current,
+                        [id]: {
+                          ...current[id],
+                          included: selected ? true : (current[id]?.included ?? !item.excluded),
+                          inStock: selected,
+                          quantity: current[id]?.quantity ?? item.quantity,
+                          price: current[id]?.price || item.estimatedPrice,
+                        },
+                      }));
+                    }}
+                    belowStock={skipPurchase}
+                  />
+                ) : skipPurchase}
+              </div>
             </li>
           );
         })}
@@ -390,8 +390,8 @@ export function Items({
 
         return excluded || stock;
       }) ? (
-        <p className="text-muted text-xs">«На складе» и «Не закупать» в итог не входят</p>
-      ) : null}
+          <p className="text-muted text-xs">«На складе» и «Не закупать» в итог не входят</p>
+        ) : null}
     </>
   );
 }
