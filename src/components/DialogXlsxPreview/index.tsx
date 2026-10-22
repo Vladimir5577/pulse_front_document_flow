@@ -23,8 +23,10 @@ function excelColLabel(index: number): string {
 
 type DialogXlsxPreviewProps = {
   filename: string;
-  /** JWT-защищённый URL для просмотра (inline). */
-  url: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
+  blob?: Blob;
   /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
   downloadUrl?: string;
   isOpen: boolean;
@@ -36,6 +38,7 @@ type DialogXlsxPreviewProps = {
 export function DialogXlsxPreview({
   filename,
   url,
+  blob,
   downloadUrl = url,
   isOpen,
   onOpenChange,
@@ -58,7 +61,7 @@ export function DialogXlsxPreview({
       return;
     }
 
-    if (!accessToken) {
+    if (!blob && (!url || !accessToken)) {
       setFailed(true);
       setLoading(false);
       setSheets([]);
@@ -72,8 +75,10 @@ export function DialogXlsxPreview({
     setSheets([]);
     setActiveSheet(0);
 
-    void fetchAuthedBlob(url)
-      .then((blob) => parseXlsxSheets(blob, { maxRows: MAX_PREVIEW_ROWS, filename }))
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+
+    void source
+      .then((data) => parseXlsxSheets(data, { maxRows: MAX_PREVIEW_ROWS, filename }))
       .then((parsed) => {
         if (!cancelled) setSheets(parsed);
       })
@@ -87,7 +92,7 @@ export function DialogXlsxPreview({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, filename, isOpen, url]);
+  }, [accessToken, blob, filename, isOpen, url]);
 
   const sheet = sheets[activeSheet] ?? null;
   const colCount = useMemo(
@@ -105,6 +110,7 @@ export function DialogXlsxPreview({
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
               actions={actions}
+              blob={blob}
               downloadUrl={downloadUrl}
               filename={filename}
               ready={sheet != null}

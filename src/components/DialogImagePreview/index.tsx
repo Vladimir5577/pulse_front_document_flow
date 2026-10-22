@@ -13,8 +13,10 @@ const ZOOM_STEP = 0.24;
 
 type DialogImagePreviewProps = {
   filename: string;
-  /** JWT-защищённый URL для просмотра (inline). */
-  url: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
+  blob?: Blob;
   /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
   downloadUrl?: string;
   isOpen: boolean;
@@ -27,6 +29,7 @@ type DialogImagePreviewProps = {
 export function DialogImagePreview({
   filename,
   url,
+  blob,
   downloadUrl = url,
   isOpen,
   onOpenChange,
@@ -56,7 +59,7 @@ export function DialogImagePreview({
       return;
     }
 
-    if (!accessToken) {
+    if (!blob && (!url || !accessToken)) {
       setBlobUrl(null);
       setFailed(true);
       setLoading(false);
@@ -70,10 +73,12 @@ export function DialogImagePreview({
     setFailed(false);
     setLoading(true);
 
-    void fetchAuthedBlob(url)
-      .then((blob) => {
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+
+    void source
+      .then((data) => {
         if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
+        objectUrl = URL.createObjectURL(data);
         setBlobUrl(objectUrl);
       })
       .catch(() => {
@@ -87,7 +92,7 @@ export function DialogImagePreview({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [accessToken, isOpen, url]);
+  }, [accessToken, blob, isOpen, url]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -97,7 +102,7 @@ export function DialogImagePreview({
       pendingScrollRef.current = null;
       viewportRef.current?.scrollTo(0, 0);
     }
-  }, [isOpen, url]);
+  }, [blob, isOpen, url]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -202,7 +207,7 @@ export function DialogImagePreview({
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
-            <HeaderButtons actions={actions} blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
+            <HeaderButtons actions={actions} blob={blob} blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
           </Modal.Header>
           <Modal.Body className="flex min-h-0 flex-1 flex-col items-center justify-center">
             {loading ? (

@@ -2,6 +2,14 @@ import { DEFAULT_LOCALE, i18n } from '@/localization';
 
 /** Фраза жеста из `action`; `entityTitle` — имя сущности; `extra` — второе имя (задача у метки). */
 export function historyActionTitle(action: string, title = '', extra = '', isChild = false): string {
+  if (
+    action === 'card.updated.estimate' ||
+    action === 'time_entry.created' ||
+    action === 'time_entry.deleted'
+  ) {
+    const template = i18n(action);
+    return template === action ? action : template;
+  }
   const subject = title.trim();
   const other = extra.trim();
   const key = historyKey(action, other, isChild);

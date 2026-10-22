@@ -8,8 +8,10 @@ import { HeaderButtons } from './HeaderButtons';
 
 type DialogPdfPreviewProps = {
   filename: string;
-  /** JWT-защищённый URL для просмотра (inline). */
-  url: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
+  blob?: Blob;
   /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
   downloadUrl?: string;
   isOpen: boolean;
@@ -21,6 +23,7 @@ type DialogPdfPreviewProps = {
 export function DialogPdfPreview({
   filename,
   url,
+  blob,
   downloadUrl = url,
   isOpen,
   onOpenChange,
@@ -41,7 +44,7 @@ export function DialogPdfPreview({
       return;
     }
 
-    if (!accessToken) {
+    if (!blob && (!url || !accessToken)) {
       setBlobUrl(null);
       setFailed(true);
       setLoading(false);
@@ -55,11 +58,13 @@ export function DialogPdfPreview({
     setFailed(false);
     setLoading(true);
 
-    void fetchAuthedBlob(url)
-      .then((blob) => {
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+
+    void source
+      .then((data) => {
         if (cancelled) return;
         const pdfBlob =
-          blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+          data.type === 'application/pdf' ? data : new Blob([data], { type: 'application/pdf' });
         objectUrl = URL.createObjectURL(pdfBlob);
         setBlobUrl(objectUrl);
       })
@@ -74,7 +79,7 @@ export function DialogPdfPreview({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [accessToken, isOpen, url]);
+  }, [accessToken, blob, isOpen, url]);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -85,6 +90,7 @@ export function DialogPdfPreview({
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
               actions={actions}
+              blob={blob}
               blobUrl={blobUrl}
               downloadUrl={downloadUrl}
               filename={filename}

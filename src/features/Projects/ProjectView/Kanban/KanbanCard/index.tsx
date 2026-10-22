@@ -2,6 +2,7 @@
 
 import { BarsAscendingAlignLeft, Calendar, CircleCheck, CircleCheckFill, Comment } from '@gravity-ui/icons';
 import { Chip, ProgressBar } from '@heroui/react';
+import { durationPair } from '@/features/Projects/utils/timeDuration';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
@@ -17,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { completeBoardCard, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
+import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { resolveColor } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { CardSubtasks } from './CardSubtasks';
@@ -104,6 +106,11 @@ export const KanbanCard = memo(function KanbanCard({
     [task.dueDate],
   );
 
+  const timeLabel = durationPair(task.loggedMinutes ?? 0, task.estimateMinutes);
+  const timeTitle = timeLabel
+    ? `Записано: ${timeLabel.split(' / ')[0]}, Запланировано: ${timeLabel.split(' / ')[1]}`
+    : undefined;
+
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
   const priorityBgColor =
@@ -127,6 +134,7 @@ export const KanbanCard = memo(function KanbanCard({
       target.closest('[data-kanban-card-complete-trigger]') ||
       target.closest('[data-kanban-card-subtasks]') ||
       target.closest('[data-kanban-card-subtasks-trigger]') ||
+      target.closest('[data-kanban-card-time-trigger]') ||
       target.closest('[data-slot=kanban-drag-handle]')
     ) {
       return;
@@ -260,6 +268,24 @@ export const KanbanCard = memo(function KanbanCard({
           </div>
         </div>
       )}
+      {timeLabel ? (
+        <button
+          type="button"
+          className="text-muted w-fit cursor-pointer text-xs"
+          data-kanban-card-time-trigger=""
+          title={timeTitle}
+          onClick={(e) => {
+            e.stopPropagation();
+            void dispatch(openTaskFromBoard(task.id));
+            dispatch(setTaskViewActiveTab('time'));
+            if (projectId != null && boardId != null) {
+              router.push(`${projectTaskPath(projectId, boardId, task.id)}?tab=time`, { scroll: false });
+            }
+          }}
+        >
+          {timeLabel}
+        </button>
+      ) : null}
       <div className="flex flex-wrap items-center gap-1.5 relative">
         {task.priority ? (
           <span

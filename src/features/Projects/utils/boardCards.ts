@@ -60,6 +60,8 @@ export function reuseBoardCard(
     prev.commentsCount === item.commentsCount &&
     prev.checklistDone === item.checklistDone &&
     prev.checklistTotal === item.checklistTotal &&
+    prev.estimateMinutes === item.estimateMinutes &&
+    prev.loggedMinutes === item.loggedMinutes &&
     prev.updatedAt === item.updatedAt &&
     prev.assignees === item.assignees &&
     prev.labels === item.labels &&

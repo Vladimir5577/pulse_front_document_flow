@@ -16,11 +16,12 @@ import { EditChat } from './Comments';
 import { EditCompletion } from './EditCompletion';
 import { EditDescription } from './EditDescription';
 import { EditInfo } from './EditInfo';
+import { EditTime } from './Time';
 import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
 
-const TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
+const TABS = ['comments', 'description', 'subtasks', 'time', 'info'] as const satisfies readonly TaskViewActiveTab[];
 
 function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
   return typeof value === 'string' && (TABS as readonly string[]).includes(value);
@@ -126,6 +127,10 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                         Подзадачи
                         <Tabs.Indicator />
                       </Tabs.Tab>
+                      <Tabs.Tab id="time" className="text-xs sm:text-sm px-3 sm:px-5">
+                        Время
+                        <Tabs.Indicator />
+                      </Tabs.Tab>
                       <Tabs.Tab id="info" className="text-xs sm:text-sm px-3 sm:px-5">
                         Параметры
                         <Tabs.Indicator />
@@ -171,6 +176,9 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                         onClick={() => showRightsDeniedModal(true)}
                       />
                     ) : null}
+                  </Tabs.Panel>
+                  <Tabs.Panel id="time" className="app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
+                    {selectedTab === 'time' ? <EditTime /> : null}
                   </Tabs.Panel>
                   <Tabs.Panel id="info" className="relative min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
                     {selectedTab === 'info' ? <EditInfo /> : null}
