@@ -112,12 +112,3 @@ export function formatPurchaseAmount(value: number): string {
 export function visiblePurchaseStages<T extends { status: { value: string } }>(stages: T[]): T[] {
   return stages.filter((stage) => stage.status.value !== 'SKIPPED');
 }
-
-/** Срок поставки прошёл, а заявка ещё не доставлена и не отменена. */
-export function isPurchaseOverdue(dueDate: string | null, status: string): boolean {
-  if (!dueDate || status === 'DELIVERED' || status === 'CANCELLED') {
-    return false;
-  }
-  const due = new Date(`${dueDate}T23:59:59`);
-  return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
-}

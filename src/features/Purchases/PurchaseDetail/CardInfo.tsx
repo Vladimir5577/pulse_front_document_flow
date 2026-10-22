@@ -24,7 +24,7 @@ import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { PurchaseStepper } from '../components/PurchaseStepper';
 import { PURCHASE_LAW_CHOICES, PURCHASE_METHOD_CHOICES } from '../constants';
-import { formatPurchaseAmount, isPurchaseOverdue, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
+import { formatPurchaseAmount, nextStagePurpose, purchaseDecisionActionLabel } from '../utils/utils';
 
 interface CardInfoProps {
   detail: PurchaseDetail;
@@ -259,7 +259,6 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
   }, [confirmDialog, dispatch, purchaseId, router]);
 
   const { actions } = detail;
-  const overdue = isPurchaseOverdue(detail.dueDate, detail.status.value);
   const stageMinutesLeft = detail.stages.find((stage) => stage.isActive)?.minutesLeft ?? null;
 
   return (
@@ -285,15 +284,15 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
           {/*<dt className="text-muted text-sm">Исполнитель</dt>*/}
           {/*<dd>{detail.executor?.name ?? '—'}</dd>*/}
 
-          {/* Результат ресёрча отдела закупок: автор поставщика не знает */}
-          <dt className="text-muted text-sm">Поставщик</dt>
-          <dd>{detail.supplier ?? '—'}</dd>
+          {detail.supplier?.trim() ? (
+            <>
+              <dt className="text-muted text-sm">Поставщик</dt>
+              <dd>{detail.supplier}</dd>
+            </>
+          ) : null}
 
           <dt className="text-muted text-sm">Желаемый срок поставки</dt>
-          <dd className={overdue ? 'text-danger font-medium' : ''}>
-            {detail.dueDate ? formatDate(detail.dueDate) : '—'}
-            {overdue ? ' (просрочено)' : ''}
-          </dd>
+          <dd>{detail.dueDate ? formatDate(detail.dueDate) : '—'}</dd>
 
           <dt className="text-muted text-sm">Сумма</dt>
           <dd className="text-base font-semibold">{formatPurchaseAmount(detail.totalAmount)}</dd>

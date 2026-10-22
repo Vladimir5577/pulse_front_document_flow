@@ -42,7 +42,7 @@ import { usePurchaseAccess } from '../hooks/usePurchaseAccess';
 import { useOpenDecisionFromUrl, usePurchaseDecisionInbox } from '../hooks/usePurchaseDecisionInbox';
 import { PurchaseCreateChoiceModal } from '../modals/PurchaseCreateChoiceModal';
 import { PurchaseDecisionModal } from '../modals/PurchaseDecisionModal';
-import { formatPurchaseNumber, isDirectorPayHandoff, isPurchaseOverdue } from '../utils/utils';
+import { formatPurchaseNumber, isDirectorPayHandoff } from '../utils/utils';
 
 function parsePurchaseId(value: string | null): number | null {
   if (!value) return null;
@@ -297,12 +297,11 @@ export function PurchaseResponsibleList() {
               <Table.Column className="min-w-0">Название</Table.Column>
               <Table.Column className="w-[130px]">Цена, ₽</Table.Column>
               <Table.Column className="w-[180px]">Прогресс</Table.Column>
-              <Table.Column className="w-[110px]">Срок</Table.Column>
+              <Table.Column className="whitespace-nowrap">Желаемый срок поставки</Table.Column>
               {isAdmin ? <Table.Column className="w-[110px]" /> : null}
             </Table.Header>
             <Table.Body>
               {items.map((item, index) => {
-                const overdue = isPurchaseOverdue(item.dueDate, item.status.value);
                 const isSelected = item.id === selectedId;
                 return (
                   <Table.Row
@@ -318,7 +317,8 @@ export function PurchaseResponsibleList() {
                     <Table.Cell className="text-muted font-mono text-xs">{item.id}</Table.Cell>
                     <Table.Cell className="max-w-0 min-w-0 font-medium">
                       <div className="flex min-w-0 items-center gap-1">
-                        <span className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
+                        <span title={item.title} 
+                          className="block min-w-0 max-w-[420px] truncate underline-offset-2 group-hover/row:underline">
                           {item.title}
                         </span>
                         {item.createdAs.value === 'FAST' ? null : (
@@ -330,10 +330,9 @@ export function PurchaseResponsibleList() {
                       </div>
                     </Table.Cell>
                     <Table.Cell className="text-sm tabular-nums">{formatPurchaseNumber(item.totalAmount)}</Table.Cell>
-                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} stages={item.stages} status={item.status} withCounter /></Table.Cell>
-                    <Table.Cell className={cn('whitespace-nowrap text-sm', overdue ? 'text-danger font-medium' : 'text-muted')}>
+                    <Table.Cell><PurchaseProgressCell currentStage={item.currentStage} allExcluded={item.allExcluded} stages={item.stages} status={item.status} withCounter /></Table.Cell>
+                    <Table.Cell className="whitespace-nowrap text-sm text-muted">
                       {item.dueDate ? formatDate(item.dueDate) : '—'}
-                      {overdue ? ' (просрочено)' : ''}
                     </Table.Cell>
                     {isAdmin ? (
                       <Table.Cell>
@@ -426,17 +425,19 @@ export function PurchaseResponsibleList() {
                   onChange={(event) => setMinAmountDraft(event.target.value)}
                 />
               </TextField>
-              <Checkbox
-                isSelected={filters.overdue}
-                onChange={handleOverdueFilter}
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="text-sm">Просроченные</span>
-                </Checkbox.Content>
-              </Checkbox>
+              <div className="hidden lg:contents">
+                <Checkbox
+                  isSelected={filters.overdue}
+                  onChange={handleOverdueFilter}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="text-sm">Просроченные</span>
+                  </Checkbox.Content>
+                </Checkbox>
+              </div>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">

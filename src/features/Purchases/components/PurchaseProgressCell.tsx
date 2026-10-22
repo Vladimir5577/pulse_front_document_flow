@@ -8,6 +8,8 @@ import { displayPurchaseStatusLabel, visiblePurchaseStages } from '../utils/util
 interface PurchaseProgressCellProps {
   status: PurchaseListItem['status'];
   currentStage?: PurchaseListItem['currentStage'];
+  /** Все позиции сняты: вместо названия этапа пишем «Не закупать». */
+  allExcluded?: boolean;
   /** Этапы этой заявки. Пусто у черновика: маршрут собирается при подаче. */
   stages?: PurchaseStageSummary[];
   /** Счётчик «4 / 9» под полосой: в узкой панели директора сегменты мелкие и цифра помогает,
@@ -19,6 +21,7 @@ interface PurchaseProgressCellProps {
 export function PurchaseProgressCell({
   status,
   currentStage,
+  allExcluded = false,
   stages = [],
   withCounter = false,
 }: PurchaseProgressCellProps) {
@@ -29,11 +32,13 @@ export function PurchaseProgressCell({
   const isCancelled = status.value === 'CANCELLED';
   const isRejected = status.value === 'REJECTED';
   const overdue = route.some((stage) => stage.overdue);
-  const label = currentStage?.title || displayPurchaseStatusLabel(status, currentStage);
+  const label = allExcluded
+    ? 'Не закупать'
+    : (currentStage?.title || displayPurchaseStatusLabel(status, currentStage));
 
   return (
     <div className={cn('flex w-full flex-col gap-1', isCancelled && 'opacity-50')}>
-      <span className={cn('truncate text-xs leading-tight', overdue ? 'text-danger font-medium' : 'text-foreground')}>
+      <span className={cn('truncate text-xs leading-tight', overdue || allExcluded ? 'text-danger font-medium' : 'text-foreground')}>
         {label}
       </span>
       {route.length > 0 ? (

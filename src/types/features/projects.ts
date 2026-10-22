@@ -45,6 +45,8 @@ export interface BoardCard {
   borderColor: string | null;
   completedAt: string | null;
   updatedAt: string | null;
+  estimateMinutes?: number | null;
+  loggedMinutes?: number;
 }
 
 export interface BoardCardCreatedBy {
@@ -118,6 +120,8 @@ export interface BoardCardDetail {
   createdAt: string | null;
   updatedAt: string | null;
   createdBy?: BoardCardCreatedBy | null;
+  estimateMinutes?: number | null;
+  loggedMinutes?: number;
   comments?: BoardCardComment[];
   attachments?: BoardCardAttachment[];
   /** Докуда текущий пользователь дочитал. `0` — карточку ещё не открывали. */
@@ -300,6 +304,7 @@ export interface ProjectHistoryItem {
   isChild?: boolean;
   createdAt: string;
   user: ProjectHistoryUser | null;
+  entityId?: number;
 }
 
 /** Ответ `GET /spa/api/kanban/projects/{id}/history`. */

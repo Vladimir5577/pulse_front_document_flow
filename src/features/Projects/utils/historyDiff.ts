@@ -1,4 +1,5 @@
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
+import { formatDuration } from '@/features/Projects/utils/timeDuration';
 import { i18n } from '@/localization';
 import type { BoardColumn, ProjectMember } from '@/types/features/projects';
 
@@ -45,6 +46,18 @@ export function historyDiffLine(
   names: HistoryDiffNames,
 ): string | null {
   if (HIDDEN.has(action)) return null;
+
+  if (action === 'card.updated.estimate') {
+    const from = before ? formatDuration(Number(before)) : 'не задан';
+    const to = after ? formatDuration(Number(after)) : 'не задан';
+    return `План: ${from} → ${to}`;
+  }
+  if (action === 'time_entry.created') {
+    return after ? `Записано: ${formatDuration(Number(after))}` : null;
+  }
+  if (action === 'time_entry.deleted') {
+    return after ? `Удалено: ${formatDuration(Number(after))}` : null;
+  }
 
   if (action === 'card.moved') {
     const from = parsePlacement(before);

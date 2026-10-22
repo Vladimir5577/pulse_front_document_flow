@@ -23,9 +23,7 @@ const buildDraft = (purchase: PurchaseDetail | undefined): ItemDraft => {
         included: !item.excluded,
         inStock: item.inStock,
         quantity: item.approvedQuantity ?? item.quantity,
-        // У позиции со склада сервер отдаёт ноль: в черновик его не берём, иначе
-        // после снятия отметки в поле остался бы ноль вместо настоящей цены.
-        price: item.inStock ? '' : item.estimatedPrice,
+        price: item.estimatedPrice,
       };
     }
   }
@@ -70,22 +68,6 @@ export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseId, isOpen]);
 
-  // Отметку «на складе» сняли: сервер вернул настоящую цену — кладём её в пустой черновик.
-  const stockKey = purchase?.items.map((item) => `${item.id}:${item.inStock}`).join(',');
-  useEffect(() => {
-    setItems((current) => {
-      const next = { ...current };
-      for (const item of purchase?.items ?? []) {
-        if (item.id != null && !item.inStock && next[item.id]?.price === '') {
-          next[item.id] = { ...next[item.id], price: item.estimatedPrice };
-        }
-      }
-
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stockKey]);
-
   const hasIncluded = editsLines
     ? Object.values(items).some((item) => item.included)
     : (purchase?.items.some((item) => !item.excluded) ?? false);
@@ -93,18 +75,26 @@ export function useItemDraft(purchase: PurchaseDetail | undefined, isOpen: boole
   return { items, setItems, hasIncluded };
 }
 
-const draftAmount = (purchase: PurchaseDetail, items: ItemDraft, editsLines: boolean): number =>
+const draftAmount = (
+  purchase: PurchaseDetail,
+  items: ItemDraft,
+  editsLines: boolean,
+  showExclude: boolean,
+): number =>
   purchase.items.reduce((sum, item) => {
     const draft = item.id != null ? items[item.id] : undefined;
-    if (editsLines && (!draft || !draft.included)) {
+    const trackIncluded = editsLines || showExclude;
+    if (trackIncluded && (!draft || !draft.included)) {
       return sum;
     }
-    if (!editsLines && item.excluded) {
+    if (!trackIncluded && item.excluded) {
+      return sum;
+    }
+    if (draft?.inStock ?? item.inStock) {
       return sum;
     }
     const quantity = Number((draft?.quantity ?? item.approvedQuantity ?? item.quantity).replace(',', '.'));
-    // Позиция со склада не покупается: цена ноль.
-    const price = (draft?.inStock ?? item.inStock) ? 0 : Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
+    const price = Number((draft?.price ?? item.estimatedPrice).replace(',', '.'));
 
     return Number.isFinite(quantity) && Number.isFinite(price) ? sum + quantity * price : sum;
   }, 0);
@@ -117,6 +107,8 @@ export function Items({
   isSaving,
   editsLines,
   showBindings,
+  showExclude,
+  showInStock,
   bindings,
 }: {
   purchase: PurchaseDetail;
@@ -126,20 +118,21 @@ export function Items({
   isSaving: boolean;
   editsLines: boolean;
   showBindings: boolean;
+  showExclude: boolean;
+  showInStock: boolean;
   bindings: ReturnType<typeof usePurchaseBindings>;
 }) {
   const amount = useMemo(
-    () => draftAmount(purchase, items, editsLines),
-    [editsLines, items, purchase],
+    () => draftAmount(purchase, items, editsLines, showExclude),
+    [editsLines, items, purchase, showExclude],
   );
 
-  const hasActions = !isTriage && (editsLines || showBindings);
   const invoices = purchase.files.filter((file) => file.type.value === 'INVOICE');
   const showInvoice = showBindings && invoices.length > 0;
   const showContract = showBindings
     && purchase.createdAs.value !== 'FAST'
     && (purchase.contracts?.length ?? 0) > 0;
-  const columns = itemsGrid(showInvoice, showContract, hasActions);
+  const columns = itemsGrid(showInvoice, showContract, true);
 
   return (
     <>
@@ -151,20 +144,20 @@ export function Items({
             <span className="text-left">Цена</span>
             {showInvoice ? <span>Счёт</span> : null}
             {showContract ? <span>Договор</span> : null}
-            {hasActions ? <span>Действия</span> : null}
+            <span>Действия</span>
           </li>
         ) : null}
         {purchase.items.map((item) => {
           const draft = item.id != null ? items[item.id] : undefined;
           const included = editsLines ? (draft?.included ?? !item.excluded) : !item.excluded;
           const inStock = draft?.inStock ?? item.inStock;
-          const skipPurchase = editsLines ? (
+          const skipPurchase = (
             <Checkbox
               aria-label={`Не закупать «${item.name}»`}
               isSelected={!included}
-              isDisabled={isSaving}
+              isDisabled={!showExclude || isSaving}
               onChange={(selected) => {
-                if (item.id == null) {
+                if (!showExclude || item.id == null) {
                   return;
                 }
                 setItems((current) => ({
@@ -177,9 +170,6 @@ export function Items({
                     price: current[item.id as number]?.price ?? item.estimatedPrice,
                   },
                 }));
-                if (selected) {
-                  void bindings.save({ items: [{ id: item.id, contractId: null, invoiceFileId: null }] });
-                }
               }}
             >
               <Checkbox.Content>
@@ -189,8 +179,7 @@ export function Items({
                 <span className="text-muted text-xs whitespace-nowrap">Не закупать</span>
               </Checkbox.Content>
             </Checkbox>
-          ) : null;
-          const showStock = showBindings && item.id != null && !item.excluded;
+          );
 
           return (
             <li
@@ -245,7 +234,7 @@ export function Items({
                 >
                   <Input
                     inputMode="decimal"
-                    value={inStock ? '0' : trimZeros(draft?.price ?? item.estimatedPrice)}
+                    value={trimZeros(draft?.price ?? item.estimatedPrice)}
                     onChange={(event) =>
                       item.id != null
                     && setItems((current) => ({
@@ -270,7 +259,7 @@ export function Items({
                   className="w-40"
                   aria-label={`Счёт для «${item.name}»`}
                   placeholder="Счёт"
-                  isDisabled={isSaving || inStock || !included || item.id == null}
+                  isDisabled={isSaving || inStock || item.inStock || !included || item.id == null}
                   value={item.invoiceFileId != null ? String(item.invoiceFileId) : null}
                   onChange={(next: Key | null) => {
                     if (item.id == null) {
@@ -315,7 +304,7 @@ export function Items({
                   className="w-40"
                   aria-label={`Договор для «${item.name}»`}
                   placeholder="Договор"
-                  isDisabled={isSaving || inStock || !included || item.id == null}
+                  isDisabled={isSaving || inStock || item.inStock || !included || item.id == null}
                   value={item.contractId != null ? String(item.contractId) : null}
                   onChange={(next: Key | null) => {
                     if (item.id == null) {
@@ -352,38 +341,33 @@ export function Items({
                   </Select.Popover>
                 </Select>
               ) : null}
-              {hasActions ? (
-                <div className="flex shrink-0 items-center gap-2">
-                  {showStock ? (
-                    <PurchaseItemBinding
-                      item={item}
-                      bindings={bindings}
-                      isDisabled={isSaving}
-                      inStock={inStock}
-                      onInStockChange={(selected) => {
-                        if (item.id == null) {
-                          return;
-                        }
-                        const id = item.id;
-                        setItems((current) => ({
-                          ...current,
-                          [id]: {
-                            ...current[id],
-                            included: selected ? true : (current[id]?.included ?? !item.excluded),
-                            inStock: selected,
-                            quantity: current[id]?.quantity ?? item.quantity,
-                            price: current[id]?.price || item.estimatedPrice,
-                          },
-                        }));
-                        if (selected) {
-                          void bindings.save({ items: [{ id, contractId: null, invoiceFileId: null }] });
-                        }
-                      }}
-                      belowStock={skipPurchase}
-                    />
-                  ) : skipPurchase}
-                </div>
-              ) : null}
+              <div className="flex shrink-0 items-center gap-2">
+                {item.id != null ? (
+                  <PurchaseItemBinding
+                    item={item}
+                    bindings={bindings}
+                    isDisabled={isSaving || !showInStock}
+                    inStock={inStock}
+                    onInStockChange={(selected) => {
+                      if (!showInStock || item.id == null) {
+                        return;
+                      }
+                      const id = item.id;
+                      setItems((current) => ({
+                        ...current,
+                        [id]: {
+                          ...current[id],
+                          included: selected ? true : (current[id]?.included ?? !item.excluded),
+                          inStock: selected,
+                          quantity: current[id]?.quantity ?? item.quantity,
+                          price: current[id]?.price || item.estimatedPrice,
+                        },
+                      }));
+                    }}
+                    belowStock={skipPurchase}
+                  />
+                ) : skipPurchase}
+              </div>
             </li>
           );
         })}
@@ -399,6 +383,15 @@ export function Items({
           ) : null}
         </span>
       </div>
+      {purchase.items.some((item) => {
+        const draft = item.id != null ? items[item.id] : undefined;
+        const excluded = draft != null ? !draft.included : item.excluded;
+        const stock = draft?.inStock ?? item.inStock;
+
+        return excluded || stock;
+      }) ? (
+          <p className="text-muted text-xs">«На складе» и «Не закупать» в итог не входят</p>
+        ) : null}
     </>
   );
 }

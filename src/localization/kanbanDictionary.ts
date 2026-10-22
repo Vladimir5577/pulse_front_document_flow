@@ -72,6 +72,9 @@ export const kanbanDictionary = {
     'label.toggled': 'Метка изменена',
     'attachment.created': 'Вложение добавлено',
     'attachment.deleted': 'Вложение удалено',
+    'card.updated.estimate': 'План изменён',
+    'time_entry.created': 'Время записано',
+    'time_entry.deleted': 'Запись времени удалена',
   },
   en: {
     high: 'High',
@@ -146,5 +149,8 @@ export const kanbanDictionary = {
     'label.toggled': 'Label changed',
     'attachment.created': 'Attachment added',
     'attachment.deleted': 'Attachment deleted',
+    'card.updated.estimate': 'Estimate changed',
+    'time_entry.created': 'Time logged',
+    'time_entry.deleted': 'Time entry deleted',
   },
 } as const;

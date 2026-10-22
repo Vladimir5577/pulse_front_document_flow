@@ -88,6 +88,7 @@ const purchasesSlice = createSlice({
             executor: action.payload.executor,
             totalAmount: action.payload.totalAmount,
             itemsCount: action.payload.itemsCount,
+            allExcluded: action.payload.allExcluded,
             dueDate: action.payload.dueDate,
             currentStage: action.payload.currentStage,
             myApprovedTaskId: action.payload.myApprovedTaskId,
