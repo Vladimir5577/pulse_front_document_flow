@@ -198,6 +198,7 @@ export function DocumentChatSection({
                 <DocumentChatBubble
                   key={comment.id}
                   comment={comment}
+                  direction={direction}
                   documentId={documentId}
                   isOwn={currentUserId === comment.authorId}
                   onDelete={handleDelete}

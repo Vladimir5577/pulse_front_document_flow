@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import { documentCommentsPath } from '@/features/DocumentsFlow/documentCommentUtils';
-import type { DocumentCommentDto } from '@/types/features/documentsFlow';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
+import type { DocumentCommentDto, DocumentFileEditorOpen } from '@/types/features/documentsFlow';
 import type { AppDispatch, RootState } from '../store';
 import { fetchIncomingDocument, fetchOutgoingDocument } from './documentsFlowThunk';
 
@@ -97,3 +98,44 @@ export const deleteDocumentComment = (
 
     await refreshDocumentDetail(dispatch, documentId, direction);
   };
+
+const commentFileEditorPath = (documentId: number, fileId: number) =>
+  documentsFlowUrl(`/documents/${documentId}/comments/files/${fileId}/editor`);
+
+export const openDocumentCommentFileEditor = (documentId: number, fileId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentFileEditorOpen> =>
+    apiFetch<DocumentFileEditorOpen>(commentFileEditorPath(documentId, fileId), {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+    });
+
+export const fetchDocumentCommentFileEditorStatus = (documentId: number, fileId: number, saveId: string) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
+    apiFetch<{ saveAck: boolean }>(
+      `${commentFileEditorPath(documentId, fileId)}?saveId=${encodeURIComponent(saveId)}`,
+      {
+        credentials: 'include',
+        headers: authHeaders(getState().auth.accessToken),
+      },
+    );
+
+export const saveDocumentCommentFileEditor = (
+  documentId: number,
+  fileId: number,
+  session: Pick<DocumentFileEditorOpen, 'token' | 'mode' | 'config'>,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveId: string; saveAck: boolean }> =>
+    apiFetch<{ saveId: string; saveAck: boolean }>(`${commentFileEditorPath(documentId, fileId)}/save`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        ...authHeaders(getState().auth.accessToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        key: session.config.document.key,
+        mode: session.mode,
+        token: session.token,
+      }),
+    });

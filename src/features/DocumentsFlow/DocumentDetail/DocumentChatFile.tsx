@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File as FileIcon } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, File as FileIcon, Pencil } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -10,6 +11,7 @@ import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
   documentCommentFileDownloadPath,
+  documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
@@ -26,10 +28,24 @@ import {
 type DocumentChatFileProps = {
   documentId: number;
   file: DocumentCommentFileDto;
+  direction: 'incoming' | 'outgoing';
+  canEdit?: boolean;
   disabled?: boolean;
 };
 
-export function DocumentChatFile({ documentId, file, disabled = false }: DocumentChatFileProps) {
+function isEditableOfficeFile(filename: string): boolean {
+  const ext = filename.split('.').pop()?.toLowerCase();
+  return ext === 'docx' || ext === 'xlsx';
+}
+
+export function DocumentChatFile({
+  documentId,
+  file,
+  direction,
+  canEdit = false,
+  disabled = false,
+}: DocumentChatFileProps) {
+  const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -61,8 +77,21 @@ export function DocumentChatFile({ documentId, file, disabled = false }: Documen
           {file.size != null ? (
             <span className="text-muted shrink-0 text-xs">{formatFileSize(file.size)}</span>
           ) : null}
+          {file.editedAt ? <span className="text-muted shrink-0 text-xs italic">(ред.)</span> : null}
         </div>
         <div className="flex flex-wrap items-center gap-1">
+          {canEdit && isEditableOfficeFile(file.filename) ? (
+            <Button
+              className="h-7 min-h-7 px-2"
+              isDisabled={busy}
+              size="sm"
+              variant="ghost"
+              onPress={() => router.push(documentCommentFileEditPath(documentId, file.id, direction))}
+            >
+              <Pencil className="size-3.5" />
+              Редактировать
+            </Button>
+          ) : null}
           {canPreview ? (
             <Button
               className="h-7 min-h-7 px-2"

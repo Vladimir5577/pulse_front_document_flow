@@ -10,6 +10,15 @@ export function documentCommentsPath(documentId: number): string {
   return documentsFlowUrl(`/documents/${documentId}/comments`);
 }
 
+export function documentCommentFileEditPath(
+  documentId: number,
+  fileId: number,
+  direction: 'incoming' | 'outgoing',
+): string {
+  const from = direction === 'incoming' ? 'in' : 'out';
+  return `/document-comment/${documentId}/files/${fileId}/edit/${from}`;
+}
+
 export function documentCommentFileDownloadPath(
   documentId: number,
   fileId: number,

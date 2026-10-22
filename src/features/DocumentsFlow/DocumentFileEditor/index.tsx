@@ -12,11 +12,18 @@ import {
   openDocumentFileEditor,
   saveDocumentFileEditor,
 } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import {
+  fetchDocumentCommentFileEditorStatus,
+  openDocumentCommentFileEditor,
+  saveDocumentCommentFileEditor,
+} from '@/redux/documentsFlow/documentsFlowThunkComments';
 import type { DocumentFileEditorOpen } from '@/types/features/documentsFlow';
 
 interface DocumentFileEditorProps {
   documentId: number;
   fileId: number;
+  /** Вложение в обсуждении. Без пропа — файл исходящего документа. */
+  commentDirection?: 'incoming' | 'outgoing';
 }
 
 interface DocsEditor {
@@ -44,10 +51,15 @@ function loadDocsApi(src: string): Promise<void> {
   });
 }
 
-export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorProps) {
+export function DocumentFileEditor({
+  documentId,
+  fileId,
+  commentDirection,
+}: DocumentFileEditorProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const publishOnSave = useSearchParams().get('send') === '1';
+  const isComment = commentDirection !== undefined;
+  const publishOnSave = useSearchParams().get('send') === '1' && !isComment;
   const [session, setSession] = useState<DocumentFileEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -57,7 +69,9 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const editModeRef = useRef(false);
-  const backHref = `/document-out?doc=${documentId}`;
+  const backHref = isComment
+    ? `/${commentDirection === 'incoming' ? 'document-in' : 'document-out'}?doc=${documentId}`
+    : `/document-out?doc=${documentId}`;
 
   useEffect(() => {
     editModeRef.current = session?.mode === 'edit';
@@ -71,7 +85,8 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
     let cancelled = false;
     void (async () => {
       try {
-        const opened = await dispatch(openDocumentFileEditor(documentId, fileId));
+        const open = isComment ? openDocumentCommentFileEditor : openDocumentFileEditor;
+        const opened = await dispatch(open(documentId, fileId));
         if (!cancelled) {
           setSession(opened);
         }
@@ -84,7 +99,7 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
     return () => {
       cancelled = true;
     };
-  }, [dispatch, documentId, fileId]);
+  }, [dispatch, documentId, fileId, isComment]);
 
   useEffect(() => {
     if (!session) {
@@ -186,12 +201,14 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
     setSaving(true);
     try {
       await settle();
-      const saved = await dispatch(saveDocumentFileEditor(documentId, fileId, session));
+      const save = isComment ? saveDocumentCommentFileEditor : saveDocumentFileEditor;
+      const statusOf = isComment ? fetchDocumentCommentFileEditorStatus : fetchDocumentFileEditorStatus;
+      const saved = await dispatch(save(documentId, fileId, session));
       let acked = saved.saveAck;
       const started = Date.now();
       while (!acked && Date.now() - started < 20_000) {
         await new Promise((resolve) => window.setTimeout(resolve, 400));
-        const status = await dispatch(fetchDocumentFileEditorStatus(documentId, fileId, saved.saveId));
+        const status = await dispatch(statusOf(documentId, fileId, saved.saveId));
         acked = status.saveAck;
       }
       if (!acked) {
@@ -212,7 +229,7 @@ export function DocumentFileEditor({ documentId, fileId }: DocumentFileEditorPro
     } finally {
       setSaving(false);
     }
-  }, [dispatch, documentId, fileId, goBack, publishOnSave, session, settle]);
+  }, [dispatch, documentId, fileId, goBack, isComment, publishOnSave, session, settle]);
 
   if (failed) {
     return (

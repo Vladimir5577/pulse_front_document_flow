@@ -113,6 +113,8 @@ export interface DocumentCommentFileDto {
   contentType?: string | null;
   size?: number | null;
   createdAt?: string | null;
+  /** Содержимое сохраняли в редакторе. */
+  editedAt?: string | null;
 }
 
 /** Комментарий к документу (`comments` в detail-ответах и CRUD API). */

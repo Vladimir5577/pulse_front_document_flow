@@ -19,6 +19,7 @@ import { DocumentChatFile } from './DocumentChatFile';
 type DocumentChatBubbleProps = {
   comment: DocumentCommentDto;
   documentId: number;
+  direction: 'incoming' | 'outgoing';
   isOwn: boolean;
   onUpdate: (commentId: number, body: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
@@ -27,6 +28,7 @@ type DocumentChatBubbleProps = {
 export function DocumentChatBubble({
   comment,
   documentId,
+  direction,
   isOwn,
   onUpdate,
   onDelete,
@@ -152,7 +154,13 @@ export function DocumentChatBubble({
           <ul className="mt-2 flex flex-col gap-2">
             {comment.files.map((file) => (
               <li key={file.id}>
-                <DocumentChatFile disabled={isBusy} documentId={documentId} file={file} />
+                <DocumentChatFile
+                  canEdit={canManage && !isEditing}
+                  direction={direction}
+                  disabled={isBusy}
+                  documentId={documentId}
+                  file={file}
+                />
               </li>
             ))}
           </ul>
