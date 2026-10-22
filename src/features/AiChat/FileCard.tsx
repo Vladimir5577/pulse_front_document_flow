@@ -4,15 +4,16 @@ import { ArrowDownToLine, ArrowRotateRight, Printer, Xmark } from '@gravity-ui/i
 import { Button, Modal, Popover, Spinner } from '@heroui/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import {
   getExtensionBadgeClass,
   getFileExtension,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { triggerBrowserDownload } from '@/lib/download';
-import { isOleCompound } from '@/lib/parsers/oleCfb';
-import { parseDocHtml } from '@/lib/parsers/parseDoc';
-import { parseXlsxSheets, type XlsxSheetPreview } from '@/lib/parsers/parseXlsx';
 import { formatFileSize } from '@/lib/utils';
 
 import { buildOfficeFile, downloadName, SAVE_FORMATS, type SaveFormat } from './officeExport';
@@ -33,11 +34,9 @@ type View =
   | { mode: 'loading' }
   | { mode: 'error'; message: string }
   | { mode: 'paper' }
-  | { mode: 'image'; url: string }
-  | { mode: 'pdf'; url: string }
-  | { mode: 'html' }
-  | { mode: 'sheets'; sheets: XlsxSheetPreview[] }
   | { mode: 'text'; text: string };
+
+type SourceDialog = 'docx' | 'image' | 'pdf' | 'sheet';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Не удалось открыть файл';
@@ -49,6 +48,14 @@ function escapeHtml(value: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function sourceDialog(target: PreviewRequest | null): { kind: SourceDialog; file: PreviewSource } | null {
+  if (target?.kind !== 'source' || !target.file.blob) return null;
+  const kind = kindOf(target.file.name, target.file.blob);
+  if (kind === 'docx' || kind === 'doc') return { kind: 'docx', file: target.file };
+  if (kind === 'image' || kind === 'pdf' || kind === 'sheet') return { kind, file: target.file };
+  return null;
 }
 
 function kindOf(name: string, blob: Blob): 'image' | 'pdf' | 'docx' | 'doc' | 'sheet' | 'text' {
@@ -151,22 +158,6 @@ function printHtml(html: string) {
   frame.doc.close();
   frame.win.focus();
   window.setTimeout(() => frame.win.print(), 50);
-}
-
-function printImage(url: string, title: string) {
-  const frame = printFrame();
-  if (!frame) return;
-  frame.doc.title = title;
-  frame.doc.body.style.margin = '0';
-  const img = frame.doc.createElement('img');
-  img.alt = title;
-  img.style.cssText = 'display:block;max-width:100%;margin:auto';
-  img.onload = () => {
-    frame.win.focus();
-    frame.win.print();
-  };
-  img.src = url;
-  frame.doc.body.appendChild(img);
 }
 
 function SaveMenu({
@@ -323,12 +314,7 @@ export function FilePreviewModal({
   onRework?: () => void;
 }) {
   const [view, setView] = useState<View>({ mode: 'loading' });
-  const [htmlReady, setHtmlReady] = useState(false);
-  const [activeSheet, setActiveSheet] = useState(0);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const styleRef = useRef<HTMLDivElement>(null);
   const printRef = useRef<HTMLDivElement>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
   const title = target?.kind === 'result' ? target.file.name : (target?.file.name ?? '');
 
   useEffect(() => {
@@ -337,10 +323,7 @@ export function FilePreviewModal({
       return;
     }
     let cancelled = false;
-    let objectUrl: string | null = null;
     setView({ mode: 'loading' });
-    setHtmlReady(false);
-    setActiveSheet(0);
 
     if (target.kind === 'result') {
       setView({ mode: 'paper' });
@@ -353,74 +336,23 @@ export function FilePreviewModal({
       return;
     }
 
-    const kind = kindOf(target.file.name, blob);
-    if (kind === 'image' || kind === 'pdf') {
-      const data = kind === 'pdf' && blob.type !== 'application/pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob;
-      objectUrl = URL.createObjectURL(data);
-      setView(kind === 'image' ? { mode: 'image', url: objectUrl } : { mode: 'pdf', url: objectUrl });
-    } else if (kind === 'sheet') {
-      void parseXlsxSheets(blob, { maxRows: 2000, filename: target.file.name })
-        .then((sheets) => {
-          if (!cancelled) setView({ mode: 'sheets', sheets });
-        })
-        .catch((error: unknown) => {
-          if (!cancelled) setView({ mode: 'error', message: messageOf(error) });
-        });
-    } else if (kind === 'docx' || kind === 'doc') {
-      setView({ mode: 'html' });
-    } else {
-      void blob
-        .text()
-        .then((text) => {
-          if (!cancelled) setView({ mode: 'text', text: text.slice(0, 200_000) });
-        })
-        .catch((error: unknown) => {
-          if (!cancelled) setView({ mode: 'error', message: messageOf(error) });
-        });
-    }
+    if (kindOf(target.file.name, blob) !== 'text') return;
+
+    void blob
+      .text()
+      .then((text) => {
+        if (!cancelled) setView({ mode: 'text', text: text.slice(0, 200_000) });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setView({ mode: 'error', message: messageOf(error) });
+      });
 
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [target]);
 
-  useEffect(() => {
-    if (view.mode !== 'html' || target?.kind !== 'source' || !target.file.blob) return;
-    const blob = target.file.blob;
-    const name = target.file.name;
-    let cancelled = false;
-
-    void (async () => {
-      if (!bodyRef.current) return;
-      bodyRef.current.innerHTML = '';
-      if (styleRef.current) styleRef.current.innerHTML = '';
-      try {
-        const header = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
-        if (kindOf(name, blob) === 'doc' || isOleCompound(header)) {
-          bodyRef.current.innerHTML = await parseDocHtml(blob, name);
-        } else {
-          const { renderDocxSafely } = await import('@/lib/docxPreview');
-          await renderDocxSafely(blob, bodyRef.current, styleRef.current ?? undefined);
-        }
-        if (!cancelled) setHtmlReady(true);
-      } catch (error) {
-        if (!cancelled) setView({ mode: 'error', message: messageOf(error) });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [target, view.mode]);
-
-  const printable =
-    view.mode === 'paper' ||
-    view.mode === 'image' ||
-    view.mode === 'pdf' ||
-    view.mode === 'sheets' ||
-    view.mode === 'text' ||
-    (view.mode === 'html' && htmlReady);
+  const printable = view.mode === 'paper' || view.mode === 'text';
 
   const handlePrint = () => {
     if (!target) return;
@@ -428,23 +360,27 @@ export function FilePreviewModal({
       printHtml(documentHtml(parseDocBlocks(target.file.body), title));
       return;
     }
-    if (view.mode === 'pdf') {
-      iframeRef.current?.contentWindow?.focus();
-      iframeRef.current?.contentWindow?.print();
-      return;
-    }
-    if (view.mode === 'image') {
-      printImage(view.url, title);
-      return;
-    }
     const node = printRef.current;
     if (!node) return;
     printHtml(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${styleRef.current?.innerHTML ?? ''}<style>@page{margin:12mm}body{margin:0;color:#111;font:14px "Times New Roman",serif}table{border-collapse:collapse}td,th{border:1px solid #222;padding:4px 8px;vertical-align:top}img{max-width:100%}</style></head><body>${node.innerHTML}</body></html>`,
+      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>@page{margin:12mm}body{margin:0;color:#111;font:14px "Times New Roman",serif}table{border-collapse:collapse}td,th{border:1px solid #222;padding:4px 8px;vertical-align:top}img{max-width:100%}</style></head><body>${node.innerHTML}</body></html>`,
     );
   };
 
-  const sheet = view.mode === 'sheets' ? view.sheets[activeSheet] : null;
+  const opened = sourceDialog(target);
+  if (opened?.file.blob) {
+    const actions = onRework ? (
+      <Button size="sm" variant="outline" onPress={onRework}>
+        <ArrowRotateRight className="size-4" />
+        Доработать
+      </Button>
+    ) : undefined;
+    const preview = { actions, blob: opened.file.blob, filename: opened.file.name, isOpen: true, onOpenChange };
+    if (opened.kind === 'docx') return <DialogDocxPreview {...preview} />;
+    if (opened.kind === 'image') return <DialogImagePreview {...preview} />;
+    if (opened.kind === 'pdf') return <DialogPdfPreview {...preview} />;
+    return <DialogXlsxPreview {...preview} />;
+  }
 
   return (
     <Modal.Backdrop isOpen={target != null} onOpenChange={onOpenChange}>
@@ -478,7 +414,7 @@ export function FilePreviewModal({
             </div>
           </Modal.Header>
           <Modal.Body className="relative flex min-h-0 flex-1 flex-col !overflow-hidden bg-[#e8e8e8] p-0">
-            {view.mode === 'loading' || (view.mode === 'html' && !htmlReady) ? (
+            {view.mode === 'loading' ? (
               <div className="absolute inset-0 z-10 flex items-center justify-center">
                 <Spinner color="accent" size="lg" />
               </div>
@@ -489,62 +425,9 @@ export function FilePreviewModal({
                 <Paper body={target.file.body} />
               </div>
             ) : null}
-            {view.mode === 'image' ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img alt={title} className="max-h-full max-w-full object-contain" src={view.url} />
-              </div>
-            ) : null}
-            {view.mode === 'pdf' ? (
-              <iframe ref={iframeRef} className="min-h-0 w-full flex-1 bg-white" src={view.url} title={title} />
-            ) : null}
-            {view.mode === 'html' ? (
-              <div ref={printRef} className={`min-h-0 flex-1 overflow-auto ${htmlReady ? '' : 'hidden'}`}>
-                <div ref={styleRef} />
-                <div ref={bodyRef} className="text-black" />
-              </div>
-            ) : null}
             {view.mode === 'text' ? (
               <div ref={printRef} className="min-h-0 flex-1 overflow-auto bg-white p-4">
                 <pre className="text-sm whitespace-pre-wrap text-black">{view.text}</pre>
-              </div>
-            ) : null}
-            {view.mode === 'sheets' && sheet ? (
-              <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-                {view.sheets.length > 1 ? (
-                  <div className="flex flex-wrap gap-1">
-                    {view.sheets.map((item, index) => (
-                      <Button
-                        key={`${item.name}-${index}`}
-                        size="sm"
-                        variant={index === activeSheet ? 'primary' : 'ghost'}
-                        onPress={() => setActiveSheet(index)}
-                      >
-                        {item.name}
-                      </Button>
-                    ))}
-                  </div>
-                ) : null}
-                {sheet.totalRows > sheet.rows.length ? (
-                  <p className="text-muted text-xs">
-                    Показаны первые {sheet.rows.length} строк из {sheet.totalRows}
-                  </p>
-                ) : null}
-                <div ref={printRef} className="min-h-0 flex-1 overflow-auto bg-white">
-                  <table className="border-collapse text-sm text-black">
-                    <tbody>
-                      {sheet.rows.map((row, rowIndex) => (
-                        <tr key={rowIndex}>
-                          {row.map((cell, cellIndex) => (
-                            <td key={cellIndex} className="border border-neutral-300 px-2 py-1 whitespace-nowrap">
-                              {cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
               </div>
             ) : null}
           </Modal.Body>

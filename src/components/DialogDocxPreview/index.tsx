@@ -1,18 +1,63 @@
 'use client';
 
 import { Modal, Spinner } from '@heroui/react';
+import { renderAsync } from 'docx-preview';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { renderDocxSafely } from '@/lib/docxPreview';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
 import { parseDocHtml } from '@/lib/parsers/parseDoc';
 import { useAppSelector } from '@/redux/hooks';
 import { HeaderButtons } from './HeaderButtons';
 
+/**
+ * Безопасный рендер DOCX (SEC-001).
+ *
+ * docx-preview 0.4.0 по умолчанию вставляет встроенный HTML документа (altChunk)
+ * в <iframe srcdoc> без sandbox — такой HTML исполняется в origin портала и видит
+ * токены в localStorage. Внешнюю ссылку из DOCX библиотека кладёт в href как есть,
+ * включая javascript:. Поэтому altChunk выключаем, а ссылки после рендера чистим.
+ */
+const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+
+function neutralizeUnsafeLinks(root: ParentNode): void {
+  root.querySelectorAll('a[href]').forEach((anchor) => {
+    const raw = anchor.getAttribute('href') ?? '';
+    if (raw.startsWith('#')) return;
+    let protocol = '';
+    try {
+      protocol = new URL(raw, window.location.href).protocol;
+    } catch {
+      protocol = '';
+    }
+    if (!SAFE_LINK_PROTOCOLS.has(protocol)) {
+      anchor.removeAttribute('href');
+      return;
+    }
+    anchor.setAttribute('target', '_blank');
+    anchor.setAttribute('rel', 'noopener noreferrer');
+  });
+}
+
+async function renderDocxSafely(
+  data: Blob,
+  bodyContainer: HTMLElement,
+  styleContainer?: HTMLElement,
+): Promise<void> {
+  await renderAsync(data, bodyContainer, styleContainer, {
+    inWrapper: true,
+    breakPages: true,
+    ignoreLastRenderedPageBreak: false,
+    renderAltChunks: false,
+  });
+  neutralizeUnsafeLinks(bodyContainer);
+}
+
 type DialogDocxPreviewProps = {
   filename: string;
-  /** JWT-защищённый URL для просмотра (inline). */
-  url: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
+  blob?: Blob;
   /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
   downloadUrl?: string;
   isOpen: boolean;
@@ -24,6 +69,7 @@ type DialogDocxPreviewProps = {
 export function DialogDocxPreview({
   filename,
   url,
+  blob,
   downloadUrl = url,
   isOpen,
   onOpenChange,
@@ -47,7 +93,7 @@ export function DialogDocxPreview({
       return;
     }
 
-    if (!accessToken) {
+    if (!blob && (!url || !accessToken)) {
       setFailed(true);
       setLoading(false);
       setReady(false);
@@ -60,17 +106,19 @@ export function DialogDocxPreview({
     setLoading(true);
     setReady(false);
 
-    void fetchAuthedBlob(url)
-      .then(async (blob) => {
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+
+    void source
+      .then(async (data) => {
         if (cancelled || !bodyRef.current) return;
         bodyRef.current.innerHTML = '';
         if (styleRef.current) styleRef.current.innerHTML = '';
-        const header = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+        const header = new Uint8Array(await data.slice(0, 8).arrayBuffer());
         if (isOleCompound(header)) {
-          bodyRef.current.innerHTML = await parseDocHtml(blob, filename);
+          bodyRef.current.innerHTML = await parseDocHtml(data, filename);
         } else {
           // ponytail: HTML approximation of DOCX — convert to PDF on backend if layout fidelity matters
-          await renderDocxSafely(blob, bodyRef.current, styleRef.current ?? undefined);
+          await renderDocxSafely(data, bodyRef.current, styleRef.current ?? undefined);
         }
         if (!cancelled) setReady(true);
       })
@@ -84,7 +132,7 @@ export function DialogDocxPreview({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, filename, isOpen, url]);
+  }, [accessToken, blob, filename, isOpen, url]);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -95,6 +143,7 @@ export function DialogDocxPreview({
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
               actions={actions}
+              blob={blob}
               bodyRef={bodyRef}
               downloadUrl={downloadUrl}
               filename={filename}
