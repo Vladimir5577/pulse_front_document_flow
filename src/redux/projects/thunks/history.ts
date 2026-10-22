@@ -6,6 +6,7 @@ import { i18n } from '@/localization';
 import { fetchBoardArchive } from '@/redux/projects/thunks/archive';
 import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
 import { closeTask, openTask, openTaskContextFromProject } from '@/redux/taskView/thunks/cards';
+import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
 import type {
   ProjectDetail,
   ProjectHistoryListResponse,
@@ -118,6 +119,8 @@ async function refreshAfterUndo(
   const boardId = state.projects.boardView.data?.id;
   const archive = state.projects.archiveView;
   const cardId = state.taskView.card.cardId;
+  const reloadCardHistory = cardId != null && state.taskView.card.activities.loaded;
+  const reloadProjectHistory = state.projects.historyView.open;
   const accessToken = state.auth.accessToken;
 
   const project = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${projectId}`, {
@@ -144,8 +147,13 @@ async function refreshAfterUndo(
   if (cardId != null) {
     try {
       await dispatch(openTask(cardId, openTaskContextFromProject(getState())));
+      if (reloadCardHistory && getState().taskView.card.cardId === cardId) {
+        await dispatch(fetchBoardCardActivities(cardId));
+      }
     } catch {
       dispatch(closeTask());
     }
+  } else if (reloadProjectHistory) {
+    await dispatch(fetchProjectHistory(projectId));
   }
 }

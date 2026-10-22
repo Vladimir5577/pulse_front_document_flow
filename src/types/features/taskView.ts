@@ -29,7 +29,7 @@ export type CommentReadersResponse = CommentReader[];
 
 export type TaskViewCardPatch = { id: number } & Partial<BoardCardDetail> & Partial<KanbanItem>;
 
-export type TaskViewActiveTab = 'comments' | 'description' | 'subtasks' | 'info';
+export type TaskViewActiveTab = 'comments' | 'description' | 'subtasks' | 'time' | 'info';
 
 /** Контекст панели: с доски прокидываем сами, иначе из `GET .../standalone`. */
 export interface OpenTaskContext {

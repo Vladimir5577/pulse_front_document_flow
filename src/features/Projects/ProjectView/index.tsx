@@ -25,7 +25,7 @@ const TAB_SEARCH_PARAM = 'tab';
 
 const LG_MEDIA = '(min-width: 1024px)';
 
-const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
+const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'time', 'info'] as const satisfies readonly TaskViewActiveTab[];
 
 function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
   return typeof value === 'string' && (EDIT_DIALOG_TABS as readonly string[]).includes(value);
