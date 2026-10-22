@@ -2,6 +2,7 @@
 
 import { Check, Xmark } from '@gravity-ui/icons';
 import { Button, Input, ProgressBar, Spinner, TextField } from '@heroui/react';
+import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
@@ -193,9 +194,9 @@ export function EditTime() {
       await dispatch(setCardEstimate(cardId, minutes));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось сохранить план');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -220,9 +221,9 @@ export function EditTime() {
       if (historyOpen) await dispatch(fetchBoardCardActivities(cardId));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось записать время');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -237,9 +238,9 @@ export function EditTime() {
       if (historyOpen) await dispatch(fetchBoardCardActivities(cardId));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось сбросить план');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -276,6 +277,8 @@ export function EditTime() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
+        {error ? <p className="text-danger text-xs">{error}</p> : null}
+        {saving && mode == null ? <Spinner aria-label="Сохранение" size="sm" /> : null}
         {mode === 'plan' ? (
           <DurationForm
             draft={draft}
@@ -337,17 +340,27 @@ export function EditTime() {
             ) : null}
           </div>
         ) : (
-          <div className="flex items-center gap-2 py-3">
-            <Button className="w-fit" size="sm" variant="primary" onPress={openLog}>
-              {logged > 0 ? `Записано: ${formatDuration(logged)}` : 'Записать время'}
-            </Button>
-            {canPlan ? (
-              <Button className="w-fit" size="sm" variant="primary" onPress={openPlan}>
-                {estimate != null && estimate > 0 ? `План: ${formatDuration(estimate)}` : 'Запланировать время'}
+          <div className="flex flex-col gap-2 py-3">
+            <div className="text-muted text-xs pb-3">
+              Запланируйте время на задачу и запишите, сколько времени потрачено. На странице{' '}
+              <Link href="/tasks?assignee_id=all" className="text-accent underline underline-offset-2 hover:text-foreground">
+                поиск задач
+              </Link>{' '}
+              есть возможность посмотреть на какие задачи сотрудники тратили время. Используйте фильтр «Запись
+              времени сотрудниками».
+            </div>
+            <div className="flex items-center gap-2">
+              <Button className="w-fit" size="sm" variant="primary" onPress={openLog}>
+                {logged > 0 ? `Записано: ${formatDuration(logged)}` : 'Записать время'}
               </Button>
-            ) : estimate != null && estimate > 0 ? (
-              <p className="text-sm">План: {formatDuration(estimate)}</p>
-            ) : null}
+              {canPlan ? (
+                <Button className="w-fit" size="sm" variant="primary" onPress={openPlan}>
+                  {estimate != null && estimate > 0 ? `План: ${formatDuration(estimate)}` : 'Запланировать время'}
+                </Button>
+              ) : estimate != null && estimate > 0 ? (
+                <p className="text-sm">План: {formatDuration(estimate)}</p>
+              ) : null}
+            </div>
           </div>
         )}
 
@@ -370,9 +383,6 @@ export function EditTime() {
             </ProgressBar>
           </div>
         ) : null}
-
-        {error ? <p className="text-danger text-xs">{error}</p> : null}
-        {saving && mode == null ? <Spinner aria-label="Сохранение" size="sm" /> : null}
       </div>
 
       <Button className="w-full justify-center" size="sm" variant="secondary" onPress={() => void toggleHistory()}>
