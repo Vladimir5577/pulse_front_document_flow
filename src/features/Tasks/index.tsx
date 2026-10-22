@@ -122,7 +122,8 @@ export default function Tasks() {
         return;
       }
       if (detail.kind !== 'card') return;
-      const { id, title, priority, dueDate, columnId, columnTitle, completedAt } = detail.card;
+      const { id, title, priority, dueDate, columnId, columnTitle, completedAt, estimateMinutes, loggedMinutes } =
+        detail.card;
       dispatch(
         tasksCardPatched({
           cardId: id,
@@ -132,6 +133,8 @@ export default function Tasks() {
           columnId,
           columnTitle,
           completedAt,
+          estimateMinutes,
+          loggedMinutes,
         }),
       );
     };

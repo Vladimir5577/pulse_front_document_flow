@@ -2,7 +2,6 @@
 
 import { BarsAscendingAlignLeft, Calendar, CircleCheck, CircleCheckFill, Comment } from '@gravity-ui/icons';
 import { Chip, ProgressBar } from '@heroui/react';
-import { durationPair } from '@/features/Projects/utils/timeDuration';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import type { BoardCard } from '@/types/features/projects';
 import type { OpenCardMenu } from './KanbanCardMenu';
@@ -30,6 +29,7 @@ import { boardOpenSubtasksCardIdSet } from '@/redux/projects/slices';
 import {
   formatDayMonthTimeHumanized,
   formatDateTimeHumanized,
+  durationPair,
   cn,
   DUE_DATE_WARNING_MS,
 } from '@/lib/utils';
@@ -108,7 +108,7 @@ export const KanbanCard = memo(function KanbanCard({
 
   const timeLabel = durationPair(task.loggedMinutes ?? 0, task.estimateMinutes);
   const timeTitle = timeLabel
-    ? `Записано: ${timeLabel.split(' / ')[0]}, Запланировано: ${timeLabel.split(' / ')[1]}`
+    ? `Время записано: ${timeLabel.split(' / ')[0]}, Время запланировано: ${timeLabel.split(' / ')[1]}`
     : undefined;
 
   const priorityColor =

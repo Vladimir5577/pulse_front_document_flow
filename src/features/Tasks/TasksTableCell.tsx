@@ -5,7 +5,7 @@ import { Chip } from '@heroui/react';
 
 import { TasksCompleteToggle } from '@/features/Tasks/TasksCompleteToggle';
 import { collaborantName } from '@/features/Tasks/useTaskCollaborants';
-import { formatDayMonthHumanized, cn, DUE_DATE_WARNING_MS } from '@/lib/utils';
+import { durationPair, formatDayMonthHumanized, cn, DUE_DATE_WARNING_MS } from '@/lib/utils';
 import { i18n } from '@/localization';
 import type { TaskListItem, TasksTableColumnId } from '@/types/features/tasks';
 
@@ -98,6 +98,17 @@ export function TasksTableCell({ columnId, item }: TasksTableCellProps) {
 
     case 'column':
       return <span className="text-sm text-muted">{item.column.title || '—'}</span>;
+
+    case 'time': {
+      const label = durationPair(item.loggedMinutes ?? 0, item.estimateMinutes);
+      if (!label) return <span className="text-sm text-muted">—</span>;
+      const [spent, planned] = label.split(' / ');
+      return (
+        <span className="text-sm text-muted" title={`Время записано: ${spent}, Время запланировано: ${planned}`}>
+          {label}
+        </span>
+      );
+    }
 
     case 'dueDate': {
       if (!item.dueDate) {

@@ -28,6 +28,7 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'project', name: 'Проект', className: 'min-w-[140px]' },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]' },
   { id: 'dueDate', name: 'Срок', className: 'min-w-[130px]' },
+  { id: 'time', name: 'Время', className: 'min-w-[150px]' },
   { id: 'type', name: 'Тип', className: 'min-w-[110px]' },
 ];
 
@@ -56,7 +57,18 @@ export function TasksTable({ items, loading, selectedCardId, onSelectItem }: Tas
     filters.completed !== 'false' ||
     filters.archived !== 'false' ||
     Boolean(filters.kind) ||
-    Boolean(filters.dueFrom || filters.dueTo || filters.createdFrom || filters.createdTo || filters.completedFrom || filters.completedTo || filters.archivedFrom || filters.archivedTo);
+    Boolean(
+      filters.dueFrom ||
+        filters.dueTo ||
+        filters.trackedFrom ||
+        filters.trackedTo ||
+        filters.createdFrom ||
+        filters.createdTo ||
+        filters.completedFrom ||
+        filters.completedTo ||
+        filters.archivedFrom ||
+        filters.archivedTo,
+    );
 
   const sortDescriptor = useMemo<SortDescriptor>(
     () => ({
@@ -127,7 +139,7 @@ export function TasksTable({ items, loading, selectedCardId, onSelectItem }: Tas
       <Table.ScrollContainer>
         <Table.Content
           aria-label="Задачи"
-          className="min-w-[1200px]"
+          className="min-w-[1350px]"
           sortDescriptor={sortDescriptor}
           onSortChange={handleSortChange}
         >

@@ -1,5 +1,5 @@
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
-import { formatDuration } from '@/features/Projects/utils/timeDuration';
+import { formatDuration } from '@/lib/utils';
 import { i18n } from '@/localization';
 import type { BoardColumn, ProjectMember } from '@/types/features/projects';
 

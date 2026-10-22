@@ -14,6 +14,8 @@ export interface TaskListItem {
   completedAt: string | null;
   archivedAt: string | null;
   isArchived: boolean;
+  estimateMinutes: number | null;
+  loggedMinutes: number;
   assignee: TaskCollaborant | null;
 }
 
@@ -45,6 +47,8 @@ export interface TasksFilters {
   kind: TasksKindFilter;
   dueFrom: string;
   dueTo: string;
+  trackedFrom: string;
+  trackedTo: string;
   createdFrom: string;
   createdTo: string;
   completedFrom: string;
@@ -60,6 +64,7 @@ export type TasksTableColumnId =
   | 'project'
   | 'column'
   | 'dueDate'
+  | 'time'
   | 'createdAt'
   | 'completedAt'
   | 'type';

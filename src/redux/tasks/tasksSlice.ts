@@ -19,6 +19,8 @@ export const EMPTY_TASKS_FILTERS: TasksFilters = {
   kind: '',
   dueFrom: '',
   dueTo: '',
+  trackedFrom: '',
+  trackedTo: '',
   createdFrom: '',
   createdTo: '',
   completedFrom: '',
@@ -76,9 +78,11 @@ const tasksSlice = createSlice({
         columnId?: number;
         columnTitle?: string;
         completedAt?: string | null;
+        estimateMinutes?: number | null;
+        loggedMinutes?: number;
       }>,
     ) => {
-      const { cardId, title, priority, dueDate, columnId, columnTitle, completedAt } =
+      const { cardId, title, priority, dueDate, columnId, columnTitle, completedAt, estimateMinutes, loggedMinutes } =
         action.payload;
       for (const card of state.items) {
         if (card.id === cardId) {
@@ -88,6 +92,8 @@ const tasksSlice = createSlice({
           if (columnId !== undefined) card.column.id = columnId;
           if (columnTitle !== undefined) card.column.title = columnTitle;
           if (completedAt !== undefined) card.completedAt = completedAt;
+          if (estimateMinutes !== undefined) card.estimateMinutes = estimateMinutes;
+          if (loggedMinutes !== undefined) card.loggedMinutes = loggedMinutes;
         }
         if (card.parentId === cardId && title !== undefined) {
           card.parentTitle = title;
