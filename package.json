@@ -4,11 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
+    "bootstrap:local": "node scripts/bootstrap-local-packages.mjs",
+    "prebuild": "node scripts/bootstrap-local-packages.mjs --check",
     "build": "next build",
+    "typecheck": "node scripts/bootstrap-local-packages.mjs --check && tsc --noEmit",
     "start": "next start",
     "lint": "eslint",
     "lintfix": "eslint --fix",
     "test": "vitest run",
+    "test:bootstrap": "node --test scripts/bootstrap-local-packages.test.mjs",
     "test:watch": "vitest"
   },
   "overrides": {
