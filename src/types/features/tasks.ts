@@ -14,13 +14,16 @@ export interface TaskListItem {
   completedAt: string | null;
   archivedAt: string | null;
   isArchived: boolean;
+  estimateMinutes: number | null;
+  loggedMinutes: number;
   assignee: TaskCollaborant | null;
 }
 
-/** Ответ `GET /spa/api/kanban/tasks`. */
+/** Ответ `GET /spa/api/kanban/tasks`. `trackedMinutes` есть только при фильтре записи времени. */
 export interface TaskListResponse {
   items: TaskListItem[];
   total: number;
+  trackedMinutes?: number;
 }
 
 export type TasksCompletedFilter = 'false' | 'true' | 'all';
@@ -45,6 +48,8 @@ export interface TasksFilters {
   kind: TasksKindFilter;
   dueFrom: string;
   dueTo: string;
+  trackedFrom: string;
+  trackedTo: string;
   createdFrom: string;
   createdTo: string;
   completedFrom: string;
@@ -60,6 +65,7 @@ export type TasksTableColumnId =
   | 'project'
   | 'column'
   | 'dueDate'
+  | 'time'
   | 'createdAt'
   | 'completedAt'
   | 'type';
@@ -90,4 +96,6 @@ export interface TasksListState {
   sort: TasksSort;
   loading: boolean;
   error: string | null;
+  /** Минуты записей в окне фильтра. null — фильтр не выбран. */
+  trackedMinutes: number | null;
 }

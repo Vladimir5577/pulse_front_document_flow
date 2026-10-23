@@ -25,6 +25,8 @@ function buildTasksQuery(page: number, filters: TasksFilters, sort: TasksSort): 
   if (filters.kind) params.set('kind', filters.kind);
   if (filters.dueFrom) params.set('due_from', filters.dueFrom);
   if (filters.dueTo) params.set('due_to', filters.dueTo);
+  if (filters.trackedFrom) params.set('tracked_from', filters.trackedFrom);
+  if (filters.trackedTo) params.set('tracked_to', filters.trackedTo);
   if (filters.createdFrom) params.set('created_from', filters.createdFrom);
   if (filters.createdTo) params.set('created_to', filters.createdTo);
   if (filters.completedFrom) params.set('completed_from', filters.completedFrom);
@@ -53,7 +55,11 @@ export const fetchTasks = (params?: { page: number; filters: TasksFilters; sort:
         credentials: 'include',
         headers: { Authorization: `Bearer ${state.auth.accessToken}` },
       });
-      dispatch(tasksListFetched({ items: data.items ?? [], total: data.total ?? 0 }));
+      dispatch(tasksListFetched({
+        items: data.items ?? [],
+        total: data.total ?? 0,
+        trackedMinutes: data.trackedMinutes ?? null,
+      }));
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Не удалось загрузить задачи';
       dispatch(tasksListFetchError(message));

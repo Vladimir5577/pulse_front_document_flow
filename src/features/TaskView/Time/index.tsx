@@ -1,14 +1,14 @@
 'use client';
 
 import { Check, Xmark } from '@gravity-ui/icons';
-import { Button, Input, ProgressBar, Spinner, TextField } from '@heroui/react';
+import { Button, Input, Spinner, TextField } from '@heroui/react';
+import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { historyDiffLine, historyDiffNames } from '@/features/Projects/utils/historyDiff';
 import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
-import { formatDuration, parseDuration } from '@/features/Projects/utils/timeDuration';
-import { formatDateTimeHumanized } from '@/lib/utils';
+import { formatDateTimeHumanized, formatDuration, parseDuration } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
 import { createTimeEntry, deleteTimeEntry, setCardEstimate } from '@/redux/taskView/thunks/time';
@@ -145,7 +145,10 @@ export function EditTime() {
   const estimate = card?.estimateMinutes ?? null;
   const logged = card?.loggedMinutes ?? 0;
   const canPlan = userId != null && (userId === card?.createdBy?.id || memberRole === 'KANBAN_ADMIN');
-  const maxMinutes = Math.max(estimate ?? 0, logged);
+  const planned = estimate ?? 0;
+  const totalMinutes = Math.max(planned, logged);
+  const overMinutes = planned > 0 && logged > planned ? logged - planned : 0;
+  const spentWithin = overMinutes > 0 ? planned : logged;
   const names = historyDiffNames(members, columns);
   const timeItems = activities.items.filter((item) => TIME_ACTIONS.has(item.action));
   const deletedIds = new Set(
@@ -194,9 +197,9 @@ export function EditTime() {
       await dispatch(setCardEstimate(cardId, minutes));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось сохранить план');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -221,9 +224,9 @@ export function EditTime() {
       if (historyOpen) await dispatch(fetchBoardCardActivities(cardId));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось записать время');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -238,9 +241,9 @@ export function EditTime() {
       if (historyOpen) await dispatch(fetchBoardCardActivities(cardId));
       closeEditor();
     } catch {
-      savingRef.current = false;
       setError('Не удалось сбросить план');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -276,32 +279,36 @@ export function EditTime() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
+      <div className="flex flex-col relative">
+        {error ? <div className="text-danger text-xs absolute">{error}</div> : null}
+        {saving && mode == null ? <Spinner aria-label="Сохранение" size="sm" /> : null}
         {mode === 'plan' ? (
-          <DurationForm
-            draft={draft}
-            invalid={Boolean(error)}
-            label="Запланировать время"
-            leading={
-              estimate != null && estimate > 0 ? (
-                <ButtonLink
-                  className="me-auto"
-                  isDisabled={saving}
-                  onMouseDown={preventInputBlur}
-                  onPress={() => void clearPlan()}
-                >
-                  Сбросить план
-                </ButtonLink>
-              ) : null
-            }
-            saving={saving}
-            onCancel={closeEditor}
-            onChange={(value) => {
-              setDraft(value);
-              setError(null);
-            }}
-            onSave={() => void savePlan()}
-          />
+          <div className="flex flex-col gap-2 py-3">
+            <DurationForm
+              draft={draft}
+              invalid={Boolean(error)}
+              label="Запланировать время"
+              leading={
+                estimate != null && estimate > 0 ? (
+                  <ButtonLink
+                    className="me-auto"
+                    isDisabled={saving}
+                    onMouseDown={preventInputBlur}
+                    onPress={() => void clearPlan()}
+                  >
+                    Сбросить план
+                  </ButtonLink>
+                ) : null
+              }
+              saving={saving}
+              onCancel={closeEditor}
+              onChange={(value) => {
+                setDraft(value);
+                setError(null);
+              }}
+              onSave={() => void savePlan()}
+            />
+          </div>
         ) : mode === 'log' ? (
           <div className="flex flex-col gap-2 py-3">
             <DurationForm
@@ -338,42 +345,64 @@ export function EditTime() {
             ) : null}
           </div>
         ) : (
-          <div className="flex items-center gap-2 py-3">
-            <Button className="w-fit" size="sm" variant="primary" onPress={openLog}>
-              {logged > 0 ? `Записано: ${formatDuration(logged)}` : 'Записать время'}
-            </Button>
-            {canPlan ? (
-              <Button className="w-fit" size="sm" variant="primary" onPress={openPlan}>
-                {estimate != null && estimate > 0 ? `План: ${formatDuration(estimate)}` : 'Запланировать время'}
+          <div className="flex flex-col gap-2 py-3">
+            <div className="text-muted text-xs pb-3">
+              Запланируйте время на задачу и запишите, сколько времени потрачено. На странице{' '}
+              <Link href="/tasks?assignee_id=all&completed=all" className="text-accent underline underline-offset-2 hover:text-foreground">
+                поиск задач
+              </Link>{' '}
+              есть возможность посмотреть на какие задачи сотрудники тратили время. Используйте фильтр «Запись
+              времени сотрудниками».
+            </div>
+            <div className="flex items-center gap-2">
+              <Button className="w-fit" size="sm" variant="primary" onPress={openLog}>
+                {logged > 0 ? `Записано: ${formatDuration(logged)}` : 'Записать время'}
               </Button>
-            ) : estimate != null && estimate > 0 ? (
-              <p className="text-sm">План: {formatDuration(estimate)}</p>
-            ) : null}
+              {canPlan ? (
+                <Button className="w-fit" size="sm" variant="primary" onPress={openPlan}>
+                  {estimate != null && estimate > 0 ? `План: ${formatDuration(estimate)}` : 'Запланировать время'}
+                </Button>
+              ) : estimate != null && estimate > 0 ? (
+                <p className="text-sm">План: {formatDuration(estimate)}</p>
+              ) : null}
+            </div>
           </div>
         )}
 
-        {maxMinutes > 0 ? (
-          <div title={`Запланировано: ${formatDuration(estimate ?? 0)}, Записано: ${formatDuration(logged)}`}>
-            <ProgressBar
-              aria-label="Записанное время"
-              className="w-full"
-              maxValue={maxMinutes}
-              size="sm"
-              value={logged}
-            >
-              <ProgressBar.Track className="!h-[18px] !rounded-none !bg-orange-500">
-                <ProgressBar.Fill className="!rounded-none !bg-green-600" />
-                <span className="relative z-10 flex h-full w-full items-center justify-between px-1.5 text-[11px] leading-none text-white">
-                  <span>Записано: {formatDuration(logged)}</span>
-                  <span>План: {formatDuration(estimate ?? 0)}</span>
-                </span>
-              </ProgressBar.Track>
-            </ProgressBar>
+        {totalMinutes > 0 ? (
+          <div
+            role="img"
+            aria-label={
+              overMinutes > 0
+                ? `Записано ${formatDuration(logged)}, план ${formatDuration(planned)}, сверх плана ${formatDuration(overMinutes)}`
+                : `Записано ${formatDuration(logged)}, план ${formatDuration(planned)}`
+            }
+            title={
+              overMinutes > 0
+                ? `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}, сверх плана: ${formatDuration(overMinutes)}`
+                : `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}`
+            }
+            className="relative h-[18px] w-full overflow-hidden bg-orange-500"
+          >
+            <div
+              className="absolute inset-y-0 left-0 bg-green-600"
+              style={{ width: `${(spentWithin / totalMinutes) * 100}%` }}
+            />
+            {overMinutes > 0 ? (
+              <div
+                className="absolute inset-y-0 right-0 bg-danger"
+                style={{ width: `${(overMinutes / totalMinutes) * 100}%` }}
+              />
+            ) : null}
+            <span className="relative z-10 flex h-full w-full items-center justify-between px-1.5 text-[11px] leading-none text-white">
+              <span>Записано: {formatDuration(logged)}</span>
+              <span>
+                План: {formatDuration(planned)}
+                {overMinutes > 0 ? ` · +${formatDuration(overMinutes)}` : ''}
+              </span>
+            </span>
           </div>
         ) : null}
-
-        {error ? <p className="text-danger text-xs">{error}</p> : null}
-        {saving && mode == null ? <Spinner aria-label="Сохранение" size="sm" /> : null}
       </div>
 
       <Button className="w-full justify-center" size="sm" variant="secondary" onPress={() => void toggleHistory()}>

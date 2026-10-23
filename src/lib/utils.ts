@@ -1,9 +1,17 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+/////////////////////////////////////////////////////////////////////
+////////////////////////////////Стили////////////////////////////////
+/////////////////////////////////////////////////////////////////////
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/////////////////////////////////////////////////////////////////////
+////////////////////////////////Числа////////////////////////////////
+/////////////////////////////////////////////////////////////////////
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -36,7 +44,10 @@ export function formatValueMillionsFull(
     .replace(/[\u00A0\u202F]/g, ' ');
 }
 
-// DATES
+/////////////////////////////////////////////////////////////////////
+////////////////////////////////Даты/////////////////////////////////
+/////////////////////////////////////////////////////////////////////
+
 export const DUE_DATE_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
 
 export function formatDate(iso: string | null | undefined): string {
@@ -92,10 +103,6 @@ export function formatDateTimeHumanized(iso: string | null | undefined): string 
     .replace(/\s*г\.?\s*$/, '');
 }
 
-/**
- * Компактный формат для списков: «сегодня 21:04» / «вчера 19:30» /
- * «22 июл. 21:04» (текущий год) / «22 июл. 2025 21:04» (другой год).
- */
 export function formatDateTimeCompact(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
@@ -145,13 +152,44 @@ export function formatDayMonthTimeHumanized(iso: string | null | undefined): str
     .replace(/,\s*/, ' ');
 }
 
-export function formatUserRole(user: { roles?: string[] } | null | undefined): string {
-  let localizedRole = 'Пользователь';
-  if (user?.roles?.includes('ROLE_ANALYTIC')) {
-    localizedRole = 'Аналитик';
-  }
-  if (user?.roles?.includes('ROLE_ADMIN')) {
-    localizedRole = 'Администратор';
-  }
-  return localizedRole;
+/////////////////////////////////////////////////////////////////////
+//////////////////Продолжительность времени//////////////////////////
+/////////////////////////////////////////////////////////////////////
+
+/** Минуты в строке `2д 3ч 30м`. Сутки — 8 часов. */
+const HOUR = 60;
+const DAY = 8 * HOUR;
+const MAX_TIME_MINUTES = 10000 * HOUR;
+
+export function formatDuration(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return '0';
+  const whole = Math.floor(minutes);
+  const days = Math.floor(whole / DAY);
+  const hours = Math.floor((whole % DAY) / HOUR);
+  const mins = whole % HOUR;
+  const parts: string[] = [];
+  if (days) parts.push(`${days}д`);
+  if (hours) parts.push(`${hours}ч`);
+  if (mins) parts.push(`${mins}м`);
+  return parts.join(' ') || '0';
+}
+
+/** null — строка не разбирается или сумма не в (0, 10000 ч]. */
+export function parseDuration(input: string): number | null {
+  const text = input.trim().toLowerCase();
+  if (!text) return null;
+  const match = /^(?:(\d+)\s*д)?\s*(?:(\d+)\s*ч)?\s*(?:(\d+)\s*м)?$/.exec(text);
+  if (!match || (match[1] == null && match[2] == null && match[3] == null)) return null;
+  const total = Number(match[1] ?? 0) * DAY + Number(match[2] ?? 0) * HOUR + Number(match[3] ?? 0);
+  if (total <= 0 || total > MAX_TIME_MINUTES) return null;
+  return total;
+}
+
+export function durationPair(logged: number, estimate: number | null | undefined): string | null {
+  const hasLogged = logged > 0;
+  const hasEstimate = (estimate ?? 0) > 0;
+  if (!hasLogged && !hasEstimate) return null;
+  const spent = hasLogged ? formatDuration(logged) : '0';
+  const planned = hasEstimate ? formatDuration(estimate ?? 0) : '0';
+  return `${spent} / ${planned}`;
 }

@@ -52,6 +52,8 @@ export function parseTasksFiltersFromUrl(params: URLSearchParams, currentUserId:
     kind: kind === 'task' || kind === 'subtask' ? kind : '',
     dueFrom: params.get('due_from') ?? '',
     dueTo: params.get('due_to') ?? '',
+    trackedFrom: params.get('tracked_from') ?? '',
+    trackedTo: params.get('tracked_to') ?? '',
     createdFrom: params.get('created_from') ?? '',
     createdTo: params.get('created_to') ?? '',
     completedFrom: params.get('completed_from') ?? '',
@@ -92,6 +94,8 @@ function buildListSearchParams(
   if (filters.kind) params.set('kind', filters.kind);
   if (filters.dueFrom) params.set('due_from', filters.dueFrom);
   if (filters.dueTo) params.set('due_to', filters.dueTo);
+  if (filters.trackedFrom) params.set('tracked_from', filters.trackedFrom);
+  if (filters.trackedTo) params.set('tracked_to', filters.trackedTo);
   if (filters.createdFrom) params.set('created_from', filters.createdFrom);
   if (filters.createdTo) params.set('created_to', filters.createdTo);
   if (filters.completedFrom) params.set('completed_from', filters.completedFrom);

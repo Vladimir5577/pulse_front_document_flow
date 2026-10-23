@@ -13,6 +13,8 @@ type PaginationProps = {
   isLoading?: boolean;
   onPageChange: (page: number) => void;
   className?: string;
+  /** Хвост строки «1–10 из 125», например «Потрачено времени: 1д 1ч». */
+  summaryExtra?: string;
 };
 
 export function Pagination({
@@ -23,6 +25,7 @@ export function Pagination({
   isLoading = false,
   onPageChange,
   className = 'w-full',
+  summaryExtra,
 }: PaginationProps) {
   const pageNumbers = useMemo(
     () => getPaginationPageNumbers(currentPage, totalPages),
@@ -34,8 +37,9 @@ export function Pagination({
 
   return (
     <HeroPagination className={className}>
-      <HeroPagination.Summary className="hidden sm:block">
+      <HeroPagination.Summary className={summaryExtra ? undefined : 'hidden sm:block'}>
         {rangeStart}–{rangeEnd} из {totalItems}
+        {summaryExtra ? `, ${summaryExtra}` : null}
       </HeroPagination.Summary>
       <HeroPagination.Content className="justify-end">
         <HeroPagination.Item>

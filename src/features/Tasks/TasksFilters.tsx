@@ -175,6 +175,9 @@ export function TasksFilters({
     if (filters.dueFrom || filters.dueTo) {
       items.push({ key: 'dueFrom', label: dateChipLabel('Срок', filters.dueFrom, filters.dueTo) });
     }
+    if (filters.trackedFrom || filters.trackedTo) {
+      items.push({ key: 'trackedFrom', label: dateChipLabel('Запись времени', filters.trackedFrom, filters.trackedTo) });
+    }
     if (filters.createdFrom || filters.createdTo) {
       items.push({ key: 'createdFrom', label: dateChipLabel('Создана', filters.createdFrom, filters.createdTo) });
     }
@@ -206,6 +209,10 @@ export function TasksFilters({
     if (key === 'assigneeId') setAssigneeLabel(null);
     if (key === 'dueFrom') {
       onPatch({ dueFrom: '', dueTo: '' });
+      return;
+    }
+    if (key === 'trackedFrom') {
+      onPatch({ trackedFrom: '', trackedTo: '' });
       return;
     }
     if (key === 'createdFrom') {
@@ -334,6 +341,13 @@ export function TasksFilters({
               to={filters.dueTo}
               onFrom={(dueFrom) => onPatch({ dueFrom })}
               onTo={(dueTo) => onPatch({ dueTo })}
+            />
+            <DatePair
+              label="Запись времени сотрудниками"
+              from={filters.trackedFrom}
+              to={filters.trackedTo}
+              onFrom={(trackedFrom) => onPatch({ trackedFrom })}
+              onTo={(trackedTo) => onPatch({ trackedTo })}
             />
             <DatePair
               label="Создана"
