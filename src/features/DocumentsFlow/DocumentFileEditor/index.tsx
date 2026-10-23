@@ -244,14 +244,17 @@ export function DocumentFileEditor({
 
   if (!session) {
     return (
-      <div className="flex justify-center py-16">
+      <div className="flex h-dvh items-center justify-center" data-fullscreen-detail="">
         <Spinner size="lg" color="accent" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col">
+    <div
+      className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden [&_iframe]:block [&_iframe]:h-auto [&_iframe]:min-h-0 [&_iframe]:w-full [&_iframe]:flex-1 [&_iframe]:border-0"
+      data-fullscreen-detail=""
+    >
       <div className="bg-background flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
         <span className="min-w-0 truncate text-sm">{session.config.document.title}</span>
         {session.mode === 'view' ? <span className="text-muted shrink-0 text-xs">Просмотр</span> : null}
@@ -287,7 +290,7 @@ export function DocumentFileEditor({
           </Button>
         ) : null}
       </div>
-      <div id="document-file-editor" className="min-h-0 flex-1" />
+      <div id="document-file-editor" className="min-h-0 w-full flex-1" />
     </div>
   );
 }
