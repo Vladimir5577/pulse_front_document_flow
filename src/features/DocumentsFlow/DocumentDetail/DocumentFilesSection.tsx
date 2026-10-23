@@ -19,6 +19,7 @@ import {
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
 import {
   documentCommentFileDownloadPath,
+  documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
@@ -228,10 +229,12 @@ export function DocumentFilesSection({
                   const actionsDisabled = isBusy || isDownloading || isDeleting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
+                  const isOffice = ext === 'docx' || ext === 'xlsx';
                   const canOpenEditor =
-                    canEditOffice &&
-                    file.source === 'document' &&
-                    (ext === 'docx' || ext === 'xlsx');
+                    isOffice &&
+                    (file.source === 'comment'
+                      ? file.canEdit === true
+                      : canEditOffice);
 
                   return (
                     <li key={file.key}>
@@ -268,7 +271,11 @@ export function DocumentFilesSection({
                               size="sm"
                               variant="ghost"
                               onPress={() =>
-                                router.push(`/document-out/${documentId}/files/${file.id}/edit`)
+                                router.push(
+                                  file.source === 'comment'
+                                    ? documentCommentFileEditPath(documentId, file.id, direction)
+                                    : `/document-out/${documentId}/files/${file.id}/edit`,
+                                )
                               }
                             >
                               <Pencil className="size-3.5" />

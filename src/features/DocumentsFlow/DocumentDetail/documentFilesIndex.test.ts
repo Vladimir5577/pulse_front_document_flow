@@ -61,6 +61,7 @@ describe('buildDocumentFilesIndex', () => {
       [
         comment({
           id: 10,
+          canEdit: true,
           files: [
             {
               id: 100,
@@ -82,8 +83,29 @@ describe('buildDocumentFilesIndex', () => {
       source: 'comment',
       commentId: 10,
       filename: 'from-chat.jpg',
+      canEdit: true,
     });
     expect(files[1].source).toBe('document');
+  });
+
+  it('copies comment canEdit onto the file', () => {
+    const files = buildDocumentFilesIndex(
+      [],
+      [
+        comment({
+          id: 1,
+          files: [{ id: 1, filename: 'a.docx', size: 1, createdAt: '2026-01-01T00:00:00Z' }],
+        }),
+        comment({
+          id: 2,
+          canEdit: true,
+          files: [{ id: 2, filename: 'b.docx', size: 1, createdAt: '2026-01-02T00:00:00Z' }],
+        }),
+      ],
+    );
+
+    expect(files.find((file) => file.id === 1)?.canEdit).toBe(false);
+    expect(files.find((file) => file.id === 2)?.canEdit).toBe(true);
   });
 
   it('returns empty for empty inputs', () => {
