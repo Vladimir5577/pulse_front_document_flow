@@ -374,12 +374,12 @@ export function EditTime() {
             role="img"
             aria-label={
               overMinutes > 0
-                ? `Записано ${formatDuration(logged)}, план ${formatDuration(planned)}, сверх плана ${formatDuration(overMinutes)}`
+                ? `Записано ${formatDuration(logged)}, план ${formatDuration(planned)}`
                 : `Записано ${formatDuration(logged)}, план ${formatDuration(planned)}`
             }
             title={
               overMinutes > 0
-                ? `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}, сверх плана: ${formatDuration(overMinutes)}`
+                ? `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}`
                 : `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}`
             }
             className="relative h-[18px] w-full overflow-hidden bg-orange-500"
