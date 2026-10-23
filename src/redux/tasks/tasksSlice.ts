@@ -38,6 +38,7 @@ const initialState: TasksListState = {
   sort: { column: 'priority', order: 'desc' },
   loading: false,
   error: null,
+  trackedMinutes: null,
 };
 
 const tasksSlice = createSlice({
@@ -50,11 +51,12 @@ const tasksSlice = createSlice({
     },
     tasksListFetched: (
       state,
-      action: PayloadAction<{ items: TaskListItem[]; total: number }>,
+      action: PayloadAction<{ items: TaskListItem[]; total: number; trackedMinutes: number | null }>,
     ) => {
       state.loading = false;
       state.items = action.payload.items;
       state.total = action.payload.total;
+      state.trackedMinutes = action.payload.trackedMinutes;
     },
     tasksListFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
@@ -64,6 +66,9 @@ const tasksSlice = createSlice({
       state,
       action: PayloadAction<{ page: number; filters: TasksFilters; sort: TasksSort }>,
     ) => {
+      if (JSON.stringify(state.filters) !== JSON.stringify(action.payload.filters)) {
+        state.trackedMinutes = null;
+      }
       state.page = action.payload.page;
       state.filters = action.payload.filters;
       state.sort = action.payload.sort;

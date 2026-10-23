@@ -19,10 +19,11 @@ export interface TaskListItem {
   assignee: TaskCollaborant | null;
 }
 
-/** Ответ `GET /spa/api/kanban/tasks`. */
+/** Ответ `GET /spa/api/kanban/tasks`. `trackedMinutes` есть только при фильтре записи времени. */
 export interface TaskListResponse {
   items: TaskListItem[];
   total: number;
+  trackedMinutes?: number;
 }
 
 export type TasksCompletedFilter = 'false' | 'true' | 'all';
@@ -95,4 +96,6 @@ export interface TasksListState {
   sort: TasksSort;
   loading: boolean;
   error: string | null;
+  /** Минуты записей в окне фильтра. null — фильтр не выбран. */
+  trackedMinutes: number | null;
 }

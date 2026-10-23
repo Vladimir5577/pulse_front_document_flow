@@ -13,7 +13,7 @@ import {
   DOCUMENTS_FILTER_DEBOUNCE_MS,
   shouldApplyTextFilter,
 } from '@/features/DocumentsFlow/documentsFlowFilters';
-import { cn } from '@/lib/utils';
+import { cn, formatDuration } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { TASK_VIEW_CHANGED, type TaskViewChangedDetail } from '@/redux/taskView/events';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
@@ -24,6 +24,15 @@ import { TASKS_PAGE_SIZE } from '@/types/features/tasks';
 import type { TaskViewActiveTab } from '@/types/features/taskView';
 
 const LG_MEDIA = '(min-width: 1024px)';
+
+function tasksCountLabel(count: number): string {
+  const n = Math.abs(count) % 100;
+  const n1 = n % 10;
+  if (n > 10 && n < 20) return `${count} задач`;
+  if (n1 === 1) return `${count} задача`;
+  if (n1 >= 2 && n1 <= 4) return `${count} задачи`;
+  return `${count} задач`;
+}
 const EDIT_DIALOG_TABS = ['comments', 'description', 'subtasks', 'info'] as const satisfies readonly TaskViewActiveTab[];
 
 function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
@@ -33,7 +42,7 @@ function isTaskViewTab(value: unknown): value is TaskViewActiveTab {
 export default function Tasks() {
   const dispatch = useAppDispatch();
   const userId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const { items, total, loading, error } = useAppSelector((state) => state.tasks);
+  const { items, total, loading, error, trackedMinutes } = useAppSelector((state) => state.tasks);
   const {
     pageFromUrl,
     filtersFromUrl,
@@ -150,6 +159,10 @@ export default function Tasks() {
   );
 
   const totalPages = Math.max(1, Math.ceil(total / TASKS_PAGE_SIZE));
+  const trackedSummary =
+    (filtersFromUrl.trackedFrom || filtersFromUrl.trackedTo) && trackedMinutes != null
+      ? `Потрачено времени: ${formatDuration(trackedMinutes)}`
+      : undefined;
 
   const list = (
     <div className={cn('flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6', selectedCardId != null ? 'md:pr-0' : 'md:pr-6')}>
@@ -180,8 +193,13 @@ export default function Tasks() {
             totalItems={total}
             itemsPerPage={TASKS_PAGE_SIZE}
             isLoading={loading}
+            summaryExtra={trackedSummary}
             onPageChange={setPageInUrl}
           />
+        ) : trackedSummary ? (
+          <p className="text-muted text-sm">
+            {tasksCountLabel(total)}, {trackedSummary}
+          </p>
         ) : null}
       </Widget>
     </div>

@@ -55,7 +55,11 @@ export const fetchTasks = (params?: { page: number; filters: TasksFilters; sort:
         credentials: 'include',
         headers: { Authorization: `Bearer ${state.auth.accessToken}` },
       });
-      dispatch(tasksListFetched({ items: data.items ?? [], total: data.total ?? 0 }));
+      dispatch(tasksListFetched({
+        items: data.items ?? [],
+        total: data.total ?? 0,
+        trackedMinutes: data.trackedMinutes ?? null,
+      }));
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Не удалось загрузить задачи';
       dispatch(tasksListFetchError(message));
