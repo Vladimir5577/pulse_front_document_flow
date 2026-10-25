@@ -1,12 +1,13 @@
 'use client';
 
 import { File } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
+import { TableSkeleton } from '@/components/TableSkeleton';
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchOutgoingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
@@ -83,12 +84,14 @@ export function OutgoingDocumentsList({
 
         <div
           id="tour-outgoing-table"
-          className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+          aria-busy={loading}
+          className={cn(
+            'w-full min-w-0 transition-opacity duration-150 ease-out lg:min-h-0 lg:flex-1 lg:overflow-y-auto',
+            loading && items.length > 0 && 'opacity-60',
+          )}
         >
-          {loading ? (
-            <div className="flex h-full min-h-48 items-center justify-center">
-              <Spinner color="accent" size="lg" />
-            </div>
+          {loading && items.length === 0 ? (
+            <TableSkeleton rows={itemsPerPage} columns={columns.length} />
           ) : null}
 
           {error ? <p className="text-danger text-sm">{error}</p> : null}
@@ -107,7 +110,7 @@ export function OutgoingDocumentsList({
             </EmptyState>
           ) : null}
 
-          {!loading && items.length > 0 ? (
+          {items.length > 0 ? (
             <DocumentsFlowDocumentsGrid
               ariaLabel="Исходящие документы"
               columns={columns}
@@ -119,7 +122,7 @@ export function OutgoingDocumentsList({
           ) : null}
         </div>
 
-        {!loading && items.length > 0 ? (
+        {items.length > 0 ? (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

@@ -1,10 +1,11 @@
 'use client';
 
 import { Shield } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useEffect } from 'react';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { fetchUsersRolesList } from '@/redux/users/usersThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
@@ -24,11 +25,7 @@ export default function Roles() {
 
   const renderTableBody = () => {
     if (rolesListLoading && rolesList.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
+      return <TableSkeleton columns={TABLE_COLUMNS.length} />;
     }
 
     if (!rolesListLoading && rolesList.length === 0) {

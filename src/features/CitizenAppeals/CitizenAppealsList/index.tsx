@@ -7,6 +7,7 @@ import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -23,7 +24,6 @@ import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from '../hooks
 import { Cell } from './Cell';
 import { EmptyState } from './EmptyState';
 import { Filters } from './Filters';
-import { ListSkeleton } from './ListSkeleton';
 
 const STATUS_ALL_KEY = 'all';
 
@@ -171,7 +171,7 @@ export function CitizenAppealsList({
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
-      return <ListSkeleton />;
+      return <TableSkeleton rows={pageSize} columns={TABLE_COLUMNS.length} />;
     }
 
     if (!loading && items.length === 0) {
@@ -261,6 +261,7 @@ export function CitizenAppealsList({
     items,
     loading,
     onSelectAppeal,
+    pageSize,
     selectedAppealId,
     sort.order,
     sortDescriptor,

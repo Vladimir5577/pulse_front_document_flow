@@ -1,7 +1,7 @@
 'use client';
 
 import { FileText, FunnelXmark } from '@gravity-ui/icons';
-import { Button, Skeleton, Table } from '@heroui/react';
+import { Button, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback } from 'react';
 
@@ -9,6 +9,7 @@ import {
   formatDateTimeCompact,
   formatDateTimeHumanized,
 } from '@/lib/utils';
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { contractApplicationFiltersReset } from '@/redux/contractApplications/contractApplicationsSlice';
 import type { ContractApplicationListItem } from '@/types/features/contractApplications';
@@ -38,20 +39,6 @@ type ContractApplicationsListTableProps = {
   selectedApplicationId: number | null;
   onSelectApplication: (applicationId: number) => void;
 };
-
-function ListSkeleton({ rows = 8 }: { rows?: number }) {
-  return (
-    <div className="space-y-1 px-2 py-3" aria-hidden>
-      {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 py-2.5">
-          <Skeleton className="h-4 w-16 rounded" />
-          <Skeleton className="h-4 w-48 max-w-full flex-1 rounded" />
-          <Skeleton className="hidden h-6 w-24 rounded-full sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function renderCell(columnId: ColumnId, item: ContractApplicationListItem) {
   switch (columnId) {
@@ -96,7 +83,7 @@ export function ContractApplicationsListTable({
   onSelectApplication,
 }: ContractApplicationsListTableProps) {
   const dispatch = useAppDispatch();
-  const { items, filters, loading } = useAppSelector(
+  const { items, filters, loading, pageSize } = useAppSelector(
     (state) => state.contractApplications,
   );
   const { setListUrl } = useContractApplicationsPageUrl();
@@ -111,7 +98,7 @@ export function ContractApplicationsListTable({
   }, [dispatch, setListUrl]);
 
   if (loading && items.length === 0) {
-    return <ListSkeleton />;
+    return <TableSkeleton rows={pageSize} columns={TABLE_COLUMNS.length} />;
   }
 
   if (!loading && items.length === 0) {

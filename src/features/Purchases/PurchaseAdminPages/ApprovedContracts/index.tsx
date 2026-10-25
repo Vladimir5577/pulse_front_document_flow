@@ -11,12 +11,13 @@ import { useEffect, useState } from 'react';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { Pagination } from '@/components/Pagination';
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { toast } from '@/components/Toast';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { FilePreview, fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { downloadAuthedFile } from '@/lib/download';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { createPurchaseApprovedContract, deletePurchaseApprovedContract, fetchPurchaseApprovedContracts, fetchPurchaseContractFiles, fetchPurchaseContractRequests, renamePurchaseContract, updatePurchaseContractStatus } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseApprovedContract, PurchaseChoice, PurchaseContractApprover, PurchaseFile } from '@/types/features/purchases';
@@ -523,11 +524,15 @@ export default function ApprovedContracts() {
           <p className="text-danger shrink-0 text-sm" role="alert">Не удалось загрузить список.</p>
         ) : null}
 
-        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          {loading ? (
-            <div className="flex justify-center py-16">
-              <Spinner size="lg" color="accent" />
-            </div>
+        <div
+          aria-busy={loading}
+          className={cn(
+            'w-full min-w-0 transition-opacity duration-150 ease-out lg:min-h-0 lg:flex-1 lg:overflow-y-auto',
+            loading && items.length > 0 && 'opacity-60',
+          )}
+        >
+          {loading && items.length === 0 ? (
+            <TableSkeleton rows={DEFAULT_PURCHASE_PAGE_SIZE} columns={10} />
           ) : null}
           {!loading && !failed && items.length === 0 ? (
             <EmptyState>
@@ -537,7 +542,7 @@ export default function ApprovedContracts() {
               </EmptyState.Header>
             </EmptyState>
           ) : null}
-          {!loading && items.length > 0 ? (
+          {items.length > 0 ? (
             <Table
               variant="primary"
               className="lg:h-full lg:min-h-0 lg:[grid-template-rows:minmax(0,1fr)]"
@@ -658,7 +663,7 @@ export default function ApprovedContracts() {
           ) : null}
         </div>
 
-        {!loading && total > 0 ? (
+        {total > 0 ? (
           <Pagination
             currentPage={page}
             totalPages={totalPages}

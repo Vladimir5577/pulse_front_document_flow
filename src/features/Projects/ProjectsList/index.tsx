@@ -1,14 +1,15 @@
 'use client';
 
 import { ArrowRotateRight, ListCheck } from '@gravity-ui/icons';
-import { Spinner, Table } from '@heroui/react';
+import { Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
-import { DEFAULT_PAGE } from '@/config';
+import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { ProjectsListSearch } from '@/features/Projects/ProjectsList/ProjectsListSearch';
 import { ProjectsListStatusSelect } from '@/features/Projects/ProjectsList/ProjectsListStatusSelect';
 import {
@@ -138,11 +139,7 @@ export default function ProjectsList({ isReset, className }: ProjectsListProps =
 
   const renderTableBody = () => {
     if (loading && items.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
+      return <TableSkeleton rows={DEFAULT_PAGE_SIZE} columns={TABLE_COLUMNS.length} />;
     }
 
     if (!loading && items.length === 0) {

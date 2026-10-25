@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { CitizenAppealsRootMetricKey } from '@/types/features/analyticsAppeals';
 
 export default function AnalyticsAppealsTotal() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsAppeals);
+  const { dashboardData, error } = useAppSelector((state) => state.analyticsAppeals);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -19,6 +19,7 @@ export default function AnalyticsAppealsTotal() {
     <>
       <AnalyticsUniversalChart
         periods={weeks}
+        isLoading={!dashboardData && !error}
         metricKey={CitizenAppealsRootMetricKey.AppealsTotal}
         unit={unit}
       />

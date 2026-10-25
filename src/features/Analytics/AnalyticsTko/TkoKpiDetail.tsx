@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import type { TkoRootMetricKeyValue } from '@/types/features/analyticsTko';
 
 export default function TkoKpiDetail({ metricKey }: { metricKey: TkoRootMetricKeyValue }) {
-  const { dashboardData } = useAppSelector((state) => state.analyticsTko);
+  const { dashboardData, error } = useAppSelector((state) => state.analyticsTko);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -15,7 +15,7 @@ export default function TkoKpiDetail({ metricKey }: { metricKey: TkoRootMetricKe
 
   return (
     <>
-      <AnalyticsUniversalChart periods={weeks} metricKey={metricKey} unit={unit} />
+      <AnalyticsUniversalChart periods={weeks} isLoading={!dashboardData && !error} metricKey={metricKey} unit={unit} />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel}
       </div>

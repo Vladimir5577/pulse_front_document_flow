@@ -1,15 +1,17 @@
 'use client';
 
 import { FunnelXmark, Handset, Play } from '@gravity-ui/icons';
-import { Button, Skeleton, Table } from '@heroui/react';
+import { Button, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useState } from 'react';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { formatDateTimeCompact, formatDateTimeHumanized } from '@/lib/utils';
 import type { VoicemailRow } from '@/types/features/voicemail';
 
+import { DEFAULT_VOICEMAIL_PAGE_SIZE } from './constants';
 import { formatVoicemailCaller, formatVoicemailDuration, formatVoicemailId, voicemailDownloadName } from './utils';
 import { VoicemailStatusChip } from './VoicemailStatusChip';
 
@@ -29,21 +31,6 @@ const TABLE_COLUMNS: TableColumn[] = [
   { id: 'receivedAt', name: 'Когда звонили', className: 'w-[120px]' },
   { id: 'duration', name: 'Длит.', className: 'w-[72px]' },
 ];
-
-function ListSkeleton({ rows = 8 }: { rows?: number }) {
-  return (
-    <div className="space-y-1 px-2 py-3" aria-hidden>
-      {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 py-2.5">
-          <Skeleton className="size-8 shrink-0 rounded-full" />
-          <Skeleton className="h-4 w-28 rounded" />
-          <Skeleton className="h-4 w-40 max-w-full flex-1 rounded" />
-          <Skeleton className="hidden h-4 w-16 rounded sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 type VoicemailTableProps = {
   rows: VoicemailRow[];
@@ -67,7 +54,7 @@ export function VoicemailTable({
   const [previewRow, setPreviewRow] = useState<VoicemailRow | null>(null);
 
   if (loading && rows.length === 0) {
-    return <ListSkeleton />;
+    return <TableSkeleton rows={DEFAULT_VOICEMAIL_PAGE_SIZE} columns={TABLE_COLUMNS.length} />;
   }
 
   if (!loading && rows.length === 0) {

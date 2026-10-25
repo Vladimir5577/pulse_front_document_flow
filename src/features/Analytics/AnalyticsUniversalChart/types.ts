@@ -20,6 +20,8 @@ export type AnalyticsUniversalChartProps = {
   compareChildMetricsEpsilon?: number | false;
   /** Скрыть числовую шкалу оси Y у графика. По умолчанию `false` */
   hideYAxis?: boolean;
+  /** Данные ещё не пришли: вместо пустоты показать скелетон той же раскладки */
+  isLoading?: boolean;
 };
 
 export type BreakdownSeries = Record<string, number[]>;

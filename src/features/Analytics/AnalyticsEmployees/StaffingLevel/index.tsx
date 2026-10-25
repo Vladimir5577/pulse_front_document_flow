@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { HrRootMetricKey } from '@/types/features/analyticsEmployees';
 
 export default function AnalyticsEmployeesStaffingLevel() {
-  const { dashboardData, loading } = useAppSelector((state) => state.analyticsEmployees);
+  const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -16,6 +16,7 @@ export default function AnalyticsEmployeesStaffingLevel() {
     <>
       <AnalyticsUniversalChart
         periods={weeks}
+        isLoading={!dashboardData && !error}
         metricKey={HrRootMetricKey.StaffingLevelTotal}
         unit="%"
         compareChildMetricsEpsilon={false}

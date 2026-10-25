@@ -2,14 +2,16 @@
 
 import { CircleCheck, FunnelXmark } from '@gravity-ui/icons';
 import type { SortDescriptor } from '@heroui/react';
-import { Button, Spinner, Table } from '@heroui/react';
+import { Button, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useMemo } from 'react';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { TasksSortHeader } from '@/features/Tasks/TasksSortHeader';
 import { TasksTableCell } from '@/features/Tasks/TasksTableCell';
 import { defaultTasksFilters, useTasksPageUrl } from '@/features/Tasks/useTasksPageUrl';
 import { useAppSelector } from '@/redux/hooks';
+import { TASKS_PAGE_SIZE } from '@/types/features/tasks';
 import type { TaskListItem, TasksSortColumn, TasksTableColumnId } from '@/types/features/tasks';
 
 interface TableColumnDef {
@@ -78,11 +80,7 @@ export function TasksTable({ items, loading, selectedCardId, onSelectItem }: Tas
   );
 
   if (loading && items.length === 0) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
-      </div>
-    );
+    return <TableSkeleton rows={TASKS_PAGE_SIZE} columns={TABLE_COLUMNS.length} />;
   }
 
   if (!loading && items.length === 0) {

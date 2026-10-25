@@ -1,13 +1,14 @@
 ﻿'use client';
 
 import { Person } from '@gravity-ui/icons';
-import { Checkbox, Spinner, Table, type Key, type Selection } from '@heroui/react';
+import { Checkbox, Table, type Key, type Selection } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { Pagination } from '@/components/Pagination';
-import { DEFAULT_PAGE } from '@/config';
+import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { UsersOrganizationSelect } from '@/features/Users/UsersOrganizationSelect';
 import { UsersSearch } from '@/features/Users/UsersSearch';
 import { UsersTableCell, type UsersTableColumnId } from '@/features/Users/UsersTableCell';
@@ -213,11 +214,7 @@ export default function Users({
 
   const renderTableBody = () => {
     if (loading && items.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
+      return <TableSkeleton rows={DEFAULT_PAGE_SIZE} columns={visibleColumns.length} />;
     }
 
     if (!loading && items.length === 0) {

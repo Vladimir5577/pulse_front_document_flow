@@ -12,6 +12,7 @@ import { formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 import type { StackedChartDatum } from '@/types/charts';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
+import { AnalyticsUniversalChartSkeleton } from './AnalyticsUniversalChartSkeleton';
 import type { AnalyticsUniversalChartProps, PeriodTotal } from './types';
 import {
   buildRadialSlices,
@@ -36,6 +37,7 @@ export default function AnalyticsUniversalChart({
   unit,
   compareChildMetricsEpsilon = 0.1,
   hideYAxis = false,
+  isLoading = false,
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 
@@ -128,7 +130,7 @@ export default function AnalyticsUniversalChart({
   }, [breakdownData, clampedPeriodIndex, sortedBreakdownKeys]);
 
   if (periods.length === 0 || periodTotals.length === 0) {
-    return null;
+    return isLoading && periods.length === 0 ? <AnalyticsUniversalChartSkeleton /> : null;
   }
 
   const useStacked = Boolean(showStacked && stackSeries.length);
