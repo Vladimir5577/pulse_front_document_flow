@@ -32,6 +32,12 @@ export function Pagination({
     [currentPage, totalPages],
   );
 
+  // Пока страница грузится, кнопки не выключаем (фокус под Enter упал бы на <body>),
+  // а глушим нажатие: ответы без отмены пришли бы не по порядку.
+  const go = (page: number) => {
+    if (!isLoading) onPageChange(page);
+  };
+
   const rangeStart = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
   const rangeEnd = Math.min(currentPage * itemsPerPage, totalItems);
 
@@ -44,8 +50,9 @@ export function Pagination({
       <HeroPagination.Content className="justify-end">
         <HeroPagination.Item>
           <HeroPagination.Previous
-            isDisabled={currentPage <= 1 || isLoading}
-            onPress={() => onPageChange(currentPage - 1)}
+            isDisabled={currentPage <= 1}
+            aria-disabled={isLoading || undefined}
+            onPress={() => go(currentPage - 1)}
           >
             <HeroPagination.PreviousIcon />
           </HeroPagination.Previous>
@@ -60,8 +67,8 @@ export function Pagination({
               <HeroPagination.Link
                 className={pageNumber === currentPage ? 'bg-accent text-white' : ''}
                 isActive={pageNumber === currentPage}
-                isDisabled={isLoading}
-                onPress={() => onPageChange(pageNumber)}
+                aria-disabled={isLoading || undefined}
+                onPress={() => go(pageNumber)}
               >
                 {pageNumber}
               </HeroPagination.Link>
@@ -70,8 +77,9 @@ export function Pagination({
         )}
         <HeroPagination.Item>
           <HeroPagination.Next
-            isDisabled={currentPage >= totalPages || isLoading}
-            onPress={() => onPageChange(currentPage + 1)}
+            isDisabled={currentPage >= totalPages}
+            aria-disabled={isLoading || undefined}
+            onPress={() => go(currentPage + 1)}
           >
             <HeroPagination.NextIcon />
           </HeroPagination.Next>

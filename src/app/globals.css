@@ -12,7 +12,9 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
   .skeleton::before,
-  .skeleton::after {
+  .skeleton::after,
+  .skeleton--shimmer::before,
+  .skeleton--shimmer::after {
     animation: none;
   }
 }
