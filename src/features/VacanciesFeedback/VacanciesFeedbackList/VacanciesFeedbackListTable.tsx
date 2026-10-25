@@ -1,7 +1,7 @@
 'use client';
 
 import { Briefcase, FunnelXmark } from '@gravity-ui/icons';
-import { Button, Skeleton, Table } from '@heroui/react';
+import { Button, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback } from 'react';
 
@@ -9,6 +9,7 @@ import {
   formatDateTimeCompact,
   formatDateTimeHumanized,
 } from '@/lib/utils';
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { vacancyFeedbackFiltersReset } from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
 import { fetchVacancyFeedbackList } from '@/redux/vacanciesFeedback/vacanciesFeedbackThunk';
@@ -47,20 +48,6 @@ type VacanciesFeedbackListTableProps = {
   selectedFeedbackId: number | null;
   onSelectFeedback: (feedbackId: number) => void;
 };
-
-function ListSkeleton({ rows = 8 }: { rows?: number }) {
-  return (
-    <div className="space-y-1 px-2 py-3" aria-hidden>
-      {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 py-2.5">
-          <Skeleton className="h-4 w-10 rounded" />
-          <Skeleton className="h-4 w-48 max-w-full flex-1 rounded" />
-          <Skeleton className="hidden h-6 w-24 rounded-full sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function renderCell(columnId: ColumnId, item: VacancyFeedbackListItem) {
   switch (columnId) {
@@ -107,7 +94,7 @@ export function VacanciesFeedbackListTable({
   onSelectFeedback,
 }: VacanciesFeedbackListTableProps) {
   const dispatch = useAppDispatch();
-  const { items, filters, loading } = useAppSelector(
+  const { items, filters, loading, pageSize } = useAppSelector(
     (state) => state.vacanciesFeedback,
   );
   const { pageFromUrl, setPageInUrl } = useVacanciesFeedbackPageUrl();
@@ -128,7 +115,7 @@ export function VacanciesFeedbackListTable({
   }, [dispatch, pageFromUrl, setPageInUrl]);
 
   if (loading && items.length === 0) {
-    return <ListSkeleton />;
+    return <TableSkeleton rows={pageSize} columns={TABLE_COLUMNS.length} />;
   }
 
   if (!loading && items.length === 0) {

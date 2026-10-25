@@ -1,7 +1,6 @@
 'use client';
 
 import { CopyTransparent } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
 import { EmptyState, Segment } from '@heroui-pro/react';
 import { useCallback } from 'react';
 
@@ -10,6 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { newsActiveOnlyChanged } from '@/redux/news/newsSlice';
 import { fetchNewsList } from '@/redux/news/newsThunk';
 import { NewsPostCard } from '../NewsPostCard';
+import { NewsPostCardSkeleton } from '../NewsPostCardSkeleton';
 
 export function FeedBlock() {
   const dispatch = useAppDispatch();
@@ -48,11 +48,7 @@ export function FeedBlock() {
 
   const renderContent = () => {
     if (loading && items.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
+      return <NewsPostCardSkeleton />;
     }
 
     if (!loading && items.length === 0) {

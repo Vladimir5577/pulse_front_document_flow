@@ -7,11 +7,15 @@ import { FinanceRootMetricKey } from '@/types/features/analytics';
 export default function AnalyticsDebit() {
   const actualDate = useAppSelector((state) => state.analytics.visualDataKpi?.actualDate);
   const periods = useAppSelector((state) => state.analytics.dashboardData?.weeks ?? []);
+  const isLoading = useAppSelector(
+    (state) => !state.analytics.dashboardData && !state.analytics.error,
+  );
 
   return (
     <>
       <AnalyticsUniversalChart
         periods={periods}
+        isLoading={isLoading}
         metricKey={FinanceRootMetricKey.Debit}
         unit="₽"
         compareChildMetricsEpsilon={10}

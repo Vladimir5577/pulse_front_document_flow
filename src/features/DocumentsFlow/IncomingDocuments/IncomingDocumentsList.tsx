@@ -1,14 +1,15 @@
 'use client';
 
 import { ArrowRotateRight, File, Funnel, Xmark } from '@gravity-ui/icons';
-import { Chip, Label, Spinner } from '@heroui/react';
+import { Chip, Label } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
-import { formatDate } from '@/lib/utils';
+import { TableSkeleton } from '@/components/TableSkeleton';
+import { cn, formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
@@ -233,12 +234,14 @@ export function IncomingDocumentsList({
 
         <div
           id="tour-incoming-table"
-          className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+          aria-busy={loading}
+          className={cn(
+            'w-full min-w-0 transition-opacity duration-150 ease-out lg:min-h-0 lg:flex-1 lg:overflow-y-auto',
+            loading && items.length > 0 && 'opacity-60',
+          )}
         >
-          {loading ? (
-            <div className="flex h-full min-h-48 items-center justify-center">
-              <Spinner color="accent" size="lg" />
-            </div>
+          {loading && items.length === 0 ? (
+            <TableSkeleton rows={itemsPerPage} columns={columns.length} />
           ) : null}
 
           {error ? <p className="text-danger text-sm">{error}</p> : null}
@@ -257,7 +260,7 @@ export function IncomingDocumentsList({
             </EmptyState>
           ) : null}
 
-          {!loading && items.length > 0 ? (
+          {items.length > 0 ? (
             <DocumentsFlowDocumentsGrid
               ariaLabel="Входящие документы"
               columns={columns}
@@ -270,7 +273,7 @@ export function IncomingDocumentsList({
           ) : null}
         </div>
 
-        {!loading && items.length > 0 ? (
+        {items.length > 0 ? (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

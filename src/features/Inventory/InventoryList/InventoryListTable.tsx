@@ -2,10 +2,11 @@
 
 import { Box, FunnelXmark } from '@gravity-ui/icons';
 import type { SortDescriptor } from '@heroui/react';
-import { Button, Chip, Skeleton, Table } from '@heroui/react';
+import { Button, Chip, Table } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useMemo } from 'react';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { formatDayMonthTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryFiltersReset } from '@/redux/inventory/inventorySlice';
@@ -58,20 +59,6 @@ type InventoryListTableProps = {
   onSelectItem: (itemId: number) => void;
 };
 
-function ListSkeleton({ rows = 8 }: { rows?: number }) {
-  return (
-    <div className="space-y-1 px-2 py-3" aria-hidden>
-      {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 py-2.5">
-          <Skeleton className="h-4 w-20 rounded" />
-          <Skeleton className="h-4 w-48 max-w-full flex-1 rounded" />
-          <Skeleton className="hidden h-6 w-24 rounded-full sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function renderCell(columnId: ColumnId, item: InventoryItem) {
   switch (columnId) {
     case 'inventoryNumber':
@@ -119,7 +106,7 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
 
 export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryListTableProps) {
   const dispatch = useAppDispatch();
-  const { items, filters, loading } = useAppSelector((state) => state.inventory);
+  const { items, filters, loading, pageSize } = useAppSelector((state) => state.inventory);
   const { setListUrl, setSortInUrl, sortFromUrl } = useInventoryPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
@@ -151,7 +138,7 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
   );
 
   if (loading && items.length === 0) {
-    return <ListSkeleton />;
+    return <TableSkeleton rows={pageSize} columns={TABLE_COLUMNS.length} />;
   }
 
   if (!loading && items.length === 0) {

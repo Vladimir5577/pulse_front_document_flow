@@ -1,12 +1,13 @@
 'use client';
 
 import { ArrowRotateRight } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Spinner, Table, Tag, TagGroup, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Table, Tag, TagGroup, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
@@ -267,11 +268,7 @@ export function PurchaseResponsibleList() {
 
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" color="accent" />
-        </div>
-      );
+      return <TableSkeleton rows={pageSize} columns={isAdmin ? 6 : 5} />;
     }
 
     if (!loading && items.length === 0) {
@@ -360,7 +357,7 @@ export function PurchaseResponsibleList() {
         </Table.ScrollContainer>
       </Table>
     );
-  }, [actionLoading, handlePurge, handleSelect, isAdmin, items, loading, selectedId]);
+  }, [actionLoading, handlePurge, handleSelect, isAdmin, items, loading, pageSize, selectedId]);
 
   const reviewButton = (
     <div className="mb-3 flex shrink-0 gap-2">

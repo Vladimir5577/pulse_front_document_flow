@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { HrRootMetricKey } from '@/types/features/analyticsEmployees';
 
 export default function AnalyticsEmployeesStaffFired() {
-  const { dashboardData, loading } = useAppSelector((state) => state.analyticsEmployees);
+  const { dashboardData, loading, error } = useAppSelector((state) => state.analyticsEmployees);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -14,7 +14,7 @@ export default function AnalyticsEmployeesStaffFired() {
 
   return (
     <>
-      <AnalyticsUniversalChart periods={weeks} metricKey={HrRootMetricKey.FiredTotal} unit="чел." />
+      <AnalyticsUniversalChart periods={weeks} isLoading={!dashboardData && !error} metricKey={HrRootMetricKey.FiredTotal} unit="чел." />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel ?? (loading ? '…' : '—')}
       </div>

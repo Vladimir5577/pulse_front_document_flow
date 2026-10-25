@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
 
 export default function AnalyticsFuelTotal() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsTransport);
+  const { dashboardData, error } = useAppSelector((state) => state.analyticsTransport);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -19,6 +19,7 @@ export default function AnalyticsFuelTotal() {
     <>
       <AnalyticsUniversalChart
         periods={weeks}
+        isLoading={!dashboardData && !error}
         metricKey={TransportRootMetricKey.MechanicFuelConsumption}
         unit={unit}
       />

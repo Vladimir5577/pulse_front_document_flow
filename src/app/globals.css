@@ -5,3 +5,14 @@
 @import "../styles/themes/standard-overrides.css";
 @import "../styles/themes/balanced-overrides.css";
 @import "../features/DocumentsFlow/DocumentDetail/documentStatusColors.css";
+
+/* Скелетон HeroUI при «уменьшить движение»: без бегущего блика и пульса.
+   В @heroui/styles своего блока reduce нет; правило вне @layer, поэтому
+   перебивает слой components без !important. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .skeleton::before,
+  .skeleton::after {
+    animation: none;
+  }
+}

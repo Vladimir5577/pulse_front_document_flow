@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect } from 'react';
 import type { Key } from '@heroui/react';
-import { Label, ListBox, Select, Spinner, Table } from '@heroui/react';
+import { Label, ListBox, Select, Table } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
+import { TableSkeleton } from '@/components/TableSkeleton';
 import { Pagination } from '@/components/Pagination';
 import { TableCommon } from '@/components/TableCommon';
 import { formatDateTimeHumanized, formatDateHumanized } from '@/lib/utils';
@@ -81,11 +82,7 @@ export default function AnalyticsReports() {
 
   const renderTableBody = () => {
     if (loading && rows.length === 0) {
-      return (
-        <div className="flex justify-center py-16">
-          <Spinner aria-label="Загрузка отчетов" color="accent" size="lg" />
-        </div>
-      );
+      return <TableSkeleton rows={itemsPerPage} columns={6} />;
     }
 
     if (!loading && !error && rows.length === 0) {

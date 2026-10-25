@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { ClientsDepartmentRootMetricKey } from '@/types/features/analyticsClientsDepartment';
 
 export default function AnalyticsContractApplicationsApplyCount() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsClientsDepartment);
+  const { dashboardData, error } = useAppSelector((state) => state.analyticsClientsDepartment);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
@@ -19,6 +19,7 @@ export default function AnalyticsContractApplicationsApplyCount() {
     <>
       <AnalyticsUniversalChart
         periods={weeks}
+        isLoading={!dashboardData && !error}
         metricKey={ClientsDepartmentRootMetricKey.ContractApplicationsApplyCount}
         unit={unit}
       />
