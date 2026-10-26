@@ -155,7 +155,7 @@ export function DocumentChatBubble({
             {comment.files.map((file) => (
               <li key={file.id}>
                 <DocumentChatFile
-                  canEdit={canManage && !isEditing}
+                  canEdit={(comment.canEditFiles ?? canManage) && !isEditing}
                   direction={direction}
                   disabled={isBusy}
                   documentId={documentId}

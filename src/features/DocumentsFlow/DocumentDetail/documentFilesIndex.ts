@@ -18,7 +18,7 @@ export type DocumentIndexedFile = {
   commentId?: number;
   /** Автор комментария, если файл из обсуждения. */
   authorName?: string | null;
-  /** Автор комментария или админ: docx/xlsx можно открыть в OnlyOffice. */
+  /** Автор комментария, админ или исполнитель: docx/xlsx можно открыть в OnlyOffice. */
   canEdit?: boolean;
 };
 
@@ -133,7 +133,7 @@ function toIndexedCommentFile(
     contentType: file.contentType,
     commentId: comment.id,
     authorName: comment.author?.fullName?.trim() || null,
-    canEdit: comment.canEdit === true,
+    canEdit: comment.canEditFiles ?? comment.canEdit === true,
   };
 }
 

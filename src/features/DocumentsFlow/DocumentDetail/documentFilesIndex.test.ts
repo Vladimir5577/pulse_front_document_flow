@@ -90,18 +90,25 @@ describe('buildDocumentFilesIndex', () => {
     expect(files[1].source).toBe('document');
   });
 
-  it('copies comment canEdit onto the file', () => {
+  it('uses canEditFiles for the office pencil', () => {
     const files = buildDocumentFilesIndex(
       [],
       [
         comment({
           id: 1,
+          canEdit: true,
+          canEditFiles: false,
           files: [{ id: 1, filename: 'a.docx', size: 1, createdAt: '2026-01-01T00:00:00Z' }],
         }),
         comment({
           id: 2,
-          canEdit: true,
+          canEditFiles: true,
           files: [{ id: 2, filename: 'b.docx', size: 1, createdAt: '2026-01-02T00:00:00Z' }],
+        }),
+        comment({
+          id: 3,
+          canEdit: true,
+          files: [{ id: 3, filename: 'c.docx', size: 1, createdAt: '2026-01-03T00:00:00Z' }],
         }),
       ],
     );
@@ -109,6 +116,7 @@ describe('buildDocumentFilesIndex', () => {
     expect(files.find((file) => file.id === 1)?.canEdit).toBe(false);
     expect(files.find((file) => file.id === 1)?.authorName).toBeNull();
     expect(files.find((file) => file.id === 2)?.canEdit).toBe(true);
+    expect(files.find((file) => file.id === 3)?.canEdit).toBe(true);
   });
 
   it('returns empty for empty inputs', () => {
