@@ -78,7 +78,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
           {error ? (
             <p className="text-danger text-sm">{error}</p>
           ) : loading || cardId == null ? (
-            <DetailPanelSkeleton className="px-0 pt-0" fields={4} />
+            <DetailPanelSkeleton variant="card" className="px-0 pt-0" fields={4} />
           ) : (
             <>
               <div className="flex min-w-0 items-start gap-2" id="tour-kanban-edit-title">

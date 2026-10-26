@@ -132,7 +132,7 @@ export function AcknowledgmentDocumentDetailPanel({
     }
     if (documentLoading || !documentError) {
       return (
-        <DetailPanelSkeleton />
+        <DetailPanelSkeleton variant="card" leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null} />
       );
     }
     return null;

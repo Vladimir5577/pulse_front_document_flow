@@ -1,10 +1,12 @@
 'use client';
 
-import { Tabs } from '@heroui/react';
+import { Skeleton, Tabs } from '@heroui/react';
+import { AppLayout } from '@heroui-pro/react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useEffect } from 'react';
 
 import { DetailPageSkeleton } from '@/components/DetailSkeleton';
+import { APP_CHROME_HEADER_CLASS } from '@/features/AppSidebar/appChromeHeader';
 import { BackLink } from '@/components/BackLink';
 import { WikiText } from '@/components/WikiText';
 import { EditDescription } from '@/features/Projects/ProjectEdit/EditDescription';
@@ -48,8 +50,18 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
   }, [dispatch, id]);
 
   if (loading) {
+    // Шапку страницы рисует ProjectsNavbar (у /projects нет общей) — держим её высоту и меню.
     return (
-      <DetailPageSkeleton className="analytics-layout" />
+      <>
+        <div className={APP_CHROME_HEADER_CLASS}>
+          <AppLayout.MenuToggle className="shrink-0 min-h-9 min-w-9" />
+          <Skeleton animationType="pulse" aria-hidden="true" className="h-6 w-48 rounded" />
+        </div>
+        <DetailPageSkeleton
+          className="analytics-layout"
+          leading={<BackLink href={`/projects/${id}`} title="К проекту" />}
+        />
+      </>
     );
   }
 

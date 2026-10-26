@@ -5,15 +5,18 @@ import { Skeleton } from '@heroui/react';
 const MENU_ITEMS = 9;
 
 /**
- * Пока не пришёл `/me`: раскладка `AppLayout` (сайдбар 240px, скрыт до md; шапка 4rem),
- * чтобы оболочка не появлялась скачком после полноэкранного спиннера.
+ * Пока не пришёл `/me`: раскладка `AppLayout` (сайдбар 240px с линией края, скрыт до 768px
+ * включительно; шапка 4rem), чтобы оболочка не появлялась скачком после полноэкранного спиннера.
  */
 export function AppShellSkeleton() {
   return (
-    <div aria-busy="true" className="flex min-h-dvh bg-background">
+    <div className="flex min-h-dvh bg-background">
+      <span role="status" className="sr-only">
+        Загрузка
+      </span>
       <div
         aria-hidden="true"
-        className="sticky top-0 hidden h-svh w-[240px] shrink-0 flex-col md:flex"
+        className="sticky top-0 hidden h-svh w-[240px] shrink-0 flex-col shadow-[inset_-1px_0_0_#00000014] dark:shadow-[inset_-1px_0_0_#ffffff1a] min-[769px]:flex"
       >
         <div className="px-4 pt-4 pb-2">
           <Skeleton animationType="pulse" className="h-8 w-36 rounded-lg" />

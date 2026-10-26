@@ -3,7 +3,6 @@ export * from './tourLayer';
 export * from './tourCatalog';
 export * from './tourSelectors';
 export * from './TourHighlight';
-export * from './TourWidget';
 export * from './TourOverlayPortal';
 export * from './TourStepWatcher';
 export * from './HelpDeskTourRoot';
