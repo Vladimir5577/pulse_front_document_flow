@@ -1,7 +1,6 @@
 'use client';
 
 import { Modal, Spinner } from '@heroui/react';
-import { renderAsync } from 'docx-preview';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
@@ -43,6 +42,8 @@ async function renderDocxSafely(
   bodyContainer: HTMLElement,
   styleContainer?: HTMLElement,
 ): Promise<void> {
+  // docx-preview (+ jszip) грузим только при открытии, а не в бандле каждого экрана с вложениями.
+  const { renderAsync } = await import('docx-preview');
   await renderAsync(data, bodyContainer, styleContainer, {
     inWrapper: true,
     breakPages: true,
