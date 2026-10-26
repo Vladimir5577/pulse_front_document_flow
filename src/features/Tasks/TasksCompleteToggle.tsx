@@ -1,7 +1,6 @@
 'use client';
 
 import { CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
-import { Spinner } from '@heroui/react';
 import { useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -17,23 +16,29 @@ export interface TasksCompleteToggleProps {
   isClosed: boolean;
 }
 
-export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps) {
+export function TasksCompleteToggle({ item, isClosed: isClosedFromList }: TasksCompleteToggleProps) {
   const dispatch = useAppDispatch();
-  const [isToggling, setIsToggling] = useState(false);
+  // Отметка видна сразу, без спиннера; держится до обновлённого списка,
+  // при ошибке сети (apiFetch покажет toast) возвращается прежняя.
+  const [pendingClosed, setPendingClosed] = useState<boolean | null>(null);
+  const isToggling = pendingClosed !== null;
+  const isClosed = pendingClosed ?? isClosedFromList;
 
   const handleToggleComplete = async () => {
     if (isToggling) return;
 
-    setIsToggling(true);
+    setPendingClosed(!isClosedFromList);
     try {
       if (item.parentId == null) {
         await dispatch(completeBoardCard(item.id));
       } else {
-        await dispatch(updateBoardCardSubtask(item.parentId, item.id, { isCompleted: !isClosed }));
+        await dispatch(
+          updateBoardCardSubtask(item.parentId, item.id, { isCompleted: !isClosedFromList }),
+        );
       }
-      void dispatch(fetchTasks());
+      await dispatch(fetchTasks());
     } finally {
-      setIsToggling(false);
+      setPendingClosed(null);
     }
   };
 
@@ -46,7 +51,6 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
       tooltip={tooltip}
       variant="ghost"
       size="md"
-      isPending={isToggling}
       className={cn(
         'shrink-0',
         isClosed ? 'text-success' : 'text-muted hover:text-foreground',
@@ -54,13 +58,7 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
       onPointerDown={(e) => e.stopPropagation()}
       onPress={() => void handleToggleComplete()}
     >
-      {isToggling ? (
-        <Spinner aria-label="Сохранение" color="accent" size="md" />
-      ) : isClosed ? (
-        <CircleCheckFill />
-      ) : (
-        <CircleCheck aria-hidden />
-      )}
+      {isClosed ? <CircleCheckFill /> : <CircleCheck aria-hidden />}
     </ButtonIcon>
   );
 }

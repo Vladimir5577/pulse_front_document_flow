@@ -23,7 +23,6 @@ import {
   helpDeskTourStopLesson,
   helpDeskTourToggleEnabled,
   helpDeskTourToggleMinimized,
-  persistHelpDeskTour,
 } from '@/redux/helpDesk/helpDeskTourSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
@@ -37,7 +36,6 @@ import {
   selectHelpDeskTourIsEnabled,
   selectHelpDeskTourIsMinimized,
   selectHelpDeskTourIsStepCompleted,
-  selectHelpDeskTourState,
 } from './tourSelectors';
 import type { TourLesson } from './types';
 import { TourWidgetHeaderControls } from './TourWidgetHeaderControls';
@@ -72,16 +70,11 @@ export function TourWidget() {
   const isStepCompleted = useAppSelector(selectHelpDeskTourIsStepCompleted);
   const activeLesson = useAppSelector(selectHelpDeskActiveLesson);
   const activeStep = useAppSelector(selectHelpDeskActiveStep);
-  const tourState = useAppSelector(selectHelpDeskTourState);
 
   const shouldReduceMotion = useReducedMotion();
   const lessonEntries = Object.entries(lessons);
   const containerRef = useRef<HTMLDivElement>(null);
   const [widgetSize, setWidgetSize] = useState({ width: 384, height: 420 });
-
-  useEffect(() => {
-    persistHelpDeskTour(tourState);
-  }, [tourState]);
 
   useEffect(() => {
     if (!isStepCompleted || !activeStep || activeStep.actionType === 'none' || !activeLesson) {
@@ -305,11 +298,12 @@ export function TourWidget() {
                 </div>
 
                 <div className="bg-default/30 h-1.5 w-full overflow-hidden rounded-full">
+                  {/* scaleX вместо width: полоска не пересчитывает раскладку каждый кадр. */}
                   <motion.div
                     animate={{
-                      width: `${((currentStepIndex + 1) / activeLesson.steps.length) * 100}%`,
+                      transform: `scaleX(${(currentStepIndex + 1) / activeLesson.steps.length})`,
                     }}
-                    className="bg-accent h-1.5 rounded-full"
+                    className="bg-accent h-1.5 w-full origin-left rounded-full"
                     initial={false}
                     transition={collapseTransition}
                   />

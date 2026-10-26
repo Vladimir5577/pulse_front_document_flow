@@ -8,7 +8,8 @@ import { AuthProvider } from '@/providers/AuthProvider';
 import { ClientProviders } from '@/providers/ClientProviders';
 import { Toaster } from '@/components/Toast';
 
-const notoSans = Noto_Sans({ subsets: ['latin'], variable: '--font-sans' });
+// Интерфейс русский: без cyrillic кириллица не предзагружается и текст перестраивается.
+const notoSans = Noto_Sans({ subsets: ['latin', 'cyrillic'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
   title: 'Корпоративный портал',

@@ -27,7 +27,9 @@ export function NewsPostCover({
         src={src}
         alt={alt}
         className={`w-full object-cover object-center ${VARIANT_CLASS[variant]}`}
-        loading="lazy"
+        // Обложка детальной новости — первая крупная картинка экрана (LCP).
+        loading={variant === 'detail' ? 'eager' : 'lazy'}
+        fetchPriority={variant === 'detail' ? 'high' : undefined}
         decoding="async"
       />
     </figure>

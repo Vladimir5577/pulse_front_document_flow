@@ -2,6 +2,7 @@
 
 import { Chip } from '@heroui/react';
 import { Sidebar } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 
 import { useAppSelector } from '@/redux/hooks';
 
@@ -24,6 +25,7 @@ export function DashboardSidebarItem({
   item,
   pathname,
 }: DashboardSidebarItemProps) {
+  const router = useRouter();
   const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
   const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionQueue.length);
   const Icon = item.icon;
@@ -38,6 +40,9 @@ export function DashboardSidebarItem({
   const isPurchaseItem = item.href === '/purchases';
   const liveCount = isAckItem ? pendingCount : isPurchaseItem ? purchaseDecisionCount : 0;
   const shownBadge = liveCount > 0 ? badgeText(liveCount) : item.badge;
+  // Пункты ведут через router.push (navigate у AppLayout), а не <Link>: чанк страницы
+  // сам не предзагружается. Грузим его по наведению, до клика.
+  const prefetch = isItemDisabled || isCurrent ? undefined : () => router.prefetch(fullHref);
 
   return (
     <Sidebar.MenuItem
@@ -47,6 +52,7 @@ export function DashboardSidebarItem({
       isCurrent={isCurrent}
       isDisabled={isItemDisabled}
       textValue={item.label}
+      onHoverStart={prefetch}
     >
       <Sidebar.MenuIcon aria-hidden={Icon ? undefined : true}>
         {Icon ? <Icon className="size-4" /> : null}

@@ -1,24 +1,44 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 import {
   helpDeskTourDomainSet,
   helpDeskTourHydrated,
+  persistHelpDeskTour,
 } from '@/redux/helpDesk/helpDeskTourSlice';
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
 import { getHelpDeskTourDomainForPath } from './tourCatalog';
 import { TourHighlight } from './TourHighlight';
 import { TourOverlayPortal } from './TourOverlayPortal';
+import { selectHelpDeskTourIsEnabled, selectHelpDeskTourState } from './tourSelectors';
 import { TourStepWatcher } from './TourStepWatcher';
-import { TourWidget } from './TourWidget';
+
+// Виджет тянет motion/react; корень тура стоит в общем layout, поэтому грузим
+// виджет только когда тур включён, а не на каждой странице.
+const TourWidget = dynamic(() => import('./TourWidget').then((m) => m.TourWidget), {
+  ssr: false,
+});
+
+/** Прогресс тура пишется в localStorage при любом изменении, даже при выключенном виджете. */
+function TourStatePersist() {
+  const tourState = useAppSelector(selectHelpDeskTourState);
+
+  useEffect(() => {
+    persistHelpDeskTour(tourState);
+  }, [tourState]);
+
+  return null;
+}
 
 /** Глобальный корень тура: hydrate, sync domain по pathname, overlay. */
 export function HelpDeskTourRoot() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
+  const isEnabled = useAppSelector(selectHelpDeskTourIsEnabled);
 
   useEffect(() => {
     dispatch(helpDeskTourHydrated());
@@ -32,8 +52,11 @@ export function HelpDeskTourRoot() {
     <>
       <TourStepWatcher />
       <TourOverlayPortal>
+        {/* В портале, как раньше виджет: портал монтирует детей после hydrate,
+            поэтому первое сохранение не затирает прогресс пустым состоянием. */}
+        <TourStatePersist />
         <TourHighlight />
-        <TourWidget />
+        {isEnabled ? <TourWidget /> : null}
       </TourOverlayPortal>
     </>
   );

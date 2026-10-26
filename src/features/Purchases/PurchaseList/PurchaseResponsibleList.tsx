@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRotateRight } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Table, Tag, TagGroup, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Table, Tag, TagGroup, TextField, useMediaQuery } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -116,8 +116,9 @@ export function PurchaseResponsibleList() {
     () => parsePurchaseId(searchParams.get('purchase')),
     [searchParams],
   );
-  const [isLg, setIsLg] = useState(false);
-  const [isReady, setReady] = useState(false);
+  // Экран рендерится только на клиенте (AuthProvider ждёт /me), поэтому значение
+  // известно с первого кадра — без пустого кадра `return null` до эффекта.
+  const isLg = useMediaQuery('(min-width: 1024px)');
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minAmountDraft, setMinAmountDraft] = useState(filters.minAmount !== null ? String(filters.minAmount) : '');
   const [inboxLane, setInboxLane] = useState<'decision' | 'pay'>('decision');
@@ -131,7 +132,7 @@ export function PurchaseResponsibleList() {
       }
     },
   });
-  useOpenDecisionFromUrl(inbox.open, isReady && (isLg || selectedId == null) ? selectedId : null);
+  useOpenDecisionFromUrl(inbox.open, isLg || selectedId == null ? selectedId : null);
 
   const payQueue = useMemo(
     () => (isDirector ? inbox.queue.filter(isDirectorPayHandoff) : []),
@@ -148,15 +149,6 @@ export function PurchaseResponsibleList() {
     }
     setInboxLane(payQueue.some((item) => item.id === inbox.focusId) ? 'pay' : 'decision');
   }, [inbox.focusId, payQueue]);
-
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 1024px)');
-    const sync = () => setIsLg(query.matches);
-    sync();
-    setReady(true);
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
 
   // Первая загрузка: фильтр из localStorage. Админ — все заявки, директор — очередь.
   useEffect(() => {
@@ -477,7 +469,7 @@ export function PurchaseResponsibleList() {
           {tableBody}
         </div>
 
-        {!loading && items.length > 0 ? (
+        {items.length > 0 ? (
           <Pagination
             currentPage={page}
             totalPages={totalPages}
@@ -490,10 +482,6 @@ export function PurchaseResponsibleList() {
       </Widget>
     </div>
   );
-
-  if (!isReady) {
-    return null;
-  }
 
   if (!isLg) {
     if (selectedId) {
