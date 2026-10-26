@@ -89,7 +89,7 @@ export function DialogCreateTask({
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [selectedBoard, setSelectedBoard] = useState<ProjectBoard | null>(null);
   const [selectedColumn, setSelectedColumn] = useState<BoardColumn | null>(null);
-  const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(null);
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<number[]>([]);
   const [dueDateInput, setDueDateInput] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -106,7 +106,7 @@ export function DialogCreateTask({
     setMembers([]);
     setSelectedBoard(null);
     setSelectedColumn(null);
-    setSelectedAssigneeId(null);
+    setSelectedAssigneeIds([]);
     setDueDateInput('');
     setTitle(defaultTitle.slice(0, 500));
     setDescription(defaultDescription);
@@ -122,7 +122,7 @@ export function DialogCreateTask({
       setSelectedProject(project);
       setSelectedBoard(null);
       setSelectedColumn(null);
-      setSelectedAssigneeId(null);
+      setSelectedAssigneeIds([]);
       setLoadingBoards(true);
       try {
         const data = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${project.id}`, {
@@ -163,7 +163,7 @@ export function DialogCreateTask({
     setMembers([]);
     setSelectedBoard(null);
     setSelectedColumn(null);
-    setSelectedAssigneeId(null);
+    setSelectedAssigneeIds([]);
   }, []);
 
   const handleBackToBoards = useCallback(() => {
@@ -221,7 +221,7 @@ export function DialogCreateTask({
         body: JSON.stringify(body),
         isCustomErrorHandler: true,
       });
-      if (selectedAssigneeId != null) {
+      if (selectedAssigneeIds.length > 0) {
         await apiFetch(`/spa/api/kanban/cards/${created.id}/assignees`, {
           method: 'PUT',
           credentials: 'include',
@@ -229,7 +229,7 @@ export function DialogCreateTask({
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ user_ids: [selectedAssigneeId] }),
+          body: JSON.stringify({ user_ids: selectedAssigneeIds }),
           isCustomErrorHandler: true,
         });
       }
@@ -311,7 +311,7 @@ export function DialogCreateTask({
                 boardTitle={selectedBoard.title}
                 columnTitle={selectedColumn.title}
                 members={members}
-                assigneeId={selectedAssigneeId}
+                assigneeIds={selectedAssigneeIds}
                 dueDateInput={dueDateInput}
                 title={title}
                 description={description}
@@ -321,7 +321,7 @@ export function DialogCreateTask({
                 sourceFilesPreview={sourceFilesPreview}
                 filesAdded={attachedFiles.length > 0}
                 filesLoading={isLoadingFiles}
-                onAssigneeChange={setSelectedAssigneeId}
+                onAssigneeChange={setSelectedAssigneeIds}
                 onDueDateChange={setDueDateInput}
                 onTitleChange={setTitle}
                 onDescriptionChange={setDescription}

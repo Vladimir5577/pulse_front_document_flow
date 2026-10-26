@@ -24,7 +24,7 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
   { id: 'createdAt', name: 'Создана', className: 'min-w-[140px]', sortable: true },
   { id: 'completedAt', name: 'Выполнена', className: 'min-w-[150px]', sortable: true },
   { id: 'priority', name: 'Приоритет', className: 'min-w-[120px]', sortable: true },
-  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[160px]' },
+  { id: 'assignee', name: 'Исполнители', className: 'min-w-[160px]' },
   { id: 'project', name: 'Проект', className: 'min-w-[140px]' },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]' },
   { id: 'dueDate', name: 'Срок', className: 'min-w-[130px]' },

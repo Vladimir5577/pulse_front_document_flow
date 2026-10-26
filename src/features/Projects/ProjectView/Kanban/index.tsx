@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { selectVisibleCardsByColumnId } from '@/redux/projects/selectors/projectsSelector';
-import { setBoardCardAssignee } from '@/redux/taskView/thunks/cards';
+import { setBoardCardAssignees } from '@/redux/taskView/thunks/cards';
 import { updateBoardCardSubtask } from '@/redux/taskView/thunks/subtasks';
 import type { BoardCard } from '@/types/features/projects';
 import { KanbanBoard } from './KanbanBoard';
@@ -43,6 +43,8 @@ export function KanbanHeroUI() {
   const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
   const [userAssignSession, setUserAssignSession] = useState<KanbanStickerUserAssignTask | null>(null);
   const [userAssignTriggerElement, setUserAssignTriggerElement] = useState<Element | null>(null);
+  const userAssignTriggerRef = useRef<Element | null>(null);
+  userAssignTriggerRef.current = userAssignTriggerElement;
   const [stickerDueDateTask, setStickerDueDateTask] = useState<KanbanStickerDueDateTask | null>(null);
   const [stickerDueDateTriggerElement, setStickerDueDateTriggerElement] = useState<Element | null>(null);
   const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
@@ -105,20 +107,50 @@ export function KanbanHeroUI() {
     setStickerLabelsTriggerElement(null);
   };
 
+  const endUserAssignSession = () => {
+    setUserAssignSession(null);
+    setUserAssignTriggerElement(null);
+  };
+
   // Sticker user assignee
-  const onAssigneeChange = useCallback(async (userId: string | null) => {
+  const onAssigneeChange = useCallback(async (userIds: string[]) => {
     if (!userAssignSession) return;
 
     if (userAssignSession.subtaskId != null) {
       await dispatch(
         updateBoardCardSubtask(userAssignSession.id, userAssignSession.subtaskId, {
-          userId: userId ? Number(userId) : null,
+          userId: userIds[0] != null ? Number(userIds[0]) : null,
         }),
       );
       return;
     }
 
-    await dispatch(setBoardCardAssignee(userAssignSession.id, userId ? Number(userId) : null));
+    if (userIds.length === 0) {
+      const cardId = userAssignSession.id;
+      endUserAssignSession();
+      await dispatch(setBoardCardAssignees(cardId, []));
+      return;
+    }
+
+    const current = userAssignTriggerRef.current;
+    const currentId = current?.getAttribute('data-assignee-id');
+    const anchorStays =
+      current?.isConnected === true && (currentId == null || userIds.includes(currentId));
+    if (!anchorStays) {
+      const next = document
+        .querySelector(`[data-kanban-card-assignees="${userAssignSession.id}"]`)
+        ?.querySelector(`[data-assignee-id="${userIds[0]}"]`);
+      if (next) setUserAssignTriggerElement(next);
+    }
+
+    const assignees = await dispatch(
+      setBoardCardAssignees(userAssignSession.id, userIds.map((id) => Number(id))),
+    );
+    setUserAssignSession((prev) =>
+      prev && prev.id === userAssignSession.id && prev.subtaskId == null
+        ? { ...prev, selectedUserIds: assignees.map((assignee) => String(assignee.id)) }
+        : prev,
+    );
   }, [dispatch, userAssignSession]);
 
   const openStickerUserAssignee: OpenStickerUserAssignee = useCallback((task, triggerElement) => {
@@ -127,11 +159,6 @@ export function KanbanHeroUI() {
   }, []);
 
   const closeUserAssignPopover = () => {
-    setUserAssignTriggerElement(null);
-  };
-
-  const endUserAssignSession = () => {
-    setUserAssignSession(null);
     setUserAssignTriggerElement(null);
   };
 
@@ -216,7 +243,7 @@ export function KanbanHeroUI() {
       <KanbanStickerMenuUserAssign
         task={userAssignSession}
         triggerElement={userAssignTriggerElement}
-        selectedUserId={userAssignSession?.selectedUserId ?? null}
+        selectedUserIds={userAssignSession?.selectedUserIds ?? []}
         onAssigneeChange={onAssigneeChange}
         onOpenChange={(open) => {
           if (!open) closeUserAssignPopover();

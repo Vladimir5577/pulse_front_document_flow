@@ -372,14 +372,15 @@ interface SetBoardCardAssigneesResponse {
 }
 
 /**
- * Назначает или снимает исполнителя карточки.
- * `userId === null` — снять исполнителя (`PUT .../assignees` с пустым `user_ids`).
- * Иначе при необходимости добавляет пользователя в проект (`PUT .../projects/{id}/members`)
- * и назначает исполнителем (`PUT .../assignees`, не более одного).
+ * Заменяет исполнителей карточки.
+ * Пустой `userIds` снимает всех (`PUT .../assignees` с пустым `user_ids`).
+ * Кого ещё нет в проекте, добавляет редактором (`PUT .../projects/{id}/members`).
  */
-export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
+export const setBoardCardAssignees = (cardId: number, userIds: number[]) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardAssignee[]> => {
-    if (userId != null) {
+    const uniqueIds = [...new Set(userIds.filter((id) => Number.isFinite(id) && id > 0))];
+
+    if (uniqueIds.length > 0) {
       const ctx = getState().taskView.context;
       const project = getState().projects.view.data;
       const projectId = ctx.projectId ?? project?.id;
@@ -389,15 +390,15 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
         throw new Error('Проект не загружен');
       }
 
-      const isMember = members.some((member) => member.userId === userId);
-      if (!isMember) {
-        await dispatch(addProjectMember(projectId, userId, 'KANBAN_EDITOR'));
+      for (const userId of uniqueIds) {
+        const isMember = members.some((member) => member.userId === userId);
+        if (!isMember) {
+          await dispatch(addProjectMember(projectId, userId, 'KANBAN_EDITOR'));
+        }
       }
     }
 
     const accessToken = getState().auth.accessToken;
-    const userIds = userId == null ? [] : [userId];
-
     const data = await apiFetch<SetBoardCardAssigneesResponse>(`/spa/api/kanban/cards/${cardId}/assignees`, {
       method: 'PUT',
       credentials: 'include',
@@ -405,7 +406,7 @@ export const setBoardCardAssignee = (cardId: number, userId: number | null) =>
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ user_ids: userIds }),
+      body: JSON.stringify({ user_ids: uniqueIds }),
     });
 
     notifyCardChanged(dispatch, { id: cardId, assignees: data.assignees });

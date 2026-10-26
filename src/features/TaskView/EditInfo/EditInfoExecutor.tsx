@@ -3,7 +3,7 @@
 import { ChevronDown } from '@gravity-ui/icons';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setBoardCardAssignee } from '@/redux/taskView/thunks/cards';
+import { setBoardCardAssignees } from '@/redux/taskView/thunks/cards';
 import { AssigneePicker } from '../AssigneePicker';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';
@@ -11,34 +11,36 @@ import { InfoFieldRow } from './components/InfoFieldRow';
 export function EditInfoExecutor() {
   const dispatch = useAppDispatch();
   const card = useAppSelector((state) => state.taskView.card.data);
-  const assignee = card?.assignees[0] ?? null;
+  const assignees = card?.assignees ?? [];
+  const names = assignees.map((assignee) => assignee.name).filter(Boolean).join(', ');
 
   return (
     <div>
-      <InfoFieldLabel>Исполнитель</InfoFieldLabel>
+      <InfoFieldLabel>Исполнители</InfoFieldLabel>
       <InfoFieldRow isSaving={false}>
         <AssigneePicker
+          multiple
           className="w-full"
-          selectedUserId={assignee?.id != null ? String(assignee.id) : null}
-          onAssign={async (userId) => {
+          selectedUserIds={assignees.map((assignee) => String(assignee.id))}
+          onAssign={async (userIds) => {
             if (card == null) return;
-            await dispatch(setBoardCardAssignee(card.id, userId != null ? Number(userId) : null));
+            await dispatch(setBoardCardAssignees(card.id, userIds.map(Number)));
           }}
         >
           <div className="select select--secondary select--full-width w-full">
             <button
               type="button"
-              aria-label="Исполнитель"
+              aria-label="Исполнители"
               aria-haspopup="listbox"
               className="select__trigger select__trigger--full-width w-full"
             >
               <span
                 className={cn(
                   'select__value flex min-w-0 items-center gap-2',
-                  !assignee && 'text-field-placeholder',
+                  !names && 'text-field-placeholder',
                 )}
               >
-                {assignee ? <span className="truncate">{assignee.name}</span> : 'Не назначен'}
+                {names ? <span className="truncate">{names}</span> : 'Не назначены'}
               </span>
               <span aria-hidden className="select__indicator">
                 <ChevronDown className="size-4" />

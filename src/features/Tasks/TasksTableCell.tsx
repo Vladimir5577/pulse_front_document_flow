@@ -72,12 +72,14 @@ export function TasksTableCell({ columnId, item }: TasksTableCellProps) {
         </div>
       );
 
-    case 'assignee':
+    case 'assignee': {
+      const names = (item.assignees ?? []).map(collaborantName).filter(Boolean).join(', ');
       return (
-        <span className="text-sm text-muted">
-          {item.assignee ? collaborantName(item.assignee) : '—'}
+        <span className="text-sm text-muted" title={names || undefined}>
+          {names || '—'}
         </span>
       );
+    }
 
     case 'type':
       return (

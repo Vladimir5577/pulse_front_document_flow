@@ -349,18 +349,22 @@ export const KanbanCard = memo(function KanbanCard({
           </span>
         ))}
         {task.assignees?.length ? (
-          <span className="inline-flex shrink-0">
+          <span
+            className="inline-flex shrink-0 -space-x-[calc(1.25rem*0.25)]"
+            data-kanban-card-assignees={task.id}
+          >
             {task.assignees.map((a) => (
               <span
                 key={a.id}
                 className="cursor-pointer"
+                data-assignee-id={a.id}
                 data-kanban-card-assignee-trigger=""
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenStickerUserAssignee(
                     {
                       id: task.id,
-                      selectedUserId: a.id != null ? String(a.id) : null,
+                      selectedUserIds: task.assignees.map((assignee) => String(assignee.id)),
                     },
                     e.currentTarget,
                   );

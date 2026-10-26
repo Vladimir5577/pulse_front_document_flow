@@ -101,7 +101,7 @@ export function KanbanStickerMenu({
       closeMenu();
       onOpenStickerUserAssignee({
         id: task.id,
-        selectedUserId: !!task.assignees[0]?.id ? String(task.assignees[0].id) : null
+        selectedUserIds: (task.assignees ?? []).map((assignee) => String(assignee.id)),
       }, triggerElement);
       return;
     }
@@ -163,7 +163,7 @@ export function KanbanStickerMenu({
         <Popover.Dialog aria-label={`Стикеры задачи «${task.title}»`} className="p-0">
           <MenuOption onPress={() => handleMenuAction('executor')}>
             <Person className="size-4" />
-            Исполнитель
+            Исполнители
           </MenuOption>
           <MenuOption onPress={() => handleMenuAction('due-date')}>
             <Calendar className="size-4" />

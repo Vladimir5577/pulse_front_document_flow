@@ -51,7 +51,7 @@ const COLUMN_TO_ORDER_BY: Record<SortableColumnId, BoardArchiveOrderBy> = {
 const TABLE_COLUMNS = [
   { id: 'title', name: 'Задача', className: 'min-w-[200px]', sortable: true },
   { id: 'column', name: 'Колонка', className: 'min-w-[120px]', sortable: true },
-  { id: 'assignee', name: 'Исполнитель', className: 'min-w-[140px]', sortable: false },
+  { id: 'assignee', name: 'Исполнители', className: 'min-w-[140px]', sortable: false },
   { id: 'completedBy', name: 'Выполнил', className: 'min-w-[140px]', sortable: false },
   { id: 'archivedBy', name: 'Архивировал(а)', className: 'min-w-[140px]', sortable: false },
   { id: 'createdAt', name: 'Время создания задачи', className: 'min-w-[140px]', sortable: true },

@@ -6,9 +6,8 @@ import { Button, Input, Label, ListBox, Select, Spinner, TextArea, TextField } f
 import { useMemo, type ReactNode } from 'react';
 
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
+import { MAX_CARD_ASSIGNEES, overAssigneeLimit } from '@/features/Projects/utils/assigneeLimit';
 import type { ProjectMember } from '@/types/features/projects';
-
-const UNASSIGNED_KEY = 'none';
 
 function getDefaultDueDateLocal(): string {
   const date = new Date();
@@ -23,7 +22,7 @@ export function TaskDetails({
   boardTitle,
   columnTitle,
   members,
-  assigneeId,
+  assigneeIds,
   dueDateInput,
   title,
   description,
@@ -43,7 +42,7 @@ export function TaskDetails({
   boardTitle: string;
   columnTitle: string;
   members: ProjectMember[];
-  assigneeId: number | null;
+  assigneeIds: number[];
   dueDateInput: string;
   title: string;
   description: string;
@@ -53,7 +52,7 @@ export function TaskDetails({
   sourceFilesPreview?: ReactNode;
   filesAdded: boolean;
   filesLoading: boolean;
-  onAssigneeChange: (userId: number | null) => void;
+  onAssigneeChange: (userIds: number[]) => void;
   onDueDateChange: (value: string) => void;
   onTitleChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
@@ -88,27 +87,31 @@ export function TaskDetails({
       <Select
         className="w-full"
         isDisabled={disabled}
-        value={assigneeId == null ? UNASSIGNED_KEY : String(assigneeId)}
-        onChange={(key: Key | null) => {
-          if (key == null || key === UNASSIGNED_KEY) {
-            onAssigneeChange(null);
-            return;
-          }
-          onAssigneeChange(Number(key));
+        placeholder="Не назначены"
+        selectionMode="multiple"
+        value={assigneeIds.map(String)}
+        disabledKeys={
+          assigneeIds.length >= MAX_CARD_ASSIGNEES
+            ? memberOptions
+              .filter((member) => !assigneeIds.includes(member.userId))
+              .map((member) => String(member.userId))
+            : undefined
+        }
+        onChange={(value: Key | Key[] | null) => {
+          const keys = Array.isArray(value) ? value : value == null ? [] : [value];
+          const ids = keys.map((key) => Number(key)).filter((id) => Number.isFinite(id) && id > 0);
+          if (overAssigneeLimit(ids.length)) return;
+          onAssigneeChange(ids);
         }}
-        aria-label="Исполнитель"
+        aria-label="Исполнители"
       >
-        <Label>Исполнитель</Label>
+        <Label>Исполнители</Label>
         <Select.Trigger>
           <Select.Value />
           <Select.Indicator />
         </Select.Trigger>
         <Select.Popover>
-          <ListBox aria-label="Исполнитель">
-            <ListBox.Item id={UNASSIGNED_KEY} textValue="Не назначен">
-              Не назначен
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
+          <ListBox aria-label="Исполнители" selectionMode="multiple">
             {memberOptions.map((member) => {
               const name = formatProjectMemberName(member);
               return (
