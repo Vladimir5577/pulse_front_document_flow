@@ -61,6 +61,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
             tickFormatter={(value: number) => `${value.toFixed(2)}%`}
           />
           <BarChart.Tooltip
+            isAnimationActive={false}
             content={({ active, label, payload }) => {
               if (!active || !payload?.length) {
                 return null;
@@ -87,7 +88,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
               );
             }}
           />
-          <BarChart.Bar barSize={28} dataKey="ratioPercent" minPointSize={10} radius={[3, 3, 0, 0]}>
+          <BarChart.Bar isAnimationActive={false} barSize={28} dataKey="ratioPercent" minPointSize={10} radius={[3, 3, 0, 0]}>
             {data.map((item, index) => (
               <Cell
                 key={item.branch}

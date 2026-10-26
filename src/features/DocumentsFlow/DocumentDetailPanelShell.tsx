@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 import './documentsFlowResizable.css';
 
 const PANEL_TRANSITION = {
-  duration: 0.25,
-  ease: [0.16, 1, 0.3, 1] as const,
+  duration: 0.2,
+  ease: [0.23, 1, 0.32, 1] as const,
 };
 
 type DocumentDetailPanelShellProps = {
@@ -20,9 +20,11 @@ export function DocumentDetailPanelShell({ isCollapsed, children }: DocumentDeta
 
   return (
     <motion.div
+      // Строка transform, а не `x`: так Motion отдаёт анимацию компоновщику (WAAPI),
+      // и она не ждёт главный поток, занятый загрузкой детали.
       animate={{
         opacity: isCollapsed ? 0 : 1,
-        x: isCollapsed ? 20 : 0,
+        transform: isCollapsed ? 'translateX(16px)' : 'translateX(0px)',
       }}
       className="flex h-full min-h-0 flex-col"
       initial={false}

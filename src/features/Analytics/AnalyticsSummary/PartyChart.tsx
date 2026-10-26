@@ -41,6 +41,7 @@ export function PartyChart({ data }: PartyChartProps) {
             tickFormatter={(value: number) => `${value.toFixed(0)}%`}
           />
           <BarChart.Tooltip
+            isAnimationActive={false}
             content={({ active, label, payload }) => {
               if (!active || !payload?.length) {
                 return null;
@@ -67,7 +68,7 @@ export function PartyChart({ data }: PartyChartProps) {
               );
             }}
           />
-          <BarChart.Bar barSize={34} dataKey="percent" minPointSize={10} radius={[4, 4, 0, 0]}>
+          <BarChart.Bar isAnimationActive={false} barSize={34} dataKey="percent" minPointSize={10} radius={[4, 4, 0, 0]}>
             {data.map((item, index) => (
               <Cell
                 key={item.branch}

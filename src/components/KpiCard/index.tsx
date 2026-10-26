@@ -198,12 +198,14 @@ export const KpiCard = React.memo(function KpiCard({
           dataNotActual ? 'pointer-events-none' : '',
           'flex flex-col gap-2',
           isHoverEffect && [
-            '[transform:translate3d(0,0,0)] will-change-transform',
             'shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
-            'transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
-            'hover:[transform:translate3d(0,-2px,0)] hover:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
-            'motion-reduce:hover:[transform:translate3d(0,0,0)]',
-            'motion-reduce:hover:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+            'transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+            'hover:-translate-y-0.5 motion-reduce:hover:translate-y-0',
+            // Большая тень готова в ::after, на hover меняется только её opacity — без перерисовки box-shadow.
+            'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit]',
+            'after:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
+            'after:opacity-0 after:transition-opacity after:duration-200 after:ease-[cubic-bezier(0.23,1,0.32,1)]',
+            'hover:after:opacity-100 motion-reduce:after:transition-none',
           ],
         )}
       >
