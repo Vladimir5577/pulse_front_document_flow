@@ -5,6 +5,7 @@ import { Popover, SearchField } from '@heroui/react';
 import { type ReactNode, useState } from 'react';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { MAX_CARD_ASSIGNEES, overAssigneeLimit } from '@/features/Projects/utils/assigneeLimit';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppSelector } from '@/redux/hooks';
@@ -14,14 +15,16 @@ const optionButtonClassName =
   'hover:bg-default flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 export function AssigneePicker({
-  selectedUserId,
+  selectedUserIds,
   onAssign,
+  multiple = false,
   isSubtask = false,
   className,
   children,
 }: {
-  selectedUserId: string | null;
-  onAssign: (userId: string | null) => Promise<void>;
+  selectedUserIds: string[];
+  onAssign: (userIds: string[]) => Promise<void>;
+  multiple?: boolean;
   isSubtask?: boolean;
   className?: string;
   children: ReactNode;
@@ -50,21 +53,43 @@ export function AssigneePicker({
     setIsOpen(open);
   };
 
-  const runAssign = async (userId: string | null) => {
+  const runAssign = async (userIds: string[]) => {
     if (isSaving) return;
     setIsSaving(true);
     try {
-      await onAssign(userId);
+      await onAssign(userIds);
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleSelect = async (userId: string | null) => {
+  const closeList = () => {
     setIsOpen(false);
     setSearchQuery('');
-    if (userId !== selectedUserId) {
-      await runAssign(userId);
+  };
+
+  const handleClear = async () => {
+    if (!multiple) closeList();
+    if (selectedUserIds.length > 0) {
+      await runAssign([]);
+    }
+  };
+
+  const atAssigneeLimit = multiple && selectedUserIds.length >= MAX_CARD_ASSIGNEES;
+
+  const handleSelect = async (userId: string) => {
+    if (multiple) {
+      if (selectedUserIds.includes(userId)) {
+        await runAssign(selectedUserIds.filter((id) => id !== userId));
+        return;
+      }
+      if (overAssigneeLimit(selectedUserIds.length + 1)) return;
+      await runAssign([...selectedUserIds, userId]);
+      return;
+    }
+    closeList();
+    if (selectedUserIds[0] !== userId) {
+      await runAssign([userId]);
     }
   };
 
@@ -98,8 +123,8 @@ export function AssigneePicker({
               </SearchField>
               {canEdit ? (
                 <ButtonIcon
-                  label="Выбрать из всех пользователей"
-                  isDisabled={isSaving}
+                  label={atAssigneeLimit ? 'Не больше 8 исполнителей' : 'Выбрать из всех пользователей'}
+                  isDisabled={isSaving || atAssigneeLimit}
                   size="sm"
                   variant="ghost"
                   onPress={() => {
@@ -117,10 +142,12 @@ export function AssigneePicker({
                 type="button"
                 disabled={isSaving}
                 className={optionButtonClassName}
-                onClick={() => void handleSelect(null)}
+                onClick={() => void handleClear()}
               >
-                <span className={selectedUserId === null ? 'font-medium' : undefined}>Не назначен</span>
-                {selectedUserId === null ? (
+                <span className={selectedUserIds.length === 0 ? 'font-medium' : undefined}>
+                  {multiple && selectedUserIds.length > 0 ? 'Снять всех' : 'Не назначен'}
+                </span>
+                {selectedUserIds.length === 0 ? (
                   <Check className="text-accent ms-auto size-3.5 shrink-0" />
                 ) : null}
               </button>
@@ -128,12 +155,13 @@ export function AssigneePicker({
                 <p className="text-muted px-2 py-4 text-center text-sm">Никого не найдено</p>
               ) : null}
               {filtered.map((option) => {
-                const isActive = selectedUserId === option.id;
+                const isActive = selectedUserIds.includes(option.id);
                 return (
                   <button
                     key={option.id}
                     type="button"
-                    disabled={isSaving}
+                    disabled={isSaving || (atAssigneeLimit && !isActive)}
+                    title={atAssigneeLimit && !isActive ? 'Не больше 8 исполнителей' : undefined}
                     className={optionButtonClassName}
                     onClick={() => void handleSelect(option.id)}
                   >
@@ -155,14 +183,20 @@ export function AssigneePicker({
       {canEdit ? (
         <UserAssignDialog
           isOpen={isDialogOpen}
-          title={isSubtask ? 'Исполнитель подзадачи' : 'Назначить исполнителя'}
+          title={isSubtask ? 'Исполнитель подзадачи' : multiple ? 'Назначить исполнителей' : 'Назначить исполнителя'}
           description={
             isSubtask
               ? 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем подзадачи.'
               : 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем.'
           }
           onAssign={async (user) => {
-            await runAssign(user.id.toString());
+            const id = user.id.toString();
+            if (multiple) {
+              if (selectedUserIds.includes(id) || overAssigneeLimit(selectedUserIds.length + 1)) return;
+              await runAssign([...selectedUserIds, id]);
+              return;
+            }
+            if (selectedUserIds[0] !== id) await runAssign([id]);
           }}
           onOpenChange={setIsDialogOpen}
         />

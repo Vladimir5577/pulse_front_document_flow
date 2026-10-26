@@ -2,6 +2,7 @@
 export const spaApiErrorDictionary = {
   ru: {
     access_denied: 'Доступ запрещён',
+    assignee_limit_reached: 'Не больше 8 исполнителей',
     attachment_limit_reached: 'Нельзя прикрепить больше 16 файлов',
     attachment_not_found: 'Вложение не найдено',
     attachment_not_previewable: 'Превью недоступно для этого вложения',
@@ -180,6 +181,7 @@ export const spaApiErrorDictionary = {
   },
   en: {
     access_denied: 'Access denied',
+    assignee_limit_reached: 'No more than 8 assignees',
     attachment_limit_reached: 'Cannot attach more than 16 files to a single task',
     attachment_not_found: 'Attachment not found',
     attachment_not_previewable: 'Preview is not available for this attachment',

@@ -6,6 +6,7 @@ import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { useMemo, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
+import { MAX_CARD_ASSIGNEES, overAssigneeLimit } from '@/features/Projects/utils/assigneeLimit';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppSelector } from '@/redux/hooks';
@@ -22,7 +23,7 @@ export interface UserAssignMemberOption {
 export interface KanbanStickerUserAssignTask {
   id: number;
   subtaskId?: number;
-  selectedUserId: string | null;
+  selectedUserIds: string[];
 }
 
 export type OpenStickerUserAssignee = (task: KanbanStickerUserAssignTask, triggerElement: Element) => void;
@@ -30,8 +31,8 @@ export type OpenStickerUserAssignee = (task: KanbanStickerUserAssignTask, trigge
 interface KanbanStickerMenuUserAssignProps {
   task: KanbanStickerUserAssignTask | null;
   triggerElement: Element | null;
-  selectedUserId: string | null;
-  onAssigneeChange: (userId: string | null) => Promise<void>;
+  selectedUserIds: string[];
+  onAssigneeChange: (userIds: string[]) => Promise<void>;
   onOpenChange: (open: boolean) => void;
   onSessionEnd: () => void;
 }
@@ -39,7 +40,7 @@ interface KanbanStickerMenuUserAssignProps {
 export function KanbanStickerMenuUserAssign({
   task,
   triggerElement,
-  selectedUserId,
+  selectedUserIds,
   onAssigneeChange,
   onOpenChange,
   onSessionEnd,
@@ -84,7 +85,8 @@ export function KanbanStickerMenuUserAssign({
     return memberOptions.filter((option) => option.label.toLowerCase().includes(query));
   }, [memberOptions, searchQuery]);
 
-  const dialogTitle = isSubtaskMode ? 'Исполнитель подзадачи' : 'Назначить исполнителя';
+  const multiple = !isSubtaskMode;
+  const dialogTitle = isSubtaskMode ? 'Исполнитель подзадачи' : 'Назначить исполнителей';
   const dialogDescription = isSubtaskMode
     ? 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем подзадачи.'
     : 'Пользователь будет добавлен в проект (если ещё не участник) и назначен исполнителем.';
@@ -103,31 +105,43 @@ export function KanbanStickerMenuUserAssign({
     }
   };
 
-  const handleAssigneeChange = async (userId: string | null) => {
+  const handleAssigneeChange = async (userIds: string[]) => {
     if (isSaving) return;
 
     setIsSaving(true);
     try {
-      await onAssigneeChange(userId);
+      await onAssigneeChange(userIds);
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleSelectUnassigned = () => {
-    closePopover();
-    if (selectedUserId !== null) {
-      void handleAssigneeChange(null).finally(onSessionEnd);
+    if (!multiple) closePopover();
+    if (selectedUserIds.length > 0) {
+      const done = handleAssigneeChange([]);
+      if (!multiple) void done.finally(onSessionEnd);
       return;
     }
-    onSessionEnd();
+    if (!multiple) onSessionEnd();
   };
 
+  const atAssigneeLimit = multiple && selectedUserIds.length >= MAX_CARD_ASSIGNEES;
+
   const handleSelectMember = async (optionId: string) => {
+    if (multiple) {
+      if (selectedUserIds.includes(optionId)) {
+        await handleAssigneeChange(selectedUserIds.filter((id) => id !== optionId));
+        return;
+      }
+      if (overAssigneeLimit(selectedUserIds.length + 1)) return;
+      await handleAssigneeChange([...selectedUserIds, optionId]);
+      return;
+    }
     closePopover();
     try {
-      if (optionId !== selectedUserId) {
-        await handleAssigneeChange(optionId);
+      if (selectedUserIds[0] !== optionId) {
+        await handleAssigneeChange([optionId]);
       }
     } finally {
       onSessionEnd();
@@ -185,8 +199,8 @@ export function KanbanStickerMenuUserAssign({
                 </SearchField>
                 {canEdit ? (
                   <ButtonIcon
-                    label="Выбрать из всех пользователей"
-                    isDisabled={isSaving}
+                    label={atAssigneeLimit ? 'Не больше 8 исполнителей' : 'Выбрать из всех пользователей'}
+                    isDisabled={isSaving || atAssigneeLimit}
                     size="sm"
                     variant="ghost"
                     onPress={handleOpenDialog}
@@ -202,8 +216,10 @@ export function KanbanStickerMenuUserAssign({
                   className={optionButtonClassName}
                   onClick={handleSelectUnassigned}
                 >
-                  <span className={selectedUserId === null ? 'font-medium' : undefined}>Не назначен</span>
-                  {selectedUserId === null ? (
+                  <span className={selectedUserIds.length === 0 ? 'font-medium' : undefined}>
+                    {multiple && selectedUserIds.length > 0 ? 'Снять всех' : 'Не назначен'}
+                  </span>
+                  {selectedUserIds.length === 0 ? (
                     <Check className="text-accent ms-auto size-3.5 shrink-0" />
                   ) : null}
                 </button>
@@ -211,12 +227,13 @@ export function KanbanStickerMenuUserAssign({
                   <p className="text-muted px-2 py-4 text-center text-sm">Никого не найдено</p>
                 ) : null}
                 {filteredMemberOptions.map((option) => {
-                  const isActive = selectedUserId != null && selectedUserId === option.id;
+                  const isActive = selectedUserIds.includes(option.id);
                   return (
                     <button
                       key={option.id}
                       type="button"
-                      disabled={isTriggerDisabled}
+                      disabled={isTriggerDisabled || (atAssigneeLimit && !isActive)}
+                      title={atAssigneeLimit && !isActive ? 'Не больше 8 исполнителей' : undefined}
                       className={optionButtonClassName}
                       onClick={() => void handleSelectMember(option.id)}
                     >
@@ -242,7 +259,13 @@ export function KanbanStickerMenuUserAssign({
           isOpen={isDialogOpen}
           title={dialogTitle}
           onAssign={async (user) => {
-            await handleAssigneeChange(user.id.toString());
+            const id = user.id.toString();
+            if (multiple) {
+              if (selectedUserIds.includes(id) || overAssigneeLimit(selectedUserIds.length + 1)) return;
+              await handleAssigneeChange([...selectedUserIds, id]);
+              return;
+            }
+            if (selectedUserIds[0] !== id) await handleAssigneeChange([id]);
           }}
           onOpenChange={handleDialogOpenChange}
         />

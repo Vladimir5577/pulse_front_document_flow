@@ -258,7 +258,7 @@ export function SubtaskRow({
                       {
                         id: cardId,
                         subtaskId: subtask.id,
-                        selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                        selectedUserIds: subtask.userId != null ? [String(subtask.userId)] : [],
                       },
                       e.currentTarget,
                     );
@@ -278,11 +278,11 @@ export function SubtaskRow({
               ) : (
                 <AssigneePicker
                   isSubtask
-                  selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
-                  onAssign={async (userId) => {
+                  selectedUserIds={subtask.userId != null ? [String(subtask.userId)] : []}
+                  onAssign={async (userIds) => {
                     await dispatch(
                       updateBoardCardSubtask(cardId, subtask.id, {
-                        userId: userId != null ? Number(userId) : null,
+                        userId: userIds[0] != null ? Number(userIds[0]) : null,
                       }),
                     );
                   }}
@@ -325,7 +325,7 @@ export function SubtaskRow({
                       {
                         id: cardId,
                         subtaskId: subtask.id,
-                        selectedUserId: subtask.userId != null ? String(subtask.userId) : null,
+                        selectedUserIds: subtask.userId != null ? [String(subtask.userId)] : [],
                       },
                       e.currentTarget,
                     );
@@ -358,11 +358,11 @@ export function SubtaskRow({
                 <AssigneePicker
                   isSubtask
                   className="w-full"
-                  selectedUserId={subtask.userId != null ? String(subtask.userId) : null}
-                  onAssign={async (userId) => {
+                  selectedUserIds={subtask.userId != null ? [String(subtask.userId)] : []}
+                  onAssign={async (userIds) => {
                     await dispatch(
                       updateBoardCardSubtask(cardId, subtask.id, {
-                        userId: userId != null ? Number(userId) : null,
+                        userId: userIds[0] != null ? Number(userIds[0]) : null,
                       }),
                     );
                   }}

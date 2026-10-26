@@ -16,7 +16,7 @@ export interface TaskListItem {
   isArchived: boolean;
   estimateMinutes: number | null;
   loggedMinutes: number;
-  assignee: TaskCollaborant | null;
+  assignees: TaskCollaborant[] | null;
 }
 
 /** Ответ `GET /spa/api/kanban/tasks`. `trackedMinutes` есть только при фильтре записи времени. */
