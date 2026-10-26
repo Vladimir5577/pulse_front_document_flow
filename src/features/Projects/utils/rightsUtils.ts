@@ -16,6 +16,7 @@ export const KANBAN_CARD_ACTIONS = [
   'card_comments_add',
   'card_comments_edit',
   'card_comments_delete',
+  'time_estimate',
 ] as const;
 
 /** Действия с метками доски в Kanban. */
@@ -53,6 +54,7 @@ const ACTION_MIN_ROLE: Record<KanbanAction, KanbanMemberRole> = {
   card_comments_add: 'KANBAN_VIEWER',
   card_comments_edit: 'KANBAN_VIEWER',
   card_comments_delete: 'KANBAN_VIEWER',
+  time_estimate: 'KANBAN_EDITOR',
   label_delete: 'KANBAN_ADMIN',
 };
 

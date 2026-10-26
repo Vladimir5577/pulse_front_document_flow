@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Xmark } from '@gravity-ui/icons';
+import { Check, Clock, Xmark } from '@gravity-ui/icons';
 import { Button, Input, Spinner, TextField } from '@heroui/react';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { historyDiffLine, historyDiffNames } from '@/features/Projects/utils/historyDiff';
 import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
+import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { formatDateTimeHumanized, formatDuration, parseDuration } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
@@ -144,7 +145,8 @@ export function EditTime() {
 
   const estimate = card?.estimateMinutes ?? null;
   const logged = card?.loggedMinutes ?? 0;
-  const canPlan = userId != null && (userId === card?.createdBy?.id || memberRole === 'KANBAN_ADMIN');
+  const canPlan =
+    userId != null && (userId === card?.createdBy?.id || isActionAllowed('time_estimate', memberRole));
   const planned = estimate ?? 0;
   const totalMinutes = Math.max(planned, logged);
   const overMinutes = planned > 0 && logged > planned ? logged - planned : 0;
@@ -405,8 +407,13 @@ export function EditTime() {
         ) : null}
       </div>
 
-      <Button className="w-full justify-center" size="sm" variant="secondary" onPress={() => void toggleHistory()}>
-        {historyOpen ? 'Скрыть историю' : 'История'}
+      <Button className="w-full justify-center"
+        size="sm"
+        variant="secondary"
+        onPress={() => void toggleHistory()}
+      >
+        <Clock className="size-4" />
+        {historyOpen ? 'Скрыть историю' : 'История записи времени'}
       </Button>
 
       {historyOpen ? (
