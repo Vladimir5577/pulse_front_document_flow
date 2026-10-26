@@ -198,7 +198,7 @@ export function InventoryDetailPanel({
         </p>
       </div>
     ) : (
-      <DetailPanelSkeleton leading={onBack ? <BackButton onBack={onBack} /> : null} />
+      <DetailPanelSkeleton variant="card" leading={<>{onBack ? <BackButton onBack={onBack} /> : null}{detailPanelToggle}</>} />
     );
   }
 

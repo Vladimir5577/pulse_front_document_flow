@@ -298,12 +298,13 @@ export function TourWidget() {
                 </div>
 
                 <div className="bg-default/30 h-1.5 w-full overflow-hidden rounded-full">
-                  {/* scaleX вместо width: полоска не пересчитывает раскладку каждый кадр. */}
+                  {/* Сдвиг полной полоски внутри дорожки вместо width: без пересчёта раскладки,
+                      торцы остаются круглыми (scaleX их сплющивал). */}
                   <motion.div
                     animate={{
-                      transform: `scaleX(${(currentStepIndex + 1) / activeLesson.steps.length})`,
+                      transform: `translateX(${((currentStepIndex + 1) / activeLesson.steps.length - 1) * 100}%)`,
                     }}
-                    className="bg-accent h-1.5 w-full origin-left rounded-full"
+                    className="bg-accent h-1.5 w-full rounded-full"
                     initial={false}
                     transition={collapseTransition}
                   />

@@ -1,8 +1,6 @@
 'use client';
 
 import { CircleCheck, CircleCheckFill } from '@gravity-ui/icons';
-import { useState } from 'react';
-
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
@@ -13,21 +11,29 @@ import type { TaskListItem } from '@/types/features/tasks';
 
 export interface TasksCompleteToggleProps {
   item: TaskListItem;
+  /** Состояние из списка (`completedAt`). */
   isClosed: boolean;
+  /** Ожидаемое состояние, пока идёт запрос; `null` — запроса нет. */
+  pendingClosed: boolean | null;
+  onPendingChange: (pendingClosed: boolean | null) => void;
 }
 
-export function TasksCompleteToggle({ item, isClosed: isClosedFromList }: TasksCompleteToggleProps) {
+export function TasksCompleteToggle({
+  item,
+  isClosed: isClosedFromList,
+  pendingClosed,
+  onPendingChange,
+}: TasksCompleteToggleProps) {
   const dispatch = useAppDispatch();
   // Отметка видна сразу, без спиннера; держится до обновлённого списка,
   // при ошибке сети (apiFetch покажет toast) возвращается прежняя.
-  const [pendingClosed, setPendingClosed] = useState<boolean | null>(null);
   const isToggling = pendingClosed !== null;
   const isClosed = pendingClosed ?? isClosedFromList;
 
   const handleToggleComplete = async () => {
     if (isToggling) return;
 
-    setPendingClosed(!isClosedFromList);
+    onPendingChange(!isClosedFromList);
     try {
       if (item.parentId == null) {
         await dispatch(completeBoardCard(item.id));
@@ -38,7 +44,7 @@ export function TasksCompleteToggle({ item, isClosed: isClosedFromList }: TasksC
       }
       await dispatch(fetchTasks());
     } finally {
-      setPendingClosed(null);
+      onPendingChange(null);
     }
   };
 

@@ -96,7 +96,7 @@ export function CitizenAppealDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <DetailPanelSkeleton />
+      <DetailPanelSkeleton leading={detailPanelToggle} />
     );
   }
 

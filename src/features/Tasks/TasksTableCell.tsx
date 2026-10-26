@@ -2,6 +2,7 @@
 
 import { BarsAscendingAlignLeft } from '@gravity-ui/icons';
 import { Chip } from '@heroui/react';
+import { useState } from 'react';
 
 import { TasksCompleteToggle } from '@/features/Tasks/TasksCompleteToggle';
 import { collaborantName } from '@/features/Tasks/useTaskCollaborants';
@@ -49,28 +50,42 @@ function PriorityChip({ priority }: { priority: string }) {
   );
 }
 
+/** Галочка и зачёркивание меняются вместе, сразу по нажатию (до ответа сети). */
+function TasksTitleCell({ item }: { item: TaskListItem }) {
+  const [pendingClosed, setPendingClosed] = useState<boolean | null>(null);
+  const isClosedFromList = item.completedAt != null;
+  const isClosed = pendingClosed ?? isClosedFromList;
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <TasksCompleteToggle
+        item={item}
+        isClosed={isClosedFromList}
+        pendingClosed={pendingClosed}
+        onPendingChange={setPendingClosed}
+      />
+      <div className="min-w-0">
+        <span
+          className={cn(
+            'text-sm font-medium group-hover:underline group-hover:underline-offset-2',
+            isClosed ? 'text-muted line-through' : 'text-foreground',
+          )}
+        >
+          {item.title}
+        </span>
+        {item.parentId != null ? (
+          <span className="mt-0.5 block text-xs text-muted">{item.parentTitle}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function TasksTableCell({ columnId, item }: TasksTableCellProps) {
   const isClosed = item.completedAt != null;
   switch (columnId) {
     case 'title':
-      return (
-        <div className="flex min-w-0 items-center gap-2">
-          <TasksCompleteToggle item={item} isClosed={isClosed} />
-          <div className="min-w-0">
-            <span
-              className={cn(
-                'text-sm font-medium group-hover:underline group-hover:underline-offset-2',
-                isClosed ? 'text-muted line-through' : 'text-foreground',
-              )}
-            >
-              {item.title}
-            </span>
-            {item.parentId != null ? (
-              <span className="mt-0.5 block text-xs text-muted">{item.parentTitle}</span>
-            ) : null}
-          </div>
-        </div>
-      );
+      return <TasksTitleCell item={item} />;
 
     case 'assignee':
       return (

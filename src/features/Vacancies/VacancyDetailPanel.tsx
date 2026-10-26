@@ -83,7 +83,7 @@ export function VacancyDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <DetailPanelSkeleton className="px-2 md:px-6" leading={onBack ? <BackButton onBack={onBack} /> : null} />
+      <DetailPanelSkeleton className="px-2 md:px-6" leading={<>{onBack ? <BackButton onBack={onBack} /> : null}{detailPanelToggle}</>} />
     );
   }
 

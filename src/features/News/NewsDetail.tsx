@@ -165,7 +165,17 @@ export function NewsDetail({ postId }: NewsDetailProps) {
   if (detailLoading && detail === null) {
     return (
       <div className="mx-auto max-w-4xl px-2 py-4 md:p-6 space-y-6" aria-busy="true">
-        <Skeleton animationType="pulse" aria-hidden="true" className="h-8 w-44 rounded-xl" />
+        <div className="flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2"
+            onPress={() => router.push('/')}
+          >
+            <ArrowLeft className="size-4" />
+            <span>К списку публикаций</span>
+          </Button>
+        </div>
         <div
           aria-hidden="true"
           className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm"

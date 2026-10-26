@@ -85,7 +85,31 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       );
     }
 
-    return embedded ? <DetailPanelSkeleton /> : <DetailPageSkeleton />;
+    return embedded ? (
+      <DetailPanelSkeleton
+        tabs={false}
+        leading={
+          <>
+            {onBack ? (
+              <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={onBack}>
+                <ArrowLeft className="size-5" />
+              </ButtonIcon>
+            ) : null}
+            {detailPanelToggle}
+          </>
+        }
+      />
+    ) : (
+      <DetailPageSkeleton
+        leading={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onPress={() => router.push('/purchases')}>
+              <ArrowLeft className="size-4" /> Назад к списку
+            </Button>
+          </div>
+        }
+      />
+    );
   }
 
   return (

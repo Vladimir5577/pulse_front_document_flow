@@ -247,7 +247,7 @@ export function OutgoingDocumentDetailPanel({
 
   if (!detailMatches && (loading || !error)) {
     return (
-      <DetailPanelSkeleton />
+      <DetailPanelSkeleton variant="card" leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null} />
     );
   }
 

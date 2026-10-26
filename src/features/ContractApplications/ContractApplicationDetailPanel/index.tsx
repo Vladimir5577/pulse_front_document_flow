@@ -113,7 +113,7 @@ export function ContractApplicationDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <DetailPanelSkeleton leading={onBack ? <BackButton onBack={onBack} /> : null} />
+      <DetailPanelSkeleton leading={<>{onBack ? <BackButton onBack={onBack} /> : null}{detailPanelToggle}</>} />
     );
   }
 
