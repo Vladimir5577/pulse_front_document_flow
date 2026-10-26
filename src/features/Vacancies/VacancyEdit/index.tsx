@@ -9,7 +9,6 @@ import {
   Label,
   ListBox,
   Select,
-  Spinner,
   TextArea,
   TextField,
 } from '@heroui/react';
@@ -17,6 +16,7 @@ import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
+import { DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -293,9 +293,7 @@ export function VacancyEdit({ vacancyId }: VacancyEditProps) {
 
   if (isEdit && detailLoading && (!detail || detail.id !== vacancyId)) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner className="spinner-balanced" size="lg" color="accent" />
-      </div>
+      <DetailPageSkeleton />
     );
   }
 

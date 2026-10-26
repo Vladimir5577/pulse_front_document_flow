@@ -1,9 +1,10 @@
 'use client';
 
 import { Xmark } from '@gravity-ui/icons';
-import { Spinner, Tabs } from '@heroui/react';
+import { Tabs } from '@heroui/react';
 import Link from 'next/link';
 import { useRef } from 'react';
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
@@ -77,9 +78,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
           {error ? (
             <p className="text-danger text-sm">{error}</p>
           ) : loading || cardId == null ? (
-            <div className="flex justify-center py-8">
-              <Spinner color="accent" size="lg" />
-            </div>
+            <DetailPanelSkeleton className="px-0 pt-0" fields={4} />
           ) : (
             <>
               <div className="flex min-w-0 items-start gap-2" id="tour-kanban-edit-title">

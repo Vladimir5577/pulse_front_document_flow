@@ -1,9 +1,10 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { Spinner, Tabs } from '@heroui/react';
+import { Tabs } from '@heroui/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
@@ -197,14 +198,7 @@ export function InventoryDetailPanel({
         </p>
       </div>
     ) : (
-      <div className="relative flex h-full items-center justify-center p-6">
-        {onBack ? (
-          <div className="absolute top-4 left-4">
-            <BackButton onBack={onBack} />
-          </div>
-        ) : null}
-        <Spinner className="spinner-balanced" color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton leading={onBack ? <BackButton onBack={onBack} /> : null} />
     );
   }
 

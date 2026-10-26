@@ -8,10 +8,11 @@ import {
   File,
   Handset,
 } from '@gravity-ui/icons';
-import { Button, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
@@ -162,14 +163,7 @@ export function VacancyFeedbackDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
-        {onBack ? (
-          <div className="absolute left-4 top-4">
-            <BackButton onBack={onBack} />
-          </div>
-        ) : null}
-        <Spinner className="spinner-balanced" color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton className="px-2 md:px-6" leading={onBack ? <BackButton onBack={onBack} /> : null} />
     );
   }
 

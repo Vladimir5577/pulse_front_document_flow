@@ -1,9 +1,9 @@
 'use client';
 
-import { Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useEffect } from 'react';
 
+import { DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { resetOrganizationView } from '@/redux/organizations/organizationsSlice';
 import { fetchOrganizationById } from '@/redux/organizations/organizationsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -33,9 +33,7 @@ export default function OrganizationItem({ id }: OrganizationItemProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center p-6">
-        <Spinner size="lg" color="accent" />
-      </div>
+      <DetailPageSkeleton />
     );
   }
 

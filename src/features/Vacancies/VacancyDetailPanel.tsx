@@ -1,11 +1,12 @@
 'use client';
 
 import { ArrowLeft, Envelope, Handset } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
@@ -82,14 +83,7 @@ export function VacancyDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
-        {onBack ? (
-          <div className="absolute left-4 top-4">
-            <BackButton onBack={onBack} />
-          </div>
-        ) : null}
-        <Spinner className="spinner-balanced" color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton className="px-2 md:px-6" leading={onBack ? <BackButton onBack={onBack} /> : null} />
     );
   }
 

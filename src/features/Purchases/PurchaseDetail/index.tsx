@@ -1,10 +1,11 @@
 'use client';
 
 import { ArrowLeft, Printer } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton, DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseCategories } from '@/redux/purchases/purchaseCategoriesThunk';
 import { fetchPurchaseDetail } from '@/redux/purchases/purchasesThunk';
@@ -83,11 +84,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       );
     }
 
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
-      </div>
-    );
+    return embedded ? <DetailPanelSkeleton /> : <DetailPageSkeleton />;
   }
 
   return (

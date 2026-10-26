@@ -4,6 +4,7 @@ import { Button, Chip, Label, Modal, Spinner, TextArea, TextField } from '@herou
 import { Widget } from '@heroui-pro/react';
 import { useEffect, useState } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { toast } from '@/components/Toast';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
 import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
@@ -131,9 +132,7 @@ export function AcknowledgmentDocumentDetailPanel({
     }
     if (documentLoading || !documentError) {
       return (
-        <div className="flex min-h-full flex-1 items-center justify-center p-6">
-          <Spinner color="accent" size="lg" />
-        </div>
+        <DetailPanelSkeleton />
       );
     }
     return null;

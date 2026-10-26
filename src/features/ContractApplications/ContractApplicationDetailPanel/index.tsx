@@ -1,9 +1,10 @@
 'use client';
 
 import { ArrowDownToLine, Plus } from '@gravity-ui/icons';
-import { Button, Spinner, Tabs } from '@heroui/react';
+import { Button, Tabs } from '@heroui/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
 import { toast } from '@/components/Toast';
@@ -112,14 +113,7 @@ export function ContractApplicationDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
-        {onBack ? (
-          <div className="absolute left-4 top-4">
-            <BackButton onBack={onBack} />
-          </div>
-        ) : null}
-        <Spinner className="spinner-balanced" color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton leading={onBack ? <BackButton onBack={onBack} /> : null} />
     );
   }
 
