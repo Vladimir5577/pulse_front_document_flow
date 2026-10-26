@@ -155,6 +155,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
             tickFormatter={(value: number) => formatValueMillions(value, 0)}
           />
           <BarChart.Tooltip
+            isAnimationActive={false}
             content={({ active, label, payload }) => {
               if (!active || !payload?.length) {
                 return null;
@@ -195,7 +196,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
               );
             }}
           />
-          <BarChart.Bar barSize={28} dataKey="density" minPointSize={10} name="Удельный вес" radius={[3, 3, 0, 0]}>
+          <BarChart.Bar isAnimationActive={false} barSize={28} dataKey="density" minPointSize={10} name="Удельный вес" radius={[3, 3, 0, 0]}>
             {chartData.map((item) => (
               <Cell
                 key={item.polygon}

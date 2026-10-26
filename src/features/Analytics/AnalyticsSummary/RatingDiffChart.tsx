@@ -56,6 +56,7 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
             tickFormatter={(value: number) => value.toFixed(0)}
           />
           <BarChart.Tooltip
+            isAnimationActive={false}
             content={({ active, label, payload }) => {
               if (!active || !payload?.length) {
                 return null;
@@ -81,6 +82,7 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
             }}
           />
           <BarChart.Bar
+            isAnimationActive={false}
             barSize={22}
             dataKey="ratingDiff"
             minPointSize={8}
