@@ -16,6 +16,8 @@ export type DocumentIndexedFile = {
   contentType?: string | null;
   /** Для source === 'comment' — id комментария (право удаления на уровне чата). */
   commentId?: number;
+  /** Автор комментария, если файл из обсуждения. */
+  authorName?: string | null;
   /** Автор комментария или админ: docx/xlsx можно открыть в OnlyOffice. */
   canEdit?: boolean;
 };
@@ -119,19 +121,19 @@ function toIndexedDocument(
 
 function toIndexedCommentFile(
   file: DocumentCommentFileDto,
-  commentId: number,
-  canEdit: boolean,
+  comment: DocumentCommentDto,
 ): DocumentIndexedFile {
   return {
-    key: `comment-${commentId}-${file.id}`,
+    key: `comment-${comment.id}-${file.id}`,
     source: 'comment',
     id: file.id,
     filename: file.filename,
     size: file.size,
     createdAt: file.createdAt,
     contentType: file.contentType,
-    commentId,
-    canEdit,
+    commentId: comment.id,
+    authorName: comment.author?.fullName?.trim() || null,
+    canEdit: comment.canEdit === true,
   };
 }
 
@@ -144,7 +146,7 @@ export function buildDocumentFilesIndex(
     ...documentFiles.map(toIndexedDocument),
     ...comments.flatMap((comment) =>
       (comment.files ?? []).map((file) =>
-        toIndexedCommentFile(file, comment.id, comment.canEdit === true),
+        toIndexedCommentFile(file, comment),
       ),
     ),
   ];

@@ -62,6 +62,7 @@ describe('buildDocumentFilesIndex', () => {
         comment({
           id: 10,
           canEdit: true,
+          author: { id: 7, fullName: 'Иванов И. И.' },
           files: [
             {
               id: 100,
@@ -84,6 +85,7 @@ describe('buildDocumentFilesIndex', () => {
       commentId: 10,
       filename: 'from-chat.jpg',
       canEdit: true,
+      authorName: 'Иванов И. И.',
     });
     expect(files[1].source).toBe('document');
   });
@@ -105,6 +107,7 @@ describe('buildDocumentFilesIndex', () => {
     );
 
     expect(files.find((file) => file.id === 1)?.canEdit).toBe(false);
+    expect(files.find((file) => file.id === 1)?.authorName).toBeNull();
     expect(files.find((file) => file.id === 2)?.canEdit).toBe(true);
   });
 

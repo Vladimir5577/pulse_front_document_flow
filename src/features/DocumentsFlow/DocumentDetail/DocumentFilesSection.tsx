@@ -258,7 +258,9 @@ export function DocumentFilesSection({
                             </span>
                             <span className="text-muted block truncate text-xs">
                               {meta || '—'}
-                              {file.source === 'comment' ? ' · из обсуждения' : ''}
+                              {file.source === 'comment'
+                                ? ` · из обсуждения${file.authorName ? ` · ${file.authorName}` : ''}`
+                                : ''}
                             </span>
                           </span>
                         </Button>
