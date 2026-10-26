@@ -1,7 +1,6 @@
 'use client';
 
 import { Modal, Spinner } from '@heroui/react';
-import { renderAsync } from 'docx-preview';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fetchAuthedBlob } from '@/lib/download';
 import { isOleCompound } from '@/lib/parsers/oleCfb';
@@ -70,6 +69,9 @@ export function DialogDocxPreview({
           bodyRef.current.innerHTML = await parseDocHtml(blob, filename);
         } else {
           // ponytail: HTML approximation of DOCX — convert to PDF on backend if layout fidelity matters
+          // docx-preview (+ jszip) грузим только при открытии, а не в бандле каждого экрана с вложениями.
+          const { renderAsync } = await import('docx-preview');
+          if (cancelled || !bodyRef.current) return;
           await renderAsync(blob, bodyRef.current, styleRef.current ?? undefined, {
             inWrapper: true,
             breakPages: true,

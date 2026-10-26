@@ -2,7 +2,6 @@
 
 import { ArrowDownToLine, Eye, File as FileIcon, Printer } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
-import { renderAsync } from 'docx-preview';
 import { useState } from 'react';
 
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -90,6 +89,7 @@ async function printAuthedPreviewFile(
     if (isOleCompound(header)) {
       body.innerHTML = await parseDocHtml(blob, filename);
     } else {
+      const { renderAsync } = await import('docx-preview');
       await renderAsync(blob, body, style, {
         inWrapper: true,
         breakPages: true,
