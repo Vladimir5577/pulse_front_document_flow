@@ -2,9 +2,10 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 
+import { DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetDocumentHistory } from '@/redux/documentsFlow/documentsFlowSlice';
 import { fetchDocumentRecipientHistory } from '@/redux/documentsFlow/documentsFlowThunkHistory';
@@ -59,9 +60,7 @@ export function DocumentHistoryView({ direction }: DocumentHistoryViewProps) {
 
   if (loading && !data) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center p-6">
-        <Spinner color="accent" size="lg" />
-      </div>
+      <DetailPageSkeleton className="mx-auto w-full max-w-5xl p-4 sm:p-6" />
     );
   }
 

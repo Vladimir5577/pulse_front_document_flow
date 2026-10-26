@@ -1,11 +1,12 @@
 'use client';
 
 import { ArrowLeft, Plus, TrashBin, Xmark } from '@gravity-ui/icons';
-import { Button, Checkbox, Input, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Label, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
@@ -301,9 +302,7 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
 
   if (isEdit && detailLoading && (!detail || detail.id !== purchaseId)) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
-      </div>
+      <DetailPageSkeleton />
     );
   }
 

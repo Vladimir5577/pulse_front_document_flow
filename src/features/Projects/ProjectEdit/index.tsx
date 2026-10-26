@@ -1,9 +1,10 @@
 'use client';
 
-import { Spinner, Tabs } from '@heroui/react';
+import { Tabs } from '@heroui/react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useEffect } from 'react';
 
+import { DetailPageSkeleton } from '@/components/DetailSkeleton';
 import { BackLink } from '@/components/BackLink';
 import { WikiText } from '@/components/WikiText';
 import { EditDescription } from '@/features/Projects/ProjectEdit/EditDescription';
@@ -48,9 +49,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
 
   if (loading) {
     return (
-      <div className="analytics-layout flex min-h-full min-w-0 flex-1 flex-col items-center justify-center p-6">
-        <Spinner size="lg" color="accent" />
-      </div>
+      <DetailPageSkeleton className="analytics-layout" />
     );
   }
 

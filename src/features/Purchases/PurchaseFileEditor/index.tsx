@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Spinner } from '@heroui/react';
+import { Button, Skeleton, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -287,8 +287,12 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
 
   if (!session) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
+      <div className="flex h-[calc(100dvh-4rem)] flex-col" aria-busy="true">
+        <div aria-hidden="true" className="flex shrink-0 items-center gap-3 border-b px-4 py-2">
+          <Skeleton animationType="pulse" className="h-4 w-56 max-w-full rounded" />
+          <Skeleton animationType="pulse" className="ml-auto h-8 w-28 rounded-xl" />
+        </div>
+        <Skeleton animationType="pulse" aria-hidden="true" className="min-h-0 flex-1 rounded-none" />
       </div>
     );
   }

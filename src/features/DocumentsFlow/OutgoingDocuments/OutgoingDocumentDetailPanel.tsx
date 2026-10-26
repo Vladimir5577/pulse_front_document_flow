@@ -15,6 +15,7 @@ import {
   TextField,
 } from '@heroui/react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { toast } from '@/components/Toast';
 import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
 import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentFilesSection';
@@ -246,9 +247,7 @@ export function OutgoingDocumentDetailPanel({
 
   if (!detailMatches && (loading || !error)) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center p-6">
-        <Spinner color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton />
     );
   }
 

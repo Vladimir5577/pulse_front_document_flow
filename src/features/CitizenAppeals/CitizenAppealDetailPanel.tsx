@@ -5,13 +5,13 @@ import type { Key } from '@heroui/react';
 import {
   Avatar,
   Button,
-  Spinner,
   TextArea,
   TextField,
 } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { DetailPanelSkeleton } from '@/components/DetailSkeleton';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
 import { toast } from '@/components/Toast';
@@ -96,9 +96,7 @@ export function CitizenAppealDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <Spinner className="spinner-balanced" color="accent" size="lg" />
-      </div>
+      <DetailPanelSkeleton />
     );
   }
 

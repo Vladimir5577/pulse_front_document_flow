@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Spinner, TextArea, Chip, Card } from '@heroui/react';
+import { Button, Spinner, TextArea, Chip, Card, Skeleton } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -164,8 +164,23 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   if (detailLoading && detail === null) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" color="accent" />
+      <div className="mx-auto max-w-4xl px-2 py-4 md:p-6 space-y-6" aria-busy="true">
+        <Skeleton animationType="pulse" aria-hidden="true" className="h-8 w-44 rounded-xl" />
+        <div
+          aria-hidden="true"
+          className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm"
+        >
+          <div className="p-6 md:p-8 space-y-4">
+            <Skeleton animationType="pulse" className="h-6 w-24 rounded-full" />
+            <Skeleton animationType="pulse" className="h-8 w-3/4 rounded md:h-10" />
+          </div>
+          <Skeleton animationType="pulse" className="aspect-[21/9] w-full rounded-none" />
+          <div className="p-6 md:p-8 space-y-3">
+            <Skeleton animationType="pulse" className="h-4 w-full rounded" />
+            <Skeleton animationType="pulse" className="h-4 w-full rounded" />
+            <Skeleton animationType="pulse" className="h-4 w-2/3 rounded" />
+          </div>
+        </div>
       </div>
     );
   }
