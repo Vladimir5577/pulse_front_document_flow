@@ -4,8 +4,8 @@ import { ReactNode, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import Auth from '@/features/Auth';
 import ConnectionError from '@/features/Auth/ConnectionError';
-import { Spinner } from '@heroui/react';
 import { usePathname } from 'next/navigation';
+import { AppShellSkeleton } from '@/components/AppShellSkeleton';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 import { selectUserSlice } from '@/redux/auth/authSelector';
@@ -142,9 +142,9 @@ export const AuthProvider = ({ children }: Props) => {
           children
         )
       ) : (
-        <div className="flex min-h-dvh flex-col items-center justify-center p-4">
-          <Spinner size="lg" color="accent" />
-        </div>
+        // Сервер и первый кадр не знают о токене: почти все заходят уже залогиненными,
+        // поэтому показываем форму оболочки, а не спиннер на весь экран.
+        <AppShellSkeleton />
       )}
     </>
   );

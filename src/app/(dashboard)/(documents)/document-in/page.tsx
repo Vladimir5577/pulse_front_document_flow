@@ -1,16 +1,12 @@
-import { Spinner } from '@heroui/react';
 import { Suspense } from 'react';
 
+import { DocumentsListSkeleton } from '@/features/DocumentsFlow/DocumentsListSkeleton';
 import IncomingDocuments from '@/features/DocumentsFlow/IncomingDocuments';
 
 export default function DocumentInPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
-          <Spinner color="accent" size="lg" />
-        </div>
-      }
+      fallback={<DocumentsListSkeleton />}
     >
       <IncomingDocuments />
     </Suspense>
