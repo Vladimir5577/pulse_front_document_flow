@@ -16,6 +16,7 @@ import {
   Envelope,
   FileArrowLeft,
   FileArrowRightOut,
+  Pencil,
   CircleCheck,
   Handset,
 } from '@gravity-ui/icons';
@@ -57,6 +58,7 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
   items: [
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
+    { href: '/document-boards', icon: Pencil, label: 'Схемы' },
     { href: '/acknowledgment', icon: CircleCheck, label: 'К ознакомлению' },
   ],
 } as const;
