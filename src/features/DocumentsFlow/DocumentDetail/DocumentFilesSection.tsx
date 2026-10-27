@@ -57,7 +57,7 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
-  /** Исходящий, который можно править: docx, xlsx и pptx открываются в редакторе. */
+  /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
@@ -113,7 +113,7 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx' | 'pptx') => {
+    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf') => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
@@ -229,7 +229,7 @@ export function DocumentFilesSection({
                   const actionsDisabled = isBusy || isDownloading || isDeleting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
-                  const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx';
+                  const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
                   const canOpenEditor =
                     isOffice &&
                     (file.source === 'comment'
@@ -352,7 +352,9 @@ export function DocumentFilesSection({
                   <Dropdown.Menu
                     aria-label="Формат файла"
                     onAction={(key) => {
-                      if (key === 'docx' || key === 'xlsx' || key === 'pptx') void handleCreateInEditor(key);
+                      if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
+                        void handleCreateInEditor(key);
+                      }
                     }}
                   >
                     <Dropdown.Item id="docx" textValue="Документ Word">
@@ -363,6 +365,9 @@ export function DocumentFilesSection({
                     </Dropdown.Item>
                     <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
                       <Label>Презентация PowerPoint (.pptx)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="pdf" textValue="Документ PDF">
+                      <Label>Документ PDF (.pdf)</Label>
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown.Popover>
