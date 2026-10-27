@@ -68,12 +68,16 @@ export const createOutgoingOfficeFile = (documentId: number, format: 'docx' | 'x
 const documentFileEditorPath = (documentId: number, fileId: number) =>
   documentsFlowUrl(`/outgoing/${documentId}/attachments/${fileId}/editor`);
 
-export const openDocumentFileEditor = (documentId: number, fileId: number) =>
+export const openDocumentFileEditor = (documentId: number, fileId: number, refresh = false) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentFileEditorOpen> =>
     apiFetch<DocumentFileEditorOpen>(documentFileEditorPath(documentId, fileId), {
       method: 'POST',
       credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
+      headers: {
+        ...authHeaders(getState().auth.accessToken),
+        ...(refresh ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: refresh ? JSON.stringify({ refresh: true }) : undefined,
     });
 
 export const fetchDocumentFileEditorStatus = (documentId: number, fileId: number, saveId: string) =>
