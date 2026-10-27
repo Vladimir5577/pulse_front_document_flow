@@ -28,6 +28,7 @@ interface DocumentFileEditorProps {
 
 interface DocsEditor {
   destroyEditor: () => void;
+  refreshFile?: (config: object) => void;
 }
 
 declare global {
@@ -65,6 +66,8 @@ export function DocumentFileEditor({
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
   const editorRef = useRef<DocsEditor | null>(null);
+  const sessionRef = useRef<DocumentFileEditorOpen | null>(null);
+  const refreshingRef = useRef(false);
   const unsentRef = useRef(false);
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
@@ -88,6 +91,7 @@ export function DocumentFileEditor({
         const open = isComment ? openDocumentCommentFileEditor : openDocumentFileEditor;
         const opened = await dispatch(open(documentId, fileId));
         if (!cancelled) {
+          sessionRef.current = opened;
           setSession(opened);
         }
       } catch {
@@ -123,7 +127,30 @@ export function DocumentFileEditor({
                 allowLeaveRef.current = false;
               }
             },
-            onOutdatedVersion: () => window.location.reload(),
+            // Вместо диалога «Версия изменилась»: сервер отверг ключ, берём новый и подменяем файл.
+            onRequestRefreshFile: () => {
+              if (refreshingRef.current) {
+                return;
+              }
+              refreshingRef.current = true;
+              const open = isComment ? openDocumentCommentFileEditor : openDocumentFileEditor;
+              void dispatch(open(documentId, fileId, true))
+                .then((opened) => {
+                  if (cancelled || opened.config.document.key === sessionRef.current?.config.document.key) {
+                    return;
+                  }
+                  sessionRef.current = opened;
+                  editorRef.current?.refreshFile?.(opened.config);
+                })
+                .catch(() => {
+                  if (!cancelled) {
+                    window.location.reload();
+                  }
+                })
+                .finally(() => {
+                  refreshingRef.current = false;
+                });
+            },
           },
         });
       } catch {
@@ -195,7 +222,8 @@ export function DocumentFileEditor({
   }, [goBack]);
 
   const handleSave = useCallback(async () => {
-    if (!session) {
+    const current = sessionRef.current;
+    if (!current) {
       return;
     }
     setSaving(true);
@@ -203,7 +231,7 @@ export function DocumentFileEditor({
       await settle();
       const save = isComment ? saveDocumentCommentFileEditor : saveDocumentFileEditor;
       const statusOf = isComment ? fetchDocumentCommentFileEditorStatus : fetchDocumentFileEditorStatus;
-      const saved = await dispatch(save(documentId, fileId, session));
+      const saved = await dispatch(save(documentId, fileId, current));
       let acked = saved.saveAck;
       const started = Date.now();
       while (!acked && Date.now() - started < 20_000) {
@@ -229,7 +257,7 @@ export function DocumentFileEditor({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, documentId, fileId, goBack, isComment, publishOnSave, session, settle]);
+  }, [dispatch, documentId, fileId, goBack, isComment, publishOnSave, settle]);
 
   if (failed) {
     return (

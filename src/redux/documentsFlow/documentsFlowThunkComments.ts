@@ -102,12 +102,16 @@ export const deleteDocumentComment = (
 const commentFileEditorPath = (documentId: number, fileId: number) =>
   documentsFlowUrl(`/documents/${documentId}/comments/files/${fileId}/editor`);
 
-export const openDocumentCommentFileEditor = (documentId: number, fileId: number) =>
+export const openDocumentCommentFileEditor = (documentId: number, fileId: number, refresh = false) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentFileEditorOpen> =>
     apiFetch<DocumentFileEditorOpen>(commentFileEditorPath(documentId, fileId), {
       method: 'POST',
       credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
+      headers: {
+        ...authHeaders(getState().auth.accessToken),
+        ...(refresh ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: refresh ? JSON.stringify({ refresh: true }) : undefined,
     });
 
 export const fetchDocumentCommentFileEditorStatus = (documentId: number, fileId: number, saveId: string) =>
