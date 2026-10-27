@@ -8,7 +8,7 @@ import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 
-type OfficeFileFormat = 'docx' | 'xlsx';
+type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
@@ -66,7 +66,7 @@ export function DocumentCreateAttachments({
             <Dropdown.Menu
               aria-label="Формат файла"
               onAction={(key) => {
-                if (key === 'docx' || key === 'xlsx') onCreateInEditor(key);
+                if (key === 'docx' || key === 'xlsx' || key === 'pptx') onCreateInEditor(key);
               }}
             >
               <Dropdown.Item id="docx" textValue="Документ Word">
@@ -74,6 +74,9 @@ export function DocumentCreateAttachments({
               </Dropdown.Item>
               <Dropdown.Item id="xlsx" textValue="Таблица Excel">
                 <Label>Таблица Excel (.xlsx)</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                <Label>Презентация PowerPoint (.pptx)</Label>
               </Dropdown.Item>
             </Dropdown.Menu>
           </Dropdown.Popover>

@@ -57,7 +57,7 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
-  /** Исходящий, который можно править: docx и xlsx открываются в редакторе. */
+  /** Исходящий, который можно править: docx, xlsx и pptx открываются в редакторе. */
   canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
@@ -113,7 +113,7 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx') => {
+    async (format: 'docx' | 'xlsx' | 'pptx') => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
@@ -229,7 +229,7 @@ export function DocumentFilesSection({
                   const actionsDisabled = isBusy || isDownloading || isDeleting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
-                  const isOffice = ext === 'docx' || ext === 'xlsx';
+                  const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx';
                   const canOpenEditor =
                     isOffice &&
                     (file.source === 'comment'
@@ -352,7 +352,7 @@ export function DocumentFilesSection({
                   <Dropdown.Menu
                     aria-label="Формат файла"
                     onAction={(key) => {
-                      if (key === 'docx' || key === 'xlsx') void handleCreateInEditor(key);
+                      if (key === 'docx' || key === 'xlsx' || key === 'pptx') void handleCreateInEditor(key);
                     }}
                   >
                     <Dropdown.Item id="docx" textValue="Документ Word">
@@ -360,6 +360,9 @@ export function DocumentFilesSection({
                     </Dropdown.Item>
                     <Dropdown.Item id="xlsx" textValue="Таблица Excel">
                       <Label>Таблица Excel (.xlsx)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                      <Label>Презентация PowerPoint (.pptx)</Label>
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown.Popover>
@@ -372,7 +375,7 @@ export function DocumentFilesSection({
             onAttachmentAdd={handleAttachmentAdd}
           />
           <p className="text-muted text-xs">
-            PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
+            PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
             вкладке «Основное».
           </p>
         </div>
