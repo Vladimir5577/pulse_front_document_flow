@@ -41,3 +41,17 @@ export interface LoginApiResponse {
   token: string;
   refresh_token: string;
 }
+
+/** Экземпляр DocsAPI.DocEditor (OnlyOffice). */
+export interface DocsEditor {
+  destroyEditor: () => void;
+  refreshFile?: (config: object) => void;
+}
+
+declare global {
+  interface Window {
+    DocsAPI?: {
+      DocEditor: new (id: string, config: object) => DocsEditor;
+    };
+  }
+}

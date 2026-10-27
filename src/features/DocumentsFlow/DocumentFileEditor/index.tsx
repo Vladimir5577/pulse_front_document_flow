@@ -18,25 +18,13 @@ import {
   saveDocumentCommentFileEditor,
 } from '@/redux/documentsFlow/documentsFlowThunkComments';
 import type { DocumentFileEditorOpen } from '@/types/features/documentsFlow';
+import type { DocsEditor } from '@/types/global';
 
 interface DocumentFileEditorProps {
   documentId: number;
   fileId: number;
   /** Вложение в обсуждении. Без пропа — файл исходящего документа. */
   commentDirection?: 'incoming' | 'outgoing';
-}
-
-interface DocsEditor {
-  destroyEditor: () => void;
-  refreshFile?: (config: object) => void;
-}
-
-declare global {
-  interface Window {
-    DocsAPI?: {
-      DocEditor: new (id: string, config: object) => DocsEditor;
-    };
-  }
 }
 
 function loadDocsApi(src: string): Promise<void> {
