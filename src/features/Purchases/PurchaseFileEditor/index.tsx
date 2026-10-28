@@ -42,14 +42,6 @@ interface DocsEditor {
   destroyEditor: () => void;
 }
 
-declare global {
-  interface Window {
-    DocsAPI?: {
-      DocEditor: new (id: string, config: object) => DocsEditor;
-    };
-  }
-}
-
 function loadDocsApi(src: string): Promise<void> {
   if (window.DocsAPI) {
     return Promise.resolve();
