@@ -36,15 +36,23 @@ export function rememberFileSizes(files: Record<string, SizedFile>, sent: Map<st
   for (const id of Object.keys(files)) sent.set(id, fileSize(files[id]));
 }
 
-/** Версии, которые пришли по сокету и победили локальные, больше не шлём обратно. */
-export function rememberRemoteVersions(
-  scene: readonly VersionedElement[],
-  remote: readonly VersionedElement[],
+/**
+ * После чужого пакета Excalidraw может поднять version (починка индексов).
+ * Эти фигуры уже на холсте — помечаем их отправленными, иначе следующий кадр
+ * увезёт всю сцену и затрёт правки соседа более старым номером.
+ * Неотправленную свою правку, которую reconcile оставил, не помечаем.
+ */
+export function rememberAppliedScene(
+  before: readonly VersionedElement[],
+  after: readonly VersionedElement[],
   sent: Map<string, number>,
 ): void {
-  const versions = new Map<string, number>();
-  for (const element of scene) versions.set(element.id, element.version);
-  for (const element of remote) {
-    if (versions.get(element.id) === element.version) sent.set(element.id, element.version);
+  const beforeVersion = new Map<string, number>();
+  for (const element of before) beforeVersion.set(element.id, element.version);
+  for (const element of after) {
+    const previous = beforeVersion.get(element.id);
+    const keptUnsentLocal =
+      previous !== undefined && sent.get(element.id) !== previous && previous === element.version;
+    if (!keptUnsentLocal) sent.set(element.id, element.version);
   }
 }

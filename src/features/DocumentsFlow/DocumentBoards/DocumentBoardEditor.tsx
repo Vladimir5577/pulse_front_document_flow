@@ -22,9 +22,9 @@ import {
 import {
   pendingElements,
   pendingFiles,
+  rememberAppliedScene,
   rememberElementVersions,
   rememberFileSizes,
-  rememberRemoteVersions,
 } from './boardSync';
 
 type ExcalidrawModule = typeof import('@excalidraw/excalidraw');
@@ -249,6 +249,10 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
       if (!api || !excalidraw) return;
       if ((message.type === 'ready' || message.type === 'elements') && message.elements) {
         applyingRef.current = true;
+        const before = api.getSceneElementsIncludingDeleted().map((element) => ({
+          id: element.id,
+          version: element.version,
+        }));
         const reconciled = excalidraw.reconcileElements(
           api.getSceneElementsIncludingDeleted() as never,
           message.elements as never,
@@ -259,7 +263,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           captureUpdate: excalidraw.CaptureUpdateAction.NEVER,
         });
         const scene = api.getSceneElementsIncludingDeleted();
-        rememberRemoteVersions(scene, message.elements as SceneElement[], sentVersionsRef.current);
+        rememberAppliedScene(before, scene, sentVersionsRef.current);
         lastVersionRef.current = excalidraw.getSceneVersion(scene as never);
         if (message.type === 'ready' && message.files) absorbFiles(message.files);
         applyingRef.current = false;
