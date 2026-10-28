@@ -1,0 +1,7 @@
+{
+  "name": "board-relay",
+  "private": true,
+  "dependencies": {
+    "ws": "8.22.0"
+  }
+}

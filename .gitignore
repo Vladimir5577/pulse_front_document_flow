@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+board-relay/node_modules
 /.pnp
 .pnp.*
 .yarn/*

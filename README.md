@@ -16,7 +16,9 @@ npm run dev
 - `/` и страницы/статика → контейнер Next.js (`next`, порт 3000);
 - `/spa/`, `/uploads/`, `/media/` → бэкенд `document_flow` (контейнер `nginx_web`)
   по внутренней docker-сети `project-net`;
-- `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`.
+- `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`;
+- совместная правка схем → контейнер `board_relay` (`ws://localhost:3010`),
+  сцены он сохраняет в API `nginx_web`.
 
 Благодаря этому фронт ходит на API относительными путями (`/spa/...`), CORS не
 нужен, а бэкенд и Mercure наружу не публикуются.
@@ -26,6 +28,7 @@ npm run dev
               ├─ /                      ──► next:3000        (Next.js)
               ├─ /spa/, /uploads/, /media/ ──► nginx_web      (document_flow)
               └─ /.well-known/mercure   ──► mercure          (document_flow)
+Браузер ──► board_relay (:3010) ──► nginx_web  (сохранение сцены)
 ```
 
 1. Запустить бэкенд (он создаёт сеть и контейнер `nginx_web`):
@@ -73,6 +76,7 @@ docker-compose restart next      # перечитать свежий .next по�
 docker-compose ps                # статус контейнеров
 docker-compose logs -f nginx     # логи входного nginx
 docker-compose logs -f next      # логи Next.js
+docker-compose logs -f board-relay # логи совместной правки схем
 docker-compose down              # остановить и удалить контейнеры
 ```
 
