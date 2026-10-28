@@ -20,3 +20,16 @@ export function mergeElements(current, incoming) {
   elements.sort((a, b) => String(a.index ?? '').localeCompare(String(b.index ?? '')));
   return elements;
 }
+
+/** Элементы комнаты, которых касалось входящее сообщение. Остальные по сокету не едут. */
+export function deltaOf(stored, incoming) {
+  const ids = new Set();
+  for (const element of incoming) {
+    if (element && typeof element.id === 'string') ids.add(element.id);
+  }
+  const delta = [];
+  for (const element of stored) {
+    if (ids.has(element.id)) delta.push(element);
+  }
+  return delta;
+}

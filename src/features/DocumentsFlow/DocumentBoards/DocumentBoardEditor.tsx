@@ -19,6 +19,13 @@ import {
   type DocumentBoardDetail,
   type DocumentBoardUser,
 } from './boardApi';
+import {
+  pendingElements,
+  pendingFiles,
+  rememberElementVersions,
+  rememberFileSizes,
+  rememberRemoteVersions,
+} from './boardSync';
 
 type ExcalidrawModule = typeof import('@excalidraw/excalidraw');
 
@@ -33,6 +40,7 @@ type BoardApi = {
 };
 
 const COLLAB_COLORS = ['#846358', '#1e88e5', '#43a047', '#e53935', '#8e24aa', '#fb8c00', '#00897b', '#6d4c41'];
+const FLUSH_MS = 50;
 
 function colorFor(userId: number) {
   const hex = COLLAB_COLORS[Math.abs(userId) % COLLAB_COLORS.length];
@@ -71,6 +79,10 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
   const lastFilesRef = useRef('');
   const wsRef = useRef<WebSocket | null>(null);
   const soloTimerRef = useRef<number | null>(null);
+  const flushTimerRef = useRef<number | null>(null);
+  const lastFlushAtRef = useRef(0);
+  const sentVersionsRef = useRef(new Map<string, number>());
+  const sentFileSizesRef = useRef(new Map<string, number>());
   const pointerAtRef = useRef(0);
   const closedRef = useRef(false);
   const deniedRef = useRef(false);
@@ -105,6 +117,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
       closedRef.current = true;
       wsRef.current?.close();
       if (soloTimerRef.current !== null) window.clearTimeout(soloTimerRef.current);
+      if (flushTimerRef.current !== null) window.clearTimeout(flushTimerRef.current);
     };
   }, [boardId]);
 
@@ -140,6 +153,65 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
         files: asFiles(sceneApi.getFiles()),
       });
     }, 1500);
+  };
+
+  const absorbFiles = (files: Record<string, unknown>) => {
+    const api = apiRef.current;
+    if (!api) return;
+    const normalized = asFiles(files);
+    rememberFileSizes(normalized, sentFileSizesRef.current);
+    const list = Object.values(normalized);
+    if (list.length > 0) api.addFiles(list as object[]);
+    lastFilesRef.current = filesSignature(asFiles(api.getFiles()));
+  };
+
+  const flushCollab = () => {
+    flushTimerRef.current = null;
+    if (applyingRef.current) {
+      flushTimerRef.current = window.setTimeout(flushCollab, FLUSH_MS);
+      return;
+    }
+    const api = apiRef.current;
+    const excalidraw = modRef.current;
+    if (!api || !excalidraw) return;
+    lastFlushAtRef.current = Date.now();
+    const elements = api.getSceneElementsIncludingDeleted();
+    const changed = pendingElements(elements, sentVersionsRef.current);
+    const files = asFiles(api.getFiles());
+    const filesDelta = pendingFiles(files, sentFileSizesRef.current);
+    lastVersionRef.current = excalidraw.getSceneVersion(elements as never);
+    lastFilesRef.current = filesSignature(files);
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      if (changed.length > 0 || Object.keys(filesDelta).length > 0) scheduleSoloSave();
+      return;
+    }
+    if (changed.length > 0) {
+      ws.send(JSON.stringify({ type: 'elements', elements: changed }));
+      rememberElementVersions(changed, sentVersionsRef.current);
+    }
+    if (Object.keys(filesDelta).length > 0) {
+      ws.send(JSON.stringify({ type: 'files', files: filesDelta }));
+      rememberFileSizes(filesDelta, sentFileSizesRef.current);
+    }
+  };
+
+  const publishScene = () => {
+    if (applyingRef.current) return;
+    const api = apiRef.current;
+    const excalidraw = modRef.current;
+    if (!api || !excalidraw) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const version = excalidraw.getSceneVersion(elements as never);
+    const signature = filesSignature(asFiles(api.getFiles()));
+    if (version === lastVersionRef.current && signature === lastFilesRef.current) return;
+    const wait = FLUSH_MS - (Date.now() - lastFlushAtRef.current);
+    if (wait <= 0) {
+      flushCollab();
+      return;
+    }
+    if (flushTimerRef.current !== null) return;
+    flushTimerRef.current = window.setTimeout(flushCollab, wait);
   };
 
   const connect = () => {
@@ -186,19 +258,21 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           elements: reconciled,
           captureUpdate: excalidraw.CaptureUpdateAction.NEVER,
         });
-        lastVersionRef.current = excalidraw.getSceneVersion(api.getSceneElementsIncludingDeleted() as never);
+        const scene = api.getSceneElementsIncludingDeleted();
+        rememberRemoteVersions(scene, message.elements as SceneElement[], sentVersionsRef.current);
+        lastVersionRef.current = excalidraw.getSceneVersion(scene as never);
+        if (message.type === 'ready' && message.files) absorbFiles(message.files);
         applyingRef.current = false;
         if (message.type === 'ready') {
           if (soloTimerRef.current !== null) window.clearTimeout(soloTimerRef.current);
           setLive(true);
-          ws.send(JSON.stringify({ type: 'elements', elements: api.getSceneElementsIncludingDeleted() }));
-          const files = api.getFiles();
-          if (Object.keys(files).length > 0) ws.send(JSON.stringify({ type: 'files', files }));
+          flushCollab();
         }
       }
       if (message.type === 'files' && message.files) {
-        const list = Object.values(message.files);
-        if (list.length > 0) api.addFiles(list as object[]);
+        applyingRef.current = true;
+        absorbFiles(message.files);
+        applyingRef.current = false;
       }
       if (message.type === 'pointer' && message.userId && message.pointer) {
         collabRef.current.set(String(message.userId), {
@@ -229,29 +303,6 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
         window.setTimeout(connect, 3000);
       }
     };
-  };
-
-  const publishScene = () => {
-    if (applyingRef.current) return;
-    const api = apiRef.current;
-    const excalidraw = modRef.current;
-    if (!api || !excalidraw) return;
-    const elements = api.getSceneElementsIncludingDeleted();
-    const version = excalidraw.getSceneVersion(elements as never);
-    const files = api.getFiles();
-    const signature = filesSignature(files);
-    const elementsChanged = version !== lastVersionRef.current;
-    const filesChanged = signature !== lastFilesRef.current;
-    if (!elementsChanged && !filesChanged) return;
-    lastVersionRef.current = version;
-    lastFilesRef.current = signature;
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      if (elementsChanged) ws.send(JSON.stringify({ type: 'elements', elements }));
-      if (filesChanged) ws.send(JSON.stringify({ type: 'files', files }));
-      return;
-    }
-    scheduleSoloSave();
   };
 
   const saveTitle = async () => {
@@ -369,8 +420,12 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           excalidrawAPI={(api) => {
             const boardApi = api as unknown as BoardApi;
             apiRef.current = boardApi;
-            lastVersionRef.current = mod.getSceneVersion(boardApi.getSceneElementsIncludingDeleted() as never);
-            lastFilesRef.current = filesSignature(boardApi.getFiles());
+            const initialElements = boardApi.getSceneElementsIncludingDeleted();
+            const initialFiles = asFiles(boardApi.getFiles());
+            lastVersionRef.current = mod.getSceneVersion(initialElements as never);
+            lastFilesRef.current = filesSignature(initialFiles);
+            rememberElementVersions(initialElements, sentVersionsRef.current);
+            rememberFileSizes(initialFiles, sentFileSizesRef.current);
             connect();
           }}
           initialData={{

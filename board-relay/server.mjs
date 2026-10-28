@@ -1,12 +1,12 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 
-import { mergeElements } from './merge.mjs';
+import { deltaOf, mergeElements } from './merge.mjs';
 
 const port = Number(process.env.BOARD_RELAY_PORT || 3010);
 const apiUrl = (process.env.BOARD_API_URL || 'http://localhost:8081').replace(/\/+$/, '');
 
-/** ponytail: одна комната шлёт всем полную сцену. До ~8 рисующих; дальше — дельты по id. */
+/** ponytail: в эфир уходит дельта по id. Полная сцена — только в ready и в сохранении на API. */
 const rooms = new Map();
 
 async function loadBoard(boardId, token) {
@@ -186,7 +186,8 @@ async function onMessage(socket, raw) {
 
   if (message.type === 'elements' && Array.isArray(message.elements)) {
     room.elements = mergeElements(room.elements, message.elements);
-    broadcast(room, { type: 'elements', elements: room.elements }, socket);
+    const delta = deltaOf(room.elements, message.elements);
+    if (delta.length > 0) broadcast(room, { type: 'elements', elements: delta }, socket);
     scheduleSave(room, socket.boardId);
     return;
   }

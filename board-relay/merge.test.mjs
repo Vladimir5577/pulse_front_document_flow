@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { mergeElements } from './merge.mjs';
+import { deltaOf, mergeElements } from './merge.mjs';
 
 const shape = (id, version, versionNonce, index = 'a0') => ({
   id,
@@ -41,4 +41,14 @@ test('a newer deletion wins', () => {
     [{ ...shape('a', 2, 1), isDeleted: true }],
   );
   assert.equal(merged[0].isDeleted, true);
+});
+
+test('delta keeps only ids from the incoming message, with the stored winner', () => {
+  const stored = mergeElements([shape('a', 5, 1, 'a0'), shape('b', 1, 1, 'a1')], [shape('a', 4, 0, 'a0')]);
+  const delta = deltaOf(stored, [shape('a', 4, 0, 'a0')]);
+  assert.deepEqual(
+    delta.map((element) => element.id),
+    ['a'],
+  );
+  assert.equal(delta[0].version, 5);
 });
