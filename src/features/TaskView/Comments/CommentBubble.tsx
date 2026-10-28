@@ -4,6 +4,7 @@ import { Check, Paperclip, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttachmentAddZone } from '@/components/Attachments';
+import { kanbanAttachmentsPath } from '@/redux/taskView/thunks/attachments';
 import { useConfirm } from '@/components/Dialog';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
@@ -238,7 +239,7 @@ export function CommentBubble({
               <CommentFile
                 key={attachment.id}
                 attachment={attachment}
-                cardId={cardId}
+                path={kanbanAttachmentsPath(cardId, comment.id)}
                 isPending={isPending}
                 // Последний файл у комментария без текста не снимаем — иначе останется пустое сообщение.
                 removeDisabled={isBusy || (!draft.trim() && visibleCount <= 1)}

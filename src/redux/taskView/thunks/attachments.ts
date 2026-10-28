@@ -1,8 +1,13 @@
-import { kanbanAttachmentsPath } from '@/components/Attachments/utils';
 import { apiFetch } from '@/lib/api';
 import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
 import { notifyCardChanged } from '@/redux/taskView/events';
 import type { AppDispatch, RootState } from '../../store';
+
+/** Коллекция файлов: у комментария — своя, иначе файлы карточки. */
+export function kanbanAttachmentsPath(cardId: number, commentId?: number): string {
+  const base = `/spa/api/kanban/cards/${cardId}`;
+  return commentId == null ? `${base}/attachments` : `${base}/comments/${commentId}/attachments`;
+}
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };

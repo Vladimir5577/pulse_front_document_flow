@@ -14,7 +14,6 @@ export { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
 import { getOversizedAttachmentFiles, sortAttachmentsNewestFirst } from './utils';
 
 export {
-  downloadKanbanAttachment,
   getOversizedAttachmentFiles,
   isDocxAttachment,
   isImageAttachment,
@@ -25,7 +24,8 @@ export {
 } from './utils';
 
 export type AttachmentsProps = {
-  cardId: number;
+  /** Готовый адрес файла. Компонент его не собирает. */
+  fileUrl: (attachment: BoardCardAttachment, inline?: boolean) => string;
   attachments: BoardCardAttachment[];
   /** id контейнера, на который вешается drag-and-drop загрузка. */
   dropzoneId?: string;
@@ -39,7 +39,7 @@ export type AttachmentsProps = {
 };
 
 export function Attachments({
-  cardId,
+  fileUrl,
   attachments,
   dropzoneId,
   emptyLabel = 'Нет вложений.',
@@ -104,7 +104,8 @@ export function Attachments({
                   key={attachment.id}
                   actionsDisabled={actionsDisabled}
                   attachment={attachment}
-                  cardId={cardId}
+                  downloadUrl={fileUrl(attachment)}
+                  inlineUrl={fileUrl(attachment, true)}
                   onAttachmentDelete={onAttachmentDelete}
                 />
               ))}

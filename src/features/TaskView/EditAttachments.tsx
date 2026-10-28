@@ -6,6 +6,7 @@ import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCardAttachment,
+  kanbanAttachmentsPath,
   uploadBoardCardAttachments,
 } from '@/redux/taskView/thunks/attachments';
 import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
@@ -56,7 +57,9 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
         actionsDisabled={isBusy || !canEditCard}
         aria-label="Вложения к описанию"
         attachments={attachments}
-        cardId={cardId}
+        fileUrl={(file, inline) =>
+          `${kanbanAttachmentsPath(cardId)}/${file.id}/download${inline ? '?inline=1' : ''}`
+        }
         dropzoneId="kanban-card-edit"
         onAttachmentAdd={handleAttachmentAdd}
         onAttachmentDelete={handleAttachmentDelete}

@@ -5,25 +5,25 @@ import { Button, Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
 import {
-  downloadKanbanAttachment,
   isDocxAttachment,
   isImageAttachment,
   isMp3Attachment,
   isPdfAttachment,
   isXlsxAttachment,
-  kanbanAttachmentDownloadPath,
 } from '@/components/Attachments/utils';
 import { DialogAudioPreview } from '@/components/DialogAudioPreview';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { downloadAuthedFile } from '@/lib/download';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { commentButtonClassName } from '@/features/Projects/utils/commentsUtils';
 
 type CommentFileProps = {
-  cardId: number;
+  /** Коллекция файлов комментария. */
+  path: string;
   attachment: BoardCardAttachment;
   /** Файл ещё летит на сервер — вместо «скачать» спиннер, превью недоступно. */
   isPending?: boolean;
@@ -33,7 +33,7 @@ type CommentFileProps = {
 };
 
 export function CommentFile({
-  cardId,
+  path,
   attachment,
   isPending = false,
   onRemove,
@@ -47,6 +47,7 @@ export function CommentFile({
   const isPdf = isPdfAttachment(attachment);
   const isMp3 = isMp3Attachment(attachment);
   const canPreview = !isPending && (isImage || isDocx || isXlsx || isPdf || isMp3);
+  const downloadUrl = `${path}/${attachment.id}/download`;
   const previewUrl = attachment.previewUrl;
 
   const run = async (action: () => Promise<void>) => {
@@ -95,7 +96,7 @@ export function CommentFile({
             size="sm"
             variant="ghost"
             onPress={() =>
-              void run(() => downloadKanbanAttachment(cardId, attachment))
+              void run(() => downloadAuthedFile(downloadUrl, attachment.filename))
             }
           >
             {isBusy ? (
@@ -151,50 +152,50 @@ export function CommentFile({
 
       {isImage ? (
         <DialogImagePreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
+          downloadUrl={downloadUrl}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
+          url={`${downloadUrl}?inline=1`}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isDocx ? (
         <DialogDocxPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
+          downloadUrl={downloadUrl}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
+          url={`${downloadUrl}?inline=1`}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isXlsx ? (
         <DialogXlsxPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
+          downloadUrl={downloadUrl}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
+          url={`${downloadUrl}?inline=1`}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isPdf ? (
         <DialogPdfPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
+          downloadUrl={downloadUrl}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
+          url={`${downloadUrl}?inline=1`}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isMp3 ? (
         <DialogAudioPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
+          downloadUrl={downloadUrl}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
+          url={`${downloadUrl}?inline=1`}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
