@@ -101,5 +101,13 @@ export async function deleteDocumentBoard(boardId: number): Promise<void> {
 }
 
 export function boardRelayUrl(): string {
-  return process.env.NEXT_PUBLIC_BOARD_RELAY_URL?.trim() || 'ws://localhost:3010';
+  const configured = process.env.NEXT_PUBLIC_BOARD_RELAY_URL?.trim();
+  if (configured) return configured;
+  // Локальный next не проксирует сокет: релей слушает :3010.
+  // На чужом хосте сокет идёт через nginx того же origin (/board-relay).
+  if (typeof window === 'undefined' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'ws://localhost:3010';
+  }
+  const ws = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${ws}//${window.location.host}/board-relay`;
 }
