@@ -59,6 +59,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
   const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
   const seenCommentIdRef = useRef(0);
+  const atBottomRef = useRef(true);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
@@ -78,6 +79,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     if (openMarkRef.current?.cardId !== cardId) {
       openMarkRef.current = { cardId, mark: card.lastReadCommentId ?? 0, scrolled: false };
       seenCommentIdRef.current = 0;
+      atBottomRef.current = true;
     }
     if (openMarkRef.current.scrolled) return;
 
@@ -119,6 +121,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
     let timer: number | null = null;
     const onScroll = () => {
+      atBottomRef.current = container.scrollHeight - container.scrollTop - container.clientHeight < 40;
       if (timer != null) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         timer = null;
@@ -152,7 +155,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     const lastId = (card.comments ?? []).reduce((max, comment) => Math.max(max, comment.id), 0);
     if (lastId <= seenCommentIdRef.current) return;
     seenCommentIdRef.current = lastId;
-    scrollToBottom();
+    if (atBottomRef.current) scrollToBottom();
   }, [card.comments, cardId, scrollToBottom]);
 
   const focusInput = useCallback(() => {
