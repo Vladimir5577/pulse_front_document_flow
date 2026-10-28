@@ -58,6 +58,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
   const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
+  const seenCommentIdRef = useRef(0);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
@@ -65,15 +66,18 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
-      const container = scrollContainerRef.current;
-      if (!container) return;
-      container.scrollTop = container.scrollHeight;
+      requestAnimationFrame(() => {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        container.scrollTop = container.scrollHeight;
+      });
     });
   }, [scrollContainerRef]);
 
   useEffect(() => {
     if (openMarkRef.current?.cardId !== cardId) {
       openMarkRef.current = { cardId, mark: card.lastReadCommentId ?? 0, scrolled: false };
+      seenCommentIdRef.current = 0;
     }
     if (openMarkRef.current.scrolled) return;
 
@@ -91,6 +95,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         }
         if (openMarkRef.current?.cardId === cardId) {
           openMarkRef.current.scrolled = true;
+          seenCommentIdRef.current = comments.reduce((max, comment) => Math.max(max, comment.id), 0);
         }
       });
     });
@@ -140,6 +145,15 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     if (!pendingComment) return;
     scrollToBottom();
   }, [pendingComment, scrollToBottom]);
+
+  useEffect(() => {
+    const mark = openMarkRef.current;
+    if (!mark?.scrolled || mark.cardId !== cardId) return;
+    const lastId = (card.comments ?? []).reduce((max, comment) => Math.max(max, comment.id), 0);
+    if (lastId <= seenCommentIdRef.current) return;
+    seenCommentIdRef.current = lastId;
+    scrollToBottom();
+  }, [card.comments, cardId, scrollToBottom]);
 
   const focusInput = useCallback(() => {
     if (isMobile) return;

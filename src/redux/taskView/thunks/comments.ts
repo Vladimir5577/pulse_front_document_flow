@@ -93,7 +93,11 @@ export const createBoardCardComment = (cardId: number, body: string) =>
     });
 
     const state = getState().taskView;
-    const comments = [...currentComments(state, cardId), comment];
+    // Комната задачи может принести этот комментарий раньше ответа POST.
+    const current = currentComments(state, cardId);
+    const comments = current.some((item) => item.id === comment.id)
+      ? current.map((item) => (item.id === comment.id ? comment : item))
+      : [...current, comment];
     const attachments = currentAttachments(state, cardId);
 
     const lastReadCommentId = Math.max(state.card.data?.lastReadCommentId ?? 0, comment.id);
