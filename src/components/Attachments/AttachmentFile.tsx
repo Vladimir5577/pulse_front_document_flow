@@ -84,7 +84,7 @@ export function AttachmentFile({
   const handleDownload = async () => {
     setIsDownloading(true);
     try {
-      await downloadKanbanAttachment(cardId, attachment.id, attachment.filename);
+      await downloadKanbanAttachment(cardId, attachment);
     } finally {
       setIsDownloading(false);
     }
@@ -209,50 +209,50 @@ export function AttachmentFile({
 
       {isImage ? (
         <DialogImagePreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isDocx ? (
         <DialogDocxPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isXlsx ? (
         <DialogXlsxPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isPdf ? (
         <DialogPdfPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
 
       {isMp3 ? (
         <DialogAudioPreview
-          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment.id)}
+          downloadUrl={kanbanAttachmentDownloadPath(cardId, attachment)}
           filename={attachment.filename}
           isOpen={isPreviewOpen}
-          url={kanbanAttachmentDownloadPath(cardId, attachment.id, true)}
+          url={kanbanAttachmentDownloadPath(cardId, attachment, true)}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}

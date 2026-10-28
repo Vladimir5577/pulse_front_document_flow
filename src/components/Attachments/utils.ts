@@ -1,21 +1,26 @@
 import { downloadAuthedFile } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
+/** Коллекция файлов: у комментария — своя (`…/comments/{commentId}/attachments`), иначе файлы карточки. */
+export function kanbanAttachmentsPath(cardId: number, commentId?: number): string {
+  const base = `/spa/api/kanban/cards/${cardId}`;
+  return commentId == null ? `${base}/attachments` : `${base}/comments/${commentId}/attachments`;
+}
+
 export function kanbanAttachmentDownloadPath(
   cardId: number,
-  attachmentId: number,
+  attachment: Pick<BoardCardAttachment, 'id' | 'commentId'>,
   inline = false,
 ): string {
   const query = inline ? '?inline=1' : '';
-  return `/spa/api/kanban/cards/${cardId}/attachments/${attachmentId}/download${query}`;
+  return `${kanbanAttachmentsPath(cardId, attachment.commentId)}/${attachment.id}/download${query}`;
 }
 
 export async function downloadKanbanAttachment(
   cardId: number,
-  attachmentId: number,
-  filename: string,
+  attachment: Pick<BoardCardAttachment, 'id' | 'commentId' | 'filename'>,
 ): Promise<void> {
-  return downloadAuthedFile(kanbanAttachmentDownloadPath(cardId, attachmentId, false), filename);
+  return downloadAuthedFile(kanbanAttachmentDownloadPath(cardId, attachment), attachment.filename);
 }
 
 /** Лимит размера одного вложения (50 МБ), как на бэкенде SPA API. */
@@ -73,12 +78,4 @@ export function sortAttachmentsNewestFirst(
     const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
     return tb - ta;
   });
-}
-
-export function filterAttachmentsByContext(
-  attachments: BoardCardAttachment[],
-  context?: string,
-): BoardCardAttachment[] {
-  if (!context) return attachments;
-  return attachments.filter((attachment) => attachment.context === context);
 }

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from 'react-redux';
 
-import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
 import { subscribeMercure } from '@/lib/mercure';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { notifyCardChanged } from '@/redux/taskView/events';
@@ -67,11 +66,7 @@ function applyCommentRoomMessage(
   const next = nextComments(view.data.comments ?? [], event);
   if (!next) return 'ignored';
 
-  notifyCardChanged(dispatch, {
-    id: cardId,
-    comments: next,
-    commentsCount: countChatTimelineItems(next, view.data.attachments ?? []),
-  });
+  notifyCardChanged(dispatch, { id: cardId, comments: next, commentsCount: next.length });
   return 'applied';
 }
 

@@ -1,4 +1,33 @@
-import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
+import {
+  getOversizedAttachmentFiles,
+  MAX_ATTACHMENT_FILE_SIZE_BYTES,
+} from '@/components/Attachments/utils';
+import { toast } from '@/components/Toast';
+import type { BoardCardComment } from '@/types/features/projects';
+
+/** Потолок файлов у одного комментария (бэкенд: `maxCommentAttachments`). */
+export const MAX_COMMENT_ATTACHMENTS = 8;
+
+/** Партия файлов для комментария: размер и потолок 8. Не прошла — тост и `false`, вся партия отклоняется. */
+export function acceptCommentFiles(files: File[], existingCount: number): boolean {
+  const oversized = getOversizedAttachmentFiles(files);
+  if (oversized.length > 0) {
+    const names = oversized.map((file) => `«${file.name}»`).join(', ');
+    const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
+    toast.error('Файл слишком большой', {
+      description:
+        oversized.length === 1
+          ? `${names} больше ${maxMb} МБ. Загрузка отменена.`
+          : `${names} больше ${maxMb} МБ. Загрузка всех файлов отменена.`,
+    });
+    return false;
+  }
+  if (existingCount + files.length > MAX_COMMENT_ATTACHMENTS) {
+    toast.error(`В комментарии не больше ${MAX_COMMENT_ATTACHMENTS} файлов`);
+    return false;
+  }
+  return true;
+}
 
 const AUTHOR_COLORS = [
   '#6366f1',
@@ -13,10 +42,6 @@ const AUTHOR_COLORS = [
 ] as const;
 
 export const commentButtonClassName = 'hover:bg-accent hover:text-white';
-
-export type ChatTimelineItem =
-  | { type: 'comment'; data: BoardCardComment; time: string }
-  | { type: 'attachment'; data: BoardCardAttachment; time: string };
 
 export function getAuthorColor(name: string): string {
   let hash = 0;
@@ -45,44 +70,6 @@ export function isCommentEdited(comment: BoardCardComment): boolean {
   }
 
   return String(comment.updatedAt) !== String(comment.createdAt);
-}
-
-/** Счётчик для бейджа на карточке: комментарии + вложения с context === 'chat'. */
-export function countChatTimelineItems(
-  comments: BoardCardComment[],
-  attachments: BoardCardAttachment[],
-): number {
-  return comments.length + attachments.filter((attachment) => attachment.context === 'chat').length;
-}
-
-export function buildChatTimeline(
-  comments: BoardCardComment[],
-  attachments: BoardCardAttachment[],
-): ChatTimelineItem[] {
-  const items: ChatTimelineItem[] = [
-    ...comments.map(
-      (comment): ChatTimelineItem => ({
-        type: 'comment',
-        data: comment,
-        time: comment.createdAt ?? '',
-      }),
-    ),
-    ...attachments
-      .filter((attachment) => attachment.context === 'chat')
-      .map(
-        (attachment): ChatTimelineItem => ({
-          type: 'attachment',
-          data: attachment,
-          time: attachment.createdAt ?? '',
-        }),
-      ),
-  ];
-
-  return items.sort((a, b) => {
-    if (a.time < b.time) return -1;
-    if (a.time > b.time) return 1;
-    return 0;
-  });
 }
 
 /** Первый комментарий в ленте с `id > lastReadCommentId`. */

@@ -1,6 +1,5 @@
-import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
 import { apiFetch } from '@/lib/api';
-import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
+import type { BoardCardComment } from '@/types/features/projects';
 import type { CommentReadersResponse } from '@/types/features/taskView';
 import {
   cardCommentReadersFetchError,
@@ -26,19 +25,8 @@ function currentComments(state: RootState['taskView'], cardId: number): BoardCar
   return state.card.data.comments ?? [];
 }
 
-function currentAttachments(state: RootState['taskView'], cardId: number): BoardCardAttachment[] {
-  if (state.card.data?.id !== cardId) {
-    return [];
-  }
-
-  return state.card.data.attachments ?? [];
-}
-
-function withChatTimelineCount(
-  comments: BoardCardComment[],
-  attachments: BoardCardAttachment[],
-): { comments: BoardCardComment[]; commentsCount: number } {
-  return { comments, commentsCount: countChatTimelineItems(comments, attachments) };
+function withCount(comments: BoardCardComment[]): { comments: BoardCardComment[]; commentsCount: number } {
+  return { comments, commentsCount: comments.length };
 }
 
 /** Загружает комментарии — `GET /spa/api/kanban/cards/{cardId}/comments`. */
@@ -61,12 +49,7 @@ export const fetchBoardCardComments = (cardId: number) =>
         return comments;
       }
 
-      const attachments = currentAttachments(getState().taskView, cardId);
-
-      notifyCardChanged(dispatch, {
-        id: cardId,
-        ...withChatTimelineCount(comments, attachments),
-      });
+      notifyCardChanged(dispatch, { id: cardId, ...withCount(comments) });
 
       return comments;
     } catch {
@@ -74,12 +57,13 @@ export const fetchBoardCardComments = (cardId: number) =>
     }
   };
 
-/** Создаёт комментарий — `POST /spa/api/kanban/cards/{cardId}/comments`. */
+/**
+ * Создаёт комментарий — `POST /spa/api/kanban/cards/{cardId}/comments`.
+ * Пустой текст допустим — вызывающий гарантирует, что следом прикрепит файлы.
+ */
 export const createBoardCardComment = (cardId: number, body: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment> => {
     const trimmed = body.trim();
-    if (!trimmed) return null;
-
     const accessToken = getState().auth.accessToken;
 
     const comment = await apiFetch<BoardCardComment>(cardCommentsPath(cardId), {
@@ -98,13 +82,12 @@ export const createBoardCardComment = (cardId: number, body: string) =>
     const comments = current.some((item) => item.id === comment.id)
       ? current.map((item) => (item.id === comment.id ? comment : item))
       : [...current, comment];
-    const attachments = currentAttachments(state, cardId);
 
     const lastReadCommentId = Math.max(state.card.data?.lastReadCommentId ?? 0, comment.id);
 
     notifyCardChanged(dispatch, {
       id: cardId,
-      ...withChatTimelineCount(comments, attachments),
+      ...withCount(comments),
       lastReadCommentId,
     });
 
@@ -175,12 +158,13 @@ export const fetchBoardCardCommentReaders = (cardId: number, commentId: number) 
     }
   };
 
-/** Редактирует комментарий — `PUT /spa/api/kanban/cards/{cardId}/comments/{commentId}`. */
+/**
+ * Редактирует комментарий — `PUT /spa/api/kanban/cards/{cardId}/comments/{commentId}`.
+ * Пустой текст сервер примет только у комментария с файлами.
+ */
 export const updateBoardCardComment = (cardId: number, commentId: number, body: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment | null> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardComment> => {
     const trimmed = body.trim();
-    if (!trimmed) return null;
-
     const accessToken = getState().auth.accessToken;
 
     const updated = await apiFetch<BoardCardComment>(`${cardCommentsPath(cardId)}/${commentId}`, {
@@ -216,13 +200,10 @@ export const deleteBoardCardComment = (cardId: number, commentId: number) =>
       headers: authHeaders(accessToken),
     });
 
-    const state = getState().taskView;
-    const comments = currentComments(state, cardId).filter((comment) => comment.id !== commentId);
-    const attachments = currentAttachments(state, cardId);
+    const comments = currentComments(getState().taskView, cardId).filter(
+      (comment) => comment.id !== commentId,
+    );
 
-    notifyCardChanged(dispatch, {
-      id: cardId,
-      ...withChatTimelineCount(comments, attachments),
-    });
+    notifyCardChanged(dispatch, { id: cardId, ...withCount(comments) });
   };
 

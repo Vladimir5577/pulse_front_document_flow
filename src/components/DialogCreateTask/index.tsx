@@ -61,7 +61,6 @@ async function uploadCardAttachments(
   for (const file of files) {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('context', 'description');
     await apiFetch(`/spa/api/kanban/cards/${cardId}/attachments`, {
       method: 'POST',
       credentials: 'include',

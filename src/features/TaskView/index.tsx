@@ -20,7 +20,7 @@ import { EditTime } from './Time';
 import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
-import { useTaskCommentRoom } from './useTaskCommentRoom';
+import { useTaskCommentRoom } from './hooks/useTaskCommentRoom';
 
 const TABS = ['comments', 'description', 'subtasks', 'time', 'info'] as const satisfies readonly TaskViewActiveTab[];
 

@@ -1,33 +1,51 @@
 'use client';
 
-import { Check, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Check, Paperclip, Pencil, TrashBin } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AttachmentAddZone } from '@/components/Attachments';
 import { useConfirm } from '@/components/Dialog';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
-import type { BoardCardComment } from '@/types/features/projects';
+import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
 import {
+  acceptCommentFiles,
   commentButtonClassName,
   formatChatMessageDate,
   getAuthorColor,
   isCommentEdited,
+  MAX_COMMENT_ATTACHMENTS,
 } from '@/features/Projects/utils/commentsUtils';
+import { CommentFile } from './CommentFile';
+import { DraftFileChips } from './DraftFileChips';
+
+/** Что накопилось за правку комментария; применяется разом при сохранении. */
+export type CommentEditChanges = {
+  /** Новый текст; `undefined` — не менялся. */
+  body?: string;
+  addedFiles: File[];
+  removedFiles: BoardCardAttachment[];
+};
 
 type ChatCommentBubbleProps = {
+  cardId: number;
   comment: BoardCardComment;
   isOwn: boolean;
   canEdit: boolean;
+  /** Файлы ещё летят на сервер (пузырь-черновик). */
+  isPending?: boolean;
   onShowReaders?: () => void;
-  onUpdate: (commentId: number, body: string) => Promise<void>;
+  onSave: (commentId: number, changes: CommentEditChanges) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
 };
 
 export function CommentBubble({
+  cardId,
   comment,
   isOwn,
   canEdit,
+  isPending = false,
   onShowReaders,
-  onUpdate,
+  onSave,
   onDelete,
 }: ChatCommentBubbleProps) {
   const confirmDialog = useConfirm();
@@ -35,6 +53,9 @@ export function CommentBubble({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
+  // Файлы правки живут в черновике: на сервер уходят только при сохранении, Esc их сбрасывает.
+  const [addedFiles, setAddedFiles] = useState<File[]>([]);
+  const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [isBusy, setIsBusy] = useState(false);
 
   useEffect(() => {
@@ -58,28 +79,56 @@ export function CommentBubble({
 
   const authorColor = getAuthorColor(comment.authorName);
   const mixPercent = isOwn ? 18 : 10;
+  const files = comment.attachments ?? [];
+  // Что увидит читатель после сохранения: файлы без снятых плюс добавленные.
+  const keptFiles = isEditing ? files.filter((file) => !removedIds.includes(file.id)) : files;
+  const visibleCount = keptFiles.length + addedFiles.length;
+  const filesChanged = addedFiles.length > 0 || removedIds.length > 0;
+  const wouldBeEmpty = !draft.trim() && visibleCount === 0;
 
   const cancelEdit = useCallback(() => {
     setDraft(comment.body);
+    setAddedFiles([]);
+    setRemovedIds([]);
     setIsEditing(false);
   }, [comment.body]);
 
   const handleSave = useCallback(async () => {
     const trimmed = wrapBareUrls(draft.trim());
-    if (!trimmed || trimmed === comment.body) {
-      setDraft(comment.body);
-      setIsEditing(false);
+    const bodyChanged = trimmed !== comment.body;
+    if (!bodyChanged && !filesChanged) {
+      cancelEdit();
       return;
     }
+    if (wouldBeEmpty) return;
 
     setIsBusy(true);
     try {
-      await onUpdate(comment.id, trimmed);
-      setIsEditing(false);
+      await onSave(comment.id, {
+        body: bodyChanged ? trimmed : undefined,
+        addedFiles,
+        removedFiles: (comment.attachments ?? []).filter((file) => removedIds.includes(file.id)),
+      });
+      cancelEdit();
+    } catch {
+      // Что успело лечь — уже в comment.attachments; упавшие файлы не повторяем (тост показан),
+      // текст и снятые файлы остаются в черновике — можно сохранить ещё раз.
+      setAddedFiles([]);
     } finally {
       setIsBusy(false);
     }
-  }, [comment.body, comment.id, draft, onUpdate]);
+  }, [
+    addedFiles,
+    cancelEdit,
+    comment.attachments,
+    comment.body,
+    comment.id,
+    draft,
+    filesChanged,
+    onSave,
+    removedIds,
+    wouldBeEmpty,
+  ]);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -89,10 +138,8 @@ export function CommentBubble({
       if (!container || container.contains(event.target as Node)) return;
       if (isBusy) return;
 
-      const trimmed = draft.trim();
-      const unchanged = trimmed === comment.body;
-
-      if (trimmed && !unchanged) {
+      const changed = draft.trim() !== comment.body || filesChanged;
+      if (changed && !wouldBeEmpty) {
         void handleSave();
         return;
       }
@@ -104,7 +151,12 @@ export function CommentBubble({
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [cancelEdit, comment.body, draft, handleSave, isBusy, isEditing]);
+  }, [cancelEdit, comment.body, draft, filesChanged, handleSave, isBusy, isEditing, wouldBeEmpty]);
+
+  const handleAddFiles = (picked: File[]) => {
+    if (!acceptCommentFiles(picked, visibleCount)) return;
+    setAddedFiles((prev) => [...prev, ...picked]);
+  };
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
@@ -174,10 +226,35 @@ export function CommentBubble({
               }}
             />
           </TextField>
-        ) : (
+        ) : comment.body ? (
           <p className="text-foreground text-sm leading-relaxed break-words whitespace-pre-wrap">
             <WikiText text={comment.body} />
           </p>
+        ) : null}
+
+        {visibleCount > 0 && (
+          <div className={`flex flex-col gap-1.5 text-sm${comment.body || isEditing ? ' mt-2' : ''}`}>
+            {keptFiles.map((attachment) => (
+              <CommentFile
+                key={attachment.id}
+                attachment={attachment}
+                cardId={cardId}
+                isPending={isPending}
+                // Последний файл у комментария без текста не снимаем — иначе останется пустое сообщение.
+                removeDisabled={isBusy || (!draft.trim() && visibleCount <= 1)}
+                onRemove={
+                  isEditing ? () => setRemovedIds((prev) => [...prev, attachment.id]) : undefined
+                }
+              />
+            ))}
+            {/* Пока сохраняем, загруженные файлы приходят в comment.attachments — чипы прячем, чтобы не двоились. */}
+            {!isBusy && (
+              <DraftFileChips
+                files={addedFiles}
+                onRemove={(index) => setAddedFiles((prev) => prev.filter((_, i) => i !== index))}
+              />
+            )}
+          </div>
         )}
 
         <div className="text-muted mt-1.5 flex w-full flex-wrap items-center gap-1 text-xs">
@@ -206,6 +283,26 @@ export function CommentBubble({
               aria-hidden={!canEdit}
               className="ms-auto inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5"
             >
+              {canEdit && isEditing && (
+                <AttachmentAddZone
+                  disabled={isBusy || visibleCount >= MAX_COMMENT_ATTACHMENTS}
+                  variant="trigger"
+                  onAttachmentAdd={handleAddFiles}
+                >
+                  <span className="inline-flex" title="Прикрепить файл">
+                    <Button
+                      isIconOnly
+                      aria-label="Прикрепить файл"
+                      className={commentButtonClassName}
+                      isDisabled={isBusy || visibleCount >= MAX_COMMENT_ATTACHMENTS}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <Paperclip className="size-3.5" />
+                    </Button>
+                  </span>
+                </AttachmentAddZone>
+              )}
               {canEdit && !isEditing && (
                 <span className="inline-flex" title="Удалить комментарий">
                   <Button
@@ -228,7 +325,7 @@ export function CommentBubble({
                       isIconOnly
                       aria-label="Сохранить комментарий"
                       className={commentButtonClassName}
-                      isDisabled={isBusy}
+                      isDisabled={isBusy || wouldBeEmpty}
                       size="sm"
                       variant="ghost"
                       onPress={() => void handleSave()}

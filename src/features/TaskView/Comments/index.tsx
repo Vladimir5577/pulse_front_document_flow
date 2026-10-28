@@ -7,11 +7,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import {
   AttachmentAddZone,
   AttachmentDropzoneOverlay,
-  getOversizedAttachmentFiles,
-  MAX_ATTACHMENT_FILE_SIZE_BYTES,
   useAttachmentDropzone,
 } from '@/components/Attachments';
-import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadBoardCardAttachments } from '@/redux/taskView/thunks/attachments';
 import {
@@ -22,11 +19,13 @@ import {
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
 import { wrapBareUrls } from '@/components/WikiText';
 import {
+  acceptCommentFiles,
   firstUnreadCommentId,
   maxVisibleCommentId,
   scrollCommentIntoView,
 } from '@/features/Projects/utils/commentsUtils';
 import { CommentsTimeline } from './CommentsTimeline';
+import { DraftFileChips } from './DraftFileChips';
 
 const COMMENT_POLL_INTERVAL_MS = 60 * 1000;
 const READ_SCROLL_DEBOUNCE_MS = 1000;
@@ -54,13 +53,13 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const isMobile = useIsMobile();
 
   const [message, setMessage] = useState('');
+  const [draftFiles, setDraftFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
   const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
-  const seenCommentIdRef = useRef(0);
   const atBottomRef = useRef(true);
 
+  const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
@@ -78,7 +77,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   useEffect(() => {
     if (openMarkRef.current?.cardId !== cardId) {
       openMarkRef.current = { cardId, mark: card.lastReadCommentId ?? 0, scrolled: false };
-      seenCommentIdRef.current = 0;
       atBottomRef.current = true;
     }
     if (openMarkRef.current.scrolled) return;
@@ -97,7 +95,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         }
         if (openMarkRef.current?.cardId === cardId) {
           openMarkRef.current.scrolled = true;
-          seenCommentIdRef.current = comments.reduce((max, comment) => Math.max(max, comment.id), 0);
         }
       });
     });
@@ -149,14 +146,20 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     scrollToBottom();
   }, [pendingComment, scrollToBottom]);
 
+  // Лента выросла — новый комментарий, пузырь-черновик сменился настоящим с картинками,
+  // comment_updated из комнаты принёс файлы — и пользователь был внизу: держим низ.
+  // Следим за высотой контента, а не за id комментариев: рост от файлов приходит
+  // позже самого комментария. Картинки фиксированной высоты (h-16), поэтому рост
+  // случается при рендере, а не при загрузке — одной перемотки хватает.
   useEffect(() => {
-    const mark = openMarkRef.current;
-    if (!mark?.scrolled || mark.cardId !== cardId) return;
-    const lastId = (card.comments ?? []).reduce((max, comment) => Math.max(max, comment.id), 0);
-    if (lastId <= seenCommentIdRef.current) return;
-    seenCommentIdRef.current = lastId;
-    if (atBottomRef.current) scrollToBottom();
-  }, [card.comments, cardId, scrollToBottom]);
+    const content = contentRef.current;
+    if (!content) return;
+    const observer = new ResizeObserver(() => {
+      if (openMarkRef.current?.scrolled && atBottomRef.current) scrollToBottom();
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [cardId, scrollToBottom]);
 
   const focusInput = useCallback(() => {
     if (isMobile) return;
@@ -175,11 +178,11 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [cardId, focusInput]);
 
   useEffect(() => {
-    if (!isSending && !isUploading && pendingFocusRef.current) {
+    if (!isSending && pendingFocusRef.current) {
       pendingFocusRef.current = false;
       focusInput();
     }
-  }, [focusInput, isSending, isUploading]);
+  }, [focusInput, isSending]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -191,9 +194,17 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [cardId, dispatch]);
 
+  const canSend = message.trim().length > 0 || draftFiles.length > 0;
+
+  /**
+   * Отправка: `POST …/comments`, затем файлы черновика по одному с `commentId`.
+   * Пузырь висит pending, пока все файлы не легли. Упал файл — комментарий уже есть,
+   * остаток не шлём (тост от apiFetch), автор докинет через правку.
+   */
   const handleSend = useCallback(async () => {
     const body = wrapBareUrls(message.trim());
-    if (!body || isSending) return;
+    const files = draftFiles;
+    if ((!body && files.length === 0) || isSending) return;
 
     const authorName =
       currentUser != null
@@ -208,31 +219,49 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       authorId: currentUser?.id ?? 0,
       createdAt: new Date().toISOString(),
       updatedAt: null,
+      attachments: files.map((file, index) => ({
+        id: -(index + 1),
+        filename: file.name,
+        contentType: file.type || null,
+        sizeBytes: file.size,
+        createdAt: null,
+        previewUrl: null,
+      })),
     };
 
     setMessage('');
+    setDraftFiles([]);
     setPendingComment(tempComment);
     setIsSending(true);
 
     try {
-      await dispatch(createBoardCardComment(cardId, body));
+      const created = await dispatch(createBoardCardComment(cardId, body));
+      if (files.length > 0) {
+        setPendingComment({ ...tempComment, id: created.id });
+        try {
+          await dispatch(uploadBoardCardAttachments(cardId, files, { commentId: created.id, initial: true }));
+        } catch {
+          // Комментарий создан, часть файлов не долетела — тост уже показан.
+        }
+      }
       setPendingComment(null);
     } catch {
       setPendingComment(null);
       setMessage(body);
+      setDraftFiles(files);
     } finally {
       pendingFocusRef.current = true;
       setIsSending(false);
     }
-  }, [cardId, currentUser, dispatch, isSending, message]);
+  }, [cardId, currentUser, dispatch, draftFiles, isSending, message]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
-      if (isSending || isUploading) return;
+      if (isSending) return;
 
-      if (message.trim()) {
+      if (canSend) {
         void handleSend();
       }
     };
@@ -241,45 +270,22 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [handleSend, isSending, isUploading, message]);
+  }, [canSend, handleSend, isSending]);
 
+  /** Файлы копятся в черновике и уезжают вместе с комментарием. */
   const handleAttachmentAdd = useCallback(
-    async (files: File[]) => {
-      if (files.length === 0) return;
-
-      const oversized = getOversizedAttachmentFiles(files);
-      if (oversized.length > 0) {
-        const names = oversized.map((file) => `«${file.name}»`).join(', ');
-        const maxMb = MAX_ATTACHMENT_FILE_SIZE_BYTES / (1024 * 1024);
-        toast.error('Файл слишком большой', {
-          description:
-            oversized.length === 1
-              ? `${names} больше ${maxMb} МБ. Загрузка отменена.`
-              : `${names} больше ${maxMb} МБ. Загрузка всех файлов отменена.`,
-        });
-        return;
-      }
-
-      setIsUploading(true);
-      try {
-        await dispatch(uploadBoardCardAttachments(cardId, files, 'chat'));
-        scrollToBottom();
-      } finally {
-        pendingFocusRef.current = true;
-        setIsUploading(false);
-      }
+    (files: File[]) => {
+      if (files.length === 0 || !acceptCommentFiles(files, draftFiles.length)) return;
+      setDraftFiles((prev) => [...prev, ...files]);
+      focusInput();
     },
-    [cardId, dispatch, scrollToBottom],
+    [draftFiles.length, focusInput],
   );
 
-  const dropzoneRect = useAttachmentDropzone(
-    'kanban-card-edit',
-    handleAttachmentAdd,
-    isSending || isUploading,
-  );
+  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleAttachmentAdd, isSending);
 
   const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    if (isSending || isUploading) return;
+    if (isSending) return;
 
     const items = event.clipboardData?.items;
     if (!items) return;
@@ -300,7 +306,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={contentRef} className="flex flex-col gap-3">
       <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <CommentsTimeline
         card={card}
@@ -309,14 +315,20 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         pendingComment={pendingComment}
       />
 
-      <div className="">
-        <div ref={inputContainerRef} className="flex shrink-0 items-end gap-2 p-1">
+      <div ref={inputContainerRef} className="flex shrink-0 flex-col gap-1 p-1">
+        <DraftFileChips
+          disabled={isSending}
+          files={draftFiles}
+          onChipMouseDown={preventInputBlur}
+          onRemove={(index) => setDraftFiles((prev) => prev.filter((_, i) => i !== index))}
+        />
+        <div className="flex items-end gap-2">
           <TextField className="min-w-0 flex-1" name="task-chat-input">
             <Label className="sr-only">Сообщение в чате</Label>
             <TextArea
               ref={inputRef}
               className="min-h-[88px] w-full border-1 border-gray-300 rounded-lg"
-              disabled={isSending || isUploading}
+              disabled={isSending}
               placeholder="Написать комментарий..."
               rows={4}
               value={message}
@@ -340,26 +352,25 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
           </TextField>
           <div className="flex shrink-0 flex-col gap-1">
             <AttachmentAddZone
-              disabled={isSending || isUploading}
-              isUploading={isUploading}
+              disabled={isSending}
               variant="trigger"
               onAttachmentAdd={handleAttachmentAdd}
             >
               <Button
                 isIconOnly
                 aria-label="Прикрепить файл"
-                isDisabled={isSending || isUploading}
+                isDisabled={isSending}
                 variant="outline"
                 onMouseDown={preventInputBlur}
               >
-                {isUploading ? <Spinner color="current" size="sm" /> : <Paperclip className="size-4" />}
+                <Paperclip className="size-4" />
               </Button>
             </AttachmentAddZone>
             <span className="inline-flex" title="Отправить комментарий">
               <Button
                 isIconOnly
                 aria-label="Отправить комментарий"
-                isDisabled={isSending || isUploading || message.trim().length === 0}
+                isDisabled={isSending || !canSend}
                 variant="primary"
                 onMouseDown={preventInputBlur}
                 onPress={() => void handleSend()}

@@ -1,88 +1,70 @@
-import { countChatTimelineItems } from '@/features/Projects/utils/commentsUtils';
+import { kanbanAttachmentsPath } from '@/components/Attachments/utils';
 import { apiFetch } from '@/lib/api';
-import type { BoardCardAttachment, BoardCardComment } from '@/types/features/projects';
+import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
 import { notifyCardChanged } from '@/redux/taskView/events';
 import type { AppDispatch, RootState } from '../../store';
-
-function cardAttachmentsPath(cardId: number): string {
-  return `/spa/api/kanban/cards/${cardId}/attachments`;
-}
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-function currentComments(state: RootState['taskView'], cardId: number): BoardCardComment[] {
-  if (state.card.data?.id !== cardId) {
-    return [];
+/** Патч карточки: файл комментария лежит в `comments[].attachments`, файл карточки — в `attachments`. */
+function patchFiles(
+  state: RootState['taskView'],
+  cardId: number,
+  commentId: number | undefined,
+  update: (files: BoardCardAttachment[]) => BoardCardAttachment[],
+): Partial<BoardCardDetail> {
+  const card = state.card.data?.id === cardId ? state.card.data : null;
+  if (commentId == null) {
+    return { attachments: update(card?.attachments ?? []) };
   }
-
-  return state.card.data.comments ?? [];
-}
-
-function currentAttachments(state: RootState['taskView'], cardId: number): BoardCardAttachment[] {
-  if (state.card.data?.id !== cardId) {
-    return [];
-  }
-
-  return state.card.data.attachments ?? [];
-}
-
-function mergeAttachment(
-  state: RootState['taskView'],
-  cardId: number,
-  attachment: BoardCardAttachment,
-): BoardCardAttachment[] {
-  return [...currentAttachments(state, cardId), attachment];
-}
-
-function removeAttachment(
-  state: RootState['taskView'],
-  cardId: number,
-  attachmentId: number,
-): BoardCardAttachment[] {
-  return currentAttachments(state, cardId).filter((attachment) => attachment.id !== attachmentId);
-}
-
-function patchAttachmentsWithChatCount(
-  state: RootState['taskView'],
-  cardId: number,
-  attachments: BoardCardAttachment[],
-): { attachments: BoardCardAttachment[]; commentsCount: number } {
-  const comments = currentComments(state, cardId);
-
   return {
-    attachments,
-    commentsCount: countChatTimelineItems(comments, attachments),
+    comments: (card?.comments ?? []).map((comment) =>
+      comment.id === commentId
+        ? { ...comment, attachments: update(comment.attachments ?? []) }
+        : comment,
+    ),
   };
 }
 
-/** Загружает одно вложение — `POST /spa/api/kanban/cards/{cardId}/attachments`. */
+export interface UploadAttachmentOptions {
+  /** Файл комментария (автор, до 8). Без него — файл карточки (editor, до 16). */
+  commentId?: number;
+  /** Файл улетает вместе с новым комментарием — без своей записи в истории. */
+  initial?: boolean;
+}
+
+/**
+ * Загружает одно вложение — `POST …/cards/{cardId}/attachments`,
+ * для комментария `POST …/cards/{cardId}/comments/{commentId}/attachments`.
+ */
 export const uploadBoardCardAttachment = (
   cardId: number,
   file: File,
-  context = 'info',
+  { commentId, initial }: UploadAttachmentOptions = {},
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<BoardCardAttachment> => {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('context', context);
+    if (initial) formData.append('initial', '1');
 
     const accessToken = getState().auth.accessToken;
 
-    const attachment = await apiFetch<BoardCardAttachment>(cardAttachmentsPath(cardId), {
+    const attachment = await apiFetch<BoardCardAttachment>(kanbanAttachmentsPath(cardId, commentId), {
       method: 'POST',
       credentials: 'include',
       headers: authHeaders(accessToken),
       body: formData,
     });
 
-    const state = getState().taskView;
-    const attachments = mergeAttachment(state, cardId, attachment);
-
     notifyCardChanged(dispatch, {
       id: cardId,
-      ...patchAttachmentsWithChatCount(state, cardId, attachments),
+      // Комната задачи могла принести файл комментария раньше ответа POST.
+      ...patchFiles(getState().taskView, cardId, attachment.commentId, (files) => [
+        ...files.filter((item) => item.id !== attachment.id),
+        attachment,
+      ]),
     });
 
     return attachment;
@@ -92,34 +74,33 @@ export const uploadBoardCardAttachment = (
 export const uploadBoardCardAttachments = (
   cardId: number,
   files: File[],
-  context = 'info',
+  options: UploadAttachmentOptions = {},
 ) =>
   async (dispatch: AppDispatch): Promise<BoardCardAttachment[]> => {
     const uploaded: BoardCardAttachment[] = [];
 
     for (const file of files) {
-      uploaded.push(await dispatch(uploadBoardCardAttachment(cardId, file, context)));
+      uploaded.push(await dispatch(uploadBoardCardAttachment(cardId, file, options)));
     }
 
     return uploaded;
   };
 
-/** Удаляет вложение — `DELETE /spa/api/kanban/cards/{cardId}/attachments/{id}`. */
-export const deleteBoardCardAttachment = (cardId: number, attachmentId: number) =>
+/** Удаляет вложение — `DELETE …/attachments/{id}` в коллекции карточки или комментария. */
+export const deleteBoardCardAttachment = (cardId: number, attachment: BoardCardAttachment) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
 
-    await apiFetch(`${cardAttachmentsPath(cardId)}/${attachmentId}`, {
+    await apiFetch(`${kanbanAttachmentsPath(cardId, attachment.commentId)}/${attachment.id}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: authHeaders(accessToken),
     });
 
-    const state = getState().taskView;
-    const attachments = removeAttachment(state, cardId, attachmentId);
-
     notifyCardChanged(dispatch, {
       id: cardId,
-      ...patchAttachmentsWithChatCount(state, cardId, attachments),
+      ...patchFiles(getState().taskView, cardId, attachment.commentId, (files) =>
+        files.filter((item) => item.id !== attachment.id),
+      ),
     });
   };

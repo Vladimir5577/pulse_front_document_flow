@@ -63,19 +63,27 @@ export interface BoardCardComment {
   authorId: number;
   createdAt: string | null;
   updatedAt: string | null;
+  /** Файлы комментария, до 8. */
+  attachments: BoardCardAttachment[];
 }
 
-/** Вложение карточки (`GET /spa/api/kanban/cards/{id}` → `attachments`). */
+/**
+ * Вложение карточки (`attachments`, таблица `kanban_attachment`) или комментария
+ * (`comments[].attachments`, таблица `kanban_card_comment_attachment`). Это разные
+ * таблицы со своими id и путями API: у файла комментария задан `commentId`.
+ */
 export interface BoardCardAttachment {
   id: number;
   filename: string;
   contentType: string | null;
   sizeBytes: number;
-  context: string;
+  /** Только у файла комментария. */
+  commentId?: number;
   createdAt: string | null;
   previewUrl: string | null;
-  authorId: number | null;
-  authorName: string | null;
+  /** Только у файла карточки: у файла комментария автор — автор комментария. */
+  authorId?: number | null;
+  authorName?: string | null;
 }
 
 /** Ребёнок карточки (`GET /spa/api/kanban/cards/{id}` → `children[]`). */

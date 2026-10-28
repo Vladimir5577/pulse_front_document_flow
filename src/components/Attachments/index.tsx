@@ -11,15 +11,10 @@ import { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
 export { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
 export { AttachmentAddZone } from './AttachmentAddZone';
 export { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
-import {
-  filterAttachmentsByContext,
-  getOversizedAttachmentFiles,
-  sortAttachmentsNewestFirst,
-} from './utils';
+import { getOversizedAttachmentFiles, sortAttachmentsNewestFirst } from './utils';
 
 export {
   downloadKanbanAttachment,
-  filterAttachmentsByContext,
   getOversizedAttachmentFiles,
   isDocxAttachment,
   isImageAttachment,
@@ -32,8 +27,6 @@ export {
 export type AttachmentsProps = {
   cardId: number;
   attachments: BoardCardAttachment[];
-  /** Фильтр по `context` (например `description`, `chat`). Без значения — все вложения. */
-  context?: string;
   /** id контейнера, на который вешается drag-and-drop загрузка. */
   dropzoneId?: string;
   emptyLabel?: string;
@@ -48,7 +41,6 @@ export type AttachmentsProps = {
 export function Attachments({
   cardId,
   attachments,
-  context,
   dropzoneId,
   emptyLabel = 'Нет вложений.',
   'aria-label': ariaLabel = 'Вложения',
@@ -93,10 +85,7 @@ export function Attachments({
     actionsDisabled || isUploading,
   );
 
-  const items = useMemo(
-    () => sortAttachmentsNewestFirst(filterAttachmentsByContext(attachments, context)),
-    [attachments, context],
-  );
+  const items = useMemo(() => sortAttachmentsNewestFirst(attachments), [attachments]);
 
   const showEmptyLabel = items.length === 0 && !onAttachmentAdd;
 
