@@ -128,6 +128,7 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   label: 'Сервисы предприятия',
   items: [
     { href: '/inventory', icon: Box, label: 'Имущество' },
+    { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
     {
       href: '/purchases',
       icon: Briefcase,
