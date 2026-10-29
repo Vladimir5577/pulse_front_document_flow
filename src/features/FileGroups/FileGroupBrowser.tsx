@@ -4,6 +4,7 @@ import {
   ArrowDownToLine,
   CloudArrowUpIn,
   EllipsisVertical,
+  Eye,
   FileLetterP,
   FileLetterW,
   FileLetterX,
@@ -552,7 +553,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   ) : null;
 
   const treePanel = (
-    <Widget className="flex h-full min-h-0 flex-col">
+    <Widget className="flex h-full min-h-0 min-w-0 flex-col">
       <Widget.Header className="h-auto min-h-12 shrink-0 flex-col items-stretch gap-2 py-2">
         <div className="flex items-center justify-between gap-2">
           <Widget.Title className="min-w-0 truncate">Каталог</Widget.Title>
@@ -576,14 +577,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         </SearchField>
       </Widget.Header>
 
-      <Widget.Content className="bg-transparent flex min-h-0 flex-1 flex-col p-0 pt-0 shadow-none [box-shadow:none]">
-        <div className="min-h-0 flex-1 overflow-auto p-1">
+      <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col p-0 pt-0 shadow-none [box-shadow:none]">
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto p-1">
           {visibleTree.length === 0 ? (
             <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
           ) : (
             <FileTree
               aria-label="Каталог группы"
-              className="w-full"
+              className="w-full min-w-0 overflow-x-hidden [&_[data-slot=file-tree-item-content]]:min-w-0 [&_[data-slot=file-tree-label]]:flex [&_[data-slot=file-tree-label]]:min-w-0 [&_[data-slot=file-tree-label]]:items-center"
               dragAndDropHooks={dragAndDropHooks}
               expandedKeys={expandedKeys}
               items={visibleTree}
@@ -597,6 +598,8 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             >
               {function renderItem(node: FileGroupTreeNode) {
                 const label = node.kind === 'root' ? detail.group.name : node.name;
+                const file = node.file;
+                const canAssignWriters = owner && file != null && isOfficeFile(file.name);
                 return (
                   <FileTree.Item
                     dragIcon={node.kind === 'root' ? false : undefined}
@@ -609,7 +612,32 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                     }
                     id={node.id}
                     textValue={label}
-                    title={label}
+                    title={
+                      <span className="flex min-w-0 flex-1 items-center">
+                        <span className="min-w-0 flex-1 truncate" title={label}>
+                          {label}
+                        </span>
+                        {canAssignWriters ? (
+                          <span
+                            className="inline-flex shrink-0"
+                            onClick={(event) => event.stopPropagation()}
+                            onPointerDown={(event) => event.stopPropagation()}
+                          >
+                            <ButtonIcon
+                              className="text-muted size-5 min-h-5 min-w-5"
+                              label={`Права записи: ${label}`}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => {
+                                if (file) setWritersFor(file);
+                              }}
+                            >
+                              <Persons className="size-3" />
+                            </ButtonIcon>
+                          </span>
+                        ) : null}
+                      </span>
+                    }
                   >
                     {node.children && node.children.length > 0 ? (
                       <Collection items={node.children}>{renderItem}</Collection>
@@ -626,7 +654,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const contentPanel = (
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col"
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={(event) => {
@@ -645,7 +673,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         </div>
       ) : null}
 
-      <Widget className="flex h-full min-h-0 flex-col">
+      <Widget className="flex h-full min-h-0 min-w-0 flex-col">
         <Widget.Header className="h-auto min-h-12 shrink-0 flex-wrap gap-2 py-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {path.length > 0 ? (
@@ -712,7 +740,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           ) : null}
         </Widget.Header>
 
-        <Widget.Content className="bg-transparent flex min-h-0 flex-1 flex-col overflow-auto p-0 pt-0 shadow-none [box-shadow:none]">
+        <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-0 pt-0 shadow-none [box-shadow:none]">
           {uploading > 0 ? (
             <div className="border-border bg-surface-secondary/60 mx-4 mb-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2">
               <Spinner color="accent" size="sm" />
@@ -749,7 +777,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               ) : null}
             </EmptyState>
           ) : (
-            <div className="flex flex-col gap-4 px-4 pb-4">
+            <div className="flex min-w-0 flex-col gap-4 px-4 pb-4">
               {panelFolders.length > 0 ? (
                 <section className="flex flex-col gap-2">
                   <h2 className="text-muted text-xs font-medium tracking-wide uppercase">
@@ -759,16 +787,18 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                     {panelFolders.map((folder) => (
                       <li key={folder.id} className="min-w-0">
                         <ItemCard
-                          className="hover:bg-surface-tertiary relative min-w-0"
+                          className="hover:bg-surface-tertiary relative w-full min-w-0 overflow-hidden"
                           variant="secondary"
                         >
                           <ItemCard.Icon>
                             <Folder />
                           </ItemCard.Icon>
-                          <ItemCard.Content className="min-w-0">
-                            <ItemCard.Title className="max-w-full">
+                          <ItemCard.Content className="min-w-0 overflow-hidden">
+                            {/* Title сам ставит width:fit-content — без w-full длинное имя раздувает карточку. */}
+                            <ItemCard.Title className="w-full min-w-0">
                               <button
                                 className="block w-full truncate text-left after:absolute after:inset-0 after:rounded-2xl"
+                                title={folder.name}
                                 type="button"
                                 onClick={() => {
                                   setSelectedFileKey(null);
@@ -833,12 +863,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   <h2 className="text-muted text-xs font-medium tracking-wide uppercase">
                     Файлы · {panelFiles.length}
                   </h2>
-                  <ul className="flex flex-col gap-2">
+                  <ul className="flex min-w-0 flex-col gap-2">
                     {panelFiles.map((file) => (
                       <li key={file.id} className="min-w-0">
                         <ItemCard
                           className={cn(
-                            'min-w-0 flex-wrap gap-3',
+                            'w-full min-w-0 overflow-hidden',
                             highlightedFileId === file.id && 'ring-accent ring-2',
                           )}
                           variant="outline"
@@ -846,32 +876,33 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                           <ItemCard.Icon className="bg-surface-secondary">
                             <FileTypeIcon className="size-4" name={file.name} />
                           </ItemCard.Icon>
-                          <ItemCard.Content className="min-w-0 flex-1">
-                            <ItemCard.Title className="max-w-full">
+                          <ItemCard.Content className="min-w-0 overflow-hidden">
+                            <ItemCard.Title className="w-full min-w-0">
                               <span className="block truncate" title={file.name}>
                                 {file.name}
                               </span>
                             </ItemCard.Title>
-                            <ItemCard.Description className="max-w-full">
+                            <ItemCard.Description className="w-full min-w-0">
                               <span className="block truncate">{fileMetaLine(file)}</span>
                             </ItemCard.Description>
                           </ItemCard.Content>
-                          <ItemCard.Action className="flex shrink-0 items-center gap-1">
-                            <Button
+                          <ItemCard.Action className="flex shrink-0 items-center gap-0.5">
+                            <ButtonIcon
+                              label={`${fileActionLabel(file)}: ${file.name}`}
                               size="sm"
-                              variant="secondary"
-                              aria-label={`${fileActionLabel(file)}: ${file.name}`}
+                              variant="ghost"
                               onPress={() => openFile(file)}
                             >
                               {isOfficeFile(file.name) && file.canWrite ? (
                                 <Pencil className="size-3.5" />
+                              ) : isOfficeFile(file.name) ? (
+                                <Eye className="size-3.5" />
                               ) : isImageFile(file.name) ? (
                                 <Picture className="size-3.5" />
                               ) : (
                                 <ArrowDownToLine className="size-3.5" />
                               )}
-                              <span className="hidden sm:inline">{fileActionLabel(file)}</span>
-                            </Button>
+                            </ButtonIcon>
                             {owner ? (
                               <Dropdown>
                                 <ButtonIcon
