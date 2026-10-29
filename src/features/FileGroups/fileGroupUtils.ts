@@ -1,4 +1,4 @@
-import type { FileGroupFileItem } from './api';
+import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 
 /** Офисные форматы открываются в OnlyOffice, остальные — только скачиваются. */
 export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
@@ -68,3 +68,160 @@ export function foldersLabel(count: number): string {
 export function filesLabel(count: number): string {
   return `${count} ${plural(count, 'файл', 'файла', 'файлов')}`;
 }
+
+/** Узел дерева каталога: корень группы, папка или файл. */
+export type FileGroupTreeNode = {
+  /** Ключ для FileTree: `root`, `f<id>` для папки, `d<id>` для файла. */
+  id: string;
+  name: string;
+  kind: 'root' | 'folder' | 'file';
+  /** Папка, в которой лежит узел; у корня и папок верхнего уровня — null. */
+  parentId: number | null;
+  file?: FileGroupFileItem;
+  children?: FileGroupTreeNode[];
+};
+
+export const GROUP_ROOT_KEY = 'root';
+
+export function folderKey(folderId: number): string {
+  return `f${folderId}`;
+}
+
+export function fileKey(fileId: number): string {
+  return `d${fileId}`;
+}
+
+/**
+ * Папка по ключу узла: `null` — корень группы, `undefined` — это файл.
+ * По `undefined` отличаем «перенести в корень» от «цель не папка».
+ */
+export function folderIdFromKey(key: string): number | null | undefined {
+  if (key === GROUP_ROOT_KEY) return null;
+  if (!key.startsWith('f')) return undefined;
+  const id = Number.parseInt(key.slice(1), 10);
+  return Number.isFinite(id) && id > 0 ? id : undefined;
+}
+
+export function fileIdFromKey(key: string): number | undefined {
+  if (!key.startsWith('d')) return undefined;
+  const id = Number.parseInt(key.slice(1), 10);
+  return Number.isFinite(id) && id > 0 ? id : undefined;
+}
+
+/**
+ * Плоские списки папок и файлов → дерево с корнем-группой.
+ * Дети идут в порядке сервера (по имени), папки перед файлами.
+ */
+export function buildGroupTree(
+  groupName: string,
+  folders: FileGroupFolderItem[],
+  files: FileGroupFileItem[],
+): FileGroupTreeNode {
+  const foldersByParent = new Map<number | null, FileGroupFolderItem[]>();
+  for (const folder of folders) {
+    const list = foldersByParent.get(folder.parentId);
+    if (list) list.push(folder);
+    else foldersByParent.set(folder.parentId, [folder]);
+  }
+  const filesByParent = new Map<number | null, FileGroupFileItem[]>();
+  for (const file of files) {
+    const list = filesByParent.get(file.folderId);
+    if (list) list.push(file);
+    else filesByParent.set(file.folderId, [file]);
+  }
+
+  // ponytail: цикл в parent_id невозможен (бэк его не даёт), но без страховки битый
+  // ответ вешает рендер — seen отсекает повторный заход в ту же папку.
+  const seen = new Set<number>();
+  const build = (parentId: number | null): FileGroupTreeNode[] => {
+    const childFolders = (foldersByParent.get(parentId) ?? []).flatMap((folder) => {
+      if (seen.has(folder.id)) return [];
+      seen.add(folder.id);
+      return [
+        {
+          id: folderKey(folder.id),
+          name: folder.name,
+          kind: 'folder' as const,
+          parentId,
+          children: build(folder.id),
+        },
+      ];
+    });
+    const childFiles = (filesByParent.get(parentId) ?? []).map((file) => ({
+      id: fileKey(file.id),
+      name: file.name,
+      kind: 'file' as const,
+      parentId,
+      file,
+    }));
+    return [...childFolders, ...childFiles];
+  };
+
+  return { id: GROUP_ROOT_KEY, name: groupName, kind: 'root', parentId: null, children: build(null) };
+}
+
+/** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */
+export function filterGroupTree(nodes: FileGroupTreeNode[], query: string): FileGroupTreeNode[] {
+  const text = query.trim().toLowerCase();
+  if (!text) return nodes;
+  const walk = (node: FileGroupTreeNode): FileGroupTreeNode | null => {
+    const children = node.children ? filterGroupTree(node.children, text) : undefined;
+    const selfMatches = node.name.toLowerCase().includes(text);
+    if (!selfMatches && (!children || children.length === 0)) return null;
+    return children ? { ...node, children } : node;
+  };
+  return nodes.flatMap((node) => {
+    const filtered = walk(node);
+    return filtered ? [filtered] : [];
+  });
+}
+
+export function collectFolderKeys(nodes: FileGroupTreeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === 'file' ? [] : [node.id, ...collectFolderKeys(node.children ?? [])],
+  );
+}
+
+/** Путь от корня группы до папки включительно; для `null` — только корень. */
+export function findTreePath(
+  root: FileGroupTreeNode,
+  folderId: number | null,
+): FileGroupTreeNode[] {
+  const target = folderId === null ? GROUP_ROOT_KEY : folderKey(folderId);
+  const walk = (node: FileGroupTreeNode, trail: FileGroupTreeNode[]): FileGroupTreeNode[] | null => {
+    const next = [...trail, node];
+    if (node.id === target) return next;
+    for (const child of node.children ?? []) {
+      const found = walk(child, next);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(root, []) ?? [root];
+}
+
+export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTreeNode | undefined {
+  if (root.id === key) return root;
+  for (const child of root.children ?? []) {
+    const found = findTreeNode(child, key);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень группы,
+ * `undefined` — сюда переносить некуда.
+ *
+ * Берём только `on` (сброс на саму строку): порядок внутри папки задаёт сервер по имени,
+ * поэтому «между строками» ничего не значит, а индикатор рисовал бы линию-сортировку.
+ */
+export function dropTargetFolderId(
+  node: FileGroupTreeNode | undefined,
+  dropPosition: 'on' | 'before' | 'after',
+): number | null | undefined {
+  if (!node || dropPosition !== 'on' || node.kind === 'file') return undefined;
+  return folderIdFromKey(node.id);
+}
+
+

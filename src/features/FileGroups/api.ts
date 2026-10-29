@@ -17,6 +17,8 @@ export type FileGroupSummary = {
 export type FileGroupFolderItem = {
   id: number;
   name: string;
+  /** null — папка лежит в корне группы. */
+  parentId: number | null;
 };
 
 export type FileGroupFileItem = {
@@ -24,6 +26,8 @@ export type FileGroupFileItem = {
   name: string;
   size: number;
   canWrite: boolean;
+  /** null — файл лежит в корне группы. */
+  folderId: number | null;
   writers: FileGroupUser[];
 };
 
@@ -151,6 +155,36 @@ export async function deleteFileGroupFolder(groupId: number, folderId: number): 
     cache: 'no-store',
     credentials: 'include',
     headers: authHeaders(),
+  });
+}
+
+/** `parentId: null` — перенести папку в корень группы. */
+export async function moveFileGroupFolder(
+  groupId: number,
+  folderId: number,
+  parentId: number | null,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}/parent`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ parentId: parentId ?? 0 }),
+  });
+}
+
+/** `folderId: null` — перенести файл в корень группы. */
+export async function moveFileGroupFile(
+  groupId: number,
+  fileId: number,
+  folderId: number | null,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}/folder`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ folderId: folderId ?? 0 }),
   });
 }
 

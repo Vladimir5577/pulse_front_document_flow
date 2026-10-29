@@ -2,10 +2,21 @@ import { describe, expect, it } from 'vitest';
 
 import type { FileGroupFileItem } from './api';
 import {
+  GROUP_ROOT_KEY,
+  buildGroupTree,
+  collectFolderKeys,
+  dropTargetFolderId,
   fileActionLabel,
   fileExt,
+  fileIdFromKey,
+  fileKey,
   fileMetaLine,
   filesLabel,
+  filterGroupTree,
+  findTreeNode,
+  findTreePath,
+  folderIdFromKey,
+  folderKey,
   foldersLabel,
   formatFileSize,
   isImageFile,
@@ -18,6 +29,7 @@ const file = (partial: Partial<FileGroupFileItem>): FileGroupFileItem => ({
   name: 'docs.docx',
   size: 2048,
   canWrite: false,
+  folderId: null,
   writers: [],
   ...partial,
 });
@@ -64,5 +76,97 @@ describe('fileGroupUtils', () => {
     expect(foldersLabel(3)).toBe('3 папки');
     expect(filesLabel(1)).toBe('1 файл');
     expect(filesLabel(7)).toBe('7 файлов');
+  });
+
+  it('строит дерево каталога из плоских списков', () => {
+    const tree = buildGroupTree(
+      'Группа',
+      [
+        { id: 1, name: 'Договоры', parentId: null },
+        { id: 2, name: '2026', parentId: 1 },
+        { id: 3, name: 'Архив', parentId: 2 },
+      ],
+      [file({ id: 10, name: 'a.docx', folderId: 2 }), file({ id: 11, name: 'b.pdf', folderId: null })],
+    );
+
+    expect(tree.id).toBe(GROUP_ROOT_KEY);
+    // папки идут перед файлами, в порядке сервера
+    expect(tree.children?.map((node) => node.id)).toEqual([folderKey(1), fileKey(11)]);
+    expect(tree.children?.[0].children?.[0].id).toBe(folderKey(2));
+    expect(tree.children?.[0].children?.[0].children?.map((node) => node.id)).toEqual([
+      folderKey(3),
+      fileKey(10),
+    ]);
+  });
+
+  it('не зацикливается на битом parentId', () => {
+    const tree = buildGroupTree(
+      'Группа',
+      [
+        { id: 1, name: 'A', parentId: 2 },
+        { id: 2, name: 'B', parentId: 1 },
+      ],
+      [],
+    );
+    // оба узла в цикле, корень пуст — но рендер не вешается
+    expect(tree.children).toEqual([]);
+  });
+
+  it('фильтрует с сохранением пути до совпадения', () => {
+    const tree = buildGroupTree(
+      'Группа',
+      [
+        { id: 1, name: 'Договоры', parentId: null },
+        { id: 2, name: 'Счета', parentId: 1 },
+        { id: 3, name: 'Фото', parentId: null },
+      ],
+      [file({ id: 10, name: 'Счёт-фактура.pdf', folderId: 2 })],
+    );
+
+    const filtered = filterGroupTree([tree], 'счёт');
+    // корень → Договоры → Счета → файл: промежуточные папки остаются, соседи отсекаются
+    expect(filtered[0].children?.map((node) => node.name)).toEqual(['Договоры']);
+    expect(filtered[0].children?.[0].children?.map((node) => node.name)).toEqual(['Счета']);
+
+    expect(filterGroupTree([tree], 'нет такого')).toEqual([]);
+  });
+
+  it('разбирает ключи узлов и путь до папки', () => {    expect(folderIdFromKey(GROUP_ROOT_KEY)).toBeNull();
+    expect(folderIdFromKey(folderKey(7))).toBe(7);
+    expect(folderIdFromKey(fileKey(7))).toBeUndefined();
+    expect(fileIdFromKey(fileKey(7))).toBe(7);
+    expect(fileIdFromKey(GROUP_ROOT_KEY)).toBeUndefined();
+
+    const tree = buildGroupTree(
+      'Группа',
+      [
+        { id: 1, name: 'A', parentId: null },
+        { id: 2, name: 'B', parentId: 1 },
+      ],
+      [],
+    );
+    expect(findTreePath(tree, null).map((node) => node.name)).toEqual(['Группа']);
+    expect(findTreePath(tree, 2).map((node) => node.name)).toEqual(['Группа', 'A', 'B']);
+    // папки, которой нет в дереве, — остаёмся на корне
+    expect(findTreePath(tree, 99).map((node) => node.name)).toEqual(['Группа']);
+    expect(collectFolderKeys([tree])).toEqual([GROUP_ROOT_KEY, folderKey(1), folderKey(2)]);
+  });
+
+  it('принимает сброс только внутрь папки', () => {
+    const tree = buildGroupTree(
+      'Группа',
+      [{ id: 1, name: 'A', parentId: null }],
+      [file({ id: 10, name: 'a.docx' })],
+    );
+    const folder = findTreeNode(tree, folderKey(1));
+    const root = findTreeNode(tree, GROUP_ROOT_KEY);
+    const fileNode = findTreeNode(tree, fileKey(10));
+
+    expect(dropTargetFolderId(folder, 'on')).toBe(1);
+    expect(dropTargetFolderId(root, 'on')).toBeNull();
+    // файл — не контейнер, «рядом» — не сортировка
+    expect(dropTargetFolderId(fileNode, 'on')).toBeUndefined();
+    expect(dropTargetFolderId(folder, 'before')).toBeUndefined();
+    expect(dropTargetFolderId(undefined, 'on')).toBeUndefined();
   });
 });
