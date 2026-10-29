@@ -1,17 +1,34 @@
 'use client';
 
-import { TrashBin } from '@gravity-ui/icons';
-import { Button, Input, Label, Spinner, TextField } from '@heroui/react';
+import { EllipsisVertical, Folder, FolderOpen, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { Button, Dropdown, Input, Label, Modal, Skeleton, TextField } from '@heroui/react';
+import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
+import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import { createFileGroup, deleteFileGroup, fetchFileGroups, type FileGroupSummary } from '@/features/FileGroups/api';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { formatDateHumanized } from '@/lib/utils';
+
+import { createFileGroup, deleteFileGroup, fetchFileGroups, renameFileGroup, type FileGroupSummary } from './api';
+import { membersLabel, plural } from './fileGroupUtils';
+
+function groupsCountLabel(count: number): string {
+  return `${count} ${plural(count, 'группа', 'группы', 'групп')}`;
+}
 
 export function FileGroupList() {
   const router = useRouter();
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
+  const formId = useId();
+
   const [items, setItems] = useState<FileGroupSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -28,79 +45,269 @@ export function FileGroupList() {
     void load();
   }, [load]);
 
-  const handleCreate = async () => {
-    const title = name.trim();
-    if (!title) return;
-    setCreating(true);
-    try {
-      await createFileGroup(title);
+  const closeCreate = useCallback((open: boolean) => {
+    setCreateOpen(open);
+    if (!open) {
       setName('');
-      await load();
-      toast.success('Группа создана');
-    } finally {
       setCreating(false);
     }
-  };
+  }, []);
 
-  const handleDelete = async (group: FileGroupSummary) => {
-    if (!window.confirm(`Удалить группу «${group.name}» вместе с файлами?`)) return;
-    await deleteFileGroup(group.id);
-    await load();
-    toast.success('Группа удалена');
-  };
+  const handleCreate = useCallback(async () => {
+    const title = name.trim();
+    if (!title || creating) return;
+    setCreating(true);
+    try {
+      const group = await createFileGroup(title);
+      toast.success('Группа создана');
+      closeCreate(false);
+      // Сразу внутрь: пустая группа полезна только после загрузки файла.
+      router.push(`/file-groups/${group.id}`);
+    } catch {
+      setCreating(false);
+    }
+  }, [closeCreate, creating, name, router]);
+
+  const handleRename = useCallback(
+    async (group: FileGroupSummary) => {
+      const next = await promptDialog({
+        title: 'Переименовать группу',
+        label: 'Название',
+        defaultValue: group.name,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const title = next?.trim();
+      if (!title || title === group.name) return;
+      try {
+        await renameFileGroup(group.id, title);
+        toast.success('Группа переименована');
+        await load();
+      } catch {
+        // apiFetch уже показал причину
+      }
+    },
+    [load, promptDialog],
+  );
+
+  const handleDelete = useCallback(
+    async (group: FileGroupSummary) => {
+      const ok = await confirmDialog({
+        title: `Удалить группу «${group.name}»?`,
+        message: 'Вместе с папками и всеми файлами. Отменить это будет нельзя.',
+        confirmLabel: 'Удалить группу',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await deleteFileGroup(group.id);
+        toast.success('Группа удалена');
+        await load();
+      } catch {
+        // apiFetch уже показал причину
+      }
+    },
+    [confirmDialog, load],
+  );
+
+  const visible = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    if (!text) return items;
+    return items.filter((group) => group.name.toLowerCase().includes(text));
+  }, [items, query]);
+
+  const showSearch = items.length > 5;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
-      <h1 className="text-lg font-semibold">Общие файлы</h1>
-      <p className="text-muted text-sm">
-        Группа и папки. Приглашённые видят все файлы, править офисные может тот, кому создатель выдал запись.
-      </p>
-      <div className="flex items-end gap-2">
-        <TextField className="min-w-0 flex-1" name="file-group-name">
-          <Label>Название группы</Label>
-          <Input
-            value={name}
-            variant="secondary"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') void handleCreate();
-            }}
-          />
-        </TextField>
-        <Button isDisabled={creating || name.trim() === ''} variant="primary" onPress={() => void handleCreate()}>
-          Создать
-        </Button>
-      </div>
-      {loading ? (
-        <div className="flex justify-center py-10">
-          <Spinner color="accent" />
-        </div>
-      ) : items.length === 0 ? (
-        <p className="text-muted text-sm">Групп пока нет.</p>
-      ) : (
-        <ul className="border-border bg-default flex flex-col rounded-xl border">
-          {items.map((group) => (
-            <li key={group.id} className="border-border flex items-center gap-2 border-b px-3 py-2 last:border-b-0">
-              <button
-                className="min-w-0 flex-1 text-left"
-                type="button"
-                onClick={() => router.push(`/file-groups/${group.id}`)}
-              >
-                <span className="block truncate text-sm font-medium">{group.name}</span>
-                <span className="text-muted block truncate text-xs">
-                  {group.isOwner ? 'Вы создатель' : 'Вас пригласили'}
-                  {` · участников ${group.memberCount}`}
-                </span>
-              </button>
-              {group.isOwner ? (
-                <Button isIconOnly aria-label="Удалить группу" size="sm" variant="ghost" onPress={() => void handleDelete(group)}>
-                  <TrashBin />
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col p-2 md:p-6">
+      <Widget className="w-full">
+        <Widget.Header className="h-auto flex-col items-stretch gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <Widget.Title className="block">Группы общих файлов</Widget.Title>
+            <Widget.Description className="mt-1 block max-w-2xl text-pretty">
+              Приглашённые видят все файлы группы. Править офисные документы может тот, кому создатель выдал запись.
+            </Widget.Description>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:shrink-0">
+            {showSearch ? (
+              <div className="w-full sm:w-64">
+                <DocumentsFlowTextFilter
+                  aria-label="Поиск по группам"
+                  placeholder="Название группы"
+                  value={query}
+                  onChange={setQuery}
+                />
+              </div>
+            ) : null}
+            {items.length > 0 ? (
+              <Button className="shrink-0" size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+                <Plus className="size-4" />
+                Создать группу
+              </Button>
+            ) : null}
+          </div>
+        </Widget.Header>
+
+        <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
+          {loading && items.length === 0 ? (
+            <div className="grid grid-cols-1 gap-2 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((key) => (
+                <Skeleton key={key} className="h-[68px] rounded-2xl" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <EmptyState className="py-10">
+              <EmptyState.Header>
+                <EmptyState.Media variant="icon">
+                  <FolderOpen className="size-6" />
+                </EmptyState.Media>
+                <EmptyState.Title>Групп пока нет</EmptyState.Title>
+                <EmptyState.Description className="max-w-sm text-pretty">
+                  Создайте группу, загрузите в неё файлы и пригласите коллег — они получат доступ ко всему содержимому.
+                </EmptyState.Description>
+              </EmptyState.Header>
+              <EmptyState.Content>
+                <Button size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+                  <Plus className="size-4" />
+                  Создать группу
                 </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+              </EmptyState.Content>
+            </EmptyState>
+          ) : visible.length === 0 ? (
+            <EmptyState className="py-10">
+              <EmptyState.Header>
+                <EmptyState.Title>Ничего не найдено</EmptyState.Title>
+                <EmptyState.Description>По запросу «{query.trim()}» групп нет.</EmptyState.Description>
+              </EmptyState.Header>
+              <EmptyState.Content>
+                <Button size="sm" variant="secondary" onPress={() => setQuery('')}>
+                  Сбросить поиск
+                </Button>
+              </EmptyState.Content>
+            </EmptyState>
+          ) : (
+            <div className="flex flex-col gap-2 px-4 pb-4">
+              <p className="text-muted px-1 text-xs">
+                {query.trim() ? `Найдено: ${groupsCountLabel(visible.length)}` : groupsCountLabel(items.length)}
+              </p>
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                {visible.map((group) => (
+                  <li key={group.id} className="min-w-0">
+                    <ItemCard
+                      className="relative min-w-0 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent hover:bg-surface-tertiary"
+                      variant="secondary"
+                    >
+                      <ItemCard.Icon>
+                        <Folder />
+                      </ItemCard.Icon>
+                      <ItemCard.Content className="min-w-0">
+                        <ItemCard.Title className="max-w-full">
+                          <Link
+                            href={`/file-groups/${group.id}`}
+                            prefetch={false}
+                            className="block truncate after:absolute after:inset-0 after:rounded-2xl"
+                          >
+                            {group.name}
+                          </Link>
+                        </ItemCard.Title>
+                        <ItemCard.Description className="max-w-full">
+                          <span className="block truncate">
+                            {group.isOwner ? 'Вы создатель' : 'Вас пригласили'} · {membersLabel(group.memberCount)} ·{' '}
+                            {formatDateHumanized(group.createdAt)}
+                          </span>
+                        </ItemCard.Description>
+                      </ItemCard.Content>
+                      {group.isOwner ? (
+                        <ItemCard.Action className="relative z-10">
+                          <Dropdown>
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Действия с группой «${group.name}»`}
+                            >
+                              <EllipsisVertical className="size-4" />
+                            </Button>
+                            <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+                              <Dropdown.Menu
+                                aria-label={`Действия с группой «${group.name}»`}
+                                onAction={(key) => {
+                                  if (key === 'rename') void handleRename(group);
+                                  if (key === 'delete') void handleDelete(group);
+                                }}
+                              >
+                                <Dropdown.Item id="rename" textValue="Переименовать">
+                                  <Pencil className="text-muted size-4 shrink-0" />
+                                  <Label>Переименовать</Label>
+                                </Dropdown.Item>
+                                <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
+                                  <TrashBin className="text-danger size-4 shrink-0" />
+                                  <Label>Удалить группу</Label>
+                                </Dropdown.Item>
+                              </Dropdown.Menu>
+                            </Dropdown.Popover>
+                          </Dropdown>
+                        </ItemCard.Action>
+                      ) : null}
+                    </ItemCard>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Widget.Content>
+      </Widget>
+
+      <Modal.Backdrop isOpen={createOpen} onOpenChange={closeCreate}>
+        <Modal.Container placement="center">
+          <Modal.Dialog className="max-w-md">
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <Modal.Heading>Новая группа</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <form
+                id={formId}
+                className="pt-1"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void handleCreate();
+                }}
+              >
+                <TextField className="w-full" name="file-group-name">
+                  <Label>Название группы</Label>
+                  <Input
+                    autoFocus
+                    fullWidth
+                    maxLength={255}
+                    placeholder="Например, «Договоры 2026»"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                </TextField>
+                <p className="text-muted mt-3 text-xs">
+                  После создания загрузите файлы и пригласите участников — они увидят всё содержимое группы.
+                </p>
+              </form>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button variant="secondary" onPress={() => closeCreate(false)}>
+                Отмена
+              </Button>
+              <Button
+                type="submit"
+                form={formId}
+                variant="primary"
+                isDisabled={creating || name.trim() === ''}
+                isPending={creating}
+                onPress={() => void handleCreate()}
+              >
+                Создать
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </div>
   );
 }

@@ -245,7 +245,7 @@ export async function fetchFileGroupEditorStatus(
     groupUrl(groupId, `/files/${fileId}/editor`, new URLSearchParams({ saveId })),
     {
       cache: 'no-store',
-    credentials: 'include',
+      credentials: 'include',
       headers: authHeaders(),
     },
   );
