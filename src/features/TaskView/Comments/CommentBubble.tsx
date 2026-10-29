@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Paperclip, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Check, Paperclip, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttachmentAddZone } from '@/components/Attachments';
@@ -41,6 +41,7 @@ type ChatCommentBubbleProps = {
   onShowReaders?: () => void;
   onSave: (commentId: number, changes: CommentEditChanges) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
+  onRegisterDrop: (add: ((files: File[]) => void) | null) => void;
 };
 
 export function CommentBubble({
@@ -52,6 +53,7 @@ export function CommentBubble({
   onShowReaders,
   onSave,
   onDelete,
+  onRegisterDrop,
 }: ChatCommentBubbleProps) {
   const confirmDialog = useConfirm();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -165,10 +167,20 @@ export function CommentBubble({
     };
   }, [cancelEdit, comment.body, draft, filesChanged, handleSave, isBusy, isEditing, wouldBeEmpty]);
 
-  const handleAddFiles = (picked: File[]) => {
-    if (!acceptCommentFiles(picked, visibleCount)) return;
-    setAddedFiles((prev) => [...prev, ...picked]);
-  };
+  const handleAddFiles = useCallback(
+    (picked: File[]) => {
+      if (isBusy) return;
+      if (!acceptCommentFiles(picked, visibleCount)) return;
+      setAddedFiles((prev) => [...prev, ...picked]);
+    },
+    [isBusy, visibleCount],
+  );
+
+  useEffect(() => {
+    if (!isEditing) return;
+    onRegisterDrop(handleAddFiles);
+    return () => onRegisterDrop(null);
+  }, [handleAddFiles, isEditing, onRegisterDrop]);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
@@ -295,7 +307,9 @@ export function CommentBubble({
           {isOwn && (
             <span
               aria-hidden={!canEdit}
-              className="ms-auto inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5"
+              className={`ms-auto inline-flex h-8 shrink-0 items-center justify-end ${
+                isEditing ? 'gap-1' : 'w-[4.25rem] gap-0.5'
+              }`}
             >
               {canEdit && isEditing && (
                 <AttachmentAddZone
@@ -307,15 +321,28 @@ export function CommentBubble({
                     <Button
                       isIconOnly
                       aria-label="Прикрепить файл"
-                      className={commentButtonClassName}
                       isDisabled={isBusy || visibleCount >= MAX_COMMENT_ATTACHMENTS}
                       size="sm"
-                      variant="ghost"
+                      variant="tertiary"
                     >
                       <Paperclip className="size-3.5" />
                     </Button>
                   </span>
                 </AttachmentAddZone>
+              )}
+              {canEdit && isEditing && (
+                <span className="inline-flex" title="Отменить">
+                  <Button
+                    isIconOnly
+                    aria-label="Отменить"
+                    isDisabled={isBusy}
+                    size="sm"
+                    variant="tertiary"
+                    onPress={cancelEdit}
+                  >
+                    <Xmark className="size-3.5" />
+                  </Button>
+                </span>
               )}
               {canEdit && !isEditing && (
                 <span className="inline-flex" title="Удалить комментарий">
@@ -338,10 +365,9 @@ export function CommentBubble({
                     <Button
                       isIconOnly
                       aria-label="Сохранить комментарий"
-                      className={commentButtonClassName}
                       isDisabled={isBusy || wouldBeEmpty}
                       size="sm"
-                      variant="ghost"
+                      variant="primary"
                       onPress={() => void handleSave()}
                     >
                       <Check className="size-3.5" />

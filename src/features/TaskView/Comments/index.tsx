@@ -37,11 +37,12 @@ function preventInputBlur(e: React.MouseEvent) {
   e.preventDefault();
 }
 
-/** Скриншоты из буфера обмена приходят как безымянный image.png — даём осмысленное имя. */
+/** Скриншот из буфера приходит как безымянный image.png — даём имя. Остальные файлы оставляем как есть. */
 function withReadableName(file: File): File {
   if (file.name && file.name !== 'image.png') return file;
-  const ext = file.type.split('/')[1] ?? 'png';
-  return new File([file], `screenshot-${Date.now()}.${ext}`, { type: file.type });
+  const ext = file.type.split('/')[1]?.split('+')[0] || 'bin';
+  const prefix = file.type.startsWith('image/') ? 'screenshot' : 'file';
+  return new File([file], `${prefix}-${Date.now()}.${ext}`, { type: file.type });
 }
 
 interface EditChatProps {
@@ -69,6 +70,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const pendingFocusRef = useRef(false);
   // Клик по вложению выключает отправку по клику снаружи до закрытия задачи.
   const outsideSendDisabledRef = useRef(false);
+  const editingDropRef = useRef<((files: File[]) => void) | null>(null);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -302,7 +304,9 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [canSend, handleSend, isSending]);
 
-  /** Файлы копятся в черновике и уезжают вместе с комментарием. */
+  const registerEditingDrop = useCallback((add: ((files: File[]) => void) | null) => {
+    editingDropRef.current = add;
+  }, []);
   const handleAttachmentAdd = useCallback(
     (files: File[]) => {
       if (files.length === 0 || !acceptCommentFiles(files, draftFiles.length)) return;
@@ -312,7 +316,16 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     [draftFiles.length, focusInput],
   );
 
-  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleAttachmentAdd, isSending);
+  const handleDrop = useCallback((files: File[]) => {
+    const editingAdd = editingDropRef.current;
+    if (editingAdd) {
+      editingAdd(files);
+      return;
+    }
+    handleAttachmentAdd(files);
+  }, [handleAttachmentAdd]);
+
+  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleDrop, isSending);
 
   const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     if (isSending) return;
@@ -320,19 +333,18 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     const items = event.clipboardData?.items;
     if (!items) return;
 
-    const images: File[] = [];
+    const files: File[] = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (item.kind === 'file' && item.type.startsWith('image/')) {
-        const file = item.getAsFile();
-        if (file) images.push(withReadableName(file));
-      }
+      if (item.kind !== 'file') continue;
+      const file = item.getAsFile();
+      if (file) files.push(withReadableName(file));
     }
 
-    if (images.length === 0) return;
+    if (files.length === 0) return;
 
     event.preventDefault();
-    void handleAttachmentAdd(images);
+    void handleAttachmentAdd(files);
   };
 
   return (
@@ -343,6 +355,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         cardId={cardId}
         currentUserId={currentUser?.id}
         pendingComment={pendingComment}
+        onRegisterDrop={registerEditingDrop}
       />
 
       <div ref={inputContainerRef} className="flex shrink-0 flex-col gap-1 p-1">

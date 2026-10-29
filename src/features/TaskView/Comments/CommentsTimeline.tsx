@@ -20,6 +20,8 @@ interface CommentsTimelineProps {
   currentUserId?: number;
   /** Отправляемый комментарий. `id > 0` — уже создан, догружаются файлы: подменяет собой настоящий. */
   pendingComment: BoardCardComment | null;
+  /** Пока комментарий в правке, drop на панель кладёт файлы в него. */
+  onRegisterDrop: (add: ((files: File[]) => void) | null) => void;
 }
 
 export function CommentsTimeline({
@@ -27,6 +29,7 @@ export function CommentsTimeline({
   cardId,
   currentUserId,
   pendingComment,
+  onRegisterDrop,
 }: CommentsTimelineProps) {
   const dispatch = useAppDispatch();
   const [readersCommentId, setReadersCommentId] = useState<number | null>(null);
@@ -92,6 +95,7 @@ export function CommentsTimeline({
               isOwn={currentUserId === comment.authorId}
               isPending={isPending}
               onDelete={handleDeleteComment}
+              onRegisterDrop={onRegisterDrop}
               onSave={handleSaveComment}
               onShowReaders={
                 !isPending && card.parentId == null
