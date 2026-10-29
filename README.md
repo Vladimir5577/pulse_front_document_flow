@@ -17,9 +17,8 @@ npm run dev
 - `/spa/`, `/uploads/`, `/media/` → бэкенд `document_flow` (контейнер `nginx_web`)
   по внутренней docker-сети `project-net`;
 - `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`;
-- схемы → контейнер `js_excalidraw_editor` из [`../js_excalidraw_editor`](../js_excalidraw_editor).
-  Фронт подключает его `/api.js`. Локально сервер на `http://localhost:3010`,
-  на чужом хосте nginx проксирует `/board-relay`. Сцены он сохраняет в API `nginx_web`.
+- `/excalidraw/` → контейнер `js_excalidraw_editor` из [`../js_excalidraw_editor`](../js_excalidraw_editor).
+  Фронт подключает `/excalidraw/api.js` с того же хоста. Сцены редактор сохраняет в API `nginx_web`.
 
 Благодаря этому фронт ходит на API относительными путями (`/spa/...`), CORS не
 нужен, а бэкенд и Mercure наружу не публикуются.
@@ -28,8 +27,8 @@ npm run dev
 Браузер ──► nginx (analytics_nginx, :8081)
               ├─ /                      ──► next:3000        (Next.js)
               ├─ /spa/, /uploads/, /media/ ──► nginx_web      (document_flow)
-              └─ /.well-known/mercure   ──► mercure          (document_flow)
-Браузер ──► js_excalidraw_editor (:3010) ──► nginx_web  (сохранение сцены)
+              ├─ /.well-known/mercure   ──► mercure          (document_flow)
+              └─ /excalidraw/           ──► js_excalidraw_editor:3010
 ```
 
 1. Запустить бэкенд (он создаёт сеть и контейнер `nginx_web`):
