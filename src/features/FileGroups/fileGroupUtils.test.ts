@@ -11,6 +11,7 @@ import {
   fileIdFromKey,
   fileKey,
   fileMetaLine,
+  fileKind,
   filesLabel,
   filterGroupTree,
   findTreeNode,
@@ -76,6 +77,17 @@ describe('fileGroupUtils', () => {
     expect(foldersLabel(3)).toBe('3 папки');
     expect(filesLabel(1)).toBe('1 файл');
     expect(filesLabel(7)).toBe('7 файлов');
+  });
+
+  it('определяет семейство файла для иконки', () => {
+    expect(fileKind('План.DOCX')).toBe('word');
+    expect(fileKind('a.xls')).toBe('excel');
+    expect(fileKind('a.pptx')).toBe('slides');
+    expect(fileKind('a.pdf')).toBe('pdf');
+    expect(fileKind('a.JPG')).toBe('image');
+    expect(fileKind('a.zip')).toBe('archive');
+    expect(fileKind('a.txt')).toBe('other');
+    expect(fileKind('без-расширения')).toBe('other');
   });
 
   it('строит дерево каталога из плоских списков', () => {

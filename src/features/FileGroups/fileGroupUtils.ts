@@ -3,6 +3,7 @@ import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 /** Офисные форматы открываются в OnlyOffice, остальные — только скачиваются. */
 export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
 export const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
 
 /** Серверный лимит `FileGroupStorage::MAX_BYTES`; больше — не отправляем. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -21,6 +22,20 @@ export function isOfficeFile(name: string): boolean {
 
 export function isImageFile(name: string): boolean {
   return IMAGE_EXT.has(fileExt(name));
+}
+
+/** Семейство файла: по нему выбираются иконка и её цвет. */
+export type FileKind = 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
+
+export function fileKind(name: string): FileKind {
+  const ext = fileExt(name);
+  if (ext === 'doc' || ext === 'docx') return 'word';
+  if (ext === 'xls' || ext === 'xlsx') return 'excel';
+  if (ext === 'ppt' || ext === 'pptx') return 'slides';
+  if (ext === 'pdf') return 'pdf';
+  if (IMAGE_EXT.has(ext)) return 'image';
+  if (ARCHIVE_EXT.has(ext)) return 'archive';
+  return 'other';
 }
 
 export function formatFileSize(size: number): string {

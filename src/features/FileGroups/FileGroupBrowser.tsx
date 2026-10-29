@@ -8,6 +8,7 @@ import {
   FileLetterW,
   FileLetterX,
   FileText,
+  FileZipper,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -68,9 +69,9 @@ import {
   collectFolderKeys,
   dropTargetFolderId,
   fileActionLabel,
-  fileExt,
   fileIdFromKey,
   fileKey,
+  fileKind,
   fileMetaLine,
   filterGroupTree,
   filesLabel,
@@ -83,39 +84,35 @@ import {
   isOfficeFile,
   membersLabel,
   type FileGroupTreeNode,
+  type FileKind,
 } from './fileGroupUtils';
 
-const FILE_ICONS = {
-  word: FileLetterW,
-  excel: FileLetterX,
-  slides: FileLetterP,
-  pdf: FileText,
-  image: Picture,
-  other: FileText,
-} as const;
+/**
+ * Иконка по семейству файла. Цвета те же, что в документообороте:
+ * PDF — danger, Word — blue-600, Excel — emerald-600, картинки — accent,
+ * архивы — warning, остальное — muted. Семейство узнаётся до чтения имени.
+ */
+const FILE_ICONS: Record<FileKind, { Icon: typeof FileText; className: string }> = {
+  word: { Icon: FileLetterW, className: 'text-blue-600' },
+  excel: { Icon: FileLetterX, className: 'text-emerald-600' },
+  slides: { Icon: FileLetterP, className: 'text-orange-500' },
+  // Лист, а не «P»: иначе PDF и PowerPoint не отличить без цвета.
+  pdf: { Icon: FileText, className: 'text-danger' },
+  image: { Icon: Picture, className: 'text-accent' },
+  archive: { Icon: FileZipper, className: 'text-warning' },
+  other: { Icon: FileText, className: 'text-muted' },
+};
+
+function FileTypeIcon({ name, className }: { name: string; className?: string }) {
+  const { Icon, className: colorClass } = FILE_ICONS[fileKind(name)];
+  return <Icon aria-hidden className={cn('shrink-0', colorClass, className)} />;
+}
 
 const LG_MEDIA = '(min-width: 1024px)';
 
 const TREE_PANEL_ID = 'file-groups-tree';
 const CONTENT_PANEL_ID = 'file-groups-content';
 const RESIZABLE_AUTO_SAVE_ID = 'file-groups:browser';
-
-function FileTypeIcon({ name, className }: { name: string; className?: string }) {
-  const ext = fileExt(name);
-  const Icon =
-    ext === 'docx' || ext === 'doc'
-      ? FILE_ICONS.word
-      : ext === 'xlsx' || ext === 'xls'
-        ? FILE_ICONS.excel
-        : ext === 'pptx' || ext === 'ppt'
-          ? FILE_ICONS.slides
-          : ext === 'pdf'
-            ? FILE_ICONS.pdf
-            : isImageFile(name)
-              ? FILE_ICONS.image
-              : FILE_ICONS.other;
-  return <Icon aria-hidden className={className} />;
-}
 
 function folderNodeIcon({ isExpanded }: { isExpanded: boolean }) {
   return isExpanded ? (
