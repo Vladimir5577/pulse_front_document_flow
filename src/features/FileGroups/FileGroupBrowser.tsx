@@ -150,10 +150,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [mobileShowContent, setMobileShowContent] = useState(requestedFolderId !== null);
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set([GROUP_ROOT_KEY]));
   const [isDragging, setIsDragging] = useState(false);
-  const [cardDropKey, setCardDropKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
-  /** Ключ файла, который тащат с карточки. DataTransfer в onDrop часто пустой. */
+  /** Ключ файла с карточки. Дерево глушит всплытие drop, а DataTransfer на сбросе часто пустой. */
   const draggingCardKey = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -331,11 +330,21 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         event.target.dropPosition,
       );
       if (targetFolderId === undefined) return;
+      // Карточка справа — не элемент дерева: её ключ лежит в ref, дерево stopPropagation на drop.
+      const cardKey = draggingCardKey.current;
       void Promise.all(
-        event.items.map((item) =>
-          item.kind === 'text' ? item.getText('text/plain').catch(() => '') : Promise.resolve(''),
-        ),
-      ).then((keys) => handleMove(keys.filter(Boolean), targetFolderId));
+        event.items.map(async (item) => {
+          if (item.kind !== 'text') return '';
+          const plain = await item.getText('text/plain').catch(() => '');
+          if (plain) return plain;
+          return item.getText(FILE_CARD_DRAG).catch(() => '');
+        }),
+      ).then((keys) => {
+        const resolved = keys.filter(Boolean);
+        if (resolved.length === 0 && cardKey) resolved.push(cardKey);
+        draggingCardKey.current = null;
+        void handleMove(resolved, targetFolderId);
+      });
     },
   });
 
@@ -561,42 +570,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     </Dropdown>
   ) : null;
 
-  const folderKeyAtPoint = (x: number, y: number): string | null => {
-    const key = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-key]')?.dataset.key;
-    if (!key) return null;
-    const target = dropTargetFolderId(findTreeNode(tree, key), 'on');
-    if (target === undefined) return null;
-    return target === null ? GROUP_ROOT_KEY : folderKey(target);
-  };
-
-  const onCatalogDragOver = (event: DragEvent<HTMLDivElement>) => {
-    if (!draggingCardKey.current) return;
-    const key = folderKeyAtPoint(event.clientX, event.clientY);
-    if (!key) {
-      setCardDropKey(null);
-      return;
-    }
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-    setCardDropKey((current) => (current === key ? current : key));
-  };
-
-  const onCatalogDrop = (event: DragEvent<HTMLDivElement>) => {
-    const raw = draggingCardKey.current;
-    if (!raw) return;
-    event.preventDefault();
-    draggingCardKey.current = null;
-    const key = folderKeyAtPoint(event.nativeEvent.clientX, event.nativeEvent.clientY);
-    setCardDropKey(null);
-    if (!raw || !key) return;
-    const targetFolderId = folderIdFromKey(key);
-    if (targetFolderId === undefined) return;
-    const movedId = fileIdFromKey(raw);
-    const moved = detail.files.find((item) => item.id === movedId);
-    if (!moved || moved.folderId === targetFolderId) return;
-    void handleMove([raw], targetFolderId);
-  };
-
   const treePanel = (
     <Widget className="flex h-full min-h-0 min-w-0 flex-col">
       <Widget.Header className="h-auto min-h-12 shrink-0 flex-col items-stretch gap-2 py-2">
@@ -623,14 +596,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       </Widget.Header>
 
       <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col p-0 pt-0 shadow-none [box-shadow:none]">
-        <div
-          className="min-h-0 min-w-0 flex-1 overflow-auto p-1"
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCardDropKey(null);
-          }}
-          onDragOver={onCatalogDragOver}
-          onDrop={onCatalogDrop}
-        >
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto p-1">
           {visibleTree.length === 0 ? (
             <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
           ) : (
@@ -654,7 +620,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 const canAssignWriters = owner && file != null && isOfficeFile(file.name);
                 return (
                   <FileTree.Item
-                    className={cardDropKey === node.id ? 'bg-accent-soft outline-2 outline-accent' : undefined}
                     dragIcon={node.kind === 'root' ? false : undefined}
                     icon={
                       node.kind === 'file' ? (
@@ -928,12 +893,16 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                           draggable={owner}
                           variant="outline"
                           onDragEnd={() => {
-                            draggingCardKey.current = null;
-                            setCardDropKey(null);
+                            // drop на дереве читает ref синхронно и сам его сбрасывает; здесь — отменённый жест.
+                            requestAnimationFrame(() => {
+                              draggingCardKey.current = null;
+                            });
                           }}
                           onDragStart={(event) => {
                             const key = fileKey(file.id);
                             draggingCardKey.current = key;
+                            // text/plain читает дерево. Свой тип — не Files, иначе правая панель решит, что это загрузка.
+                            event.dataTransfer.setData('text/plain', key);
                             event.dataTransfer.setData(FILE_CARD_DRAG, key);
                             event.dataTransfer.effectAllowed = 'move';
                           }}
