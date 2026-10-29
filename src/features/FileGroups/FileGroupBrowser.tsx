@@ -110,6 +110,8 @@ function FileTypeIcon({ name, className }: { name: string; className?: string })
 }
 
 const LG_MEDIA = '(min-width: 1024px)';
+/** Свой тип, не `Files`: иначе правая панель примет перенос за загрузку с диска. */
+const FILE_CARD_DRAG = 'application/x-file-group-file';
 
 const TREE_PANEL_ID = 'file-groups-tree';
 const CONTENT_PANEL_ID = 'file-groups-content';
@@ -148,8 +150,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [mobileShowContent, setMobileShowContent] = useState(requestedFolderId !== null);
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set([GROUP_ROOT_KEY]));
   const [isDragging, setIsDragging] = useState(false);
+  const [cardDropKey, setCardDropKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
+  /** Ключ файла, который тащат с карточки. DataTransfer в onDrop часто пустой. */
+  const draggingCardKey = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -273,10 +278,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     async (keys: string[], targetFolderId: number | null) => {
       const foldersToMove = keys
         .map(folderIdFromKey)
-        .filter((id): id is number => typeof id === 'number');
+        .filter((id): id is number => typeof id === 'number' && id !== targetFolderId);
       const filesToMove = keys
         .map(fileIdFromKey)
-        .filter((id): id is number => typeof id === 'number');
+        .filter((id): id is number => {
+          if (typeof id !== 'number') return false;
+          const current = detail?.files.find((item) => item.id === id);
+          return !current || current.folderId !== targetFolderId;
+        });
       if (foldersToMove.length === 0 && filesToMove.length === 0) return;
 
       setMoving(true);
@@ -299,15 +308,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         setMoving(false);
       }
     },
-    [apply, groupId, load],
+    [apply, detail, groupId, load],
   );
 
   const { dragAndDropHooks } = useDragAndDrop<string>({
     // Права проверяет бэк (`canManage`); здесь только гасим ручки у участников.
     isDisabled: !(detail?.group.isOwner ?? false) || moving,
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
-    // Перетаскиваем только «в папку», включая корень группы (он тоже строка дерева):
-    // иначе не вернуть файл из подпапки наверх.
+    // Любая строка каталога — цель: папка принимает в себя, файл — в свою папку,
+    // корень группы тоже (иначе не вернуть файл из подпапки наверх).
     getDropOperation: (target) =>
       target.type === 'item' &&
       dropTargetFolderId(findTreeNode(tree, String(target.key)), target.dropPosition) !== undefined
@@ -552,6 +561,42 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     </Dropdown>
   ) : null;
 
+  const folderKeyAtPoint = (x: number, y: number): string | null => {
+    const key = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-key]')?.dataset.key;
+    if (!key) return null;
+    const target = dropTargetFolderId(findTreeNode(tree, key), 'on');
+    if (target === undefined) return null;
+    return target === null ? GROUP_ROOT_KEY : folderKey(target);
+  };
+
+  const onCatalogDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!draggingCardKey.current) return;
+    const key = folderKeyAtPoint(event.clientX, event.clientY);
+    if (!key) {
+      setCardDropKey(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setCardDropKey((current) => (current === key ? current : key));
+  };
+
+  const onCatalogDrop = (event: DragEvent<HTMLDivElement>) => {
+    const raw = draggingCardKey.current;
+    if (!raw) return;
+    event.preventDefault();
+    draggingCardKey.current = null;
+    const key = folderKeyAtPoint(event.nativeEvent.clientX, event.nativeEvent.clientY);
+    setCardDropKey(null);
+    if (!raw || !key) return;
+    const targetFolderId = folderIdFromKey(key);
+    if (targetFolderId === undefined) return;
+    const movedId = fileIdFromKey(raw);
+    const moved = detail.files.find((item) => item.id === movedId);
+    if (!moved || moved.folderId === targetFolderId) return;
+    void handleMove([raw], targetFolderId);
+  };
+
   const treePanel = (
     <Widget className="flex h-full min-h-0 min-w-0 flex-col">
       <Widget.Header className="h-auto min-h-12 shrink-0 flex-col items-stretch gap-2 py-2">
@@ -578,7 +623,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       </Widget.Header>
 
       <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col p-0 pt-0 shadow-none [box-shadow:none]">
-        <div className="min-h-0 min-w-0 flex-1 overflow-auto p-1">
+        <div
+          className="min-h-0 min-w-0 flex-1 overflow-auto p-1"
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCardDropKey(null);
+          }}
+          onDragOver={onCatalogDragOver}
+          onDrop={onCatalogDrop}
+        >
           {visibleTree.length === 0 ? (
             <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
           ) : (
@@ -602,6 +654,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 const canAssignWriters = owner && file != null && isOfficeFile(file.name);
                 return (
                   <FileTree.Item
+                    className={cardDropKey === node.id ? 'bg-accent-soft outline-2 outline-accent' : undefined}
                     dragIcon={node.kind === 'root' ? false : undefined}
                     icon={
                       node.kind === 'file' ? (
@@ -869,9 +922,21 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                         <ItemCard
                           className={cn(
                             'w-full min-w-0 overflow-hidden',
+                            owner && 'cursor-grab active:cursor-grabbing',
                             highlightedFileId === file.id && 'ring-accent ring-2',
                           )}
+                          draggable={owner}
                           variant="outline"
+                          onDragEnd={() => {
+                            draggingCardKey.current = null;
+                            setCardDropKey(null);
+                          }}
+                          onDragStart={(event) => {
+                            const key = fileKey(file.id);
+                            draggingCardKey.current = key;
+                            event.dataTransfer.setData(FILE_CARD_DRAG, key);
+                            event.dataTransfer.effectAllowed = 'move';
+                          }}
                         >
                           <ItemCard.Icon className="bg-surface-secondary">
                             <FileTypeIcon className="size-4" name={file.name} />
@@ -886,7 +951,10 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                               <span className="block truncate">{fileMetaLine(file)}</span>
                             </ItemCard.Description>
                           </ItemCard.Content>
-                          <ItemCard.Action className="flex shrink-0 items-center gap-0.5">
+                          <ItemCard.Action
+                            className="flex shrink-0 items-center gap-0.5"
+                            onDragStart={(event) => event.stopPropagation()}
+                          >
                             <ButtonIcon
                               label={`${fileActionLabel(file)}: ${file.name}`}
                               size="sm"

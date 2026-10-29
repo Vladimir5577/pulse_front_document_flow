@@ -226,16 +226,17 @@ export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTre
 
 /**
  * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень группы,
- * `undefined` — сюда переносить некуда.
+ * `undefined` — строка не из этого дерева.
  *
- * Берём только `on` (сброс на саму строку): порядок внутри папки задаёт сервер по имени,
- * поэтому «между строками» ничего не значит, а индикатор рисовал бы линию-сортировку.
+ * Порядок внутри папки задаёт сервер по имени, поэтому «на строку» и «между строками»
+ * — одно и то же: папка принимает в себя, файл — в свою папку.
  */
 export function dropTargetFolderId(
   node: FileGroupTreeNode | undefined,
-  dropPosition: 'on' | 'before' | 'after',
+  _dropPosition: 'on' | 'before' | 'after',
 ): number | null | undefined {
-  if (!node || dropPosition !== 'on' || node.kind === 'file') return undefined;
+  if (!node) return undefined;
+  if (node.kind === 'file') return node.parentId;
   return folderIdFromKey(node.id);
 }
 

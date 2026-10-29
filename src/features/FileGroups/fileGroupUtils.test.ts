@@ -175,10 +175,10 @@ describe('fileGroupUtils', () => {
     const fileNode = findTreeNode(tree, fileKey(10));
 
     expect(dropTargetFolderId(folder, 'on')).toBe(1);
+    expect(dropTargetFolderId(folder, 'before')).toBe(1);
     expect(dropTargetFolderId(root, 'on')).toBeNull();
-    // файл — не контейнер, «рядом» — не сортировка
-    expect(dropTargetFolderId(fileNode, 'on')).toBeUndefined();
-    expect(dropTargetFolderId(folder, 'before')).toBeUndefined();
+    // файл в корне: сброс на него — тоже в корень, не «внутрь файла»
+    expect(dropTargetFolderId(fileNode, 'on')).toBeNull();
     expect(dropTargetFolderId(undefined, 'on')).toBeUndefined();
   });
 });
