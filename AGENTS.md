@@ -62,7 +62,7 @@ UI на русском языке.
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Kanban / проекты / задачи (Go) | `/spa/api/kanban/*` |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy + nginx-кэш превью | `/media/preview/…` (через nginx) |
 | [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, … |
-| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем (`@excalidraw/excalidraw`) и совместная правка. Свой `docker compose` | `http://localhost:3010/api.js`, через nginx `/board-relay` |
+| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем (`@excalidraw/excalidraw`) и совместная правка. Свой `docker compose` | портал грузит `/excalidraw/api.js`, nginx проксирует на `js_excalidraw_editor:3010` |
 
 - В dev Next.js **проксирует** `/spa/api/*`, `/media/*`, `/uploads/*` на `NEXT_PUBLIC_BACKEND_URL` (по умолчанию `http://localhost:8081`, см. `next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
