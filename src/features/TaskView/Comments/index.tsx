@@ -24,8 +24,11 @@ import {
   maxVisibleCommentId,
   scrollCommentIntoView,
 } from '@/features/Projects/utils/commentsUtils';
+import type { AttachmentFileButton } from '@/components/Attachments/AttachmentFile';
 import { CommentsTimeline } from './CommentsTimeline';
 import { DraftFileChips } from './DraftFileChips';
+
+const COMMENT_DRAFT_BUTTONS: readonly AttachmentFileButton[] = ['download', 'delete'];
 
 const COMMENT_POLL_INTERVAL_MS = 60 * 1000;
 const READ_SCROLL_DEBOUNCE_MS = 1000;
@@ -56,6 +59,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [draftFiles, setDraftFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
+  const pendingBlobUrlsRef = useRef<string[]>([]);
   const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
   const atBottomRef = useRef(true);
 
@@ -63,6 +67,8 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
+  // Клик по вложению выключает отправку по клику снаружи до закрытия задачи.
+  const outsideSendDisabledRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -146,10 +152,22 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     scrollToBottom();
   }, [pendingComment, scrollToBottom]);
 
+  useEffect(() => {
+    if (pendingComment) return;
+    pendingBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    pendingBlobUrlsRef.current = [];
+  }, [pendingComment]);
+
+  useEffect(() => {
+    return () => {
+      pendingBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
   // Лента выросла — новый комментарий, пузырь-черновик сменился настоящим с картинками,
   // comment_updated из комнаты принёс файлы — и пользователь был внизу: держим низ.
   // Следим за высотой контента, а не за id комментариев: рост от файлов приходит
-  // позже самого комментария. Картинки фиксированной высоты (h-16), поэтому рост
+  // позже самого комментария. Плитки фиксированной высоты (100px), поэтому рост
   // случается при рендере, а не при загрузке — одной перемотки хватает.
   useEffect(() => {
     const content = contentRef.current;
@@ -212,6 +230,8 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         currentUser.login
         : 'Вы';
 
+    pendingBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    const blobUrls: string[] = [];
     const tempComment: BoardCardComment = {
       id: -Date.now(),
       body,
@@ -219,15 +239,20 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       authorId: currentUser?.id ?? 0,
       createdAt: new Date().toISOString(),
       updatedAt: null,
-      attachments: files.map((file, index) => ({
-        id: -(index + 1),
-        filename: file.name,
-        contentType: file.type || null,
-        sizeBytes: file.size,
-        createdAt: null,
-        previewUrl: null,
-      })),
+      attachments: files.map((file, index) => {
+        const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+        if (previewUrl) blobUrls.push(previewUrl);
+        return {
+          id: -(index + 1),
+          filename: file.name,
+          contentType: file.type || null,
+          sizeBytes: file.size,
+          createdAt: null,
+          previewUrl,
+        };
+      }),
     };
+    pendingBlobUrlsRef.current = blobUrls;
 
     setMessage('');
     setDraftFiles([]);
@@ -257,6 +282,11 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-attachment-tile]')) {
+        outsideSendDisabledRef.current = true;
+      }
+      if (outsideSendDisabledRef.current) return;
+
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isSending) return;
@@ -316,12 +346,16 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       />
 
       <div ref={inputContainerRef} className="flex shrink-0 flex-col gap-1 p-1">
-        <DraftFileChips
-          disabled={isSending}
-          files={draftFiles}
-          onChipMouseDown={preventInputBlur}
-          onRemove={(index) => setDraftFiles((prev) => prev.filter((_, i) => i !== index))}
-        />
+        {draftFiles.length > 0 ? (
+          <div className="flex flex-wrap gap-2" onMouseDown={preventInputBlur}>
+            <DraftFileChips
+              activeButtons={COMMENT_DRAFT_BUTTONS}
+              disabled={isSending}
+              files={draftFiles}
+              onDelete={(index) => setDraftFiles((prev) => prev.filter((_, i) => i !== index))}
+            />
+          </div>
+        ) : null}
         <div className="flex items-end gap-2">
           <TextField className="min-w-0 flex-1" name="task-chat-input">
             <Label className="sr-only">Сообщение в чате</Label>

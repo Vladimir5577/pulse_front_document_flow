@@ -16,8 +16,12 @@ import {
   isCommentEdited,
   MAX_COMMENT_ATTACHMENTS,
 } from '@/features/Projects/utils/commentsUtils';
+import type { AttachmentFileButton } from '@/components/Attachments/AttachmentFile';
 import { CommentFile } from './CommentFile';
 import { DraftFileChips } from './DraftFileChips';
+
+const COMMENT_VIEW_BUTTONS: readonly AttachmentFileButton[] = ['download'];
+const COMMENT_EDIT_BUTTONS: readonly AttachmentFileButton[] = ['download', 'delete'];
 
 /** Что накопилось за правку комментария; применяется разом при сохранении. */
 export type CommentEditChanges = {
@@ -51,6 +55,8 @@ export function CommentBubble({
 }: ChatCommentBubbleProps) {
   const confirmDialog = useConfirm();
   const containerRef = useRef<HTMLDivElement>(null);
+  // Клик по вложению выключает сохранение по клику снаружи до закрытия задачи.
+  const outsideSaveDisabledRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
@@ -135,6 +141,11 @@ export function CommentBubble({
     if (!isEditing) return;
 
     const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-attachment-tile]')) {
+        outsideSaveDisabledRef.current = true;
+      }
+      if (outsideSaveDisabledRef.current) return;
+
       const container = containerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isBusy) return;
@@ -234,16 +245,17 @@ export function CommentBubble({
         ) : null}
 
         {visibleCount > 0 && (
-          <div className={`flex flex-col gap-1.5 text-sm${comment.body || isEditing ? ' mt-2' : ''}`}>
+          <div className={`flex flex-wrap gap-2${comment.body || isEditing ? ' mt-2' : ''}`}>
             {keptFiles.map((attachment) => (
               <CommentFile
                 key={attachment.id}
+                activeButtons={isEditing ? COMMENT_EDIT_BUTTONS : COMMENT_VIEW_BUTTONS}
                 attachment={attachment}
                 path={kanbanAttachmentsPath(cardId, comment.id)}
                 isPending={isPending}
                 // Последний файл у комментария без текста не снимаем — иначе останется пустое сообщение.
-                removeDisabled={isBusy || (!draft.trim() && visibleCount <= 1)}
-                onRemove={
+                deleteDisabled={isBusy || (!draft.trim() && visibleCount <= 1)}
+                onDelete={
                   isEditing ? () => setRemovedIds((prev) => [...prev, attachment.id]) : undefined
                 }
               />
@@ -251,8 +263,9 @@ export function CommentBubble({
             {/* Пока сохраняем, загруженные файлы приходят в comment.attachments — чипы прячем, чтобы не двоились. */}
             {!isBusy && (
               <DraftFileChips
+                activeButtons={COMMENT_EDIT_BUTTONS}
                 files={addedFiles}
-                onRemove={(index) => setAddedFiles((prev) => prev.filter((_, i) => i !== index))}
+                onDelete={(index) => setAddedFiles((prev) => prev.filter((_, i) => i !== index))}
               />
             )}
           </div>

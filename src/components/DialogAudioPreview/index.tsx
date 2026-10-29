@@ -10,8 +10,10 @@ import { HeaderButtons } from './HeaderButtons';
 
 type DialogAudioPreviewProps = {
   filename: string;
-  /** JWT-защищённый URL для просмотра (inline). */
-  url: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже выбранный файл, ещё не загруженный на сервер. */
+  blob?: Blob;
   /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
   downloadUrl?: string;
   isOpen: boolean;
@@ -30,6 +32,7 @@ function formatTime(seconds: number): string {
 export function DialogAudioPreview({
   filename,
   url,
+  blob,
   downloadUrl = url,
   isOpen,
   onOpenChange,
@@ -55,7 +58,7 @@ export function DialogAudioPreview({
       return;
     }
 
-    if (!accessToken) {
+    if (!blob && (!url || !accessToken)) {
       setBlobUrl(null);
       setFailed(true);
       setLoading(false);
@@ -72,12 +75,14 @@ export function DialogAudioPreview({
     setCurrentTime(0);
     setDuration(0);
 
-    void fetchAuthedBlob(url)
-      .then((blob) => {
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+
+    void source
+      .then((data) => {
         if (cancelled) return;
-        const audioBlob = blob.type.startsWith('audio/')
-          ? blob
-          : new Blob([blob], { type: 'audio/mpeg' });
+        const audioBlob = data.type.startsWith('audio/')
+          ? data
+          : new Blob([data], { type: 'audio/mpeg' });
         objectUrl = URL.createObjectURL(audioBlob);
         setBlobUrl(objectUrl);
       })
@@ -92,7 +97,7 @@ export function DialogAudioPreview({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [accessToken, isOpen, url]);
+  }, [accessToken, blob, isOpen, url]);
 
   useEffect(() => {
     if (!blobUrl) return;
@@ -125,7 +130,7 @@ export function DialogAudioPreview({
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
-            <HeaderButtons downloadUrl={downloadUrl} filename={filename} />
+            <HeaderButtons blob={blob} downloadUrl={downloadUrl} filename={filename} />
           </Modal.Header>
           <Modal.Body className="flex min-h-[160px] items-center justify-center max-sm:min-h-0 max-sm:flex-1">
             {loading ? (
