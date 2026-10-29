@@ -17,8 +17,9 @@ npm run dev
 - `/spa/`, `/uploads/`, `/media/` → бэкенд `document_flow` (контейнер `nginx_web`)
   по внутренней docker-сети `project-net`;
 - `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`;
-- совместная правка схем → контейнер `board_relay` (`ws://localhost:3010`),
-  сцены он сохраняет в API `nginx_web`.
+- схемы → контейнер `js_excalidraw_editor` из [`../js_excalidraw_editor`](../js_excalidraw_editor).
+  Фронт подключает его `/api.js`. Локально сервер на `http://localhost:3010`,
+  на чужом хосте nginx проксирует `/board-relay`. Сцены он сохраняет в API `nginx_web`.
 
 Благодаря этому фронт ходит на API относительными путями (`/spa/...`), CORS не
 нужен, а бэкенд и Mercure наружу не публикуются.
@@ -28,7 +29,7 @@ npm run dev
               ├─ /                      ──► next:3000        (Next.js)
               ├─ /spa/, /uploads/, /media/ ──► nginx_web      (document_flow)
               └─ /.well-known/mercure   ──► mercure          (document_flow)
-Браузер ──► board_relay (:3010) ──► nginx_web  (сохранение сцены)
+Браузер ──► js_excalidraw_editor (:3010) ──► nginx_web  (сохранение сцены)
 ```
 
 1. Запустить бэкенд (он создаёт сеть и контейнер `nginx_web`):
@@ -44,7 +45,14 @@ npm run dev
    docker network create project-net
    ```
 
-2. Собрать фронтенд на хосте и поднять стек:
+2. Поднять relay схем (отдельный контейнер):
+
+   ```bash
+   cd ../js_excalidraw_editor
+   docker compose up -d --build
+   ```
+
+3. Собрать фронтенд на хосте и поднять стек:
 
    ```bash
    cd analytics_platform
@@ -54,7 +62,7 @@ npm run dev
    docker-compose up -d
    ```
 
-3. Открыть приложение: <http://localhost:8081>
+4. Открыть приложение: <http://localhost:8081>
 
 ### Обновление после изменений в коде (`git pull`)
 
@@ -76,7 +84,8 @@ docker-compose restart next      # перечитать свежий .next по�
 docker-compose ps                # статус контейнеров
 docker-compose logs -f nginx     # логи входного nginx
 docker-compose logs -f next      # логи Next.js
-docker-compose logs -f board-relay # логи совместной правки схем
 docker-compose down              # остановить и удалить контейнеры
 ```
+
+Логи relay схем — в его каталоге: `cd ../js_excalidraw_editor && docker compose logs -f`.
 

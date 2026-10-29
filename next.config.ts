@@ -7,7 +7,6 @@ const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://local
 
 const nextConfig: NextConfig = {
   reactStrictMode: false,
-  transpilePackages: ['@excalidraw/excalidraw'],
   devIndicators: false,
   experimental: {
     optimizePackageImports: ['@gravity-ui/icons', '@heroui/react', '@heroui-pro/react'],
