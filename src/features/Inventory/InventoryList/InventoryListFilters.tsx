@@ -13,6 +13,7 @@ import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { exportInventoryItems } from '@/redux/inventory/inventoryThunk';
 
+import { InventoryCategorySelect } from '../components/InventoryCategorySelect';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import {
   INVENTORY_NO_CATEGORY,
@@ -112,7 +113,7 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
   const categoryChoices = useMemo(
     () => [
       { value: INVENTORY_NO_CATEGORY, label: 'Без категории' },
-      ...categories.map((category) => ({ value: String(category.id), label: category.name })),
+      ...categories.map((category) => ({ value: String(category.id), label: category.path })),
     ],
     [categories],
   );
@@ -262,10 +263,11 @@ export function InventoryListFilters({ onCreate }: InventoryListFiltersProps) {
               actionLabel="Выбрать"
               onOpen={() => setOrgPickerOpen(true)}
             />
-            <FilterSelect
+            <InventoryCategorySelect
               label="Категория"
               value={filters.categoryId}
-              choices={categoryChoices}
+              options={[FILTER_CLEAR_OPTION, { value: INVENTORY_NO_CATEGORY, label: 'Без категории' }]}
+              categories={categories}
               onChange={(categoryId) => applyFilterPatch({ categoryId })}
             />
             <FilterSelect
