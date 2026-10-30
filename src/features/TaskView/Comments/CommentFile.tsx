@@ -10,9 +10,6 @@ type CommentFileProps = {
   activeButtons: readonly AttachmentFileButton[];
   /** Файл ещё летит на сервер — вместо «скачать» спиннер, превью недоступно. */
   isPending?: boolean;
-  /** Корзина помечает файл на удаление, на сервер уйдёт при сохранении. */
-  onDelete?: () => void;
-  deleteDisabled?: boolean;
 };
 
 export function CommentFile({
@@ -20,8 +17,6 @@ export function CommentFile({
   attachment,
   activeButtons,
   isPending = false,
-  onDelete,
-  deleteDisabled,
 }: CommentFileProps) {
   const downloadUrl = `${path}/${attachment.id}/download`;
 
@@ -29,13 +24,10 @@ export function CommentFile({
     <AttachmentFile
       activeButtons={activeButtons}
       attachment={attachment}
-      confirmDelete={false}
-      deleteDisabled={deleteDisabled}
       downloadUrl={downloadUrl}
       inlineUrl={`${downloadUrl}?inline=1`}
       isPending={isPending}
       size={100}
-      onDelete={onDelete}
     />
   );
 }

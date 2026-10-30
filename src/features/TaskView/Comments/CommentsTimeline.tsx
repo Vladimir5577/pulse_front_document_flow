@@ -3,15 +3,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import {
-  deleteBoardCardAttachment,
-  uploadBoardCardAttachments,
-} from '@/redux/taskView/thunks/attachments';
-import {
   deleteBoardCardComment,
   updateBoardCardComment,
 } from '@/redux/taskView/thunks/comments';
 import type { BoardCardComment, BoardCardDetail } from '@/types/features/projects';
-import { CommentBubble, type CommentEditChanges } from './CommentBubble';
+import { CommentBubble } from './CommentBubble';
 import { CommentReadersDialog } from './CommentReadersDialog';
 
 interface CommentsTimelineProps {
@@ -20,8 +16,6 @@ interface CommentsTimelineProps {
   currentUserId?: number;
   /** Отправляемый комментарий. `id > 0` — уже создан, догружаются файлы: подменяет собой настоящий. */
   pendingComment: BoardCardComment | null;
-  /** Пока комментарий в правке, drop на панель кладёт файлы в него. */
-  onRegisterDrop: (add: ((files: File[]) => void) | null) => void;
 }
 
 export function CommentsTimeline({
@@ -29,7 +23,6 @@ export function CommentsTimeline({
   cardId,
   currentUserId,
   pendingComment,
-  onRegisterDrop,
 }: CommentsTimelineProps) {
   const dispatch = useAppDispatch();
   const [readersCommentId, setReadersCommentId] = useState<number | null>(null);
@@ -52,22 +45,9 @@ export function CommentsTimeline({
     return [...comments.filter((comment) => comment.id !== pendingComment.id), pendingComment];
   }, [card.comments, pendingComment]);
 
-  /**
-   * Правка применяется разом. Порядок жёсткий: сервер не даст снять последний файл
-   * у комментария без текста и сохранить пустой текст без файлов — поэтому сначала
-   * добавляем файлы, потом текст, потом снимаем. Упал шаг — остаток не шлём (тост от apiFetch).
-   */
   const handleSaveComment = useCallback(
-    async (commentId: number, { body, addedFiles, removedFiles }: CommentEditChanges) => {
-      if (addedFiles.length > 0) {
-        await dispatch(uploadBoardCardAttachments(cardId, addedFiles, { commentId }));
-      }
-      if (body != null) {
-        await dispatch(updateBoardCardComment(cardId, commentId, body));
-      }
-      for (const attachment of removedFiles) {
-        await dispatch(deleteBoardCardAttachment(cardId, attachment));
-      }
+    async (commentId: number, body: string) => {
+      await dispatch(updateBoardCardComment(cardId, commentId, body));
     },
     [cardId, dispatch],
   );
@@ -95,7 +75,6 @@ export function CommentsTimeline({
               isOwn={currentUserId === comment.authorId}
               isPending={isPending}
               onDelete={handleDeleteComment}
-              onRegisterDrop={onRegisterDrop}
               onSave={handleSaveComment}
               onShowReaders={
                 !isPending && card.parentId == null

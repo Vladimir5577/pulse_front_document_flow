@@ -70,7 +70,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const pendingFocusRef = useRef(false);
   // Клик по вложению выключает отправку по клику снаружи до закрытия задачи.
   const outsideSendDisabledRef = useRef(false);
-  const editingDropRef = useRef<((files: File[]) => void) | null>(null);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -304,9 +303,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     };
   }, [canSend, handleSend, isSending]);
 
-  const registerEditingDrop = useCallback((add: ((files: File[]) => void) | null) => {
-    editingDropRef.current = add;
-  }, []);
   const handleAttachmentAdd = useCallback(
     (files: File[]) => {
       if (files.length === 0 || !acceptCommentFiles(files, draftFiles.length)) return;
@@ -316,16 +312,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     [draftFiles.length, focusInput],
   );
 
-  const handleDrop = useCallback((files: File[]) => {
-    const editingAdd = editingDropRef.current;
-    if (editingAdd) {
-      editingAdd(files);
-      return;
-    }
-    handleAttachmentAdd(files);
-  }, [handleAttachmentAdd]);
-
-  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleDrop, isSending);
+  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleAttachmentAdd, isSending);
 
   const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     if (isSending) return;
@@ -355,7 +342,6 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         cardId={cardId}
         currentUserId={currentUser?.id}
         pendingComment={pendingComment}
-        onRegisterDrop={registerEditingDrop}
       />
 
       <div ref={inputContainerRef} className="flex shrink-0 flex-col gap-1 p-1">
