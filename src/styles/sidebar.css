@@ -13,6 +13,15 @@
   position: static;
 }
 
+/* Канбан: документ не скроллится. Иначе шапка (4rem) уезжает, а доска
+   высотой 100dvh−4rem остаётся короче экрана на высоту хидера.
+   Колонки и горизонталь доски скроллятся своими контейнерами. */
+html:has([data-project-screen]),
+html:has([data-project-screen]) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .app-layout__resizable {
   overflow: visible;
 }
