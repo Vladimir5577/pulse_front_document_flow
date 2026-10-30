@@ -8,20 +8,37 @@
   width: 0;
 }
 
-/* фикс хидера — всегда уезжает со скроллом */
+/* Шапка в потоке, не sticky. Документ не скроллится — уезжает контент в main. */
 .app-layout__header {
   position: static;
 }
 
-/* Контент под шапкой не короче экрана. Шапка в потоке и уезжает,
-   но после неё остаётся полный viewport, а не 100dvh−4rem — иначе дырка в 4rem.
-   :only-child — один корень страницы; несколько корней (фрагмент) не раздуваем. */
-.app-layout__main {
-  min-height: 100dvh;
+/* Колонка на экран, main = 100dvh минус фактическая высота шапки.
+   Не calc(100dvh - 4rem): на канбане шапка лейаута пустая.
+   Скролл страницы живёт в main (аналитика тоже), документ не едет. */
+.sidebar__main {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
-.app-layout__main > :only-child {
-  min-height: 100dvh;
+.app-layout__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-layout__main {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html:has([data-app-layout]),
+html:has([data-app-layout]) body {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Канбан: документ не скроллится. Иначе шапка (4rem) уезжает, а доска
