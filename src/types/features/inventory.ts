@@ -23,10 +23,23 @@ export interface InventoryUserRef {
   login: string | null;
 }
 
+/**
+ * Категории вложенные: «Оргтехника / ПК / Мини ПК». Список приходит плоским, уже
+ * в порядке дерева — родитель, за ним его ветка.
+ */
 export interface InventoryCategory {
   id: number;
   name: string;
+  /** null — корневая категория. */
+  parentId: number | null;
+  /** Полный путь от корня, его и показываем в селектах. */
+  path: string;
+  /** Уровень: корень — 1. */
+  level: number;
+  /** Флаг самой категории — его переключает «Активна». */
   isActive: boolean;
+  /** Можно ли выбрать в форме: false, если в архиве она сама или кто-то из предков. */
+  available: boolean;
 }
 
 /**

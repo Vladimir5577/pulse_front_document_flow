@@ -1,18 +1,9 @@
 'use client';
 
-import { Pencil, Tag, TrashBin } from '@gravity-ui/icons';
-import {
-  Button,
-  Chip,
-  Input,
-  Label,
-  Skeleton,
-  Switch,
-  Table,
-  TextField,
-} from '@heroui/react';
+import { CirclePlus, Pencil, Tag, TrashBin } from '@gravity-ui/icons';
+import { Button, Chip, Input, Label, Skeleton, Switch, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -26,12 +17,37 @@ import {
 import type { InventoryCategory } from '@/types/features/inventory';
 
 import { InventoryNav } from '../components/InventoryNav';
+import { InventoryCategorySelect } from '../components/InventoryCategorySelect';
 import { InventorySheet } from '../components/InventorySheet';
 import { INVENTORY_ADMIN_ROLES } from '../constants';
 
+/** Значение селекта родителя «верхний уровень». */
+const ROOT_PARENT = 'root';
+
+/** Столько уровней пускает бэкенд (CategoryTree::MAX_DEPTH). */
+const MAX_CATEGORY_DEPTH = 5;
+
+/**
+ * Ветка категории: она сама и всё, что под ней. Сервер отдаёт список в порядке
+ * дерева, поэтому ветка — это сама категория и идущие за ней строки глубже её уровня.
+ */
+function branchIds(categories: InventoryCategory[], categoryId: number): Set<number> {
+  const start = categories.findIndex((category) => category.id === categoryId);
+  const ids = new Set<number>();
+  if (start === -1) return ids;
+
+  ids.add(categoryId);
+  for (let index = start + 1; index < categories.length; index += 1) {
+    if (categories[index].level <= categories[start].level) break;
+    ids.add(categories[index].id);
+  }
+
+  return ids;
+}
+
 /**
  * Справочник категорий. Правит только главный администратор: категории общие
- * для всех организаций.
+ * для всех организаций. Категории вложенные — «Оргтехника / ПК / Мини ПК».
  */
 export default function InventoryCategories() {
   const dispatch = useAppDispatch();
@@ -43,6 +59,7 @@ export default function InventoryCategories() {
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<InventoryCategory | null>(null);
   const [name, setName] = useState('');
+  const [parentId, setParentId] = useState(ROOT_PARENT);
   const [isActive, setIsActive] = useState(true);
   const [isSubmitting, setSubmitting] = useState(false);
 
@@ -50,9 +67,10 @@ export default function InventoryCategories() {
     void dispatch(fetchInventoryCategories());
   }, [dispatch]);
 
-  const openCreate = useCallback(() => {
+  const openCreate = useCallback((parent: InventoryCategory | null = null) => {
     setEditing(null);
     setName('');
+    setParentId(parent ? String(parent.id) : ROOT_PARENT);
     setIsActive(true);
     setDialogOpen(true);
   }, []);
@@ -60,9 +78,21 @@ export default function InventoryCategories() {
   const openEdit = useCallback((category: InventoryCategory) => {
     setEditing(category);
     setName(category.name);
+    setParentId(category.parentId !== null ? String(category.parentId) : ROOT_PARENT);
     setIsActive(category.isActive);
     setDialogOpen(true);
   }, []);
+
+  // Родителем нельзя выбрать саму категорию и её ветку — сервер ответит
+  // inventory_category_parent_invalid. Последний уровень тоже не годится: под ним
+  // места нет. Глубину переносимой ветки целиком проверяет сервер.
+  const parentChoices = useMemo(() => {
+    const excluded = editing ? branchIds(categories, editing.id) : new Set<number>();
+
+    return categories.filter(
+      (category) => !excluded.has(category.id) && category.level < MAX_CATEGORY_DEPTH,
+    );
+  }, [categories, editing]);
 
   const handleSubmit = useCallback(async () => {
     const trimmed = name.trim();
@@ -70,8 +100,12 @@ export default function InventoryCategories() {
 
     setSubmitting(true);
     try {
+      const parent = parentId === ROOT_PARENT ? null : Number(parentId);
       await dispatch(
-        saveInventoryCategory(editing?.id ?? null, editing ? { name: trimmed, isActive } : { name: trimmed }),
+        saveInventoryCategory(
+          editing?.id ?? null,
+          editing ? { name: trimmed, parentId: parent, isActive } : { name: trimmed, parentId: parent },
+        ),
       );
       toast.success(editing ? 'Категория обновлена' : 'Категория добавлена');
       setDialogOpen(false);
@@ -80,15 +114,15 @@ export default function InventoryCategories() {
     } finally {
       setSubmitting(false);
     }
-  }, [dispatch, editing, isActive, name]);
+  }, [dispatch, editing, isActive, name, parentId]);
 
   const handleDelete = useCallback(
     async (category: InventoryCategory) => {
       const ok = await confirmDialog({
         title: 'Удалить категорию?',
-        message: `«${category.name}» исчезнет из справочника. Удалить получится только `
-          + 'пустую: если в категории есть имущество или назначен ответственный, сервер '
-          + 'откажет. Чтобы просто убрать её из выбора, выключите «Активна».',
+        message: `«${category.path}» исчезнет из справочника. Удалить получится только `
+          + 'пустую: если в категории есть подкатегории, имущество или назначен ответственный, '
+          + 'сервер откажет. Чтобы просто убрать её из выбора, выключите «Активна».',
         confirmLabel: 'Удалить',
         danger: true,
       });
@@ -121,10 +155,10 @@ export default function InventoryCategories() {
             <Widget.Title>Категории имущества</Widget.Title>
             <p className="text-muted text-xs">
               Архивная категория не предлагается при заведении новых позиций, но остаётся
-              у существующих. Удалить можно только пустую.
+              у существующих; в архив уходит вся её ветка. Удалить можно только пустую.
             </p>
           </div>
-          <Button className="shrink-0" variant="primary" size="sm" onPress={openCreate}>
+          <Button className="shrink-0" variant="primary" size="sm" onPress={() => openCreate()}>
             Добавить категорию
           </Button>
         </div>
@@ -153,7 +187,7 @@ export default function InventoryCategories() {
               </EmptyState.Description>
             </EmptyState.Header>
             <EmptyState.Content>
-              <Button variant="primary" size="sm" onPress={openCreate}>
+              <Button variant="primary" size="sm" onPress={() => openCreate()}>
                 Добавить категорию
               </Button>
             </EmptyState.Content>
@@ -167,23 +201,45 @@ export default function InventoryCategories() {
                 <Table.Header className="[&_th]:bg-surface-secondary">
                   <Table.Column isRowHeader>Название</Table.Column>
                   <Table.Column className="w-[140px]">Состояние</Table.Column>
-                  <Table.Column className="w-[120px]">Действия</Table.Column>
+                  <Table.Column className="w-[150px]">Действия</Table.Column>
                 </Table.Header>
                 <Table.Body>
                   {categories.map((category) => (
                     <Table.Row key={category.id} id={String(category.id)}>
-                      <Table.Cell className="font-medium">{category.name}</Table.Cell>
+                      <Table.Cell
+                        className={category.level === 1 ? 'font-medium' : undefined}
+                        style={{ paddingInlineStart: `${category.level * 1.25 - 0.5}rem` }}
+                      >
+                        {category.level > 1 ? <span className="text-muted me-1.5">└</span> : null}
+                        {category.name}
+                      </Table.Cell>
                       <Table.Cell>
                         <Chip
                           size="sm"
-                          color={category.isActive ? 'success' : 'default'}
+                          color={category.available ? 'success' : 'default'}
                           variant="soft"
                         >
-                          <Chip.Label>{category.isActive ? 'Активна' : 'В архиве'}</Chip.Label>
+                          <Chip.Label>
+                            {category.available
+                              ? 'Активна'
+                              : category.isActive
+                                ? 'Архив выше'
+                                : 'В архиве'}
+                          </Chip.Label>
                         </Chip>
                       </Table.Cell>
                       <Table.Cell>
                         <div className="flex gap-1">
+                          {category.level < MAX_CATEGORY_DEPTH ? (
+                            <ButtonIcon
+                              label="Добавить подкатегорию"
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => openCreate(category)}
+                            >
+                              <CirclePlus className="size-4" />
+                            </ButtonIcon>
+                          ) : null}
                           <ButtonIcon
                             label="Изменить категорию"
                             size="sm"
@@ -214,7 +270,7 @@ export default function InventoryCategories() {
       <InventorySheet
         isOpen={isDialogOpen}
         title={editing ? 'Изменение категории' : 'Новая категория'}
-        hint="Архивная категория не предлагается при заведении новых позиций, но остаётся у существующих."
+        hint="Архивная категория не предлагается при заведении новых позиций, но остаётся у существующих. В архив уходит вся её ветка."
         canSubmit={name.trim() !== ''}
         isSubmitting={isSubmitting}
         onOpenChange={setDialogOpen}
@@ -230,6 +286,14 @@ export default function InventoryCategories() {
               onChange={(event) => setName(event.target.value)}
             />
           </TextField>
+
+          <InventoryCategorySelect
+            label="Входит в"
+            value={parentId}
+            options={[{ value: ROOT_PARENT, label: 'Верхний уровень' }]}
+            categories={parentChoices}
+            onChange={setParentId}
+          />
 
           {editing ? (
             <Switch isSelected={isActive} onChange={setIsActive}>

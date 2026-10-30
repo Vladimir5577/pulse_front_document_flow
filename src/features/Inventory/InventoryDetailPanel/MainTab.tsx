@@ -7,6 +7,7 @@ import type { InventoryItem, InventoryItemStatus } from '@/types/features/invent
 
 import { InventoryStatusChip } from '../components/InventoryStatusChip';
 import { INVENTORY_STATUS_CHOICES } from '../constants';
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { formatInventoryPrice, formatUserFull, getInventoryStatusButtonClass } from '../utils';
 import { DETAIL_PANEL_CLASS, InfoRow, SectionWidget } from './DetailShared';
 
@@ -27,6 +28,8 @@ export function MainTab({
   onEdit,
   onDelete,
 }: MainTabProps) {
+  const categoryPath = useCategoryPath();
+
   return (
     <Tabs.Panel id="main" className={DETAIL_PANEL_CLASS}>
       <div className="border-border bg-default/30 shrink-0 rounded-xl border p-3">
@@ -64,7 +67,7 @@ export function MainTab({
           {
             label: 'Категория',
             value: detail.category ? (
-              detail.category.name
+              categoryPath(detail.category)
             ) : (
               <Chip size="sm" color="warning" variant="soft">
                 <Chip.Label>Без категории</Chip.Label>

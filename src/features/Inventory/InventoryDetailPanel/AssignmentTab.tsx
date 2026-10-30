@@ -8,6 +8,7 @@ import { UserAssignDialog } from '@/features/Users/modals/UserAssignDialog';
 import type { InventoryItem } from '@/types/features/inventory';
 
 import { InventoryPickerField } from '../components/InventoryPickerField';
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { InventoryNomenclaturePickerModal } from '../modals/InventoryNomenclaturePickerModal';
 import { InventoryUpdPickerModal } from '../modals/InventoryUpdPickerModal';
 import { formatUserFull } from '../utils';
@@ -37,6 +38,7 @@ export function AssignmentTab({
   onNomenclatureChange,
   onUpdChange,
 }: AssignmentTabProps) {
+  const categoryPath = useCategoryPath();
   const [isUserPickerOpen, setUserPickerOpen] = useState(false);
   const [isOrgPickerOpen, setOrgPickerOpen] = useState(false);
   const [isNomenclaturePickerOpen, setNomenclaturePickerOpen] = useState(false);
@@ -115,7 +117,7 @@ export function AssignmentTab({
         />
 
         <p className="text-muted text-xs">
-          Категория: {detail.category?.name ?? 'без категории'}
+          Категория: {categoryPath(detail.category) ?? 'без категории'}
         </p>
       </div>
 

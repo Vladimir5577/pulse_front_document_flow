@@ -14,6 +14,7 @@ import type { InventoryItem, InventorySortColumn } from '@/types/features/invent
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { InventorySortHeader } from '../components/InventorySortHeader';
 import { InventoryStatusChip } from '../components/InventoryStatusChip';
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { EMPTY_INVENTORY_FILTERS, useInventoryPageUrl } from '../hooks/useInventoryPageUrl';
 import { formatUserShort } from '../utils';
 
@@ -72,7 +73,11 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-function renderCell(columnId: ColumnId, item: InventoryItem) {
+function renderCell(
+  columnId: ColumnId,
+  item: InventoryItem,
+  categoryPath: ReturnType<typeof useCategoryPath>,
+) {
   switch (columnId) {
     case 'inventoryNumber':
       return <span className="text-muted font-mono text-xs">{item.inventoryNumber ?? 'б/н'}</span>;
@@ -93,7 +98,7 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
     case 'category':
       return item.category ? (
         <span className="text-muted text-sm whitespace-normal break-words">
-          {item.category.name}
+          {categoryPath(item.category)}
         </span>
       ) : (
         <Chip size="sm" color="warning" variant="soft">
@@ -120,6 +125,7 @@ function renderCell(columnId: ColumnId, item: InventoryItem) {
 export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryListTableProps) {
   const dispatch = useAppDispatch();
   const { items, filters, loading } = useAppSelector((state) => state.inventory);
+  const categoryPath = useCategoryPath();
   const { setListUrl, setSortInUrl, sortFromUrl } = useInventoryPageUrl();
 
   const hasAppliedFilters = Object.values(filters).some((value) => value.trim() !== '');
@@ -237,7 +243,7 @@ export function InventoryListTable({ selectedItemId, onSelectItem }: InventoryLi
                 >
                   {TABLE_COLUMNS.map((column) => (
                     <Table.Cell key={column.id} className={column.className}>
-                      {renderCell(column.id, item)}
+                      {renderCell(column.id, item, categoryPath)}
                     </Table.Cell>
                   ))}
                 </Table.Row>
