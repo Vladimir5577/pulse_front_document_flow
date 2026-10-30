@@ -6,6 +6,10 @@ export type FileGroupUser = {
   fullName: string;
 };
 
+export type FileGroupMember = FileGroupUser & {
+  canUpload: boolean;
+};
+
 export type FileGroupSummary = {
   id: number;
   name: string;
@@ -28,6 +32,8 @@ export type FileGroupFileItem = {
   canWrite: boolean;
   /** null — файл лежит в корне группы. */
   folderId: number | null;
+  /** Кто загрузил. У файлов создателя группы — null. */
+  authorId: number | null;
   writers: FileGroupUser[];
 };
 
@@ -36,6 +42,7 @@ export type FileGroupDetail = {
     id: number;
     name: string;
     isOwner: boolean;
+    canUpload: boolean;
     owner: FileGroupUser;
     createdAt: string;
   };
@@ -43,7 +50,7 @@ export type FileGroupDetail = {
   breadcrumbs: FileGroupFolderItem[];
   folders: FileGroupFolderItem[];
   files: FileGroupFileItem[];
-  members: FileGroupUser[];
+  members: FileGroupMember[];
 };
 
 export type FileGroupEditorOpen = {
@@ -126,6 +133,21 @@ export async function addFileGroupMember(groupId: number, userId: number, folder
     credentials: 'include',
     headers: authHeaders(true),
     body: JSON.stringify({ userId, folderId: folderId ?? 0 }),
+  });
+}
+
+export async function setFileGroupMemberUpload(
+  groupId: number,
+  userId: number,
+  canUpload: boolean,
+  folderId?: number,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ canUpload, folderId: folderId ?? 0 }),
   });
 }
 

@@ -29,7 +29,9 @@ export function FileGroupWritersDialog({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setPicked(file?.writers.map((writer) => writer.id) ?? []);
+    const ids = file?.writers.map((writer) => writer.id) ?? [];
+    if (file?.authorId != null && !ids.includes(file.authorId)) ids.push(file.authorId);
+    setPicked(ids);
     setSaving(false);
   }, [file]);
 
@@ -58,29 +60,41 @@ export function FileGroupWritersDialog({
           <Modal.Body className="flex flex-col gap-3">
             <p className="text-muted min-w-0 text-xs">
               Файл: <span className="text-foreground break-all">{file?.name}</span>
+              {file?.authorId != null
+                ? '. Автор правит его сам. Здесь — кому ещё разрешить запись.'
+                : '. Отметьте, кто ещё может редактировать.'}
             </p>
             {detail.members.length === 0 ? (
               <p className="text-muted text-sm">Сначала пригласите участников в группу.</p>
             ) : (
               <ul className="flex flex-col gap-1">
-                {detail.members.map((member) => (
-                  <li key={member.id}>
-                    <Checkbox
-                      isSelected={picked.includes(member.id)}
-                      onChange={(selected) =>
-                        setPicked((current) =>
-                          selected ? [...current, member.id] : current.filter((id) => id !== member.id),
-                        )}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <span className="text-sm">{member.fullName}</span>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </li>
-                ))}
+                {detail.members.map((member) => {
+                  const isAuthor = member.id === file?.authorId;
+                  return (
+                    <li key={member.id}>
+                      <Checkbox
+                        isDisabled={isAuthor}
+                        isSelected={picked.includes(member.id)}
+                        onChange={(selected) => {
+                          if (isAuthor) return;
+                          setPicked((current) =>
+                            selected ? [...current, member.id] : current.filter((id) => id !== member.id),
+                          );
+                        }}
+                      >
+                        <Checkbox.Content>
+                          <Checkbox.Control>
+                            <Checkbox.Indicator />
+                          </Checkbox.Control>
+                          <span className="text-sm">
+                            {member.fullName}
+                            {isAuthor ? <span className="text-muted"> · автор</span> : null}
+                          </span>
+                        </Checkbox.Content>
+                      </Checkbox>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Modal.Body>

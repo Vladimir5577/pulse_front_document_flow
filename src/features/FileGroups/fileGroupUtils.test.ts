@@ -31,6 +31,7 @@ const file = (partial: Partial<FileGroupFileItem>): FileGroupFileItem => ({
   size: 2048,
   canWrite: false,
   folderId: null,
+  authorId: null,
   writers: [],
   ...partial,
 });

@@ -468,7 +468,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   );
 
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
-    if (!detail?.group.isOwner) return;
+    if (!detail?.group.canUpload) return;
     // Внутренний перенос из дерева тоже тащат мышью: оверлей «загрузить» только для файлов ОС.
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
@@ -477,7 +477,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   };
 
   const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    if (!detail?.group.isOwner) return;
+    if (!detail?.group.canUpload) return;
     if (!isDragging) return;
     event.preventDefault();
     dragDepth.current = Math.max(0, dragDepth.current - 1);
@@ -485,7 +485,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    if (!detail?.group.isOwner) return;
+    if (!detail?.group.canUpload) return;
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     dragDepth.current = 0;
@@ -533,6 +533,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   }
 
   const owner = detail.group.isOwner;
+  const canUpload = detail.group.canUpload;
   const isEmpty = panelFolders.length === 0 && panelFiles.length === 0;
   const panelTitle = path.at(-1)?.name ?? detail.group.name;
 
@@ -677,7 +678,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       onDragLeave={onDragLeave}
       onDragOver={(event) => {
         // Иначе панель станет «целью» и для внутреннего переноса, где дропа нет.
-        if (owner && event.dataTransfer.types.includes('Files')) event.preventDefault();
+        if (canUpload && event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
       onDrop={onDrop}
     >
@@ -738,22 +739,26 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             ) : null}
             <Widget.Title className="min-w-0 truncate">{panelTitle}</Widget.Title>
           </div>
-          {owner ? (
+          {owner || canUpload ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
-                <FolderPlus className="size-4" />
-                Папка
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                isDisabled={uploading > 0}
-                isPending={uploading > 0}
-                onPress={() => fileInputRef.current?.click()}
-              >
-                <CloudArrowUpIn className="size-4" />
-                Загрузить файл
-              </Button>
+              {owner ? (
+                <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
+                  <FolderPlus className="size-4" />
+                  Папка
+                </Button>
+              ) : null}
+              {canUpload ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isDisabled={uploading > 0}
+                  isPending={uploading > 0}
+                  onPress={() => fileInputRef.current?.click()}
+                >
+                  <CloudArrowUpIn className="size-4" />
+                  Загрузить файл
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </Widget.Header>
@@ -778,19 +783,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 <EmptyState.Description className="max-w-sm text-pretty">
                   {owner
                     ? 'Загрузите файл или создайте папку. Файлы до 10 МБ: Word, Excel, PowerPoint, PDF, картинки и архивы.'
-                    : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
+                    : canUpload
+                      ? 'Загрузите файл. Свой файл сможете править сразу, папки создаёт владелец группы.'
+                      : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
-              {owner ? (
+              {owner || canUpload ? (
                 <EmptyState.Content className="flex-row flex-wrap justify-center gap-2">
-                  <Button size="sm" variant="primary" onPress={() => fileInputRef.current?.click()}>
-                    <CloudArrowUpIn className="size-4" />
-                    Загрузить файл
-                  </Button>
-                  <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
-                    <FolderPlus className="size-4" />
-                    Создать папку
-                  </Button>
+                  {canUpload ? (
+                    <Button size="sm" variant="primary" onPress={() => fileInputRef.current?.click()}>
+                      <CloudArrowUpIn className="size-4" />
+                      Загрузить файл
+                    </Button>
+                  ) : null}
+                  {owner ? (
+                    <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
+                      <FolderPlus className="size-4" />
+                      Создать папку
+                    </Button>
+                  ) : null}
                 </EmptyState.Content>
               ) : null}
             </EmptyState>
@@ -983,7 +994,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 </section>
               ) : null}
 
-              {owner ? (
+              {canUpload ? (
                 <button
                   className="text-muted hover:border-accent hover:text-accent hidden items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-4 text-sm transition-colors sm:flex"
                   type="button"

@@ -1,13 +1,21 @@
 'use client';
 
 import { PersonPlus, Xmark } from '@gravity-ui/icons';
-import { Button, Chip, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
+import { Button, Checkbox, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 
-import { addFileGroupMember, removeFileGroupMember, searchFileGroupUsers, type FileGroupDetail, type FileGroupUser } from './api';
+import {
+  addFileGroupMember,
+  removeFileGroupMember,
+  searchFileGroupUsers,
+  setFileGroupMemberUpload,
+  type FileGroupDetail,
+  type FileGroupMember,
+  type FileGroupUser,
+} from './api';
 
 type FileGroupMembersDialogProps = {
   isOpen: boolean;
@@ -81,6 +89,18 @@ export function FileGroupMembersDialog({
     }
   };
 
+  const handleUpload = async (member: FileGroupMember, canUpload: boolean) => {
+    if (member.canUpload === canUpload) return;
+    setBusyId(member.id);
+    try {
+      onChanged(await setFileGroupMemberUpload(groupId, member.id, canUpload, folderId));
+    } catch {
+      // apiFetch показывает причину
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleRemove = async (member: FileGroupUser) => {
     setBusyId(member.id);
     try {
@@ -103,7 +123,8 @@ export function FileGroupMembersDialog({
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-xs">
-              Участники видят все файлы и папки. Снятие с группы забирает и запись, и просмотр.
+              Участники видят все файлы. Загрузку включает создатель: свой файл автор правит сам,
+              остальных к записи допускает он же.
             </p>
 
             <div className="flex flex-col gap-2">
@@ -111,15 +132,31 @@ export function FileGroupMembersDialog({
               {detail.members.length === 0 ? (
                 <p className="text-muted text-sm">Пока только вы.</p>
               ) : (
-                <ul className="flex flex-wrap gap-1.5">
+                <ul className="flex flex-col gap-1">
                   {detail.members.map((member) => (
-                    <li key={member.id}>
-                      <Chip color="accent" size="sm" variant="soft" className="max-w-full pe-1">
-                        <Chip.Label className="truncate">{member.fullName}</Chip.Label>
+                    <li key={member.id} className="flex items-center justify-between gap-2 py-0.5">
+                      <span className="min-w-0 truncate text-sm">{member.fullName}</span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        {canManage ? (
+                          <Checkbox
+                            isDisabled={busyId !== null}
+                            isSelected={member.canUpload}
+                            onChange={(selected) => void handleUpload(member, selected)}
+                          >
+                            <Checkbox.Content>
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                              <span className="text-xs">Может загружать</span>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        ) : member.canUpload ? (
+                          <span className="text-muted text-xs">может загружать</span>
+                        ) : null}
                         {canManage ? (
                           <ButtonIcon
                             label={`Убрать из группы: ${member.fullName}`}
-                            className="text-inherit max-h-4 max-w-4 min-h-4 min-w-4 shrink-0 hover:bg-transparent"
+                            className="size-6 min-h-6 min-w-6 shrink-0"
                             isDisabled={busyId !== null}
                             size="sm"
                             variant="ghost"
@@ -128,7 +165,7 @@ export function FileGroupMembersDialog({
                             <Xmark className="size-3" />
                           </ButtonIcon>
                         ) : null}
-                      </Chip>
+                      </span>
                     </li>
                   ))}
                 </ul>
