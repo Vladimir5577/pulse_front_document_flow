@@ -2,17 +2,7 @@
 
 import { Boxes3, Pencil, TrashBin } from '@gravity-ui/icons';
 import type { Key, SortDescriptor } from '@heroui/react';
-import {
-  Button,
-  Chip,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  Skeleton,
-  Table,
-  TextField,
-} from '@heroui/react';
+import { Button, Chip, Input, Label, Skeleton, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -33,9 +23,11 @@ import {
 import type { InventoryNomenclature, InventoryNomenclatureSortColumn } from '@/types/features/inventory';
 
 import { InventoryNav } from '../components/InventoryNav';
+import { InventoryCategorySelect } from '../components/InventoryCategorySelect';
 import { InventorySheet } from '../components/InventorySheet';
 import { InventorySortHeader } from '../components/InventorySortHeader';
 import { DEFAULT_INVENTORY_PAGE_SIZE, INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../constants';
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { useNomenclaturePageUrl } from '../hooks/useNomenclaturePageUrl';
 
 /** Как в пикере вида: пауза, чтобы набор не превратился в запрос на каждую букву. */
@@ -55,6 +47,7 @@ export default function InventoryNomenclature() {
     nomenclatureTotal,
     categories,
   } = useAppSelector((state) => state.inventory);
+  const categoryPath = useCategoryPath();
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
   const canManage = INVENTORY_ADMIN_ROLES.some((role) => userRoles.includes(role));
   const confirmDialog = useConfirm();
@@ -194,7 +187,7 @@ export default function InventoryNomenclature() {
   }
 
   const activeCategories = categories.filter(
-    (category) => category.isActive || String(category.id) === categoryId,
+    (category) => category.available || String(category.id) === categoryId,
   );
 
   return (
@@ -285,7 +278,7 @@ export default function InventoryNomenclature() {
                       </Table.Cell>
                       <Table.Cell>
                         {item.category ? (
-                          <span className="text-muted text-sm">{item.category.name}</span>
+                          <span className="text-muted text-sm">{categoryPath(item.category)}</span>
                         ) : (
                           <Chip size="sm" color="warning" variant="soft">
                             <Chip.Label>Без категории</Chip.Label>
@@ -366,37 +359,13 @@ export default function InventoryNomenclature() {
             />
           </TextField>
 
-          <Select
-            className="w-full"
+          <InventoryCategorySelect
+            label="Категория"
             value={categoryId}
-            onChange={(next: Key | null) =>
-              setCategoryId(next ? String(next) : INVENTORY_NO_CATEGORY)}
-            aria-label="Категория"
-          >
-            <Label>Категория</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id={INVENTORY_NO_CATEGORY} textValue="Без категории">
-                  Без категории
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {activeCategories.map((category) => (
-                  <ListBox.Item
-                    key={category.id}
-                    id={String(category.id)}
-                    textValue={category.name}
-                  >
-                    {category.name}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+            options={[{ value: INVENTORY_NO_CATEGORY, label: 'Без категории' }]}
+            categories={activeCategories}
+            onChange={setCategoryId}
+          />
         </div>
       </InventorySheet>
     </div>
