@@ -12,6 +12,7 @@ import { store } from '@/redux/store';
 import {
   boardServerUrl,
   fetchDocumentBoard,
+  revokeDocumentBoardUsers,
   saveDocumentBoardScene,
   updateDocumentBoard,
   type DocumentBoardDetail,
@@ -223,12 +224,16 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
 
   const saveParticipants = async (nextParticipants: DocumentBoardUser[]) => {
     if (!board?.canManage) return;
+    const removed = participants
+      .filter((user) => !nextParticipants.some((item) => item.id === user.id))
+      .map((user) => user.id);
     setParticipants(nextParticipants);
     const next = await updateDocumentBoard(board.id, {
       userIds: nextParticipants.map((user) => user.id),
     });
     setParticipants(next.participants);
     setBoard(next);
+    if (removed.length > 0) await revokeDocumentBoardUsers(board.id, removed);
   };
 
   if (failed) {

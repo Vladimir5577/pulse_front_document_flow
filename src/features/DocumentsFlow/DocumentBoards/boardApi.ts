@@ -80,6 +80,16 @@ export async function updateDocumentBoard(
   return data.board;
 }
 
+export async function revokeDocumentBoardUsers(boardId: number, userIds: number[]): Promise<void> {
+  if (userIds.length === 0) return;
+  const response = await fetch(`${boardServerUrl()}/boards/${boardId}/revoke`, {
+    method: 'POST',
+    headers: authHeaders(true),
+    body: JSON.stringify({ userIds }),
+  });
+  if (!response.ok) throw new Error('board revoke failed');
+}
+
 export async function saveDocumentBoardScene(
   boardId: number,
   scene: DocumentBoardScene,
