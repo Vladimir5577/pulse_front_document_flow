@@ -122,6 +122,33 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
 
     let disposed = false;
     let saveTimer: number | null = null;
+    let pendingScene: DocumentBoardScene | null = null;
+    let writeId = 0;
+    let tail: Promise<void> = Promise.resolve();
+    const commit = (scene: DocumentBoardScene, keepalive = false, quiet = false) => {
+      pendingScene = null;
+      const id = ++writeId;
+      const run = () =>
+        saveDocumentBoardScene(current.id, scene, { keepalive, quiet: keepalive || quiet });
+      const op = tail.then(run, run);
+      tail = op.then(
+        () => undefined,
+        () => undefined,
+      );
+      void op.catch(() => {
+        if (keepalive || id !== writeId || pendingScene) return;
+        pendingScene = scene;
+        saveTimer = window.setTimeout(() => {
+          saveTimer = null;
+          if (id === writeId && pendingScene === scene) commit(scene, false, true);
+        }, 2000);
+      });
+    };
+    const flushPending = (keepalive: boolean) => {
+      if (saveTimer !== null) window.clearTimeout(saveTimer);
+      saveTimer = null;
+      if (pendingScene) commit(pendingScene, keepalive);
+    };
     const onSave = (event: Event) => {
       const detail = (event as CustomEvent<{ elements?: unknown[]; files?: Record<string, unknown> }>).detail;
       if (!detail || !Array.isArray(detail.elements)) return;
@@ -129,15 +156,24 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
       const elements = detail.elements;
       const files =
         detail.files && typeof detail.files === 'object' && !Array.isArray(detail.files) ? detail.files : {};
+      pendingScene = { elements, files };
+      if (disposed) {
+        flushPending(false);
+        return;
+      }
       saveTimer = window.setTimeout(() => {
-        void saveDocumentBoardScene(current.id, { elements, files });
+        saveTimer = null;
+        if (pendingScene) commit(pendingScene);
       }, 1500);
     };
+    // ponytail: pagehide PUT uses fetch keepalive, browsers cap that body near 64KB. A larger scene stays on the relay.
+    const onPageHide = () => flushPending(true);
     const onLive = (event: Event) => {
       setLive((event as CustomEvent<{ live?: boolean }>).detail?.live === true);
     };
     host.addEventListener('board-save', onSave);
     host.addEventListener('board-live', onLive);
+    window.addEventListener('pagehide', onPageHide);
 
     void loadBoardApi(`${boardServerUrl()}/api.js`)
       .then(() => {
@@ -160,11 +196,15 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
 
     return () => {
       disposed = true;
-      host.removeEventListener('board-save', onSave);
-      host.removeEventListener('board-live', onLive);
-      if (saveTimer !== null) window.clearTimeout(saveTimer);
+      window.removeEventListener('pagehide', onPageHide);
+      flushPending(false);
       editorRef.current?.destroy();
       editorRef.current = null;
+      window.setTimeout(() => {
+        flushPending(false);
+        host.removeEventListener('board-save', onSave);
+        host.removeEventListener('board-live', onLive);
+      }, 0);
     };
   }, [board?.id]);
 

@@ -83,12 +83,15 @@ export async function updateDocumentBoard(
 export async function saveDocumentBoardScene(
   boardId: number,
   scene: DocumentBoardScene,
+  opts?: { keepalive?: boolean; quiet?: boolean },
 ): Promise<void> {
   await apiFetch<void>(documentsFlowUrl(`/boards/${boardId}/scene`), {
     method: 'PUT',
     credentials: 'include',
+    keepalive: opts?.keepalive === true,
     headers: authHeaders(true),
     body: JSON.stringify(scene),
+    isCustomErrorHandler: opts?.quiet === true || opts?.keepalive === true,
   });
 }
 
