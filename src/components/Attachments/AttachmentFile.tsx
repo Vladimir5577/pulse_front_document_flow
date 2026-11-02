@@ -230,6 +230,7 @@ export function AttachmentFile(props: AttachmentFileProps) {
         {isImage && imageSrc ? (
           imageSrc.startsWith('blob:') ? (
             // ponytail: next/image не принимает blob:, обычный img пока превью локальное
+            // eslint-disable-next-line @next/next/no-img-element
             <img alt={filename} className="pointer-events-none size-full object-cover" src={imageSrc} />
           ) : (
             <Image
