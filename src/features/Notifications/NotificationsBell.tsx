@@ -3,6 +3,7 @@
 import { Bell } from '@gravity-ui/icons';
 import { Dropdown, Spinner } from '@heroui/react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -45,8 +46,17 @@ function formatNotificationTime(createdAt: string): string {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 }
 
+function taskIdFromPathname(pathname: string): number | null {
+  const match = /\/task-(\d+)$/.exec(pathname);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return id > 0 ? id : null;
+}
+
 export function NotificationsBell() {
   const dispatch = useAppDispatch();
+  const pathname = usePathname();
+  const routeTaskId = taskIdFromPathname(pathname);
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount } = useAppSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
@@ -258,7 +268,7 @@ export function NotificationsBell() {
                           handleMarkAsRead(notification.id);
                           if (taskId == null) return;
                           event.preventDefault();
-                          setSelectedCardId(taskId);
+                          if (taskId !== routeTaskId) setSelectedCardId(taskId);
                         }}
                       >
                         <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
@@ -292,7 +302,7 @@ export function NotificationsBell() {
           </div>
         </Dropdown.Popover>
       </Dropdown>
-      {selectedCardId != null ? (
+      {selectedCardId != null && selectedCardId !== routeTaskId ? (
         <AppAside>
           <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
             <TaskView
