@@ -2,6 +2,7 @@
 
 import {
   ArrowDownToLine,
+  ArrowRotateRight,
   CloudArrowUpIn,
   EllipsisVertical,
   Eye,
@@ -136,6 +137,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const [detail, setDetail] = useState<FileGroupDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [writersFor, setWritersFor] = useState<FileGroupFileItem | null>(null);
   const [groupNameOpen, setGroupNameOpen] = useState(false);
@@ -169,6 +171,19 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Повторный запрос не сбрасывает уже показанный каталог: ошибка сети не должна
+  // подменять группу экраном «недоступна».
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setDetail(await fetchFileGroup(groupId));
+    } catch {
+      // apiFetch показывает причину
+    } finally {
+      setRefreshing(false);
+    }
+  }, [groupId]);
 
   const apply = useCallback((next: FileGroupDetail) => setDetail(next), []);
 
@@ -739,28 +754,36 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             ) : null}
             <Widget.Title className="min-w-0 truncate">{panelTitle}</Widget.Title>
           </div>
-          {owner || canUpload ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {owner ? (
-                <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
-                  <FolderPlus className="size-4" />
-                  Папка
-                </Button>
-              ) : null}
-              {canUpload ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  isDisabled={uploading > 0}
-                  isPending={uploading > 0}
-                  onPress={() => fileInputRef.current?.click()}
-                >
-                  <CloudArrowUpIn className="size-4" />
-                  Загрузить файл
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={refreshing}
+              isPending={refreshing}
+              onPress={() => void refresh()}
+            >
+              <ArrowRotateRight className="size-4" />
+              Обновить
+            </Button>
+            {owner ? (
+              <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
+                <FolderPlus className="size-4" />
+                Папка
+              </Button>
+            ) : null}
+            {canUpload ? (
+              <Button
+                size="sm"
+                variant="primary"
+                isDisabled={uploading > 0}
+                isPending={uploading > 0}
+                onPress={() => fileInputRef.current?.click()}
+              >
+                <CloudArrowUpIn className="size-4" />
+                Загрузить файл
+              </Button>
+            ) : null}
+          </div>
         </Widget.Header>
 
         <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-0 pt-0 shadow-none [box-shadow:none]">
