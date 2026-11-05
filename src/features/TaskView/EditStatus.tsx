@@ -37,7 +37,6 @@ function ColumnStatusBadge({
       className={`inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm ${className ?? ''}`}
       style={{ backgroundColor: columnColorMix(color, 35) }}
     >
-      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
       {title}
     </span>
   );
