@@ -1,5 +1,5 @@
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
-import { formatDuration } from '@/lib/utils';
+import { formatDateTimeHumanized, formatDuration } from '@/lib/utils';
 import { i18n } from '@/localization';
 import type { BoardColumn, ProjectMember } from '@/types/features/projects';
 
@@ -82,6 +82,11 @@ export function historyDiffLine(
 
   if (action === 'board.updated.done_column') {
     return `${formatColumn(before, names.column)} → ${formatColumn(after, names.column)}`;
+  }
+
+  if (action === 'board.updated.archived') {
+    const label = (value?: string) => (value ? formatDateTimeHumanized(value) : 'Активная');
+    return `${label(before)} → ${label(after)}`;
   }
 
   if (!before && !after) return null;

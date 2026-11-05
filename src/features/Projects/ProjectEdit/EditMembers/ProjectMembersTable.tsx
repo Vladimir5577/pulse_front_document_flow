@@ -1,12 +1,11 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { Chip, ListBox, Select, Spinner, Table } from '@heroui/react';
+import { Button, Chip, ListBox, Select, Spinner, Table } from '@heroui/react';
 import { PersonXmark } from '@gravity-ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { KANBAN_MEMBER_ROLES } from '@/features/Projects/ProjectEdit/constants';
@@ -141,13 +140,13 @@ export function ProjectMembersTable({
     <div className="flex w-full flex-col gap-4">
       <Table variant="primary">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Участники проекта" className="min-w-[640px]">
+          <Table.Content aria-label="Участники проекта" className="min-w-[760px]">
             <Table.Header
               columns={[
                 { id: 'user', name: 'Пользователь' },
                 { id: 'profession', name: 'Профессия' },
                 { id: 'role', name: 'Роль' },
-                ...(isProjectAdmin ? [{ id: 'actions', name: 'Действия', className: 'w-[100px] text-end' }] : []),
+                ...(isProjectAdmin ? [{ id: 'actions', name: 'Действия', className: 'w-[180px] text-end' }] : []),
               ]}
             >
               {(column) => (
@@ -219,10 +218,10 @@ export function ProjectMembersTable({
                     {isProjectAdmin ? (
                       <Table.Cell className="text-end">
                         {canRemoveMember(member, currentUserId) ? (
-                          <ButtonIcon
-                            label="Исключить из проекта"
+                          <Button
                             size="sm"
-                            variant="danger"
+                            variant="danger-soft"
+                            className="shrink-0"
                             isDisabled={isMemberUpdating || updatingMemberUserId != null}
                             onPress={() => void handleRemoveMember(member)}
                           >
@@ -231,7 +230,8 @@ export function ProjectMembersTable({
                             ) : (
                               <PersonXmark className="size-4" />
                             )}
-                          </ButtonIcon>
+                            Исключить
+                          </Button>
                         ) : null}
                       </Table.Cell>
                     ) : null}

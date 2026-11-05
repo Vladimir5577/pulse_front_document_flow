@@ -131,6 +131,39 @@ export const patchProjectBoardDoneColumn = (
     return board;
   };
 
+export const patchProjectBoardArchived = (
+  projectId: number,
+  boardId: number,
+  archived: boolean,
+) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<ProjectBoard | null> => {
+    const accessToken = getState().auth.accessToken;
+
+    const board = await apiFetch<ProjectBoard>(
+      `/spa/api/kanban/projects/${projectId}/boards/${boardId}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ archived }),
+      },
+    );
+
+    dispatch(
+      projectBoardPatched({
+        board: {
+          id: board.id,
+          archivedAt: board.archivedAt ?? null,
+          updatedAt: board.updatedAt,
+        },
+      }),
+    );
+    return board;
+  };
+
 export const patchProjectBoardPosition = (
   projectId: number,
   boardId: number,

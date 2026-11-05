@@ -16,6 +16,8 @@ export interface ProjectBoard {
   position: number;
   updatedAt: string | null;
   doneColumnId: number | null;
+  /** NULL — активна. Время — когда доску убрали из вкладок. */
+  archivedAt: string | null;
 }
 
 export interface BoardCardLabel {

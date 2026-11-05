@@ -109,14 +109,15 @@ export const updateProject = (projectId: number, payload: UpdateProjectPayload) 
     return updated;
   };
 
-export const fetchProjectById = (id: number) =>
+export const fetchProjectById = (id: number, includeArchived = false) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(projectViewFetch(id));
 
       const accessToken = getState().auth.accessToken;
+      const archived = includeArchived ? '?includeArchived=1' : '';
 
-      const data = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${id}`, {
+      const data = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${id}${archived}`, {
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
