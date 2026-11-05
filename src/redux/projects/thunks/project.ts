@@ -112,7 +112,7 @@ export const updateProject = (projectId: number, payload: UpdateProjectPayload) 
 export const fetchProjectById = (id: number, includeArchived = false) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
-      dispatch(projectViewFetch(id));
+      dispatch(projectViewFetch({ id, includeArchived }));
 
       const accessToken = getState().auth.accessToken;
       const archived = includeArchived ? '?includeArchived=1' : '';
