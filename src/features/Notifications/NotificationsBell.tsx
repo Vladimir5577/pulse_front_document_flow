@@ -1,10 +1,11 @@
 'use client';
 
 import { Bell } from '@gravity-ui/icons';
-import { Dropdown, Spinner } from '@heroui/react';
+import { Dropdown, Spinner, useMediaQuery } from '@heroui/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
@@ -34,6 +35,8 @@ import { closeTask, openTask } from '@/redux/tasks/tasksThunk';
 
 import { NotificationReadControl } from './components/NotificationReadControl';
 
+const LG_MEDIA = '(min-width: 1024px)';
+
 function formatNotificationTime(createdAt: string): string {
   const date = new Date(createdAt);
   const now = new Date();
@@ -53,23 +56,38 @@ function taskIdFromPathname(pathname: string): number | null {
   return id > 0 ? id : null;
 }
 
+function projectIdFromPath(path: string): number | null {
+  const match = /^\/projects\/(\d+)(?:\/|$)/.exec(path);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return id > 0 ? id : null;
+}
+
 export function NotificationsBell() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const routeTaskId = taskIdFromPathname(pathname);
+  const currentProjectId = projectIdFromPath(pathname);
   const [getBrowserNotificationsEnabled] = useLocalStorage<boolean>(BROWSER_NOTIFICATIONS_STORAGE_KEY);
   const { latest, unreadCount } = useAppSelector((state) => state.notifications);
+  const openCardId = useAppSelector((state) => state.taskView.card.cardId);
   const [isOpen, setIsOpen] = useState(false);
   const [readAllProcess, setReadAllProcess] = useState(false);
   const [markReadProcessId, setMarkReadProcessId] = useState<number | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+  const isLg = useMediaQuery(LG_MEDIA);
   const hasInitializedSeenIdsRef = useRef(false);
 
-  useEffect(() => {
-    if (selectedCardId == null) return;
-    void dispatch(openTask(selectedCardId));
+  const handleCloseCard = () => {
+    setSelectedCardId(null);
+    dispatch(closeTask());
+  };
+
+  const openBellCard = (cardId: number) => {
+    setSelectedCardId(cardId);
+    void dispatch(openTask(cardId));
     dispatch(setTaskViewActiveTab('comments'));
-  }, [dispatch, selectedCardId]);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -267,8 +285,14 @@ export function NotificationsBell() {
                           setIsOpen(false);
                           handleMarkAsRead(notification.id);
                           if (taskId == null) return;
+                          // Задача того же проекта, что открыт сейчас: идём по
+                          // ссылке, ProjectView откроет её штатно по URL.
+                          if (currentProjectId != null && projectIdFromPath(href) === currentProjectId) {
+                            setSelectedCardId(null);
+                            return;
+                          }
                           event.preventDefault();
-                          if (taskId !== routeTaskId) setSelectedCardId(taskId);
+                          if (taskId !== routeTaskId) openBellCard(taskId);
                         }}
                       >
                         <span className="mt-1 inline-block size-2 shrink-0 rounded-full bg-accent" />
@@ -302,17 +326,26 @@ export function NotificationsBell() {
           </div>
         </Dropdown.Popover>
       </Dropdown>
-      {selectedCardId != null && selectedCardId !== routeTaskId ? (
-        <AppAside>
-          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
-            <TaskView
-              onClose={() => {
-                setSelectedCardId(null);
-                dispatch(closeTask());
-              }}
-            />
-          </div>
-        </AppAside>
+      {selectedCardId != null && selectedCardId === openCardId && selectedCardId !== routeTaskId ? (
+        isLg ? (
+          <AppAside>
+            <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+              <TaskView onClose={handleCloseCard} />
+            </div>
+          </AppAside>
+        ) : (
+          createPortal(
+            // Хедер с backdrop-filter создаёт containing block для position: fixed,
+            // поэтому мобильный фуллскрин рендерим порталом в body.
+            <div
+              className="bg-background fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden overscroll-none"
+              data-fullscreen-detail=""
+            >
+              <TaskView onClose={handleCloseCard} />
+            </div>,
+            document.body,
+          )
+        )
       ) : null}
     </>
   );
