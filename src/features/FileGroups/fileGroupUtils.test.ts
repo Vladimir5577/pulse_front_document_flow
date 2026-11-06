@@ -33,6 +33,7 @@ const file = (partial: Partial<FileGroupFileItem>): FileGroupFileItem => ({
   folderId: null,
   authorId: null,
   writers: [],
+  previewUrl: null,
   ...partial,
 });
 

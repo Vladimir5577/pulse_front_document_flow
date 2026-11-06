@@ -941,8 +941,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                             event.dataTransfer.effectAllowed = 'move';
                           }}
                         >
-                          <ItemCard.Icon className="bg-surface-secondary">
-                            <FileTypeIcon className="size-4" name={file.name} />
+                          <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
+                            {file.previewUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- imgproxy URL, как у закупок
+                              <img
+                                src={file.previewUrl}
+                                alt=""
+                                className="size-8 rounded object-cover"
+                              />
+                            ) : (
+                              <FileTypeIcon className="size-4" name={file.name} />
+                            )}
                           </ItemCard.Icon>
                           <ItemCard.Content className="min-w-0 overflow-hidden">
                             <ItemCard.Title className="w-full min-w-0">

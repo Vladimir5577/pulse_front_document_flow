@@ -35,6 +35,8 @@ export type FileGroupFileItem = {
   /** Кто загрузил. У файлов создателя группы — null. */
   authorId: number | null;
   writers: FileGroupUser[];
+  /** imgproxy для картинок; иначе null. */
+  previewUrl: string | null;
 };
 
 export type FileGroupDetail = {
