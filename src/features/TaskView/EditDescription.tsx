@@ -5,6 +5,7 @@ import { Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
+import { EmojiPicker } from '@/components/EmojiPicker';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
@@ -104,6 +105,8 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     const handlePointerDown = (event: PointerEvent) => {
       const container = containerRef.current;
       if (!container || container.contains(event.target as Node)) return;
+      // Пикер смайликов рендерится в портале — клик по нему не должен сохранять/закрывать редактор.
+      if (event.target instanceof Element && event.target.closest('[data-emoji-picker]')) return;
       if (isSaving) return;
 
       const unchanged = card != null && description === (card.description ?? '');
@@ -186,27 +189,35 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
             }}
           />
         </TextField>
-        <div className="flex items-center justify-end gap-1">
-          <ButtonIcon
-            label="Отменить"
+        <div className="flex items-center justify-between gap-1">
+          <EmojiPicker
             isDisabled={isSaving}
-            size="sm"
-            variant="tertiary"
-            onMouseDown={preventInputBlur}
-            onPress={cancelEdit}
-          >
-            <Xmark className="size-4" />
-          </ButtonIcon>
-          <ButtonIcon
-            label="Сохранить"
-            isDisabled={isSaving}
-            size="sm"
-            variant="primary"
-            onMouseDown={preventInputBlur}
-            onPress={() => void handleSave()}
-          >
-            {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
-          </ButtonIcon>
+            placement="top start"
+            textareaRef={textareaRef}
+            onChange={handleChange}
+          />
+          <div className="flex items-center gap-1">
+            <ButtonIcon
+              label="Отменить"
+              isDisabled={isSaving}
+              size="sm"
+              variant="tertiary"
+              onMouseDown={preventInputBlur}
+              onPress={cancelEdit}
+            >
+              <Xmark className="size-4" />
+            </ButtonIcon>
+            <ButtonIcon
+              label="Сохранить"
+              isDisabled={isSaving}
+              size="sm"
+              variant="primary"
+              onMouseDown={preventInputBlur}
+              onPress={() => void handleSave()}
+            >
+              {isSaving ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+            </ButtonIcon>
+          </div>
         </div>
       </div>
     );

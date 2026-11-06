@@ -9,6 +9,7 @@ import {
   AttachmentDropzoneOverlay,
   useAttachmentDropzone,
 } from '@/components/Attachments';
+import { EmojiPicker } from '@/components/EmojiPicker';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { uploadBoardCardAttachments } from '@/redux/taskView/thunks/attachments';
 import {
@@ -288,6 +289,9 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       }
       if (outsideSendDisabledRef.current) return;
 
+      // Пикер смайликов рендерится в портале — клики по нему не должны отправлять черновик.
+      if (event.target instanceof Element && event.target.closest('[data-emoji-picker]')) return;
+
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isSending) return;
@@ -355,50 +359,58 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
             />
           </div>
         ) : null}
-        <div className="flex items-end gap-2">
-          <TextField className="min-w-0 flex-1" name="task-chat-input">
-            <Label className="sr-only">Сообщение в чате</Label>
-            <TextArea
-              ref={inputRef}
-              className="min-h-[88px] w-full border-1 border-gray-300 rounded-lg"
-              disabled={isSending}
-              placeholder="Написать комментарий..."
-              rows={4}
-              value={message}
-              variant="secondary"
-              onChange={(e) => setMessage(e.target.value)}
-              onPaste={handlePaste}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.ctrlKey) {
-                  e.preventDefault();
-                  const el = e.currentTarget;
-                  el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
-                  setMessage(el.value);
-                  return;
-                }
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSend();
-                }
-              }}
-            />
-          </TextField>
-          <div className="flex shrink-0 flex-col gap-1">
-            <AttachmentAddZone
-              disabled={isSending}
-              variant="trigger"
-              onAttachmentAdd={handleAttachmentAdd}
-            >
-              <Button
-                isIconOnly
-                aria-label="Прикрепить файл"
-                isDisabled={isSending}
-                variant="outline"
-                onMouseDown={preventInputBlur}
+        <TextField className="w-full" name="task-chat-input">
+          <Label className="sr-only">Сообщение в чате</Label>
+          <TextArea
+            ref={inputRef}
+            className="min-h-[88px] w-full border-1 border-gray-300 rounded-lg"
+            disabled={isSending}
+            placeholder="Написать комментарий..."
+            rows={4}
+            value={message}
+            variant="secondary"
+            onChange={(e) => setMessage(e.target.value)}
+            onPaste={handlePaste}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
+                setMessage(el.value);
+                return;
+              }
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+          />
+        </TextField>
+        <div className="flex items-center justify-between gap-1">
+          <EmojiPicker
+            isDisabled={isSending}
+            placement="top start"
+            textareaRef={inputRef}
+            onChange={setMessage}
+          />
+          <div className="flex items-center gap-1">
+            <span className="inline-flex" title="Прикрепить файл">
+              <AttachmentAddZone
+                disabled={isSending}
+                variant="trigger"
+                onAttachmentAdd={handleAttachmentAdd}
               >
-                <Paperclip className="size-4" />
-              </Button>
-            </AttachmentAddZone>
+                <Button
+                  isIconOnly
+                  aria-label="Прикрепить файл"
+                  isDisabled={isSending}
+                  variant="outline"
+                  onMouseDown={preventInputBlur}
+                >
+                  <Paperclip className="size-4" />
+                </Button>
+              </AttachmentAddZone>
+            </span>
             <span className="inline-flex" title="Отправить комментарий">
               <Button
                 isIconOnly
