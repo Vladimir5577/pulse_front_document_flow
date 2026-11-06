@@ -61,7 +61,7 @@ UI на русском языке.
 |---------------|------|----------------|
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Kanban / проекты / задачи (Go) | `/spa/api/kanban/*` |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy + nginx-кэш превью | `/media/preview/…` (через nginx) |
-| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, … |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика, общие файлы и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, `/spa/api/file-groups`, … |
 | [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем (`@excalidraw/excalidraw`) и совместная правка. Свой `docker compose` | портал грузит `/excalidraw/api.js`, nginx проксирует на `js_excalidraw_editor:3010` |
 
 - В dev Next.js **проксирует** `/spa/api/*`, `/media/*`, `/uploads/*` на `NEXT_PUBLIC_BACKEND_URL` (по умолчанию `http://localhost:8081`, см. `next.config.ts` → `rewrites`).
@@ -201,6 +201,6 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 |------|------|
 | `frontend_analytics_platform` (этот) | Next.js SPA |
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Go-микросервис Kanban (`/spa/api/kanban/*`) |
-| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (файлы/превью для Kanban) |
-| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go) |
+| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (канбан; бакеты Symfony: user/purchase/…/`file-groups`) |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go). Общие файлы: [`Readme_file_groups.md`](../symfony_documents_flow/dev_docks/spa_api/file_groups/Readme_file_groups.md) |
 | [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем и WebSocket relay (`js_excalidraw_editor:3010`, `api.js`) |
