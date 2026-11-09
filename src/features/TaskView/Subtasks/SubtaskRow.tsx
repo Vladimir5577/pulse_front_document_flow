@@ -14,6 +14,8 @@ import {
 } from '@/redux/taskView/thunks/subtasks';
 import type { BoardCardSubtask } from '@/types/features/projects';
 import type { OpenStickerUserAssignee } from '@/features/Projects/ProjectView/Kanban/KanbanSticker/KanbanStickerMenuUserAssign';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { AssigneePicker } from '../AssigneePicker';
 import { useProjectMemberOptions } from './useProjectMemberOptions';
 
@@ -39,6 +41,7 @@ export function SubtaskRow({
   className,
 }: SubtaskRowProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const confirmDialog = useConfirm();
   const memberOptions = useProjectMemberOptions();
 
@@ -116,8 +119,9 @@ export function SubtaskRow({
       cancelEdit();
       return;
     }
+    if (getAutosendOnBlur() !== true) return;
     void handleSave();
-  }, [cancelEdit, handleSave, isSaving, trimmedDraft]);
+  }, [cancelEdit, getAutosendOnBlur, handleSave, isSaving, trimmedDraft]);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({

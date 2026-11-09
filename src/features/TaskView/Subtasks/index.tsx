@@ -5,6 +5,8 @@ import { Button, Label, ProgressBar, Spinner, TextArea, TextField } from '@herou
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/Toast';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCardSubtask } from '@/redux/taskView/thunks/subtasks';
 import type { BoardCardDetail } from '@/types/features/projects';
@@ -21,6 +23,7 @@ interface EditSubtasksProps {
 
 export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const isMobile = useIsMobile();
 
   const [newTitle, setNewTitle] = useState('');
@@ -83,6 +86,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isAdding) return;
+      if (getAutosendOnBlur() !== true) return;
 
       if (newTitle.trim()) {
         void handleAdd();
@@ -93,7 +97,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [handleAdd, isAdding, newTitle]);
+  }, [getAutosendOnBlur, handleAdd, isAdding, newTitle]);
 
   return (
     <div className="flex flex-col gap-3">

@@ -7,6 +7,8 @@ import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCardTitle } from '@/redux/taskView/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
@@ -22,6 +24,7 @@ function preventInputBlur(e: React.MouseEvent) {
 
 export function EditTitle({ card, cardId }: EditTitleProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const memberRole = useAppSelector((state) => state.taskView.context.memberRole);
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
@@ -107,6 +110,11 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
       const trimmed = title.trim();
       const unchanged = card != null && trimmed === card.title;
 
+      if (getAutosendOnBlur() !== true) {
+        if (!trimmed || unchanged) cancelEdit();
+        return;
+      }
+
       if (trimmed && !unchanged && cardId != null) {
         void handleSave();
         return;
@@ -119,7 +127,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [isEditing, isSaving, title, card, cardId, cancelEdit, handleSave]);
+  }, [isEditing, isSaving, title, card, cardId, cancelEdit, getAutosendOnBlur, handleSave]);
 
   const handleStartEdit = () => {
     if (!isActionAllowed('card_edit', memberRole)) {

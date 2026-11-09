@@ -7,6 +7,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
 import { EmojiPicker } from '@/components/EmojiPicker';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '@/redux/hooks';
 import { updateBoardCard } from '@/redux/taskView/thunks/cards';
@@ -23,6 +25,7 @@ function preventInputBlur(e: React.MouseEvent) {
 
 export function EditDescription({ card, cardId }: EditDescriptionProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const [description, setDescription] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,6 +114,11 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
 
       const unchanged = card != null && description === (card.description ?? '');
 
+      if (getAutosendOnBlur() !== true) {
+        if (unchanged) cancelEdit();
+        return;
+      }
+
       if (!unchanged && cardId != null) {
         void handleSave();
         return;
@@ -123,7 +131,7 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [isEditing, isSaving, description, card, cardId, cancelEdit, handleSave]);
+  }, [isEditing, isSaving, description, card, cardId, cancelEdit, getAutosendOnBlur, handleSave]);
 
   const displayText = description || card?.description || '';
 

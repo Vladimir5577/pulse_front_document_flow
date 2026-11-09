@@ -9,6 +9,7 @@ import { ThemeFamilySelector } from '@/features/Settings/ThemeFamilySelector';
 import React from 'react';
 import { clearUser } from '@/redux/auth/authSlice';
 import { disablePushSubscription } from '@/features/Notifications/utils/pushUtils';
+import { AutosendOnBlurToggle } from '@/features/Settings/AutosendOnBlurToggle';
 import { BrowserNotificationsToggle } from '@/features/Settings/BrowserNotificationsToggle';
 import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
 import { ProfileSettingsForm } from '@/features/Settings/ProfileSettingsForm';
@@ -84,6 +85,9 @@ export default function Settings() {
                   </SettingsField>
                   <SettingsField label="Линии графиков">
                     <ChartLinesToggle />
+                  </SettingsField>
+                  <SettingsField label="Автоотправка при потере фокуса ввода">
+                    <AutosendOnBlurToggle />
                   </SettingsField>
                   <SettingsField label="Уведомления браузера">
                     <BrowserNotificationsToggle />

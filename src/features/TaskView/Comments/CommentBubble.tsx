@@ -13,6 +13,8 @@ import {
   getAuthorColor,
   isCommentEdited,
 } from '@/features/Projects/utils/commentsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { AttachmentFileButton } from '@/components/Attachments/AttachmentFile';
 import { CommentFile } from './CommentFile';
 
@@ -41,6 +43,7 @@ export function CommentBubble({
   onDelete,
 }: ChatCommentBubbleProps) {
   const confirmDialog = useConfirm();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const containerRef = useRef<HTMLDivElement>(null);
   // Клик по вложению выключает сохранение по клику снаружи до закрытия задачи.
   const outsideSaveDisabledRef = useRef(false);
@@ -111,6 +114,11 @@ export function CommentBubble({
       if (isBusy) return;
 
       const changed = draft.trim() !== comment.body;
+      if (getAutosendOnBlur() !== true) {
+        if (!changed || wouldBeEmpty) cancelEdit();
+        return;
+      }
+
       if (changed && !wouldBeEmpty) {
         void handleSave();
         return;
@@ -123,7 +131,7 @@ export function CommentBubble({
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [cancelEdit, comment.body, draft, handleSave, isBusy, isEditing, wouldBeEmpty]);
+  }, [cancelEdit, comment.body, draft, getAutosendOnBlur, handleSave, isBusy, isEditing, wouldBeEmpty]);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({

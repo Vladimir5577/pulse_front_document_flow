@@ -25,6 +25,8 @@ import {
   maxVisibleCommentId,
   scrollCommentIntoView,
 } from '@/features/Projects/utils/commentsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { AttachmentFileButton } from '@/components/Attachments/AttachmentFile';
 import { CommentsTimeline } from './CommentsTimeline';
 import { DraftFileChips } from './DraftFileChips';
@@ -54,6 +56,7 @@ interface EditChatProps {
 
 export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const currentUser = useAppSelector((state) => state.auth.user);
   const isMobile = useIsMobile();
 
@@ -288,6 +291,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         outsideSendDisabledRef.current = true;
       }
       if (outsideSendDisabledRef.current) return;
+      if (getAutosendOnBlur() !== true) return;
 
       // Пикер смайликов рендерится в портале — клики по нему не должны отправлять черновик.
       if (event.target instanceof Element && event.target.closest('[data-emoji-picker]')) return;
@@ -305,7 +309,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [canSend, handleSend, isSending]);
+  }, [canSend, getAutosendOnBlur, handleSend, isSending]);
 
   const handleAttachmentAdd = useCallback(
     (files: File[]) => {
