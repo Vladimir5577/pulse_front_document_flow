@@ -44,8 +44,9 @@ import { useDragAndDrop } from 'react-aria-components/useDragAndDrop';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm, usePrompt } from '@/components/Dialog';
+import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { toast } from '@/components/Toast';
-import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
+import { downloadAuthedFile } from '@/lib/download';
 import { cn } from '@/lib/utils';
 
 import {
@@ -140,6 +141,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [refreshing, setRefreshing] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [writersFor, setWritersFor] = useState<FileGroupFileItem | null>(null);
+  const [previewFile, setPreviewFile] = useState<FileGroupFileItem | null>(null);
   const [groupNameOpen, setGroupNameOpen] = useState(false);
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
@@ -242,13 +244,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     (file: FileGroupFileItem) => {
       const url = `/spa/api/file-groups/${groupId}/files/${file.id}/content`;
       if (isImageFile(file.name)) {
-        const popup = window.open('about:blank', '_blank');
-        void fetchAuthedBlob(url)
-          .then((blob) => {
-            const objectUrl = URL.createObjectURL(blob);
-            if (popup) popup.location.href = objectUrl;
-          })
-          .catch(() => popup?.close());
+        setPreviewFile(file);
         return;
       }
       if (!isOfficeFile(file.name)) {
@@ -1217,6 +1213,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
+
+      {previewFile ? (
+        <DialogImagePreview
+          filename={previewFile.name}
+          isOpen
+          url={`/spa/api/file-groups/${groupId}/files/${previewFile.id}/content`}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
