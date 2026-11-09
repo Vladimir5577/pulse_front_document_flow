@@ -1,6 +1,6 @@
 'use client';
 
-import { EllipsisVertical, Folder, FolderOpen, Pencil, PersonXmark, Plus, TrashBin } from '@gravity-ui/icons';
+import { EllipsisVertical, Folder, FolderOpen, Pencil, Persons, PersonXmark, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Input, Label, Modal, Skeleton, TextField } from '@heroui/react';
 import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
@@ -15,11 +15,14 @@ import { formatDateHumanized } from '@/lib/utils';
 import {
   createFileGroup,
   deleteFileGroup,
+  fetchFileGroup,
   fetchFileGroups,
   leaveFileGroup,
   renameFileGroup,
+  type FileGroupDetail,
   type FileGroupSummary,
 } from './api';
+import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { membersLabel, plural } from './fileGroupUtils';
 
 function groupsCountLabel(count: number): string {
@@ -45,6 +48,7 @@ export function FileGroupList() {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
+  const [membersDetail, setMembersDetail] = useState<FileGroupDetail | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -157,6 +161,23 @@ export function FileGroupList() {
     [confirmDialog],
   );
 
+  const handleMembers = useCallback(async (group: FileGroupSummary) => {
+    try {
+      setMembersDetail(await fetchFileGroup(group.id));
+    } catch {
+      // apiFetch уже показал причину
+    }
+  }, []);
+
+  const handleMembersChanged = useCallback((next: FileGroupDetail) => {
+    setMembersDetail(next);
+    setItems((current) =>
+      current.map((item) =>
+        item.id === next.group.id ? { ...item, memberCount: next.members.length } : item,
+      ),
+    );
+  }, []);
+
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
     if (!text) return items;
@@ -207,6 +228,7 @@ export function FileGroupList() {
                 aria-label={`Действия с группой «${group.name}»`}
                 onAction={(key) => {
                   if (key === 'rename') void handleRename(group);
+                  if (key === 'members') void handleMembers(group);
                   if (key === 'delete') void handleDelete(group);
                   if (key === 'leave') void handleLeave(group);
                 }}
@@ -216,6 +238,10 @@ export function FileGroupList() {
                     <Dropdown.Item id="rename" textValue="Переименовать">
                       <Pencil className="text-muted size-4 shrink-0" />
                       <Label>Переименовать</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="members" textValue="Участники">
+                      <Persons className="text-muted size-4 shrink-0" />
+                      <Label>Участники</Label>
                     </Dropdown.Item>
                     <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
                       <TrashBin className="text-danger size-4 shrink-0" />
@@ -383,6 +409,18 @@ export function FileGroupList() {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
+
+      {membersDetail ? (
+        <FileGroupMembersDialog
+          detail={membersDetail}
+          groupId={membersDetail.group.id}
+          isOpen
+          onChanged={handleMembersChanged}
+          onOpenChange={(open) => {
+            if (!open) setMembersDetail(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
