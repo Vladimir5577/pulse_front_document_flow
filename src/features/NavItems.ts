@@ -58,10 +58,20 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
   items: [
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
-    { href: '/document-boards', icon: Pencil, label: 'Схемы' },
     { href: '/acknowledgment', icon: CircleCheck, label: 'К ознакомлению' },
   ],
 } as const;
+
+/** Инструменты. */
+export const NAV_TOOLS_GROUP: NavGroup = {
+  id: 'tools',
+  label: 'Инструменты',
+  items: [
+    { href: '/document-boards', icon: Pencil, label: 'Схемы' },
+    { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
+  ],
+} as const;
+
 /** Справочники. */
 export const NAV_DIRECTORY_GROUP: NavGroup = {
   id: 'directory',
@@ -128,7 +138,6 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   label: 'Сервисы предприятия',
   items: [
     { href: '/inventory', icon: Box, label: 'Имущество' },
-    { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
     {
       href: '/purchases',
       icon: Briefcase,
@@ -180,6 +189,7 @@ export const NAV_OTHER_GROUP: NavGroup = {
 /** Секции бокового меню (кроме footer). */
 export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
+  NAV_TOOLS_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
   NAV_INVENTORY_GROUP,
@@ -189,6 +199,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 /** Плоский список для обратной совместимости. */
 export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
+  ...NAV_TOOLS_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
   ...NAV_INVENTORY_GROUP.items,
