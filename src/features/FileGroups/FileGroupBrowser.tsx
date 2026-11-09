@@ -47,7 +47,9 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
+import { subscribeMercure } from '@/lib/mercure';
 import { cn } from '@/lib/utils';
+import { useAppSelector } from '@/redux/hooks';
 
 import {
   createFileGroupFolder,
@@ -127,11 +129,17 @@ function folderNodeIcon({ isExpanded }: { isExpanded: boolean }) {
   );
 }
 
+type FileGroupRealtimeEvent = {
+  type?: string;
+  senderId?: number;
+};
+
 export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const isLg = useMediaQuery(LG_MEDIA);
+  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const folderParam = useSearchParams().get('folder');
   const folderId = folderParam ? Number.parseInt(folderParam, 10) : undefined;
   const requestedFolderId = folderId && folderId > 0 ? folderId : null;
@@ -186,6 +194,29 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       setRefreshing(false);
     }
   }, [groupId]);
+
+  // Чужие мутации: пинг Mercure → тот же refresh, что у кнопки «Обновить».
+  // Своё эхо пропускаем — локальный apply уже обновил detail.
+  useEffect(() => {
+    return subscribeMercure(`/file-groups/${groupId}`, {
+      onMessage: (raw) => {
+        let data: FileGroupRealtimeEvent;
+        try {
+          data = JSON.parse(raw) as FileGroupRealtimeEvent;
+        } catch {
+          return;
+        }
+        if (data.type === 'group_deleted') {
+          toast.success('Группа удалена');
+          router.push('/file-groups');
+          return;
+        }
+        if (data.type !== 'catalog_changed') return;
+        if (currentUserId != null && data.senderId === currentUserId) return;
+        void refresh();
+      },
+    });
+  }, [currentUserId, groupId, refresh, router]);
 
   const apply = useCallback((next: FileGroupDetail) => setDetail(next), []);
 
