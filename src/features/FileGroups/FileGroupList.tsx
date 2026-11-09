@@ -1,22 +1,35 @@
 'use client';
 
-import { EllipsisVertical, Folder, FolderOpen, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { EllipsisVertical, Folder, FolderOpen, Pencil, PersonXmark, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Input, Label, Modal, Skeleton, TextField } from '@heroui/react';
 import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { formatDateHumanized } from '@/lib/utils';
 
-import { createFileGroup, deleteFileGroup, fetchFileGroups, renameFileGroup, type FileGroupSummary } from './api';
+import {
+  createFileGroup,
+  deleteFileGroup,
+  fetchFileGroups,
+  leaveFileGroup,
+  renameFileGroup,
+  type FileGroupSummary,
+} from './api';
 import { membersLabel, plural } from './fileGroupUtils';
 
 function groupsCountLabel(count: number): string {
   return `${count} ${plural(count, 'группа', 'группы', 'групп')}`;
+}
+
+function groupCardMeta(group: FileGroupSummary): string {
+  const tail = `${membersLabel(group.memberCount)} · ${formatDateHumanized(group.createdAt)}`;
+  if (group.isOwner) return tail;
+  return `Владелец: ${group.owner.fullName} · ${tail}`;
 }
 
 export function FileGroupList() {
@@ -110,13 +123,117 @@ export function FileGroupList() {
     [confirmDialog, load],
   );
 
+  const handleLeave = useCallback(
+    async (group: FileGroupSummary) => {
+      const ok = await confirmDialog({
+        title: `Покинуть группу «${group.name}»?`,
+        message: 'Доступ к файлам группы пропадет. Вернуться сможет только создатель.',
+        confirmLabel: 'Покинуть',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await leaveFileGroup(group.id);
+        toast.success('Вы покинули группу');
+        setItems((current) => current.filter((item) => item.id !== group.id));
+      } catch {
+        // apiFetch уже показал причину
+      }
+    },
+    [confirmDialog],
+  );
+
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
     if (!text) return items;
     return items.filter((group) => group.name.toLowerCase().includes(text));
   }, [items, query]);
 
+  const owned = useMemo(() => visible.filter((group) => group.isOwner), [visible]);
+  const shared = useMemo(() => visible.filter((group) => !group.isOwner), [visible]);
+
   const showSearch = items.length > 5;
+  const hasAny = items.length > 0;
+
+  const renderCard = (group: FileGroupSummary) => (
+    <li key={group.id} className="min-w-0">
+      <ItemCard
+        className="relative min-w-0 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent hover:bg-surface-tertiary"
+        variant="secondary"
+      >
+        <ItemCard.Icon>
+          <Folder />
+        </ItemCard.Icon>
+        <ItemCard.Content className="min-w-0">
+          <ItemCard.Title className="max-w-full">
+            <Link
+              href={`/file-groups/${group.id}`}
+              prefetch={false}
+              className="block truncate after:absolute after:inset-0 after:rounded-2xl"
+            >
+              {group.name}
+            </Link>
+          </ItemCard.Title>
+          <ItemCard.Description className="max-w-full">
+            <span className="block truncate">{groupCardMeta(group)}</span>
+          </ItemCard.Description>
+        </ItemCard.Content>
+        <ItemCard.Action className="relative z-10">
+          <Dropdown>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label={`Действия с группой «${group.name}»`}
+            >
+              <EllipsisVertical className="size-4" />
+            </Button>
+            <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+              <Dropdown.Menu
+                aria-label={`Действия с группой «${group.name}»`}
+                onAction={(key) => {
+                  if (key === 'rename') void handleRename(group);
+                  if (key === 'delete') void handleDelete(group);
+                  if (key === 'leave') void handleLeave(group);
+                }}
+              >
+                {group.isOwner ? (
+                  <>
+                    <Dropdown.Item id="rename" textValue="Переименовать">
+                      <Pencil className="text-muted size-4 shrink-0" />
+                      <Label>Переименовать</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
+                      <TrashBin className="text-danger size-4 shrink-0" />
+                      <Label>Удалить группу</Label>
+                    </Dropdown.Item>
+                  </>
+                ) : (
+                  <Dropdown.Item id="leave" textValue="Покинуть группу" variant="danger">
+                    <PersonXmark className="text-danger size-4 shrink-0" />
+                    <Label>Покинуть группу</Label>
+                  </Dropdown.Item>
+                )}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        </ItemCard.Action>
+      </ItemCard>
+    </li>
+  );
+
+  const renderSection = (title: string, groups: FileGroupSummary[], empty: ReactNode) => (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
+        {title} · {groupsCountLabel(groups.length)}
+      </h2>
+      {groups.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{groups.map(renderCard)}</ul>
+      ) : (
+        empty
+      )}
+    </section>
+  );
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col p-2 md:p-6">
@@ -139,7 +256,7 @@ export function FileGroupList() {
                 />
               </div>
             ) : null}
-            {items.length > 0 ? (
+            {hasAny ? (
               <Button className="shrink-0" size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
                 <Plus className="size-4" />
                 Создать группу
@@ -155,7 +272,7 @@ export function FileGroupList() {
                 <Skeleton key={key} className="h-[68px] rounded-2xl" />
               ))}
             </div>
-          ) : items.length === 0 ? (
+          ) : !hasAny ? (
             <EmptyState className="py-10">
               <EmptyState.Header>
                 <EmptyState.Media variant="icon">
@@ -186,73 +303,17 @@ export function FileGroupList() {
               </EmptyState.Content>
             </EmptyState>
           ) : (
-            <div className="flex flex-col gap-2 px-4 pb-4">
-              <p className="text-muted px-1 text-xs">
-                {query.trim() ? `Найдено: ${groupsCountLabel(visible.length)}` : groupsCountLabel(items.length)}
-              </p>
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-                {visible.map((group) => (
-                  <li key={group.id} className="min-w-0">
-                    <ItemCard
-                      className="relative min-w-0 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent hover:bg-surface-tertiary"
-                      variant="secondary"
-                    >
-                      <ItemCard.Icon>
-                        <Folder />
-                      </ItemCard.Icon>
-                      <ItemCard.Content className="min-w-0">
-                        <ItemCard.Title className="max-w-full">
-                          <Link
-                            href={`/file-groups/${group.id}`}
-                            prefetch={false}
-                            className="block truncate after:absolute after:inset-0 after:rounded-2xl"
-                          >
-                            {group.name}
-                          </Link>
-                        </ItemCard.Title>
-                        <ItemCard.Description className="max-w-full">
-                          <span className="block truncate">
-                            {group.isOwner ? 'Вы создатель' : 'Вас пригласили'} · {membersLabel(group.memberCount)} ·{' '}
-                            {formatDateHumanized(group.createdAt)}
-                          </span>
-                        </ItemCard.Description>
-                      </ItemCard.Content>
-                      {group.isOwner ? (
-                        <ItemCard.Action className="relative z-10">
-                          <Dropdown>
-                            <Button
-                              isIconOnly
-                              size="sm"
-                              variant="ghost"
-                              aria-label={`Действия с группой «${group.name}»`}
-                            >
-                              <EllipsisVertical className="size-4" />
-                            </Button>
-                            <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
-                              <Dropdown.Menu
-                                aria-label={`Действия с группой «${group.name}»`}
-                                onAction={(key) => {
-                                  if (key === 'rename') void handleRename(group);
-                                  if (key === 'delete') void handleDelete(group);
-                                }}
-                              >
-                                <Dropdown.Item id="rename" textValue="Переименовать">
-                                  <Pencil className="text-muted size-4 shrink-0" />
-                                  <Label>Переименовать</Label>
-                                </Dropdown.Item>
-                                <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
-                                  <TrashBin className="text-danger size-4 shrink-0" />
-                                  <Label>Удалить группу</Label>
-                                </Dropdown.Item>
-                              </Dropdown.Menu>
-                            </Dropdown.Popover>
-                          </Dropdown>
-                        </ItemCard.Action>
-                      ) : null}
-                    </ItemCard>
-                  </li>
-                ))}
-              </ul>
+            <div className="flex flex-col gap-6 px-4 pb-4">
+              {renderSection(
+                'Мои группы',
+                owned,
+                <p className="text-muted px-1 text-sm">Своих групп пока нет — создайте первую.</p>,
+              )}
+              {renderSection(
+                'Доступные мне',
+                shared,
+                <p className="text-muted px-1 text-sm">Вас ещё никуда не пригласили.</p>,
+              )}
             </div>
           )}
         </Widget.Content>

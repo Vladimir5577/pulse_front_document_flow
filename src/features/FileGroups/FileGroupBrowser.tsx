@@ -18,6 +18,7 @@ import {
   Lock,
   Pencil,
   Persons,
+  PersonXmark,
   Picture,
   TrashBin,
 } from '@gravity-ui/icons';
@@ -57,6 +58,7 @@ import {
   deleteFileGroupFile,
   deleteFileGroupFolder,
   fetchFileGroup,
+  leaveFileGroup,
   moveFileGroupFile,
   moveFileGroupFolder,
   renameFileGroup,
@@ -468,6 +470,24 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     }
   }, [confirmDialog, detail, groupId, router]);
 
+  const handleLeaveGroup = useCallback(async () => {
+    if (!detail) return;
+    const ok = await confirmDialog({
+      title: `Покинуть группу «${detail.group.name}»?`,
+      message: 'Доступ к файлам группы пропадет. Вернуться сможет только создатель.',
+      confirmLabel: 'Покинуть',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await leaveFileGroup(groupId);
+      toast.success('Вы покинули группу');
+      router.push('/file-groups');
+    } catch {
+      // apiFetch показывает причину
+    }
+  }, [confirmDialog, detail, groupId, router]);
+
   const handleDeleteFolder = useCallback(
     async (id: number, name: string) => {
       const ok = await confirmDialog({
@@ -579,7 +599,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const isEmpty = panelFolders.length === 0 && panelFiles.length === 0;
   const panelTitle = path.at(-1)?.name ?? detail.group.name;
 
-  const groupMenu = owner ? (
+  const groupMenu = (
     <Dropdown>
       <ButtonIcon label="Действия с группой" size="sm" variant="ghost">
         <EllipsisVertical className="size-4" />
@@ -594,24 +614,34 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               setGroupNameOpen(true);
             }
             if (key === 'delete') void handleDeleteGroup();
+            if (key === 'leave') void handleLeaveGroup();
           }}
         >
-          <Dropdown.Item id="rename" textValue="Переименовать группу">
-            <Pencil className="text-muted size-4 shrink-0" />
-            <Label>Переименовать</Label>
-          </Dropdown.Item>
-          <Dropdown.Item id="members" textValue="Участники">
-            <Persons className="text-muted size-4 shrink-0" />
-            <Label>Участники</Label>
-          </Dropdown.Item>
-          <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
-            <TrashBin className="text-danger size-4 shrink-0" />
-            <Label>Удалить группу</Label>
-          </Dropdown.Item>
+          {owner ? (
+            <>
+              <Dropdown.Item id="rename" textValue="Переименовать группу">
+                <Pencil className="text-muted size-4 shrink-0" />
+                <Label>Переименовать</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="members" textValue="Участники">
+                <Persons className="text-muted size-4 shrink-0" />
+                <Label>Участники</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
+                <TrashBin className="text-danger size-4 shrink-0" />
+                <Label>Удалить группу</Label>
+              </Dropdown.Item>
+            </>
+          ) : (
+            <Dropdown.Item id="leave" textValue="Покинуть группу" variant="danger">
+              <PersonXmark className="text-danger size-4 shrink-0" />
+              <Label>Покинуть группу</Label>
+            </Dropdown.Item>
+          )}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
-  ) : null;
+  );
 
   const treePanel = (
     <Widget className="flex h-full min-h-0 min-w-0 flex-col">
@@ -1100,15 +1130,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               {detail.group.name}
             </h1>
             <div className="text-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              {!owner ? (
+                <>
+                  <span>Вас пригласили</span>
+                  <span>·</span>
+                  <span className="min-w-0 truncate">Владелец: {detail.group.owner.fullName}</span>
+                  <span>·</span>
+                </>
+              ) : null}
               <span>{membersLabel(detail.members.length)}</span>
               <span>·</span>
               <span>{foldersLabel(detail.folders.length)}</span>
               <span>·</span>
               <span>{filesLabel(detail.files.length)}</span>
-              <span className="hidden sm:inline">·</span>
-              <span className="min-w-0 truncate">
-                Создатель: {owner ? 'вы' : detail.group.owner.fullName}
-              </span>
+              {owner ? (
+                <>
+                  <span className="hidden sm:inline">·</span>
+                  <span className="min-w-0 truncate">Создатель: вы</span>
+                </>
+              ) : null}
             </div>
           </div>
 

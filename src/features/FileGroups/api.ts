@@ -16,6 +16,7 @@ export type FileGroupSummary = {
   isOwner: boolean;
   memberCount: number;
   createdAt: string;
+  owner: FileGroupUser;
 };
 
 export type FileGroupFolderItem = {
@@ -156,6 +157,20 @@ export async function setFileGroupMemberUpload(
 export async function removeFileGroupMember(groupId: number, userId: number, folderId?: number): Promise<FileGroupDetail> {
   const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
   return apiFetch<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`, query), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+/** Участник убирает себя; ответ 204. */
+export async function leaveFileGroup(groupId: number): Promise<void> {
+  const userId = store.getState().auth.user?.id;
+  if (userId == null) {
+    throw new Error('not authenticated');
+  }
+  await apiFetch(groupUrl(groupId, `/members/${userId}`), {
     method: 'DELETE',
     cache: 'no-store',
     credentials: 'include',
