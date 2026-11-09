@@ -29,7 +29,8 @@ function groupsCountLabel(count: number): string {
 function groupCardMeta(group: FileGroupSummary): string {
   const tail = `${membersLabel(group.memberCount)} · ${formatDateHumanized(group.createdAt)}`;
   if (group.isOwner) return tail;
-  return `Владелец: ${group.owner.fullName} · ${tail}`;
+  const ownerName = group.owner?.fullName?.trim();
+  return ownerName ? `Владелец: ${ownerName} · ${tail}` : tail;
 }
 
 export function FileGroupList() {
@@ -56,6 +57,19 @@ export function FileGroupList() {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Пригласили, пока вкладка была открыта — без этого «Доступные мне» устаревает.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [load]);
 
   const closeCreate = useCallback((open: boolean) => {
