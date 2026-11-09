@@ -142,9 +142,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const promptDialog = usePrompt();
   const isLg = useMediaQuery(LG_MEDIA);
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const folderParam = useSearchParams().get('folder');
+  const searchParams = useSearchParams();
+  const folderParam = searchParams.get('folder');
+  const fileParam = searchParams.get('file');
   const folderId = folderParam ? Number.parseInt(folderParam, 10) : undefined;
+  const fileId = fileParam ? Number.parseInt(fileParam, 10) : undefined;
   const requestedFolderId = folderId && folderId > 0 ? folderId : null;
+  const requestedFileId = fileId && fileId > 0 ? fileId : null;
 
   const [detail, setDetail] = useState<FileGroupDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -160,14 +164,18 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [treeQuery, setTreeQuery] = useState('');
   const [selectedFileKey, setSelectedFileKey] = useState<string | null>(null);
   // На узком экране дерево и содержимое — два экрана: назад ведёт отдельная кнопка.
-  // Стартуем с содержимого, если папка пришла ссылкой.
-  const [mobileShowContent, setMobileShowContent] = useState(requestedFolderId !== null);
+  // Стартуем с содержимого, если папка/файл пришли ссылкой (колокольчик).
+  const [mobileShowContent, setMobileShowContent] = useState(
+    requestedFolderId !== null || requestedFileId !== null,
+  );
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set([GROUP_ROOT_KEY]));
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   /** Ключ файла с карточки. Дерево глушит всплытие drop, а DataTransfer на сбросе часто пустой. */
   const draggingCardKey = useRef<string | null>(null);
+  /** Deep-link `?file=` применяем один раз на id — refresh каталога не должен снова выделять файл. */
+  const appliedFileLinkRef = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -263,6 +271,24 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     if (isFiltering) keys.push(...collectFolderKeys(visibleTree));
     setExpandedKeys((prev) => (prev === 'all' ? prev : new Set([...prev, ...keys])));
   }, [isFiltering, path, visibleTree]);
+
+  // Deep-link из колокольчика: ?folder=&file= → папка уже из URL, файл выделяем после load.
+  useEffect(() => {
+    if (requestedFileId == null) {
+      appliedFileLinkRef.current = null;
+      return;
+    }
+    if (!detail || appliedFileLinkRef.current === requestedFileId) return;
+    const file = detail.files.find((item) => item.id === requestedFileId);
+    if (!file) return;
+    appliedFileLinkRef.current = requestedFileId;
+    setSelectedFileKey(fileKey(file.id));
+    setMobileShowContent(true);
+    if ((file.folderId ?? null) === panelFolderId) return;
+    const params = new URLSearchParams({ file: String(file.id) });
+    if (file.folderId != null) params.set('folder', String(file.folderId));
+    router.replace(`/file-groups/${groupId}?${params}`, { scroll: false });
+  }, [detail, groupId, panelFolderId, requestedFileId, router]);
 
   const openFolder = useCallback(
     (id?: number | null) => {

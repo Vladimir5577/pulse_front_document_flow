@@ -94,7 +94,7 @@ describe('fileGroupUtils', () => {
 
   it('строит дерево каталога из плоских списков', () => {
     const tree = buildGroupTree(
-      'Группа',
+      'Каталог',
       [
         { id: 1, name: 'Договоры', parentId: null },
         { id: 2, name: '2026', parentId: 1 },
@@ -115,7 +115,7 @@ describe('fileGroupUtils', () => {
 
   it('не зацикливается на битом parentId', () => {
     const tree = buildGroupTree(
-      'Группа',
+      'Каталог',
       [
         { id: 1, name: 'A', parentId: 2 },
         { id: 2, name: 'B', parentId: 1 },
@@ -128,7 +128,7 @@ describe('fileGroupUtils', () => {
 
   it('фильтрует с сохранением пути до совпадения', () => {
     const tree = buildGroupTree(
-      'Группа',
+      'Каталог',
       [
         { id: 1, name: 'Договоры', parentId: null },
         { id: 2, name: 'Счета', parentId: 1 },
@@ -152,23 +152,23 @@ describe('fileGroupUtils', () => {
     expect(fileIdFromKey(GROUP_ROOT_KEY)).toBeUndefined();
 
     const tree = buildGroupTree(
-      'Группа',
+      'Каталог',
       [
         { id: 1, name: 'A', parentId: null },
         { id: 2, name: 'B', parentId: 1 },
       ],
       [],
     );
-    expect(findTreePath(tree, null).map((node) => node.name)).toEqual(['Группа']);
-    expect(findTreePath(tree, 2).map((node) => node.name)).toEqual(['Группа', 'A', 'B']);
+    expect(findTreePath(tree, null).map((node) => node.name)).toEqual(['Каталог']);
+    expect(findTreePath(tree, 2).map((node) => node.name)).toEqual(['Каталог', 'A', 'B']);
     // папки, которой нет в дереве, — остаёмся на корне
-    expect(findTreePath(tree, 99).map((node) => node.name)).toEqual(['Группа']);
+    expect(findTreePath(tree, 99).map((node) => node.name)).toEqual(['Каталог']);
     expect(collectFolderKeys([tree])).toEqual([GROUP_ROOT_KEY, folderKey(1), folderKey(2)]);
   });
 
   it('принимает сброс только внутрь папки', () => {
     const tree = buildGroupTree(
-      'Группа',
+      'Каталог',
       [{ id: 1, name: 'A', parentId: null }],
       [file({ id: 10, name: 'a.docx' })],
     );
