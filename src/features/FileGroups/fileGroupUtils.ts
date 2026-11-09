@@ -84,7 +84,7 @@ export function filesLabel(count: number): string {
   return `${count} ${plural(count, 'файл', 'файла', 'файлов')}`;
 }
 
-/** Узел дерева каталога: корень группы, папка или файл. */
+/** Узел дерева каталога: корень каталога, папка или файл. */
 export type FileGroupTreeNode = {
   /** Ключ для FileTree: `root`, `f<id>` для папки, `d<id>` для файла. */
   id: string;
@@ -107,7 +107,7 @@ export function fileKey(fileId: number): string {
 }
 
 /**
- * Папка по ключу узла: `null` — корень группы, `undefined` — это файл.
+ * Папка по ключу узла: `null` — корень каталога, `undefined` — это файл.
  * По `undefined` отличаем «перенести в корень» от «цель не папка».
  */
 export function folderIdFromKey(key: string): number | null | undefined {
@@ -124,7 +124,7 @@ export function fileIdFromKey(key: string): number | undefined {
 }
 
 /**
- * Плоские списки папок и файлов → дерево с корнем-группой.
+ * Плоские списки папок и файлов → дерево с корнем-каталогом.
  * Дети идут в порядке сервера (по имени), папки перед файлами.
  */
 export function buildGroupTree(
@@ -197,7 +197,7 @@ export function collectFolderKeys(nodes: FileGroupTreeNode[]): string[] {
   );
 }
 
-/** Путь от корня группы до папки включительно; для `null` — только корень. */
+/** Путь от корня каталога до папки включительно; для `null` — только корень. */
 export function findTreePath(
   root: FileGroupTreeNode,
   folderId: number | null,
@@ -225,7 +225,7 @@ export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTre
 }
 
 /**
- * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень группы,
+ * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень каталога,
  * `undefined` — строка не из этого дерева.
  *
  * Порядок внутри папки задаёт сервер по имени, поэтому «на строку» и «между строками»

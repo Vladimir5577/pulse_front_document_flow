@@ -26,7 +26,7 @@ type FileGroupMembersDialogProps = {
   onChanged: (next: FileGroupDetail) => void;
 };
 
-/** Участники группы: приглашение по поиску сотрудников и исключение из группы. */
+/** Участники каталога: приглашение по поиску сотрудников и исключение из каталога. */
 export function FileGroupMembersDialog({
   isOpen,
   groupId,
@@ -81,7 +81,7 @@ export function FileGroupMembersDialog({
       onChanged(await addFileGroupMember(groupId, user.id, folderId));
       setQuery('');
       setFound([]);
-      toast.success(`${user.fullName} добавлен в группу`);
+      toast.success(`${user.fullName} добавлен в каталог`);
     } catch {
       // apiFetch показывает причину
     } finally {
@@ -105,7 +105,7 @@ export function FileGroupMembersDialog({
     setBusyId(member.id);
     try {
       onChanged(await removeFileGroupMember(groupId, member.id, folderId));
-      toast.success(`${member.fullName} удалён из группы`);
+      toast.success(`${member.fullName} удалён из каталога`);
     } catch {
       // apiFetch показывает причину
     } finally {
@@ -119,7 +119,7 @@ export function FileGroupMembersDialog({
         <Modal.Dialog className="max-w-lg">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Участники группы</Modal.Heading>
+            <Modal.Heading>Участники каталога</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-xs">
@@ -128,7 +128,7 @@ export function FileGroupMembersDialog({
             </p>
 
             <div className="flex flex-col gap-2">
-              <span className="text-foreground text-sm font-medium">В группе</span>
+              <span className="text-foreground text-sm font-medium">В каталоге</span>
               {detail.members.length === 0 ? (
                 <p className="text-muted text-sm">Пока только вы.</p>
               ) : (
@@ -155,7 +155,7 @@ export function FileGroupMembersDialog({
                         ) : null}
                         {canManage ? (
                           <ButtonIcon
-                            label={`Убрать из группы: ${member.fullName}`}
+                            label={`Убрать из каталога: ${member.fullName}`}
                             className="size-6 min-h-6 min-w-6 shrink-0"
                             isDisabled={busyId !== null}
                             size="sm"
@@ -212,7 +212,7 @@ export function FileGroupMembersDialog({
             ) : null}
 
             {canManage ? null : (
-              <p className="text-muted text-xs">Приглашать и исключать может только создатель группы.</p>
+              <p className="text-muted text-xs">Приглашать и исключать может только создатель каталога.</p>
             )}
           </Modal.Body>
           <Modal.Footer>

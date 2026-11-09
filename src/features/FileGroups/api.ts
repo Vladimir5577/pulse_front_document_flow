@@ -22,7 +22,7 @@ export type FileGroupSummary = {
 export type FileGroupFolderItem = {
   id: number;
   name: string;
-  /** null — папка лежит в корне группы. */
+  /** null — папка лежит в корне каталога. */
   parentId: number | null;
 };
 
@@ -31,9 +31,9 @@ export type FileGroupFileItem = {
   name: string;
   size: number;
   canWrite: boolean;
-  /** null — файл лежит в корне группы. */
+  /** null — файл лежит в корне каталога. */
   folderId: number | null;
-  /** Кто загрузил. У файлов создателя группы — null. */
+  /** Кто загрузил. У файлов создателя каталога — null. */
   authorId: number | null;
   writers: FileGroupUser[];
   /** imgproxy для картинок; иначе null. */
@@ -197,7 +197,7 @@ export async function deleteFileGroupFolder(groupId: number, folderId: number): 
   });
 }
 
-/** `parentId: null` — перенести папку в корень группы. */
+/** `parentId: null` — перенести папку в корень каталога. */
 export async function moveFileGroupFolder(
   groupId: number,
   folderId: number,
@@ -212,7 +212,7 @@ export async function moveFileGroupFolder(
   });
 }
 
-/** `folderId: null` — перенести файл в корень группы. */
+/** `folderId: null` — перенести файл в корень каталога. */
 export async function moveFileGroupFile(
   groupId: number,
   fileId: number,

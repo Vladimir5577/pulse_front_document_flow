@@ -26,7 +26,7 @@ import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { membersLabel, plural } from './fileGroupUtils';
 
 function groupsCountLabel(count: number): string {
-  return `${count} ${plural(count, 'группа', 'группы', 'групп')}`;
+  return `${count} ${plural(count, 'каталог', 'каталоги', 'каталогов')}`;
 }
 
 function groupCardMeta(group: FileGroupSummary): string {
@@ -90,9 +90,9 @@ export function FileGroupList() {
     setCreating(true);
     try {
       const group = await createFileGroup(title);
-      toast.success('Группа создана');
+      toast.success('Каталог создан');
       closeCreate(false);
-      // Сразу внутрь: пустая группа полезна только после загрузки файла.
+      // Сразу внутрь: пустой каталог полезен только после загрузки файла.
       router.push(`/file-groups/${group.id}`);
     } catch {
       setCreating(false);
@@ -102,7 +102,7 @@ export function FileGroupList() {
   const handleRename = useCallback(
     async (group: FileGroupSummary) => {
       const next = await promptDialog({
-        title: 'Переименовать группу',
+        title: 'Переименовать каталог',
         label: 'Название',
         defaultValue: group.name,
         required: true,
@@ -112,7 +112,7 @@ export function FileGroupList() {
       if (!title || title === group.name) return;
       try {
         await renameFileGroup(group.id, title);
-        toast.success('Группа переименована');
+        toast.success('Каталог переименован');
         await load();
       } catch {
         // apiFetch уже показал причину
@@ -124,15 +124,15 @@ export function FileGroupList() {
   const handleDelete = useCallback(
     async (group: FileGroupSummary) => {
       const ok = await confirmDialog({
-        title: `Удалить группу «${group.name}»?`,
+        title: `Удалить каталог «${group.name}»?`,
         message: 'Вместе с папками и всеми файлами. Отменить это будет нельзя.',
-        confirmLabel: 'Удалить группу',
+        confirmLabel: 'Удалить каталог',
         danger: true,
       });
       if (!ok) return;
       try {
         await deleteFileGroup(group.id);
-        toast.success('Группа удалена');
+        toast.success('Каталог удалён');
         await load();
       } catch {
         // apiFetch уже показал причину
@@ -144,15 +144,15 @@ export function FileGroupList() {
   const handleLeave = useCallback(
     async (group: FileGroupSummary) => {
       const ok = await confirmDialog({
-        title: `Покинуть группу «${group.name}»?`,
-        message: 'Доступ к файлам группы пропадет. Вернуться сможет только создатель.',
+        title: `Покинуть каталог «${group.name}»?`,
+        message: 'Доступ к файлам каталога пропадет. Вернуться сможет только создатель.',
         confirmLabel: 'Покинуть',
         danger: true,
       });
       if (!ok) return;
       try {
         await leaveFileGroup(group.id);
-        toast.success('Вы покинули группу');
+        toast.success('Вы покинули каталог');
         setItems((current) => current.filter((item) => item.id !== group.id));
       } catch {
         // apiFetch уже показал причину
@@ -219,13 +219,13 @@ export function FileGroupList() {
               isIconOnly
               size="sm"
               variant="ghost"
-              aria-label={`Действия с группой «${group.name}»`}
+              aria-label={`Действия с каталогом «${group.name}»`}
             >
               <EllipsisVertical className="size-4" />
             </Button>
             <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
               <Dropdown.Menu
-                aria-label={`Действия с группой «${group.name}»`}
+                aria-label={`Действия с каталогом «${group.name}»`}
                 onAction={(key) => {
                   if (key === 'rename') void handleRename(group);
                   if (key === 'members') void handleMembers(group);
@@ -243,15 +243,15 @@ export function FileGroupList() {
                       <Persons className="text-muted size-4 shrink-0" />
                       <Label>Участники</Label>
                     </Dropdown.Item>
-                    <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
+                    <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
                       <TrashBin className="text-danger size-4 shrink-0" />
-                      <Label>Удалить группу</Label>
+                      <Label>Удалить каталог</Label>
                     </Dropdown.Item>
                   </>
                 ) : (
-                  <Dropdown.Item id="leave" textValue="Покинуть группу" variant="danger">
+                  <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
                     <PersonXmark className="text-danger size-4 shrink-0" />
-                    <Label>Покинуть группу</Label>
+                    <Label>Покинуть каталог</Label>
                   </Dropdown.Item>
                 )}
               </Dropdown.Menu>
@@ -280,17 +280,17 @@ export function FileGroupList() {
       <Widget className="w-full">
         <Widget.Header className="h-auto flex-col items-stretch gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <Widget.Title className="block">Группы общих файлов</Widget.Title>
+            <Widget.Title className="block">Каталоги общих файлов</Widget.Title>
             <Widget.Description className="mt-1 block max-w-2xl text-pretty">
-              Приглашённые видят все файлы группы. Править офисные документы может тот, кому создатель выдал запись.
+              Приглашённые видят все файлы каталога. Править офисные документы может тот, кому создатель выдал запись.
             </Widget.Description>
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:shrink-0">
             {showSearch ? (
               <div className="w-full sm:w-64">
                 <DocumentsFlowTextFilter
-                  aria-label="Поиск по группам"
-                  placeholder="Название группы"
+                  aria-label="Поиск по каталогам"
+                  placeholder="Название каталога"
                   value={query}
                   onChange={setQuery}
                 />
@@ -299,7 +299,7 @@ export function FileGroupList() {
             {hasAny ? (
               <Button className="shrink-0" size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
                 <Plus className="size-4" />
-                Создать группу
+                Создать каталог
               </Button>
             ) : null}
           </div>
@@ -318,15 +318,15 @@ export function FileGroupList() {
                 <EmptyState.Media variant="icon">
                   <FolderOpen className="size-6" />
                 </EmptyState.Media>
-                <EmptyState.Title>Групп пока нет</EmptyState.Title>
+                <EmptyState.Title>Каталогов пока нет</EmptyState.Title>
                 <EmptyState.Description className="max-w-sm text-pretty">
-                  Создайте группу, загрузите в неё файлы и пригласите коллег — они получат доступ ко всему содержимому.
+                  Создайте каталог, загрузите в него файлы и пригласите коллег — они получат доступ ко всему содержимому.
                 </EmptyState.Description>
               </EmptyState.Header>
               <EmptyState.Content>
                 <Button size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
                   <Plus className="size-4" />
-                  Создать группу
+                  Создать каталог
                 </Button>
               </EmptyState.Content>
             </EmptyState>
@@ -334,7 +334,7 @@ export function FileGroupList() {
             <EmptyState className="py-10">
               <EmptyState.Header>
                 <EmptyState.Title>Ничего не найдено</EmptyState.Title>
-                <EmptyState.Description>По запросу «{query.trim()}» групп нет.</EmptyState.Description>
+                <EmptyState.Description>По запросу «{query.trim()}» каталогов нет.</EmptyState.Description>
               </EmptyState.Header>
               <EmptyState.Content>
                 <Button size="sm" variant="secondary" onPress={() => setQuery('')}>
@@ -345,9 +345,9 @@ export function FileGroupList() {
           ) : (
             <div className="flex flex-col gap-6 px-4 pb-4">
               {renderSection(
-                'Мои группы',
+                'Мои каталоги',
                 owned,
-                <p className="text-muted px-1 text-sm">Своих групп пока нет — создайте первую.</p>,
+                <p className="text-muted px-1 text-sm">Своих каталогов пока нет — создайте первый.</p>,
               )}
               {renderSection(
                 'Доступные мне',
@@ -364,7 +364,7 @@ export function FileGroupList() {
           <Modal.Dialog className="max-w-md">
             <Modal.CloseTrigger />
             <Modal.Header>
-              <Modal.Heading>Новая группа</Modal.Heading>
+              <Modal.Heading>Новый каталог</Modal.Heading>
             </Modal.Header>
             <Modal.Body>
               <form
@@ -376,7 +376,7 @@ export function FileGroupList() {
                 }}
               >
                 <TextField className="w-full" name="file-group-name">
-                  <Label>Название группы</Label>
+                  <Label>Название каталога</Label>
                   <Input
                     autoFocus
                     fullWidth
@@ -387,7 +387,7 @@ export function FileGroupList() {
                   />
                 </TextField>
                 <p className="text-muted mt-3 text-xs">
-                  После создания загрузите файлы и пригласите участников — они увидят всё содержимое группы.
+                  После создания загрузите файлы и пригласите участников — они увидят всё содержимое каталога.
                 </p>
               </form>
             </Modal.Body>

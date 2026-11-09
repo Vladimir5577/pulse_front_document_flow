@@ -185,7 +185,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   }, [load]);
 
   // Повторный запрос не сбрасывает уже показанный каталог: ошибка сети не должна
-  // подменять группу экраном «недоступна».
+  // подменять каталог экраном «недоступен».
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -209,7 +209,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           return;
         }
         if (data.type === 'group_deleted') {
-          toast.success('Группа удалена');
+          toast.success('Каталог удалён');
           router.push('/file-groups');
           return;
         }
@@ -223,7 +223,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const apply = useCallback((next: FileGroupDetail) => setDetail(next), []);
 
   // Каталог строится один раз на ответ: и дерево, и панель берут из него.
-  // Пустая группа — тоже дерево (с одним корнем), поэтому `tree` не бывает null.
+  // Пустой каталог — тоже дерево (с одним корнем), поэтому `tree` не бывает null.
   const tree = useMemo(
     () => buildGroupTree(detail?.group.name ?? '', detail?.folders ?? [], detail?.files ?? []),
     [detail],
@@ -294,7 +294,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     async (files: File[]) => {
       const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
       if (accepted.length < files.length) {
-        toast.error('Файл больше 10 МБ', { description: 'Такие файлы группа не примет.' });
+        toast.error('Файл больше 10 МБ', { description: 'Такие файлы каталог не примет.' });
       }
       if (accepted.length === 0) return;
       setUploading(accepted.length);
@@ -359,7 +359,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     isDisabled: !(detail?.group.isOwner ?? false) || moving,
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
     // Любая строка каталога — цель: папка принимает в себя, файл — в свою папку,
-    // корень группы тоже (иначе не вернуть файл из подпапки наверх).
+    // корень каталога тоже (иначе не вернуть файл из подпапки наверх).
     getDropOperation: (target) =>
       target.type === 'item' &&
       dropTargetFolderId(findTreeNode(tree, String(target.key)), target.dropPosition) !== undefined
@@ -444,7 +444,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       await renameFileGroup(groupId, name);
       setDetail({ ...detail, group: { ...detail.group, name } });
       setGroupNameOpen(false);
-      toast.success('Группа переименована');
+      toast.success('Каталог переименован');
     } catch {
       // apiFetch показывает причину
     } finally {
@@ -455,15 +455,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const handleDeleteGroup = useCallback(async () => {
     if (!detail) return;
     const ok = await confirmDialog({
-      title: `Удалить группу «${detail.group.name}»?`,
+      title: `Удалить каталог «${detail.group.name}»?`,
       message: 'Вместе с папками и всеми файлами. Отменить это будет нельзя.',
-      confirmLabel: 'Удалить группу',
+      confirmLabel: 'Удалить каталог',
       danger: true,
     });
     if (!ok) return;
     try {
       await deleteFileGroup(groupId);
-      toast.success('Группа удалена');
+      toast.success('Каталог удалён');
       router.push('/file-groups');
     } catch {
       // apiFetch показывает причину
@@ -473,15 +473,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const handleLeaveGroup = useCallback(async () => {
     if (!detail) return;
     const ok = await confirmDialog({
-      title: `Покинуть группу «${detail.group.name}»?`,
-      message: 'Доступ к файлам группы пропадет. Вернуться сможет только создатель.',
+      title: `Покинуть каталог «${detail.group.name}»?`,
+      message: 'Доступ к файлам каталога пропадет. Вернуться сможет только создатель.',
       confirmLabel: 'Покинуть',
       danger: true,
     });
     if (!ok) return;
     try {
       await leaveFileGroup(groupId);
-      toast.success('Вы покинули группу');
+      toast.success('Вы покинули каталог');
       router.push('/file-groups');
     } catch {
       // apiFetch показывает причину
@@ -577,14 +577,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 <EmptyState.Media variant="icon">
                   <Lock className="size-6" />
                 </EmptyState.Media>
-                <EmptyState.Title>Группа недоступна</EmptyState.Title>
+                <EmptyState.Title>Каталог недоступен</EmptyState.Title>
                 <EmptyState.Description className="max-w-sm text-pretty">
                   Её удалили или доступ закрыли. Попросите создателя пригласить вас снова.
                 </EmptyState.Description>
               </EmptyState.Header>
               <EmptyState.Content>
                 <Button size="sm" variant="secondary" onPress={() => router.push('/file-groups')}>
-                  К группам
+                  К каталогам
                 </Button>
               </EmptyState.Content>
             </EmptyState>
@@ -601,12 +601,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const groupMenu = (
     <Dropdown>
-      <ButtonIcon label="Действия с группой" size="sm" variant="ghost">
+      <ButtonIcon label="Действия с каталогом" size="sm" variant="ghost">
         <EllipsisVertical className="size-4" />
       </ButtonIcon>
       <Dropdown.Popover placement="bottom end" className="min-w-[220px]">
         <Dropdown.Menu
-          aria-label="Действия с группой"
+          aria-label="Действия с каталогом"
           onAction={(key) => {
             if (key === 'members') setMembersOpen(true);
             if (key === 'rename') {
@@ -619,7 +619,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         >
           {owner ? (
             <>
-              <Dropdown.Item id="rename" textValue="Переименовать группу">
+              <Dropdown.Item id="rename" textValue="Переименовать каталог">
                 <Pencil className="text-muted size-4 shrink-0" />
                 <Label>Переименовать</Label>
               </Dropdown.Item>
@@ -627,15 +627,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 <Persons className="text-muted size-4 shrink-0" />
                 <Label>Участники</Label>
               </Dropdown.Item>
-              <Dropdown.Item id="delete" textValue="Удалить группу" variant="danger">
+              <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
                 <TrashBin className="text-danger size-4 shrink-0" />
-                <Label>Удалить группу</Label>
+                <Label>Удалить каталог</Label>
               </Dropdown.Item>
             </>
           ) : (
-            <Dropdown.Item id="leave" textValue="Покинуть группу" variant="danger">
+            <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
               <PersonXmark className="text-danger size-4 shrink-0" />
-              <Label>Покинуть группу</Label>
+              <Label>Покинуть каталог</Label>
             </Dropdown.Item>
           )}
         </Dropdown.Menu>
@@ -647,7 +647,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     <Widget className="flex h-full min-h-0 min-w-0 flex-col">
       <Widget.Header className="h-auto min-h-12 shrink-0 flex-col items-stretch gap-2 py-2">
         <div className="flex items-center justify-between gap-2">
-          <Widget.Title className="min-w-0 truncate">Каталог</Widget.Title>
+          <Widget.Title className="min-w-0 truncate">Дерево</Widget.Title>
           {!isLg ? (
             <Button size="sm" variant="ghost" onPress={() => setMobileShowContent(true)}>
               Содержимое
@@ -655,7 +655,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           ) : null}
         </div>
         <SearchField
-          aria-label="Фильтр по каталогу"
+          aria-label="Фильтр по содержимому"
           value={treeQuery}
           variant="primary"
           onChange={setTreeQuery}
@@ -674,7 +674,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
           ) : (
             <FileTree
-              aria-label="Каталог группы"
+              aria-label="Дерево файлов"
               className="w-full min-w-0 overflow-x-hidden [&_[data-slot=file-tree-item-content]]:min-w-0 [&_[data-slot=file-tree-label]]:flex [&_[data-slot=file-tree-label]]:min-w-0 [&_[data-slot=file-tree-label]]:items-center"
               dragAndDropHooks={dragAndDropHooks}
               expandedKeys={expandedKeys}
@@ -759,7 +759,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           <CloudArrowUpIn className="text-accent size-8" />
           <p className="text-sm font-medium">Отпустите, чтобы загрузить</p>
           <p className="text-muted text-xs">
-            {panelFolderId ? `В папку «${panelTitle}»` : 'В корень группы'} · до 10 МБ на файл
+            {panelFolderId ? `В папку «${panelTitle}»` : 'В корень каталога'} · до 10 МБ на файл
           </p>
         </div>
       ) : null}
@@ -858,13 +858,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   <Folder className="size-6" />
                 </EmptyState.Media>
                 <EmptyState.Title>
-                  {panelFolderId ? 'Папка пустая' : 'В группе пока ничего нет'}
+                  {panelFolderId ? 'Папка пустая' : 'В каталоге пока ничего нет'}
                 </EmptyState.Title>
                 <EmptyState.Description className="max-w-sm text-pretty">
                   {owner
                     ? 'Загрузите файл или создайте папку. Файлы до 10 МБ: Word, Excel, PowerPoint, PDF, картинки и архивы.'
                     : canUpload
-                      ? 'Загрузите файл. Свой файл сможете править сразу, папки создаёт владелец группы.'
+                      ? 'Загрузите файл. Свой файл сможете править сразу, папки создаёт владелец каталога.'
                       : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
@@ -1120,7 +1120,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onPress={() => router.push('/file-groups')}>
             <FolderOpen className="size-4" />
-            Все группы
+            Все каталоги
           </Button>
         </div>
 
@@ -1213,7 +1213,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 }}
               >
                 <House className="size-4" />
-                Каталог
+                Дерево
               </Button>
               {contentPanel}
             </div>
@@ -1248,7 +1248,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           <Modal.Dialog className="max-w-md">
             <Modal.CloseTrigger />
             <Modal.Header>
-              <Modal.Heading>Название группы</Modal.Heading>
+              <Modal.Heading>Название каталога</Modal.Heading>
             </Modal.Header>
             <Modal.Body>
               <TextField className="w-full" name="file-group-rename">

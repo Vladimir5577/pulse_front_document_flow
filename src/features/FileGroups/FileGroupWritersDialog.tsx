@@ -16,7 +16,7 @@ type FileGroupWritersDialogProps = {
   onSaved: (next: FileGroupDetail) => void;
 };
 
-/** Кто из участников группы может править офисный файл. */
+/** Кто из участников каталога может править офисный файл. */
 export function FileGroupWritersDialog({
   file,
   groupId,
@@ -65,7 +65,7 @@ export function FileGroupWritersDialog({
                 : '. Отметьте, кто ещё может редактировать.'}
             </p>
             {detail.members.length === 0 ? (
-              <p className="text-muted text-sm">Сначала пригласите участников в группу.</p>
+              <p className="text-muted text-sm">Сначала пригласите участников в каталог.</p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {detail.members.map((member) => {

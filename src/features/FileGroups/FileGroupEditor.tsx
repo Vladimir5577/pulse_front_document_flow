@@ -198,7 +198,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
       <div className="space-y-3 p-4">
         <p className="text-sm">Редактор недоступен.</p>
         <Button size="sm" variant="secondary" onPress={goBack}>
-          К группе
+          К каталогу
         </Button>
       </div>
     );
