@@ -1,6 +1,6 @@
 'use client';
 
-import { Archive, Copy, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Archive, Copy, PaperPlane, Pencil } from '@gravity-ui/icons';
 import { Popover } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
@@ -39,6 +39,8 @@ function clearCardMenuOpen(triggerElement: Element | null) {
 export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCardMenuProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const currentProjectId = useAppSelector((state) => state.projects.view.data?.id);
+  const myProjects = useAppSelector((state) => state.auth.user?.projects);
   const projectBoards = useAppSelector((state) => state.projects.view.data?.boards);
   const currentBoardId = useAppSelector((state) => state.projects.view.currentBoardId);
   const boardItems = useAppSelector(selectBoardItems);
@@ -65,8 +67,12 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
   }, [boardItems, task]);
 
   const hasOtherBoards = useMemo(
-    () => (projectBoards ?? []).some((board) => board.id !== currentBoardId),
+    () => (projectBoards ?? []).some((board) => board.id !== currentBoardId && !board.archivedAt),
     [projectBoards, currentBoardId],
+  );
+  const hasOtherProjects = useMemo(
+    () => (myProjects ?? []).some((project) => project.id !== currentProjectId),
+    [myProjects, currentProjectId],
   );
 
   const isDisabled = isDeleting || isArchiving || isEditing || isDuplicating || isUpdatingColor;
@@ -121,7 +127,7 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
 
   const openBoardTransfer = (mode: CardToBoardMode) => {
     if (isDisabled || !resolvedTask) return;
-    if (mode === 'move' && !isActionAllowed('card_delete', memberRole)) {
+    if ((mode === 'move' || mode === 'moveProject') && !isActionAllowed('card_edit', memberRole)) {
       showRightsDeniedModal(true);
       closeMenu();
       return;
@@ -258,7 +264,11 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               </span>
               {/*<span*/}
               {/*  className="block w-full"*/}
-              {/*  title={!hasOtherBoards ? 'В проекте пока нет других досок' : undefined}*/}
+              {/*  title={*/}
+              {/*    !hasOtherBoards*/}
+              {/*      ? 'В проекте пока нет других досок'*/}
+              {/*      : 'Метки не переносятся — они принадлежат этой доске'*/}
+              {/*  }*/}
               {/*>*/}
               {/*  <button*/}
               {/*    type="button"*/}
@@ -268,6 +278,24 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               {/*  >*/}
               {/*    <PaperPlane className="size-4" />*/}
               {/*    Перенести на другую доску*/}
+              {/*  </button>*/}
+              {/*</span>*/}
+              {/*<span*/}
+              {/*  className="block w-full"*/}
+              {/*  title={*/}
+              {/*    !hasOtherProjects*/}
+              {/*      ? 'Нет других проектов'*/}
+              {/*      : 'Метки не переносятся. Исполнители, которых нет в том проекте, снимаются'*/}
+              {/*  }*/}
+              {/*>*/}
+              {/*  <button*/}
+              {/*    type="button"*/}
+              {/*    disabled={isDisabled || !hasOtherProjects}*/}
+              {/*    className={optionButtonClassName}*/}
+              {/*    onClick={() => openBoardTransfer('moveProject')}*/}
+              {/*  >*/}
+              {/*    <PaperPlane className="size-4" />*/}
+              {/*    Перенести в другой проект*/}
               {/*  </button>*/}
               {/*</span>*/}
               <div className="my-1 px-2 py-1.5">

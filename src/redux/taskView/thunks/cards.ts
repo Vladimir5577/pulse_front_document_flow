@@ -420,8 +420,8 @@ export type DuplicateBoardCardTarget = {
 };
 
 /**
- * Дублирует карточку одним запросом. Вложения и комментарии не копируются.
- * Метки копируются только в пределах той же доски.
+ * Дублирует карточку одним запросом. Метки, исполнители, выполнение,
+ * вложения и комментарии не копируются.
  */
 export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTarget) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<KanbanItem | null> => {
@@ -467,6 +467,29 @@ export const duplicateBoardCard = (cardId: number, target?: DuplicateBoardCardTa
     markLocalCardAction(item.id);
     emitTaskViewChanged({ kind: 'cardAdded', card: item });
     return item;
+  };
+
+/** Переносит карточку на колонку другой доски. Метки доски не переносятся. */
+export const transferBoardCard = (cardId: number, columnId: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+    const accessToken = getState().auth.accessToken;
+
+    await apiFetch(`/spa/api/kanban/cards/${cardId}/transfer`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ column_id: columnId }),
+    });
+
+    markLocalCardAction(cardId);
+    if (getState().taskView.card.cardId === cardId) {
+      dispatch(resetCardContext());
+      dispatch(resetCardView());
+    }
+    emitTaskViewChanged({ kind: 'cardRemoved', cardId });
   };
 
 interface ArchiveBoardCardResponse {

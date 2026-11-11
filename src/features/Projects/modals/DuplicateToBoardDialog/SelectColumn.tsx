@@ -11,6 +11,7 @@ import type { BoardColumn } from '@/types/features/projects';
 
 interface SelectColumnProps {
   boardId: number;
+  projectId?: number;
   boardTitle: string;
   selectedColumnId: number | null;
   disabled?: boolean;
@@ -20,6 +21,7 @@ interface SelectColumnProps {
 
 export function SelectColumn({
   boardId,
+  projectId: projectIdProp,
   boardTitle,
   selectedColumnId,
   disabled = false,
@@ -27,7 +29,8 @@ export function SelectColumn({
   onError,
 }: SelectColumnProps) {
   const dispatch = useAppDispatch();
-  const projectId = useAppSelector((state) => state.projects.view.data?.id);
+  const currentProjectId = useAppSelector((state) => state.projects.view.data?.id);
+  const projectId = projectIdProp ?? currentProjectId;
   const [columns, setColumns] = useState<BoardColumn[]>([]);
   const [loading, setLoading] = useState(true);
 
