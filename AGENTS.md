@@ -157,6 +157,26 @@ npm run lint     # ESLint
 npm run lintfix  # ESLint --fix
 ```
 
+### Docker: консоль Symfony и права на кэш
+
+В `php_container` php-fpm работает под `www-data`, а `docker exec` по умолчанию — под `root`. Команды, которые пишут в `var/cache` или `var/log`, запускать **только** от `www-data`:
+
+```bash
+docker exec -u www-data php_container php bin/console cache:clear
+docker exec -u www-data php_container php bin/console cache:warmup
+```
+
+Иначе кэш становится root-овым, `www-data` не может создать `var/cache/dev/profiler`, и **все** запросы API отвечают 500 (`Unable to create the storage directory ...`), а фронт показывает «Ошибка соединения». Симптом в `var/log/dev-*.log` — `RuntimeException ... FileProfilerStorage.php`.
+
+Починка, если уже наступили:
+
+```bash
+docker exec php_container sh -lc "rm -rf var/cache/dev var/cache/prod && chown -R www-data:www-data var/cache var/log"
+docker exec -u www-data php_container php bin/console cache:warmup
+```
+
+`doctrine:migrations:migrate` от root безопасен — в `var/cache` он не пишет.
+
 ## Автотесты (для агентов)
 
 Не Jest/Playwright. Сценарии: [`e2e/kanban.md`](e2e/kanban.md), [`e2e/purchases.md`](e2e/purchases.md). Отчёт: [`e2e.txt`](e2e.txt). Стенд и логины — [`.env.tests`](.env.tests): канбан `E2E_KANBAN_*`, закупки `E2E_PURCHASE_*` (список ключей в плейбуке). Если файла нет или ключи пустые — не стартовать прогон, попросить пользователя заполнить `.env.tests`. В git и `e2e.txt` значения не писать.
