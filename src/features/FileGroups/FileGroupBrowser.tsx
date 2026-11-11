@@ -167,6 +167,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [uploading, setUploading] = useState(0);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  /** Перенос строки дерева/карточки над правой панелью — оверлей «отпустите». */
+  const [isMoveOver, setIsMoveOver] = useState(false);
   const [moving, setMoving] = useState(false);
   const [treeQuery, setTreeQuery] = useState('');
   const [selectedFileKey, setSelectedFileKey] = useState<string | null>(null);
@@ -480,7 +483,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const { dragAndDropHooks } = useDragAndDrop<string>({
     // Права проверяет бэк (`canManage`); здесь только гасим ручки у участников.
     isDisabled: !(detail?.group.isOwner ?? false) || moving,
-    getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
+    getItems: (keys) => [...keys].map((key) => ({
+      'text/plain': String(key),
+      // Свой тип: по нему правая панель отличает перенос внутри каталога от файлов ОС.
+      [FILE_CARD_DRAG]: String(key),
+    })),
     // Любая строка каталога — цель: папка принимает в себя, файл — в свою папку,
     // корень каталога тоже (иначе не вернуть файл из подпапки наверх).
     getDropOperation: (target) =>
@@ -547,11 +554,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     });
     const name = value?.trim();
     if (!name) return;
+    setCreatingFolder(true);
     try {
       apply(await createFileGroupFolder(groupId, name, panelFolderId ?? undefined));
       toast.success('Папка создана');
     } catch {
       // apiFetch показывает причину
+    } finally {
+      setCreatingFolder(false);
     }
   }, [apply, groupId, panelFolderId, promptDialog]);
 
@@ -652,7 +662,18 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     [apply, confirmDialog, groupId, selectedFileKey],
   );
 
+  const isInternalDrag = (event: DragEvent<HTMLDivElement>) =>
+    event.dataTransfer.types.includes(FILE_CARD_DRAG);
+
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    // Перенос внутри каталога: строка дерева или карточка → текущая папка справа.
+    if (isInternalDrag(event)) {
+      if (!detail?.group.isOwner) return;
+      event.preventDefault();
+      dragDepth.current += 1;
+      setIsMoveOver(true);
+      return;
+    }
     if (!detail?.group.canUpload) return;
     // Внутренний перенос из дерева тоже тащат мышью: оверлей «загрузить» только для файлов ОС.
     if (!event.dataTransfer.types.includes('Files')) return;
@@ -662,20 +683,37 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   };
 
   const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    if (!detail?.group.canUpload) return;
-    if (!isDragging) return;
+    if (dragDepth.current === 0) return;
     event.preventDefault();
     dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) setIsDragging(false);
+    if (dragDepth.current === 0) {
+      setIsDragging(false);
+      setIsMoveOver(false);
+    }
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    if (!detail?.group.canUpload) return;
-    if (!event.dataTransfer.types.includes('Files')) return;
-    event.preventDefault();
     dragDepth.current = 0;
     setIsDragging(false);
-    void uploadFiles(Array.from(event.dataTransfer.files));
+    setIsMoveOver(false);
+
+    if (event.dataTransfer.types.includes('Files')) {
+      if (!detail?.group.canUpload) return;
+      event.preventDefault();
+      void uploadFiles(Array.from(event.dataTransfer.files));
+      return;
+    }
+
+    // Строка дерева или карточка → в папку, открытую справа.
+    if (!detail?.group.isOwner || !isInternalDrag(event)) return;
+    event.preventDefault();
+    const key =
+      event.dataTransfer.getData(FILE_CARD_DRAG) ||
+      event.dataTransfer.getData('text/plain') ||
+      draggingCardKey.current;
+    draggingCardKey.current = null;
+    if (!key) return;
+    void handleMove([key], panelFolderId);
   };
 
   if (loading && !detail) {
@@ -872,6 +910,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={(event) => {
+        // Перенос внутри каталога — панель принимает его как «в текущую папку».
+        if (owner && event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          return;
+        }
         // Иначе панель станет «целью» и для внутреннего переноса, где дропа нет.
         if (canUpload && event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
@@ -883,6 +927,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           <p className="text-sm font-medium">Отпустите, чтобы загрузить</p>
           <p className="text-muted text-xs">
             {panelFolderId ? `В папку «${panelTitle}»` : 'В корень каталога'} · до 10 МБ на файл
+          </p>
+        </div>
+      ) : null}
+      {isMoveOver ? (
+        <div className="bg-background/85 border-accent absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed backdrop-blur-sm">
+          <Folder className="text-accent size-8" />
+          <p className="text-sm font-medium">Отпустите, чтобы переместить</p>
+          <p className="text-muted text-xs">
+            {panelFolderId ? `В папку «${panelTitle}»` : 'В корень каталога'}
           </p>
         </div>
       ) : null}
@@ -935,33 +988,51 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             <Widget.Title className="min-w-0 truncate">{panelTitle}</Widget.Title>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            <ButtonIcon
+              label="Обновить"
               size="sm"
               variant="secondary"
-              isDisabled={refreshing}
+              isDisabled={refreshing || moving}
               isPending={refreshing}
               onPress={() => void refresh()}
             >
-              <ArrowRotateRight className="size-4" />
-              Обновить
-            </Button>
+              {refreshing ? (
+                <Spinner color="current" size="sm" />
+              ) : (
+                <ArrowRotateRight className="size-4" />
+              )}
+            </ButtonIcon>
             {owner ? (
-              <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
-                <FolderPlus className="size-4" />
-                Папка
-              </Button>
+              <ButtonIcon
+                label="Новая папка"
+                size="sm"
+                variant="secondary"
+                isDisabled={creatingFolder || moving}
+                isPending={creatingFolder}
+                onPress={() => void handleCreateFolder()}
+              >
+                {creatingFolder ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <FolderPlus className="size-4" />
+                )}
+              </ButtonIcon>
             ) : null}
             {canUpload ? (
-              <Button
+              <ButtonIcon
+                label="Загрузить файл"
                 size="sm"
                 variant="primary"
-                isDisabled={uploading > 0}
+                isDisabled={uploading > 0 || moving}
                 isPending={uploading > 0}
                 onPress={() => fileInputRef.current?.click()}
               >
-                <CloudArrowUpIn className="size-4" />
-                Загрузить файл
-              </Button>
+                {uploading > 0 ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <CloudArrowUpIn className="size-4" />
+                )}
+              </ButtonIcon>
             ) : null}
           </div>
         </Widget.Header>
@@ -971,6 +1042,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             <div className="border-border bg-surface-secondary/60 mx-4 mb-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2">
               <Spinner color="accent" size="sm" />
               <span className="text-sm">Загружаем файлов: {uploading}</span>
+            </div>
+          ) : null}
+          {moving ? (
+            <div className="border-border bg-surface-secondary/60 mx-4 mb-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2">
+              <Spinner color="accent" size="sm" />
+              <span className="text-sm">Перемещаем…</span>
             </div>
           ) : null}
 
@@ -994,15 +1071,35 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               {owner || canUpload ? (
                 <EmptyState.Content className="flex-row flex-wrap justify-center gap-2">
                   {canUpload ? (
-                    <Button size="sm" variant="primary" onPress={() => fileInputRef.current?.click()}>
-                      <CloudArrowUpIn className="size-4" />
-                      Загрузить файл
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      isDisabled={uploading > 0 || moving}
+                      isPending={uploading > 0}
+                      onPress={() => fileInputRef.current?.click()}
+                    >
+                      {({ isPending }) => (
+                        <>
+                          {isPending ? <Spinner color="current" size="sm" /> : <CloudArrowUpIn className="size-4" />}
+                          Загрузить файл
+                        </>
+                      )}
                     </Button>
                   ) : null}
                   {owner ? (
-                    <Button size="sm" variant="secondary" onPress={() => void handleCreateFolder()}>
-                      <FolderPlus className="size-4" />
-                      Создать папку
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      isDisabled={creatingFolder || moving}
+                      isPending={creatingFolder}
+                      onPress={() => void handleCreateFolder()}
+                    >
+                      {({ isPending }) => (
+                        <>
+                          {isPending ? <Spinner color="current" size="sm" /> : <FolderPlus className="size-4" />}
+                          Создать папку
+                        </>
+                      )}
                     </Button>
                   ) : null}
                 </EmptyState.Content>
