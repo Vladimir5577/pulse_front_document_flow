@@ -2,10 +2,13 @@
 
 import { Check, Xmark } from '@gravity-ui/icons';
 import { Label, Spinner, TextArea, TextField } from '@heroui/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ButtonCopy } from '@/components/ButtonCopy';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ButtonLink } from '@/components/ButtonLink';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateBoardCardTitle } from '@/redux/taskView/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
@@ -21,18 +24,23 @@ function preventInputBlur(e: React.MouseEvent) {
 
 export function EditTitle({ card, cardId }: EditTitleProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const memberRole = useAppSelector((state) => state.taskView.context.memberRole);
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isTruncated, setIsTruncated] = useState(false);
   const dirtyRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     dirtyRef.current = false;
     setIsEditing(false);
     setIsSaving(false);
+    setIsExpanded(false);
   }, [cardId]);
 
   useEffect(() => {
@@ -102,6 +110,11 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
       const trimmed = title.trim();
       const unchanged = card != null && trimmed === card.title;
 
+      if (getAutosendOnBlur() !== true) {
+        if (!trimmed || unchanged) cancelEdit();
+        return;
+      }
+
       if (trimmed && !unchanged && cardId != null) {
         void handleSave();
         return;
@@ -114,7 +127,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [isEditing, isSaving, title, card, cardId, cancelEdit, handleSave]);
+  }, [isEditing, isSaving, title, card, cardId, cancelEdit, getAutosendOnBlur, handleSave]);
 
   const handleStartEdit = () => {
     if (!isActionAllowed('card_edit', memberRole)) {
@@ -123,6 +136,37 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
     }
     setIsEditing(true);
   };
+
+  const displayTitle = title || card?.title || '';
+
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [displayTitle]);
+
+  useLayoutEffect(() => {
+    if (isEditing) return;
+
+    if (isExpanded || !displayTitle) {
+      setIsTruncated(false);
+      return;
+    }
+
+    const el = textRef.current;
+    if (!el) return;
+
+    const checkTruncation = () => {
+      setIsTruncated(el.scrollHeight > el.clientHeight + 1);
+    };
+
+    checkTruncation();
+    const raf = requestAnimationFrame(checkTruncation);
+    const observer = new ResizeObserver(checkTruncation);
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [displayTitle, isExpanded, isEditing]);
 
   if (isEditing) {
     return (
@@ -177,7 +221,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   return (
     <h2
-      className="hover:bg-default/20 flex w-full cursor-text items-start rounded px-1 text-start text-lg font-semibold transition-colors"
+      className="hover:bg-default/20 flex w-full cursor-text flex-col rounded px-1 text-start text-lg font-semibold transition-colors"
       id="card-dialog-title"
       role="button"
       tabIndex={0}
@@ -193,13 +237,32 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
         }
       }}
     >
-      <span className="min-w-0 pb-2 break-words whitespace-pre-wrap">{title || card?.title || ''}</span>
-      <ButtonCopy
-        className="text-muted ms-1 inline-flex shrink-0"
-        successMessage="Название задачи скопировано"
-        textToCopy={cardId != null ? `#${cardId} ${title || card?.title || ''}` : title || card?.title || ''}
-      />
-      {cardId != null ? <span className="text-muted/50 ms-auto ps-2 font-bold tabular-nums">#{cardId}</span> : null}
+      <span className="flex w-full min-w-0 items-start">
+        <span
+          ref={textRef}
+          className={`min-w-0 pb-1.5 break-words whitespace-pre-wrap ${!isExpanded ? 'line-clamp-3' : ''}`}
+        >
+          {displayTitle}
+        </span>
+        <ButtonCopy
+          className="text-muted ms-1 inline-flex shrink-0"
+          successMessage="Название задачи скопировано"
+          textToCopy={cardId != null ? `#${cardId} ${displayTitle}` : displayTitle}
+        />
+        {cardId != null ? <span className="text-muted/50 ms-auto ps-2 font-bold tabular-nums">#{cardId}</span> : null}
+      </span>
+      {(isExpanded || isTruncated) && (
+        <div
+          className="flex justify-end pb-1"
+          role="presentation"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <ButtonLink onPress={() => setIsExpanded((expanded) => !expanded)}>
+            {isExpanded ? 'Свернуть' : 'Показать больше'}
+          </ButtonLink>
+        </div>
+      )}
     </h2>
   );
 }

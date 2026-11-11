@@ -344,15 +344,15 @@ export default function Users({
   return (
     <div className={cn('p-2 md:p-6', className)}>
       <Widget className="w-full">
-        <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <Widget.Description className="shrink-0">
+        <Widget.Header className="flex h-auto flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center">
+            <UsersSearch className="w-full sm:w-auto sm:min-w-48 sm:max-w-md sm:flex-1" />
+            <UsersOrganizationSelect className="w-full sm:w-56 sm:shrink-0" />
+          </div>
+
+          <Widget.Description className="shrink-0 self-end whitespace-nowrap sm:self-auto">
             Всего пользователей: {totalItems}
           </Widget.Description>
-
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto lg:shrink-0">
-            <UsersOrganizationSelect className="w-full sm:min-w-[200px] sm:max-w-[280px]" />
-            <UsersSearch className="w-full sm:min-w-[280px] sm:max-w-md" />
-          </div>
         </Widget.Header>
 
         {error ? (

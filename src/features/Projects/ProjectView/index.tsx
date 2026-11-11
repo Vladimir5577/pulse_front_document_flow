@@ -188,14 +188,14 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
 
   if (loading && !isProjectLoaded) {
     return (
-      <>
+      <div className="overflow-hidden overscroll-none">
         <ProjectsNavbar
           projectId={id}
           projectName={sidebarProjectName ?? ''}
           hideActions
         />
         <ProjectViewContentSkeleton />
-      </>
+      </div>
     );
   }
 
@@ -233,7 +233,7 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   };
 
   return (
-    <>
+    <div className="overflow-hidden overscroll-none">
       <ProjectsNavbar
         projectId={project.id}
         projectName={project.name}
@@ -274,6 +274,6 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
           <TaskView onClose={handleCloseTask} />
         </div>
       )}
-    </>
+    </div>
   );
 }

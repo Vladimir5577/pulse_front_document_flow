@@ -123,10 +123,14 @@ async function refreshAfterUndo(
   const reloadProjectHistory = state.projects.historyView.open;
   const accessToken = state.auth.accessToken;
 
-  const project = await apiFetch<ProjectDetail>(`/spa/api/kanban/projects/${projectId}`, {
-    credentials: 'include',
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  const archived = state.projects.view.includeArchived ? '?includeArchived=1' : '';
+  const project = await apiFetch<ProjectDetail>(
+    `/spa/api/kanban/projects/${projectId}${archived}`,
+    {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
   dispatch(projectViewFetched(project));
   if (boardId != null) {
     const board = await dispatch(fetchProjectBoardDetail(projectId, boardId));

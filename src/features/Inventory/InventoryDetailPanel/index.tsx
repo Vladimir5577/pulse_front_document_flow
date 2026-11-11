@@ -22,6 +22,7 @@ import {
 } from '@/redux/inventory/inventoryThunk';
 import type { InventoryItem, InventoryItemStatus } from '@/types/features/inventory';
 
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { AssignmentTab } from './AssignmentTab';
 import { BackButton, DETAIL_TAB_CLASS } from './DetailShared';
 import { HistoryTab } from './HistoryTab';
@@ -47,6 +48,7 @@ export function InventoryDetailPanel({
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const categoryPath = useCategoryPath();
   // Бэкенд пускает только ROLE_ADMIN: даже ROLE_INVENTORY_ADMIN получит 403.
   const canDelete = userRoles.includes('ROLE_ADMIN');
   const { items, detail, detailLoading, detailError, history, historyLoading, historyItemId,
@@ -233,7 +235,7 @@ export function InventoryDetailPanel({
               <p className="text-muted text-xs leading-snug break-words sm:text-sm">
                 {item.inventoryNumber ?? 'б/н'}
                 {' · '}
-                {item.category?.name ?? 'без категории'}
+                {categoryPath(item.category) ?? 'без категории'}
                 {' · '}
                 {item.organization?.name ?? 'без организации'}
                 {' · '}

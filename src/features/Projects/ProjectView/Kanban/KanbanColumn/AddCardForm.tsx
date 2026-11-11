@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { SpeechRecognitionButton, type SpeechRecognitionHandle } from '@/components/SpeechRecognition';
 import { toast } from '@/components/Toast';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch } from '@/redux/hooks';
 import { createBoardCard } from '@/redux/taskView/thunks/cards';
 
@@ -20,6 +22,7 @@ function preventInputBlur(e: React.MouseEvent) {
 
 export function AddCardForm({ columnId, onClose }: Props) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const [title, setTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -47,6 +50,15 @@ export function AddCardForm({ columnId, onClose }: Props) {
         if (cancelled) return;
 
         const trimmed = title.trim();
+        if (getAutosendOnBlur() !== true) {
+          if (isListening) {
+            speechRef.current?.stop();
+            return;
+          }
+          if (!trimmed) onClose();
+          return;
+        }
+
         if (trimmed) {
           speechRef.current?.stop();
           // Форма уже закрыта — об ошибке сообщаем тостом, иначе текст теряется молча.
@@ -71,7 +83,7 @@ export function AddCardForm({ columnId, onClose }: Props) {
       cancelled = true;
       document.removeEventListener('click', handleOutsideClick, true);
     };
-  }, [title, isSubmitting, isListening, onClose, columnId, dispatch]);
+  }, [title, isSubmitting, isListening, onClose, columnId, dispatch, getAutosendOnBlur]);
 
   // Возвращаем фокус после того, как поле снова доступно (disabled снят).
   useEffect(() => {

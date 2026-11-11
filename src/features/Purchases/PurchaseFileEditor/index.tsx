@@ -13,6 +13,7 @@ import {
   savePurchaseFileEditor,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFileEditorOpen } from '@/types/features/purchases';
+import type { DocsEditor } from '@/types/global';
 
 /**
  * Цвета правок отделов — те же, что красит плагин подсветки в OnlyOffice
@@ -36,10 +37,6 @@ const SETTLE_TIMEOUT_MS = 10_000;
 interface PurchaseFileEditorProps {
   purchaseId: number;
   fileId: number;
-}
-
-interface DocsEditor {
-  destroyEditor: () => void;
 }
 
 function loadDocsApi(src: string): Promise<void> {

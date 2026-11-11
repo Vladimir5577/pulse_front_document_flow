@@ -103,7 +103,7 @@ function SidebarContents({
           href={myTasksHref}
           className="group flex items-center gap-3 rounded-md px-1 py-1"
           aria-current={isMyTasksCurrent ? 'page' : undefined}
-          aria-label="Мои задачи"
+          aria-label="Поиск задач"
           onClick={handleMyTasksClick}
         >
           <AvatarWithNameLetters
@@ -117,7 +117,7 @@ function SidebarContents({
               {user?.respectname}
             </span>
             <span className="text-foreground text-xs font-normal leading-tight group-hover:underline underline-offset-2">
-              Мои задачи →
+              Поиск задач →
             </span>
           </div>
         </Link>

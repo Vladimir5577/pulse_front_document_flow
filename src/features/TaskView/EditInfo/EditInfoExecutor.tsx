@@ -30,6 +30,7 @@ export function EditInfoExecutor() {
           <div className="select select--secondary select--full-width w-full">
             <button
               type="button"
+              title={names || undefined}
               aria-label="Исполнители"
               aria-haspopup="listbox"
               className="select__trigger select__trigger--full-width w-full"

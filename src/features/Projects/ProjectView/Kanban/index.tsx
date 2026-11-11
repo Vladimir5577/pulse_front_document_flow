@@ -43,8 +43,6 @@ export function KanbanHeroUI() {
   const [stickerMenuTriggerElement, setStickerMenuTriggerElement] = useState<Element | null>(null);
   const [userAssignSession, setUserAssignSession] = useState<KanbanStickerUserAssignTask | null>(null);
   const [userAssignTriggerElement, setUserAssignTriggerElement] = useState<Element | null>(null);
-  const userAssignTriggerRef = useRef<Element | null>(null);
-  userAssignTriggerRef.current = userAssignTriggerElement;
   const [stickerDueDateTask, setStickerDueDateTask] = useState<KanbanStickerDueDateTask | null>(null);
   const [stickerDueDateTriggerElement, setStickerDueDateTriggerElement] = useState<Element | null>(null);
   const [stickerPriorityTask, setStickerPriorityTask] = useState<KanbanStickerPriorityTask | null>(null);
@@ -132,7 +130,7 @@ export function KanbanHeroUI() {
       return;
     }
 
-    const current = userAssignTriggerRef.current;
+    const current = userAssignTriggerElement;
     const currentId = current?.getAttribute('data-assignee-id');
     const anchorStays =
       current?.isConnected === true && (currentId == null || userIds.includes(currentId));
@@ -151,7 +149,7 @@ export function KanbanHeroUI() {
         ? { ...prev, selectedUserIds: assignees.map((assignee) => String(assignee.id)) }
         : prev,
     );
-  }, [dispatch, userAssignSession]);
+  }, [dispatch, userAssignSession, userAssignTriggerElement]);
 
   const openStickerUserAssignee: OpenStickerUserAssignee = useCallback((task, triggerElement) => {
     setUserAssignSession(task);

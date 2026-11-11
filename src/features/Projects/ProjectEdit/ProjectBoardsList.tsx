@@ -1,11 +1,10 @@
 'use client';
 
 import { Button, Spinner, Table } from '@heroui/react';
-import { LayoutHeaderColumns, Plus, TrashBin } from '@gravity-ui/icons';
+import { Archive, ArrowRotateLeft, LayoutHeaderColumns, Plus, TrashBin } from '@gravity-ui/icons';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
@@ -14,7 +13,7 @@ import { CreateBoardDialog } from '@/features/Projects/modals/CreateBoardDialog'
 import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { deleteProjectBoard } from '@/redux/projects/thunks/boards';
+import { deleteProjectBoard, patchProjectBoardArchived } from '@/redux/projects/thunks/boards';
 import type { ProjectBoard } from '@/types/features/projects';
 
 const PAGE_SIZE = 10;
@@ -31,6 +30,7 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
   const [page, setPage] = useState(1);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deletingBoardId, setDeletingBoardId] = useState<number | null>(null);
+  const [archivingBoardId, setArchivingBoardId] = useState<number | null>(null);
   const totalPages = Math.max(1, Math.ceil(boards.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageBoards = boards.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -54,6 +54,21 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
       /* apiFetch already toasts */
     } finally {
       setDeletingBoardId(null);
+    }
+  };
+
+  const handleArchiveToggle = async (board: ProjectBoard) => {
+    if (deletingBoardId != null || archivingBoardId != null) return;
+
+    const next = !board.archivedAt;
+    setArchivingBoardId(board.id);
+    try {
+      await dispatch(patchProjectBoardArchived(projectId, board.id, next));
+      toast.success(next ? 'Доска в архиве' : 'Доска снова активна');
+    } catch {
+      /* apiFetch already toasts */
+    } finally {
+      setArchivingBoardId(null);
     }
   };
 
@@ -83,14 +98,14 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
           <>
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Доски проекта" className="min-w-[720px]">
+                <Table.Content aria-label="Доски проекта" className="min-w-[1060px]">
                   <Table.Header
                     columns={[
                       { id: 'board', name: 'Название доски' },
                       { id: 'doneColumn', name: 'Автоперемещение задач (при отметке выполненной ✅)' },
                       { id: 'updated', name: 'Обновлено' },
                       ...(isProjectAdmin
-                        ? [{ id: 'actions', name: 'Действия', className: 'w-[100px] text-end' }]
+                        ? [{ id: 'actions', name: 'Действия', className: 'w-[360px] text-end' }]
                         : []),
                     ]}
                   >
@@ -107,6 +122,8 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                     {pageBoards.map((board, index) => {
                       const href = projectBoardPath(projectId, board.id);
                       const isDeleting = deletingBoardId === board.id;
+                      const isArchiving = archivingBoardId === board.id;
+                      const rowBusy = deletingBoardId != null || archivingBoardId != null;
 
                       return (
                         <Table.Row
@@ -117,13 +134,17 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                           <Table.Cell>
                             <div className="text-foreground flex min-w-0 items-center gap-3 font-medium">
                               <LayoutHeaderColumns className="text-accent size-5 shrink-0" />
-                              <Link
-                                href={href}
-                                aria-label={`Открыть доску «${board.title}»`}
-                                className="truncate hover:underline"
-                              >
-                                {board.title}
-                              </Link>
+                              {board.archivedAt ? (
+                                <span className="truncate">{board.title}</span>
+                              ) : (
+                                <Link
+                                  href={href}
+                                  aria-label={`Открыть доску «${board.title}»`}
+                                  className="truncate hover:underline"
+                                >
+                                  {board.title}
+                                </Link>
+                              )}
                             </div>
                           </Table.Cell>
                           <Table.Cell>
@@ -142,19 +163,38 @@ export function ProjectBoardsList({ projectId, boards, isProjectAdmin }: Project
                           </Table.Cell>
                           {isProjectAdmin ? (
                             <Table.Cell className="text-end">
-                              <ButtonIcon
-                                label="Удалить доску"
-                                size="sm"
-                                variant="danger"
-                                isDisabled={isDeleting || deletingBoardId != null}
-                                onPress={() => void handleDeleteBoard(board)}
-                              >
-                                {isDeleting ? (
-                                  <Spinner size="sm" color="current" />
-                                ) : (
-                                  <TrashBin className="size-4" />
-                                )}
-                              </ButtonIcon>
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="danger-soft"
+                                  className="shrink-0"
+                                  isDisabled={rowBusy}
+                                  onPress={() => void handleDeleteBoard(board)}
+                                >
+                                  {isDeleting ? (
+                                    <Spinner size="sm" color="current" />
+                                  ) : (
+                                    <TrashBin className="size-4" />
+                                  )}
+                                  Удалить
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant={board.archivedAt ? 'primary' : 'secondary'}
+                                  className="shrink-0"
+                                  isDisabled={rowBusy}
+                                  onPress={() => void handleArchiveToggle(board)}
+                                >
+                                  {isArchiving ? (
+                                    <Spinner size="sm" color="current" />
+                                  ) : board.archivedAt ? (
+                                    <ArrowRotateLeft className="size-4" />
+                                  ) : (
+                                    <Archive className="size-4" />
+                                  )}
+                                  {board.archivedAt ? 'Сделать активной' : 'Архивировать'}
+                                </Button>
+                              </div>
                             </Table.Cell>
                           ) : null}
                         </Table.Row>

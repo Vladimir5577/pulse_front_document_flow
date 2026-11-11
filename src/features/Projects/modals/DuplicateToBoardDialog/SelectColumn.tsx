@@ -1,10 +1,10 @@
 'use client';
 
 import type { Key, Selection } from '@heroui/react';
-import { Label, ListBox, Spinner } from '@heroui/react';
+import { ListBox, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
 import { toast } from '@/components/Toast';
-import { resolveColor } from '@/features/Projects/utils/columnColor';
+import { columnColorMix, resolveColor } from '@/features/Projects/utils/columnColor';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchProjectBoardDetail } from '@/redux/projects/thunks/boards';
 import type { BoardColumn } from '@/types/features/projects';
@@ -87,12 +87,18 @@ export function SelectColumn({
           {columns.map((column) => {
             const color = resolveColor(column.headerColor);
             return (
-              <ListBox.Item key={column.id} id={column.id} textValue={column.title}>
+              <ListBox.Item
+                key={column.id}
+                id={column.id}
+                textValue={column.title}
+                className="min-w-0 rounded-md"
+              >
                 <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                <Label>{column.title}</Label>
+                  className="text-foreground inline-flex w-fit min-w-0 items-center rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
+                  style={{ backgroundColor: columnColorMix(color, 35) }}
+                >
+                  {column.title}
+                </span>
                 <ListBox.ItemIndicator />
               </ListBox.Item>
             );

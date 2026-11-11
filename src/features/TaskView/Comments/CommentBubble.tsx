@@ -1,8 +1,9 @@
 'use client';
 
-import { Check, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Check, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { kanbanAttachmentsPath } from '@/redux/taskView/thunks/attachments';
 import { useConfirm } from '@/components/Dialog';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import type { BoardCardComment } from '@/types/features/projects';
@@ -12,26 +13,40 @@ import {
   getAuthorColor,
   isCommentEdited,
 } from '@/features/Projects/utils/commentsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import type { AttachmentFileButton } from '@/components/Attachments/AttachmentFile';
+import { CommentFile } from './CommentFile';
+
+const COMMENT_VIEW_BUTTONS: readonly AttachmentFileButton[] = ['download'];
 
 type ChatCommentBubbleProps = {
+  cardId: number;
   comment: BoardCardComment;
   isOwn: boolean;
   canEdit: boolean;
+  /** Файлы ещё летят на сервер (пузырь-черновик). */
+  isPending?: boolean;
   onShowReaders?: () => void;
-  onUpdate: (commentId: number, body: string) => Promise<void>;
+  onSave: (commentId: number, body: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
 };
 
 export function CommentBubble({
+  cardId,
   comment,
   isOwn,
   canEdit,
+  isPending = false,
   onShowReaders,
-  onUpdate,
+  onSave,
   onDelete,
 }: ChatCommentBubbleProps) {
   const confirmDialog = useConfirm();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Клик по вложению выключает сохранение по клику снаружи до закрытия задачи.
+  const outsideSaveDisabledRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
@@ -58,6 +73,8 @@ export function CommentBubble({
 
   const authorColor = getAuthorColor(comment.authorName);
   const mixPercent = isOwn ? 18 : 10;
+  const files = comment.attachments ?? [];
+  const wouldBeEmpty = !draft.trim() && files.length === 0;
 
   const cancelEdit = useCallback(() => {
     setDraft(comment.body);
@@ -66,33 +83,43 @@ export function CommentBubble({
 
   const handleSave = useCallback(async () => {
     const trimmed = wrapBareUrls(draft.trim());
-    if (!trimmed || trimmed === comment.body) {
-      setDraft(comment.body);
-      setIsEditing(false);
+    if (trimmed === comment.body) {
+      cancelEdit();
       return;
     }
+    if (wouldBeEmpty) return;
 
     setIsBusy(true);
     try {
-      await onUpdate(comment.id, trimmed);
-      setIsEditing(false);
+      await onSave(comment.id, trimmed);
+      cancelEdit();
+    } catch {
+      // Текст остаётся в черновике — можно сохранить ещё раз. Тост показывает apiFetch.
     } finally {
       setIsBusy(false);
     }
-  }, [comment.body, comment.id, draft, onUpdate]);
+  }, [cancelEdit, comment.body, comment.id, draft, onSave, wouldBeEmpty]);
 
   useEffect(() => {
     if (!isEditing) return;
 
     const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-attachment-tile]')) {
+        outsideSaveDisabledRef.current = true;
+      }
+      if (outsideSaveDisabledRef.current) return;
+
       const container = containerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isBusy) return;
 
-      const trimmed = draft.trim();
-      const unchanged = trimmed === comment.body;
+      const changed = draft.trim() !== comment.body;
+      if (getAutosendOnBlur() !== true) {
+        if (!changed || wouldBeEmpty) cancelEdit();
+        return;
+      }
 
-      if (trimmed && !unchanged) {
+      if (changed && !wouldBeEmpty) {
         void handleSave();
         return;
       }
@@ -104,7 +131,7 @@ export function CommentBubble({
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [cancelEdit, comment.body, draft, handleSave, isBusy, isEditing]);
+  }, [cancelEdit, comment.body, draft, getAutosendOnBlur, handleSave, isBusy, isEditing, wouldBeEmpty]);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
@@ -174,10 +201,24 @@ export function CommentBubble({
               }}
             />
           </TextField>
-        ) : (
+        ) : comment.body ? (
           <p className="text-foreground text-sm leading-relaxed break-words whitespace-pre-wrap">
             <WikiText text={comment.body} />
           </p>
+        ) : null}
+
+        {files.length > 0 && (
+          <div className={`flex flex-wrap gap-2${comment.body || isEditing ? ' mt-2' : ''}`}>
+            {files.map((attachment) => (
+              <CommentFile
+                key={attachment.id}
+                activeButtons={COMMENT_VIEW_BUTTONS}
+                attachment={attachment}
+                path={kanbanAttachmentsPath(cardId, comment.id)}
+                isPending={isPending}
+              />
+            ))}
+          </div>
         )}
 
         <div className="text-muted mt-1.5 flex w-full flex-wrap items-center gap-1 text-xs">
@@ -204,8 +245,24 @@ export function CommentBubble({
           {isOwn && (
             <span
               aria-hidden={!canEdit}
-              className="ms-auto inline-flex h-8 w-[4.25rem] shrink-0 items-center justify-end gap-0.5"
+              className={`ms-auto inline-flex h-8 shrink-0 items-center justify-end ${
+                isEditing ? 'gap-1' : 'w-[4.25rem] gap-0.5'
+              }`}
             >
+              {canEdit && isEditing && (
+                <span className="inline-flex" title="Отменить">
+                  <Button
+                    isIconOnly
+                    aria-label="Отменить"
+                    isDisabled={isBusy}
+                    size="sm"
+                    variant="tertiary"
+                    onPress={cancelEdit}
+                  >
+                    <Xmark className="size-3.5" />
+                  </Button>
+                </span>
+              )}
               {canEdit && !isEditing && (
                 <span className="inline-flex" title="Удалить комментарий">
                   <Button
@@ -227,10 +284,9 @@ export function CommentBubble({
                     <Button
                       isIconOnly
                       aria-label="Сохранить комментарий"
-                      className={commentButtonClassName}
-                      isDisabled={isBusy}
+                      isDisabled={isBusy || wouldBeEmpty}
                       size="sm"
-                      variant="ghost"
+                      variant="primary"
                       onPress={() => void handleSave()}
                     >
                       <Check className="size-3.5" />

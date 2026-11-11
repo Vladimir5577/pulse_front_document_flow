@@ -20,6 +20,7 @@ import { EditTime } from './Time';
 import { EditStatus } from './EditStatus';
 import { EditTitle } from './EditTitle';
 import { EditSubtasks } from './Subtasks';
+import { useTaskCommentRoom } from './hooks/useTaskCommentRoom';
 
 const TABS = ['comments', 'description', 'subtasks', 'time', 'info'] as const satisfies readonly TaskViewActiveTab[];
 
@@ -40,6 +41,8 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
   const canEditCard = isActionAllowed('card_edit', memberRole);
   const commentsPanelRef = useRef<HTMLDivElement>(null);
   const showProjectLink = projectId != null && card != null && viewedProjectId !== projectId;
+
+  useTaskCommentRoom(cardId);
 
   const handleTabChange = (key: string) => {
     if (!isTaskViewTab(key)) return;

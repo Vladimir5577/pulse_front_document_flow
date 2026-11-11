@@ -1,18 +1,7 @@
 'use client';
 
 import { CirclePlus } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import {
-  Button,
-  Input,
-  Label,
-  ListBox,
-  Modal,
-  SearchField,
-  Select,
-  Spinner,
-  TextField,
-} from '@heroui/react';
+import { Button, Input, Label, Modal, SearchField, Spinner, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
@@ -25,6 +14,8 @@ import {
 import type { InventoryNomenclature } from '@/types/features/inventory';
 
 import { INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../../constants';
+import { InventoryCategorySelect } from '../../components/InventoryCategorySelect';
+import { useCategoryPath } from '../../hooks/useCategoryPath';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -55,6 +46,7 @@ export function InventoryNomenclatureMultiPickerModal({
     (state) => state.inventory,
   );
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const categoryPath = useCategoryPath();
   const canCreate = INVENTORY_ADMIN_ROLES.some((role) => userRoles.includes(role));
 
   const [draft, setDraft] = useState(value);
@@ -134,7 +126,7 @@ export function InventoryNomenclatureMultiPickerModal({
   };
 
   const activeCategories = categories.filter(
-    (category) => category.isActive || String(category.id) === newCategoryId,
+    (category) => category.available || String(category.id) === newCategoryId,
   );
   const selectedIds = new Set(draft.map((row) => row.id));
   const selectedLabels = draft.map((row) => row.label).join(', ');
@@ -188,37 +180,14 @@ export function InventoryNomenclatureMultiPickerModal({
                     />
                   </TextField>
 
-                  <Select
-                    className="w-full sm:w-[220px]"
+                  <InventoryCategorySelect
+                    className="sm:w-[220px]"
+                    label="Категория"
                     value={newCategoryId}
-                    onChange={(next: Key | null) =>
-                      setNewCategoryId(next ? String(next) : INVENTORY_NO_CATEGORY)}
-                    aria-label="Категория"
-                  >
-                    <Label>Категория</Label>
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        <ListBox.Item id={INVENTORY_NO_CATEGORY} textValue="Без категории">
-                          Без категории
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                        {activeCategories.map((category) => (
-                          <ListBox.Item
-                            key={category.id}
-                            id={String(category.id)}
-                            textValue={category.name}
-                          >
-                            {category.name}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
+                    options={[{ value: INVENTORY_NO_CATEGORY, label: 'Без категории' }]}
+                    categories={activeCategories}
+                    onChange={setNewCategoryId}
+                  />
                 </div>
 
                 <p className="text-muted text-xs">
@@ -281,7 +250,7 @@ export function InventoryNomenclatureMultiPickerModal({
                             {option.name}
                           </span>
                           <span className="text-muted text-xs">
-                            {option.category?.name ?? 'без категории'}
+                            {categoryPath(option.category) ?? 'без категории'}
                           </span>
                         </button>
                       </li>

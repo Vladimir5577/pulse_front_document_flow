@@ -8,16 +8,22 @@ export const projectsViewInitialState = {
   error: null as string | null,
   currentBoardId: null as number | null,
   requestedId: null as number | null,
+  /** Как грузили проект: edit/archive — с архивными досками. Undo должен бить с тем же query. */
+  includeArchived: false,
 };
 
 const projectsViewSlice = createSlice({
   name: 'projectsView',
   initialState: projectsViewInitialState,
   reducers: {
-    projectViewFetch(state, action: PayloadAction<number>) {
+    projectViewFetch(
+      state,
+      action: PayloadAction<{ id: number; includeArchived?: boolean }>,
+    ) {
       state.loading = true;
       state.error = null;
-      state.requestedId = action.payload;
+      state.requestedId = action.payload.id;
+      state.includeArchived = action.payload.includeArchived ?? false;
     },
     projectViewFetched(state, action: PayloadAction<ProjectDetail>) {
       state.loading = false;
@@ -101,6 +107,7 @@ const projectsViewSlice = createSlice({
       state.error = projectsViewInitialState.error;
       state.currentBoardId = projectsViewInitialState.currentBoardId;
       state.requestedId = projectsViewInitialState.requestedId;
+      state.includeArchived = projectsViewInitialState.includeArchived;
     },
   },
 });

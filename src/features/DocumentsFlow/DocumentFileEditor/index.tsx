@@ -18,25 +18,13 @@ import {
   saveDocumentCommentFileEditor,
 } from '@/redux/documentsFlow/documentsFlowThunkComments';
 import type { DocumentFileEditorOpen } from '@/types/features/documentsFlow';
+import type { DocsEditor } from '@/types/global';
 
 interface DocumentFileEditorProps {
   documentId: number;
   fileId: number;
   /** Вложение в обсуждении. Без пропа — файл исходящего документа. */
   commentDirection?: 'incoming' | 'outgoing';
-}
-
-interface DocsEditor {
-  destroyEditor: () => void;
-  refreshFile?: (config: object) => void;
-}
-
-declare global {
-  interface Window {
-    DocsAPI?: {
-      DocEditor: new (id: string, config: object) => DocsEditor;
-    };
-  }
 }
 
 function loadDocsApi(src: string): Promise<void> {
@@ -72,6 +60,14 @@ export function DocumentFileEditor({
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const editModeRef = useRef(false);
+  const documentIdRef = useRef(documentId);
+  const fileIdRef = useRef(fileId);
+  const isCommentRef = useRef(isComment);
+  useEffect(() => {
+    documentIdRef.current = documentId;
+    fileIdRef.current = fileId;
+    isCommentRef.current = isComment;
+  }, [documentId, fileId, isComment]);
   const backHref = isComment
     ? `/${commentDirection === 'incoming' ? 'document-in' : 'document-out'}?doc=${documentId}`
     : `/document-out?doc=${documentId}`;
@@ -133,8 +129,8 @@ export function DocumentFileEditor({
                 return;
               }
               refreshingRef.current = true;
-              const open = isComment ? openDocumentCommentFileEditor : openDocumentFileEditor;
-              void dispatch(open(documentId, fileId, true))
+              const open = isCommentRef.current ? openDocumentCommentFileEditor : openDocumentFileEditor;
+              void dispatch(open(documentIdRef.current, fileIdRef.current, true))
                 .then((opened) => {
                   if (cancelled || opened.config.document.key === sessionRef.current?.config.document.key) {
                     return;
@@ -165,7 +161,7 @@ export function DocumentFileEditor({
       editorRef.current?.destroyEditor();
       editorRef.current = null;
     };
-  }, [session]);
+  }, [session, dispatch]);
 
   useEffect(() => {
     const unsaved = () => editModeRef.current && dirtyRef.current && !allowLeaveRef.current;

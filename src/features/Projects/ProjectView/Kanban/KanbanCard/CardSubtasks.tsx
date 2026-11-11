@@ -8,6 +8,8 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { AUTOSEND_ON_BLUR_STORAGE_KEY } from '@/features/Settings/AutosendOnBlurToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createBoardCardSubtask,
@@ -81,6 +83,7 @@ function SubtaskRowSkeleton() {
  */
 export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: CardSubtasksProps) {
   const dispatch = useAppDispatch();
+  const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const isMobile = useIsMobile();
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
   const canEdit = isActionAllowed('card_edit', memberRole);
@@ -223,6 +226,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
       if (isAdding) return;
+      if (getAutosendOnBlur() !== true) return;
 
       if (newTitle.trim()) {
         void handleAdd();
@@ -233,7 +237,7 @@ export function CardSubtasks({ cardId, onClose, onOpenStickerUserAssignee }: Car
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [handleAdd, isAdding, newTitle]);
+  }, [getAutosendOnBlur, handleAdd, isAdding, newTitle]);
 
   return (
     // stopPropagation по всем событиям: клики внутри редактора не должны

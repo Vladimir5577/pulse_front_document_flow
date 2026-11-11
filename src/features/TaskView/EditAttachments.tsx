@@ -6,6 +6,7 @@ import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteBoardCardAttachment,
+  kanbanAttachmentsPath,
   uploadBoardCardAttachments,
 } from '@/redux/taskView/thunks/attachments';
 import type { BoardCardAttachment, BoardCardDetail } from '@/types/features/projects';
@@ -32,7 +33,7 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
 
     setIsBusy(true);
     try {
-      await dispatch(uploadBoardCardAttachments(cardId, files, 'description'));
+      await dispatch(uploadBoardCardAttachments(cardId, files));
     } finally {
       setIsBusy(false);
     }
@@ -41,7 +42,7 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
   const handleAttachmentDelete = async (attachment: BoardCardAttachment) => {
     setIsBusy(true);
     try {
-      await dispatch(deleteBoardCardAttachment(cardId, attachment.id));
+      await dispatch(deleteBoardCardAttachment(cardId, attachment));
     } finally {
       setIsBusy(false);
     }
@@ -56,8 +57,9 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
         actionsDisabled={isBusy || !canEditCard}
         aria-label="Вложения к описанию"
         attachments={attachments}
-        cardId={cardId}
-        context="description"
+        fileUrl={(file, inline) =>
+          `${kanbanAttachmentsPath(cardId)}/${file.id}/download${inline ? '?inline=1' : ''}`
+        }
         dropzoneId="kanban-card-edit"
         onAttachmentAdd={handleAttachmentAdd}
         onAttachmentDelete={handleAttachmentDelete}

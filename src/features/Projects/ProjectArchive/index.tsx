@@ -127,7 +127,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   const backHref = projectBoardPath(projectId, boardId);
 
   useEffect(() => {
-    void dispatch(fetchProjectById(projectId));
+    void dispatch(fetchProjectById(projectId, true));
 
     return () => {
       dispatch(resetArchiveView());

@@ -1,22 +1,4 @@
-import { downloadAuthedFile } from '@/lib/download';
 import type { BoardCardAttachment } from '@/types/features/projects';
-
-export function kanbanAttachmentDownloadPath(
-  cardId: number,
-  attachmentId: number,
-  inline = false,
-): string {
-  const query = inline ? '?inline=1' : '';
-  return `/spa/api/kanban/cards/${cardId}/attachments/${attachmentId}/download${query}`;
-}
-
-export async function downloadKanbanAttachment(
-  cardId: number,
-  attachmentId: number,
-  filename: string,
-): Promise<void> {
-  return downloadAuthedFile(kanbanAttachmentDownloadPath(cardId, attachmentId, false), filename);
-}
 
 /** Лимит размера одного вложения (50 МБ), как на бэкенде SPA API. */
 export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 50 * 1024 * 1024;
@@ -73,12 +55,4 @@ export function sortAttachmentsNewestFirst(
     const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
     return tb - ta;
   });
-}
-
-export function filterAttachmentsByContext(
-  attachments: BoardCardAttachment[],
-  context?: string,
-): BoardCardAttachment[] {
-  if (!context) return attachments;
-  return attachments.filter((attachment) => attachment.context === context);
 }

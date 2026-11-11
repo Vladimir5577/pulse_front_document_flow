@@ -1,8 +1,7 @@
 'use client';
 
 import { Pencil, Persons, TrashBin } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { Button, Chip, Label, ListBox, Select, Skeleton, Table } from '@heroui/react';
+import { Button, Chip, Label, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -22,10 +21,12 @@ import type { InventoryAccess } from '@/types/features/inventory';
 
 import { InventoryNav } from '../components/InventoryNav';
 import { InventorySheet } from '../components/InventorySheet';
+import { InventoryCategorySelect } from '../components/InventoryCategorySelect';
 import { InventoryOrgPathCell } from '../components/InventoryOrgPathCell';
 import { OrganizationAssignDialog } from '@/features/Organizations/modals/OrganizationAssignDialog';
 import { InventoryPickerField } from '../components/InventoryPickerField';
 import { INVENTORY_ROLES } from '../constants';
+import { useCategoryPath } from '../hooks/useCategoryPath';
 import { formatUserFull } from '../utils';
 
 const ORG_ADMIN_OPTION = 'org_admin';
@@ -41,6 +42,7 @@ export default function InventoryAccessScreen() {
     (state) => state.inventory,
   );
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
+  const categoryPath = useCategoryPath();
   const canView = INVENTORY_ROLES.some((role) => userRoles.includes(role));
   const confirmDialog = useConfirm();
 
@@ -236,7 +238,7 @@ export default function InventoryAccessScreen() {
                           <Chip.Label>
                             {row.isOrganizationAdmin
                               ? 'Вся организация'
-                              : (row.category?.name ?? '—')}
+                              : (categoryPath(row.category) ?? '—')}
                           </Chip.Label>
                         </Chip>
                       </Table.Cell>
@@ -295,37 +297,13 @@ export default function InventoryAccessScreen() {
             onOpen={() => setUserPickerOpen(true)}
           />
 
-          <Select
-            className="w-full"
+          <InventoryCategorySelect
+            label="Зона ответственности"
             value={categoryId}
-            onChange={(next: Key | null) =>
-              setCategoryId(next ? String(next) : ORG_ADMIN_OPTION)}
-            aria-label="Зона ответственности"
-          >
-            <Label>Зона ответственности</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id={ORG_ADMIN_OPTION} textValue="Вся организация">
-                  Вся организация
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {categories.map((category) => (
-                  <ListBox.Item
-                    key={category.id}
-                    id={String(category.id)}
-                    textValue={category.name}
-                  >
-                    {category.name}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+            options={[{ value: ORG_ADMIN_OPTION, label: 'Вся организация' }]}
+            categories={categories}
+            onChange={setCategoryId}
+          />
         </div>
       </InventorySheet>
 
@@ -345,37 +323,13 @@ export default function InventoryAccessScreen() {
             </p>
           </div>
 
-          <Select
-            className="w-full"
+          <InventoryCategorySelect
+            label="Зона ответственности"
             value={editingCategoryId}
-            onChange={(next: Key | null) =>
-              setEditingCategoryId(next ? String(next) : ORG_ADMIN_OPTION)}
-            aria-label="Зона ответственности"
-          >
-            <Label>Зона ответственности</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id={ORG_ADMIN_OPTION} textValue="Вся организация">
-                  Вся организация
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {categories.map((category) => (
-                  <ListBox.Item
-                    key={category.id}
-                    id={String(category.id)}
-                    textValue={category.name}
-                  >
-                    {category.name}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+            options={[{ value: ORG_ADMIN_OPTION, label: 'Вся организация' }]}
+            categories={categories}
+            onChange={setEditingCategoryId}
+          />
         </div>
       </InventorySheet>
 

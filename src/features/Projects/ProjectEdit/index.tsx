@@ -40,7 +40,7 @@ export default function ProjectEdit({ id }: ProjectEditProps) {
   const selectedTab = isTabKey(tabParam) ? tabParam : DEFAULT_TAB;
 
   useEffect(() => {
-    void dispatch(fetchProjectById(id));
+    void dispatch(fetchProjectById(id, true));
     return () => {
       dispatch(resetProjectView());
     };
