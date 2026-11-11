@@ -44,7 +44,7 @@ import { Collection } from 'react-aria-components/Collection';
 import { useDragAndDrop } from 'react-aria-components/useDragAndDrop';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { useConfirm, usePrompt } from '@/components/Dialog';
+import { useAlert, useConfirm, usePrompt } from '@/components/Dialog';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
@@ -66,6 +66,12 @@ import {
   type FileGroupDetail,
   type FileGroupFileItem,
 } from './api';
+import {
+  buildFileGroupAccessNotice,
+  diffFileGroupAccess,
+  isFileGroupAccessError,
+  type FileGroupAccessEvent,
+} from './fileGroupAccessNotice';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupWritersDialog } from './FileGroupWritersDialog';
 import {
@@ -138,6 +144,7 @@ type FileGroupRealtimeEvent = {
 
 export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const router = useRouter();
+  const alertDialog = useAlert();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const isLg = useMediaQuery(LG_MEDIA);
@@ -177,33 +184,103 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   /** Deep-link `?file=` применяем один раз на id — refresh каталога не должен снова выделять файл. */
   const appliedFileLinkRef = useRef<number | null>(null);
 
+  /** Последний показанный detail: по нему видно, что именно отобрали. */
+  const detailRef = useRef<FileGroupDetail | null>(null);
+  /** Диалог об отзыве прав уже открыт — второй поверх не показываем. */
+  const accessNoticeRef = useRef(false);
+  /** Уход из каталога после потери доступа — только один раз. */
+  const accessLeaveRef = useRef(false);
+
+  const commit = useCallback((next: FileGroupDetail) => {
+    detailRef.current = next;
+    setDetail(next);
+  }, []);
+
+  const announceAccess = useCallback(
+    async (
+      events: FileGroupAccessEvent[],
+      context: { groupName: string; ownerName?: string | null },
+      leave = false,
+    ) => {
+      if (events.length === 0) return;
+      if (leave) {
+        if (accessLeaveRef.current) return;
+        accessLeaveRef.current = true;
+      } else if (accessNoticeRef.current) {
+        return;
+      }
+      accessNoticeRef.current = true;
+      try {
+        await alertDialog(buildFileGroupAccessNotice(events, context));
+      } finally {
+        accessNoticeRef.current = false;
+      }
+      if (leave) router.push('/file-groups');
+    },
+    [alertDialog, router],
+  );
+
+  /** Detail больше не отдаётся (404/403) — сессию доступа прервали. */
+  const reportAccessLost = useCallback(() => {
+    const previous = detailRef.current;
+    if (!previous) return;
+    void announceAccess(
+      [{ kind: 'catalog' }],
+      { groupName: previous.group.name, ownerName: previous.group.owner.fullName },
+      true,
+    );
+  }, [announceAccess]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setDetail(await fetchFileGroup(groupId));
-    } catch {
-      setDetail(null);
+      const next = await fetchFileGroup(groupId, undefined, { silent: true });
+      const previous = detailRef.current;
+      commit(next);
+      void announceAccess(diffFileGroupAccess(previous, next), {
+        groupName: next.group.name,
+        ownerName: next.group.owner.fullName,
+      });
+    } catch (error) {
+      if (isFileGroupAccessError(error) && detailRef.current) {
+        reportAccessLost();
+      } else {
+        setDetail(null);
+        if (!isFileGroupAccessError(error)) {
+          toast.error('Каталог не загрузился', { description: 'Проверьте соединение и попробуйте ещё раз.' });
+        }
+      }
     } finally {
       setLoading(false);
     }
-  }, [groupId]);
+  }, [announceAccess, commit, groupId, reportAccessLost]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   // Повторный запрос не сбрасывает уже показанный каталог: ошибка сети не должна
-  // подменять каталог экраном «недоступен».
+  // подменять каталог экраном «недоступен». А вот 404/403 — это отзыв доступа.
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      setDetail(await fetchFileGroup(groupId));
-    } catch {
-      // apiFetch показывает причину
+      const next = await fetchFileGroup(groupId, undefined, { silent: true });
+      const previous = detailRef.current;
+      commit(next);
+      void announceAccess(diffFileGroupAccess(previous, next), {
+        groupName: next.group.name,
+        ownerName: next.group.owner.fullName,
+      });
+    } catch (error) {
+      if (isFileGroupAccessError(error)) {
+        reportAccessLost();
+      } else {
+        toast.error('Каталог не обновился', { description: 'Проверьте соединение и попробуйте ещё раз.' });
+      }
     } finally {
       setRefreshing(false);
     }
-  }, [groupId]);
+  }, [announceAccess, commit, groupId, reportAccessLost]);
 
   // Чужие мутации: пинг Mercure → тот же refresh, что у кнопки «Обновить».
   // Своё эхо пропускаем — локальный apply уже обновил detail.
@@ -217,8 +294,21 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           return;
         }
         if (data.type === 'group_deleted') {
-          toast.success('Каталог удалён');
-          router.push('/file-groups');
+          if (currentUserId != null && data.senderId === currentUserId) {
+            toast.success('Каталог удалён');
+            router.push('/file-groups');
+            return;
+          }
+          const previous = detailRef.current;
+          if (!previous) {
+            router.push('/file-groups');
+            return;
+          }
+          void announceAccess(
+            [{ kind: 'deleted' }],
+            { groupName: previous.group.name, ownerName: previous.group.owner.fullName },
+            true,
+          );
           return;
         }
         if (data.type !== 'catalog_changed') return;
@@ -226,9 +316,16 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         void refresh();
       },
     });
-  }, [currentUserId, groupId, refresh, router]);
+  }, [announceAccess, currentUserId, groupId, refresh, router]);
 
-  const apply = useCallback((next: FileGroupDetail) => setDetail(next), []);
+  const apply = useCallback((next: FileGroupDetail) => commit(next), [commit]);
+
+  // Другой каталог — другой снимок прав: без сброса diff сравнил бы чужие id.
+  useEffect(() => {
+    detailRef.current = null;
+    accessNoticeRef.current = false;
+    accessLeaveRef.current = false;
+  }, [groupId]);
 
   // Каталог строится один раз на ответ: и дерево, и панель берут из него.
   // Пустой каталог — тоже дерево (с одним корнем), поэтому `tree` не бывает null.
@@ -468,7 +565,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     setRenaming(true);
     try {
       await renameFileGroup(groupId, name);
-      setDetail({ ...detail, group: { ...detail.group, name } });
+      apply({ ...detail, group: { ...detail.group, name } });
       setGroupNameOpen(false);
       toast.success('Каталог переименован');
     } catch {
@@ -476,7 +573,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     } finally {
       setRenaming(false);
     }
-  }, [detail, groupId, groupNameDraft]);
+  }, [apply, detail, groupId, groupNameDraft]);
 
   const handleDeleteGroup = useCallback(async () => {
     if (!detail) return;

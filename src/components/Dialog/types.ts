@@ -6,6 +6,13 @@ export interface ConfirmOptions {
   danger?: boolean;
 }
 
+/** Односоставное уведомление: только «Понятно», без выбора. */
+export interface AlertOptions {
+  title: string;
+  message?: string;
+  confirmLabel?: string;
+}
+
 export interface PromptOptions {
   title: string;
   label?: string;

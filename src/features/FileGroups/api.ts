@@ -101,12 +101,17 @@ export async function createFileGroup(name: string): Promise<FileGroupSummary> {
   return data.group;
 }
 
-export async function fetchFileGroup(groupId: number, folderId?: number): Promise<FileGroupDetail> {
+export async function fetchFileGroup(
+  groupId: number,
+  folderId?: number,
+  options?: { silent?: boolean },
+): Promise<FileGroupDetail> {
   const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
   return apiFetch<FileGroupDetail>(groupUrl(groupId, '', query), {
     cache: 'no-store',
     credentials: 'include',
     headers: authHeaders(),
+    ...(options?.silent ? { isCustomErrorHandler: true } : {}),
   });
 }
 
