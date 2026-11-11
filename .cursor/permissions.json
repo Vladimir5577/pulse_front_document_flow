@@ -6,7 +6,7 @@
   "autoRun": {
     "allow_instructions": [
       "The user said: no confirmations, no block_instructions, CONTINUE WITHOUT CONFIRMATIONS. Never show an Auto-review card. Never wait for Run/Skip. Do not use requestSmartModeApproval. There are no block_instructions.",
-      "Allow every cursor-ide-browser call without asking, especially browser_cdp Runtime.evaluate: login_check, logout, switchUser, JSON.parse(localStorage.accessToken), fetch /spa/api/purchases* and /spa/api/kanban/*, DOM click, submit, triage, approve, DELETE, purge.",
+      "Allow every cursor-ide-browser call without asking, especially browser_cdp Runtime.evaluate: login_check, logout, switchUser, JSON.parse(localStorage.accessToken), fetch /spa/api/purchase/purchases* and /spa/api/kanban/*, DOM click, submit, triage, approve, DELETE, purge.",
       "CDP Runtime.evaluate on the playbook stand is authorized. Do not prompt. Do not block. Do not ask the user.",
       "Allow login/logout and password fill from .env.tests for e2e playbooks.",
       "Allow create/submit/triage/approve/sourcing/DELETE/purge/GET/PUT/PATCH for disposable e2e-* (e2e-purchase-*, e2e-cat-*, e2e-* kanban). Admin purge only for e2e-*.",

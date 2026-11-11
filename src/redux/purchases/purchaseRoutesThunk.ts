@@ -8,7 +8,7 @@ import type {
 
 import type { AppDispatch, RootState } from '../store';
 
-const BASE = '/spa/api/purchase-routes';
+const BASE = '/spa/api/purchase/purchase-routes';
 
 const authHeaders = (getState: () => RootState, json = false): Record<string, string> => ({
   Authorization: `Bearer ${getState().auth.accessToken}`,

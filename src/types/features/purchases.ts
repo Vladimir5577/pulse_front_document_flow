@@ -101,7 +101,7 @@ export interface PurchaseModuleRole extends PurchaseRoleRef {
   capabilities: PurchaseCapability[];
 }
 
-/** GET /spa/api/purchase-roles — роли и расшифровка полномочий, только чтение. */
+/** GET /spa/api/purchase/purchase-roles — роли и расшифровка полномочий, только чтение. */
 export interface PurchaseRolesApiResponse {
   items: PurchaseModuleRole[];
   capabilities: PurchaseChoice[];
@@ -568,7 +568,7 @@ export interface PurchaseRouteDefault {
   updatedAt: string | null;
 }
 
-/** GET /spa/api/purchase-routes — заготовки, дефолты и справочники для редактора. */
+/** GET /spa/api/purchase/purchase-routes — заготовки, дефолты и справочники для редактора. */
 export interface PurchaseRoutesApiResponse {
   items: PurchaseRouteTemplate[];
   defaults: PurchaseRouteDefault[];

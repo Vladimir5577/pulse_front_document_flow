@@ -12,7 +12,7 @@ import type { AppDispatch, RootState } from '../store';
  */
 export const fetchPurchaseRoles = () =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRolesApiResponse> =>
-    apiFetch<PurchaseRolesApiResponse>('/spa/api/purchase-roles', {
+    apiFetch<PurchaseRolesApiResponse>('/spa/api/purchase/purchase-roles', {
       method: 'GET',
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },

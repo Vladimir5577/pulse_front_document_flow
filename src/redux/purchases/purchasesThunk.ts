@@ -91,7 +91,7 @@ export const fetchPurchaseList = (params: FetchPurchaseListParams = {}) =>
       const accessToken = getState().auth.accessToken;
 
       const responseData = await apiFetch<PurchaseListApiResponse>(
-        `/spa/api/purchases?${buildPurchaseListQuery(page, pageSize, filters)}`,
+        `/spa/api/purchase/purchases?${buildPurchaseListQuery(page, pageSize, filters)}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -123,7 +123,7 @@ export const fetchPurchaseMyAccess = () =>
     try {
       dispatch(purchaseAccessFetch());
 
-      const responseData = await apiFetch<PurchaseMyAccess>('/spa/api/purchases/my-access', {
+      const responseData = await apiFetch<PurchaseMyAccess>('/spa/api/purchase/purchases/my-access', {
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -143,7 +143,7 @@ export const fetchPurchaseDetail = (purchaseId: number) =>
       dispatch(purchaseDetailFetch());
 
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}`, {
         method: 'GET',
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -162,7 +162,7 @@ export const createPurchase = (payload: PurchaseSavePayload) =>
     dispatch(purchaseSave());
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<PurchaseDetail>('/spa/api/purchases', {
+      const responseData = await apiFetch<PurchaseDetail>('/spa/api/purchase/purchases', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -185,7 +185,7 @@ export const updatePurchase = (purchaseId: number, payload: PurchaseSavePayload)
     dispatch(purchaseSave());
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {
@@ -207,7 +207,7 @@ export const updatePurchase = (purchaseId: number, payload: PurchaseSavePayload)
 export const deletePurchase = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}`, {
+    await apiFetch<undefined>(`/spa/api/purchase/purchases/${purchaseId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -219,7 +219,7 @@ export const deletePurchase = (purchaseId: number) =>
 export const purgePurchase = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/purge`, {
+    await apiFetch<undefined>(`/spa/api/purchase/purchases/${purchaseId}/purge`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -228,7 +228,7 @@ export const purgePurchase = (purchaseId: number) =>
   };
 
 /**
- * Переход статуса: POST /spa/api/purchases/{id}/{action}.
+ * Переход статуса: POST /spa/api/purchase/purchases/{id}/{action}.
  * В ответ приходит обновлённая карточка — кладём её в detail и список.
  */
 export const transitionPurchase = (
@@ -240,7 +240,7 @@ export const transitionPurchase = (
     dispatch(purchaseAction());
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/${action}`, {
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/${action}`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -262,7 +262,7 @@ export const transitionPurchase = (
 export const addPurchaseComment = (purchaseId: number, text: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseComment> => {
     const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseComment>(`/spa/api/purchases/${purchaseId}/comments`, {
+    const responseData = await apiFetch<PurchaseComment>(`/spa/api/purchase/purchases/${purchaseId}/comments`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -283,7 +283,7 @@ export const fetchPurchaseComments = (purchaseId: number, page: number) =>
       page_size: String(PURCHASE_FEED_PAGE_SIZE),
     });
     return apiFetch<PurchasePagedList<PurchaseComment>>(
-      `/spa/api/purchases/${purchaseId}/comments?${query}`,
+      `/spa/api/purchase/purchases/${purchaseId}/comments?${query}`,
       {
         method: 'GET',
         credentials: 'include',
@@ -300,7 +300,7 @@ export const fetchPurchaseHistory = (purchaseId: number, page: number) =>
       page_size: String(PURCHASE_FEED_PAGE_SIZE),
     });
     return apiFetch<PurchasePagedList<PurchaseHistoryEntry>>(
-      `/spa/api/purchases/${purchaseId}/history?${query}`,
+      `/spa/api/purchase/purchases/${purchaseId}/history?${query}`,
       {
         method: 'GET',
         credentials: 'include',
@@ -318,7 +318,7 @@ export const deletePurchaseActivity = (
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
     const path = kind === 'comment' ? 'comments' : 'history';
-    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/${path}/${entryId}`, {
+    await apiFetch<undefined>(`/spa/api/purchase/purchases/${purchaseId}/${path}/${entryId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -329,7 +329,7 @@ export const deletePurchaseActivity = (
 export const classifyPurchase = (purchaseId: number, payload: PurchaseClassificationPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/classification`, {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/classification`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -354,7 +354,7 @@ export const updatePurchaseSourcing = (purchaseId: number, payload: PurchaseSour
     dispatch(purchaseAction());
     try {
       const accessToken = getState().auth.accessToken;
-      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/sourcing`, {
+      const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/sourcing`, {
         method: 'PATCH',
         credentials: 'include',
         headers: {
@@ -394,7 +394,7 @@ export const decidePurchaseTask = (
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(
-        `/spa/api/purchases/${purchaseId}/tasks/${taskId}/${decision}`,
+        `/spa/api/purchase/purchases/${purchaseId}/tasks/${taskId}/${decision}`,
         {
           method: 'POST',
           credentials: 'include',
@@ -429,7 +429,7 @@ export const revokePurchaseTask = (purchaseId: number, taskId: number) =>
     try {
       const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(
-        `/spa/api/purchases/${purchaseId}/tasks/${taskId}/revoke`,
+        `/spa/api/purchase/purchases/${purchaseId}/tasks/${taskId}/revoke`,
         {
           method: 'POST',
           credentials: 'include',
@@ -452,7 +452,7 @@ export const revokePurchaseTask = (purchaseId: number, taskId: number) =>
  */
 export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseRoutePreview> =>
-    apiFetch<PurchaseRoutePreview>(`/spa/api/purchases/route-preview?kind=${kind}`, {
+    apiFetch<PurchaseRoutePreview>(`/spa/api/purchase/purchases/route-preview?kind=${kind}`, {
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
     });
@@ -477,7 +477,7 @@ export const uploadPurchaseFile = (
       formData.append('contractFileId', String(contractFileId));
     }
 
-    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files`, {
+    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchase/purchases/${purchaseId}/files`, {
       method: 'POST',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -491,7 +491,7 @@ export const uploadPurchaseFile = (
 /** Ссылка на договор справочника. Рецензии по ней не повторяются. */
 export const attachPurchaseContract = (purchaseId: number, contractId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/contracts`, {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/contracts`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -507,7 +507,7 @@ export const attachPurchaseContract = (purchaseId: number, contractId: number) =
 export const detachPurchaseContract = (purchaseId: number, contractId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
     const responseData = await apiFetch<PurchaseDetail>(
-      `/spa/api/purchases/${purchaseId}/contracts/${contractId}`,
+      `/spa/api/purchase/purchases/${purchaseId}/contracts/${contractId}`,
       {
         method: 'DELETE',
         credentials: 'include',
@@ -520,7 +520,7 @@ export const detachPurchaseContract = (purchaseId: number, contractId: number) =
 
 export const renamePurchaseContract = (contractId: number, name: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ name: string }> =>
-    apiFetch<{ name: string }>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+    apiFetch<{ name: string }>(`/spa/api/purchase/purchases/approved-contracts/${contractId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -532,7 +532,7 @@ export const renamePurchaseContract = (contractId: number, name: string) =>
 
 export const updatePurchaseContractStatus = (contractId: number, status: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseChoice> =>
-    apiFetch<PurchaseChoice>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+    apiFetch<PurchaseChoice>(`/spa/api/purchase/purchases/approved-contracts/${contractId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -545,7 +545,7 @@ export const updatePurchaseContractStatus = (contractId: number, status: string)
 export const renamePurchaseFile = (purchaseId: number, fileId: number, originalName: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
     const accessToken = getState().auth.accessToken;
-    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchases/${purchaseId}/files/${fileId}`, {
+    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchase/purchases/${purchaseId}/files/${fileId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -561,7 +561,7 @@ export const renamePurchaseFile = (purchaseId: number, fileId: number, originalN
 export const deletePurchaseFile = (purchaseId: number, fileId: number, refresh = fetchPurchaseDetail) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
-    await apiFetch<undefined>(`/spa/api/purchases/${purchaseId}/files/${fileId}`, {
+    await apiFetch<undefined>(`/spa/api/purchase/purchases/${purchaseId}/files/${fileId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -572,7 +572,7 @@ export const deletePurchaseFile = (purchaseId: number, fileId: number, refresh =
 /** Раскладка позиций по счетам и договорам, цвета счетов. Сохраняется сразу, по одной правке. */
 export const savePurchaseBindings = (purchaseId: number, payload: PurchaseBindingsPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/files/bindings`, {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/files/bindings`, {
       method: 'PATCH',
       credentials: 'include',
       headers: {
@@ -588,7 +588,7 @@ export const savePurchaseBindings = (purchaseId: number, payload: PurchaseBindin
 /** Перечитать заявку после загрузки или удаления файла в модалке решения, не трогая чужую открытую карточку. */
 export const syncPurchaseDetail = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
-    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}`, {
+    const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}`, {
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
     });
@@ -597,7 +597,7 @@ export const syncPurchaseDetail = (purchaseId: number) =>
   };
 
 const purchaseFileEditorPath = (purchaseId: number, fileId: number) =>
-  `/spa/api/purchases/${purchaseId}/files/${fileId}/editor`;
+  `/spa/api/purchase/purchases/${purchaseId}/files/${fileId}/editor`;
 
 export const openPurchaseFileEditor = (purchaseId: number, fileId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFileEditorOpen> =>
@@ -642,7 +642,7 @@ export const fetchPurchaseApprovedContracts = (params: {
     }
 
     return apiFetch<PurchasePagedList<PurchaseApprovedContract>>(
-      `/spa/api/purchases/approved-contracts?${query.toString()}`,
+      `/spa/api/purchase/purchases/approved-contracts?${query.toString()}`,
       {
         credentials: 'include',
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -664,7 +664,7 @@ export const fetchPurchaseContractRequests = (contractId: number) =>
       total: number;
       items: Array<{ name: string; quantity: number; amount: number }>;
     }>>(
-      `/spa/api/purchases/approved-contracts/${contractId}/requests`,
+      `/spa/api/purchase/purchases/approved-contracts/${contractId}/requests`,
       {
         credentials: 'include',
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -673,7 +673,7 @@ export const fetchPurchaseContractRequests = (contractId: number) =>
 
 export const deletePurchaseApprovedContract = (contractId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
-    await apiFetch<undefined>(`/spa/api/purchases/approved-contracts/${contractId}`, {
+    await apiFetch<undefined>(`/spa/api/purchase/purchases/approved-contracts/${contractId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -696,7 +696,7 @@ export const createPurchaseApprovedContract = (payload: {
     payload.signed.forEach((file) => body.append('signed[]', file));
     payload.other.forEach((file) => body.append('other[]', file));
 
-    return apiFetch<{ id: number; name: string }>('/spa/api/purchases/approved-contracts', {
+    return apiFetch<{ id: number; name: string }>('/spa/api/purchase/purchases/approved-contracts', {
       method: 'POST',
       credentials: 'include',
       headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -713,7 +713,7 @@ export const fetchPurchaseContractFiles = (contractId: number) =>
     type: PurchaseChoice;
   }>> =>
     apiFetch<Array<{ id: number; name: string; purchaseId: number | null; type: PurchaseChoice }>>(
-      `/spa/api/purchases/approved-contracts/${contractId}/files`,
+      `/spa/api/purchase/purchases/approved-contracts/${contractId}/files`,
       {
         credentials: 'include',
         headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
@@ -723,7 +723,7 @@ export const fetchPurchaseContractFiles = (contractId: number) =>
 /** Отметка по одному договору: на заявке их может быть несколько. */
 export const passPurchaseContractReview = (purchaseId: number, taskId: number, fileId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
-    await apiFetch<unknown>(`/spa/api/purchases/${purchaseId}/tasks/${taskId}/contract-review`, {
+    await apiFetch<unknown>(`/spa/api/purchase/purchases/${purchaseId}/tasks/${taskId}/contract-review`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -771,7 +771,7 @@ export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; fore
     dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
     try {
       const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-        '/spa/api/purchases/decision-required',
+        '/spa/api/purchase/purchases/decision-required',
         {
           method: 'GET',
           credentials: 'include',
@@ -803,7 +803,7 @@ export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; fore
  */
 export const sendPurchaseTriage = (purchaseId: number, payload: PurchaseTriagePayload) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> =>
-    apiFetch<PurchaseDetail>(`/spa/api/purchases/${purchaseId}/triage`, {
+    apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}/triage`, {
       method: 'POST',
       credentials: 'include',
       headers: {

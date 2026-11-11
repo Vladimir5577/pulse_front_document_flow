@@ -10,7 +10,7 @@ import {
   purchaseCategoryUpserted,
 } from './purchasesSlice';
 
-const BASE = '/spa/api/purchase-categories';
+const BASE = '/spa/api/purchase/purchase-categories';
 
 const authHeaders = (getState: () => RootState, json = false): Record<string, string> => ({
   Authorization: `Bearer ${getState().auth.accessToken}`,

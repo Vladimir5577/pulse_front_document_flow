@@ -28,8 +28,8 @@ import { usePurchaseAccess } from '../../hooks/usePurchaseAccess';
 
 function fileDownloadUrl(contractId: number, purchaseId: number | null, fileId: number): string {
   return purchaseId != null
-    ? `/spa/api/purchases/${purchaseId}/files/${fileId}/download`
-    : `/spa/api/purchases/approved-contracts/${contractId}/files/${fileId}/download`;
+    ? `/spa/api/purchase/purchases/${purchaseId}/files/${fileId}/download`
+    : `/spa/api/purchase/purchases/approved-contracts/${contractId}/files/${fileId}/download`;
 }
 
 function previewFile(contractId: number, purchaseId: number | null, id: number, name: string): PurchaseFile {

@@ -3,7 +3,7 @@ import type { PurchaseApprover } from '@/types/features/purchases';
 
 import type { AppDispatch, RootState } from '../store';
 
-const BASE = '/spa/api/purchase-approvers';
+const BASE = '/spa/api/purchase/purchase-approvers';
 
 const authHeaders = (getState: () => RootState, json = false): Record<string, string> => ({
   Authorization: `Bearer ${getState().auth.accessToken}`,
