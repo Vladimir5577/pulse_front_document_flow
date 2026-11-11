@@ -3,7 +3,7 @@ export default function RestPage() {
     <iframe
       src="/rest/index.html"
       title="Отдых"
-      className="block h-[calc(100dvh-4rem)] w-full border-0"
+      className="block h-[calc(100dvh-7rem)] w-full border-0"
     />
   );
 }
