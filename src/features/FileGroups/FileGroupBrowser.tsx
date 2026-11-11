@@ -2,8 +2,11 @@
 
 import {
   ArrowDownToLine,
+  ArrowLeft,
   ArrowRotateRight,
+  ChevronRight,
   CloudArrowUpIn,
+  CrownDiamond,
   EllipsisVertical,
   Eye,
   FileLetterP,
@@ -36,13 +39,14 @@ import {
   TextField,
   useMediaQuery,
 } from '@heroui/react';
-import { EmptyState, FileTree, ItemCard, Widget } from '@heroui-pro/react';
+import { EmptyState, FileTree, ItemCard } from '@heroui-pro/react';
 import { Resizable } from '@heroui-pro/react/resizable';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Collection } from 'react-aria-components/Collection';
 import { useDragAndDrop } from 'react-aria-components/useDragAndDrop';
 
+import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAlert, useConfirm, usePrompt } from '@/components/Dialog';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
@@ -95,7 +99,6 @@ import {
   foldersLabel,
   isImageFile,
   isOfficeFile,
-  membersLabel,
   type FileGroupTreeNode,
   type FileKind,
 } from './fileGroupUtils';
@@ -119,6 +122,15 @@ const FILE_ICONS: Record<FileKind, { Icon: typeof FileText; className: string }>
 function FileTypeIcon({ name, className }: { name: string; className?: string }) {
   const { Icon, className: colorClass } = FILE_ICONS[fileKind(name)];
   return <Icon aria-hidden className={cn('shrink-0', colorClass, className)} />;
+}
+
+/** Вторая строка карточки папки: что лежит внутри, без обращения к API. */
+function folderContentsLabel(stats?: { folders: number; files: number }): string {
+  if (!stats || (stats.folders === 0 && stats.files === 0)) return 'Пусто';
+  const parts: string[] = [];
+  if (stats.folders > 0) parts.push(foldersLabel(stats.folders));
+  if (stats.files > 0) parts.push(filesLabel(stats.files));
+  return parts.join(' · ');
 }
 
 const LG_MEDIA = '(min-width: 1024px)';
@@ -353,6 +365,20 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     () => (detail?.files ?? []).filter((file) => file.folderId === panelFolderId),
     [detail, panelFolderId],
   );
+
+  /** Прямое содержимое каждой папки: по нему карточка папки говорит, что внутри. */
+  const folderStats = useMemo(() => {
+    const stats = new Map<number, { folders: number; files: number }>();
+    const bump = (parentId: number | null, kind: 'folders' | 'files') => {
+      if (parentId === null) return;
+      const current = stats.get(parentId) ?? { folders: 0, files: 0 };
+      current[kind] += 1;
+      stats.set(parentId, current);
+    };
+    for (const folder of detail?.folders ?? []) bump(folder.parentId, 'folders');
+    for (const file of detail?.files ?? []) bump(file.folderId, 'files');
+    return stats;
+  }, [detail]);
 
   const selectedKey = selectedFileKey ?? (panelFolderId ? folderKey(panelFolderId) : GROUP_ROOT_KEY);
   const selectedKeys = useMemo<Selection>(() => new Set([selectedKey]), [selectedKey]);
@@ -718,11 +744,20 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   if (loading && !detail) {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-3 p-2 md:p-6">
-        <Skeleton className="h-9 w-48 rounded-xl" />
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(240px,30%)_1fr]">
-          <Skeleton className="h-72 rounded-2xl" />
-          <Skeleton className="h-72 rounded-2xl" />
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-separator/60 bg-surface shadow-lg shadow-black/5">
+          <div className="flex items-center gap-3 border-b border-separator/50 px-4 py-4 md:px-5">
+            <Skeleton className="size-12 shrink-0 rounded-2xl" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Skeleton className="h-3 w-24 rounded-full" />
+              <Skeleton className="h-6 w-56 max-w-full rounded-lg" />
+              <Skeleton className="h-3 w-72 max-w-full rounded-full" />
+            </div>
+          </div>
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(240px,30%)_1fr]">
+            <Skeleton className="h-full min-h-40 rounded-xl" />
+            <Skeleton className="h-full min-h-40 rounded-xl" />
+          </div>
         </div>
       </div>
     );
@@ -730,27 +765,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   if (!detail || !tree) {
     return (
-      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col p-2 md:p-6">
-        <Widget className="w-full">
-          <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
-            <EmptyState className="py-14">
-              <EmptyState.Header>
-                <EmptyState.Media variant="icon">
-                  <Lock className="size-6" />
-                </EmptyState.Media>
-                <EmptyState.Title>Каталог недоступен</EmptyState.Title>
-                <EmptyState.Description className="max-w-sm text-pretty">
-                  Её удалили или доступ закрыли. Попросите создателя пригласить вас снова.
-                </EmptyState.Description>
-              </EmptyState.Header>
-              <EmptyState.Content>
-                <Button size="sm" variant="secondary" onPress={() => router.push('/file-groups')}>
-                  К каталогам
-                </Button>
-              </EmptyState.Content>
-            </EmptyState>
-          </Widget.Content>
-        </Widget>
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-separator/60 bg-surface shadow-lg shadow-black/5">
+          <EmptyState className="py-14">
+            <EmptyState.Header>
+              <EmptyState.Media variant="icon">
+                <Lock className="size-6" />
+              </EmptyState.Media>
+              <EmptyState.Title>Каталог недоступен</EmptyState.Title>
+              <EmptyState.Description className="max-w-sm text-pretty">
+                Его удалили или доступ закрыли. Попросите создателя пригласить вас снова.
+              </EmptyState.Description>
+            </EmptyState.Header>
+            <EmptyState.Content>
+              <Button size="sm" variant="secondary" onPress={() => router.push('/file-groups')}>
+                К каталогам
+              </Button>
+            </EmptyState.Content>
+          </EmptyState>
+        </div>
       </div>
     );
   }
@@ -758,7 +791,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const owner = detail.group.isOwner;
   const canUpload = detail.group.canUpload;
   const isEmpty = panelFolders.length === 0 && panelFiles.length === 0;
-  const panelTitle = path.at(-1)?.name ?? detail.group.name;
+  const panelTitle = panelFolderId ? (path.at(-1)?.name ?? detail.group.name) : 'Все файлы';
+  const panelContentsLabel = [
+    panelFolders.length > 0 ? foldersLabel(panelFolders.length) : '',
+    panelFiles.length > 0 ? filesLabel(panelFiles.length) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const groupMenu = (
     <Dropdown>
@@ -805,13 +844,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   );
 
   const treePanel = (
-    <Widget className="flex h-full min-h-0 min-w-0 flex-col">
-      <Widget.Header className="h-auto min-h-12 shrink-0 flex-col items-stretch gap-2 py-2">
+    <div className="bg-surface-secondary/40 flex h-full min-h-0 min-w-0 flex-col">
+      <div className="border-separator/50 flex shrink-0 flex-col gap-2 border-b px-3 pb-2.5 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <Widget.Title className="min-w-0 truncate">Дерево</Widget.Title>
+          <div className="flex min-w-0 items-center gap-2">
+            <Folder className="text-muted size-4 shrink-0" />
+            <span className="text-foreground truncate text-sm font-semibold">Структура</span>
+            <span className="text-muted hidden truncate text-xs sm:inline">
+              · {foldersLabel(detail.folders.length)}
+            </span>
+          </div>
           {!isLg ? (
-            <Button size="sm" variant="ghost" onPress={() => setMobileShowContent(true)}>
+            <Button
+              className="shrink-0"
+              size="sm"
+              variant="ghost"
+              onPress={() => setMobileShowContent(true)}
+            >
               Содержимое
+              <ChevronRight className="size-3.5" />
             </Button>
           ) : null}
         </div>
@@ -827,81 +878,79 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
-      </Widget.Header>
+      </div>
 
-      <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col p-0 pt-0 shadow-none [box-shadow:none]">
-        <div className="min-h-0 min-w-0 flex-1 overflow-auto p-1">
-          {visibleTree.length === 0 ? (
-            <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
-          ) : (
-            <FileTree
-              aria-label="Дерево файлов"
-              className="w-full min-w-0 overflow-x-hidden [&_[data-slot=file-tree-item-content]]:min-w-0 [&_[data-slot=file-tree-label]]:flex [&_[data-slot=file-tree-label]]:min-w-0 [&_[data-slot=file-tree-label]]:items-center"
-              dragAndDropHooks={dragAndDropHooks}
-              expandedKeys={expandedKeys}
-              items={visibleTree}
-              selectedKeys={selectedKeys}
-              selectionBehavior="replace"
-              selectionMode="single"
-              showGuideLines="hover"
-              size="sm"
-              onExpandedChange={setExpandedKeys}
-              onSelectionChange={handleTreeSelection}
-            >
-              {function renderItem(node: FileGroupTreeNode) {
-                const label = node.kind === 'root' ? detail.group.name : node.name;
-                const file = node.file;
-                const canAssignWriters = owner && file != null && isOfficeFile(file.name);
-                return (
-                  <FileTree.Item
-                    dragIcon={node.kind === 'root' ? false : undefined}
-                    icon={
-                      node.kind === 'file' ? (
-                        <FileTypeIcon className="size-4 shrink-0" name={node.name} />
-                      ) : (
-                        folderNodeIcon
-                      )
-                    }
-                    id={node.id}
-                    textValue={label}
-                    title={
-                      <span className="flex min-w-0 flex-1 items-center">
-                        <span className="min-w-0 flex-1 truncate" title={label}>
-                          {label}
-                        </span>
-                        {canAssignWriters ? (
-                          <span
-                            className="inline-flex shrink-0"
-                            onClick={(event) => event.stopPropagation()}
-                            onPointerDown={(event) => event.stopPropagation()}
-                          >
-                            <ButtonIcon
-                              className="text-muted size-5 min-h-5 min-w-5"
-                              label={`Права записи: ${label}`}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => {
-                                if (file) setWritersFor(file);
-                              }}
-                            >
-                              <Persons className="size-3" />
-                            </ButtonIcon>
-                          </span>
-                        ) : null}
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto p-2">
+        {visibleTree.length === 0 ? (
+          <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
+        ) : (
+          <FileTree
+            aria-label="Дерево файлов"
+            className="w-full min-w-0 overflow-x-hidden [&_[data-slot=file-tree-item-content]]:min-w-0 [&_[data-slot=file-tree-label]]:flex [&_[data-slot=file-tree-label]]:min-w-0 [&_[data-slot=file-tree-label]]:items-center"
+            dragAndDropHooks={dragAndDropHooks}
+            expandedKeys={expandedKeys}
+            items={visibleTree}
+            selectedKeys={selectedKeys}
+            selectionBehavior="replace"
+            selectionMode="single"
+            showGuideLines="hover"
+            size="sm"
+            onExpandedChange={setExpandedKeys}
+            onSelectionChange={handleTreeSelection}
+          >
+            {function renderItem(node: FileGroupTreeNode) {
+              const label = node.kind === 'root' ? detail.group.name : node.name;
+              const file = node.file;
+              const canAssignWriters = owner && file != null && isOfficeFile(file.name);
+              return (
+                <FileTree.Item
+                  dragIcon={node.kind === 'root' ? false : undefined}
+                  icon={
+                    node.kind === 'file' ? (
+                      <FileTypeIcon className="size-4 shrink-0" name={node.name} />
+                    ) : (
+                      folderNodeIcon
+                    )
+                  }
+                  id={node.id}
+                  textValue={label}
+                  title={
+                    <span className="flex min-w-0 flex-1 items-center">
+                      <span className="min-w-0 flex-1 truncate" title={label}>
+                        {label}
                       </span>
-                    }
-                  >
-                    {node.children && node.children.length > 0 ? (
-                      <Collection items={node.children}>{renderItem}</Collection>
-                    ) : null}
-                  </FileTree.Item>
-                );
-              }}
-            </FileTree>
-          )}
-        </div>
-      </Widget.Content>
-    </Widget>
+                      {canAssignWriters ? (
+                        <span
+                          className="inline-flex shrink-0"
+                          onClick={(event) => event.stopPropagation()}
+                          onPointerDown={(event) => event.stopPropagation()}
+                        >
+                          <ButtonIcon
+                            className="text-muted size-5 min-h-5 min-w-5"
+                            label={`Права записи: ${label}`}
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => {
+                              if (file) setWritersFor(file);
+                            }}
+                          >
+                            <Persons className="size-3" />
+                          </ButtonIcon>
+                        </span>
+                      ) : null}
+                    </span>
+                  }
+                >
+                  {node.children && node.children.length > 0 ? (
+                    <Collection items={node.children}>{renderItem}</Collection>
+                  ) : null}
+                </FileTree.Item>
+              );
+            }}
+          </FileTree>
+        )}
+      </div>
+    </div>
   );
 
   const contentPanel = (
@@ -940,54 +989,67 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         </div>
       ) : null}
 
-      <Widget className="flex h-full min-h-0 min-w-0 flex-col">
-        <Widget.Header className="h-auto min-h-12 shrink-0 flex-wrap gap-2 py-2">
+      <div className="bg-surface flex h-full min-h-0 min-w-0 flex-col">
+        <div className="border-separator/50 flex shrink-0 flex-wrap items-end justify-between gap-2 border-b px-3 pb-2.5 pt-2.5 md:px-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {path.length > 0 ? (
-              <nav aria-label="Путь по папкам" className="flex flex-wrap items-center gap-0.5 text-xs">
-                <Button
-                  size="sm"
-                  className="h-6 px-1.5"
-                  variant="ghost"
-                  onPress={() => {
+            {!isLg ? (
+              <Button
+                className="-ml-2 h-7 self-start px-2"
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setSelectedFileKey(null);
+                  setMobileShowContent(false);
+                }}
+              >
+                <ArrowLeft className="size-4" />
+                К структуре
+              </Button>
+            ) : null}
+            {path.length > 1 ? (
+              <nav aria-label="Путь по папкам" className="text-muted flex flex-wrap items-center gap-0.5 text-[11px]">
+                <button
+                  className="hover:bg-default/60 hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium transition-colors"
+                  type="button"
+                  onClick={() => {
                     setSelectedFileKey(null);
                     openFolder(null);
                   }}
                 >
                   <House className="size-3" />
                   Корень
-                </Button>
-                {path.slice(1).map((node, index) => {
-                  const isLast = index === path.length - 2;
+                </button>
+                {path.slice(1, -1).map((node) => {
                   const id = folderIdFromKey(node.id);
                   return (
                     <span key={node.id} className="flex min-w-0 items-center gap-0.5">
-                      <span className="text-muted">/</span>
-                      {isLast ? (
-                        <span className="text-muted min-w-0 truncate px-1.5 font-medium">
-                          {node.name}
-                        </span>
-                      ) : (
-                        <Button
-                          size="sm"
-                          className="h-6 min-w-0 px-1.5"
-                          variant="ghost"
-                          onPress={() => {
-                            setSelectedFileKey(null);
-                            openFolder(id ?? null);
-                          }}
-                        >
-                          <span className="truncate">{node.name}</span>
-                        </Button>
-                      )}
+                      <ChevronRight className="size-3 shrink-0 opacity-60" />
+                      <button
+                        className="hover:bg-default/60 hover:text-foreground max-w-48 truncate rounded px-1 py-0.5 font-medium transition-colors"
+                        title={node.name}
+                        type="button"
+                        onClick={() => {
+                          setSelectedFileKey(null);
+                          openFolder(id ?? null);
+                        }}
+                      >
+                        {node.name}
+                      </button>
                     </span>
                   );
                 })}
               </nav>
             ) : null}
-            <Widget.Title className="min-w-0 truncate">{panelTitle}</Widget.Title>
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h2 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
+                {panelTitle}
+              </h2>
+              {panelContentsLabel ? (
+                <span className="text-muted hidden shrink-0 text-xs sm:inline">{panelContentsLabel}</span>
+              ) : null}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <ButtonIcon
               label="Обновить"
               size="sm"
@@ -1002,50 +1064,18 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 <ArrowRotateRight className="size-4" />
               )}
             </ButtonIcon>
-            {owner ? (
-              <ButtonIcon
-                label="Новая папка"
-                size="sm"
-                variant="secondary"
-                isDisabled={creatingFolder || moving}
-                isPending={creatingFolder}
-                onPress={() => void handleCreateFolder()}
-              >
-                {creatingFolder ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <FolderPlus className="size-4" />
-                )}
-              </ButtonIcon>
-            ) : null}
-            {canUpload ? (
-              <ButtonIcon
-                label="Загрузить файл"
-                size="sm"
-                variant="primary"
-                isDisabled={uploading > 0 || moving}
-                isPending={uploading > 0}
-                onPress={() => fileInputRef.current?.click()}
-              >
-                {uploading > 0 ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <CloudArrowUpIn className="size-4" />
-                )}
-              </ButtonIcon>
-            ) : null}
           </div>
-        </Widget.Header>
+        </div>
 
-        <Widget.Content className="bg-transparent flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-0 pt-0 shadow-none [box-shadow:none]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
           {uploading > 0 ? (
-            <div className="border-border bg-surface-secondary/60 mx-4 mb-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2">
+            <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 md:mx-4">
               <Spinner color="accent" size="sm" />
               <span className="text-sm">Загружаем файлов: {uploading}</span>
             </div>
           ) : null}
           {moving ? (
-            <div className="border-border bg-surface-secondary/60 mx-4 mb-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2">
+            <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 md:mx-4">
               <Spinner color="accent" size="sm" />
               <span className="text-sm">Перемещаем…</span>
             </div>
@@ -1106,20 +1136,23 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               ) : null}
             </EmptyState>
           ) : (
-            <div className="flex min-w-0 flex-col gap-4 px-4 pb-4">
+            <div className="flex min-w-0 flex-col gap-5 px-3 pb-4 pt-3 md:px-4">
               {panelFolders.length > 0 ? (
                 <section className="flex flex-col gap-2">
-                  <h2 className="text-muted text-xs font-medium tracking-wide uppercase">
-                    Папки · {panelFolders.length}
+                  <h2 className="text-muted px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
+                    Папки
+                    <span className="ms-1.5 font-medium normal-case tracking-normal opacity-70">
+                      {panelFolders.length}
+                    </span>
                   </h2>
                   <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
                     {panelFolders.map((folder) => (
                       <li key={folder.id} className="min-w-0">
                         <ItemCard
-                          className="hover:bg-surface-tertiary relative w-full min-w-0 overflow-hidden"
-                          variant="secondary"
+                          className="border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors"
+                          variant="transparent"
                         >
-                          <ItemCard.Icon>
+                          <ItemCard.Icon className="bg-accent/10 text-accent">
                             <Folder />
                           </ItemCard.Icon>
                           <ItemCard.Content className="min-w-0 overflow-hidden">
@@ -1137,6 +1170,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                                 {folder.name}
                               </button>
                             </ItemCard.Title>
+                            <ItemCard.Description className="w-full min-w-0">
+                              <span className="block truncate">
+                                {folderContentsLabel(folderStats.get(folder.id))}
+                              </span>
+                            </ItemCard.Description>
                           </ItemCard.Content>
                           <ItemCard.Action className="relative z-10">
                             {owner ? (
@@ -1177,7 +1215,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                                 </Dropdown.Popover>
                               </Dropdown>
                             ) : (
-                              <FolderOpen className="text-muted size-4" />
+                              <ChevronRight className="text-muted size-4" />
                             )}
                           </ItemCard.Action>
                         </ItemCard>
@@ -1189,20 +1227,23 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
               {panelFiles.length > 0 ? (
                 <section className="flex flex-col gap-2">
-                  <h2 className="text-muted text-xs font-medium tracking-wide uppercase">
-                    Файлы · {panelFiles.length}
+                  <h2 className="text-muted px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
+                    Файлы
+                    <span className="ms-1.5 font-medium normal-case tracking-normal opacity-70">
+                      {panelFiles.length}
+                    </span>
                   </h2>
                   <ul className="flex min-w-0 flex-col gap-2">
                     {panelFiles.map((file) => (
                       <li key={file.id} className="min-w-0">
                         <ItemCard
                           className={cn(
-                            'w-full min-w-0 overflow-hidden',
+                            'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
                             owner && 'cursor-grab active:cursor-grabbing',
                             highlightedFileId === file.id && 'ring-accent ring-2',
                           )}
                           draggable={owner}
-                          variant="outline"
+                          variant="transparent"
                           onDragEnd={() => {
                             // drop на дереве читает ref синхронно и сам его сбрасывает; здесь — отменённый жест.
                             requestAnimationFrame(() => {
@@ -1305,7 +1346,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
               {canUpload ? (
                 <button
-                  className="text-muted hover:border-accent hover:text-accent hidden items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-4 text-sm transition-colors sm:flex"
+                  className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors sm:flex"
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                 >
@@ -1315,13 +1356,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               ) : null}
             </div>
           )}
-        </Widget.Content>
-      </Widget>
+        </div>
+      </div>
     </div>
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden p-2 pb-4 md:p-6">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
       <input
         ref={fileInputRef}
         accept={ACCEPTED_EXTENSIONS}
@@ -1335,113 +1376,160 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         }}
       />
 
-      {/* Шапка: кто/что открыто + главные действия */}
-      <div className="flex shrink-0 flex-col gap-2">
-        <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" onPress={() => router.push('/file-groups')}>
-            <FolderOpen className="size-4" />
-            Все каталоги
-          </Button>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-foreground min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
-              {detail.group.name}
-            </h1>
-            <div className="text-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              {!owner ? (
-                <>
-                  <span>Вас пригласили</span>
-                  <span>·</span>
-                  <span className="min-w-0 truncate">Владелец: {detail.group.owner.fullName}</span>
-                  <span>·</span>
-                </>
-              ) : null}
-              <span>{membersLabel(detail.members.length)}</span>
-              <span>·</span>
-              <span>{foldersLabel(detail.folders.length)}</span>
-              <span>·</span>
-              <span>{filesLabel(detail.files.length)}</span>
-              {owner ? (
-                <>
-                  <span className="hidden sm:inline">·</span>
-                  <span className="min-w-0 truncate">Создатель: вы</span>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="secondary"
-              onPress={() => setMembersOpen(true)}
-            >
-              <Persons className="size-4" />
-              Участники
-              <Chip color="default" size="sm" variant="soft" className="ms-0.5">
-                {detail.members.length}
-              </Chip>
-            </Button>
-            {groupMenu}
-          </div>
-        </div>
-      </div>
-
-      {isLg ? (
-        <Resizable
-          autoSaveId={RESIZABLE_AUTO_SAVE_ID}
-          className="min-h-0 flex-1"
-          orientation="horizontal"
-        >
-          <Resizable.Panel
-            id={TREE_PANEL_ID}
-            className="flex min-h-0 min-w-0 flex-col"
-            defaultSize={30}
-            maxSize={50}
-            minSize={18}
-          >
-            {treePanel}
-          </Resizable.Panel>
-          <Resizable.Handle
-            aria-label="Изменить ширину панели содержимого"
-            type="line"
-            withIndicator
+      {/* Одна рабочая поверхность: шапка каталога + дерево и содержимое */}
+      <div className="border-separator/60 bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+        <header className="border-separator/50 relative shrink-0 overflow-hidden border-b">
+          <div
+            aria-hidden="true"
+            className="from-accent/10 pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-transparent"
           />
-          <Resizable.Panel
-            id={CONTENT_PANEL_ID}
-            className="flex min-h-0 min-w-0 flex-col"
-            defaultSize={70}
-            minSize={40}
-          >
-            {contentPanel}
-          </Resizable.Panel>
-        </Resizable>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          {mobileShowContent ? (
-            <div className="flex min-h-0 flex-1 flex-col gap-2">
-              <Button
-                className="self-start"
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  setSelectedFileKey(null);
-                  setMobileShowContent(false);
-                }}
-              >
-                <House className="size-4" />
-                Дерево
-              </Button>
-              {contentPanel}
+          <div className="relative flex flex-col gap-3 px-4 py-3 md:gap-4 md:px-5 md:py-4 lg:flex-row lg:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+              <div className="bg-accent/10 text-accent ring-accent/15 grid size-10 shrink-0 place-items-center rounded-xl ring-1 sm:size-12 sm:rounded-2xl">
+                <FolderOpen className="size-5 sm:size-6" />
+              </div>
+              <div className="min-w-0">
+                <Button
+                  className="text-muted -ml-2 h-6 gap-1 px-1.5 text-xs"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => router.push('/file-groups')}
+                >
+                  <ArrowLeft className="size-3.5" />
+                  Все каталоги
+                </Button>
+                <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h1 className="text-foreground min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
+                    {detail.group.name}
+                  </h1>
+                  {!owner ? (
+                    <Chip className="shrink-0" color="default" size="sm" variant="soft">
+                      Доступ по приглашению
+                    </Chip>
+                  ) : null}
+                </div>
+                <div className="text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  {owner ? (
+                    <span className="text-foreground/80 inline-flex items-center gap-1.5 font-medium">
+                      <CrownDiamond className="text-accent size-3.5 shrink-0" />
+                      Вы — создатель
+                    </span>
+                  ) : (
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <AvatarWithNameLetters className="size-5" name={detail.group.owner.fullName} />
+                      <span className="max-w-[22rem] truncate">
+                        Владелец: {detail.group.owner.fullName}
+                      </span>
+                    </span>
+                  )}
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <Folder className="size-3.5 shrink-0" />
+                    {foldersLabel(detail.folders.length)}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <FileText className="size-3.5 shrink-0" />
+                    {filesLabel(detail.files.length)}
+                  </span>
+                </div>
+              </div>
             </div>
-          ) : (
-            treePanel
-          )}
-        </div>
-      )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                aria-label={`Участники: ${detail.members.length}`}
+                className="shrink-0"
+                size="sm"
+                variant="secondary"
+                onPress={() => setMembersOpen(true)}
+              >
+                <Persons className="size-4" />
+                <span className="hidden sm:inline">Участники</span>
+                <Chip color="default" size="sm" variant="soft" className="ms-0.5">
+                  {detail.members.length}
+                </Chip>
+              </Button>
+              {canUpload ? (
+                <Button
+                  aria-label="Загрузить файл"
+                  size="sm"
+                  variant="primary"
+                  isDisabled={uploading > 0 || moving}
+                  isPending={uploading > 0}
+                  onPress={() => fileInputRef.current?.click()}
+                >
+                  {({ isPending }) => (
+                    <>
+                      {isPending ? (
+                        <Spinner color="current" size="sm" />
+                      ) : (
+                        <CloudArrowUpIn className="size-4" />
+                      )}
+                      <span className="hidden sm:inline">Загрузить</span>
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              {owner ? (
+                <Button
+                  aria-label="Новая папка"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={creatingFolder || moving}
+                  isPending={creatingFolder}
+                  onPress={() => void handleCreateFolder()}
+                >
+                  {({ isPending }) => (
+                    <>
+                      {isPending ? (
+                        <Spinner color="current" size="sm" />
+                      ) : (
+                        <FolderPlus className="size-4" />
+                      )}
+                      <span className="hidden sm:inline">Новая папка</span>
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              {groupMenu}
+            </div>
+          </div>
+        </header>
+
+        {isLg ? (
+          <Resizable
+            autoSaveId={RESIZABLE_AUTO_SAVE_ID}
+            className="min-h-0 flex-1"
+            orientation="horizontal"
+          >
+            <Resizable.Panel
+              id={TREE_PANEL_ID}
+              className="flex min-h-0 min-w-0 flex-col"
+              defaultSize={30}
+              maxSize={50}
+              minSize={18}
+            >
+              {treePanel}
+            </Resizable.Panel>
+            <Resizable.Handle
+              aria-label="Изменить ширину панели содержимого"
+              type="line"
+              withIndicator
+            />
+            <Resizable.Panel
+              id={CONTENT_PANEL_ID}
+              className="flex min-h-0 min-w-0 flex-col"
+              defaultSize={70}
+              minSize={40}
+            >
+              {contentPanel}
+            </Resizable.Panel>
+          </Resizable>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            {mobileShowContent ? contentPanel : treePanel}
+          </div>
+        )}
+      </div>
 
       <FileGroupMembersDialog
         detail={detail}
