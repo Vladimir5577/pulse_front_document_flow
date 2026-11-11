@@ -51,7 +51,7 @@ UI на русском языке.
 | Aside `Handle` | всегда активен | `disabled:!p` | в закрытом состоянии нет `col-resize` / нельзя ухватиться за ручку |
 | Sync open → width | `j(panel, isOpen)` expand/collapse | при `isAsideOpen`: `resize()` из `localStorage["app-layout:aside-width"]` (px если >80, иначе %, иначе `asideDefaultSize`) | ширина восстанавливается из LS (`AppAside` пишет туда же) |
 
-Связанный фронт: `src/features/AppSidebar/AppAside.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, persist width), `AppShell.tsx` (`asideMinSize` / `asideResizable`).
+Связанный фронт: `src/features/AppSidebar/AppAside/` — `index.tsx` (`AppAside`: портал панели, реэкспорт), `AppAsideSlot.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, default/max и persist ширины в `localStorage["app-layout:aside-width"]`), `AppAsideProvider.tsx` (стек панелей). Плюс `AppShell.tsx` (`asideMinSize` / `asideResizable`).
 
 ### Backend API
 
