@@ -1105,18 +1105,19 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             </div>
             <nav
               aria-label="Путь по папкам"
-              className="text-muted flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-[11px]"
+              className="text-muted flex w-full min-w-0 flex-wrap items-center gap-0.5 text-[11px] md:w-auto md:flex-1 md:text-xs"
             >
               <button
-                className="hover:bg-default/60 hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium transition-colors"
+                aria-label="Корень"
+                title="Корень"
+                className="hover:bg-default/60 hover:text-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors"
                 type="button"
                 onClick={() => {
                   setSelectedFileKey(null);
                   navigateFolder(null);
                 }}
               >
-                <House className="size-3" />
-                Корень
+                <House className="size-4" />
               </button>
               {path.slice(1, -1).map((node) => {
                 const id = folderIdFromKey(node.id);
