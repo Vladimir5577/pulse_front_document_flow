@@ -1,0 +1,163 @@
+.shell.shell {
+  max-width: 57rem;
+}
+
+.heading {
+  flex-wrap: wrap;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.shell .layout {
+  --field-size: min(19rem, max(11rem, calc((100dvh - 19rem) / 2)));
+  grid-template-columns: minmax(0, var(--field-size)) minmax(5rem, 7rem) minmax(9rem, 1fr);
+  grid-template-areas: 'stats stats leaders' 'field pieces leaders' 'controls controls leaders' 'keyboard keyboard leaders';
+}
+
+.layout dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.field:focus-visible {
+  outline: 2px solid #8edcff;
+  outline-offset: -3px;
+}
+
+.field[tabindex='0'] {
+  cursor: crosshair;
+  user-select: none;
+}
+
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .65rem;
+}
+
+.shortcuts kbd {
+  padding: .12rem .28rem;
+  border: 1px solid var(--border);
+  border-radius: .25rem;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 650;
+}
+
+.mouseHint {
+  flex-basis: 100%;
+}
+
+.dialog {
+  width: min(38rem, 100%);
+  max-height: calc(100dvh - 2rem);
+}
+
+.settingsBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.2rem;
+}
+
+.settingsGroup {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: .35rem;
+}
+
+.settingsGroup legend {
+  margin-bottom: .35rem;
+  font-weight: 700;
+}
+
+.settingRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.4rem, auto);
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.15rem;
+  font-size: .85rem;
+}
+
+.settingRow select {
+  max-width: 100%;
+  min-height: 2rem;
+  padding: .15rem .35rem;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.binding {
+  min-height: 2rem;
+  padding: .15rem .45rem;
+  border-radius: .4rem;
+  background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
+  color: var(--foreground);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.binding:hover {
+  background: color-mix(in srgb, var(--foreground) 13%, var(--surface));
+}
+
+.binding[data-recording] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.pointerSetting {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .3rem;
+  font-size: .85rem;
+}
+
+.pointerSetting input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+
+.settingRow select:focus-visible, .pointerSetting input:focus-visible, .binding:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.feedback {
+  min-height: 1.2em;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+@container (max-width: 37rem) {
+  .shell .layout {
+    grid-template-columns: minmax(0, var(--field-size)) minmax(4rem, 7rem);
+    grid-template-areas: 'stats stats' 'field pieces' 'controls controls' 'keyboard keyboard' 'leaders leaders';
+    justify-content: center;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .layout .shortcuts { display: none; }
+}
+
+@media (max-width: 500px) {
+  .shell .layout {
+    grid-template-columns: minmax(0, min(18rem, max(9.25rem, calc((100dvh - 19.5rem) / 2)))) minmax(4rem, 7rem);
+  }
+
+  .settingsBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .8rem;
+  }
+}

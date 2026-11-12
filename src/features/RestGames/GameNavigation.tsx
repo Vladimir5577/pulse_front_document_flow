@@ -8,6 +8,7 @@ const games = [
   { href: '/rest', title: 'Лягуш' },
   { href: '/rest/tetris', title: 'Тетрис' },
   { href: '/rest/backgammon', title: 'Длинные нарды' },
+  { href: '/rest/block-blast', title: 'Block Blast' },
 ];
 
 export function GameNavigation() {

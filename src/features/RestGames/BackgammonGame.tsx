@@ -1,13 +1,14 @@
 'use client';
 
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Copy, Dice5, Person, Persons } from '@gravity-ui/icons';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { requestLeaderboard, requestNarde } from '@/redux/restGames/restGamesSlice';
 import { Leaderboard } from './Leaderboard';
 import type { Move, NardeAction, NardeMatch } from './types';
-import styles from './RestGames.module.css';
+import shared from './RestGames.module.css';
+import styles from './BackgammonGame.module.css';
 
 const errors: Record<string, string> = {
   room_unavailable: 'Комната закрыта или код введён неверно.',
@@ -27,8 +28,64 @@ function Die({ value }: { value: number }) {
   );
 }
 
-function Board({ match, pending, onMove }: { match: NardeMatch; pending: boolean; onMove: (move: Move) => void }) {
+function PointFace({ count, number }: { count: number; number: number }) {
+  const total = Math.abs(count);
+  return (
+    <>
+      <span className={styles.pointNumber} aria-hidden="true">{number}</span>
+      {total > 0 && (
+        <span className={styles.checkers} aria-hidden="true">
+          {Array.from({ length: Math.min(total, 5) }, (_, i) => (
+            <i className={styles.checker} key={i} style={{ '--stack': i } as CSSProperties}>
+              {i === 4 && total > 5 ? total : ''}
+            </i>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Table({ point, dice, label }: { point: (index: number) => ReactNode; dice?: ReactNode; label?: string }) {
+  return (
+    <div className={styles.frame} aria-hidden={label ? undefined : true} data-narde-table={label ? '' : undefined}>
+      <div className={styles.board} role={label ? 'group' : undefined} aria-label={label}>
+        <div className={styles.topPoints}>{Array.from({ length: 12 }, (_, i) => point(11 - i))}</div>
+        {dice}
+        <div className={styles.bottomPoints}>{Array.from({ length: 12 }, (_, i) => point(12 + i))}</div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewTable() {
+  return (
+    <Table point={index => {
+      const count = index === 0 ? 15 : index === 12 ? -15 : 0;
+      return (
+        <div key={index} className={styles.point} data-side={count < 0 ? 'dark' : 'light'}>
+          <PointFace count={count} number={24 - index} />
+        </div>
+      );
+    }} dice={(
+      <span className={`${styles.tableDice} ${styles.previewDice}`}>
+        <Die value={6} /><Die value={4} />
+      </span>
+    )} />
+  );
+}
+
+function Board({ match, pending, onMove, onRoll }: {
+  match: NardeMatch;
+  pending: boolean;
+  onMove: (move: Move) => void;
+  onRoll: () => void;
+}) {
   const [selection, setSelection] = useState<{ version: number; from: number; to?: number }>();
+  const [cursor, setCursor] = useState<number>();
+  const pointButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const drag = useRef<{ pointer: number; from: number; version: number; x: number; y: number; moved: boolean } | null>(null);
+  const ignoreClick = useRef(false);
   const selected = selection?.version === match.version ? selection : undefined;
   const legal = pending ? [] : match.legal;
   const options = legal.filter(move => move.from === selected?.from);
@@ -36,68 +93,169 @@ function Board({ match, pending, onMove }: { match: NardeMatch; pending: boolean
   const origins = new Set(legal.map(move => move.from));
   const lastMove = match.lastMoves.at(-1);
   const opponent = 1 - match.side;
-  const relative = (index: number) => (index + match.side * 12) % 24;
+  const dice = match.dice.length ? match.dice : match.rolled;
+  const needsRoll = match.status === 'active' && match.turn === match.side && !match.dice.length;
+  const relativeToSide = (index: number) => (index - match.side * 12 + 24) % 24;
+  const firstOrigin = legal[0] ? relativeToSide(legal[0].from) : 0;
+  const currentPoint = cursor ?? firstOrigin;
 
-  const choose = (index: number) => {
-    const choices = options.filter(move => move.to === index);
-    if (choices.length === 1) onMove(choices[0]);
-    else if (choices.length > 1 && selected) setSelection({ ...selected, to: index });
-    else setSelection(selected?.from === index ? undefined : { version: match.version, from: index });
+  const focusPoint = (relative: number) => pointButtons.current[relative]?.focus();
+  const cancelSelection = () => {
+    if (!selected) return;
+    if (drag.current?.moved) ignoreClick.current = true;
+    drag.current = null;
+    setSelection(undefined);
+    focusPoint(relativeToSide(selected.from));
+  };
+  const roll = () => {
+    if (!needsRoll || pending) return;
+    focusPoint(currentPoint);
+    onRoll();
+  };
+  const onPointKey = (event: KeyboardEvent<HTMLButtonElement>, relative: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const top = relative < 12;
+    const column = top ? 11 - relative : relative - 12;
+    const steps: Record<string, number> = {
+      ArrowLeft: column > 0 ? relative + (top ? 1 : -1) : relative,
+      ArrowRight: column < 11 ? relative + (top ? -1 : 1) : relative,
+      ArrowUp: top ? relative : 23 - relative,
+      ArrowDown: top ? 23 - relative : relative,
+      Home: firstOrigin,
+    };
+    if (Object.hasOwn(steps, event.key)) {
+      event.preventDefault();
+      focusPoint(steps[event.key]);
+    } else if (event.code === 'Space' && needsRoll) {
+      event.preventDefault();
+      if (!event.repeat) roll();
+    }
   };
 
-  const point = (index: number) => {
+  const chooseDestination = (from: number, to: number) => {
+    const choices = legal.filter(move => move.from === from && move.to === to);
+    if (choices.length === 1) onMove(choices[0]);
+    else if (choices.length > 1) setSelection({ version: match.version, from, to });
+    return choices.length > 0;
+  };
+  const choose = (index: number) => {
+    if (selected && chooseDestination(selected.from, index)) return;
+    if (origins.has(index)) {
+      setSelection(selected?.from === index ? undefined : { version: match.version, from: index });
+    }
+  };
+  const beginDrag = (event: PointerEvent<HTMLButtonElement>, from: number) => {
+    if (!event.isPrimary || event.pointerType !== 'mouse' || event.button !== 0) return;
+    ignoreClick.current = false;
+    if (!origins.has(from)) return;
+    drag.current = { pointer: event.pointerId, from, version: match.version, x: event.clientX, y: event.clientY, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const attempt = drag.current;
+    if (!attempt || attempt.pointer !== event.pointerId || attempt.moved || attempt.version !== match.version || pending) return;
+    if (Math.hypot(event.clientX - attempt.x, event.clientY - attempt.y) < 6) return;
+    attempt.moved = true;
+    setSelection({ version: attempt.version, from: attempt.from });
+  };
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const attempt = drag.current;
+    if (!attempt || attempt.pointer !== event.pointerId) return;
+    drag.current = null;
+    if (!attempt.moved) return;
+    ignoreClick.current = true;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-narde-point], [data-narde-off]');
+    if (event.type === 'pointerup' && attempt.version === match.version && target && event.currentTarget.contains(target)
+      && chooseDestination(attempt.from, Number(target.dataset.nardePoint ?? -1))) return;
+    setSelection(undefined);
+  };
+
+  const point = (relative: number) => {
+    const index = (relative + match.side * 12) % 24;
     const count = match.points[index];
-    const number = 24 - relative(index);
+    const number = 24 - relative;
+    const destination = destinations.has(index);
+    const origin = origins.has(index);
     return (
       <button
         type="button" key={index} className={styles.point}
+        ref={element => { pointButtons.current[relative] = element; }}
+        tabIndex={currentPoint === relative ? 0 : -1}
         data-side={count < 0 ? 'dark' : 'light'}
-        data-destination={destinations.has(index) || undefined}
+        data-origin={origin || undefined}
+        data-destination={destination || undefined}
+        data-narde-point={index}
         data-last={lastMove?.to === index || undefined}
         aria-pressed={selected?.from === index}
-        aria-label={`Пункт ${number}${count ? `, шашек: ${Math.abs(count)}, ${count > 0 ? 'белые' : 'чёрные'}` : ''}`}
-        disabled={!origins.has(index) && !destinations.has(index)}
-        onClick={() => choose(index)}
+        aria-label={`Пункт ${number}${count ? `, шашек: ${Math.abs(count)}, ${count > 0 ? 'белые' : 'чёрные'}` : ''}${destination ? ', доступный ход' : ''}`}
+        aria-disabled={!origin && !destination}
+        onFocus={() => setCursor(relative)}
+        onKeyDown={event => onPointKey(event, relative)}
+        onPointerDown={event => beginDrag(event, index)}
+        onClick={event => {
+          if (event.detail && ignoreClick.current) {
+            ignoreClick.current = false;
+            return;
+          }
+          choose(index);
+        }}
       >
-        <span className={styles.pointNumber}>{number}</span>
-        <span className={styles.checkers} aria-hidden="true">
-          {Array.from({ length: Math.min(Math.abs(count), 5) }, (_, i) => (
-            <i className={styles.checker} key={i} style={{ '--stack': i } as CSSProperties}>
-              {i === 4 && Math.abs(count) > 5 ? Math.abs(count) : ''}
-            </i>
-          ))}
-        </span>
+        <PointFace count={count} number={number} />
+        {destination && <span className={styles.targetMark} aria-hidden="true" />}
       </button>
     );
   };
 
   return (
-    <div className={styles.boardArea}>
+    <div className={styles.boardArea}
+      onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && selected) {
+          event.preventDefault();
+          cancelSelection();
+        }
+      }}
+      onContextMenu={event => {
+        if (selected && event.target instanceof Element && event.target.closest('[data-narde-table]')) {
+          event.preventDefault();
+          cancelSelection();
+        }
+      }}>
       <div className={styles.playerLine} data-turn={match.turn === opponent && match.status === 'active'}>
-        <span className={styles.sideMarker} data-side={opponent === 1 ? 'dark' : 'light'} />
+        <span className={styles.sideMarker} data-side={opponent === 1 ? 'dark' : 'light'} aria-hidden="true" />
         <strong>{match.opponent || 'Соперник'}</strong>
-        <span className={styles.offCount}>{match.off[opponent]}/15</span>
+        <span className={styles.offCount}><span className="sr-only">Снято шашек </span>{match.off[opponent]}/15</span>
       </div>
-      <div className={styles.board} role="group" aria-label="Доска для длинных нард">
-        <div className={styles.topPoints}>
-          {Array.from({ length: 12 }, (_, i) => point((11 - i + match.side * 12) % 24))}
-        </div>
-        <div className={styles.bottomPoints}>
-          {Array.from({ length: 12 }, (_, i) => point((12 + i + match.side * 12) % 24))}
-        </div>
-      </div>
+      <Table point={point} label="Доска для длинных нард" dice={dice.length > 0 && (
+        <span className={styles.tableDice} data-spent={!match.dice.length || undefined}
+          role="group" aria-label={match.dice.length ? 'Оставшиеся кости' : 'Последний бросок'}
+          key={match.version - match.lastMoves.length}>
+          {dice.map((value, i) => <Die key={i} value={value} />)}
+        </span>
+      )} />
       <div className={styles.playerLine} data-turn={match.turn === match.side && match.status === 'active'}>
-        <span className={styles.sideMarker} data-side={match.side === 1 ? 'dark' : 'light'} />
+        <span className={styles.sideMarker} data-side={match.side === 1 ? 'dark' : 'light'} aria-hidden="true" />
         <strong>Вы</strong>
-        <span className={styles.offCount}>{match.off[match.side]}/15</span>
-        {destinations.has(-1) && <Button size="sm" onPress={() => choose(-1)}>Снять шашку</Button>}
+        {needsRoll && <Button size="sm" className={styles.bearOff} isDisabled={pending}
+          onPress={roll}><Dice5 aria-hidden />Бросить кости</Button>}
+        {destinations.has(-1) && <Button size="sm" className={styles.bearOff} data-narde-off onPress={() => choose(-1)}>Снять шашку</Button>}
+        <span className={styles.offCount}><span className="sr-only">Снято шашек </span>{match.off[match.side]}/15</span>
       </div>
       {selected?.to !== undefined && (
         <div className={styles.actions} aria-label="Выберите кость">
           {options.filter(move => move.to === selected.to).map(move => (
-            <Button key={move.die} variant="secondary" onPress={() => onMove(move)}>Сыграть {move.die}</Button>
+            <Button key={move.die} variant="secondary" onPress={() => {
+              focusPoint(currentPoint);
+              onMove(move);
+            }}>Сыграть {move.die}</Button>
           ))}
         </div>
+      )}
+      {match.status === 'active' && match.turn === match.side && (
+        <p className={styles.boardHint}>
+          {needsRoll ? 'Пробел — бросить кости' : 'Стрелки — выбрать пункт · Enter — ход'}
+          {selected && ' · Esc или правая кнопка — отменить выбор'}
+        </p>
       )}
     </div>
   );
@@ -115,6 +273,7 @@ export function BackgammonGame() {
   const [copied, setCopied] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [dismissed, setDismissed] = useState<string>();
+  const roomInput = useRef<HTMLInputElement>(null);
   const polling = useRef<ReturnType<ReturnType<typeof requestNarde>> | undefined>(undefined);
   const command = useRef(false);
   const watching = !ready || match?.status === 'active' || match?.status === 'waiting';
@@ -181,6 +340,8 @@ export function BackgammonGame() {
       await navigator.clipboard.writeText(match.code);
       setCopied(true);
     } catch {
+      roomInput.current?.focus();
+      roomInput.current?.select();
       setError('Скопируйте код из поля комнаты.');
     }
   };
@@ -189,29 +350,38 @@ export function BackgammonGame() {
   const feedback = error || (connectionLost ? 'Связь прервалась. Восстанавливаем…' : '');
 
   return (
-    <section className={styles.shell}>
-      <header className={styles.heading}><h1>Длинные нарды</h1></header>
-      <div className={styles.nardeLayout}>
-        <div className={styles.nardeMain}>
+    <section className={`${shared.shell} ${styles.shell}`}>
+      <header className={shared.heading}><h1>Длинные нарды</h1></header>
+      <div className={styles.layout}>
+        <div className={styles.main}>
           {!ready ? (
-            <div className={styles.lobby} role="status">{feedback || 'Загрузка партии…'}</div>
+            <div className={styles.lobby}>
+              <PreviewTable />
+              <p className={styles.waitingStatus} role="status">{feedback || 'Загрузка партии…'}</p>
+            </div>
           ) : visibleMatch?.status === 'waiting' ? (
             <div className={styles.lobby}>
-              <h2>{visibleMatch.mode === 'private' ? 'Комната создана' : 'Ищем соперника'}</h2>
-              {visibleMatch.mode === 'private' ? (
-                <div className={styles.roomCode}>
-                  <input aria-label="Код вашей комнаты" readOnly value={visibleMatch.code} onFocus={e => e.target.select()} />
-                  <Button variant="secondary" onPress={() => void copy()}><Copy aria-hidden />{copied ? 'Скопировано' : 'Скопировать'}</Button>
+              <PreviewTable />
+              <div className={styles.waitingPanel}>
+                <div>
+                  <h2 role="status">{visibleMatch.mode === 'private' ? 'Комната создана' : 'Ищем соперника…'}</h2>
+                  {visibleMatch.mode === 'private' && <p>Код действует 30 минут.</p>}
                 </div>
-              ) : <p role="status">Партия начнётся, когда кто-нибудь войдёт в очередь.</p>}
-              {visibleMatch.mode === 'private' && <p role="status">Передайте код товарищу. Комната открыта 30 минут.</p>}
-              <Button variant="secondary" isDisabled={busy} onPress={() => play('cancel')}>Выйти из ожидания</Button>
+                {visibleMatch.mode === 'private' && (
+                  <div className={styles.roomCode}>
+                    <input ref={roomInput} aria-label="Код вашей комнаты" readOnly value={visibleMatch.code} onFocus={e => e.target.select()} />
+                    <Button variant="secondary" onPress={() => void copy()}><Copy aria-hidden />{copied ? 'Скопировано' : 'Скопировать'}</Button>
+                  </div>
+                )}
+                <Button variant="ghost" isDisabled={busy} onPress={() => play('cancel')}>Выйти из ожидания</Button>
+              </div>
             </div>
           ) : visibleMatch ? (
             <>
-              <Board key={visibleMatch.code} match={visibleMatch} pending={busy || connectionLost} onMove={move => {
-                void act({ action: 'move', code: visibleMatch.code, version: visibleMatch.version, ...move });
-              }} />
+              <Board key={visibleMatch.code} match={visibleMatch} pending={busy || connectionLost}
+                onRoll={() => play('roll')} onMove={move => {
+                  void act({ action: 'move', code: visibleMatch.code, version: visibleMatch.version, ...move });
+                }} />
               <div className={styles.turnPanel}>
                 {visibleMatch.status === 'finished' ? (
                   <>
@@ -233,46 +403,41 @@ export function BackgammonGame() {
                   <>
                     <div className={styles.turn} role="status">
                       <strong>{myTurn ? 'Ваш ход' : 'Ход соперника'}</strong>
-                      <span className={styles.dice} aria-label={visibleMatch.dice.length ? 'Оставшиеся кости' : 'Последний бросок'}
-                        key={visibleMatch.version - visibleMatch.lastMoves.length}>
-                        {(visibleMatch.dice.length ? visibleMatch.dice : visibleMatch.rolled).map((value, i) => <Die key={i} value={value} />)}
-                      </span>
                     </div>
-                    {myTurn && !visibleMatch.dice.length && <Button isDisabled={busy || connectionLost} onPress={() => play('roll')}>Бросить кости</Button>}
                     {visibleMatch.canClaim && <Button isDisabled={busy} onPress={() => play('timeout')}>Завершить по тайм-ауту</Button>}
                     {confirmResign ? (
                       <div className={styles.actions}>
                         <Button variant="danger" isDisabled={busy || connectionLost} onPress={() => play('resign')}>Подтвердить сдачу</Button>
                         <Button variant="secondary" onPress={() => setConfirmResign(false)}>Отмена</Button>
                       </div>
-                    ) : <Button variant="ghost" size="sm" onPress={() => setConfirmResign(true)}>Сдаться</Button>}
+                    ) : <Button className={styles.resign} variant="ghost" size="sm" onPress={() => setConfirmResign(true)}>Сдаться</Button>}
                   </>
                 )}
               </div>
             </>
           ) : (
             <div className={styles.lobby}>
-              <div className={styles.lobbyArt} aria-hidden="true">
-                <span className={styles.dice}><Die value={6} /><Die value={4} /></span>
+              <PreviewTable />
+              <div className={styles.lobbyControls}>
+                <div className={styles.lobbyModes}>
+                  <Button isDisabled={busy} onPress={() => void act({ action: 'queue' })}><Persons aria-hidden />Найти соперника</Button>
+                  <Button variant="secondary" isDisabled={busy} onPress={() => void act({ action: 'private' })}><Person aria-hidden />Создать комнату</Button>
+                  <Button variant="secondary" isDisabled={busy} onPress={() => void act({ action: 'bot' })}><Dice5 aria-hidden />С компьютером</Button>
+                </div>
+                <form className={styles.roomCode} onSubmit={event => {
+                  event.preventDefault();
+                  if (code.length === 8) void act({ action: 'join', code });
+                }}>
+                  <input placeholder="Код комнаты" aria-label="Код комнаты товарища" autoComplete="off" maxLength={8}
+                    value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''))} />
+                  <Button type="submit" variant="secondary" isDisabled={busy || code.length !== 8}>Войти</Button>
+                </form>
               </div>
-              <div className={styles.lobbyModes}>
-                <Button isDisabled={busy} onPress={() => void act({ action: 'queue' })}><Persons aria-hidden />Найти соперника</Button>
-                <Button variant="secondary" isDisabled={busy} onPress={() => void act({ action: 'private' })}><Person aria-hidden />Создать комнату</Button>
-                <Button variant="secondary" isDisabled={busy} onPress={() => void act({ action: 'bot' })}><Dice5 aria-hidden />С компьютером</Button>
-              </div>
-              <form className={styles.roomCode} onSubmit={event => {
-                event.preventDefault();
-                if (code.length === 8) void act({ action: 'join', code });
-              }}>
-                <input placeholder="Код комнаты" aria-label="Код комнаты товарища" autoComplete="off" maxLength={8}
-                  value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''))} />
-                <Button type="submit" variant="secondary" isDisabled={busy || code.length !== 8}>Войти</Button>
-              </form>
             </div>
           )}
           {ready && feedback && <p className={styles.feedback} role="alert">{feedback}</p>}
         </div>
-        <div>
+        <div className={styles.rating}>
           <Leaderboard game="backgammon" />
           <p className={styles.ratingHint}>Рейтинг меняется в партиях из очереди.</p>
         </div>

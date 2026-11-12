@@ -1,5 +1,4 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { apiFetch } from '@/lib/api';
 import type { Game, NardeAction, NardeMatch, Score } from '@/features/RestGames/types';
 
 type ThunkConfig = { state: { auth: { accessToken: string | null } } };
@@ -19,6 +18,7 @@ const initialState: {
   leaders: {
     tetris: { items: [], status: 'idle' },
     backgammon: { items: [], status: 'idle' },
+    'block-blast': { items: [], status: 'idle' },
   },
   match: null,
   matchRequest: null,
@@ -27,7 +27,9 @@ const initialState: {
 export const requestLeaderboard = createAsyncThunk<LeaderboardResponse,
   { game: Game; score?: number }, ThunkConfig>(
     'restGames/leaderboard',
-    ({ game, score }, { getState, signal }) => {
+    async ({ game, score }, { getState, signal }) => {
+      // apiFetch uses the store, which imports this reducer during initialization.
+      const { apiFetch } = await import('@/lib/api');
       const headers = { Authorization: `Bearer ${getState().auth.accessToken}` };
       const url = '/spa/api/rest/leaderboard';
       return score === undefined
@@ -41,15 +43,34 @@ export const requestLeaderboard = createAsyncThunk<LeaderboardResponse,
 
 export const requestNarde = createAsyncThunk<{ match: NardeMatch | null }, NardeAction | undefined, ThunkConfig>(
   'restGames/narde',
-  (action, { getState, signal }) => apiFetch('/spa/api/rest/narde', {
-    signal, isCustomErrorHandler: true,
-    headers: {
-      Authorization: `Bearer ${getState().auth.accessToken}`,
-      ...(action ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...(action ? { method: 'POST', body: JSON.stringify(action) } : {}),
-  }),
+  async (action, { getState, signal }) => {
+    const { apiFetch } = await import('@/lib/api');
+    return apiFetch('/spa/api/rest/narde', {
+      signal, isCustomErrorHandler: true,
+      headers: {
+        Authorization: `Bearer ${getState().auth.accessToken}`,
+        ...(action ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(action ? { method: 'POST', body: JSON.stringify(action) } : {}),
+    });
+  },
 );
+
+export const requestCampaignProgress = createAsyncThunk<{ completed: number },
+  { accountId: number; completed?: number }, ThunkConfig>(
+    'restGames/campaignProgress',
+    async ({ accountId, completed }, { getState, signal }) => {
+      const { apiFetch } = await import('@/lib/api');
+      const headers = { Authorization: `Bearer ${getState().auth.accessToken}` };
+      const url = `/spa/api/rest/block-blast/campaign/${accountId}`;
+      return completed === undefined
+        ? apiFetch(url, { headers, signal, cache: 'no-store', isCustomErrorHandler: true })
+        : apiFetch(url, {
+          method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ completed }), signal, keepalive: true, isCustomErrorHandler: true,
+        });
+    },
+  );
 
 const restGames = createSlice({
   name: 'restGames',

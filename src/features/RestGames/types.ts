@@ -1,4 +1,4 @@
-export type Game = 'tetris' | 'backgammon';
+export type Game = 'tetris' | 'backgammon' | 'block-blast';
 export type Score = { name: string; score: number };
 export type Move = { from: number; to: number; die: number };
 export type Side = 0 | 1;

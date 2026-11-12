@@ -18,8 +18,10 @@ export function Leaderboard({ game }: { game: Game }) {
 
   return (
     <aside className={styles.leaderboard} aria-label="Таблица лидеров">
-      <h2>{game === 'tetris' ? 'Рекорды' : 'Рейтинг Elo'}</h2>
-      {personal != null && <p>Ваш рейтинг <strong>{personal.toLocaleString('ru-RU')}</strong></p>}
+      <h2>{game === 'backgammon' ? 'Рейтинг Elo' : 'Рекорды'}</h2>
+      {personal != null && (
+        <p>{game === 'backgammon' ? 'Ваш рейтинг' : 'Ваш рекорд'} <strong>{personal.toLocaleString('ru-RU')}</strong></p>
+      )}
       {items.length > 0 && (
         <ol>
           {items.map(({ name, score }, index) => (

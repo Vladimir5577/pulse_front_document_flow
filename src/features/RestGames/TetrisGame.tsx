@@ -1,23 +1,37 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, type MouseEvent, type PointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowRotateRight, Pause, Play } from '@gravity-ui/icons';
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowRotateRight, Gear, Pause, Play } from '@gravity-ui/icons';
 import { useAppDispatch } from '@/redux/hooks';
 import { requestLeaderboard } from '@/redux/restGames/restGamesSlice';
 import { Leaderboard } from './Leaderboard';
 import {
-  HIDDEN, actTetris, advanceTetris, cells, dropDistance, level, preview, startTetris,
+  HIDDEN, WIDTH, actTetris, advanceTetris, cells, dropDistance, level, preview, startTetris,
   type Kind, type TetrisAction, type TetrisState,
 } from './tetris';
+import { TetrisControlSettings } from './TetrisControlSettings';
+import {
+  actionLabels, defaultControls, gameActions, keyLabel, readTetrisControls, saveTetrisControls,
+  type MouseAction, type TetrisControls,
+} from './tetrisControls';
 import styles from './RestGames.module.css';
+import inputStyles from './TetrisControls.module.css';
 
-const actions: Record<string, TetrisAction> = {
-  ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rotate',
-  Space: 'drop', KeyZ: 'reverse', KeyX: 'rotate', KeyC: 'hold',
-};
-const repeatable = ['left', 'right', 'down'];
 const position = (x: number, y: number) => ({ '--x': x, '--y': y }) as CSSProperties;
+
+function aimPiece(state: TetrisState, column: number) {
+  const columns = cells(state.piece).map(([x]) => x);
+  const offset = Math.round(column - (Math.min(...columns) + Math.max(...columns)) / 2);
+  const direction = offset < 0 ? 'left' : 'right';
+  let next = state;
+  for (let step = 0; step < Math.abs(offset); step++) {
+    const shifted = actTetris(next, direction);
+    if (shifted === next) break;
+    next = shifted;
+  }
+  return next;
+}
 
 function MiniPiece({ kind }: { kind: Kind | null }) {
   if (!kind) return <span className={styles.emptyPiece} aria-label="Пусто">—</span>;
@@ -33,11 +47,19 @@ function MiniPiece({ kind }: { kind: Kind | null }) {
   );
 }
 
-function Field({ state }: { state: TetrisState | null }) {
+function Field({ state, playing, field, onPointerMove, onPointerDown, onContextMenu }: {
+  state: TetrisState | null;
+  playing: boolean;
+  field: RefObject<HTMLDivElement | null>;
+  onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
+  onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  onContextMenu: (event: MouseEvent<HTMLDivElement>) => void;
+}) {
   const ghost = state && !state.over ? dropDistance(state.board, state.piece) : 0;
   const active = state && !state.over ? cells(state.piece) : [];
   return (
-    <div className={styles.field} role="img" aria-label="Игровое поле Тетриса">
+    <div ref={field} className={`${styles.field} ${inputStyles.field}`} role="group" aria-label="Игровое поле Тетриса"
+      tabIndex={playing ? 0 : -1} onPointerMove={onPointerMove} onPointerDown={onPointerDown} onContextMenu={onContextMenu}>
       {state?.board.slice(HIDDEN).flatMap((row, y) => row.map((kind, x) => kind && (
         <i className={styles.block} data-kind={kind} key={`${x}:${y}`} style={position(x, y)} />
       )))}
@@ -64,19 +86,62 @@ export function TetrisGame() {
   const dispatch = useAppDispatch();
   const [state, setState] = useState<TetrisState | null>(null);
   const [paused, setPaused] = useState(false);
+  const [showControls, setShowControls] = useState(false);
+  const [controls, setControls] = useState(defaultControls);
   const [save, setSave] = useState<'pending' | 'saved' | 'record' | 'error' | null>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const fieldWrap = useRef<HTMLDivElement>(null);
+  const resumeButton = useRef<HTMLButtonElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const resultTitle = useRef<HTMLHeadingElement>(null);
   const inProgress = state !== null && !state.over;
-  const playing = inProgress && !paused;
+  const playing = inProgress && !paused && !showControls;
   const score = state?.over ? state.score : undefined;
+
+  const focusField = useCallback(() => {
+    requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+  }, []);
+
+  const togglePause = useCallback(() => {
+    if (paused) {
+      setPaused(false);
+      focusField();
+    } else {
+      setPaused(true);
+      requestAnimationFrame(() => resumeButton.current?.focus({ preventScroll: true }));
+    }
+  }, [focusField, paused]);
 
   const start = () => {
     setState(startTetris(crypto.getRandomValues(new Uint32Array(1))[0]));
     setPaused(false);
     setSave(null);
+    focusField();
   };
   const act = useCallback((action: TetrisAction) => {
     if (playing) setState(current => current && actTetris(current, action));
   }, [playing]);
+
+  const changeControls = (next: TetrisControls) => {
+    setControls(next);
+    saveTetrisControls(next);
+  };
+
+  const pointerColumn = (element: HTMLDivElement, clientX: number) => {
+    const bounds = element.getBoundingClientRect();
+    return Math.max(0, Math.min(WIDTH - 1, Math.floor((clientX - bounds.left) * WIDTH / bounds.width)));
+  };
+
+  const runMouse = (action: MouseAction, element: HTMLDivElement, x: number) => {
+    if (action === 'none') return;
+    if (action === 'pause') {
+      togglePause();
+      return;
+    }
+    const column = action === 'drop' && controls.followPointer ? pointerColumn(element, x) : null;
+    setState(current => current && actTetris(column === null ? current : aimPiece(current, column), action));
+    field.current?.focus({ preventScroll: true });
+  };
   const submit = useCallback(async (result: number) => {
     setSave('pending');
     try {
@@ -88,8 +153,12 @@ export function TetrisGame() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (score !== undefined) void submit(score);
+    if (score === undefined) return;
+    if (fieldWrap.current?.contains(document.activeElement)) resultTitle.current?.focus({ preventScroll: true });
+    void submit(score);
   }, [score, submit]);
+
+  useEffect(() => { setControls(readTetrisControls()); }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -111,25 +180,30 @@ export function TetrisGame() {
   }, [playing]);
 
   useEffect(() => {
+    if (!inProgress || showControls) return;
     const timers = new Map<string, number>();
     const release = (code: string) => {
       window.clearTimeout(timers.get(code));
       timers.delete(code);
     };
+    const wrap = fieldWrap.current;
+    const surface = field.current;
     const keydown = (event: KeyboardEvent) => {
-      if (!inProgress || event.altKey || event.ctrlKey || event.metaKey) return;
-      if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
-      if (event.code === 'Escape' || event.code === 'KeyP') {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const action = gameActions.find(action => controls.keys[action].includes(event.code));
+      if (action === 'pause' && (event.target === surface || (paused && event.target === resumeButton.current))) {
         event.preventDefault();
-        if (!event.repeat) setPaused(value => !value);
+        if (!event.repeat) togglePause();
         return;
       }
-      const action = actions[event.code];
-      if (!playing || !action || (event.code === 'Space' && (event.target as HTMLElement).closest('button, a'))) return;
+      if (!playing || event.target !== surface || !action || action === 'pause') return;
       event.preventDefault();
       if (event.repeat) return;
       act(action);
-      if (repeatable.includes(action)) {
+      if (action === 'left' || action === 'right') {
+        controls.keys[action === 'left' ? 'right' : 'left'].forEach(release);
+      }
+      if (action === 'left' || action === 'right' || action === 'down') {
         const repeat = () => {
           act(action);
           timers.set(event.code, window.setTimeout(repeat, action === 'down' ? 36 : 44));
@@ -139,43 +213,69 @@ export function TetrisGame() {
     };
     const clear = () => timers.forEach((_, code) => release(code));
     const keyup = (event: KeyboardEvent) => release(event.code);
-    window.addEventListener('keydown', keydown);
+    wrap?.addEventListener('keydown', keydown);
+    surface?.addEventListener('blur', clear);
     window.addEventListener('keyup', keyup);
     window.addEventListener('blur', clear);
     return () => {
       clear();
-      window.removeEventListener('keydown', keydown);
+      wrap?.removeEventListener('keydown', keydown);
+      surface?.removeEventListener('blur', clear);
       window.removeEventListener('keyup', keyup);
       window.removeEventListener('blur', clear);
     };
-  }, [act, inProgress, playing]);
+  }, [act, controls.keys, inProgress, paused, playing, showControls, togglePause]);
 
   return (
-    <section className={styles.shell}>
-      <header className={styles.heading}>
+    <section className={`${styles.shell} ${inputStyles.shell}`}>
+      <header className={`${styles.heading} ${inputStyles.heading}`}>
         <h1>Тетрис</h1>
-        {state && !state.over && (
-          <Button size="sm" variant="secondary" onPress={() => setPaused(value => !value)}>
-            {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-            {paused ? 'Продолжить' : 'Пауза'}
-          </Button>
-        )}
+        <div className={inputStyles.headerActions}>
+          {inProgress && (
+            <Button size="sm" variant="secondary" onPress={togglePause}>
+              {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              {paused ? 'Продолжить' : 'Пауза'}
+            </Button>
+          )}
+          <Button ref={settingsButton} size="sm" variant="secondary" onPress={() => {
+            if (playing) setPaused(true);
+            setShowControls(true);
+          }}><Gear aria-hidden />Управление</Button>
+        </div>
       </header>
-      <div className={styles.tetrisLayout}>
+      {showControls && <TetrisControlSettings controls={controls} onChange={changeControls} onClose={() => {
+        setShowControls(false);
+        requestAnimationFrame(() => settingsButton.current?.focus({ preventScroll: true }));
+      }} />}
+      <div className={`${styles.tetrisLayout} ${inputStyles.layout}`}>
         <dl className={styles.stats}>
           <div><dt>Очки</dt><dd>{(state?.score ?? 0).toLocaleString('ru-RU')}</dd></div>
           <div><dt>Уровень</dt><dd>{level(state?.lines ?? 0)}</dd></div>
           <div><dt>Линии</dt><dd>{state?.lines ?? 0}</dd></div>
         </dl>
-        <div className={styles.fieldWrap}>
-          <Field state={state} />
+        <div ref={fieldWrap} className={styles.fieldWrap}>
+          <Field state={state} playing={playing} field={field}
+            onPointerMove={event => {
+              if (!playing || !controls.followPointer || event.pointerType !== 'mouse') return;
+              const column = pointerColumn(event.currentTarget, event.clientX);
+              setState(current => current && aimPiece(current, column));
+            }}
+            onPointerDown={event => {
+              if (!playing || event.pointerType !== 'mouse' || event.button !== 0) return;
+              runMouse(controls.leftClick, event.currentTarget, event.clientX);
+            }}
+            onContextMenu={event => {
+              if (!playing || event.button !== 2 || controls.rightClick === 'none') return;
+              event.preventDefault();
+              runMouse(controls.rightClick, event.currentTarget, event.clientX);
+            }} />
           {!playing && (
             <div className={styles.fieldOverlay}>
               {!state ? <Button onPress={start}>Играть</Button> : paused ? (
-                <Button onPress={() => setPaused(false)}>Продолжить</Button>
+                <Button ref={resumeButton} onPress={togglePause}>Продолжить</Button>
               ) : (
                 <>
-                  <h2>Партия окончена</h2>
+                  <h2 ref={resultTitle} tabIndex={-1}>Партия окончена</h2>
                   <p>{state.score.toLocaleString('ru-RU')} очков</p>
                   <span role="status">
                     {save === 'record' ? 'Личный рекорд!' : save === 'pending' ? 'Сохраняем…' :
@@ -192,18 +292,30 @@ export function TetrisGame() {
           <div><h2>Запас</h2><MiniPiece kind={state?.held ?? null} /></div>
           <div><h2>Дальше</h2>{state ? state.queue.slice(0, 5).map((kind, i) => <MiniPiece key={i} kind={kind} />) : <MiniPiece kind={null} />}</div>
         </div>
-        <div className={styles.controls} aria-label="Управление Тетрисом">
+        <div className={styles.controls} role="group" aria-label="Управление Тетрисом">
           {([
             ['left', ArrowLeft, 'Влево'], ['down', ArrowDown, 'Вниз'], ['right', ArrowRight, 'Вправо'],
             ['rotate', ArrowRotateRight, 'Повернуть'], ['drop', ArrowDownToLine, 'Сбросить'],
           ] as const).map(([action, Icon, label]) => (
-            <Button key={action} isIconOnly variant="secondary" aria-label={label} isDisabled={!playing} onPress={() => act(action)}>
+            <Button key={action} isIconOnly variant="secondary" aria-label={label}
+              aria-description={controls.keys[action].map(keyLabel).join(' / ')}
+              isDisabled={!playing} onPress={event => { act(action); if (event.pointerType === 'mouse') focusField(); }}>
               <Icon aria-hidden />
             </Button>
           ))}
-          <Button variant="secondary" isDisabled={!playing || !state?.canHold} onPress={() => act('hold')}>Запас</Button>
+          <Button variant="secondary" isDisabled={!playing || !state?.canHold} aria-description={controls.keys.hold.map(keyLabel).join(' / ')}
+            onPress={event => { act('hold'); if (event.pointerType === 'mouse') focusField(); }}>Запас</Button>
         </div>
-        <p className={styles.keyboard}>← → сдвиг · ↓ вниз · ↑ / Z поворот · Пробел сброс · C запас · Esc пауза</p>
+        <div className={`${styles.keyboard} ${inputStyles.shortcuts}`}>
+          {(['rotate', 'drop', 'hold', 'pause'] as const).map(action => (
+            <span key={action}><kbd>{keyLabel(controls.keys[action][0])}</kbd> {actionLabels[action]}</span>
+          ))}
+          {(controls.leftClick !== 'none' || controls.rightClick !== 'none') && <span className={inputStyles.mouseHint}>
+            {controls.leftClick !== 'none' && `ЛКМ · ${actionLabels[controls.leftClick]}`}
+            {controls.leftClick !== 'none' && controls.rightClick !== 'none' && ' / '}
+            {controls.rightClick !== 'none' && `ПКМ · ${actionLabels[controls.rightClick]}`}
+          </span>}
+        </div>
         <Leaderboard game="tetris" />
       </div>
     </section>
