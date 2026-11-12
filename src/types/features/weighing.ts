@@ -161,6 +161,17 @@ export interface CreateFlowWeighingSessionPayload extends CreateWeighingSessionP
   tareKg: number;
 }
 
+export interface WeighingMeasurementRecord {
+  operationId: string;
+  kind: number;
+  weightKg: number;
+  stable: boolean;
+  terminal: string;
+  platform: number;
+  measuredAt: string;
+  checksum: string;
+}
+
 export interface WeighingPass {
   id: number;
   number: string;

@@ -1,0 +1,497 @@
+'use client';
+
+import { Eye, Magnifier, TrashBin } from '@gravity-ui/icons';
+import type { Key } from '@heroui/react';
+import {
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Modal,
+  Pagination,
+  Select,
+  Spinner,
+  Table,
+  TextField,
+} from '@heroui/react';
+import { useCallback, useEffect, useState } from 'react';
+
+import { toast } from '@/components/Toast';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  cancelWeighingSession,
+  fetchWeighingSessionDetail,
+  fetchWeighingSessions,
+} from '@/redux/weighing/weighingThunk';
+import type { WeighingSession, WeighingSessionStatus } from '@/types/features/weighing';
+
+import { formatTonnes } from '../Agent/AgentLivePanel';
+import { WeightingSectionNav } from '../WeightingSectionNav';
+
+const PAGE_SIZE = 25;
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Все' },
+  { value: 'open', label: 'Открытые' },
+  { value: 'closed', label: 'Закрытые' },
+  { value: 'cancelled', label: 'Отменённые' },
+] as const;
+
+const COLUMNS = [
+  { id: 'id', name: '№', className: 'w-[70px]' },
+  { id: 'status', name: 'Статус', className: 'w-[120px]' },
+  { id: 'transport', name: 'Транспорт', className: 'min-w-[140px]' },
+  { id: 'trailer', name: 'Прицеп', className: 'min-w-[120px]' },
+  { id: 'cargo', name: 'Груз', className: 'min-w-[150px]' },
+  { id: 'counterparty', name: 'Контрагент', className: 'min-w-[160px]' },
+  { id: 'brutto', name: 'Брутто, т', className: 'w-[120px]' },
+  { id: 'tara', name: 'Тара, т', className: 'w-[110px]' },
+  { id: 'netto', name: 'Нетто, т', className: 'w-[110px]' },
+  { id: 'date', name: 'Дата', className: 'w-[170px]' },
+  { id: 'actions', name: '', className: 'w-[90px]' },
+] as const;
+
+const STATUS_META: Record<WeighingSessionStatus, { label: string; color: 'success' | 'warning' | 'danger' }> = {
+  open: { label: 'Открыт', color: 'warning' },
+  closed: { label: 'Закрыт', color: 'success' },
+  cancelled: { label: 'Отменён', color: 'danger' },
+};
+
+function formatDateTime(value: string | null): string {
+  return value ? new Date(value).toLocaleString('ru-RU') : '—';
+}
+
+function formatWeight(value: number | null): string {
+  return value === null ? '—' : formatTonnes(value);
+}
+
+export default function Journal() {
+  const dispatch = useAppDispatch();
+  const { items, total, loading, saving, error, detail, measurements, detailLoading, detailError } =
+    useAppSelector((state) => state.weighing.sessions);
+
+  const [status, setStatus] = useState('all');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [detailId, setDetailId] = useState<number | null>(null);
+
+  const reload = useCallback(() => {
+    void dispatch(
+      fetchWeighingSessions({
+        status,
+        search,
+        dateFrom,
+        dateTo,
+        page,
+        pageSize: PAGE_SIZE,
+      }),
+    );
+  }, [dateFrom, dateTo, dispatch, page, search, status]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const applyFilters = () => {
+    setPage(1);
+    setSearch(searchInput.trim());
+  };
+
+  const resetFilters = () => {
+    setStatus('all');
+    setSearch('');
+    setSearchInput('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
+  };
+
+  const openDetail = (session: WeighingSession) => {
+    setDetailId(session.id);
+    void dispatch(fetchWeighingSessionDetail(session.id));
+  };
+
+  const closeDetail = () => {
+    setDetailId(null);
+  };
+
+  const handleCancel = async (session: WeighingSession) => {
+    if (!window.confirm(`Отменить рейс №${session.id} (${session.transportNumber})?`)) {
+      return;
+    }
+
+    try {
+      await dispatch(cancelWeighingSession(session.id)).unwrap();
+      toast.success('Рейс отменён');
+      closeDetail();
+      reload();
+    } catch (cancelError) {
+      toast.error(
+        typeof cancelError === 'string' ? cancelError : 'Не удалось отменить рейс',
+      );
+    }
+  };
+
+  return (
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <header className="flex flex-col gap-3">
+        <WeightingSectionNav />
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Журнал взвешиваний</h1>
+          <Chip size="sm" variant="secondary">
+            {total.toLocaleString('ru-RU')} рейсов
+          </Chip>
+        </div>
+        <p className="text-muted max-w-3xl text-sm">
+          Все рейсы поста: открытые, закрытые и отменённые. Карточка показывает реквизиты и
+          подписанные измерения.
+        </p>
+      </header>
+
+      <Card className="border border-separator">
+        <Card.Content className="grid gap-3 lg:grid-cols-[180px_1fr_150px_150px_auto] lg:items-end">
+          <Select
+            aria-label="Статус"
+            className="w-full"
+            value={status}
+            onChange={(next: Key | null) => {
+              setStatus(next ? String(next) : 'all');
+              setPage(1);
+            }}
+          >
+            <Label>Статус</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {STATUS_OPTIONS.map((option) => (
+                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                    {option.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+
+          <TextField className="w-full">
+            <Label>Поиск</Label>
+            <Input
+              fullWidth
+              placeholder="Номер ТС или пропуска"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  applyFilters();
+                }
+              }}
+            />
+          </TextField>
+
+          <TextField className="w-full">
+            <Label>С даты</Label>
+            <Input
+              fullWidth
+              type="date"
+              value={dateFrom}
+              onChange={(event) => {
+                setDateFrom(event.target.value);
+                setPage(1);
+              }}
+            />
+          </TextField>
+
+          <TextField className="w-full">
+            <Label>По дату</Label>
+            <Input
+              fullWidth
+              type="date"
+              value={dateTo}
+              onChange={(event) => {
+                setDateTo(event.target.value);
+                setPage(1);
+              }}
+            />
+          </TextField>
+
+          <div className="flex gap-2">
+            <Button variant="secondary" onPress={applyFilters}>
+              <Magnifier className="size-4" />
+              Найти
+            </Button>
+            <Button variant="tertiary" onPress={resetFilters}>
+              Сбросить
+            </Button>
+          </div>
+        </Card.Content>
+      </Card>
+
+      {error ? <p className="text-danger text-sm">{error}</p> : null}
+
+      <Card className="border border-separator">
+        <Card.Content>
+          {loading && items.length === 0 ? (
+            <div className="flex justify-center py-16">
+              <Spinner color="accent" size="lg" />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-12 text-center">
+              <p className="text-sm font-medium">Рейсов не найдено</p>
+              <p className="text-muted text-xs">Измените фильтры или период.</p>
+            </div>
+          ) : (
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Журнал взвешиваний" className="min-w-[1100px]">
+                  <Table.Header columns={[...COLUMNS]}>
+                    {(column) => (
+                      <Table.Column
+                        isRowHeader={column.id === 'id'}
+                        className={column.className}
+                      >
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body>
+                    {items.map((session, index) => {
+                      const meta = STATUS_META[session.status];
+                      return (
+                        <Table.Row
+                          key={session.id}
+                          id={String(session.id)}
+                          className={index === items.length - 1 ? '[&_td]:border-b-0' : ''}
+                        >
+                          <Table.Cell>
+                            <span className="text-muted font-mono text-xs">{session.id}</span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Chip color={meta.color} size="sm" variant="soft">
+                              {meta.label}
+                            </Chip>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="font-medium">{session.transportNumber}</span>
+                          </Table.Cell>
+                          <Table.Cell>{session.trailerNumber || '—'}</Table.Cell>
+                          <Table.Cell>{session.cargoName || '—'}</Table.Cell>
+                          <Table.Cell>{session.counterpartyName || '—'}</Table.Cell>
+                          <Table.Cell>
+                            <span className="font-mono tabular-nums">
+                              {formatWeight(session.firstWeightKg)}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="font-mono tabular-nums">
+                              {formatWeight(session.secondWeightKg)}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="font-mono font-semibold tabular-nums">
+                              {formatWeight(session.netWeightKg)}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="text-muted text-xs">
+                              {formatDateTime(session.firstMeasuredAt)}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <div className="flex justify-end">
+                              <Button
+                                isIconOnly
+                                aria-label="Открыть карточку"
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => openDetail(session)}
+                              >
+                                <Eye className="size-4" />
+                              </Button>
+                            </div>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          )}
+        </Card.Content>
+      </Card>
+
+      {totalPages > 1 ? (
+        <Pagination className="w-full">
+          <Pagination.Summary>
+            Страница {page} из {totalPages}
+          </Pagination.Summary>
+          <Pagination.Content>
+            <Pagination.Item>
+              <Pagination.Previous
+                isDisabled={page === 1 || loading}
+                onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+              >
+                <Pagination.PreviousIcon />
+                <span>Назад</span>
+              </Pagination.Previous>
+            </Pagination.Item>
+            <Pagination.Item>
+              <Pagination.Next
+                isDisabled={page === totalPages || loading}
+                onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                <span>Вперёд</span>
+                <Pagination.NextIcon />
+              </Pagination.Next>
+            </Pagination.Item>
+          </Pagination.Content>
+        </Pagination>
+      ) : null}
+
+      <Modal
+        isOpen={detailId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDetail();
+          }
+        }}
+      >
+        <Modal.Backdrop>
+          <Modal.Container>
+            <Modal.Dialog className="sm:max-w-[760px]">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>
+                  {detail ? `Рейс №${detail.id}` : 'Карточка рейса'}
+                  {detail ? (
+                    <Chip
+                      color={STATUS_META[detail.status].color}
+                      size="sm"
+                      variant="soft"
+                      className="ml-2"
+                    >
+                      {STATUS_META[detail.status].label}
+                    </Chip>
+                  ) : null}
+                </Modal.Heading>
+              </Modal.Header>
+
+              <Modal.Body>
+                {detailLoading ? (
+                  <div className="flex justify-center py-10">
+                    <Spinner color="accent" />
+                  </div>
+                ) : detailError ? (
+                  <p className="text-danger text-sm">{detailError}</p>
+                ) : detail ? (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Info label="Транспорт" value={detail.transportNumber} />
+                      <Info label="Прицеп" value={detail.trailerNumber || '—'} />
+                      <Info label="Водитель" value={detail.driverName || '—'} />
+                      <Info label="Пропуск" value={detail.passNumber || '—'} />
+                      <Info label="Груз" value={detail.cargoName || '—'} />
+                      <Info label="Контрагент" value={detail.counterpartyName || '—'} />
+                      <Info label="Перевозчик" value={detail.carrierName || '—'} />
+                      <Info label="Склад" value={detail.storageName || '—'} />
+                      <Info label="Тип операции" value={detail.operationTypeName || '—'} />
+                      <Info label="Создан" value={formatDateTime(detail.createdAt)} />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Info label="Брутто, т" value={formatWeight(detail.firstWeightKg)} />
+                      <Info label="Тара, т" value={formatWeight(detail.secondWeightKg)} />
+                      <Info label="Нетто, т" value={formatWeight(detail.netWeightKg)} />
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-sm font-medium">Измерения</p>
+                      {measurements.length === 0 ? (
+                        <p className="text-muted text-sm">
+                          Подписанных измерений нет (например, тара введена вручную в поточном
+                          режиме).
+                        </p>
+                      ) : (
+                        <Table variant="primary">
+                          <Table.ScrollContainer>
+                            <Table.Content aria-label="Измерения рейса" className="min-w-[560px]">
+                              <Table.Header
+                                columns={[
+                                  { id: 'kind', name: 'Вид', className: 'w-[80px]' },
+                                  { id: 'weight', name: 'Вес, т', className: 'w-[110px]' },
+                                  { id: 'terminal', name: 'Терминал', className: 'min-w-[160px]' },
+                                  { id: 'time', name: 'Время', className: 'w-[170px]' },
+                                  { id: 'checksum', name: 'Подпись', className: 'min-w-[120px]' },
+                                ]}
+                              >
+                                {(column) => (
+                                  <Table.Column isRowHeader={column.id === 'kind'}>
+                                    {column.name}
+                                  </Table.Column>
+                                )}
+                              </Table.Header>
+                              <Table.Body>
+                                {measurements.map((measurement) => (
+                                  <Table.Row key={measurement.operationId} id={measurement.operationId}>
+                                    <Table.Cell>{measurement.kind === 1 ? 'Первое' : 'Второе'}</Table.Cell>
+                                    <Table.Cell>{formatTonnes(measurement.weightKg)}</Table.Cell>
+                                    <Table.Cell>{measurement.terminal}</Table.Cell>
+                                    <Table.Cell>{formatDateTime(measurement.measuredAt)}</Table.Cell>
+                                    <Table.Cell>
+                                      <code className="text-muted text-[11px]">
+                                        {measurement.checksum.slice(0, 12)}…
+                                      </code>
+                                    </Table.Cell>
+                                  </Table.Row>
+                                ))}
+                              </Table.Body>
+                            </Table.Content>
+                          </Table.ScrollContainer>
+                        </Table>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </Modal.Body>
+
+              <Modal.Footer>
+                {detail?.status === 'open' ? (
+                  <Button
+                    isDisabled={saving}
+                    variant="danger"
+                    onPress={() => void handleCancel(detail)}
+                  >
+                    <TrashBin className="size-4" />
+                    Отменить рейс
+                  </Button>
+                ) : null}
+                <Button variant="secondary" onPress={closeDetail}>
+                  Закрыть
+                </Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+    </main>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-separator px-3 py-2">
+      <p className="text-muted text-xs">{label}</p>
+      <p className="text-sm font-medium break-words">{value}</p>
+    </div>
+  );
+}

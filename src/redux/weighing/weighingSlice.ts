@@ -1,6 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { WeighingDictionaryRecord, WeighingPass, WeighingSession } from '@/types/features/weighing';
+import type {
+  WeighingDictionaryRecord,
+  WeighingMeasurementRecord,
+  WeighingPass,
+  WeighingSession,
+} from '@/types/features/weighing';
 
 import {
   cancelWeighingSession,
@@ -11,6 +16,7 @@ import {
   deleteWeighingDictionaryItem,
   fetchWeighingDictionary,
   fetchWeighingPasses,
+  fetchWeighingSessionDetail,
   fetchWeighingSessions,
   restoreWeighingDictionaryItem,
   saveWeighingDictionaryItem,
@@ -53,6 +59,10 @@ export interface WeighingSessionsState {
   loading: boolean;
   saving: boolean;
   error: string | null;
+  detail: WeighingSession | null;
+  measurements: WeighingMeasurementRecord[];
+  detailLoading: boolean;
+  detailError: string | null;
 }
 
 const initialDictionariesState: WeighingDictionariesState = {
@@ -77,6 +87,10 @@ const initialState: WeighingState = {
     loading: false,
     saving: false,
     error: null,
+    detail: null,
+    measurements: [],
+    detailLoading: false,
+    detailError: null,
   },
   passes: {
     items: [],
@@ -179,6 +193,21 @@ const weighingSlice = createSlice({
         state.sessions.items = [];
         state.sessions.total = 0;
         state.sessions.error = action.payload ?? 'Не удалось загрузить журнал рейсов';
+      })
+      .addCase(fetchWeighingSessionDetail.pending, (state) => {
+        state.sessions.detailLoading = true;
+        state.sessions.detailError = null;
+        state.sessions.detail = null;
+        state.sessions.measurements = [];
+      })
+      .addCase(fetchWeighingSessionDetail.fulfilled, (state, action) => {
+        state.sessions.detailLoading = false;
+        state.sessions.detail = action.payload.session;
+        state.sessions.measurements = action.payload.measurements;
+      })
+      .addCase(fetchWeighingSessionDetail.rejected, (state, action) => {
+        state.sessions.detailLoading = false;
+        state.sessions.detailError = action.payload ?? 'Не удалось загрузить карточку рейса';
       })
       .addCase(createWeighingSession.pending, (state) => {
         state.sessions.saving = true;

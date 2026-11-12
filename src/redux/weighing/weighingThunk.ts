@@ -18,6 +18,7 @@ import type {
   WeighingDictionaryRecord,
   WeighingDictionarySaveParams,
   WeighingMeasurement,
+  WeighingMeasurementRecord,
   WeighingPass,
   WeighingPassListResponse,
   WeighingSession,
@@ -161,7 +162,14 @@ export type { WeighingDictionaryPayload };
 
 export const fetchWeighingSessions = createAsyncThunk<
   WeighingSessionListResponse,
-  { status?: string; page?: number; pageSize?: number },
+  {
+    status?: string;
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    page?: number;
+    pageSize?: number;
+  },
   { rejectValue: string; state: RootState }
 >('weighing/sessions/fetch', async (params, { rejectWithValue, getState }) => {
   try {
@@ -171,6 +179,16 @@ export const fetchWeighingSessions = createAsyncThunk<
       pageSize: String(params.pageSize ?? 25),
     });
 
+    if (params.search?.trim()) {
+      query.set('search', params.search.trim());
+    }
+    if (params.dateFrom) {
+      query.set('dateFrom', params.dateFrom);
+    }
+    if (params.dateTo) {
+      query.set('dateTo', params.dateTo);
+    }
+
     return await apiFetch<WeighingSessionListResponse>(
       `${SESSIONS}?${query.toString()}`,
       {
@@ -179,6 +197,32 @@ export const fetchWeighingSessions = createAsyncThunk<
         headers: authHeaders(getState()),
       },
     );
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const fetchWeighingSessionDetail = createAsyncThunk<
+  { session: WeighingSession; measurements: WeighingMeasurementRecord[] },
+  number,
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/detail', async (id, { rejectWithValue, getState }) => {
+  try {
+    const headers = authHeaders(getState());
+    const [session, measurements] = await Promise.all([
+      apiFetch<WeighingSession>(`${SESSIONS}/${id}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+      }),
+      apiFetch<{ items: WeighingMeasurementRecord[] }>(`${SESSIONS}/${id}/measurements`, {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+      }),
+    ]);
+
+    return { session, measurements: measurements.items };
   } catch (error) {
     return rejectWithValue(errorMessage(error));
   }
