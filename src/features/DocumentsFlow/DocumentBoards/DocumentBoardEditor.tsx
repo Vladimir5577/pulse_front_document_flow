@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRotateRight,
   Clock,
+  CrownDiamond,
   FileText,
   Persons,
   Shapes3,
@@ -22,7 +23,7 @@ import { store } from '@/redux/store';
 import {
   boardServerUrl,
   fetchDocumentBoard,
-  revokeDocumentBoardUsers,
+  saveDocumentBoardParticipants,
   saveDocumentBoardScene,
   updateDocumentBoard,
   type DocumentBoardDetail,
@@ -234,16 +235,10 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
 
   const saveParticipants = async (nextParticipants: DocumentBoardUser[]) => {
     if (!board?.canManage) return;
-    const removed = participants
-      .filter((user) => !nextParticipants.some((item) => item.id === user.id))
-      .map((user) => user.id);
     setParticipants(nextParticipants);
-    const next = await updateDocumentBoard(board.id, {
-      userIds: nextParticipants.map((user) => user.id),
-    });
+    const next = await saveDocumentBoardParticipants(board, nextParticipants);
     setParticipants(next.participants);
     setBoard(next);
-    if (removed.length > 0) await revokeDocumentBoardUsers(board.id, removed);
   };
 
   if (failed) {
@@ -326,6 +321,15 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
             )}
 
             <div className="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              {board.author && board.author.id !== board.me.id ? (
+                <>
+                  <span className="hidden min-w-0 items-center gap-1 md:inline-flex">
+                    <CrownDiamond className="text-accent size-3.5 shrink-0" />
+                    <span className="max-w-[18rem] truncate">Автор: {board.author.fullName}</span>
+                  </span>
+                  <span aria-hidden className="hidden md:inline">·</span>
+                </>
+              ) : null}
               {documentHref ? (
                 <Link
                   className="hover:text-accent inline-flex min-w-0 items-center gap-1 transition-colors"
@@ -400,6 +404,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
       {board.canManage ? (
         <DocumentBoardParticipantsDialog
           isOpen={peopleOpen}
+          author={board.author}
           me={board.me}
           participants={participants}
           onOpenChange={setPeopleOpen}

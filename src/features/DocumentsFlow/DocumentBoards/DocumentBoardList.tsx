@@ -1,6 +1,6 @@
 'use client';
 
-import { EllipsisVertical, Pencil, Plus, Shapes3, TrashBin } from '@gravity-ui/icons';
+import { EllipsisVertical, Pencil, Persons, Plus, Shapes3, TrashBin } from '@gravity-ui/icons';
 import { Button, Chip, Dropdown, Input, Label, Modal, Skeleton, TextField } from '@heroui/react';
 import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
@@ -11,16 +11,22 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { formatDateHumanized } from '@/lib/utils';
+import { useAppSelector } from '@/redux/hooks';
 
 import {
   createDocumentBoard,
   deleteDocumentBoard,
+  fetchDocumentBoard,
   fetchDocumentBoards,
+  saveDocumentBoardParticipants,
   updateDocumentBoard,
+  type DocumentBoardDetail,
   type DocumentBoardSummary,
+  type DocumentBoardUser,
 } from './boardApi';
+import { DocumentBoardParticipantsDialog } from './DocumentBoardParticipantsDialog';
 
-function boardMeta(board: DocumentBoardSummary): string {
+function boardDetails(board: DocumentBoardSummary): string {
   const document = board.documentName ? `Документ: ${board.documentName}` : 'Без документа';
   return board.updatedAt ? `${document} · ${formatDateHumanized(board.updatedAt)}` : document;
 }
@@ -30,6 +36,7 @@ export function DocumentBoardList() {
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const formId = useId();
+  const userId = useAppSelector((state) => state.auth.user?.id ?? null);
 
   const [items, setItems] = useState<DocumentBoardSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +45,7 @@ export function DocumentBoardList() {
   const [title, setTitle] = useState('');
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [membersDetail, setMembersDetail] = useState<DocumentBoardDetail | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +133,26 @@ export function DocumentBoardList() {
     [confirmDialog],
   );
 
+  const handleParticipants = useCallback(async (board: DocumentBoardSummary) => {
+    setBusyId(board.id);
+    try {
+      setMembersDetail(await fetchDocumentBoard(board.id));
+    } catch {
+      // apiFetch уже показал причину
+    } finally {
+      setBusyId(null);
+    }
+  }, []);
+
+  const handleParticipantsChange = useCallback(
+    async (next: DocumentBoardUser[]) => {
+      if (!membersDetail) return;
+      const updated = await saveDocumentBoardParticipants(membersDetail, next);
+      setMembersDetail(updated);
+    },
+    [membersDetail],
+  );
+
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
     if (!text) return items;
@@ -164,7 +192,10 @@ export function DocumentBoardList() {
             </span>
           </ItemCard.Title>
           <ItemCard.Description className="max-w-full">
-            <span className="block truncate">{boardMeta(board)}</span>
+            {board.author && board.author.id !== userId ? (
+              <span className="block truncate">Автор: {board.author.fullName}</span>
+            ) : null}
+            <span className="block truncate">{boardDetails(board)}</span>
           </ItemCard.Description>
         </ItemCard.Content>
         {board.canManage ? (
@@ -184,12 +215,17 @@ export function DocumentBoardList() {
                   aria-label={`Действия со схемой «${board.title}»`}
                   onAction={(key) => {
                     if (key === 'rename') void handleRename(board);
+                    if (key === 'participants') void handleParticipants(board);
                     if (key === 'delete') void handleDelete(board);
                   }}
                 >
                   <Dropdown.Item id="rename" textValue="Переименовать">
                     <Pencil className="text-muted size-4 shrink-0" />
                     <Label>Переименовать</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="participants" textValue="Участники">
+                    <Persons className="text-muted size-4 shrink-0" />
+                    <Label>Участники</Label>
                   </Dropdown.Item>
                   <Dropdown.Item id="delete" textValue="Удалить схему" variant="danger">
                     <TrashBin className="text-danger size-4 shrink-0" />
@@ -333,6 +369,19 @@ export function DocumentBoardList() {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
+
+      {membersDetail ? (
+        <DocumentBoardParticipantsDialog
+          isOpen
+          author={membersDetail.author}
+          me={membersDetail.me}
+          participants={membersDetail.participants}
+          onOpenChange={(open) => {
+            if (!open) setMembersDetail(null);
+          }}
+          onParticipantsChange={handleParticipantsChange}
+        />
+      ) : null}
     </div>
   );
 }

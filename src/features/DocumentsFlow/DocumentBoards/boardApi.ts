@@ -10,6 +10,7 @@ export type DocumentBoardSummary = {
   documentDirection: 'outgoing' | 'incoming' | null;
   updatedAt: string;
   canManage: boolean;
+  author: DocumentBoardUser | null;
 };
 
 export type DocumentBoardUser = {
@@ -103,6 +104,27 @@ export async function saveDocumentBoardScene(
     body: JSON.stringify(scene),
     isCustomErrorHandler: opts?.quiet === true || opts?.keepalive === true,
   });
+}
+
+/** Применяет новый список участников: сначала сохраняет состав, затем отзывает доступ у исключённых. */
+export async function saveDocumentBoardParticipants(
+  board: DocumentBoardDetail,
+  participants: DocumentBoardUser[],
+): Promise<DocumentBoardDetail> {
+  const nextIds = new Set(participants.map((user) => user.id));
+  const removed = board.participants
+    .filter((user) => !nextIds.has(user.id))
+    .map((user) => user.id);
+  const next = await updateDocumentBoard(board.id, {
+    userIds: participants.map((user) => user.id),
+  });
+  // Доступ уже отозван составом участников; закрываем живую сессию фоном, не задерживая диалог.
+  if (removed.length > 0) {
+    void revokeDocumentBoardUsers(board.id, removed).catch(() => {
+      // Сокет всё равно отвалится по таймауту — UI уже обновлён.
+    });
+  }
+  return next;
 }
 
 export async function searchDocumentBoardUsers(query: string): Promise<DocumentBoardUser[]> {

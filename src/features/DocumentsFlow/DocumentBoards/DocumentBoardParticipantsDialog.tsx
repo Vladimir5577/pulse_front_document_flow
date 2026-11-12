@@ -13,6 +13,7 @@ import { searchDocumentBoardUsers, type DocumentBoardUser } from './boardApi';
 type DocumentBoardParticipantsDialogProps = {
   isOpen: boolean;
   me: DocumentBoardUser;
+  author: DocumentBoardUser | null;
   participants: DocumentBoardUser[];
   onOpenChange: (open: boolean) => void;
   onParticipantsChange: (next: DocumentBoardUser[]) => Promise<void>;
@@ -22,6 +23,7 @@ type DocumentBoardParticipantsDialogProps = {
 export function DocumentBoardParticipantsDialog({
   isOpen,
   me,
+  author,
   participants,
   onOpenChange,
   onParticipantsChange,
@@ -111,9 +113,18 @@ export function DocumentBoardParticipantsDialog({
 
             <section className="flex flex-col gap-2">
               <span className="text-foreground text-sm font-medium">
-                В схеме · {participants.length + 1}
+                В схеме · {participants.length + 1 + (author && author.id !== me.id ? 1 : 0)}
               </span>
               <ul className="flex flex-col gap-1">
+                {author && author.id !== me.id ? (
+                  <li className="flex items-center gap-2.5 py-0.5">
+                    <AvatarWithNameLetters className="size-7" name={author.fullName} />
+                    <span className="min-w-0 flex-1 truncate text-sm">{author.fullName}</span>
+                    <Chip color="default" size="sm" variant="soft">
+                      Автор
+                    </Chip>
+                  </li>
+                ) : null}
                 <li className="flex items-center gap-2.5 py-0.5">
                   <AvatarWithNameLetters className="size-7" name={me.fullName} />
                   <span className="min-w-0 flex-1 truncate text-sm">{me.fullName}</span>
