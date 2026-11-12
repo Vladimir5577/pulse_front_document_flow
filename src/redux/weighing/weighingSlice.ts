@@ -4,6 +4,7 @@ import type {
   WeighingDictionaryRecord,
   WeighingMeasurementRecord,
   WeighingPass,
+  WeighingPhoto,
   WeighingSession,
 } from '@/types/features/weighing';
 
@@ -61,6 +62,7 @@ export interface WeighingSessionsState {
   error: string | null;
   detail: WeighingSession | null;
   measurements: WeighingMeasurementRecord[];
+  photos: WeighingPhoto[];
   detailLoading: boolean;
   detailError: string | null;
 }
@@ -89,6 +91,7 @@ const initialState: WeighingState = {
     error: null,
     detail: null,
     measurements: [],
+    photos: [],
     detailLoading: false,
     detailError: null,
   },
@@ -199,14 +202,17 @@ const weighingSlice = createSlice({
         state.sessions.detailError = null;
         state.sessions.detail = null;
         state.sessions.measurements = [];
+        state.sessions.photos = [];
       })
       .addCase(fetchWeighingSessionDetail.fulfilled, (state, action) => {
         state.sessions.detailLoading = false;
         state.sessions.detail = action.payload.session;
         state.sessions.measurements = action.payload.measurements;
+        state.sessions.photos = action.payload.photos;
       })
       .addCase(fetchWeighingSessionDetail.rejected, (state, action) => {
         state.sessions.detailLoading = false;
+        state.sessions.photos = [];
         state.sessions.detailError = action.payload ?? 'Не удалось загрузить карточку рейса';
       })
       .addCase(createWeighingSession.pending, (state) => {

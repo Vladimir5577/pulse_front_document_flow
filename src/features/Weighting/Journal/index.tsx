@@ -30,6 +30,7 @@ import type { WeighingSession, WeighingSessionStatus } from '@/types/features/we
 
 import { formatTonnes } from '../Agent/AgentLivePanel';
 import { WeightingSectionNav } from '../WeightingSectionNav';
+import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
 
@@ -70,7 +71,7 @@ function formatWeight(value: number | null): string {
 
 export default function Journal() {
   const dispatch = useAppDispatch();
-  const { items, total, loading, saving, error, detail, measurements, detailLoading, detailError } =
+  const { items, total, loading, saving, error, detail, measurements, photos, detailLoading, detailError } =
     useAppSelector((state) => state.weighing.sessions);
 
   const [status, setStatus] = useState('all');
@@ -497,6 +498,18 @@ export default function Journal() {
                             </Table.Content>
                           </Table.ScrollContainer>
                         </Table>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-2 text-sm font-medium">Фотографии</p>
+                      {photos.length === 0 ? (
+                        <p className="text-muted text-sm">Фото к рейсу не прикреплены.</p>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {photos.map((photo) => (
+                            <SessionPhoto key={photo.id} photo={photo} />
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>

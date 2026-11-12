@@ -25,6 +25,7 @@ import {
   createFlowWeighingSession,
   createWeighingSession,
   fetchWeighingSessions,
+  uploadWeighingSessionPhoto,
 } from '@/redux/weighing/weighingThunk';
 import type { WeighingPass, WeighingSession } from '@/types/features/weighing';
 
@@ -111,7 +112,7 @@ export function OperatorConsole() {
   const { items, total, loading, saving, error } = useAppSelector(
     (state) => state.weighing.sessions,
   );
-  const { snapshot, connection, captureMeasurement, simulate } = useAgentWeight();
+  const { snapshot, connection, captureMeasurement, capturePhoto, simulate } = useAgentWeight();
   const cargo = useDictionaryOptions('cargo');
   const counterparty = useDictionaryOptions('counterparty');
   const carrier = useDictionaryOptions('carrier');
@@ -168,6 +169,22 @@ export function OperatorConsole() {
     setForm((prev) => ({ ...prev, passId: 'none' }));
   };
 
+  const savePhoto = async (sessionId: number, firstWeight: boolean) => {
+    try {
+      const frame = await capturePhoto();
+      await dispatch(
+        uploadWeighingSessionPhoto({
+          sessionId,
+          base64: frame.base64,
+          contentType: frame.contentType,
+          firstWeight,
+        }),
+      ).unwrap();
+    } catch {
+      toast.error('Рейс сохранён, но фото с камеры не прикреплено');
+    }
+  };
+
   const handleFirstWeight = async () => {
     if (!form.transportNumber.trim()) {
       toast.error('Укажите номер транспортного средства');
@@ -197,6 +214,7 @@ export function OperatorConsole() {
       ).unwrap();
 
       toast.success(`Рейс №${session.id} сохранён: ${formatTonnes(session.firstWeightKg)} т`);
+      await savePhoto(session.id, true);
       setForm(EMPTY_FORM);
       setSelectedPass(null);
       refresh();
@@ -252,6 +270,7 @@ export function OperatorConsole() {
         `Поточный рейс №${session.id}: брутто ${formatTonnes(session.firstWeightKg)} т, ` +
           `тара ${formatTonnes(tare)} т, нетто ${formatTonnes(session.netWeightKg ?? 0)} т`,
       );
+      await savePhoto(session.id, true);
       setForm(EMPTY_FORM);
       setSelectedPass(null);
       setTareKg('');
@@ -280,6 +299,7 @@ export function OperatorConsole() {
       toast.success(
         `Рейс №${closed.id} закрыт: нетто ${formatTonnes(closed.netWeightKg ?? 0)} т`,
       );
+      await savePhoto(closed.id, false);
       refresh();
       setPassRefreshKey((prev) => prev + 1);
     } catch (closeError) {

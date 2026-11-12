@@ -104,10 +104,28 @@ export function useAgentWeight() {
     }
   }, []);
 
+  const capturePhoto = useCallback(async () => {
+    const response = await fetch('/api/weighing-agent/api/cameras/1/capture', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error('Не удалось получить снимок с камеры');
+    }
+
+    return (await response.json()) as {
+      fileName: string;
+      contentType: string;
+      base64: string;
+    };
+  }, []);
+
   return {
     snapshot,
     connection,
     captureMeasurement,
+    capturePhoto,
     simulate,
   };
 }

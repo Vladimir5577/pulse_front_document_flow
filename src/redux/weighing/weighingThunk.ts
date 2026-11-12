@@ -21,6 +21,7 @@ import type {
   WeighingMeasurementRecord,
   WeighingPass,
   WeighingPassListResponse,
+  WeighingPhoto,
   WeighingSession,
   WeighingSessionListResponse,
 } from '@/types/features/weighing';
@@ -203,13 +204,17 @@ export const fetchWeighingSessions = createAsyncThunk<
 });
 
 export const fetchWeighingSessionDetail = createAsyncThunk<
-  { session: WeighingSession; measurements: WeighingMeasurementRecord[] },
+  {
+    session: WeighingSession;
+    measurements: WeighingMeasurementRecord[];
+    photos: WeighingPhoto[];
+  },
   number,
   { rejectValue: string; state: RootState }
 >('weighing/sessions/detail', async (id, { rejectWithValue, getState }) => {
   try {
     const headers = authHeaders(getState());
-    const [session, measurements] = await Promise.all([
+    const [session, measurements, photos] = await Promise.all([
       apiFetch<WeighingSession>(`${SESSIONS}/${id}`, {
         method: 'GET',
         credentials: 'include',
@@ -220,9 +225,38 @@ export const fetchWeighingSessionDetail = createAsyncThunk<
         credentials: 'include',
         headers,
       }),
+      apiFetch<{ items: WeighingPhoto[] }>(`${SESSIONS}/${id}/photos`, {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+      }),
     ]);
 
-    return { session, measurements: measurements.items };
+    return { session, measurements: measurements.items, photos: photos.items };
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const uploadWeighingSessionPhoto = createAsyncThunk<
+  WeighingPhoto,
+  { sessionId: number; base64: string; contentType: string; firstWeight: boolean },
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/photo', async (payload, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingPhoto>(`${SESSIONS}/${payload.sessionId}/photos`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify({
+        base64: payload.base64,
+        contentType: payload.contentType,
+        firstWeight: payload.firstWeight,
+      }),
+    });
   } catch (error) {
     return rejectWithValue(errorMessage(error));
   }

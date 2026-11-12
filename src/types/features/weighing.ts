@@ -172,6 +172,14 @@ export interface WeighingMeasurementRecord {
   checksum: string;
 }
 
+export interface WeighingPhoto {
+  id: number;
+  fileName: string;
+  firstWeight: boolean;
+  createdAt: string;
+  url: string;
+}
+
 export interface WeighingPass {
   id: number;
   number: string;
