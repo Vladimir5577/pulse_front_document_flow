@@ -1402,6 +1402,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   <h1 className="text-foreground min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
                     {detail.group.name}
                   </h1>
+                  {groupMenu}
                   {!owner ? (
                     <Chip className="shrink-0" color="default" size="sm" variant="soft">
                       Доступ по приглашению
@@ -1490,7 +1491,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   )}
                 </Button>
               ) : null}
-              {groupMenu}
             </div>
           </div>
         </header>
