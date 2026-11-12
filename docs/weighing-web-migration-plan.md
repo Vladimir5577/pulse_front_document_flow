@@ -23,7 +23,7 @@
 | 0. Обследование | ✅ Выполнено | декомпиляция всех сборок, карта сущностей, процессов, оборудования, отчётов; план и матрица скоупа |
 | 1. Каркас | ✅ Выполнено | ветка `feature/weighing-web`, раздел «Весовая» в портале, Redux/типы, Go-сервис, PostgreSQL, миграции, health, прокси Next/nginx |
 | 2. Справочники | 🟡 В работе | 21 справочник: UI + API + схема + мягкое удаление + поиск/пагинация. Собрана полная пустая схема: 99 таблиц, 134 FK. Осталось: ETL (ждёт источник, см. 3.1), пользователи, RBAC |
-| 3. Station Agent | ⬜ Не начат | — |
+| 3. Station Agent | 🟡 В работе | MVP: эмулятор, Modbus TCP, generic serial, поток 500 мс, стабильность, подпись измерения, файловая очередь, локальный API/WebSocket, живой вес в пульте. Осталось: все протоколы, СКУД/табло/камеры, синхронизация с сервером |
 | 4. Пульт оператора | ⬜ Не начат | — |
 | 5. Журналы | ⬜ Не начат | — |
 | 6. Отчёты | ⬜ Не начат | — |
@@ -270,7 +270,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\Get-LegacyDbInfo.ps1 `
 Результат: полностью рабочий раздел «Справочники» + «Пользователи и права».
 Критерий: паритет по полям с легаси, ETL-сверка 100 % записей, права проверяются на API и UI.
 
-### Этап 3. Station Agent — MVP (6–8 ч-н)
+### Этап 3. Station Agent — MVP (6–8 ч-н) — 🟡 в работе
 
 Задачи:
 1. Windows-служба .NET 8: конфиг, локальный HTTP/WS на `127.0.0.1`, станционный токен.
@@ -657,4 +657,56 @@ docker exec weighing_postgres psql -U weighing -d weighing_db -f /tmp/dev.sql
 - сквозной путь браузер → Next-прокси → Go → PostgreSQL — отвечает 200;
 - `npx tsc --noEmit`, `npm run lint`, `npm run build` — без ошибок.
 
-**Что дальше по коду:** ETL справочников из SQL Server, пользователи и RBAC, затем Station Agent (этап 3).
+### 9.5 Station Agent (этап 3, MVP)
+
+Репозиторий: `../weighing_station_agent` (net8.0, ASP.NET Core minimal API).
+
+| Компонент | Назначение |
+|---|---|
+| `Terminals/ITerminalDevice.cs` | Контракт драйвера: вес в кг, обнуление |
+| `Terminals/EmulatorTerminal.cs` | Эмулятор для разработки и демонстрации |
+| `Terminals/ModbusTcpTerminal.cs` | Modbus TCP: float в holding-регистрах 0–1, множитель тонн → кг |
+| `Terminals/SerialAsciiTerminal.cs` | Универсальный COM-драйвер: команда запроса + regex |
+| `Weighing/WeightMonitor.cs` | Опрос 500 мс, окно стабильности, порядковый номер |
+| `Weighing/WeightBroadcaster.cs` | WebSocket-рассылка снимков веса |
+| `Weighing/MeasurementSigner.cs` | HMAC-SHA256 подпись измерения |
+| `Storage/OutboxStore.cs` | Файловая очередь измерений (переживает обрыв сети) |
+| `Api/AgentEndpoints.cs` | health, weight, measurement, capture, zero, simulate, outbox |
+
+Локальный API (`http://127.0.0.1:8095`, наружу не публикуется):
+
+```
+GET  /health
+GET  /api/weight
+GET  /api/measurement              подписанный снимок
+POST /api/measurement/capture      подписать и положить в outbox (нужен X-Station-Token)
+POST /api/terminal/zero
+POST /api/simulate/truck           { "weightKg": 42340 } (только эмулятор)
+POST /api/simulate/clear
+GET  /api/outbox
+WS   /ws/weight                    поток снимков
+```
+
+Запуск:
+
+```bash
+cd ../weighing_station_agent
+dotnet run --project src/WeighingStationAgent
+```
+
+Портал:
+
+- `GET /api/weighing-agent/*` — dev-прокси к агенту (токен станции не попадает в браузер);
+- пульт `/weighing/operator` показывает живой вес, стабильность и состояние агента;
+- для реального поста в `appsettings.json` меняется `Terminal.Type` на `ModbusTcp` или `SerialAscii`;
+- `WEIGHING_AGENT_PROXY_ENABLED=1` включает демо-команды (в production выключить и заменить авторизованным прокси).
+
+Проверено:
+
+- эмулятор набирает 42,340 т, стабильность определяется через 2 с;
+- подпись измерения формируется, файл попадает в `data/outbox`;
+- WebSocket отдаёт поток 2 Гц;
+- сквозной путь «портал → прокси → агент → эмулятор → подписанное измерение» работает;
+- `dotnet build` — 0 предупреждений и ошибок.
+
+**Что дальше по коду:** полное покрытие протоколов терминалов, СКУД/табло/камеры/оси, синхронизация outbox с `go_weighing_service`, затем форма первого/второго взвешивания (этап 4).

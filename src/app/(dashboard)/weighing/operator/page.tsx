@@ -1,4 +1,5 @@
 import { WeightingPlaceholder } from '@/features/Weighting/Placeholder';
+import { LiveWeightCard } from '@/features/Weighting/Agent/LiveWeightCard';
 
 export default function WeighingOperatorPage() {
   return (
@@ -15,6 +16,8 @@ export default function WeighingOperatorPage() {
       ]}
       stage="Этапы 3–4"
       title="Пульт оператора"
-    />
+    >
+      <LiveWeightCard />
+    </WeightingPlaceholder>
   );
 }

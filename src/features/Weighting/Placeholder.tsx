@@ -33,6 +33,8 @@ export function WeightingPlaceholder({
         <p className="text-muted max-w-3xl text-sm">{description}</p>
       </header>
 
+      {children}
+
       <Card className="border border-separator">
         <Card.Header>
           <Card.Title>Что появится в разделе</Card.Title>
@@ -52,8 +54,6 @@ export function WeightingPlaceholder({
           </ul>
         </Card.Content>
       </Card>
-
-      {children}
 
       <Card className="border border-separator">
         <Card.Content className="flex items-start gap-3">
