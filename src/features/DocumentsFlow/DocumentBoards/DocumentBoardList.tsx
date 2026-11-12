@@ -5,7 +5,7 @@ import { Button, Chip, Dropdown, Input, Label, Modal, Skeleton, TextField } from
 import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
@@ -29,6 +29,14 @@ import { DocumentBoardParticipantsDialog } from './DocumentBoardParticipantsDial
 function boardDetails(board: DocumentBoardSummary): string {
   const document = board.documentName ? `Документ: ${board.documentName}` : 'Без документа';
   return board.updatedAt ? `${document} · ${formatDateHumanized(board.updatedAt)}` : document;
+}
+
+function boardsCountLabel(count: number): string {
+  const n = Math.abs(count) % 100;
+  const n1 = n % 10;
+  const word =
+    n > 10 && n < 20 ? 'схем' : n1 === 1 ? 'схема' : n1 >= 2 && n1 <= 4 ? 'схемы' : 'схем';
+  return `${count} ${word}`;
 }
 
 export function DocumentBoardList() {
@@ -162,6 +170,15 @@ export function DocumentBoardList() {
     });
   }, [items, query]);
 
+  const owned = useMemo(
+    () => visible.filter((board) => userId !== null && board.author?.id === userId),
+    [userId, visible],
+  );
+  const shared = useMemo(
+    () => visible.filter((board) => userId === null || board.author?.id !== userId),
+    [userId, visible],
+  );
+
   const showSearch = items.length > 5;
   const hasAny = items.length > 0;
 
@@ -240,6 +257,19 @@ export function DocumentBoardList() {
     </li>
   );
 
+  const renderSection = (title: string, boards: DocumentBoardSummary[], empty: ReactNode) => (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
+        {title} · {boardsCountLabel(boards.length)}
+      </h2>
+      {boards.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{boards.map(renderCard)}</ul>
+      ) : (
+        empty
+      )}
+    </section>
+  );
+
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col p-2 md:p-6">
       <Widget className="w-full">
@@ -312,9 +342,20 @@ export function DocumentBoardList() {
               </EmptyState.Content>
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-1 gap-2 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
-              {visible.map(renderCard)}
-            </ul>
+            <div className="flex flex-col gap-6 px-4 pb-4">
+              {renderSection(
+                'Мои схемы',
+                owned,
+                <p className="text-muted px-1 text-sm">Своих схем пока нет — создайте первую.</p>,
+              )}
+              {renderSection(
+                'Доступные мне',
+                shared,
+                <p className="text-muted px-1 text-sm">
+                  Вам пока не открыли доступ ни к одной чужой схеме.
+                </p>,
+              )}
+            </div>
           )}
         </Widget.Content>
       </Widget>
