@@ -262,42 +262,42 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
                   Дублировать на другую доску
                 </button>
               </span>
-              {/*<span*/}
-              {/*  className="block w-full"*/}
-              {/*  title={*/}
-              {/*    !hasOtherBoards*/}
-              {/*      ? 'В проекте пока нет других досок'*/}
-              {/*      : 'Метки не переносятся — они принадлежат этой доске'*/}
-              {/*  }*/}
-              {/*>*/}
-              {/*  <button*/}
-              {/*    type="button"*/}
-              {/*    disabled={isDisabled || !hasOtherBoards}*/}
-              {/*    className={optionButtonClassName}*/}
-              {/*    onClick={() => openBoardTransfer('move')}*/}
-              {/*  >*/}
-              {/*    <PaperPlane className="size-4" />*/}
-              {/*    Перенести на другую доску*/}
-              {/*  </button>*/}
-              {/*</span>*/}
-              {/*<span*/}
-              {/*  className="block w-full"*/}
-              {/*  title={*/}
-              {/*    !hasOtherProjects*/}
-              {/*      ? 'Нет других проектов'*/}
-              {/*      : 'Метки не переносятся. Исполнители, которых нет в том проекте, снимаются'*/}
-              {/*  }*/}
-              {/*>*/}
-              {/*  <button*/}
-              {/*    type="button"*/}
-              {/*    disabled={isDisabled || !hasOtherProjects}*/}
-              {/*    className={optionButtonClassName}*/}
-              {/*    onClick={() => openBoardTransfer('moveProject')}*/}
-              {/*  >*/}
-              {/*    <PaperPlane className="size-4" />*/}
-              {/*    Перенести в другой проект*/}
-              {/*  </button>*/}
-              {/*</span>*/}
+              <span
+                className="block w-full"
+                title={
+                  !hasOtherBoards
+                    ? 'В проекте пока нет других досок'
+                    : 'Метки не переносятся — они принадлежат этой доске'
+                }
+              >
+                <button
+                  type="button"
+                  disabled={isDisabled || !hasOtherBoards}
+                  className={optionButtonClassName}
+                  onClick={() => openBoardTransfer('move')}
+                >
+                  <PaperPlane className="size-4" />
+                  Перенести на другую доску
+                </button>
+              </span>
+              <span
+                className="block w-full"
+                title={
+                  !hasOtherProjects
+                    ? 'Нет других проектов'
+                    : 'Метки не переносятся. Исполнители, которых нет в том проекте, снимаются'
+                }
+              >
+                <button
+                  type="button"
+                  disabled={isDisabled || !hasOtherProjects}
+                  className={optionButtonClassName}
+                  onClick={() => openBoardTransfer('moveProject')}
+                >
+                  <PaperPlane className="size-4" />
+                  Перенести в другой проект
+                </button>
+              </span>
               <div className="my-1 px-2 py-1.5">
                 <div className="flex flex-col">
                   <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
