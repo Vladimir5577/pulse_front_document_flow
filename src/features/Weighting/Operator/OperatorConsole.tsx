@@ -1,7 +1,19 @@
 'use client';
 
 import { Check, CircleCheck, TrashBin } from '@gravity-ui/icons';
-import { Button, Card, Chip, Input, Label, Spinner, Table, TextField } from '@heroui/react';
+import type { Key } from '@heroui/react';
+import {
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  Spinner,
+  Table,
+  TextField,
+} from '@heroui/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
@@ -16,18 +28,71 @@ import type { WeighingSession } from '@/types/features/weighing';
 
 import { AgentLivePanel, formatTonnes } from '../Agent/AgentLivePanel';
 import { useAgentWeight } from '../Agent/useAgentWeight';
+import { useDictionaryOptions, type DictionaryOption } from './useDictionaryOptions';
 
 const EMPTY_FORM = {
   transportNumber: '',
   trailerNumber: '',
   driverName: '',
+  cargoId: 'none',
+  counterpartyId: 'none',
+  carrierId: 'none',
+  storageId: 'none',
+  operationTypeId: 'none',
 };
+
+function optionalId(value: string): number | null {
+  const id = Number(value);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+interface DictionarySelectProps {
+  label: string;
+  value: string;
+  options: DictionaryOption[];
+  loading: boolean;
+  onChange: (value: string) => void;
+}
+
+function DictionarySelect({ label, value, options, loading, onChange }: DictionarySelectProps) {
+  return (
+    <Select
+      aria-label={label}
+      className="w-full"
+      value={value || 'none'}
+      onChange={(next: Key | null) => onChange(next ? String(next) : 'none')}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          <ListBox.Item id="none" textValue="Не выбрано">
+            Не выбрано
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          {options.map((option) => (
+            <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+              {option.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+      {loading ? <p className="text-muted mt-1 text-xs">Загрузка…</p> : null}
+    </Select>
+  );
+}
 
 const COLUMNS = [
   { id: 'id', name: '№', className: 'w-[70px]' },
   { id: 'transport', name: 'Транспорт', className: 'min-w-[160px]' },
   { id: 'trailer', name: 'Прицеп', className: 'min-w-[140px]' },
   { id: 'driver', name: 'Водитель', className: 'min-w-[180px]' },
+  { id: 'cargo', name: 'Груз', className: 'min-w-[160px]' },
+  { id: 'counterparty', name: 'Контрагент', className: 'min-w-[180px]' },
   { id: 'weight', name: 'Вес 1-го, т', className: 'w-[140px]' },
   { id: 'time', name: 'Время', className: 'w-[110px]' },
   { id: 'actions', name: '', className: 'w-[180px]' },
@@ -43,6 +108,11 @@ export function OperatorConsole() {
     (state) => state.weighing.sessions,
   );
   const { snapshot, connection, captureMeasurement, simulate } = useAgentWeight();
+  const cargo = useDictionaryOptions('cargo');
+  const counterparty = useDictionaryOptions('counterparty');
+  const carrier = useDictionaryOptions('carrier');
+  const storage = useDictionaryOptions('storage');
+  const operationType = useDictionaryOptions('operationType');
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [agentPending, setAgentPending] = useState(false);
@@ -90,6 +160,11 @@ export function OperatorConsole() {
           transportNumber: form.transportNumber.trim(),
           trailerNumber: form.trailerNumber.trim(),
           driverName: form.driverName.trim(),
+          cargoId: optionalId(form.cargoId),
+          counterpartyId: optionalId(form.counterpartyId),
+          carrierId: optionalId(form.carrierId),
+          storageId: optionalId(form.storageId),
+          operationTypeId: optionalId(form.operationTypeId),
         }),
       ).unwrap();
 
@@ -196,6 +271,41 @@ export function OperatorConsole() {
               }
             />
           </TextField>
+          <DictionarySelect
+            label="Груз"
+            loading={cargo.loading}
+            options={cargo.options}
+            value={form.cargoId}
+            onChange={(value) => setForm((prev) => ({ ...prev, cargoId: value }))}
+          />
+          <DictionarySelect
+            label="Контрагент"
+            loading={counterparty.loading}
+            options={counterparty.options}
+            value={form.counterpartyId}
+            onChange={(value) => setForm((prev) => ({ ...prev, counterpartyId: value }))}
+          />
+          <DictionarySelect
+            label="Перевозчик"
+            loading={carrier.loading}
+            options={carrier.options}
+            value={form.carrierId}
+            onChange={(value) => setForm((prev) => ({ ...prev, carrierId: value }))}
+          />
+          <DictionarySelect
+            label="Склад"
+            loading={storage.loading}
+            options={storage.options}
+            value={form.storageId}
+            onChange={(value) => setForm((prev) => ({ ...prev, storageId: value }))}
+          />
+          <DictionarySelect
+            label="Тип операции"
+            loading={operationType.loading}
+            options={operationType.options}
+            value={form.operationTypeId}
+            onChange={(value) => setForm((prev) => ({ ...prev, operationTypeId: value }))}
+          />
         </Card.Content>
         <Card.Footer className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted text-xs">
@@ -272,6 +382,8 @@ export function OperatorConsole() {
                         </Table.Cell>
                         <Table.Cell>{session.trailerNumber || '—'}</Table.Cell>
                         <Table.Cell>{session.driverName || '—'}</Table.Cell>
+                        <Table.Cell>{session.cargoName || '—'}</Table.Cell>
+                        <Table.Cell>{session.counterpartyName || '—'}</Table.Cell>
                         <Table.Cell>
                           <span className="font-mono tabular-nums">
                             {formatTonnes(session.firstWeightKg)}

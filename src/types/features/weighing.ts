@@ -123,6 +123,16 @@ export interface WeighingSession {
   firstMeasuredAt: string;
   secondMeasuredAt: string | null;
   createdAt: string;
+  cargoId: number | null;
+  cargoName: string;
+  counterpartyId: number | null;
+  counterpartyName: string;
+  carrierId: number | null;
+  carrierName: string;
+  storageId: number | null;
+  storageName: string;
+  operationTypeId: number | null;
+  operationTypeName: string;
 }
 
 export interface WeighingSessionListResponse {
@@ -137,5 +147,10 @@ export interface CreateWeighingSessionPayload {
   transportNumber: string;
   trailerNumber: string;
   driverName: string;
+  cargoId: number | null;
+  counterpartyId: number | null;
+  carrierId: number | null;
+  storageId: number | null;
+  operationTypeId: number | null;
 }
 
