@@ -133,6 +133,8 @@ export interface WeighingSession {
   storageName: string;
   operationTypeId: number | null;
   operationTypeName: string;
+  passId: number | null;
+  passNumber: string;
 }
 
 export interface WeighingSessionListResponse {
@@ -152,5 +154,45 @@ export interface CreateWeighingSessionPayload {
   carrierId: number | null;
   storageId: number | null;
   operationTypeId: number | null;
+  passId: number | null;
+}
+
+export interface WeighingPass {
+  id: number;
+  number: string;
+  transportNumber: string;
+  trailerNumber: string;
+  driverName: string;
+  cargoId: number | null;
+  cargoName: string;
+  counterpartyId: number | null;
+  counterpartyName: string;
+  carrierId: number | null;
+  carrierName: string;
+  passTypeId: number;
+  passTypeName: string;
+  stateId: number;
+  stateName: string;
+  passEnabled: boolean;
+  validUntil: string | null;
+  createdAt: string;
+}
+
+export interface WeighingPassListResponse {
+  items: WeighingPass[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface CreateWeighingPassPayload {
+  number: string;
+  transportNumber: string;
+  trailerNumber: string;
+  driverName: string;
+  cargoId: number | null;
+  counterpartyId: number | null;
+  carrierId: number | null;
+  passTypeId: number;
 }
 

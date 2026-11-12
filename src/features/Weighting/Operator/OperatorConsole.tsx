@@ -24,10 +24,11 @@ import {
   createWeighingSession,
   fetchWeighingSessions,
 } from '@/redux/weighing/weighingThunk';
-import type { WeighingSession } from '@/types/features/weighing';
+import type { WeighingPass, WeighingSession } from '@/types/features/weighing';
 
 import { AgentLivePanel, formatTonnes } from '../Agent/AgentLivePanel';
 import { useAgentWeight } from '../Agent/useAgentWeight';
+import { PassPanel } from './PassPanel';
 import { useDictionaryOptions, type DictionaryOption } from './useDictionaryOptions';
 
 const EMPTY_FORM = {
@@ -39,6 +40,7 @@ const EMPTY_FORM = {
   carrierId: 'none',
   storageId: 'none',
   operationTypeId: 'none',
+  passId: 'none',
 };
 
 function optionalId(value: string): number | null {
@@ -116,6 +118,8 @@ export function OperatorConsole() {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [agentPending, setAgentPending] = useState(false);
+  const [selectedPass, setSelectedPass] = useState<WeighingPass | null>(null);
+  const [passRefreshKey, setPassRefreshKey] = useState(0);
 
   const refresh = useCallback(() => {
     void dispatch(fetchWeighingSessions({ status: 'open', page: 1, pageSize: 50 }));
@@ -139,6 +143,25 @@ export function OperatorConsole() {
     } finally {
       setAgentPending(false);
     }
+  };
+
+  const handlePassSelect = (pass: WeighingPass) => {
+    setSelectedPass(pass);
+    setForm((prev) => ({
+      ...prev,
+      passId: String(pass.id),
+      transportNumber: pass.transportNumber,
+      trailerNumber: pass.trailerNumber,
+      driverName: pass.driverName,
+      cargoId: pass.cargoId ? String(pass.cargoId) : 'none',
+      counterpartyId: pass.counterpartyId ? String(pass.counterpartyId) : 'none',
+      carrierId: pass.carrierId ? String(pass.carrierId) : 'none',
+    }));
+  };
+
+  const handlePassClear = () => {
+    setSelectedPass(null);
+    setForm((prev) => ({ ...prev, passId: 'none' }));
   };
 
   const handleFirstWeight = async () => {
@@ -165,11 +188,13 @@ export function OperatorConsole() {
           carrierId: optionalId(form.carrierId),
           storageId: optionalId(form.storageId),
           operationTypeId: optionalId(form.operationTypeId),
+          passId: optionalId(form.passId),
         }),
       ).unwrap();
 
       toast.success(`Рейс №${session.id} сохранён: ${formatTonnes(session.firstWeightKg)} т`);
       setForm(EMPTY_FORM);
+      setSelectedPass(null);
       refresh();
     } catch (createError) {
       toast.error(
@@ -195,6 +220,7 @@ export function OperatorConsole() {
         `Рейс №${closed.id} закрыт: нетто ${formatTonnes(closed.netWeightKg ?? 0)} т`,
       );
       refresh();
+      setPassRefreshKey((prev) => prev + 1);
     } catch (closeError) {
       toast.error(
         typeof closeError === 'string' ? closeError : 'Не удалось закрыть взвешивание',
@@ -229,13 +255,27 @@ export function OperatorConsole() {
         onSimulate={(weightKg) => void handleSimulate(weightKg)}
       />
 
+      <PassPanel
+        refreshKey={passRefreshKey}
+        selectedPassId={selectedPass?.id ?? null}
+        onClear={handlePassClear}
+        onSelect={handlePassSelect}
+      />
+
       <Card className="border border-separator">
-        <Card.Header>
-          <Card.Title className="text-base">Первое взвешивание</Card.Title>
-          <Card.Description className="text-xs">
-            Вес берётся из подписанного измерения агента. Номер ТС обязателен, прицеп и водитель —
-            по желанию.
-          </Card.Description>
+        <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <Card.Title className="text-base">Первое взвешивание</Card.Title>
+            <Card.Description className="text-xs">
+              Вес берётся из подписанного измерения агента. Номер ТС обязателен, прицеп и водитель —
+              по желанию.
+            </Card.Description>
+          </div>
+          {selectedPass ? (
+            <Chip color="accent" size="sm" variant="soft">
+              Пропуск: {selectedPass.number}
+            </Chip>
+          ) : null}
         </Card.Header>
         <Card.Content className="grid gap-4 sm:grid-cols-3">
           <TextField isRequired className="w-full">

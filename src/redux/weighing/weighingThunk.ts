@@ -9,6 +9,7 @@ import {
 } from '@/features/Weighting/Dictionaries/demoRepository';
 import { apiFetch } from '@/lib/api';
 import type {
+  CreateWeighingPassPayload,
   CreateWeighingSessionPayload,
   WeighingDictionaryListParams,
   WeighingDictionaryListResponse,
@@ -16,6 +17,8 @@ import type {
   WeighingDictionaryRecord,
   WeighingDictionarySaveParams,
   WeighingMeasurement,
+  WeighingPass,
+  WeighingPassListResponse,
   WeighingSession,
   WeighingSessionListResponse,
 } from '@/types/features/weighing';
@@ -24,6 +27,7 @@ import type { RootState } from '../store';
 
 const BASE = '/spa/api/weighing/dictionaries';
 const SESSIONS = '/spa/api/weighing/sessions';
+const PASSES = '/spa/api/weighing/passes';
 
 /**
  * Ð”ÐµÐ¼Ð¾-Ñ€ÐµÐ¶Ð¸Ð¼ Ð´Ð»Ñ ÐºÐ°Ñ€ÐºÐ°ÑÐ° Ð±ÐµÐ· Ð±ÑÐºÐµÐ½Ð´Ð°: NEXT_PUBLIC_WEIGHING_DEMO=1.
@@ -231,6 +235,54 @@ export const cancelWeighingSession = createAsyncThunk<
       headers: authHeaders(getState()),
     });
     return id;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const fetchWeighingPasses = createAsyncThunk<
+  WeighingPassListResponse,
+  { status?: string; search?: string; page?: number; pageSize?: number },
+  { rejectValue: string; state: RootState }
+>('weighing/passes/fetch', async (params, { rejectWithValue, getState }) => {
+  try {
+    const query = new URLSearchParams({
+      status: params.status ?? 'active',
+      page: String(params.page ?? 1),
+      pageSize: String(params.pageSize ?? 50),
+    });
+    if (params.search?.trim()) {
+      query.set('search', params.search.trim());
+    }
+
+    return await apiFetch<WeighingPassListResponse>(
+      `${PASSES}?${query.toString()}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(getState()),
+      },
+    );
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const createWeighingPass = createAsyncThunk<
+  WeighingPass,
+  CreateWeighingPassPayload,
+  { rejectValue: string; state: RootState }
+>('weighing/passes/create', async (payload, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingPass>(PASSES, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify(payload),
+    });
   } catch (error) {
     return rejectWithValue(errorMessage(error));
   }

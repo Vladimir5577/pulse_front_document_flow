@@ -1,13 +1,15 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { WeighingDictionaryRecord, WeighingSession } from '@/types/features/weighing';
+import type { WeighingDictionaryRecord, WeighingPass, WeighingSession } from '@/types/features/weighing';
 
 import {
   cancelWeighingSession,
   closeWeighingSession,
+  createWeighingPass,
   createWeighingSession,
   deleteWeighingDictionaryItem,
   fetchWeighingDictionary,
+  fetchWeighingPasses,
   fetchWeighingSessions,
   restoreWeighingDictionaryItem,
   saveWeighingDictionaryItem,
@@ -32,6 +34,15 @@ export interface WeighingDictionariesState {
 export interface WeighingState {
   dictionaries: WeighingDictionariesState;
   sessions: WeighingSessionsState;
+  passes: WeighingPassesState;
+}
+
+export interface WeighingPassesState {
+  items: WeighingPass[];
+  total: number;
+  loading: boolean;
+  saving: boolean;
+  error: string | null;
 }
 
 export interface WeighingSessionsState {
@@ -60,6 +71,13 @@ const initialState: WeighingState = {
   dictionaries: initialDictionariesState,
   sessions: {
     status: 'open',
+    items: [],
+    total: 0,
+    loading: false,
+    saving: false,
+    error: null,
+  },
+  passes: {
     items: [],
     total: 0,
     loading: false,
@@ -205,6 +223,34 @@ const weighingSlice = createSlice({
       .addCase(cancelWeighingSession.rejected, (state, action) => {
         state.sessions.saving = false;
         state.sessions.error = action.payload ?? 'Не удалось отменить взвешивание';
+      })
+      .addCase(fetchWeighingPasses.pending, (state) => {
+        state.passes.loading = true;
+        state.passes.error = null;
+      })
+      .addCase(fetchWeighingPasses.fulfilled, (state, action) => {
+        state.passes.loading = false;
+        state.passes.items = action.payload.items;
+        state.passes.total = action.payload.total;
+      })
+      .addCase(fetchWeighingPasses.rejected, (state, action) => {
+        state.passes.loading = false;
+        state.passes.items = [];
+        state.passes.total = 0;
+        state.passes.error = action.payload ?? 'Не удалось загрузить пропуска';
+      })
+      .addCase(createWeighingPass.pending, (state) => {
+        state.passes.saving = true;
+        state.passes.error = null;
+      })
+      .addCase(createWeighingPass.fulfilled, (state, action) => {
+        state.passes.saving = false;
+        state.passes.items = [action.payload, ...state.passes.items];
+        state.passes.total += 1;
+      })
+      .addCase(createWeighingPass.rejected, (state, action) => {
+        state.passes.saving = false;
+        state.passes.error = action.payload ?? 'Не удалось создать пропуск';
       });
   },
 });
