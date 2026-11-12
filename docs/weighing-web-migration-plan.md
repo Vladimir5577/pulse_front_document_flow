@@ -564,8 +564,9 @@ go build -o weighing ./cmd/api
 ./weighing
 # http://localhost:8089/healthz
 
-# 3. Демо-данные (только локально)
-Get-Content seeds/dev.sql -Raw | docker exec -i weighing_postgres psql -U weighing -d weighing_db
+# 3. Демо-данные (только локально; docker cp сохраняет UTF-8)
+docker cp seeds/dev.sql weighing_postgres:/tmp/dev.sql
+docker exec weighing_postgres psql -U weighing -d weighing_db -f /tmp/dev.sql
 ```
 
 `NEXT_PUBLIC_WEIGHING_DEMO=0` в `.env` — UI работает с реальным API.
