@@ -179,6 +179,17 @@ ALTER ROLE db_datareader ADD MEMBER weighing_etl;
 -- без db_datawriter, без backup, без sysadmin
 ```
 
+Если адрес сервера неизвестен, запустить на станции под тем же Windows-пользователем, что и WeightingApp:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Get-LegacyDbInfo.ps1 `
+  -AppPath "C:\WeightingApp\WeightingApp.exe" -Test
+```
+
+Скрипт расшифрует локальный DPAPI-конфиг, выведет сервер, БД и логин (пароль не печатает) и проверит подключение. Он находится в `../go_weighing_service_document_flow/tools/Get-LegacyDbInfo.ps1`.
+
+С этой dev-машины доступ получить нельзя: конфиг зашифрован DPAPI другой машины/пользователя, SQL-алиасов, DSN и сохранённых подключений нет.
+
 ---
 
 ## 4. Этапы
