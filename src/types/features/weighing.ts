@@ -157,6 +157,10 @@ export interface CreateWeighingSessionPayload {
   passId: number | null;
 }
 
+export interface CreateFlowWeighingSessionPayload extends CreateWeighingSessionPayload {
+  tareKg: number;
+}
+
 export interface WeighingPass {
   id: number;
   number: string;

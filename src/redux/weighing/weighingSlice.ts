@@ -5,6 +5,7 @@ import type { WeighingDictionaryRecord, WeighingPass, WeighingSession } from '@/
 import {
   cancelWeighingSession,
   closeWeighingSession,
+  createFlowWeighingSession,
   createWeighingPass,
   createWeighingSession,
   deleteWeighingDictionaryItem,
@@ -194,6 +195,17 @@ const weighingSlice = createSlice({
       .addCase(createWeighingSession.rejected, (state, action) => {
         state.sessions.saving = false;
         state.sessions.error = action.payload ?? 'Не удалось сохранить взвешивание';
+      })
+      .addCase(createFlowWeighingSession.pending, (state) => {
+        state.sessions.saving = true;
+        state.sessions.error = null;
+      })
+      .addCase(createFlowWeighingSession.fulfilled, (state) => {
+        state.sessions.saving = false;
+      })
+      .addCase(createFlowWeighingSession.rejected, (state, action) => {
+        state.sessions.saving = false;
+        state.sessions.error = action.payload ?? 'Не удалось сохранить поточное взвешивание';
       })
       .addCase(closeWeighingSession.pending, (state) => {
         state.sessions.saving = true;

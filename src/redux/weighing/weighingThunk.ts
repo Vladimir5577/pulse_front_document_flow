@@ -9,6 +9,7 @@ import {
 } from '@/features/Weighting/Dictionaries/demoRepository';
 import { apiFetch } from '@/lib/api';
 import type {
+  CreateFlowWeighingSessionPayload,
   CreateWeighingPassPayload,
   CreateWeighingSessionPayload,
   WeighingDictionaryListParams,
@@ -203,8 +204,27 @@ export const createWeighingSession = createAsyncThunk<
   }
 });
 
-export const closeWeighingSession = createAsyncThunk<
+export const createFlowWeighingSession = createAsyncThunk<
   WeighingSession,
+  CreateFlowWeighingSessionPayload,
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/flow', async (payload, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingSession>(`${SESSIONS}/flow`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const closeWeighingSession = createAsyncThunk<  WeighingSession,
   { id: number; measurement: WeighingMeasurement },
   { rejectValue: string; state: RootState }
 >('weighing/sessions/close', async ({ id, measurement }, { rejectWithValue, getState }) => {

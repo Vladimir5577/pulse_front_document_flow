@@ -11,6 +11,7 @@ import {
   ListBox,
   Select,
   Spinner,
+  Switch,
   Table,
   TextField,
 } from '@heroui/react';
@@ -21,6 +22,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   cancelWeighingSession,
   closeWeighingSession,
+  createFlowWeighingSession,
   createWeighingSession,
   fetchWeighingSessions,
 } from '@/redux/weighing/weighingThunk';
@@ -120,6 +122,8 @@ export function OperatorConsole() {
   const [agentPending, setAgentPending] = useState(false);
   const [selectedPass, setSelectedPass] = useState<WeighingPass | null>(null);
   const [passRefreshKey, setPassRefreshKey] = useState(0);
+  const [flowMode, setFlowMode] = useState(false);
+  const [tareKg, setTareKg] = useState('');
 
   const refresh = useCallback(() => {
     void dispatch(fetchWeighingSessions({ status: 'open', page: 1, pageSize: 50 }));
@@ -205,6 +209,63 @@ export function OperatorConsole() {
     }
   };
 
+  const handleFlowWeight = async () => {
+    if (!form.transportNumber.trim()) {
+      toast.error('Укажите номер транспортного средства');
+      return;
+    }
+    if (!snapshot?.stable) {
+      toast.error('Вес не стабилен — сохранение запрещено');
+      return;
+    }
+
+    const tare = Number(tareKg.replace(',', '.'));
+    if (!Number.isFinite(tare) || tare <= 0) {
+      toast.error('Укажите тару больше нуля');
+      return;
+    }
+    if (tare >= snapshot.weightKg) {
+      toast.error('Тара должна быть меньше брутто');
+      return;
+    }
+
+    setAgentPending(true);
+    try {
+      const measurement = await captureMeasurement();
+      const session = await dispatch(
+        createFlowWeighingSession({
+          measurement,
+          transportNumber: form.transportNumber.trim(),
+          trailerNumber: form.trailerNumber.trim(),
+          driverName: form.driverName.trim(),
+          cargoId: optionalId(form.cargoId),
+          counterpartyId: optionalId(form.counterpartyId),
+          carrierId: optionalId(form.carrierId),
+          storageId: optionalId(form.storageId),
+          operationTypeId: optionalId(form.operationTypeId),
+          passId: optionalId(form.passId),
+          tareKg: tare,
+        }),
+      ).unwrap();
+
+      toast.success(
+        `Поточный рейс №${session.id}: брутто ${formatTonnes(session.firstWeightKg)} т, ` +
+          `тара ${formatTonnes(tare)} т, нетто ${formatTonnes(session.netWeightKg ?? 0)} т`,
+      );
+      setForm(EMPTY_FORM);
+      setSelectedPass(null);
+      setTareKg('');
+      refresh();
+      setPassRefreshKey((prev) => prev + 1);
+    } catch (flowError) {
+      toast.error(
+        typeof flowError === 'string' ? flowError : 'Не удалось сохранить поточное взвешивание',
+      );
+    } finally {
+      setAgentPending(false);
+    }
+  };
+
   const handleSecondWeight = async (session: WeighingSession) => {
     if (!snapshot?.stable) {
       toast.error('Вес не стабилен — сохранение запрещено');
@@ -271,11 +332,19 @@ export function OperatorConsole() {
               по желанию.
             </Card.Description>
           </div>
-          {selectedPass ? (
-            <Chip color="accent" size="sm" variant="soft">
-              Пропуск: {selectedPass.number}
-            </Chip>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Switch isSelected={flowMode} onChange={setFlowMode}>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Switch.Content>Поточный режим</Switch.Content>
+            </Switch>
+            {selectedPass ? (
+              <Chip color="accent" size="sm" variant="soft">
+                Пропуск: {selectedPass.number}
+              </Chip>
+            ) : null}
+          </div>
         </Card.Header>
         <Card.Content className="grid gap-4 sm:grid-cols-3">
           <TextField isRequired className="w-full">
@@ -346,20 +415,34 @@ export function OperatorConsole() {
             value={form.operationTypeId}
             onChange={(value) => setForm((prev) => ({ ...prev, operationTypeId: value }))}
           />
+          {flowMode ? (
+            <TextField className="w-full">
+              <Label>Тара, кг</Label>
+              <Input
+                fullWidth
+                inputMode="decimal"
+                placeholder="15000"
+                value={tareKg}
+                onChange={(event) => setTareKg(event.target.value)}
+              />
+            </TextField>
+          ) : null}
         </Card.Content>
         <Card.Footer className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted text-xs">
             {snapshot?.stable
-              ? `Готово к сохранению: ${formatTonnes(snapshot.weightKg)} т`
+              ? flowMode
+                ? `Брутто ${formatTonnes(snapshot.weightKg)} т · тара ${tareKg || '—'} кг`
+                : `Готово к сохранению: ${formatTonnes(snapshot.weightKg)} т`
               : 'Ожидание стабильного веса на платформе'}
           </p>
           <Button
-            isDisabled={!canSave}
+            isDisabled={!canSave || (flowMode && !tareKg.trim())}
             variant="primary"
-            onPress={() => void handleFirstWeight()}
+            onPress={() => void (flowMode ? handleFlowWeight() : handleFirstWeight())}
           >
             {saving || agentPending ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
-            Сохранить первое
+            {flowMode ? 'Сохранить поточное' : 'Сохранить первое'}
           </Button>
         </Card.Footer>
       </Card>
