@@ -9,16 +9,21 @@ import {
 } from '@/features/Weighting/Dictionaries/demoRepository';
 import { apiFetch } from '@/lib/api';
 import type {
+  CreateWeighingSessionPayload,
   WeighingDictionaryListParams,
   WeighingDictionaryListResponse,
   WeighingDictionaryPayload,
   WeighingDictionaryRecord,
   WeighingDictionarySaveParams,
+  WeighingMeasurement,
+  WeighingSession,
+  WeighingSessionListResponse,
 } from '@/types/features/weighing';
 
 import type { RootState } from '../store';
 
 const BASE = '/spa/api/weighing/dictionaries';
+const SESSIONS = '/spa/api/weighing/sessions';
 
 /**
  * Ð”ÐµÐ¼Ð¾-Ñ€ÐµÐ¶Ð¸Ð¼ Ð´Ð»Ñ ÐºÐ°Ñ€ÐºÐ°ÑÐ° Ð±ÐµÐ· Ð±ÑÐºÐµÐ½Ð´Ð°: NEXT_PUBLIC_WEIGHING_DEMO=1.
@@ -148,3 +153,85 @@ export const restoreWeighingDictionaryItem = createAsyncThunk<
 });
 
 export type { WeighingDictionaryPayload };
+
+export const fetchWeighingSessions = createAsyncThunk<
+  WeighingSessionListResponse,
+  { status?: string; page?: number; pageSize?: number },
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/fetch', async (params, { rejectWithValue, getState }) => {
+  try {
+    const query = new URLSearchParams({
+      status: params.status ?? 'open',
+      page: String(params.page ?? 1),
+      pageSize: String(params.pageSize ?? 25),
+    });
+
+    return await apiFetch<WeighingSessionListResponse>(
+      `${SESSIONS}?${query.toString()}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(getState()),
+      },
+    );
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const createWeighingSession = createAsyncThunk<
+  WeighingSession,
+  CreateWeighingSessionPayload,
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/create', async (payload, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingSession>(SESSIONS, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const closeWeighingSession = createAsyncThunk<
+  WeighingSession,
+  { id: number; measurement: WeighingMeasurement },
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/close', async ({ id, measurement }, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingSession>(`${SESSIONS}/${id}/second`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify({ measurement }),
+    });
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const cancelWeighingSession = createAsyncThunk<
+  number,
+  number,
+  { rejectValue: string; state: RootState }
+>('weighing/sessions/cancel', async (id, { rejectWithValue, getState }) => {
+  try {
+    await apiFetch<null>(`${SESSIONS}/${id}/cancel`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders(getState()),
+    });
+    return id;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});

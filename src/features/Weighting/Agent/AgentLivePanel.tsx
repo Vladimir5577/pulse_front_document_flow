@@ -2,114 +2,29 @@
 
 import { ArrowDownToLine, ArrowUpFromLine, CircleFill } from '@gravity-ui/icons';
 import { Button, Card, Chip } from '@heroui/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { toast } from '@/components/Toast';
+import type { AgentConnection, AgentSnapshot } from './useAgentWeight';
 
-interface AgentSnapshot {
-  stationId: string;
-  platform: number;
-  terminal: string;
-  weightKg: number;
-  stable: boolean;
-  connected: boolean;
-  measuredAt: string;
-  sequence: number;
+interface AgentLivePanelProps {
+  snapshot: AgentSnapshot | null;
+  connection: AgentConnection;
+  pending: boolean;
+  onSimulate: (weightKg: number | null) => void;
 }
 
-type ConnectionState = 'connecting' | 'online' | 'offline';
-
-const AGENT_WS =
-  process.env.NEXT_PUBLIC_WEIGHING_AGENT_WS ?? 'ws://127.0.0.1:8095/ws/weight';
-
-const DEMO_WEIGHT_KG = 42340;
-
-function formatTonnes(weightKg: number): string {
+export function formatTonnes(weightKg: number): string {
   return (weightKg / 1000).toLocaleString('ru-RU', {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 }
 
-export function LiveWeightCard() {
-  const [snapshot, setSnapshot] = useState<AgentSnapshot | null>(null);
-  const [connection, setConnection] = useState<ConnectionState>('connecting');
-  const [pending, setPending] = useState(false);
-  const socketRef = useRef<WebSocket | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const connect = () => {
-      if (cancelled) {
-        return;
-      }
-
-      setConnection('connecting');
-      const socket = new WebSocket(AGENT_WS);
-      socketRef.current = socket;
-
-      socket.onopen = () => {
-        if (!cancelled) {
-          setConnection('online');
-        }
-      };
-
-      socket.onmessage = (event) => {
-        try {
-          setSnapshot(JSON.parse(String(event.data)) as AgentSnapshot);
-        } catch {
-          // некорректный кадр игнорируем
-        }
-      };
-
-      socket.onerror = () => {
-        socket.close();
-      };
-
-      socket.onclose = () => {
-        if (cancelled) {
-          return;
-        }
-        setConnection('offline');
-        reconnectTimer = setTimeout(connect, 3000);
-      };
-    };
-
-    connect();
-
-    return () => {
-      cancelled = true;
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-      }
-      socketRef.current?.close();
-    };
-  }, []);
-
-  const command = useCallback(async (path: string, body?: unknown) => {
-    setPending(true);
-    try {
-      const response = await fetch(`/api/weighing-agent/${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || 'Команда не выполнена');
-      }
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Не удалось отправить команду агенту',
-      );
-    } finally {
-      setPending(false);
-    }
-  }, []);
-
+export function AgentLivePanel({
+  snapshot,
+  connection,
+  pending,
+  onSimulate,
+}: AgentLivePanelProps) {
   const isOnline = connection === 'online' && snapshot?.connected === true;
 
   return (
@@ -129,7 +44,11 @@ export function LiveWeightCard() {
           >
             <CircleFill width={6} />
             <Chip.Label>
-              {connection === 'online' ? 'агент онлайн' : connection === 'connecting' ? 'подключение…' : 'агент офлайн'}
+              {connection === 'online'
+                ? 'агент онлайн'
+                : connection === 'connecting'
+                  ? 'подключение…'
+                  : 'агент офлайн'}
             </Chip.Label>
           </Chip>
           {snapshot ? (
@@ -161,7 +80,7 @@ export function LiveWeightCard() {
             <Button
               isDisabled={pending || connection !== 'online'}
               variant="secondary"
-              onPress={() => void command('api/simulate/truck', { weightKg: DEMO_WEIGHT_KG })}
+              onPress={() => onSimulate(42340)}
             >
               <ArrowDownToLine className="size-4" />
               Заехал (42,340 т)
@@ -169,7 +88,7 @@ export function LiveWeightCard() {
             <Button
               isDisabled={pending || connection !== 'online'}
               variant="tertiary"
-              onPress={() => void command('api/simulate/clear')}
+              onPress={() => onSimulate(null)}
             >
               <ArrowUpFromLine className="size-4" />
               Съехал
@@ -178,7 +97,9 @@ export function LiveWeightCard() {
           {connection === 'offline' ? (
             <p className="text-muted text-xs">
               Агент не найден. Запустите его командой
-              <code className="bg-default mx-1 rounded px-1 py-0.5">dotnet run --project src/WeighingStationAgent</code>
+              <code className="bg-default mx-1 rounded px-1 py-0.5">
+                dotnet run --project src/WeighingStationAgent
+              </code>
               в репозитории <code className="bg-default rounded px-1 py-0.5">weighing_station_agent</code>.
             </p>
           ) : null}

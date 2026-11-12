@@ -1,23 +1,29 @@
-import { WeightingPlaceholder } from '@/features/Weighting/Placeholder';
-import { LiveWeightCard } from '@/features/Weighting/Agent/LiveWeightCard';
+import { Chip } from '@heroui/react';
+
+import { OperatorConsole } from '@/features/Weighting/Operator/OperatorConsole';
+import { WeightingSectionNav } from '@/features/Weighting/WeightingSectionNav';
 
 export default function WeighingOperatorPage() {
   return (
-    <WeightingPlaceholder
-      description="Рабочее место оператора весовой: живой вес, карточка рейса, камеры и управление шлагбаумами. Раздел требует Station Agent — он читает весы и оборудование, а браузер получает поток по локальному WebSocket."
-      planned={[
-        'Поток веса от терминала (500 мс) со статусом стабильности и связи',
-        'Первое и второе взвешивание, поточный режим',
-        'Поиск открытого рейса по пропуску и подстановка прошлого рейса',
-        'Обязательные поля и валидация из настроек поста',
-        'Ручной вес и нулевой вес — только с отдельными правами',
-        'Фото с камер, распознавание номера, табло и речь',
-        'Управление шлагбаумами/светофорами и ИК-датчиками',
-      ]}
-      stage="Этапы 3–4"
-      title="Пульт оператора"
-    >
-      <LiveWeightCard />
-    </WeightingPlaceholder>
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <header className="flex flex-col gap-3">
+        <WeightingSectionNav />
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Пульт оператора</h1>
+          <Chip color="accent" size="sm" variant="soft">
+            MVP
+          </Chip>
+          <Chip size="sm" variant="secondary">
+            первое / второе взвешивание
+          </Chip>
+        </div>
+        <p className="text-muted max-w-3xl text-sm">
+          Живой вес приходит от Station Agent, измерение подписывается HMAC и проверяется сервером.
+          Первое взвешивание создаёт рейс, второе закрывает его и считает нетто.
+        </p>
+      </header>
+
+      <OperatorConsole />
+    </main>
   );
 }

@@ -95,3 +95,47 @@ export interface WeighingDictionarySaveParams {
 export interface WeighingDictionaryDemoItem extends WeighingDictionaryRecord {
   [key: string]: WeighingDictionaryValue | undefined;
 }
+
+/** Подписанное измерение Station Agent. */
+export interface WeighingMeasurement {
+  operationId: string;
+  stationId: string;
+  platform: number;
+  terminal: string;
+  weightKg: number;
+  stable: boolean;
+  measuredAt: string;
+  sequence: number;
+  checksum: string;
+}
+
+export type WeighingSessionStatus = 'open' | 'closed' | 'cancelled';
+
+export interface WeighingSession {
+  id: number;
+  status: WeighingSessionStatus;
+  transportNumber: string;
+  trailerNumber: string;
+  driverName: string;
+  firstWeightKg: number;
+  secondWeightKg: number | null;
+  netWeightKg: number | null;
+  firstMeasuredAt: string;
+  secondMeasuredAt: string | null;
+  createdAt: string;
+}
+
+export interface WeighingSessionListResponse {
+  items: WeighingSession[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface CreateWeighingSessionPayload {
+  measurement: WeighingMeasurement;
+  transportNumber: string;
+  trailerNumber: string;
+  driverName: string;
+}
+

@@ -1,10 +1,14 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { WeighingDictionaryRecord } from '@/types/features/weighing';
+import type { WeighingDictionaryRecord, WeighingSession } from '@/types/features/weighing';
 
 import {
+  cancelWeighingSession,
+  closeWeighingSession,
+  createWeighingSession,
   deleteWeighingDictionaryItem,
   fetchWeighingDictionary,
+  fetchWeighingSessions,
   restoreWeighingDictionaryItem,
   saveWeighingDictionaryItem,
 } from './weighingThunk';
@@ -27,6 +31,16 @@ export interface WeighingDictionariesState {
 
 export interface WeighingState {
   dictionaries: WeighingDictionariesState;
+  sessions: WeighingSessionsState;
+}
+
+export interface WeighingSessionsState {
+  status: string;
+  items: WeighingSession[];
+  total: number;
+  loading: boolean;
+  saving: boolean;
+  error: string | null;
 }
 
 const initialDictionariesState: WeighingDictionariesState = {
@@ -44,6 +58,14 @@ const initialDictionariesState: WeighingDictionariesState = {
 
 const initialState: WeighingState = {
   dictionaries: initialDictionariesState,
+  sessions: {
+    status: 'open',
+    items: [],
+    total: 0,
+    loading: false,
+    saving: false,
+    error: null,
+  },
 };
 
 const weighingSlice = createSlice({
@@ -123,6 +145,66 @@ const weighingSlice = createSlice({
       .addCase(restoreWeighingDictionaryItem.rejected, (state, action) => {
         state.dictionaries.actionId = null;
         state.dictionaries.error = action.payload ?? 'Не удалось восстановить запись';
+      })
+      .addCase(fetchWeighingSessions.pending, (state) => {
+        state.sessions.loading = true;
+        state.sessions.error = null;
+      })
+      .addCase(fetchWeighingSessions.fulfilled, (state, action) => {
+        state.sessions.loading = false;
+        state.sessions.items = action.payload.items;
+        state.sessions.total = action.payload.total;
+      })
+      .addCase(fetchWeighingSessions.rejected, (state, action) => {
+        state.sessions.loading = false;
+        state.sessions.items = [];
+        state.sessions.total = 0;
+        state.sessions.error = action.payload ?? 'Не удалось загрузить журнал рейсов';
+      })
+      .addCase(createWeighingSession.pending, (state) => {
+        state.sessions.saving = true;
+        state.sessions.error = null;
+      })
+      .addCase(createWeighingSession.fulfilled, (state, action) => {
+        state.sessions.saving = false;
+        if (state.sessions.items.some((item) => item.id === action.payload.id)) {
+          return;
+        }
+        state.sessions.items = [action.payload, ...state.sessions.items];
+        state.sessions.total += 1;
+      })
+      .addCase(createWeighingSession.rejected, (state, action) => {
+        state.sessions.saving = false;
+        state.sessions.error = action.payload ?? 'Не удалось сохранить взвешивание';
+      })
+      .addCase(closeWeighingSession.pending, (state) => {
+        state.sessions.saving = true;
+        state.sessions.error = null;
+      })
+      .addCase(closeWeighingSession.fulfilled, (state, action) => {
+        state.sessions.saving = false;
+        state.sessions.items = state.sessions.items
+          .filter((item) => !(state.sessions.status === 'open' && item.id === action.payload.id))
+          .map((item) => (item.id === action.payload.id ? action.payload : item));
+      })
+      .addCase(closeWeighingSession.rejected, (state, action) => {
+        state.sessions.saving = false;
+        state.sessions.error = action.payload ?? 'Не удалось закрыть взвешивание';
+      })
+      .addCase(cancelWeighingSession.pending, (state) => {
+        state.sessions.saving = true;
+        state.sessions.error = null;
+      })
+      .addCase(cancelWeighingSession.fulfilled, (state, action) => {
+        state.sessions.saving = false;
+        if (state.sessions.status === 'open') {
+          state.sessions.items = state.sessions.items.filter((item) => item.id !== action.payload);
+          state.sessions.total = Math.max(0, state.sessions.total - 1);
+        }
+      })
+      .addCase(cancelWeighingSession.rejected, (state, action) => {
+        state.sessions.saving = false;
+        state.sessions.error = action.payload ?? 'Не удалось отменить взвешивание';
       });
   },
 });

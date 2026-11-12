@@ -1,0 +1,325 @@
+'use client';
+
+import { Check, CircleCheck, TrashBin } from '@gravity-ui/icons';
+import { Button, Card, Chip, Input, Label, Spinner, Table, TextField } from '@heroui/react';
+import { useCallback, useEffect, useState } from 'react';
+
+import { toast } from '@/components/Toast';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  cancelWeighingSession,
+  closeWeighingSession,
+  createWeighingSession,
+  fetchWeighingSessions,
+} from '@/redux/weighing/weighingThunk';
+import type { WeighingSession } from '@/types/features/weighing';
+
+import { AgentLivePanel, formatTonnes } from '../Agent/AgentLivePanel';
+import { useAgentWeight } from '../Agent/useAgentWeight';
+
+const EMPTY_FORM = {
+  transportNumber: '',
+  trailerNumber: '',
+  driverName: '',
+};
+
+const COLUMNS = [
+  { id: 'id', name: '№', className: 'w-[70px]' },
+  { id: 'transport', name: 'Транспорт', className: 'min-w-[160px]' },
+  { id: 'trailer', name: 'Прицеп', className: 'min-w-[140px]' },
+  { id: 'driver', name: 'Водитель', className: 'min-w-[180px]' },
+  { id: 'weight', name: 'Вес 1-го, т', className: 'w-[140px]' },
+  { id: 'time', name: 'Время', className: 'w-[110px]' },
+  { id: 'actions', name: '', className: 'w-[180px]' },
+] as const;
+
+function timeOf(value: string): string {
+  return new Date(value).toLocaleTimeString('ru-RU');
+}
+
+export function OperatorConsole() {
+  const dispatch = useAppDispatch();
+  const { items, total, loading, saving, error } = useAppSelector(
+    (state) => state.weighing.sessions,
+  );
+  const { snapshot, connection, captureMeasurement, simulate } = useAgentWeight();
+
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [agentPending, setAgentPending] = useState(false);
+
+  const refresh = useCallback(() => {
+    void dispatch(fetchWeighingSessions({ status: 'open', page: 1, pageSize: 50 }));
+  }, [dispatch]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const isOnline = connection === 'online' && snapshot?.connected === true;
+  const canSave = isOnline && snapshot?.stable === true && !saving && !agentPending;
+
+  const handleSimulate = async (weightKg: number | null) => {
+    setAgentPending(true);
+    try {
+      await simulate(weightKg);
+    } catch (simulateError) {
+      toast.error(
+        simulateError instanceof Error ? simulateError.message : 'Команда эмулятору не выполнена',
+      );
+    } finally {
+      setAgentPending(false);
+    }
+  };
+
+  const handleFirstWeight = async () => {
+    if (!form.transportNumber.trim()) {
+      toast.error('Укажите номер транспортного средства');
+      return;
+    }
+    if (!snapshot?.stable) {
+      toast.error('Вес не стабилен — сохранение запрещено');
+      return;
+    }
+
+    setAgentPending(true);
+    try {
+      const measurement = await captureMeasurement();
+      const session = await dispatch(
+        createWeighingSession({
+          measurement,
+          transportNumber: form.transportNumber.trim(),
+          trailerNumber: form.trailerNumber.trim(),
+          driverName: form.driverName.trim(),
+        }),
+      ).unwrap();
+
+      toast.success(`Рейс №${session.id} сохранён: ${formatTonnes(session.firstWeightKg)} т`);
+      setForm(EMPTY_FORM);
+      refresh();
+    } catch (createError) {
+      toast.error(
+        typeof createError === 'string' ? createError : 'Не удалось сохранить взвешивание',
+      );
+    } finally {
+      setAgentPending(false);
+    }
+  };
+
+  const handleSecondWeight = async (session: WeighingSession) => {
+    if (!snapshot?.stable) {
+      toast.error('Вес не стабилен — сохранение запрещено');
+      return;
+    }
+
+    setAgentPending(true);
+    try {
+      const measurement = await captureMeasurement();
+      const closed = await dispatch(closeWeighingSession({ id: session.id, measurement })).unwrap();
+
+      toast.success(
+        `Рейс №${closed.id} закрыт: нетто ${formatTonnes(closed.netWeightKg ?? 0)} т`,
+      );
+      refresh();
+    } catch (closeError) {
+      toast.error(
+        typeof closeError === 'string' ? closeError : 'Не удалось закрыть взвешивание',
+      );
+    } finally {
+      setAgentPending(false);
+    }
+  };
+
+  const handleCancel = async (session: WeighingSession) => {
+    if (!window.confirm(`Отменить рейс №${session.id} (${session.transportNumber})?`)) {
+      return;
+    }
+
+    try {
+      await dispatch(cancelWeighingSession(session.id)).unwrap();
+      toast.success('Рейс отменён');
+      refresh();
+    } catch (cancelError) {
+      toast.error(
+        typeof cancelError === 'string' ? cancelError : 'Не удалось отменить рейс',
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <AgentLivePanel
+        connection={connection}
+        pending={agentPending}
+        snapshot={snapshot}
+        onSimulate={(weightKg) => void handleSimulate(weightKg)}
+      />
+
+      <Card className="border border-separator">
+        <Card.Header>
+          <Card.Title className="text-base">Первое взвешивание</Card.Title>
+          <Card.Description className="text-xs">
+            Вес берётся из подписанного измерения агента. Номер ТС обязателен, прицеп и водитель —
+            по желанию.
+          </Card.Description>
+        </Card.Header>
+        <Card.Content className="grid gap-4 sm:grid-cols-3">
+          <TextField isRequired className="w-full">
+            <Label>Номер ТС</Label>
+            <Input
+              fullWidth
+              placeholder="А123ВС77"
+              value={form.transportNumber}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, transportNumber: event.target.value }))
+              }
+            />
+          </TextField>
+          <TextField className="w-full">
+            <Label>Прицеп</Label>
+            <Input
+              fullWidth
+              placeholder="ЕА1234-77"
+              value={form.trailerNumber}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, trailerNumber: event.target.value }))
+              }
+            />
+          </TextField>
+          <TextField className="w-full">
+            <Label>Водитель</Label>
+            <Input
+              fullWidth
+              placeholder="Иванов Иван Иванович"
+              value={form.driverName}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, driverName: event.target.value }))
+              }
+            />
+          </TextField>
+        </Card.Content>
+        <Card.Footer className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted text-xs">
+            {snapshot?.stable
+              ? `Готово к сохранению: ${formatTonnes(snapshot.weightKg)} т`
+              : 'Ожидание стабильного веса на платформе'}
+          </p>
+          <Button
+            isDisabled={!canSave}
+            variant="primary"
+            onPress={() => void handleFirstWeight()}
+          >
+            {saving || agentPending ? <Spinner color="current" size="sm" /> : <Check className="size-4" />}
+            Сохранить первое
+          </Button>
+        </Card.Footer>
+      </Card>
+
+      <Card className="border border-separator">
+        <Card.Header className="flex flex-row items-center justify-between gap-3">
+          <div>
+            <Card.Title className="text-base">Открытые рейсы</Card.Title>
+            <Card.Description className="text-xs">
+              Ожидают второго взвешивания. Всего: {total}.
+            </Card.Description>
+          </div>
+          <Button isDisabled={loading} size="sm" variant="secondary" onPress={refresh}>
+            Обновить
+          </Button>
+        </Card.Header>
+        <Card.Content>
+          {error ? (
+            <p className="text-danger mb-3 text-sm">{error}</p>
+          ) : null}
+
+          {loading && items.length === 0 ? (
+            <div className="flex justify-center py-10">
+              <Spinner color="accent" size="lg" />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <CircleCheck className="text-muted size-8" />
+              <p className="text-sm font-medium">Открытых рейсов нет</p>
+              <p className="text-muted text-xs">
+                Сохраните первое взвешивание — рейс появится здесь.
+              </p>
+            </div>
+          ) : (
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Открытые рейсы" className="min-w-[860px]">
+                  <Table.Header columns={[...COLUMNS]}>
+                    {(column) => (
+                      <Table.Column
+                        isRowHeader={column.id === 'id'}
+                        className={column.className}
+                      >
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body>
+                    {items.map((session, index) => (
+                      <Table.Row
+                        key={session.id}
+                        id={String(session.id)}
+                        className={index === items.length - 1 ? '[&_td]:border-b-0' : ''}
+                      >
+                        <Table.Cell>
+                          <span className="text-muted font-mono text-xs">{session.id}</span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className="font-medium">{session.transportNumber}</span>
+                        </Table.Cell>
+                        <Table.Cell>{session.trailerNumber || '—'}</Table.Cell>
+                        <Table.Cell>{session.driverName || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <span className="font-mono tabular-nums">
+                            {formatTonnes(session.firstWeightKg)}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className="text-muted text-xs">
+                            {timeOf(session.firstMeasuredAt)}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              isDisabled={!canSave}
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => void handleSecondWeight(session)}
+                            >
+                              <Check className="size-3.5" />
+                              Второе
+                            </Button>
+                            <Button
+                              isIconOnly
+                              aria-label="Отменить рейс"
+                              isDisabled={saving}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleCancel(session)}
+                            >
+                              <TrashBin className="text-danger size-4" />
+                            </Button>
+                          </div>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          )}
+        </Card.Content>
+      </Card>
+
+      <p className="text-muted text-xs">
+        Тестовый режим: подпись измерения проверяется сервером, повторная отправка того же
+        измерения не создаёт дубль. Для реального поста эмулятор отключается в
+        <code className="bg-default mx-1 rounded px-1 py-0.5">appsettings.json</code>.
+      </p>
+    </div>
+  );
+}
