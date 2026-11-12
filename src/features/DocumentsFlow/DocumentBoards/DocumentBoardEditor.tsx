@@ -1,12 +1,22 @@
 'use client';
 
-import { Button, Input, Label, Spinner, TextField } from '@heroui/react';
-import { useTheme } from 'next-themes';
+import {
+  ArrowLeft,
+  ArrowRotateRight,
+  Clock,
+  FileText,
+  Persons,
+  Shapes3,
+  TriangleExclamation,
+} from '@gravity-ui/icons';
+import { Button, Chip, Input, Label, Spinner, TextField } from '@heroui/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 
-import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import { apiFetch } from '@/lib/api';
+import { isDarkAppTheme } from '@/lib/theme';
+import { cn, formatDateHumanized } from '@/lib/utils';
 import { store } from '@/redux/store';
 
 import {
@@ -19,6 +29,7 @@ import {
   type DocumentBoardScene,
   type DocumentBoardUser,
 } from './boardApi';
+import { DocumentBoardParticipantsDialog } from './DocumentBoardParticipantsDialog';
 
 type BoardEditor = {
   setTheme: (theme: 'light' | 'dark') => void;
@@ -53,7 +64,16 @@ function loadBoardApi(src: string): Promise<void> {
 }
 
 function themeOf(resolvedTheme: string | undefined): 'light' | 'dark' {
-  return resolvedTheme === 'dark' ? 'dark' : 'light';
+  return isDarkAppTheme(resolvedTheme) ? 'dark' : 'light';
+}
+
+/** Свежая схема приходит с `files: []`; Excalidraw ждёт объект и без него не рисует доску. */
+function normalizeScene(scene: DocumentBoardScene | undefined): DocumentBoardScene {
+  const files = scene?.files;
+  return {
+    elements: Array.isArray(scene?.elements) ? scene.elements : [],
+    files: files && typeof files === 'object' && !Array.isArray(files) ? files : {},
+  };
 }
 
 export function DocumentBoardEditor({ boardId }: { boardId: number }) {
@@ -65,14 +85,14 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
   const [title, setTitle] = useState('');
   const [participants, setParticipants] = useState<DocumentBoardUser[]>([]);
   const [peopleOpen, setPeopleOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [found, setFound] = useState<DocumentBoardUser[]>([]);
   const [live, setLive] = useState(false);
   const editorRef = useRef<BoardEditor | null>(null);
   const boardRef = useRef<DocumentBoardDetail | null>(null);
   const themeRef = useRef(resolvedTheme);
-  boardRef.current = board;
-  themeRef.current = resolvedTheme;
+
+  useEffect(() => {
+    boardRef.current = board;
+  }, [board]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,25 +114,6 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
       cancelled = true;
     };
   }, [boardId]);
-
-  useEffect(() => {
-    const text = query.trim();
-    if (text.length < 2) {
-      setFound([]);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({ query: text });
-      void apiFetch<{ users: DocumentBoardUser[] }>(documentsFlowUrl('/users/search', params), {
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${store.getState().auth.accessToken ?? ''}` },
-        isCustomErrorHandler: true,
-      })
-        .then((data) => setFound(data.users))
-        .catch(() => setFound([]));
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
 
   useEffect(() => {
     const current = boardRef.current;
@@ -183,7 +184,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           boardId: current.id,
           token,
           theme: themeOf(themeRef.current),
-          scene: current.scene,
+          scene: normalizeScene(current.scene),
         });
         if (disposed) {
           editor.destroy();
@@ -210,16 +211,25 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
   }, [board?.id]);
 
   useEffect(() => {
+    themeRef.current = resolvedTheme;
     editorRef.current?.setTheme(themeOf(resolvedTheme));
   }, [resolvedTheme]);
 
   const saveTitle = async () => {
     if (!board?.canManage) return;
     const nextTitle = title.trim();
-    if (nextTitle === '' || nextTitle === board.title) return;
-    const next = await updateDocumentBoard(board.id, { title: nextTitle });
-    setBoard(next);
-    setTitle(next.title);
+    if (nextTitle === '') {
+      setTitle(board.title);
+      return;
+    }
+    if (nextTitle === board.title) return;
+    try {
+      const next = await updateDocumentBoard(board.id, { title: nextTitle });
+      setBoard(next);
+      setTitle(next.title);
+    } catch {
+      setTitle(board.title);
+    }
   };
 
   const saveParticipants = async (nextParticipants: DocumentBoardUser[]) => {
@@ -237,13 +247,32 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
   };
 
   if (failed) {
-    return <p className="text-muted p-4 text-sm">Схема недоступна.</p>;
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center p-4">
+        <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-sm">
+          <div className="bg-danger/10 text-danger grid size-12 place-items-center rounded-2xl">
+            <TriangleExclamation className="size-6" />
+          </div>
+          <div>
+            <h1 className="text-base font-semibold">Схема недоступна</h1>
+            <p className="text-muted mt-1 text-sm text-pretty">
+              Возможно, доступ отозван или схема была удалена.
+            </p>
+          </div>
+          <Button size="sm" variant="secondary" onPress={() => router.push('/document-boards')}>
+            <ArrowLeft className="size-4" />
+            Все схемы
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (!board) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
+      <div className="flex h-[calc(100dvh-4rem)] flex-col items-center justify-center gap-3">
         <Spinner color="accent" size="lg" />
+        <p className="text-muted text-sm">Открываем схему…</p>
       </div>
     );
   }
@@ -252,86 +281,131 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
     board.documentId && board.documentDirection
       ? `/${board.documentDirection === 'incoming' ? 'document-in' : 'document-out'}?doc=${board.documentId}`
       : null;
-  const taken = new Set([board.me.id, ...participants.map((user) => user.id)]);
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col">
-      <div className="border-border flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <Button size="sm" variant="ghost" onPress={() => router.push(documentHref ?? '/document-boards')}>
-          Назад
-        </Button>
-        {board.canManage ? (
-          <TextField className="min-w-[12rem] flex-1" name="board-editor-title">
-            <Label className="sr-only">Название</Label>
-            <Input
-              value={title}
-              variant="secondary"
-              onBlur={() => void saveTitle()}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </TextField>
-        ) : (
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{board.title}</span>
-        )}
-        <span className="text-muted text-xs">{live ? 'Совместно' : 'Только сохранение'}</span>
-        {documentHref ? (
-          <Button size="sm" variant="ghost" onPress={() => router.push('/document-boards')}>
-            Все схемы
+    <div className="bg-surface flex h-[calc(100dvh-4rem)] min-h-0 flex-col">
+      <header className="border-separator/60 bg-surface relative z-10 shrink-0 border-b">
+        <div
+          aria-hidden="true"
+          className="from-accent/10 pointer-events-none absolute inset-0 bg-gradient-to-r via-transparent to-transparent"
+        />
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 md:px-4">
+          <Button
+            className="text-muted -ml-2 shrink-0"
+            size="sm"
+            variant="ghost"
+            onPress={() => router.push('/document-boards')}
+          >
+            <ArrowLeft className="size-4" />
+            <span className="hidden sm:inline">Все схемы</span>
           </Button>
-        ) : null}
-        {board.canManage ? (
-          <Button size="sm" variant="ghost" onPress={() => setPeopleOpen((open) => !open)}>
-            Участники ({participants.length})
-          </Button>
-        ) : null}
-      </div>
-      {peopleOpen && board.canManage ? (
-        <div className="border-border flex flex-col gap-2 border-b px-3 py-2">
-          <div className="flex flex-wrap gap-1">
-            {participants.map((user) => (
-              <Button
-                key={user.id}
-                size="sm"
-                variant="secondary"
-                onPress={() => void saveParticipants(participants.filter((item) => item.id !== user.id))}
-              >
-                {user.fullName} ×
-              </Button>
-            ))}
-            {participants.length === 0 ? <span className="text-muted text-xs">Пока только вы</span> : null}
+
+          <span aria-hidden className="bg-separator/60 hidden h-7 w-px sm:block" />
+
+          <div className="bg-accent/10 text-accent ring-accent/15 grid size-9 shrink-0 place-items-center rounded-xl ring-1">
+            <Shapes3 className="size-5" />
           </div>
-          <TextField className="max-w-sm" name="board-participant-search">
-            <Label className="sr-only">Найти сотрудника</Label>
-            <Input
-              placeholder="Найти сотрудника"
-              value={query}
-              variant="secondary"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </TextField>
-          {found
-            .filter((user) => !taken.has(user.id))
-            .map((user) => (
-              <button
-                key={user.id}
-                className="text-left text-sm"
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setFound([]);
-                  void saveParticipants([...participants, user]);
-                }}
-              >
-                {user.fullName}
-              </button>
-            ))}
+
+          <div className="min-w-0 flex-1">
+            {board.canManage ? (
+              <TextField className="block w-full max-w-md" name="board-editor-title">
+                <Label className="sr-only">Название схемы</Label>
+                <Input
+                  className="h-8 text-sm font-semibold"
+                  value={title}
+                  variant="secondary"
+                  onBlur={() => void saveTitle()}
+                  onChange={(event) => setTitle(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                />
+              </TextField>
+            ) : (
+              <h1 className="truncate text-sm font-semibold">{board.title}</h1>
+            )}
+
+            <div className="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              {documentHref ? (
+                <Link
+                  className="hover:text-accent inline-flex min-w-0 items-center gap-1 transition-colors"
+                  href={documentHref}
+                >
+                  <FileText className="size-3.5 shrink-0" />
+                  <span className="max-w-[22rem] truncate">Документ: {board.documentName}</span>
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <FileText className="size-3.5 shrink-0" />
+                  Без документа
+                </span>
+              )}
+              <span aria-hidden className="hidden sm:inline">·</span>
+              <span className="inline-flex shrink-0 items-center gap-1">
+                <Clock className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">Изменена&nbsp;</span>
+                {formatDateHumanized(board.updatedAt)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Chip
+              className="hidden shrink-0 md:inline-flex"
+              color={live ? 'success' : 'default'}
+              size="sm"
+              variant="soft"
+            >
+              <span
+                aria-hidden
+                className={cn('size-1.5 rounded-full', live ? 'bg-success' : 'bg-muted')}
+              />
+              {live ? 'Совместно' : 'Только сохранение'}
+            </Chip>
+            {board.canManage ? (
+              <Button size="sm" variant="secondary" onPress={() => setPeopleOpen(true)}>
+                <Persons className="size-4" />
+                <span className="hidden md:inline">Участники</span>
+                <Chip color="default" size="sm" variant="soft" className="ms-0.5">
+                  {participants.length}
+                </Chip>
+              </Button>
+            ) : null}
+          </div>
         </div>
-      ) : null}
+      </header>
+
       {editorFailed ? (
-        <p className="text-muted p-4 text-sm">Редактор схем недоступен.</p>
+        <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+          <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-sm">
+            <div className="bg-warning/10 text-warning grid size-12 place-items-center rounded-2xl">
+              <TriangleExclamation className="size-6" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">Редактор не загрузился</h2>
+              <p className="text-muted mt-1 text-sm text-pretty">
+                Не удалось подключиться к сервису схем. Проверьте соединение и попробуйте ещё раз.
+              </p>
+            </div>
+            <Button size="sm" variant="secondary" onPress={() => window.location.reload()}>
+              <ArrowRotateRight className="size-4" />
+              Обновить страницу
+            </Button>
+          </div>
+        </div>
       ) : (
         <div id="document-board-editor" className="relative min-h-0 flex-1" />
       )}
+
+      {board.canManage ? (
+        <DocumentBoardParticipantsDialog
+          isOpen={peopleOpen}
+          me={board.me}
+          participants={participants}
+          onOpenChange={setPeopleOpen}
+          onParticipantsChange={saveParticipants}
+        />
+      ) : null}
     </div>
   );
 }

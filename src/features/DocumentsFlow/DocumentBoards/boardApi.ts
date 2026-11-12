@@ -105,6 +105,16 @@ export async function saveDocumentBoardScene(
   });
 }
 
+export async function searchDocumentBoardUsers(query: string): Promise<DocumentBoardUser[]> {
+  const params = new URLSearchParams({ query });
+  const data = await apiFetch<{ users: DocumentBoardUser[] }>(documentsFlowUrl('/users/search', params), {
+    credentials: 'include',
+    headers: authHeaders(),
+    isCustomErrorHandler: true,
+  });
+  return data.users;
+}
+
 export async function deleteDocumentBoard(boardId: number): Promise<void> {
   await apiFetch<void>(documentsFlowUrl(`/boards/${boardId}`), {
     method: 'DELETE',
