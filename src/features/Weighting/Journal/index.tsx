@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, Magnifier, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, Magnifier, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   cancelWeighingSession,
@@ -79,6 +80,7 @@ export default function Journal() {
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
   const [detailId, setDetailId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const reload = useCallback(() => {
     void dispatch(
@@ -139,6 +141,34 @@ export default function Journal() {
     }
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const query = new URLSearchParams({ status });
+      if (search) {
+        query.set('search', search);
+      }
+      if (dateFrom) {
+        query.set('dateFrom', dateFrom);
+      }
+      if (dateTo) {
+        query.set('dateTo', dateTo);
+      }
+
+      await downloadAuthedFile(
+        `/spa/api/weighing/sessions/export?${query.toString()}`,
+        `weighing-journal-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
+      toast.success('CSV сформирован');
+    } catch (exportError) {
+      toast.error(
+        exportError instanceof Error ? exportError.message : 'Не удалось выгрузить журнал',
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="flex flex-col gap-3">
@@ -148,6 +178,15 @@ export default function Journal() {
           <Chip size="sm" variant="secondary">
             {total.toLocaleString('ru-RU')} рейсов
           </Chip>
+          <Button
+            isDisabled={exporting}
+            size="sm"
+            variant="secondary"
+            onPress={() => void handleExport()}
+          >
+            {exporting ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
+            Экспорт CSV
+          </Button>
         </div>
         <p className="text-muted max-w-3xl text-sm">
           Все рейсы поста: открытые, закрытые и отменённые. Карточка показывает реквизиты и
