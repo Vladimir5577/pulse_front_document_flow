@@ -1,0 +1,150 @@
+import { createAsyncThunk } from '@reduxjs/toolkit';
+
+import { getWeighingDictionary } from '@/features/Weighting/Dictionaries/dictionarySchema';
+import {
+  demoDeleteDictionary,
+  demoListDictionary,
+  demoRestoreDictionary,
+  demoSaveDictionary,
+} from '@/features/Weighting/Dictionaries/demoRepository';
+import { apiFetch } from '@/lib/api';
+import type {
+  WeighingDictionaryListParams,
+  WeighingDictionaryListResponse,
+  WeighingDictionaryPayload,
+  WeighingDictionaryRecord,
+  WeighingDictionarySaveParams,
+} from '@/types/features/weighing';
+
+import type { RootState } from '../store';
+
+const BASE = '/spa/api/weighing/dictionaries';
+
+/**
+ * Ð”ÐµÐ¼Ð¾-Ñ€ÐµÐ¶Ð¸Ð¼ Ð´Ð»Ñ ÐºÐ°Ñ€ÐºÐ°ÑÐ° Ð±ÐµÐ· Ð±ÑÐºÐµÐ½Ð´Ð°: NEXT_PUBLIC_WEIGHING_DEMO=1.
+ * Ð’ Ð¾Ð±Ñ‹Ñ‡Ð½Ð¾Ð¼ Ñ€ÐµÐ¶Ð¸Ð¼Ðµ Ð²ÑÐµ Ð·Ð°Ð¿Ñ€Ð¾ÑÑ‹ Ð¸Ð´ÑƒÑ‚ Ð² go_weighing_service.
+ */
+export const isWeighingDemoMode = process.env.NEXT_PUBLIC_WEIGHING_DEMO === '1';
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return 'ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð²Ñ‹Ð¿Ð¾Ð»Ð½Ð¸Ñ‚ÑŒ Ð·Ð°Ð¿Ñ€Ð¾Ñ';
+}
+
+/** ÐŸÐ¾Ñ€Ñ‚Ð°Ð» Ñ…Ñ€Ð°Ð½Ð¸Ñ‚ JWT Ð² Redux; ÑÐµÑ€Ð²Ð¸Ñ Ð²ÐµÑÐ¾Ð²Ð¾Ð¹ Ð¿Ñ€Ð¸Ð½Ð¸Ð¼Ð°ÐµÑ‚ Ñ‚Ð¾Ñ‚ Ð¶Ðµ Ñ‚Ð¾ÐºÐµÐ½. */
+function authHeaders(state: RootState): Record<string, string> {
+  const token = state.auth.accessToken;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export const fetchWeighingDictionary = createAsyncThunk<
+  WeighingDictionaryListResponse,
+  WeighingDictionaryListParams,
+  { rejectValue: string; state: RootState }
+>('weighing/dictionaries/fetch', async (params, { rejectWithValue, getState }) => {
+  if (!getWeighingDictionary(params.code)) {
+    return rejectWithValue('Ð¡Ð¿Ñ€Ð°Ð²Ð¾Ñ‡Ð½Ð¸Ðº Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½');
+  }
+
+  try {
+    if (isWeighingDemoMode) {
+      return await demoListDictionary(params);
+    }
+
+    const query = new URLSearchParams({
+      page: String(params.page),
+      pageSize: String(params.pageSize),
+    });
+    if (params.search.trim()) {
+      query.set('search', params.search.trim());
+    }
+
+    return await apiFetch<WeighingDictionaryListResponse>(
+      `${BASE}/${params.code}?${query.toString()}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(getState()),
+      },
+    );
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const saveWeighingDictionaryItem = createAsyncThunk<
+  WeighingDictionaryRecord,
+  WeighingDictionarySaveParams,
+  { rejectValue: string; state: RootState }
+>('weighing/dictionaries/save', async ({ code, id, payload }, { rejectWithValue, getState }) => {
+  if (!getWeighingDictionary(code)) {
+    return rejectWithValue('Ð¡Ð¿Ñ€Ð°Ð²Ð¾Ñ‡Ð½Ð¸Ðº Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½');
+  }
+
+  try {
+    if (isWeighingDemoMode) {
+      return await demoSaveDictionary(code, payload, id);
+    }
+
+    return await apiFetch<WeighingDictionaryRecord>(
+      id ? `${BASE}/${code}/${id}` : `${BASE}/${code}`,
+      {
+        method: id ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(getState()),
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const deleteWeighingDictionaryItem = createAsyncThunk<
+  number,
+  { code: string; id: number },
+  { rejectValue: string; state: RootState }
+>('weighing/dictionaries/delete', async ({ code, id }, { rejectWithValue, getState }) => {
+  try {
+    if (isWeighingDemoMode) {
+      await demoDeleteDictionary(code, id);
+    } else {
+      await apiFetch<null>(`${BASE}/${code}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: authHeaders(getState()),
+      });
+    }
+    return id;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export const restoreWeighingDictionaryItem = createAsyncThunk<
+  number,
+  { code: string; id: number },
+  { rejectValue: string; state: RootState }
+>('weighing/dictionaries/restore', async ({ code, id }, { rejectWithValue, getState }) => {
+  try {
+    if (isWeighingDemoMode) {
+      await demoRestoreDictionary(code, id);
+    } else {
+      await apiFetch<null>(`${BASE}/${code}/${id}/restore`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders(getState()),
+      });
+    }
+    return id;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});
+
+export type { WeighingDictionaryPayload };

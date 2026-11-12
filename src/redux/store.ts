@@ -26,6 +26,7 @@ import tasksSlice from '@/redux/tasks/tasksSlice';
 import taskViewSlice from '@/redux/taskView/slices';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import voicemailSlice from '@/redux/voicemail/voicemailSlice';
+import weighingSlice from '@/redux/weighing/weighingSlice';
 import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
 
 const appReducer = combineReducers({
@@ -56,6 +57,7 @@ const appReducer = combineReducers({
   taskView: taskViewSlice,
   helpDeskTour: helpDeskTourSlice,
   voicemail: voicemailSlice,
+  weighing: weighingSlice,
 });
 
 // при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».

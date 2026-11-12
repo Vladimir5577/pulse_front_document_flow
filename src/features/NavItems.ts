@@ -19,6 +19,9 @@ import {
   Pencil,
   CircleCheck,
   Handset,
+  ScalesBalanced,
+  Terminal,
+  Database,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -176,6 +179,20 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
   ],
 } as const;
 
+/** Весовая: пульт, журналы, справочники, отчёты, настройки. */
+export const NAV_WEIGHING_GROUP: NavGroup = {
+  id: 'weighing',
+  label: 'Весовая',
+  items: [
+    { href: '/weighing/overview', icon: ScalesBalanced, label: 'Обзор' },
+    { href: '/weighing/operator', icon: Terminal, label: 'Пульт оператора' },
+    { href: '/weighing/journal', icon: ListCheck, label: 'Журналы' },
+    { href: '/weighing/dictionaries', icon: Database, label: 'Справочники' },
+    { href: '/weighing/reports', icon: ChartColumn, label: 'Отчёты' },
+    { href: '/weighing/settings', icon: Gear, label: 'Настройки' },
+  ],
+} as const;
+
 export const NAV_OTHER_GROUP: NavGroup = {
   id: 'other',
   label: 'Прочее',
@@ -193,6 +210,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
   NAV_INVENTORY_GROUP,
+  NAV_WEIGHING_GROUP,
   NAV_OTHER_GROUP,
 ] as const;
 
@@ -203,6 +221,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
   ...NAV_INVENTORY_GROUP.items,
+  ...NAV_WEIGHING_GROUP.items,
   ...NAV_OTHER_GROUP.items,
 ] as const;
 
