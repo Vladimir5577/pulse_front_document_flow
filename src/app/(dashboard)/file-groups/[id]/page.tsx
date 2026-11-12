@@ -20,7 +20,7 @@ export default function FileGroupPage({ params }: { params: Promise<{ id: string
         </div>
       }
     >
-      <FileGroupBrowser groupId={groupId} />
+      <FileGroupBrowser key={groupId} groupId={groupId} />
     </Suspense>
   );
 }

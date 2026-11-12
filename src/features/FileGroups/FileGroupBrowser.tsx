@@ -3,7 +3,9 @@
 import {
   ArrowDownToLine,
   ArrowLeft,
+  ArrowRight,
   ArrowRotateRight,
+  ArrowUp,
   ChevronRight,
   CloudArrowUpIn,
   CrownDiamond,
@@ -134,6 +136,7 @@ function folderContentsLabel(stats?: { folders: number; files: number }): string
 }
 
 const LG_MEDIA = '(min-width: 1024px)';
+const FOLDER_HISTORY_LIMIT = 50;
 /** Свой тип, не `Files`: иначе правая панель примет перенос за загрузку с диска. */
 const FILE_CARD_DRAG = 'application/x-file-group-file';
 
@@ -168,6 +171,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const fileId = fileParam ? Number.parseInt(fileParam, 10) : undefined;
   const requestedFolderId = folderId && folderId > 0 ? folderId : null;
   const requestedFileId = fileId && fileId > 0 ? fileId : null;
+
+  const [folderHistory, setFolderHistory] = useState<{
+    ids: Array<number | null>;
+    index: number;
+  }>(() => ({ ids: [requestedFolderId], index: 0 }));
 
   const [detail, setDetail] = useState<FileGroupDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -388,6 +396,59 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const path = useMemo(() => findTreePath(tree, panelFolderId), [panelFolderId, tree]);
 
+  const folderUrl = useCallback(
+    (id: number | null) => (id === null ? `/file-groups/${groupId}` : `/file-groups/${groupId}?folder=${id}`),
+    [groupId],
+  );
+
+  const rememberFolder = useCallback(
+    (id: number | null, mode: 'push' | 'replace' = 'push') => {
+      setFolderHistory((prev) => {
+        if (mode === 'replace') {
+          if (prev.ids[prev.index] === id) return prev;
+          const ids = [...prev.ids];
+          ids[prev.index] = id;
+          return { ...prev, ids };
+        }
+        if (prev.ids[prev.index] === id) return prev;
+        const ids = [...prev.ids.slice(0, prev.index + 1), id];
+        if (ids.length > FOLDER_HISTORY_LIMIT) ids.shift();
+        return { ids, index: ids.length - 1 };
+      });
+    },
+    [],
+  );
+
+  const navigateFolder = useCallback(
+    (id?: number | null, options?: { replace?: boolean }) => {
+      setSelectedFileKey(null);
+      rememberFolder(id ?? null, options?.replace ? 'replace' : 'push');
+      router.replace(folderUrl(id ?? null), { scroll: false });
+    },
+    [folderUrl, rememberFolder, router],
+  );
+
+  const goHistory = useCallback(
+    (delta: -1 | 1) => {
+      const target = folderHistory.index + delta;
+      if (target < 0 || target >= folderHistory.ids.length) return;
+      setSelectedFileKey(null);
+      setFolderHistory((prev) => ({ ...prev, index: target }));
+      router.replace(folderUrl(folderHistory.ids[target] ?? null), { scroll: false });
+    },
+    [folderHistory, folderUrl, router],
+  );
+
+  const parentFolderId = useMemo(() => {
+    if (panelFolderId === null) return null;
+    const parent = path.at(-2);
+    return parent ? (folderIdFromKey(parent.id) ?? null) : null;
+  }, [panelFolderId, path]);
+
+  const canGoBack = folderHistory.index > 0;
+  const canGoForward = folderHistory.index < folderHistory.ids.length - 1;
+  const canGoUp = panelFolderId !== null;
+
   // Раскрываем путь к текущей папке. При активном фильтре — ещё и ветки с
   // совпадениями: иначе папка с найденным файлом остаётся свёрнутой и фильтр
   // выглядит пустым.
@@ -413,17 +474,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     if ((file.folderId ?? null) === panelFolderId) return;
     const params = new URLSearchParams({ file: String(file.id) });
     if (file.folderId != null) params.set('folder', String(file.folderId));
+    rememberFolder(file.folderId ?? null, 'replace');
     router.replace(`/file-groups/${groupId}?${params}`, { scroll: false });
-  }, [detail, groupId, panelFolderId, requestedFileId, router]);
-
-  const openFolder = useCallback(
-    (id?: number | null) => {
-      router.replace(id ? `/file-groups/${groupId}?folder=${id}` : `/file-groups/${groupId}`, {
-        scroll: false,
-      });
-    },
-    [groupId, router],
-  );
+  }, [detail, groupId, panelFolderId, rememberFolder, requestedFileId, router]);
 
   const openFile = useCallback(
     (file: FileGroupFileItem) => {
@@ -557,17 +610,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       const targetFolderId = folderIdFromKey(nextKey);
       if (targetFolderId !== undefined) {
         setSelectedFileKey(null);
-        openFolder(targetFolderId);
+        navigateFolder(targetFolderId);
         setMobileShowContent(true);
         return;
       }
       setSelectedFileKey(nextKey);
       const fileId = fileIdFromKey(nextKey);
       const file = detail?.files.find((item) => item.id === fileId);
-      if (file && file.folderId !== panelFolderId) openFolder(file.folderId);
+      if (file && file.folderId !== panelFolderId) navigateFolder(file.folderId);
       setMobileShowContent(true);
     },
-    [detail, openFolder, panelFolderId],
+    [detail, navigateFolder, panelFolderId],
   );
 
   const handleCreateFolder = useCallback(async () => {
@@ -660,13 +713,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         const next = await deleteFileGroupFolder(groupId, id);
         apply(next);
         // Сервер отвечает содержимым родителя удалённой папки — туда и уводим.
-        if (id === panelFolderId) openFolder(next.folderId ?? null);
+        if (id === panelFolderId) navigateFolder(next.folderId ?? null, { replace: true });
         toast.success('Папка удалена');
       } catch {
         // apiFetch показывает причину
       }
     },
-    [apply, confirmDialog, groupId, openFolder, panelFolderId],
+    [apply, confirmDialog, groupId, navigateFolder, panelFolderId],
   );
 
   const handleDeleteFile = useCallback(
@@ -990,80 +1043,109 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       ) : null}
 
       <div className="bg-surface flex h-full min-h-0 min-w-0 flex-col">
-        <div className="border-separator/50 flex shrink-0 flex-wrap items-end justify-between gap-2 border-b px-3 pb-2.5 pt-2.5 md:px-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {!isLg ? (
-              <Button
-                className="-ml-2 h-7 self-start px-2"
+        <div className="border-separator/50 flex shrink-0 flex-col gap-1 border-b px-3 pb-2.5 pt-2.5 md:px-4">
+          {!isLg ? (
+            <Button
+              className="-ml-2 h-7 self-start px-2"
+              size="sm"
+              variant="ghost"
+              onPress={() => {
+                setSelectedFileKey(null);
+                setMobileShowContent(false);
+              }}
+            >
+              <ArrowLeft className="size-4" />
+              К структуре
+            </Button>
+          ) : null}
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5">
+              <ButtonIcon
+                label="Назад"
                 size="sm"
                 variant="ghost"
-                onPress={() => {
-                  setSelectedFileKey(null);
-                  setMobileShowContent(false);
-                }}
+                isDisabled={!canGoBack}
+                onPress={() => goHistory(-1)}
               >
                 <ArrowLeft className="size-4" />
-                К структуре
-              </Button>
-            ) : null}
-            {path.length > 1 ? (
-              <nav aria-label="Путь по папкам" className="text-muted flex flex-wrap items-center gap-0.5 text-[11px]">
-                <button
-                  className="hover:bg-default/60 hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium transition-colors"
-                  type="button"
-                  onClick={() => {
-                    setSelectedFileKey(null);
-                    openFolder(null);
-                  }}
-                >
-                  <House className="size-3" />
-                  Корень
-                </button>
-                {path.slice(1, -1).map((node) => {
-                  const id = folderIdFromKey(node.id);
-                  return (
-                    <span key={node.id} className="flex min-w-0 items-center gap-0.5">
-                      <ChevronRight className="size-3 shrink-0 opacity-60" />
-                      <button
-                        className="hover:bg-default/60 hover:text-foreground max-w-48 truncate rounded px-1 py-0.5 font-medium transition-colors"
-                        title={node.name}
-                        type="button"
-                        onClick={() => {
-                          setSelectedFileKey(null);
-                          openFolder(id ?? null);
-                        }}
-                      >
-                        {node.name}
-                      </button>
-                    </span>
-                  );
-                })}
-              </nav>
-            ) : null}
-            <div className="flex min-w-0 items-baseline gap-2">
-              <h2 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
-                {panelTitle}
-              </h2>
-              {panelContentsLabel ? (
-                <span className="text-muted hidden shrink-0 text-xs sm:inline">{panelContentsLabel}</span>
-              ) : null}
+              </ButtonIcon>
+              <ButtonIcon
+                label="Вперёд"
+                size="sm"
+                variant="ghost"
+                isDisabled={!canGoForward}
+                onPress={() => goHistory(1)}
+              >
+                <ArrowRight className="size-4" />
+              </ButtonIcon>
+              <ButtonIcon
+                label="На уровень выше"
+                size="sm"
+                variant="ghost"
+                isDisabled={!canGoUp}
+                onPress={() => navigateFolder(parentFolderId)}
+              >
+                <ArrowUp className="size-4" />
+              </ButtonIcon>
+              <span aria-hidden className="bg-separator/60 mx-1 h-5 w-px shrink-0" />
+              <ButtonIcon
+                label="Обновить"
+                size="sm"
+                variant="ghost"
+                isDisabled={refreshing || moving}
+                isPending={refreshing}
+                onPress={() => void refresh()}
+              >
+                {refreshing ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <ArrowRotateRight className="size-4" />
+                )}
+              </ButtonIcon>
             </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <ButtonIcon
-              label="Обновить"
-              size="sm"
-              variant="secondary"
-              isDisabled={refreshing || moving}
-              isPending={refreshing}
-              onPress={() => void refresh()}
+            <nav
+              aria-label="Путь по папкам"
+              className="text-muted flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-[11px]"
             >
-              {refreshing ? (
-                <Spinner color="current" size="sm" />
-              ) : (
-                <ArrowRotateRight className="size-4" />
-              )}
-            </ButtonIcon>
+              <button
+                className="hover:bg-default/60 hover:text-foreground inline-flex items-center gap-1 rounded px-1 py-0.5 font-medium transition-colors"
+                type="button"
+                onClick={() => {
+                  setSelectedFileKey(null);
+                  navigateFolder(null);
+                }}
+              >
+                <House className="size-3" />
+                Корень
+              </button>
+              {path.slice(1, -1).map((node) => {
+                const id = folderIdFromKey(node.id);
+                return (
+                  <span key={node.id} className="flex min-w-0 items-center gap-0.5">
+                    <ChevronRight className="size-3 shrink-0 opacity-60" />
+                    <button
+                      className="hover:bg-default/60 hover:text-foreground max-w-48 truncate rounded px-1 py-0.5 font-medium transition-colors"
+                      title={node.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedFileKey(null);
+                        navigateFolder(id ?? null);
+                      }}
+                    >
+                      {node.name}
+                    </button>
+                  </span>
+                );
+              })}
+            </nav>
+          </div>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
+              {panelTitle}
+            </h2>
+            {panelContentsLabel ? (
+              <span className="text-muted hidden shrink-0 text-xs sm:inline">{panelContentsLabel}</span>
+            ) : null}
           </div>
         </div>
 
@@ -1164,7 +1246,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                                 type="button"
                                 onClick={() => {
                                   setSelectedFileKey(null);
-                                  openFolder(folder.id);
+                                  navigateFolder(folder.id);
                                 }}
                               >
                                 {folder.name}
@@ -1192,7 +1274,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                                     onAction={(key) => {
                                       if (key === 'open') {
                                         setSelectedFileKey(null);
-                                        openFolder(folder.id);
+                                        navigateFolder(folder.id);
                                       }
                                       if (key === 'delete') {
                                         void handleDeleteFolder(folder.id, folder.name);
