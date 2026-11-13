@@ -1,13 +1,15 @@
 'use client';
 
-import { Magnifier } from '@gravity-ui/icons';
+import { Magnifier, Persons } from '@gravity-ui/icons';
 import { Button, Card, Chip, Input, Label, Spinner, Table, TextField } from '@heroui/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type { WeighingUser, WeighingWeightRoom } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchRBAC } from '../Permissions/api';
 import { fetchUsers, fetchWeightRooms, setUserWeightRoom, updateUser } from './api';
@@ -137,11 +139,14 @@ export default function Users() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Пользователи весовой</h1>
+    <WeightingPage
+      description="Пользователи портала, привязанные к весовой. Новые пользователи создаются автоматически при первом входе; здесь меняется группа, активность и пост."
+      eyebrow="Настройки"
+      icon={<Persons className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Пользователи весовой"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {total} записей
           </Chip>
@@ -150,15 +155,11 @@ export default function Users() {
               Только просмотр
             </Chip>
           ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Пользователи портала, привязанные к весовой. Новые пользователи создаются автоматически
-          при первом входе; здесь меняется привязка к посту.
-        </p>
-      </header>
-
-      <Card className="border border-separator">
-        <Card.Content className="flex flex-wrap items-end gap-2">
+        </>
+      }
+    >
+      <Card className="border-separator/60 bg-surface rounded-xl border">
+        <Card.Content className="flex flex-row flex-wrap items-end gap-2">
           <TextField className="w-[280px]">
             <Label>Поиск</Label>
             <Input
@@ -207,7 +208,7 @@ export default function Users() {
         </Card.Content>
       </Card>
 
-      <Card className="border border-separator">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Content>
           {loading ? (
             <div className="flex justify-center py-12">
@@ -318,6 +319,6 @@ export default function Users() {
           </div>
         </div>
       ) : null}
-    </main>
+    </WeightingPage>
   );
 }

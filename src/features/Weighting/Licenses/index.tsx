@@ -1,12 +1,15 @@
 'use client';
 
+import { Key } from '@gravity-ui/icons';
 import { Button, Card, Chip, Input, Label, Modal, Spinner, Table, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type { WeighingLicense, WeighingLicensePayload } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { createLicense, deleteLicense, fetchLicenses, updateLicense } from './api';
 
@@ -134,11 +137,14 @@ export default function Licenses() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Лицензии и модули</h1>
+    <WeightingPage
+      description="Реестр лицензий и модулей весовой: срок действия, количество рабочих мест и примечания. Это учётная карточка, а не проверка аппаратного ключа Guardant."
+      eyebrow="Настройки"
+      icon={<Key className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Лицензии и модули"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {items.length} записей
           </Chip>
@@ -147,24 +153,35 @@ export default function Licenses() {
               Только просмотр
             </Chip>
           ) : null}
-          <Button isDisabled={!canEdit} size="sm" onPress={openCreate}>
+          <Button isDisabled={!canEdit} size="sm" variant="primary" onPress={openCreate}>
             Добавить лицензию
           </Button>
+        </>
+      }
+    >
+      <Card className="border-separator/60 bg-surface overflow-hidden rounded-xl border">
+        <div className="border-separator/50 flex items-center justify-between gap-2 border-b px-4 py-3">
+          <h2 className="text-sm font-semibold">Реестр лицензий</h2>
+          <span className="text-muted text-xs">срок действия и рабочие места</span>
         </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Реестр лицензий и модулей весовой: срок действия, количество рабочих мест и примечания.
-          Это учётная карточка, а не проверка аппаратного ключа Guardant.
-        </p>
-      </header>
-
-      <Card className="border border-separator">
-        <Card.Content>
+        <Card.Content className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
               <Spinner color="accent" size="lg" />
             </div>
           ) : items.length === 0 ? (
-            <p className="text-muted py-8 text-center text-sm">Лицензии не заведены.</p>
+            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+              <span className="bg-default/60 text-muted grid size-10 place-items-center rounded-xl">
+                <Key className="size-5" />
+              </span>
+              <p className="text-sm font-medium">Лицензии не заведены</p>
+              <p className="text-muted max-w-sm text-xs">
+                Добавьте модуль и срок действия, чтобы видеть состав поставки.
+              </p>
+              <Button isDisabled={!canEdit} size="sm" variant="secondary" onPress={openCreate}>
+                Добавить лицензию
+              </Button>
+            </div>
           ) : (
             <Table variant="primary">
               <Table.ScrollContainer>
@@ -309,6 +326,6 @@ export default function Licenses() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
-    </main>
+    </WeightingPage>
   );
 }

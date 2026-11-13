@@ -1,12 +1,15 @@
 'use client';
 
+import { Terminal } from '@gravity-ui/icons';
 import { Button, Card, Chip, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type { WeighingStation } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchStations, saveStation } from './api';
 
@@ -80,11 +83,14 @@ export default function Stations() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Станции и терминалы</h1>
+    <WeightingPage
+      description="Весовые и настройки терминалов. Изменения сохраняются в настройках станции; агент применяет их при следующей синхронизации."
+      eyebrow="Настройки"
+      icon={<Terminal className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Станции и терминалы"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {stations.length} терминалов
           </Chip>
@@ -93,19 +99,15 @@ export default function Stations() {
               Только просмотр
             </Chip>
           ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Весовые и настройки терминалов. Изменения сохраняются в настройках станции; агент
-          применяет их при следующей синхронизации.
-        </p>
-      </header>
-
+        </>
+      }
+    >
       {loading ? (
         <div className="flex justify-center py-16">
           <Spinner color="accent" size="lg" />
         </div>
       ) : stations.length === 0 ? (
-        <Card className="border border-separator">
+        <Card className="border-separator/60 bg-surface rounded-xl border">
           <Card.Content>
             <p className="text-muted text-sm">Терминалы не настроены.</p>
           </Card.Content>
@@ -113,34 +115,57 @@ export default function Stations() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {stations.map((station) => (
-            <Card key={station.terminalId} className="border border-separator">
+            <Card
+              key={station.terminalId}
+              className="border-separator/60 bg-surface rounded-xl border"
+            >
               <Card.Header className="flex flex-row items-start justify-between gap-3">
-                <div>
-                  <Card.Title className="text-base">
-                    {station.weightRoomName || 'Весовая'} · платформа {station.platformNumber}
-                  </Card.Title>
-                  <Card.Description className="text-xs">
-                    {station.terminalModel || 'модель не задана'} · {station.interfaceType || 'интерфейс не задан'}
-                  </Card.Description>
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="bg-accent/10 text-accent grid size-10 shrink-0 place-items-center rounded-xl">
+                    <Terminal className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <Card.Title className="truncate text-base">
+                      {station.weightRoomName || 'Весовая'} · платформа {station.platformNumber}
+                    </Card.Title>
+                    <Card.Description className="text-xs">
+                      {station.terminalModel || 'модель не задана'} ·{' '}
+                      {station.interfaceType || 'интерфейс не задан'}
+                    </Card.Description>
+                  </div>
                 </div>
                 <Chip color={station.enable ? 'success' : 'default'} size="sm" variant="soft">
                   {station.enable ? 'Включён' : 'Выключен'}
                 </Chip>
               </Card.Header>
-              <Card.Content className="text-muted space-y-1 text-xs">
-                {station.isModbus ? (
-                  <p>Modbus TCP: {station.ip}:{station.port}</p>
-                ) : (
-                  <p>
-                    {station.comName || 'COM—'} · {station.baudrate || '—'} · {station.parity || '—'} ·{' '}
-                    {station.databits || '—'}/{station.stopbits || '—'}
+              <Card.Content className="grid grid-cols-2 gap-2 text-xs">
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Интерфейс</p>
+                  <p className="mt-0.5 truncate font-medium">
+                    {station.isModbus ? 'Modbus TCP' : station.comName || 'COM—'}
                   </p>
-                )}
-                <p>Множитель веса: {station.multiplierWeight}</p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Связь</p>
+                  <p className="mt-0.5 truncate font-medium">
+                    {station.isModbus
+                      ? `${station.ip}:${station.port}`
+                      : `${station.baudrate || '—'} · ${station.parity || '—'}`}
+                  </p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Множитель</p>
+                  <p className="mt-0.5 font-medium">{station.multiplierWeight}</p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Интервал</p>
+                  <p className="mt-0.5 font-medium">{station.terminalInterval || '—'} мс</p>
+                </div>
                 {station.useSocket ? (
-                  <p>Сокет: {station.socketIp}:{station.socketPort}</p>
+                  <p className="text-muted col-span-2 text-[11px]">
+                    Сокет: {station.socketIp}:{station.socketPort}
+                  </p>
                 ) : null}
-                <p>Интервал опроса: {station.terminalInterval || '—'} мс</p>
               </Card.Content>
               <Card.Footer>
                 <Button
@@ -343,6 +368,6 @@ export default function Stations() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
-    </main>
+    </WeightingPage>
   );
 }

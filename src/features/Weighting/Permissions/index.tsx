@@ -1,12 +1,15 @@
 'use client';
 
+import { Shield } from '@gravity-ui/icons';
 import { Button, Card, Chip, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type { WeighingRBACResponse } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchRBAC, saveGroupPermissions } from './api';
 
@@ -90,11 +93,14 @@ export default function Permissions() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Права групп</h1>
+    <WeightingPage
+      description="Матрица доменных прав весовой. Группа администраторов (root) всегда имеет полный доступ и не редактируется. Изменения применяются к новым запросам после перелогина."
+      eyebrow="Настройки"
+      icon={<Shield className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Права групп"
+      actions={
+        <>
           <Chip color="accent" size="sm" variant="soft">
             W001–W011
           </Chip>
@@ -103,15 +109,10 @@ export default function Permissions() {
               Только просмотр
             </Chip>
           ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Матрица доменных прав весовой. Группа администраторов (root) всегда имеет полный доступ
-          и не редактируется. Изменения применяются к новым запросам после перелогина или
-          обновления кэша пользователя.
-        </p>
-      </header>
-
-      <Card className="border border-separator">
+        </>
+      }
+    >
+      <Card className="border-separator/60 bg-surface overflow-hidden rounded-xl border">
         <Card.Content>
           {loading ? (
             <div className="flex justify-center py-12">
@@ -182,6 +183,6 @@ export default function Permissions() {
           </Button>
         </Card.Footer>
       </Card>
-    </main>
+    </WeightingPage>
   );
 }

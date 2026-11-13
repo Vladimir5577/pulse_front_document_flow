@@ -1,5 +1,6 @@
 'use client';
 
+import { Gear } from '@gravity-ui/icons';
 import { Button, Card, Chip, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
@@ -9,7 +10,9 @@ import type {
   WeighingSettingsProfile,
 } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { ProfileEditor } from './ProfileEditor';
 import { PROFILE_SECTIONS, sectionByScope } from './profileSchema';
@@ -126,28 +129,25 @@ export default function Settings() {
   const activeProfile = profiles[activeScope];
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Настройки весовой</h1>
-          <Chip color="accent" size="sm" variant="soft">
-            Поля рейса и оборудование
+    <WeightingPage
+      description="Обязательность и видимость полей рейса, профили оборудования и интеграций. Изменения сохраняются как черновик и применяются отдельной кнопкой."
+      eyebrow="Настройки"
+      icon={<Gear className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Поля и профили"
+      actions={
+        !canSave && !loading ? (
+          <Chip size="sm" variant="secondary">
+            Только просмотр
           </Chip>
-          {!canSave && !loading ? (
-            <Chip size="sm" variant="secondary">
-              Только просмотр
-            </Chip>
-          ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Обязательность и видимость полей формы рейса, а также профили оборудования и
-          интеграций. Изменения сохраняются как черновик и применяются отдельной кнопкой;
-          агент станции получает только применённые значения.
-        </p>
-      </header>
-
-      <Card className="border border-separator">
+        ) : (
+          <Chip color="accent" size="sm" variant="soft">
+            черновик → применение
+          </Chip>
+        )
+      }
+    >
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Header>
           <Card.Title className="text-base">Поля формы рейса</Card.Title>
           <Card.Description className="text-xs">
@@ -268,6 +268,6 @@ export default function Settings() {
           />
         )}
       </section>
-    </main>
+    </WeightingPage>
   );
 }

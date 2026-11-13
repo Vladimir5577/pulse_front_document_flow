@@ -1,12 +1,15 @@
 'use client';
 
+import { Eye } from '@gravity-ui/icons';
 import { Button, Card, Chip, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type { WeighingCamera, WeighingCameraPayload } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_SETTINGS_TABS } from '../constants';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchCameras, saveCamera } from './api';
 
@@ -78,11 +81,14 @@ export default function Cameras() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Камеры весовой</h1>
+    <WeightingPage
+      description="Параметры видеонаблюдения из настроек весовой. Агент станции применяет их при синхронизации; пароль камеры не передаётся в портал."
+      eyebrow="Настройки"
+      icon={<Eye className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Настройки весовой" items={WEIGHING_SETTINGS_TABS} />}
+      title="Камеры весовой"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {cameras.length} камер
           </Chip>
@@ -91,19 +97,15 @@ export default function Cameras() {
               Только просмотр
             </Chip>
           ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Параметры видеонаблюдения из настроек весовой. Агент станции применяет их при
-          синхронизации; пароль камеры не передаётся в портал.
-        </p>
-      </header>
-
+        </>
+      }
+    >
       {loading ? (
         <div className="flex justify-center py-16">
           <Spinner color="accent" size="lg" />
         </div>
       ) : cameras.length === 0 ? (
-        <Card className="border border-separator">
+        <Card className="border-separator/60 bg-surface rounded-xl border">
           <Card.Content>
             <p className="text-muted text-sm">
               Камеры не настроены. Записи создаются в настройках весовой.
@@ -113,33 +115,50 @@ export default function Cameras() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {cameras.map((camera) => (
-            <Card key={camera.id} className="border border-separator">
+            <Card key={camera.id} className="border-separator/60 bg-surface rounded-xl border">
               <Card.Header className="flex flex-row items-start justify-between gap-3">
-                <div>
-                  <Card.Title className="text-base">
-                    {camera.name || `Камера #${camera.id}`}
-                  </Card.Title>
-                  <Card.Description className="text-xs">
-                    {camera.weightRoomName || 'весовая не задана'} · платформа{' '}
-                    {camera.platformNumber}
-                  </Card.Description>
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="bg-accent/10 text-accent grid size-10 shrink-0 place-items-center rounded-xl">
+                    <Eye className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <Card.Title className="truncate text-base">
+                      {camera.name || `Камера #${camera.id}`}
+                    </Card.Title>
+                    <Card.Description className="text-xs">
+                      {camera.weightRoomName || 'весовая не задана'} · платформа{' '}
+                      {camera.platformNumber}
+                    </Card.Description>
+                  </div>
                 </div>
                 <Chip color={camera.enable ? 'success' : 'default'} size="sm" variant="soft">
                   {camera.enable ? 'Включена' : 'Выключена'}
                 </Chip>
               </Card.Header>
-              <Card.Content className="text-muted space-y-1 text-xs">
-                <p>
-                  {camera.ip || 'IP не задан'}:{camera.port}
-                </p>
-                <p>Логин: {camera.login || '—'}</p>
-                <p>
-                  Ожидание: {camera.waitTime} · попыток: {camera.tryTimes}
-                </p>
-                <p>
-                  Потоки: {STREAM_LABEL[camera.streamTypeMini] ?? camera.streamTypeMini} /{' '}
-                  {STREAM_LABEL[camera.streamTypeFull] ?? camera.streamTypeFull}
-                </p>
+              <Card.Content className="grid grid-cols-2 gap-2 text-xs">
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Адрес</p>
+                  <p className="mt-0.5 truncate font-medium">
+                    {camera.ip || 'IP не задан'}:{camera.port}
+                  </p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Логин</p>
+                  <p className="mt-0.5 truncate font-medium">{camera.login || '—'}</p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Ожидание / попытки</p>
+                  <p className="mt-0.5 font-medium">
+                    {camera.waitTime} с · {camera.tryTimes}
+                  </p>
+                </div>
+                <div className="bg-default/40 rounded-lg p-2.5">
+                  <p className="text-muted text-[10px]">Потоки</p>
+                  <p className="mt-0.5 truncate font-medium">
+                    {STREAM_LABEL[camera.streamTypeMini] ?? camera.streamTypeMini} /{' '}
+                    {STREAM_LABEL[camera.streamTypeFull] ?? camera.streamTypeFull}
+                  </p>
+                </div>
               </Card.Content>
               <Card.Footer>
                 <Button
@@ -290,6 +309,6 @@ export default function Cameras() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
-    </main>
+    </WeightingPage>
   );
 }
