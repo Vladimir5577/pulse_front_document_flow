@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
 import type {
   WeighingDocumentKind,
+  WeighingInvoiceDocument,
   WeighingReportCatalogResponse,
   WeighingReportDefinition,
   WeighingReportSettings,
@@ -70,7 +71,10 @@ export async function fetchSessionsForReport(params: {
   });
 }
 
-export type WeighingSessionDocument = WeighingTTNDocument | WeighingTorg12Document;
+export type WeighingSessionDocument =
+  | WeighingTTNDocument
+  | WeighingTorg12Document
+  | WeighingInvoiceDocument;
 
 export async function fetchSessionDocument(
   sessionId: number,

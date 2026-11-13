@@ -261,7 +261,7 @@ export interface WeighingReportSettings {
   accountant: string;
 }
 
-export type WeighingDocumentKind = 'ttn' | 'torg12';
+export type WeighingDocumentKind = 'ttn' | 'torg12' | 'invoice';
 
 export interface WeighingTTNDocument {
   id: number;
@@ -320,6 +320,21 @@ export interface WeighingTorg12Document {
   proxyName: string;
   proxyDate: string;
   proxyGivenBy: string;
+  updatedAt: string | null;
+}
+
+export interface WeighingInvoiceDocument {
+  id: number;
+  sessionId: number;
+  saved: boolean;
+  name: string;
+  date: string;
+  nds: number;
+  documentName: string;
+  chiefName: string;
+  accountantName: string;
+  businessmanName: string;
+  regIpCertificate: string;
   updatedAt: string | null;
 }
 

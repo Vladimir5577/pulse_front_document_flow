@@ -67,10 +67,32 @@ const TORG12_FIELDS: DocumentField[] = [
   { key: 'proxyGivenBy', label: 'Доверенность выдана' },
 ];
 
+const INVOICE_FIELDS: DocumentField[] = [
+  { key: 'name', label: '№ документа' },
+  { key: 'date', label: 'Дата', type: 'date' },
+  { key: 'nds', label: 'НДС, %', type: 'number' },
+  { key: 'documentName', label: 'Платёжно-расчётный документ' },
+  { key: 'chiefName', label: 'Руководитель' },
+  { key: 'accountantName', label: 'Главный бухгалтер' },
+  { key: 'businessmanName', label: 'Индивидуальный предприниматель' },
+  { key: 'regIpCertificate', label: 'Свидетельство ИП' },
+];
+
 const KIND_TITLE: Record<WeighingDocumentKind, string> = {
   ttn: 'Реквизиты ТТН',
   torg12: 'Реквизиты ТОРГ-12',
+  invoice: 'Реквизиты счёта-фактуры',
 };
+
+function fieldsFor(kind: WeighingDocumentKind | null): DocumentField[] {
+  if (kind === 'torg12') {
+    return TORG12_FIELDS;
+  }
+  if (kind === 'invoice') {
+    return INVOICE_FIELDS;
+  }
+  return TTN_FIELDS;
+}
 
 function toForm(document: WeighingSessionDocument, fields: DocumentField[]): Record<string, string> {
   const values: Record<string, string> = {};
@@ -90,7 +112,7 @@ export function DocumentDialog({ sessionId, kind, onClose, onPreview }: Document
   const [error, setError] = useState<string | null>(null);
 
   const open = sessionId !== null && kind !== null;
-  const fields = kind === 'torg12' ? TORG12_FIELDS : TTN_FIELDS;
+  const fields = fieldsFor(kind);
 
   useEffect(() => {
     if (!open || sessionId === null || kind === null) {
@@ -108,7 +130,7 @@ export function DocumentDialog({ sessionId, kind, onClose, onPreview }: Document
           return;
         }
         setDocument(payload);
-        setForm(toForm(payload, kind === 'torg12' ? TORG12_FIELDS : TTN_FIELDS));
+        setForm(toForm(payload, fieldsFor(kind)));
       })
       .catch((loadError: unknown) => {
         if (cancelled) {

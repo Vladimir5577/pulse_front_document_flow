@@ -176,6 +176,15 @@ export default function Reports() {
     });
   };
 
+  const openTalonsPreview = () => {
+    setPreview({
+      open: true,
+      title: 'Талоны взвешивания за период',
+      url: buildReportUrl('talons', { dateFrom, dateTo }, 'html'),
+      filename: `talons-${localDate(new Date())}.html`,
+    });
+  };
+
   const openSessionReport = (code: string, title: string) => {
     if (!selectedSession) {
       return;
@@ -348,6 +357,10 @@ export default function Reports() {
                   <Button variant="secondary" onPress={openJournalPreview}>
                     <Printer className="size-4" />
                     Предпросмотр
+                  </Button>
+                  <Button variant="secondary" onPress={openTalonsPreview}>
+                    <ListCheck className="size-4" />
+                    Талоны за период
                   </Button>
                   <Button
                     isDisabled={downloading}

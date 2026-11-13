@@ -27,7 +27,11 @@ import {
   fetchWeighingSessionDetail,
   fetchWeighingSessions,
 } from '@/redux/weighing/weighingThunk';
-import type { WeighingSession, WeighingSessionStatus } from '@/types/features/weighing';
+import type {
+  WeighingDocumentKind,
+  WeighingSession,
+  WeighingSessionStatus,
+} from '@/types/features/weighing';
 
 import { formatTonnes } from '../Agent/AgentLivePanel';
 import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/DocumentDialog';
@@ -100,7 +104,7 @@ export default function Journal() {
   const [exportingXlsx, setExportingXlsx] = useState(false);
   const [docDialog, setDocDialog] = useState<{
     sessionId: number;
-    kind: 'ttn' | 'torg12';
+    kind: WeighingDocumentKind;
   } | null>(null);
   const [preview, setPreview] = useState<SessionPreview>({ open: false });
   const [filtersReady, setFiltersReady] = useState(false);
@@ -257,7 +261,7 @@ export default function Journal() {
     closeDetail();
   };
 
-  const openSessionDocument = (kind: 'ttn' | 'torg12') => {
+  const openSessionDocument = (kind: WeighingDocumentKind) => {
     if (!detail) {
       return;
     }
@@ -658,6 +662,14 @@ export default function Journal() {
                         <Button size="sm" variant="secondary" onPress={openTalon}>
                           <Printer className="size-4" />
                           Талон
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => openSessionDocument('invoice')}
+                        >
+                          <Printer className="size-4" />
+                          Счёт-фактура
                         </Button>
                       </div>
                     </div>
