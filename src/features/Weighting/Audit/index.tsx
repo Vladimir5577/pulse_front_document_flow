@@ -20,13 +20,19 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   WeighingAuditJournalItem,
   WeighingDictionaryAuditItem,
+  WeighingLoginAuditItem,
   WeighingSettingsAuditItem,
 } from '@/types/features/weighing';
 
 import { downloadAuthedFile } from '@/lib/download';
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
-import { fetchAuditJournal, fetchDictionaryAudit, fetchSettingsAudit } from './api';
+import {
+  fetchAuditJournal,
+  fetchDictionaryAudit,
+  fetchLoginAudit,
+  fetchSettingsAudit,
+} from './api';
 
 const PAGE_SIZE = 25;
 
@@ -72,6 +78,11 @@ const SETTINGS_ACTION_LABEL: Record<string, string> = {
   applied: 'Применено',
 };
 
+const LOGIN_RESULT_LABEL: Record<string, string> = {
+  success: 'Успешно',
+  failed: 'Отказ',
+};
+
 function formatDateTime(value: string): string {
   return new Date(value).toLocaleString('ru-RU');
 }
@@ -96,6 +107,13 @@ export default function AuditJournal() {
 
   const [settingsItems, setSettingsItems] = useState<WeighingSettingsAuditItem[]>([]);
   const [settingsLoading, setSettingsLoading] = useState(true);
+
+  const [loginItems, setLoginItems] = useState<WeighingLoginAuditItem[]>([]);
+  const [loginLoading, setLoginLoading] = useState(true);
+  const [loginResult, setLoginResult] = useState('all');
+  const [loginSearch, setLoginSearch] = useState('');
+  const [loginDateFrom, setLoginDateFrom] = useState('');
+  const [loginDateTo, setLoginDateTo] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
@@ -156,6 +174,24 @@ export default function AuditJournal() {
       cancelled = true;
     };
   }, []);
+
+  const loadLoginAudit = useCallback(() => {
+    setLoginLoading(true);
+    fetchLoginAudit({
+      result: loginResult,
+      search: loginSearch,
+      dateFrom: loginDateFrom,
+      dateTo: loginDateTo,
+      pageSize: 10,
+    })
+      .then((response) => setLoginItems(response.items))
+      .catch(() => setLoginItems([]))
+      .finally(() => setLoginLoading(false));
+  }, [loginDateFrom, loginDateTo, loginResult, loginSearch]);
+
+  useEffect(() => {
+    loadLoginAudit();
+  }, [loadLoginAudit]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const applyFilters = () => {
@@ -561,6 +597,133 @@ export default function AuditJournal() {
                           <code className="text-muted line-clamp-2 block text-[11px]">
                             {JSON.stringify(item.payload)}
                           </code>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          )}
+        </Card.Content>
+      </Card>
+
+      <Card className="border border-separator">
+        <Card.Header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Card.Title className="text-base">Входы в систему</Card.Title>
+            <Card.Description className="text-xs">
+              Успешные и неуспешные попытки авторизации: пользователь, IP и причина. Пароли и
+              токены не записываются.
+            </Card.Description>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Select
+              aria-label="Результат входа"
+              className="w-[150px]"
+              value={loginResult}
+              onChange={(next: Key | null) => setLoginResult(next ? String(next) : 'all')}
+            >
+              <Label>Результат</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {[
+                    { value: 'all', label: 'Все' },
+                    { value: 'success', label: 'Успешно' },
+                    { value: 'failed', label: 'Отказ' },
+                  ].map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            <TextField className="w-[200px]">
+              <Label>Поиск</Label>
+              <Input
+                fullWidth
+                placeholder="Пользователь или IP"
+                value={loginSearch}
+                onChange={(event) => setLoginSearch(event.target.value)}
+              />
+            </TextField>
+            <TextField className="w-[150px]">
+              <Label>С даты</Label>
+              <Input
+                fullWidth
+                type="date"
+                value={loginDateFrom}
+                onChange={(event) => setLoginDateFrom(event.target.value)}
+              />
+            </TextField>
+            <TextField className="w-[150px]">
+              <Label>По дату</Label>
+              <Input
+                fullWidth
+                type="date"
+                value={loginDateTo}
+                onChange={(event) => setLoginDateTo(event.target.value)}
+              />
+            </TextField>
+            <Button variant="secondary" onPress={loadLoginAudit}>
+              <Magnifier className="size-4" />
+              Найти
+            </Button>
+          </div>
+        </Card.Header>
+        <Card.Content>
+          {loginLoading && loginItems.length === 0 ? (
+            <div className="flex justify-center py-8">
+              <Spinner color="accent" />
+            </div>
+          ) : loginItems.length === 0 ? (
+            <p className="text-muted py-4 text-sm">Записей о входах нет.</p>
+          ) : (
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Аудит входов" className="min-w-[860px]">
+                  <Table.Header
+                    columns={[
+                      { id: 'date', name: 'Дата', className: 'w-[170px]' },
+                      { id: 'user', name: 'Пользователь', className: 'min-w-[150px]' },
+                      { id: 'ip', name: 'IP', className: 'w-[140px]' },
+                      { id: 'result', name: 'Результат', className: 'w-[120px]' },
+                      { id: 'reason', name: 'Причина', className: 'min-w-[150px]' },
+                      { id: 'agent', name: 'Клиент', className: 'min-w-[200px]' },
+                    ]}
+                  >
+                    {(column) => (
+                      <Table.Column isRowHeader={column.id === 'date'}>
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body>
+                    {loginItems.map((item) => (
+                      <Table.Row key={item.id} id={String(item.id)}>
+                        <Table.Cell>
+                          <span className="text-muted text-xs">{formatDateTime(item.createdAt)}</span>
+                        </Table.Cell>
+                        <Table.Cell>{item.username || '—'}</Table.Cell>
+                        <Table.Cell>{item.ip || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <Chip
+                            color={item.result === 'success' ? 'success' : 'danger'}
+                            size="sm"
+                            variant="soft"
+                          >
+                            {LOGIN_RESULT_LABEL[item.result] ?? item.result}
+                          </Chip>
+                        </Table.Cell>
+                        <Table.Cell>{item.reason || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <span className="text-muted text-[11px]">{item.userAgent || '—'}</span>
                         </Table.Cell>
                       </Table.Row>
                     ))}

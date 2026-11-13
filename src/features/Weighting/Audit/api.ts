@@ -3,6 +3,7 @@ import { store } from '@/redux/store';
 import type {
   WeighingAuditJournalResponse,
   WeighingDictionaryAuditResponse,
+  WeighingLoginAuditResponse,
   WeighingSettingsAuditResponse,
 } from '@/types/features/weighing';
 
@@ -58,6 +59,37 @@ export async function fetchSettingsAudit(params: {
     pageSize: String(params.pageSize ?? 10),
   });
   return apiFetch<WeighingSettingsAuditResponse>(`${BASE}/settings-audit?${query.toString()}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function fetchLoginAudit(params: {
+  result?: string;
+  search?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<WeighingLoginAuditResponse> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? 10),
+  });
+  if (params.result && params.result !== 'all') {
+    query.set('result', params.result);
+  }
+  if (params.search?.trim()) {
+    query.set('search', params.search.trim());
+  }
+  if (params.dateFrom) {
+    query.set('dateFrom', params.dateFrom);
+  }
+  if (params.dateTo) {
+    query.set('dateTo', params.dateTo);
+  }
+  return apiFetch<WeighingLoginAuditResponse>(`${BASE}/login-audit?${query.toString()}`, {
     method: 'GET',
     credentials: 'include',
     headers: authHeaders(),
