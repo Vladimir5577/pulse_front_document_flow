@@ -60,11 +60,14 @@ Assert-True ($card.transportNumber -eq $transport) 'session: card returns the tr
 $journal = Get-Json "$api/reports/journal/run?format=html&status=all&nocache=1"
 Assert-True ($null -ne $journal) 'report: journal HTML is generated'
 
-try {
-    $talon = Invoke-WebRequest "$api/reports/talon/run?sessionId=$($session.id)&variant=base&barcode=1" -UseBasicParsing -TimeoutSec 30
-    Assert-True ($talon.Content.Contains('<svg') -and $talon.Content.Contains('barcode')) 'report: talon contains a Code128 SVG'
-} catch {
-    Write-Fail "report: talon request failed: $($_.Exception.Message)"
+$talonVariants = @('base', 'vzrm', 'tula-prihod', 'tula-prodazha', 'tula-second', 'tula-defect')
+foreach ($variant in $talonVariants) {
+    try {
+        $talon = Invoke-WebRequest "$api/reports/talon/run?sessionId=$($session.id)&variant=$variant&barcode=1" -UseBasicParsing -TimeoutSec 30
+        Assert-True ($talon.Content.Contains('<svg') -and $talon.Content.Contains('barcode')) "report: talon $variant contains a Code128 SVG"
+    } catch {
+        Write-Fail "report: talon $variant request failed: $($_.Exception.Message)"
+    }
 }
 
 $job = (Post-Json "$api/reports/journal/jobs?format=html&status=all" '').job
