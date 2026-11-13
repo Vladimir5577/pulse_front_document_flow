@@ -22,6 +22,7 @@ import {
   ScalesBalanced,
   Terminal,
   Database,
+  Key,
 } from '@gravity-ui/icons';
 
 export type NavItem = {
@@ -187,6 +188,7 @@ export const NAV_WEIGHING_GROUP: NavGroup = {
     { href: '/weighing/overview', icon: ScalesBalanced, label: 'Обзор' },
     { href: '/weighing/operator', icon: Terminal, label: 'Пульт оператора' },
     { href: '/weighing/journal', icon: ListCheck, label: 'Журналы' },
+    { href: '/weighing/passes', icon: Key, label: 'Пропуска' },
     { href: '/weighing/dictionaries', icon: Database, label: 'Справочники' },
     { href: '/weighing/reports', icon: ChartColumn, label: 'Отчёты' },
     { href: '/weighing/settings', icon: Gear, label: 'Настройки' },

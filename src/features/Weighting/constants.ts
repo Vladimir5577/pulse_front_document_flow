@@ -19,19 +19,25 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     href: '/weighing/operator',
     label: 'Пульт',
     description: 'Рабочее место оператора: вес, рейс, камеры',
-    status: 'planned',
+    status: 'in-progress',
   },
   {
     href: '/weighing/journal',
     label: 'Журнал',
     description: 'Взвешивания, пропуска, аудит',
-    status: 'planned',
+    status: 'ready',
+  },
+  {
+    href: '/weighing/passes',
+    label: 'Пропуска',
+    description: 'Реестр и активность пропусков',
+    status: 'ready',
   },
   {
     href: '/weighing/dictionaries',
     label: 'Справочники',
     description: 'Транспорт, грузы, контрагенты, КФХ',
-    status: 'in-progress',
+    status: 'ready',
   },
   {
     href: '/weighing/reports',

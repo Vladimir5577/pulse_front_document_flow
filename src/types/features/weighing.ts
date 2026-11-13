@@ -217,5 +217,6 @@ export interface CreateWeighingPassPayload {
   counterpartyId: number | null;
   carrierId: number | null;
   passTypeId: number;
+  validUntil?: string | null;
 }
 

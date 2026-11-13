@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Database,
   Gear,
+  Key,
   ListCheck,
   ScalesBalanced,
   Terminal,
@@ -22,6 +23,7 @@ import { WeightingSectionNav } from './WeightingSectionNav';
 const SECTION_ICONS: Record<string, typeof ScalesBalanced> = {
   '/weighing/operator': Terminal,
   '/weighing/journal': ListCheck,
+  '/weighing/passes': Key,
   '/weighing/dictionaries': Database,
   '/weighing/reports': ChartColumn,
   '/weighing/settings': Gear,

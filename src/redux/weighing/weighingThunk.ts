@@ -385,3 +385,23 @@ export const createWeighingPass = createAsyncThunk<
     return rejectWithValue(errorMessage(error));
   }
 });
+
+export const setWeighingPassEnabled = createAsyncThunk<
+  WeighingPass,
+  { id: number; enabled: boolean },
+  { rejectValue: string; state: RootState }
+>('weighing/passes/enabled', async ({ id, enabled }, { rejectWithValue, getState }) => {
+  try {
+    return await apiFetch<WeighingPass>(`${PASSES}/${id}/enabled`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(getState()),
+      },
+      body: JSON.stringify({ enabled }),
+    });
+  } catch (error) {
+    return rejectWithValue(errorMessage(error));
+  }
+});

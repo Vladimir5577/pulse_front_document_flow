@@ -21,6 +21,7 @@ import {
   fetchWeighingSessions,
   restoreWeighingDictionaryItem,
   saveWeighingDictionaryItem,
+  setWeighingPassEnabled,
 } from './weighingThunk';
 
 export const WEIGHING_DICTIONARY_PAGE_SIZE = 25;
@@ -298,6 +299,21 @@ const weighingSlice = createSlice({
       .addCase(createWeighingPass.rejected, (state, action) => {
         state.passes.saving = false;
         state.passes.error = action.payload ?? 'Не удалось создать пропуск';
+      })
+      .addCase(setWeighingPassEnabled.pending, (state) => {
+        state.passes.saving = true;
+        state.passes.error = null;
+      })
+      .addCase(setWeighingPassEnabled.fulfilled, (state, action) => {
+        state.passes.saving = false;
+        const index = state.passes.items.findIndex((item) => item.id === action.payload.id);
+        if (index >= 0) {
+          state.passes.items[index] = action.payload;
+        }
+      })
+      .addCase(setWeighingPassEnabled.rejected, (state, action) => {
+        state.passes.saving = false;
+        state.passes.error = action.payload ?? 'Не удалось изменить пропуск';
       });
   },
 });
