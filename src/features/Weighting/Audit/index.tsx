@@ -380,10 +380,9 @@ export default function AuditJournal() {
                           <span className="font-mono text-xs">{item.sessionId}</span>
                         </Table.Cell>
                         <Table.Cell>
-                          <span className="whitespace-nowrap">
-                            {item.transportNumber || '—'}
-                          </span>
-                        </Table.Cell>                        <Table.Cell>{item.userName || '—'}</Table.Cell>
+                          <span className="whitespace-nowrap">{item.transportNumber || '—'}</span>
+                        </Table.Cell>
+                        <Table.Cell>{item.userName || '—'}</Table.Cell>
                         <Table.Cell>{AUDIT_ACTION_LABEL[item.action] ?? item.action}</Table.Cell>
                         <Table.Cell>
                           <span className="text-xs">{describeAudit(item)}</span>
