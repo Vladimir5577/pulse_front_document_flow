@@ -17,13 +17,21 @@ import {
 } from '@heroui/react';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { WeighingAuditJournalItem } from '@/types/features/weighing';
+import type { WeighingAuditJournalItem, WeighingDictionaryAuditItem } from '@/types/features/weighing';
 
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
-import { fetchAuditJournal } from './api';
+import { fetchAuditJournal, fetchDictionaryAudit } from './api';
 
 const PAGE_SIZE = 25;
+
+const DICT_ACTION_LABEL: Record<string, string> = {
+  created: 'Создан',
+  updated: 'Изменён',
+  deleted: 'Удалён',
+  restored: 'Восстановлен',
+  imported: 'Импорт',
+};
 
 const ACTION_OPTIONS = [
   { value: 'all', label: 'Все действия' },
@@ -53,6 +61,11 @@ export default function AuditJournal() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
+  const [dictItems, setDictItems] = useState<WeighingDictionaryAuditItem[]>([]);
+  const [dictLoading, setDictLoading] = useState(true);
+  const [dictCode, setDictCode] = useState('');
+  const [dictAction, setDictAction] = useState('all');
+
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -77,6 +90,18 @@ export default function AuditJournal() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadDictionaryAudit = useCallback(() => {
+    setDictLoading(true);
+    fetchDictionaryAudit({ code: dictCode, action: dictAction, pageSize: 25 })
+      .then((response) => setDictItems(response.items))
+      .catch(() => setDictItems([]))
+      .finally(() => setDictLoading(false));
+  }, [dictAction, dictCode]);
+
+  useEffect(() => {
+    loadDictionaryAudit();
+  }, [loadDictionaryAudit]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const applyFilters = () => {
@@ -274,6 +299,112 @@ export default function AuditJournal() {
           </Pagination.Content>
         </Pagination>
       ) : null}
+
+      <Card className="border border-separator">
+        <Card.Header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Card.Title className="text-base">Изменения справочников</Card.Title>
+            <Card.Description className="text-xs">
+              Создание, правка, удаление и импорт записей справочников.
+            </Card.Description>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TextField className="w-[180px]">
+              <Label>Справочник</Label>
+              <Input
+                fullWidth
+                placeholder="cargo, transport…"
+                value={dictCode}
+                onChange={(event) => setDictCode(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    loadDictionaryAudit();
+                  }
+                }}
+              />
+            </TextField>
+            <Select
+              aria-label="Действие справочника"
+              className="w-[170px]"
+              value={dictAction}
+              onChange={(next: Key | null) => setDictAction(next ? String(next) : 'all')}
+            >
+              <Label>Действие</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {[
+                    { value: 'all', label: 'Все' },
+                    { value: 'created', label: 'Создан' },
+                    { value: 'updated', label: 'Изменён' },
+                    { value: 'deleted', label: 'Удалён' },
+                    { value: 'restored', label: 'Восстановлен' },
+                    { value: 'imported', label: 'Импорт' },
+                  ].map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            <Button variant="secondary" onPress={loadDictionaryAudit}>
+              <Magnifier className="size-4" />
+              Найти
+            </Button>
+          </div>
+        </Card.Header>
+        <Card.Content>
+          {dictLoading && dictItems.length === 0 ? (
+            <div className="flex justify-center py-8">
+              <Spinner color="accent" />
+            </div>
+          ) : dictItems.length === 0 ? (
+            <p className="text-muted py-4 text-sm">Записей нет.</p>
+          ) : (
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Аудит справочников" className="min-w-[720px]">
+                  <Table.Header
+                    columns={[
+                      { id: 'date', name: 'Дата', className: 'w-[170px]' },
+                      { id: 'code', name: 'Справочник', className: 'w-[160px]' },
+                      { id: 'record', name: 'Запись', className: 'w-[90px]' },
+                      { id: 'action', name: 'Действие', className: 'w-[140px]' },
+                      { id: 'user', name: 'Пользователь', className: 'min-w-[160px]' },
+                    ]}
+                  >
+                    {(column) => (
+                      <Table.Column isRowHeader={column.id === 'date'}>
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body>
+                    {dictItems.map((item) => (
+                      <Table.Row key={item.id} id={String(item.id)}>
+                        <Table.Cell>
+                          <span className="text-muted text-xs">{formatDateTime(item.createdAt)}</span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <code className="text-xs">{item.code}</code>
+                        </Table.Cell>
+                        <Table.Cell>{item.recordId || '—'}</Table.Cell>
+                        <Table.Cell>{DICT_ACTION_LABEL[item.action] ?? item.action}</Table.Cell>
+                        <Table.Cell>{item.userName || '—'}</Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          )}
+        </Card.Content>
+      </Card>
     </main>
   );
 }

@@ -1,6 +1,9 @@
 import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
-import type { WeighingAuditJournalResponse } from '@/types/features/weighing';
+import type {
+  WeighingAuditJournalResponse,
+  WeighingDictionaryAuditResponse,
+} from '@/types/features/weighing';
 
 const BASE = '/spa/api/weighing';
 
@@ -43,4 +46,31 @@ export async function fetchAuditJournal(
     credentials: 'include',
     headers: authHeaders(),
   });
+}
+
+export async function fetchDictionaryAudit(params: {
+  code?: string;
+  action?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<WeighingDictionaryAuditResponse> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? 25),
+  });
+  if (params.code?.trim()) {
+    query.set('code', params.code.trim());
+  }
+  if (params.action && params.action !== 'all') {
+    query.set('action', params.action);
+  }
+
+  return apiFetch<WeighingDictionaryAuditResponse>(
+    `${BASE}/dictionary-audit?${query.toString()}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(),
+    },
+  );
 }

@@ -42,7 +42,13 @@ import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { EditSessionDialog } from './EditSessionDialog';
-import { fetchWeighingSessionAudit, restoreWeighingSession } from './sessionApi';
+import {
+  bulkSessionAction,
+  fetchJournalPreferences,
+  fetchWeighingSessionAudit,
+  restoreWeighingSession,
+  saveJournalPreferences,
+} from './sessionApi';
 import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
@@ -143,6 +149,10 @@ export default function Journal() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState('created');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkPending, setBulkPending] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportingXlsx, setExportingXlsx] = useState(false);
@@ -168,11 +178,13 @@ export default function Journal() {
         search,
         dateFrom,
         dateTo,
+        sort: sortBy,
+        dir: sortDir,
         page,
         pageSize: PAGE_SIZE,
       }),
     );
-  }, [dateFrom, dateTo, dispatch, page, search, status]);
+  }, [dateFrom, dateTo, dispatch, page, search, sortBy, sortDir, status]);
 
   useEffect(() => {
     reload();
@@ -243,8 +255,108 @@ export default function Journal() {
     window.localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(visibleColumns));
   }, [visibleColumns]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchJournalPreferences()
+      .then((preferences) => {
+        if (cancelled) {
+          return;
+        }
+        const filters = preferences.filters;
+        if (typeof filters.status === 'string') {
+          setStatus(filters.status);
+        }
+        if (typeof filters.search === 'string') {
+          setSearch(filters.search);
+          setSearchInput(filters.search);
+        }
+        if (typeof filters.dateFrom === 'string') {
+          setDateFrom(filters.dateFrom);
+        }
+        if (typeof filters.dateTo === 'string') {
+          setDateTo(filters.dateTo);
+        }
+        if (Array.isArray(preferences.columns) && preferences.columns.length > 0) {
+          const valid = preferences.columns.filter((id) =>
+            COLUMNS.some((column) => column.id === id),
+          );
+          if (valid.length > 0) {
+            setVisibleColumns(valid);
+          }
+        }
+      })
+      .catch(() => {
+        // Без серверных настроек работают локальные фильтры и колонки.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!filtersReady) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void saveJournalPreferences({
+        filters: { status, search: searchInput, dateFrom, dateTo },
+        columns: visibleColumns,
+      }).catch(() => {
+        // Настройки сохранятся при следующем изменении.
+      });
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [dateFrom, dateTo, filtersReady, searchInput, status, visibleColumns]);
+
+  useEffect(() => {
+    setSelectedIds((previous) => previous.filter((id) => items.some((item) => item.id === id)));
+  }, [items]);
+
   const isColumnVisible = (id: string) => id === 'actions' || visibleColumns.includes(id);
   const activeColumns = COLUMNS.filter((column) => isColumnVisible(column.id));
+  const tableColumns = [{ id: 'select', name: '', className: 'w-[40px]' }, ...activeColumns];
+  const allSelected =
+    items.length > 0 && items.every((item) => selectedIds.includes(item.id));
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds((previous) =>
+      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
+    );
+  };
+
+  const toggleSelectAll = () => {
+    setSelectedIds(allSelected ? [] : items.map((item) => item.id));
+  };
+
+  const handleBulk = async (action: 'cancel' | 'restore') => {
+    if (selectedIds.length === 0) {
+      return;
+    }
+    const label = action === 'cancel' ? 'отменить' : 'восстановить';
+    if (!window.confirm(`Вы уверены, что хотите ${label} выбранные рейсы (${selectedIds.length})?`)) {
+      return;
+    }
+
+    setBulkPending(true);
+    try {
+      const result = await bulkSessionAction(action, selectedIds);
+      if (result.updated > 0) {
+        toast.success(`Обновлено рейсов: ${result.updated}`);
+      }
+      if (result.failed.length > 0) {
+        toast.error(`Не удалось обработать: ${result.failed.length}. ${result.failed[0].message}`);
+      }
+      setSelectedIds([]);
+      reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Массовая операция не выполнена');
+    } finally {
+      setBulkPending(false);
+    }
+  };
 
   const toggleColumn = (id: string) => {
     if (id === 'actions') {
@@ -470,6 +582,33 @@ export default function Journal() {
           <Button size="sm" variant="secondary" onPress={() => setColumnsOpen(true)}>
             Колонки
           </Button>
+          {selectedIds.length > 0 ? (
+            <>
+              <Chip size="sm" variant="secondary">
+                Выбрано: {selectedIds.length}
+              </Chip>
+              {status !== 'closed' ? (
+                <Button
+                  isDisabled={bulkPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void handleBulk('cancel')}
+                >
+                  Отменить выбранные
+                </Button>
+              ) : null}
+              {status !== 'open' ? (
+                <Button
+                  isDisabled={bulkPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void handleBulk('restore')}
+                >
+                  Восстановить выбранные
+                </Button>
+              ) : null}
+            </>
+          ) : null}
         </div>
         <p className="text-muted max-w-3xl text-sm">
           Все рейсы поста: открытые, закрытые и отменённые. Карточка показывает реквизиты и
@@ -568,6 +707,44 @@ export default function Journal() {
               {range.label}
             </Button>
           ))}
+          <span className="text-muted ml-4 text-xs">Сортировка:</span>
+          <Select
+            aria-label="Сортировка"
+            className="w-[190px]"
+            value={sortBy}
+            onChange={(next: Key | null) => {
+              setSortBy(next ? String(next) : 'created');
+              setPage(1);
+            }}
+          >
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {[
+                  { value: 'created', label: 'По созданию' },
+                  { value: 'date', label: 'По дате взвешивания' },
+                  { value: 'transport', label: 'По транспорту' },
+                  { value: 'firstWeight', label: 'По весу 1-го' },
+                  { value: 'netto', label: 'По нетто' },
+                ].map((option) => (
+                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                    {option.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+          <Button
+            size="sm"
+            variant="tertiary"
+            onPress={() => setSortDir((previous) => (previous === 'desc' ? 'asc' : 'desc'))}
+          >
+            {sortDir === 'desc' ? '↓ убыв.' : '↑ возр.'}
+          </Button>
         </Card.Footer>
       </Card>
 
@@ -588,13 +765,23 @@ export default function Journal() {
             <Table variant="primary">
               <Table.ScrollContainer>
                 <Table.Content aria-label="Журнал взвешиваний" className="min-w-[1100px]">
-                  <Table.Header columns={[...activeColumns]}>
+                  <Table.Header columns={[...tableColumns]}>
                     {(column) => (
                       <Table.Column
                         isRowHeader={column.id === 'id'}
                         className={column.className}
                       >
-                        {column.name}
+                        {column.id === 'select' ? (
+                          <input
+                            aria-label="Выбрать все рейсы"
+                            checked={allSelected}
+                            className="accent-accent size-4"
+                            type="checkbox"
+                            onChange={toggleSelectAll}
+                          />
+                        ) : (
+                          column.name
+                        )}
                       </Table.Column>
                     )}
                   </Table.Header>
@@ -607,6 +794,15 @@ export default function Journal() {
                           id={String(session.id)}
                           className={index === items.length - 1 ? '[&_td]:border-b-0' : ''}
                         >
+                          <Table.Cell>
+                            <input
+                              aria-label={`Выбрать рейс ${session.id}`}
+                              checked={selectedIds.includes(session.id)}
+                              className="accent-accent size-4"
+                              type="checkbox"
+                              onChange={() => toggleSelect(session.id)}
+                            />
+                          </Table.Cell>
                           {isColumnVisible('id') ? (
                             <Table.Cell>
                               <span className="text-muted font-mono text-xs">{session.id}</span>

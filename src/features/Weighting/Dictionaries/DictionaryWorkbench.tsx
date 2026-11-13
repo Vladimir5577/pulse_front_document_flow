@@ -3,11 +3,12 @@
 import { ArrowDownToLine, Magnifier, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Modal, Pagination, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
 import {
   deleteWeighingDictionaryItem,
   fetchWeighingDictionary,
@@ -82,6 +83,8 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
   const [editingRecord, setEditingRecord] = useState<WeighingDictionaryRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<WeighingDictionaryRecord | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(() => {
     void dispatch(
@@ -141,6 +144,47 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
     }
   };
 
+  const handleImport = async (file: File) => {
+    setImporting(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = store.getState().auth.accessToken;
+      const response = await fetch(
+        `/spa/api/weighing/dictionaries/${definition.code}/import.csv`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formData,
+        },
+      );
+      const data = (await response.json()) as {
+        error?: string;
+        imported?: number;
+        skipped?: number;
+        errors?: string[];
+      };
+      if (!response.ok) {
+        throw new Error(data.error ?? 'Не удалось импортировать справочник');
+      }
+      toast.success(`Импортировано: ${data.imported ?? 0}, пропущено: ${data.skipped ?? 0}`);
+      if (data.errors && data.errors.length > 0) {
+        toast.error(`Ошибки: ${data.errors.slice(0, 3).join('; ')}`);
+      }
+      reload();
+    } catch (importError) {
+      toast.error(
+        importError instanceof Error ? importError.message : 'Не удалось импортировать',
+      );
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleDelete = async () => {
     if (!deletingRecord) {
       return;
@@ -179,19 +223,42 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
               Демо-данные
             </Chip>
           ) : (
-            <Button
-              isDisabled={exporting}
-              size="sm"
-              variant="secondary"
-              onPress={() => void handleExport()}
-            >
-              {exporting ? (
-                <Spinner color="current" size="sm" />
-              ) : (
-                <ArrowDownToLine className="size-4" />
-              )}
-              Экспорт CSV
-            </Button>
+            <>
+              <Button
+                isDisabled={exporting}
+                size="sm"
+                variant="secondary"
+                onPress={() => void handleExport()}
+              >
+                {exporting ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <ArrowDownToLine className="size-4" />
+                )}
+                Экспорт CSV
+              </Button>
+              <Button
+                isDisabled={importing}
+                size="sm"
+                variant="secondary"
+                onPress={() => fileInputRef.current?.click()}
+              >
+                {importing ? <Spinner color="current" size="sm" /> : null}
+                Импорт CSV
+              </Button>
+              <input
+                ref={fileInputRef}
+                accept=".csv,text/csv"
+                className="hidden"
+                type="file"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    void handleImport(file);
+                  }
+                }}
+              />
+            </>
           )}
         </div>
         <p className="text-muted max-w-3xl text-sm">{definition.description}</p>

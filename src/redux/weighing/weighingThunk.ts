@@ -168,6 +168,8 @@ export const fetchWeighingSessions = createAsyncThunk<
     search?: string;
     dateFrom?: string;
     dateTo?: string;
+    sort?: string;
+    dir?: string;
     page?: number;
     pageSize?: number;
   },
@@ -188,6 +190,12 @@ export const fetchWeighingSessions = createAsyncThunk<
     }
     if (params.dateTo) {
       query.set('dateTo', params.dateTo);
+    }
+    if (params.sort) {
+      query.set('sort', params.sort);
+    }
+    if (params.dir) {
+      query.set('dir', params.dir);
     }
 
     return await apiFetch<WeighingSessionListResponse>(

@@ -63,6 +63,12 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     description: 'Матрица прав групп',
     status: 'ready',
   },
+  {
+    href: '/weighing/users',
+    label: 'Пользователи',
+    description: 'Привязка к весовым',
+    status: 'ready',
+  },
 ] as const;
 
 export const WEIGHING_STATUS_LABEL: Record<WeighingSection['status'], string> = {

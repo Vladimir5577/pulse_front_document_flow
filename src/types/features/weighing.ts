@@ -253,6 +253,24 @@ export interface WeighingAuditJournalResponse {
   total: number;
 }
 
+export interface WeighingDictionaryAuditItem {
+  id: number;
+  code: string;
+  recordId: number;
+  action: string;
+  userId: number;
+  userName: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface WeighingDictionaryAuditResponse {
+  items: WeighingDictionaryAuditItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface WeighingPermissions {
   isRoot: boolean;
   permissions: string[];
@@ -291,6 +309,39 @@ export interface WeighingAppSettings {
   visibleStorage: boolean;
   visibleOperationType: boolean;
   visiblePass: boolean;
+}
+
+export interface WeighingUser {
+  id: number;
+  name: string;
+  portalUsername: string;
+  groupName: string;
+  weightRoomId: number;
+  weightRoomName: string;
+  deleted: boolean;
+}
+
+export interface WeighingWeightRoom {
+  id: number;
+  name: string;
+}
+
+export interface WeighingUsersResponse {
+  items: WeighingUser[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface WeighingJournalPreferences {
+  filters: Record<string, unknown>;
+  columns: string[];
+  updatedAt?: string | null;
+}
+
+export interface WeighingBulkResult {
+  updated: number;
+  failed: Array<{ id: number; message: string }>;
 }
 
 export interface CreateWeighingPassPayload {

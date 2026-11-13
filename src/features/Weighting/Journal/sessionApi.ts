@@ -3,6 +3,8 @@ import { store } from '@/redux/store';
 import type {
   UpdateWeighingSessionPayload,
   WeighingAuditRecord,
+  WeighingBulkResult,
+  WeighingJournalPreferences,
   WeighingSession,
 } from '@/types/features/weighing';
 
@@ -47,4 +49,41 @@ export async function fetchWeighingSessionAudit(id: number): Promise<WeighingAud
   );
 
   return response.items;
+}
+
+export async function bulkSessionAction(
+  action: 'cancel' | 'restore',
+  ids: number[],
+): Promise<WeighingBulkResult> {
+  return apiFetch<WeighingBulkResult>(`${BASE}/sessions/bulk`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify({ action, ids }),
+  });
+}
+
+export async function fetchJournalPreferences(): Promise<WeighingJournalPreferences> {
+  return apiFetch<WeighingJournalPreferences>(`${BASE}/journal/preferences`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function saveJournalPreferences(
+  preferences: WeighingJournalPreferences,
+): Promise<WeighingJournalPreferences> {
+  return apiFetch<WeighingJournalPreferences>(`${BASE}/journal/preferences`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify(preferences),
+  });
 }
