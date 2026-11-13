@@ -41,8 +41,8 @@ curl.exe -s -o NUL -w "%{http_code}" http://localhost:3001/weighing/overview
 
 | Репозиторий | Ветка | HEAD | Коммитов после тега |
 |---|---|---|---|
-| `analytics_platform` | `feature/weighing-web` | `f4f78fe5` | 29 |
-| `go_weighing_service_document_flow` | `master` | `eccdf29` | 25 |
+| `analytics_platform` | `feature/weighing-web` | актуальный `git log -1` | 31+ |
+| `go_weighing_service_document_flow` | `master` | актуальный `git log -1` | 25 |
 | `weighing_station_agent` | `master` | `a8c692b` | 0 |
 
 Итерация 13.11.2026 добавила четыре батча (настройки → талон/аудит документов → очередь/входы → CI/e2e/docs).
