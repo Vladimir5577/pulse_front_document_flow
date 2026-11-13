@@ -220,3 +220,106 @@ export interface CreateWeighingPassPayload {
   validUntil?: string | null;
 }
 
+/** Отчёты и печатные документы (этап 6). */
+
+export interface WeighingReportParamOption {
+  value: string;
+  label: string;
+}
+
+export interface WeighingReportParam {
+  key: string;
+  label: string;
+  type: 'date' | 'text' | 'select' | 'session';
+  required?: boolean;
+  default?: string;
+  options?: WeighingReportParamOption[];
+}
+
+export interface WeighingReportDefinition {
+  code: string;
+  title: string;
+  group: string;
+  description: string;
+  kind: 'grid' | 'document';
+  formats: string[];
+  params: WeighingReportParam[];
+}
+
+export interface WeighingReportCatalogResponse {
+  items: WeighingReportDefinition[];
+}
+
+export interface WeighingReportSettings {
+  organizationName: string;
+  inn: string;
+  kpp: string;
+  address: string;
+  okpo: string;
+  chief: string;
+  chiefPosition: string;
+  accountant: string;
+}
+
+export type WeighingDocumentKind = 'ttn' | 'torg12';
+
+export interface WeighingTTNDocument {
+  id: number;
+  sessionId: number;
+  saved: boolean;
+  ttnNumber: string;
+  dogovor: string;
+  putevka: string;
+  prilozhenie: string;
+  customerOrganization: string;
+  shipperOrganization: string;
+  consigneeOrganization: string;
+  payerOrganization: string;
+  carrierOrganization: string;
+  trailerNumber: string;
+  typeOfTrailer: string;
+  loadPoint: string;
+  uploadPoint: string;
+  distance: number;
+  routeDistance: number;
+  cargoCapacity: number;
+  cargoReleaseName: string;
+  cargoReleaseWorkAs: string;
+  accountantName: string;
+  cargoPickUpName: string;
+  cargoPickUpWorkAs: string;
+  consigneeName: string;
+  consigneeWorkAs: string;
+  additionalInfo: string;
+  priceCargo: number;
+  priceTransportation: number;
+  forwarder: boolean;
+  updatedAt: string | null;
+}
+
+export interface WeighingTorg12Document {
+  id: number;
+  sessionId: number;
+  saved: boolean;
+  name: string;
+  date: string;
+  consigneeOrgName: string;
+  providerOrgName: string;
+  structName: string;
+  foundation: string;
+  nds: number;
+  cargoReleaseName: string;
+  cargoReleaseWorkAs: string;
+  accountantName: string;
+  shipperName: string;
+  shipperWorkAs: string;
+  cargoPickUpName: string;
+  cargoPickUpWorkAs: string;
+  consigneeName: string;
+  consigneeWorkAs: string;
+  proxyName: string;
+  proxyDate: string;
+  proxyGivenBy: string;
+  updatedAt: string | null;
+}
+

@@ -43,7 +43,7 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     href: '/weighing/reports',
     label: 'Отчёты',
     description: 'Бланки, документы, печать',
-    status: 'planned',
+    status: 'ready',
   },
   {
     href: '/weighing/settings',

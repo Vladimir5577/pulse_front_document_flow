@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Magnifier, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, Magnifier, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -30,6 +30,9 @@ import {
 import type { WeighingSession, WeighingSessionStatus } from '@/types/features/weighing';
 
 import { formatTonnes } from '../Agent/AgentLivePanel';
+import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/DocumentDialog';
+import { ReportPreview } from '../Reports/ReportPreview';
+import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { SessionPhoto } from './SessionPhoto';
 
@@ -43,6 +46,8 @@ interface SavedFilters {
   dateFrom: string;
   dateTo: string;
 }
+
+type SessionPreview = ({ open: true } & DocumentPreviewRequest) | { open: false };
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Все' },
@@ -93,6 +98,11 @@ export default function Journal() {
   const [detailId, setDetailId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportingXlsx, setExportingXlsx] = useState(false);
+  const [docDialog, setDocDialog] = useState<{
+    sessionId: number;
+    kind: 'ttn' | 'torg12';
+  } | null>(null);
+  const [preview, setPreview] = useState<SessionPreview>({ open: false });
   const [filtersReady, setFiltersReady] = useState(false);
   const [getSavedFilters, setSavedFilters, removeSavedFilters] =
     useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
@@ -231,6 +241,29 @@ export default function Journal() {
     } finally {
       setExportingXlsx(false);
     }
+  };
+
+  const openTsCard = () => {
+    if (!detail) {
+      return;
+    }
+    const session = detail;
+    setPreview({
+      open: true,
+      title: `Карточка ТС · ${sessionLabel(session)}`,
+      url: buildReportUrl('ts-card', { sessionId: session.id }),
+      filename: `ts-card-${session.id}.html`,
+    });
+    closeDetail();
+  };
+
+  const openSessionDocument = (kind: 'ttn' | 'torg12') => {
+    if (!detail) {
+      return;
+    }
+    const sessionId = detail.id;
+    closeDetail();
+    setDocDialog({ sessionId, kind });
   };
 
   return (
@@ -584,6 +617,32 @@ export default function Journal() {
                         </div>
                       )}
                     </div>
+
+                    <div>
+                      <p className="mb-2 text-sm font-medium">Печатные документы</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="secondary" onPress={openTsCard}>
+                          <Printer className="size-4" />
+                          Карточка ТС
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => openSessionDocument('ttn')}
+                        >
+                          <Printer className="size-4" />
+                          ТТН
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => openSessionDocument('torg12')}
+                        >
+                          <Printer className="size-4" />
+                          ТОРГ-12
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </Modal.Body>
@@ -607,6 +666,21 @@ export default function Journal() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
+
+      <ReportPreview
+        filename={preview.open ? preview.filename : ''}
+        open={preview.open}
+        title={preview.open ? preview.title : ''}
+        url={preview.open ? preview.url : null}
+        onClose={() => setPreview({ open: false })}
+      />
+
+      <DocumentDialog
+        kind={docDialog?.kind ?? null}
+        sessionId={docDialog?.sessionId ?? null}
+        onClose={() => setDocDialog(null)}
+        onPreview={(request) => setPreview({ open: true, ...request })}
+      />
     </main>
   );
 }

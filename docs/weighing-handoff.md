@@ -9,7 +9,7 @@
 1. Прочитай этот файл и `docs/weighing-web-migration-plan.md`.
 2. Проверь состояние: `git status` в трёх репозиториях, `docker compose ps`, `curl http://127.0.0.1:8089/healthz`.
 3. Запусти при необходимости: PostgreSQL + сервис (Docker), Station Agent (`dotnet run`), портал (`npm run dev`).
-4. Следующая крупная задача — **отчёты и документы (этап 6)**; альтернативы — журналы аудита/КФХ, реальные камеры, СКУД.
+4. Следующая крупная задача — **продолжение отчётов и документов (этап 6)**: агрегаты, талоны, СП-формы, сверка бланков с эталонными PDF; альтернативы — журналы аудита/КФХ, реальные камеры, СКУД.
 5. Не сбрасывай БД и не удаляй `../postgres_data_weighing` — там тестовые рейсы, пропуска и фото.
 
 ## 1. Репозитории и состояние
@@ -49,6 +49,8 @@ Docker:
 измерения:    12
 пропуска:     4
 фото:         2
+документы:    ttn 1 (рейс 4), torg12 1 (рейс 4)
+печать:       реквизиты «ООО «Весовая Тест»» (8 ключей)
 справочники:  demo-набор (cargo 5, transport 5 и т.д.)
 пользователи: system (id=1)
 ```
@@ -126,8 +128,9 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена.
 - **Этап 5** — журнал рейсов: фильтры (статус/поиск/даты) с сохранением в localStorage, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков.
+- **Этап 6 (MVP)** — отчёты и документы: каталог отчётов, журнал взвешиваний (HTML-печать + XLSX), карточка ТС с фото, ТТН 1-Т и ТОРГ-12 с реквизитами на рейсе, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
 
-Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports` (заглушка), `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
+Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
 
 ## 6. API (основное)
 
@@ -157,7 +160,16 @@ GET    /spa/api/weighing/passes?status=active|all&search&page&pageSize
 POST   /spa/api/weighing/passes
 GET    /spa/api/weighing/passes/{id}
 PATCH  /spa/api/weighing/passes/{id}/enabled   { "enabled": true|false }
+
+GET    /spa/api/weighing/reports                         каталог отчётов
+GET    /spa/api/weighing/reports/settings                реквизиты организации
+PUT    /spa/api/weighing/reports/settings                сохранить реквизиты (W006)
+GET    /spa/api/weighing/reports/{code}/run?format=html|xlsx&...   файл отчёта
+GET    /spa/api/weighing/sessions/{id}/documents/{kind}  реквизиты ttn|torg12
+PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить реквизиты
 ```
+
+Коды отчётов: `journal`, `ts-card`, `ttn`, `torg12`.
 
 Права: `W001` первое, `W002` второе, `W003` flow, `W004` отмена, `W005` журнал, `W006` экспорт, `W007` пропуска. Группа 1 — root, группа 2 — операторы.
 
@@ -174,6 +186,7 @@ PATCH  /spa/api/weighing/passes/{id}/enabled   { "enabled": true|false }
 | `0005_pass_types.sql` | типы регистрации пропусков |
 | `0006_users_permissions.sql` | `portal_user_id`, права W001–W007, группы |
 | `0007_photo_camera.sql` | камера id=1 для фото |
+| `0008_reports.sql` | индексы под документы и настройки печати |
 
 Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
@@ -219,6 +232,11 @@ curl "http://127.0.0.1:8089/spa/api/weighing/sessions?status=all"
 
 # XLSX
 curl -o journal.xlsx "http://127.0.0.1:8089/spa/api/weighing/sessions/export.xlsx?status=all"
+
+# Отчёты и документы
+curl "http://127.0.0.1:8089/spa/api/weighing/reports"
+curl -o journal.html "http://127.0.0.1:8089/spa/api/weighing/reports/journal/run?format=html&status=all"
+curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?sessionId=7"
 ```
 
 Готовые сценарии: `go_weighing_service_document_flow/tools/e2e/`:
@@ -244,24 +262,28 @@ curl -o journal.xlsx "http://127.0.0.1:8089/spa/api/weighing/sessions/export.xls
 - Flow-режим: тара в `handle_second_weight`, отдельного измерения для тары нет.
 - Реальные RTSP/Hikvision-камеры не реализованы (только эмулятор).
 - СКУД, табло, светофоры, шлагбаумы, ИК, оси — не реализованы.
-- Отчёты/документы (этап 6) не начаты.
+- Отчёты/документы (этап 6) — MVP: журнал, карточка ТС, ТТН, ТОРГ-12. Бланки упрощены относительно
+  FastReport; нет агрегатов, талонов, СП-форм, 12-страничной ТТН и сверки с эталонными PDF.
+- Реквизиты организации и документов лежат в `dir_default_settings_for_print`, `ttn_document`,
+  `invoice_torg12_documents`. Для демонстрации на рейсе id=4 сохранены тестовые ТТН/ТОРГ-12,
+  а в настройках печати заполнены реквизиты «ООО «Весовая Тест»».
 - ETL из SQL Server не сделан: нет доступа к источнику. Скрипт для станции: `tools/Get-LegacyDbInfo.ps1`.
 - Нет unit-тестов; проверки — smoke-скрипты.
 - Агент — только Windows (`net8.0-windows`, System.Drawing).
 
 ## 11. Следующие шаги (приоритет)
 
-1. **Отчёты и документы (этап 6)** — самый крупный блок:
-   - выбрать рендер: серверный FastReport .NET (рекомендуется для 74 бланков) или нативные шаблоны;
-   - извлечь шаблоны из `WeightingApp.Reports.dll` (декомпиляция), каталогизировать;
-   - начать с «Журнал взвешиваний», «Карточка ТС», затем ТТН/ТОРГ-12/акт;
-   - добавить `/weighing/reports` и очередь `report_jobs`.
+1. **Отчёты и документы (продолжение этапа 6)**:
+   - сверить ТТН/ТОРГ-12 с эталонными PDF легаси, дополнить обязательные реквизиты и подписи;
+   - агрегаты: по грузам, контрагентам, перевозчикам, водителям, складам;
+   - талоны, СП-9/10/11/14/31, 12-страничная ТТН;
+   - очередь `report_jobs` и кэш — только когда появятся тяжёлые пакетные отчёты.
 2. **Журналы аудита и КФХ** — таблицы есть, UI/API по аналогии с журналом рейсов.
 3. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
 4. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
 5. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
 6. **RBAC UI** — матрица прав групп, привязка пользователей к весовым.
-7. **XLSX/печать** — серверный рендер, матричные/этикеточные принтеры.
+7. **Печать** — серверный PDF, матричные/этикеточные принтеры (HTML-печать и XLSX журнала уже есть).
 
 ## 12. Артефакты обследования
 
@@ -281,4 +303,5 @@ curl -o journal.xlsx "http://127.0.0.1:8089/spa/api/weighing/sessions/export.xls
 - [x] Smoke-скрипты сохранены в `tools/e2e`.
 - [x] Тестовая БД, фото и контейнеры описаны.
 - [ ] ETL легаси-БД (заблокирован доступом).
-- [ ] Отчёты/документы (следующий крупный этап).
+- [x] Этап 6, MVP: каталог отчётов, журнал (HTML/XLSX), карточка ТС, ТТН, ТОРГ-12.
+- [ ] Этап 6, продолжение: агрегаты, талоны, СП-формы, сверка с эталонными PDF.
