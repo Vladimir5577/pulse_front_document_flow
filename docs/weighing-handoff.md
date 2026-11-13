@@ -53,6 +53,15 @@ Docker:
 пользователи: system (id=1)
 ```
 
+Логический снимок данных: `go_weighing_service_document_flow/seeds/dev-data.sql` (тестовые рейсы, пропуска, измерения, фото-метаданные). Восстановление после миграций:
+
+```bash
+docker cp seeds/dev-data.sql weighing_postgres:/tmp/dev-data.sql
+docker exec weighing_postgres psql -U weighing -d weighing_db -1 -f /tmp/dev-data.sql
+```
+
+Сами JPEG-файлы лежат в `go_weighing_service_document_flow/data/photos` (2 файла) и в git не входят — при переносе машины скопируйте каталог отдельно.
+
 ## 3. Как запустить с нуля
 
 ### 3.1 Go-сервис + PostgreSQL
