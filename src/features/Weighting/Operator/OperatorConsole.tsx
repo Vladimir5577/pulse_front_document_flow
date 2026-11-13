@@ -27,10 +27,11 @@ import {
   fetchWeighingSessions,
   uploadWeighingSessionPhoto,
 } from '@/redux/weighing/weighingThunk';
-import type { WeighingPass, WeighingSession } from '@/types/features/weighing';
+import type { WeighingAppSettings, WeighingPass, WeighingSession } from '@/types/features/weighing';
 
 import { AgentLivePanel, formatTonnes } from '../Agent/AgentLivePanel';
 import { useAgentWeight } from '../Agent/useAgentWeight';
+import { fetchAppSettings } from '../Settings/settingsApi';
 import { PassPanel } from './PassPanel';
 import { useDictionaryOptions, type DictionaryOption } from './useDictionaryOptions';
 
@@ -56,10 +57,18 @@ interface DictionarySelectProps {
   value: string;
   options: DictionaryOption[];
   loading: boolean;
+  required?: boolean;
   onChange: (value: string) => void;
 }
 
-function DictionarySelect({ label, value, options, loading, onChange }: DictionarySelectProps) {
+function DictionarySelect({
+  label,
+  value,
+  options,
+  loading,
+  required,
+  onChange,
+}: DictionarySelectProps) {
   return (
     <Select
       aria-label={label}
@@ -67,7 +76,10 @@ function DictionarySelect({ label, value, options, loading, onChange }: Dictiona
       value={value || 'none'}
       onChange={(next: Key | null) => onChange(next ? String(next) : 'none')}
     >
-      <Label>{label}</Label>
+      <Label>
+        {label}
+        {required ? ' *' : ''}
+      </Label>
       <Select.Trigger>
         <Select.Value />
         <Select.Indicator />
@@ -120,6 +132,7 @@ export function OperatorConsole() {
   const operationType = useDictionaryOptions('operationType');
 
   const [form, setForm] = useState(EMPTY_FORM);
+  const [appSettings, setAppSettings] = useState<WeighingAppSettings | null>(null);
   const [agentPending, setAgentPending] = useState(false);
   const [selectedPass, setSelectedPass] = useState<WeighingPass | null>(null);
   const [passRefreshKey, setPassRefreshKey] = useState(0);
@@ -133,6 +146,43 @@ export function OperatorConsole() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAppSettings()
+      .then((settings) => {
+        if (!cancelled) {
+          setAppSettings(settings);
+        }
+      })
+      .catch(() => {
+        // Без настроек показываем все поля: сервер всё равно проверит обязательные.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visible = {
+    driver: appSettings?.visibleDriver ?? true,
+    trailer: appSettings?.visibleTrailer ?? true,
+    cargo: appSettings?.visibleCargo ?? true,
+    counterparty: appSettings?.visibleCounterparty ?? true,
+    carrier: appSettings?.visibleCarrier ?? true,
+    storage: appSettings?.visibleStorage ?? true,
+    operationType: appSettings?.visibleOperationType ?? true,
+    pass: appSettings?.visiblePass ?? true,
+  };
+  const required = {
+    driver: appSettings?.requireDriver ?? false,
+    trailer: appSettings?.requireTrailer ?? false,
+    cargo: appSettings?.requireCargo ?? false,
+    counterparty: appSettings?.requireCounterparty ?? false,
+    carrier: appSettings?.requireCarrier ?? false,
+    storage: appSettings?.requireStorage ?? false,
+    operationType: appSettings?.requireOperationType ?? false,
+  };
 
   const isOnline = connection === 'online' && snapshot?.connected === true;
   const canSave = isOnline && snapshot?.stable === true && !saving && !agentPending;
@@ -336,20 +386,22 @@ export function OperatorConsole() {
         onSimulate={(weightKg) => void handleSimulate(weightKg)}
       />
 
-      <PassPanel
-        refreshKey={passRefreshKey}
-        selectedPassId={selectedPass?.id ?? null}
-        onClear={handlePassClear}
-        onSelect={handlePassSelect}
-      />
+      {visible.pass ? (
+        <PassPanel
+          refreshKey={passRefreshKey}
+          selectedPassId={selectedPass?.id ?? null}
+          onClear={handlePassClear}
+          onSelect={handlePassSelect}
+        />
+      ) : null}
 
       <Card className="border border-separator">
         <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div>
             <Card.Title className="text-base">Первое взвешивание</Card.Title>
             <Card.Description className="text-xs">
-              Вес берётся из подписанного измерения агента. Номер ТС обязателен, прицеп и водитель —
-              по желанию.
+              Вес берётся из подписанного измерения агента. Номер ТС обязателен всегда; остальные
+              поля и их обязательность задаются в настройках весовой.
             </Card.Description>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -378,63 +430,82 @@ export function OperatorConsole() {
               }
             />
           </TextField>
-          <TextField className="w-full">
-            <Label>Прицеп</Label>
-            <Input
-              fullWidth
-              placeholder="ЕА1234-77"
-              value={form.trailerNumber}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, trailerNumber: event.target.value }))
-              }
+          {visible.trailer ? (
+            <TextField className="w-full" isRequired={required.trailer}>
+              <Label>Прицеп{required.trailer ? ' *' : ''}</Label>
+              <Input
+                fullWidth
+                placeholder="ЕА1234-77"
+                value={form.trailerNumber}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, trailerNumber: event.target.value }))
+                }
+              />
+            </TextField>
+          ) : null}
+          {visible.driver ? (
+            <TextField className="w-full" isRequired={required.driver}>
+              <Label>Водитель{required.driver ? ' *' : ''}</Label>
+              <Input
+                fullWidth
+                placeholder="Иванов Иван Иванович"
+                value={form.driverName}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, driverName: event.target.value }))
+                }
+              />
+            </TextField>
+          ) : null}
+          {visible.cargo ? (
+            <DictionarySelect
+              label="Груз"
+              loading={cargo.loading}
+              options={cargo.options}
+              required={required.cargo}
+              value={form.cargoId}
+              onChange={(value) => setForm((prev) => ({ ...prev, cargoId: value }))}
             />
-          </TextField>
-          <TextField className="w-full">
-            <Label>Водитель</Label>
-            <Input
-              fullWidth
-              placeholder="Иванов Иван Иванович"
-              value={form.driverName}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, driverName: event.target.value }))
-              }
+          ) : null}
+          {visible.counterparty ? (
+            <DictionarySelect
+              label="Контрагент"
+              loading={counterparty.loading}
+              options={counterparty.options}
+              required={required.counterparty}
+              value={form.counterpartyId}
+              onChange={(value) => setForm((prev) => ({ ...prev, counterpartyId: value }))}
             />
-          </TextField>
-          <DictionarySelect
-            label="Груз"
-            loading={cargo.loading}
-            options={cargo.options}
-            value={form.cargoId}
-            onChange={(value) => setForm((prev) => ({ ...prev, cargoId: value }))}
-          />
-          <DictionarySelect
-            label="Контрагент"
-            loading={counterparty.loading}
-            options={counterparty.options}
-            value={form.counterpartyId}
-            onChange={(value) => setForm((prev) => ({ ...prev, counterpartyId: value }))}
-          />
-          <DictionarySelect
-            label="Перевозчик"
-            loading={carrier.loading}
-            options={carrier.options}
-            value={form.carrierId}
-            onChange={(value) => setForm((prev) => ({ ...prev, carrierId: value }))}
-          />
-          <DictionarySelect
-            label="Склад"
-            loading={storage.loading}
-            options={storage.options}
-            value={form.storageId}
-            onChange={(value) => setForm((prev) => ({ ...prev, storageId: value }))}
-          />
-          <DictionarySelect
-            label="Тип операции"
-            loading={operationType.loading}
-            options={operationType.options}
-            value={form.operationTypeId}
-            onChange={(value) => setForm((prev) => ({ ...prev, operationTypeId: value }))}
-          />
+          ) : null}
+          {visible.carrier ? (
+            <DictionarySelect
+              label="Перевозчик"
+              loading={carrier.loading}
+              options={carrier.options}
+              required={required.carrier}
+              value={form.carrierId}
+              onChange={(value) => setForm((prev) => ({ ...prev, carrierId: value }))}
+            />
+          ) : null}
+          {visible.storage ? (
+            <DictionarySelect
+              label="Склад"
+              loading={storage.loading}
+              options={storage.options}
+              required={required.storage}
+              value={form.storageId}
+              onChange={(value) => setForm((prev) => ({ ...prev, storageId: value }))}
+            />
+          ) : null}
+          {visible.operationType ? (
+            <DictionarySelect
+              label="Тип операции"
+              loading={operationType.loading}
+              options={operationType.options}
+              required={required.operationType}
+              value={form.operationTypeId}
+              onChange={(value) => setForm((prev) => ({ ...prev, operationTypeId: value }))}
+            />
+          ) : null}
           {flowMode ? (
             <TextField className="w-full">
               <Label>Тара, кг</Label>

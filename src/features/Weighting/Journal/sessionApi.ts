@@ -3,7 +3,6 @@ import { store } from '@/redux/store';
 import type {
   UpdateWeighingSessionPayload,
   WeighingAuditRecord,
-  WeighingPermissions,
   WeighingSession,
 } from '@/types/features/weighing';
 
@@ -12,14 +11,6 @@ const BASE = '/spa/api/weighing';
 function authHeaders(): Record<string, string> {
   const token = store.getState().auth.accessToken;
   return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-export async function fetchWeighingPermissions(): Promise<WeighingPermissions> {
-  return apiFetch<WeighingPermissions>(`${BASE}/permissions`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: authHeaders(),
-  });
 }
 
 export async function updateWeighingSession(

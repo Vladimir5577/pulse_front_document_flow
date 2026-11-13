@@ -49,7 +49,7 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     href: '/weighing/settings',
     label: 'Настройки',
     description: 'Посты, оборудование, права, интеграции',
-    status: 'planned',
+    status: 'in-progress',
   },
 ] as const;
 

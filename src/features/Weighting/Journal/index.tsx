@@ -39,8 +39,9 @@ import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/Document
 import { ReportPreview } from '../Reports/ReportPreview';
 import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
 import { WeightingSectionNav } from '../WeightingSectionNav';
+import { fetchWeighingPermissions } from '../permissionsApi';
 import { EditSessionDialog } from './EditSessionDialog';
-import { fetchWeighingPermissions, fetchWeighingSessionAudit } from './sessionApi';
+import { fetchWeighingSessionAudit } from './sessionApi';
 import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;

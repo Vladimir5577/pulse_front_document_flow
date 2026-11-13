@@ -245,6 +245,24 @@ export interface WeighingPermissions {
   permissions: string[];
 }
 
+export interface WeighingAppSettings {
+  requireDriver: boolean;
+  requireTrailer: boolean;
+  requireCargo: boolean;
+  requireCounterparty: boolean;
+  requireCarrier: boolean;
+  requireStorage: boolean;
+  requireOperationType: boolean;
+  visibleDriver: boolean;
+  visibleTrailer: boolean;
+  visibleCargo: boolean;
+  visibleCounterparty: boolean;
+  visibleCarrier: boolean;
+  visibleStorage: boolean;
+  visibleOperationType: boolean;
+  visiblePass: boolean;
+}
+
 export interface CreateWeighingPassPayload {
   number: string;
   transportNumber: string;
