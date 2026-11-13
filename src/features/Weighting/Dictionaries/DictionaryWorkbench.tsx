@@ -1,11 +1,12 @@
 'use client';
 
-import { Magnifier, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Magnifier, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Chip, Input, Label, Modal, Pagination, Spinner, Table, TextField } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deleteWeighingDictionaryItem,
@@ -80,6 +81,7 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<WeighingDictionaryRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<WeighingDictionaryRecord | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const reload = useCallback(() => {
     void dispatch(
@@ -116,6 +118,27 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
       pages.push(index);
     }
     return pages;
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const query = new URLSearchParams();
+      if (appliedSearch) {
+        query.set('search', appliedSearch);
+      }
+      await downloadAuthedFile(
+        `/spa/api/weighing/dictionaries/${definition.code}/export.csv?${query.toString()}`,
+        `${definition.code}-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
+      toast.success('CSV сформирован');
+    } catch (exportError) {
+      toast.error(
+        exportError instanceof Error ? exportError.message : 'Не удалось выгрузить справочник',
+      );
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -155,7 +178,21 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
             <Chip color="warning" size="sm" variant="soft">
               Демо-данные
             </Chip>
-          ) : null}
+          ) : (
+            <Button
+              isDisabled={exporting}
+              size="sm"
+              variant="secondary"
+              onPress={() => void handleExport()}
+            >
+              {exporting ? (
+                <Spinner color="current" size="sm" />
+              ) : (
+                <ArrowDownToLine className="size-4" />
+              )}
+              Экспорт CSV
+            </Button>
+          )}
         </div>
         <p className="text-muted max-w-3xl text-sm">{definition.description}</p>
         <div className="text-muted flex flex-wrap items-center gap-3 text-xs">

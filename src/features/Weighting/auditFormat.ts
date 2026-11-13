@@ -6,6 +6,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   flow_closed: 'Поточный режим',
   cancelled: 'Отменён',
   edited: 'Изменён',
+  document_saved: 'Документ',
 };
 
 const AUDIT_FIELD_LABEL: Record<string, string> = {
@@ -38,6 +39,16 @@ function formatAuditValue(field: string, value: unknown): string {
 
 /** Человекочитаемое описание записи аудита. */
 export function describeAudit(record: WeighingAuditRecord): string {
+  if (record.action === 'document_saved') {
+    const kind = record.payload.kind;
+    const labels: Record<string, string> = {
+      ttn: 'ТТН',
+      torg12: 'ТОРГ-12',
+      invoice: 'Счёт-фактура',
+    };
+    return typeof kind === 'string' ? labels[kind] ?? kind : 'Документ сохранён';
+  }
+
   const changes = record.payload.changes;
   if (changes) {
     return Object.entries(changes)

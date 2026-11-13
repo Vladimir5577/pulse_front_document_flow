@@ -107,6 +107,7 @@ export default function Reports() {
   const [aggregateFrom, setAggregateFrom] = useState(localDate(monthStart));
   const [aggregateTo, setAggregateTo] = useState(localDate(today));
   const [aggregateDownloading, setAggregateDownloading] = useState<string | null>(null);
+  const [journalDownloading, setJournalDownloading] = useState<string | null>(null);
   const [filterOptions, setFilterOptions] = useState<{
     cargo: DictionaryOption[];
     counterparty: DictionaryOption[];
@@ -304,6 +305,29 @@ export default function Reports() {
     }
   };
 
+  const handleJournalReportXlsx = async (report: WeighingReportDefinition) => {
+    setJournalDownloading(report.code);
+    try {
+      await downloadAuthedFile(
+        buildReportUrl(
+          report.code,
+          {
+            dateFrom,
+            dateTo,
+            search: report.code === 'journal-by-transport' ? search : '',
+          },
+          'xlsx',
+        ),
+        `${report.code}-${localDate(new Date())}.xlsx`,
+      );
+      toast.success(`${report.title}: XLSX сформирован`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось сформировать XLSX');
+    } finally {
+      setJournalDownloading(null);
+    }
+  };
+
   const handleSaveSettings = async () => {
     setSettingsSaving(true);
     try {
@@ -456,14 +480,31 @@ export default function Reports() {
                       </Card.Description>
                     </Card.Header>
                     <Card.Footer>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => openJournalReport(report)}
-                      >
-                        <Printer className="size-4" />
-                        Открыть
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => openJournalReport(report)}
+                        >
+                          <Printer className="size-4" />
+                          Открыть
+                        </Button>
+                        {report.formats.includes('xlsx') ? (
+                          <Button
+                            isDisabled={journalDownloading === report.code}
+                            size="sm"
+                            variant="tertiary"
+                            onPress={() => void handleJournalReportXlsx(report)}
+                          >
+                            {journalDownloading === report.code ? (
+                              <Spinner color="current" size="sm" />
+                            ) : (
+                              <ArrowDownToLine className="size-4" />
+                            )}
+                            XLSX
+                          </Button>
+                        ) : null}
+                      </div>
                     </Card.Footer>
                   </Card>
                 ))}

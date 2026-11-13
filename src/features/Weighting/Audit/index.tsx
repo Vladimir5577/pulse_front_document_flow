@@ -32,6 +32,7 @@ const ACTION_OPTIONS = [
   { value: 'flow_closed', label: 'Поточный режим' },
   { value: 'cancelled', label: 'Отменён' },
   { value: 'edited', label: 'Изменён' },
+  { value: 'document_saved', label: 'Документ' },
 ] as const;
 
 function formatDateTime(value: string): string {
