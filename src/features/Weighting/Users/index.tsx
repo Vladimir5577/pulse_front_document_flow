@@ -12,10 +12,15 @@ import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchRBAC } from '../Permissions/api';
 import { fetchUsers, fetchWeightRooms, setUserWeightRoom, updateUser } from './api';
 
+const PAGE_SIZE = 25;
+
 export default function Users() {
   const [users, setUsers] = useState<WeighingUser[]>([]);
   const [rooms, setRooms] = useState<WeighingWeightRoom[]>([]);
   const [groups, setGroups] = useState<Array<{ id: number; name: string }>>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [groupFilter, setGroupFilter] = useState('0');
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -24,16 +29,20 @@ export default function Users() {
 
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([fetchUsers({ search, pageSize: 100 }), fetchWeightRooms()])
+    Promise.all([
+      fetchUsers({ search, groupId: groupFilter, page, pageSize: PAGE_SIZE }),
+      fetchWeightRooms(),
+    ])
       .then(([response, weightRooms]) => {
         setUsers(response.items);
+        setTotal(response.total);
         setRooms(weightRooms);
       })
       .catch((error: unknown) => {
         toast.error(error instanceof Error ? error.message : 'Не удалось загрузить пользователей');
       })
       .finally(() => setLoading(false));
-  }, [search]);
+  }, [groupFilter, page, search]);
 
   useEffect(() => {
     load();
@@ -134,7 +143,7 @@ export default function Users() {
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Пользователи весовой</h1>
           <Chip size="sm" variant="secondary">
-            {users.length} записей
+            {total} записей
           </Chip>
           {!canEdit && !loading ? (
             <Chip size="sm" variant="secondary">
@@ -168,6 +177,24 @@ export default function Users() {
             <Magnifier className="size-4" />
             Найти
           </Button>
+          <label className="text-muted flex items-center gap-1 text-xs">
+            Группа:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-sm"
+              value={groupFilter}
+              onChange={(event) => {
+                setGroupFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             variant="tertiary"
             onPress={() => {
@@ -265,6 +292,32 @@ export default function Users() {
           )}
         </Card.Content>
       </Card>
+
+      {Math.ceil(total / PAGE_SIZE) > 1 ? (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted text-xs">
+            Страница {page} из {Math.max(1, Math.ceil(total / PAGE_SIZE))}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              isDisabled={page === 1 || loading}
+              size="sm"
+              variant="secondary"
+              onPress={() => setPage((previous) => Math.max(1, previous - 1))}
+            >
+              Назад
+            </Button>
+            <Button
+              isDisabled={page >= Math.ceil(total / PAGE_SIZE) || loading}
+              size="sm"
+              variant="secondary"
+              onPress={() => setPage((previous) => previous + 1)}
+            >
+              Вперёд
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

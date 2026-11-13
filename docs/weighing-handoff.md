@@ -132,11 +132,11 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 
 - **Этап 0** — обследование легаси, декомпиляция, карты процессов/железа/отчётов.
 - **Этап 1** — каркас портала, Go-сервис, PostgreSQL, прокси, Docker.
-- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W011), матрица прав групп, пользователи (группа, активность, весовая), экспорт/импорт CSV (создание и обновление по ID), аудит справочников с diff. ETL из SQL Server **не сделан** (нет доступа к источнику).
+- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W011), матрица прав групп, пользователи (группа, активность, весовая, фильтр и пагинация), экспорт/импорт CSV (создание, обновление по ID, шаблон, dry-run), аудит справочников с diff. ETL из SQL Server **не сделан** (нет доступа к источнику).
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена, чёрные списки ТС/прицепа/водителя, ручной и нулевой вес для первого/поточного взвешивания (W010/W011).
-- **Этап 5** — журнал рейсов: фильтры (статус-табы, поиск, период, груз, тип операции) и колонки на пользователя (сервер), сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка рейса (W008) с audit trail; отмена/восстановление и массовые операции; журнал аудита `/weighing/audit` (рейсы и справочники, CSV/XLSX), аудит документов.
-- **Этап 6 (MVP)** — отчёты и документы: каталог отчётов, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов за период, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты по грузам/контрагентам/перевозчикам/водителям/складам с мультифильтрами (HTML/XLSX), карточка ТС с фото, талон (6 вариантов: базовый, ВЗРМ, приход, продажа, второе взвешивание, дефектный), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура с реквизитами на рейсе, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
+- **Этап 5** — журнал рейсов: фильтры (статус-табы, поиск, период, груз, операция, водитель, контрагент, перевозчик), пресеты и колонки на пользователя (сервер), сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка рейса (W008) с audit trail; отмена/восстановление и массовые операции; журнал аудита (рейсы и справочники, CSV/XLSX).
+- **Этап 6 (MVP)** — отчёты и документы: каталог с поиском, группами и избранным, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты с мультифильтрами, карточка ТС с фото, талон (6 вариантов), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
 - **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и планировщик, очистка аудита, OpenAPI; право W009.
 
 Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
@@ -148,7 +148,8 @@ GET    /healthz
 
 GET    /spa/api/weighing/dictionaries/{code}?page&pageSize&search&deleted
 GET    /spa/api/weighing/dictionaries/{code}/export.csv?search    выгрузка (W006)
-POST   /spa/api/weighing/dictionaries/{code}/import.csv           импорт CSV (W009)
+GET    /spa/api/weighing/dictionaries/{code}/template.csv         шаблон импорта
+POST   /spa/api/weighing/dictionaries/{code}/import.csv           импорт CSV (W009, ?dryRun=1)
 GET    /spa/api/weighing/dictionary-audit?code&action&page        аудит справочников (W009)
 POST   /spa/api/weighing/dictionaries/{code}
 PATCH  /spa/api/weighing/dictionaries/{code}/{id}
@@ -170,7 +171,7 @@ POST   /spa/api/weighing/sessions/{id}/restore              восстанови
 GET    /spa/api/weighing/permissions                        isRoot + коды прав
 GET    /spa/api/weighing/rbac                               матрица прав групп (W009)
 PUT    /spa/api/weighing/rbac/groups/{id}                   сохранить права группы
-GET    /spa/api/weighing/users                              пользователи (W009)
+GET    /spa/api/weighing/users                              пользователи (W009, groupId, page)
 GET    /spa/api/weighing/weight-rooms                       весовые (W009)
 PUT    /spa/api/weighing/users/{id}/weight-room             привязка к весовой (W009)
 PUT    /spa/api/weighing/users/{id}                         группа/активность (W009)
@@ -197,6 +198,8 @@ GET    /spa/api/weighing/passes/{id}
 PATCH  /spa/api/weighing/passes/{id}/enabled   { "enabled": true|false }
 
 GET    /spa/api/weighing/reports                         каталог отчётов
+GET    /spa/api/weighing/reports/favorites               избранные отчёты
+PUT    /spa/api/weighing/reports/{code}/favorite         избранное (favorite: bool)
 GET    /spa/api/weighing/reports/settings                реквизиты организации
 PUT    /spa/api/weighing/reports/settings                сохранить реквизиты (W006)
 GET    /spa/api/weighing/reports/{code}/run?format=html|xlsx&...   файл отчёта
@@ -228,6 +231,7 @@ PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить ре
 | `0012_manual_weight.sql` | права W010 (ручной вес) и W011 (нулевой вес) |
 | `0013_dictionary_audit_prefs.sql` | аудит справочников, настройки журнала пользователя |
 | `0014_station_terminal.sql` | терминал весовой по умолчанию |
+| `0015_presets_favorites.sql` | пресеты фильтров и избранные отчёты |
 
 Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
@@ -386,4 +390,6 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Метрики Prometheus, docker healthchecks, скрипт восстановления, экран станций, OpenAPI.
 - [x] Восстановление справочников, XLSX аудита, HTTP-метрики, очистка аудита.
 - [x] Статус-табы и фильтры журнала, планировщик бэкапов, e2e отчётов, ADR.
+- [x] Расширенные фильтры и пресеты журнала, пользователи с группой/пагинацией.
+- [x] Поиск/группы/избранное отчётов, шаблон и dry-run импорта.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.

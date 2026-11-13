@@ -110,6 +110,27 @@ export async function saveSessionDocument(
   );
 }
 
+export async function fetchReportFavorites(): Promise<string[]> {
+  const response = await apiFetch<{ items: string[] }>(`${BASE}/reports/favorites`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+  return response.items;
+}
+
+export async function setReportFavorite(code: string, favorite: boolean): Promise<void> {
+  await apiFetch<null>(`${BASE}/reports/${code}/favorite`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify({ favorite }),
+  });
+}
+
 export function buildReportUrl(
   code: string,
   params: Record<string, string | number | undefined | null>,

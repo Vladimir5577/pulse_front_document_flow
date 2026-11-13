@@ -358,9 +358,15 @@ export interface WeighingUsersResponse {
   total: number;
 }
 
+export interface WeighingFilterPreset {
+  name: string;
+  filters: Record<string, unknown>;
+}
+
 export interface WeighingJournalPreferences {
   filters: Record<string, unknown>;
   columns: string[];
+  presets: WeighingFilterPreset[];
   updatedAt?: string | null;
 }
 

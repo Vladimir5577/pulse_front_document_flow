@@ -14,6 +14,7 @@ function authHeaders(): Record<string, string> {
 
 export async function fetchUsers(params: {
   search?: string;
+  groupId?: string;
   page?: number;
   pageSize?: number;
 }): Promise<WeighingUsersResponse> {
@@ -23,6 +24,9 @@ export async function fetchUsers(params: {
   });
   if (params.search?.trim()) {
     query.set('search', params.search.trim());
+  }
+  if (params.groupId && params.groupId !== '0') {
+    query.set('groupId', params.groupId);
   }
 
   return apiFetch<WeighingUsersResponse>(`${BASE}/users?${query.toString()}`, {

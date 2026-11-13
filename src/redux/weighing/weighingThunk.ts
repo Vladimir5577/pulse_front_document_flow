@@ -175,6 +175,9 @@ export const fetchWeighingSessions = createAsyncThunk<
     dir?: string;
     operationTypeId?: string;
     cargoId?: string;
+    driverId?: string;
+    counterpartyId?: string;
+    carrierId?: string;
     page?: number;
     pageSize?: number;
   },
@@ -207,6 +210,15 @@ export const fetchWeighingSessions = createAsyncThunk<
     }
     if (params.cargoId) {
       query.set('cargoId', params.cargoId);
+    }
+    if (params.driverId) {
+      query.set('driverId', params.driverId);
+    }
+    if (params.counterpartyId) {
+      query.set('counterpartyId', params.counterpartyId);
+    }
+    if (params.carrierId) {
+      query.set('carrierId', params.carrierId);
     }
 
     return await apiFetch<WeighingSessionListResponse>(

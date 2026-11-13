@@ -30,6 +30,7 @@ import {
 import type {
   WeighingAuditRecord,
   WeighingDocumentKind,
+  WeighingFilterPreset,
   WeighingSession,
   WeighingSessionStatus,
 } from '@/types/features/weighing';
@@ -154,6 +155,10 @@ export default function Journal() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [operationTypeId, setOperationTypeId] = useState('0');
   const [cargoId, setCargoId] = useState('0');
+  const [driverId, setDriverId] = useState('0');
+  const [counterpartyId, setCounterpartyId] = useState('0');
+  const [carrierId, setCarrierId] = useState('0');
+  const [presets, setPresets] = useState<WeighingFilterPreset[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkPending, setBulkPending] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -176,6 +181,9 @@ export default function Journal() {
 
   const cargo = useDictionaryOptions('cargo');
   const operationType = useDictionaryOptions('operationType');
+  const driver = useDictionaryOptions('driver');
+  const counterparty = useDictionaryOptions('counterparty');
+  const carrier = useDictionaryOptions('carrier');
 
   const reload = useCallback(() => {
     void dispatch(
@@ -188,11 +196,28 @@ export default function Journal() {
         dir: sortDir,
         operationTypeId: operationTypeId === '0' ? undefined : operationTypeId,
         cargoId: cargoId === '0' ? undefined : cargoId,
+        driverId: driverId === '0' ? undefined : driverId,
+        counterpartyId: counterpartyId === '0' ? undefined : counterpartyId,
+        carrierId: carrierId === '0' ? undefined : carrierId,
         page,
         pageSize: PAGE_SIZE,
       }),
     );
-  }, [cargoId, dateFrom, dateTo, dispatch, operationTypeId, page, search, sortBy, sortDir, status]);
+  }, [
+    cargoId,
+    carrierId,
+    counterpartyId,
+    dateFrom,
+    dateTo,
+    dispatch,
+    driverId,
+    operationTypeId,
+    page,
+    search,
+    sortBy,
+    sortDir,
+    status,
+  ]);
 
   useEffect(() => {
     reload();
@@ -281,6 +306,15 @@ export default function Journal() {
         if (typeof filters.cargoId === 'string') {
           setCargoId(filters.cargoId);
         }
+        if (typeof filters.driverId === 'string') {
+          setDriverId(filters.driverId);
+        }
+        if (typeof filters.counterpartyId === 'string') {
+          setCounterpartyId(filters.counterpartyId);
+        }
+        if (typeof filters.carrierId === 'string') {
+          setCarrierId(filters.carrierId);
+        }
         if (typeof filters.search === 'string') {
           setSearch(filters.search);
           setSearchInput(filters.search);
@@ -299,6 +333,9 @@ export default function Journal() {
             setVisibleColumns(valid);
           }
         }
+        if (Array.isArray(preferences.presets)) {
+          setPresets(preferences.presets);
+        }
       })
       .catch(() => {
         // Без серверных настроек работают локальные фильтры и колонки.
@@ -315,15 +352,39 @@ export default function Journal() {
     }
     const timer = window.setTimeout(() => {
       void saveJournalPreferences({
-        filters: { status, search: searchInput, dateFrom, dateTo, operationTypeId, cargoId },
+        filters: {
+          status,
+          search: searchInput,
+          dateFrom,
+          dateTo,
+          operationTypeId,
+          cargoId,
+          driverId,
+          counterpartyId,
+          carrierId,
+        },
         columns: visibleColumns,
+        presets,
       }).catch(() => {
         // Настройки сохранятся при следующем изменении.
       });
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cargoId, dateFrom, dateTo, filtersReady, operationTypeId, searchInput, status, visibleColumns]);
+  }, [
+    cargoId,
+    carrierId,
+    counterpartyId,
+    dateFrom,
+    dateTo,
+    driverId,
+    filtersReady,
+    operationTypeId,
+    presets,
+    searchInput,
+    status,
+    visibleColumns,
+  ]);
 
   useEffect(() => {
     setSelectedIds((previous) => previous.filter((id) => items.some((item) => item.id === id)));
@@ -390,6 +451,92 @@ export default function Journal() {
     setPage(1);
   };
 
+  const savePreset = () => {
+    const name = window.prompt('Название фильтра');
+    if (!name?.trim()) {
+      return;
+    }
+    const preset: WeighingFilterPreset = {
+      name: name.trim(),
+      filters: {
+        status,
+        search: searchInput,
+        dateFrom,
+        dateTo,
+        operationTypeId,
+        cargoId,
+        driverId,
+        counterpartyId,
+        carrierId,
+        sortBy,
+        sortDir,
+      },
+    };
+    setPresets((previous) => [...previous.filter((item) => item.name !== preset.name), preset]);
+    toast.success('Фильтр сохранён');
+  };
+
+  const applyPreset = (name: string) => {
+    const preset = presets.find((item) => item.name === name);
+    if (!preset) {
+      return;
+    }
+    const filters = preset.filters;
+    for (const [key, value] of Object.entries(filters)) {
+      if (typeof value !== 'string') {
+        continue;
+      }
+      switch (key) {
+        case 'status':
+          setStatus(value);
+          break;
+        case 'search':
+          setSearchInput(value);
+          setSearch(value);
+          break;
+        case 'dateFrom':
+          setDateFrom(value);
+          break;
+        case 'dateTo':
+          setDateTo(value);
+          break;
+        case 'operationTypeId':
+          setOperationTypeId(value);
+          break;
+        case 'cargoId':
+          setCargoId(value);
+          break;
+        case 'driverId':
+          setDriverId(value);
+          break;
+        case 'counterpartyId':
+          setCounterpartyId(value);
+          break;
+        case 'carrierId':
+          setCarrierId(value);
+          break;
+        case 'sortBy':
+          setSortBy(value);
+          break;
+        case 'sortDir':
+          setSortDir(value === 'asc' ? 'asc' : 'desc');
+          break;
+        default:
+          break;
+      }
+    }
+    setPage(1);
+  };
+
+  const deletePreset = () => {
+    const name = window.prompt('Название фильтра для удаления');
+    if (!name) {
+      return;
+    }
+    setPresets((previous) => previous.filter((item) => item.name !== name.trim()));
+    toast.success('Фильтр удалён');
+  };
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const applyFilters = () => {
@@ -405,6 +552,9 @@ export default function Journal() {
     setDateTo('');
     setOperationTypeId('0');
     setCargoId('0');
+    setDriverId('0');
+    setCounterpartyId('0');
+    setCarrierId('0');
     setPage(1);
     removeSavedFilters();
   };
@@ -480,6 +630,15 @@ export default function Journal() {
       if (cargoId !== '0') {
         query.set('cargoId', cargoId);
       }
+      if (driverId !== '0') {
+        query.set('driverId', driverId);
+      }
+      if (counterpartyId !== '0') {
+        query.set('counterpartyId', counterpartyId);
+      }
+      if (carrierId !== '0') {
+        query.set('carrierId', carrierId);
+      }
 
       await downloadAuthedFile(
         `/spa/api/weighing/sessions/export?${query.toString()}`,
@@ -513,6 +672,15 @@ export default function Journal() {
       }
       if (cargoId !== '0') {
         query.set('cargoId', cargoId);
+      }
+      if (driverId !== '0') {
+        query.set('driverId', driverId);
+      }
+      if (counterpartyId !== '0') {
+        query.set('counterpartyId', counterpartyId);
+      }
+      if (carrierId !== '0') {
+        query.set('carrierId', carrierId);
       }
 
       await downloadAuthedFile(
@@ -787,6 +955,95 @@ export default function Journal() {
               ))}
             </select>
           </label>
+          <label className="text-muted flex items-center gap-1 text-xs">
+            Водитель:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+              value={driverId}
+              onChange={(event) => {
+                setDriverId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {driver.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-muted flex items-center gap-1 text-xs">
+            Контрагент:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+              value={counterpartyId}
+              onChange={(event) => {
+                setCounterpartyId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {counterparty.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-muted flex items-center gap-1 text-xs">
+            Перевозчик:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+              value={carrierId}
+              onChange={(event) => {
+                setCarrierId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {carrier.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {presets.length > 0 ? (
+            <Select
+              aria-label="Сохранённые фильтры"
+              className="w-[200px]"
+              value=""
+              onChange={(next: Key | null) => {
+                if (next) {
+                  applyPreset(String(next));
+                }
+              }}
+            >
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {presets.map((preset) => (
+                    <ListBox.Item key={preset.name} id={preset.name} textValue={preset.name}>
+                      {preset.name}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+          ) : null}
+          <Button size="sm" variant="tertiary" onPress={savePreset}>
+            Сохранить фильтр
+          </Button>
+          {presets.length > 0 ? (
+            <Button size="sm" variant="tertiary" onPress={deletePreset}>
+              Удалить фильтр
+            </Button>
+          ) : null}
           <span className="text-muted ml-4 text-xs">Сортировка:</span>          <Select
             aria-label="Сортировка"
             className="w-[190px]"

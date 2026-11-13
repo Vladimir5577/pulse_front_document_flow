@@ -86,6 +86,7 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
   const [deletingRecord, setDeletingRecord] = useState<WeighingDictionaryRecord | null>(null);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [dryRunImport, setDryRunImport] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(() => {
@@ -154,7 +155,9 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
       formData.append('file', file);
       const token = store.getState().auth.accessToken;
       const response = await fetch(
-        `/spa/api/weighing/dictionaries/${definition.code}/import.csv`,
+        `/spa/api/weighing/dictionaries/${definition.code}/import.csv${
+          dryRunImport ? '?dryRun=1' : ''
+        }`,
         {
           method: 'POST',
           credentials: 'include',
@@ -173,8 +176,9 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
         throw new Error(data.error ?? 'Не удалось импортировать справочник');
       }
       toast.success(
-        `Создано: ${data.imported ?? 0}, обновлено: ${data.updated ?? 0}, ` +
-          `пропущено: ${data.skipped ?? 0}`,
+        `${dryRunImport ? 'Проверка. ' : ''}Создано: ${data.imported ?? 0}, обновлено: ${
+          data.updated ?? 0
+        }, пропущено: ${data.skipped ?? 0}`,
       );
       if (data.errors && data.errors.length > 0) {
         toast.error(`Ошибки: ${data.errors.slice(0, 3).join('; ')}`);
@@ -266,6 +270,27 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
               >
                 {importing ? <Spinner color="current" size="sm" /> : null}
                 Импорт CSV
+              </Button>
+              <label className="text-muted flex items-center gap-1 text-xs">
+                <input
+                  checked={dryRunImport}
+                  className="accent-accent size-4"
+                  type="checkbox"
+                  onChange={(event) => setDryRunImport(event.target.checked)}
+                />
+                без сохранения
+              </label>
+              <Button
+                size="sm"
+                variant="tertiary"
+                onPress={() =>
+                  void downloadAuthedFile(
+                    `/spa/api/weighing/dictionaries/${definition.code}/template.csv`,
+                    `${definition.code}-template.csv`,
+                  )
+                }
+              >
+                Шаблон
               </Button>
               <input
                 ref={fileInputRef}

@@ -34,10 +34,12 @@ import {
   buildReportUrl,
   fetchDictionaryOptions,
   fetchReportCatalog,
+  fetchReportFavorites,
   fetchReportSettings,
   fetchSessionsForReport,
   saveReportSettings,
   sessionLabel,
+  setReportFavorite,
   type DictionaryOption,
 } from './reportsApi';
 
@@ -91,6 +93,28 @@ function formatDateTime(value: string | null): string {
   return value ? new Date(value).toLocaleString('ru-RU') : '—';
 }
 
+function FavoriteButton({
+  code,
+  active,
+  onToggle,
+}: {
+  code: string;
+  active: boolean;
+  onToggle: (code: string) => void;
+}) {
+  return (
+    <Button
+      isIconOnly
+      aria-label={active ? 'Убрать из избранного' : 'В избранное'}
+      size="sm"
+      variant="ghost"
+      onPress={() => onToggle(code)}
+    >
+      <span className={active ? 'text-warning' : 'text-muted'}>{active ? '★' : '☆'}</span>
+    </Button>
+  );
+}
+
 export default function Reports() {
   const today = new Date();
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -98,6 +122,10 @@ export default function Reports() {
   const [catalog, setCatalog] = useState<WeighingReportDefinition[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [groupFilter, setGroupFilter] = useState('all');
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
 
   const [dateFrom, setDateFrom] = useState(localDate(monthStart));
   const [dateTo, setDateTo] = useState(localDate(today));
@@ -142,13 +170,14 @@ export default function Reports() {
     setCatalogLoading(true);
     setCatalogError(null);
 
-    Promise.all([fetchReportCatalog(), fetchReportSettings()])
-      .then(([items, settings]) => {
+    Promise.all([fetchReportCatalog(), fetchReportSettings(), fetchReportFavorites()])
+      .then(([items, settings, favoriteCodes]) => {
         if (cancelled) {
           return;
         }
         setCatalog(items);
         setSettingsForm(settings);
+        setFavorites(favoriteCodes);
       })
       .catch((error: unknown) => {
         if (cancelled) {
@@ -211,14 +240,35 @@ export default function Reports() {
     };
   }, []);
 
-  const journalReport = catalog.find((report) => report.code === 'journal');
+  const catalogTerm = catalogSearch.trim().toLowerCase();
+  const matchesCatalog = (report: WeighingReportDefinition) =>
+    (groupFilter === 'all' || report.group === groupFilter) &&
+    (!onlyFavorites || favorites.includes(report.code)) &&
+    (!catalogTerm ||
+      `${report.title} ${report.description}`.toLowerCase().includes(catalogTerm));
+
+  const filteredCatalog = catalog.filter(matchesCatalog);
+  const journalReport = filteredCatalog.find((report) => report.code === 'journal');
   const journalGroup = journalReport?.group ?? 'Журналы и реестры';
-  const otherJournalReports = catalog.filter(
+  const otherJournalReports = filteredCatalog.filter(
     (report) => report.group === journalGroup && report.code !== 'journal',
   );
-  const aggregateReports = catalog.filter((report) => report.code.endsWith('-summary'));
-  const documentReports = catalog.filter((report) => report.kind === 'document');
+  const aggregateReports = filteredCatalog.filter((report) => report.code.endsWith('-summary'));
+  const documentReports = filteredCatalog.filter((report) => report.kind === 'document');
+  const catalogGroups = Array.from(new Set(catalog.map((report) => report.group)));
   const journalParams = { dateFrom, dateTo, status, search };
+
+  const toggleFavorite = async (code: string) => {
+    const next = !favorites.includes(code);
+    try {
+      await setReportFavorite(code, next);
+      setFavorites((previous) =>
+        next ? [...previous, code] : previous.filter((item) => item !== code),
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось изменить избранное');
+    }
+  };
   const aggregateParams = {
     dateFrom: aggregateFrom,
     dateTo: aggregateTo,
@@ -354,6 +404,37 @@ export default function Reports() {
           <Button size="sm" variant="secondary" onPress={() => setSettingsOpen(true)}>
             Реквизиты организации
           </Button>
+          <TextField className="w-[240px]">
+            <Label className="sr-only">Поиск отчёта</Label>
+            <Input
+              fullWidth
+              placeholder="Поиск отчёта"
+              value={catalogSearch}
+              onChange={(event) => setCatalogSearch(event.target.value)}
+            />
+          </TextField>
+          <select
+            aria-label="Группа отчётов"
+            className="border-separator bg-background h-9 rounded-lg border px-2 text-sm"
+            value={groupFilter}
+            onChange={(event) => setGroupFilter(event.target.value)}
+          >
+            <option value="all">Все группы</option>
+            {catalogGroups.map((group) => (
+              <option key={group} value={group}>
+                {group}
+              </option>
+            ))}
+          </select>
+          <label className="text-muted flex items-center gap-2 text-xs">
+            <input
+              checked={onlyFavorites}
+              className="accent-accent size-4"
+              type="checkbox"
+              onChange={(event) => setOnlyFavorites(event.target.checked)}
+            />
+            Только избранные
+          </label>
         </div>
         <p className="text-muted max-w-3xl text-sm">
           Печатные формы формируются сервером весовой и открываются в браузере: журнал — с выгрузкой
@@ -380,6 +461,13 @@ export default function Reports() {
                   <Card.Title className="flex items-center gap-2 text-base">
                     <ListCheck className="text-accent size-4" />
                     {journalReport?.title ?? 'Журнал взвешиваний'}
+                    {journalReport ? (
+                      <FavoriteButton
+                        active={favorites.includes(journalReport.code)}
+                        code={journalReport.code}
+                        onToggle={(code) => void toggleFavorite(code)}
+                      />
+                    ) : null}
                   </Card.Title>
                   <Card.Description className="text-xs">
                     {journalReport?.description ??
@@ -474,6 +562,11 @@ export default function Reports() {
                       <Card.Title className="flex items-center gap-2 text-base">
                         <ListCheck className="text-accent size-4" />
                         {report.title}
+                        <FavoriteButton
+                          active={favorites.includes(report.code)}
+                          code={report.code}
+                          onToggle={(code) => void toggleFavorite(code)}
+                        />
                       </Card.Title>
                       <Card.Description className="text-xs">
                         {report.description}
@@ -601,7 +694,16 @@ export default function Reports() {
                         key={report.code}
                         className="flex flex-col gap-2 rounded-xl border border-separator p-3"
                       >
-                        <p className="text-sm font-medium">{report.title}</p>
+                        <p className="text-sm font-medium">
+                          <span className="flex items-center justify-between gap-2">
+                            {report.title}
+                            <FavoriteButton
+                              active={favorites.includes(report.code)}
+                              code={report.code}
+                              onToggle={(code) => void toggleFavorite(code)}
+                            />
+                          </span>
+                        </p>
                         <p className="text-muted text-xs">{report.description}</p>
                         <div className="mt-auto flex flex-wrap gap-2 pt-1">
                           <Button size="sm" variant="secondary" onPress={() => openAggregate(report)}>
@@ -778,6 +880,11 @@ export default function Reports() {
                         <Card.Title className="flex items-center gap-2 text-base">
                           <Icon className="text-accent size-4" />
                           {report.title}
+                          <FavoriteButton
+                            active={favorites.includes(report.code)}
+                            code={report.code}
+                            onToggle={(code) => void toggleFavorite(code)}
+                          />
                         </Card.Title>
                         <Card.Description className="text-xs">
                           {report.description}
