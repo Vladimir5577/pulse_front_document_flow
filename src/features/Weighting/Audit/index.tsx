@@ -112,6 +112,7 @@ export default function AuditJournal() {
   const [loginLoading, setLoginLoading] = useState(true);
   const [loginResult, setLoginResult] = useState('all');
   const [loginSearch, setLoginSearch] = useState('');
+  const [loginSearchApplied, setLoginSearchApplied] = useState('');
   const [loginDateFrom, setLoginDateFrom] = useState('');
   const [loginDateTo, setLoginDateTo] = useState('');
 
@@ -179,7 +180,7 @@ export default function AuditJournal() {
     setLoginLoading(true);
     fetchLoginAudit({
       result: loginResult,
-      search: loginSearch,
+      search: loginSearchApplied,
       dateFrom: loginDateFrom,
       dateTo: loginDateTo,
       pageSize: 10,
@@ -187,7 +188,7 @@ export default function AuditJournal() {
       .then((response) => setLoginItems(response.items))
       .catch(() => setLoginItems([]))
       .finally(() => setLoginLoading(false));
-  }, [loginDateFrom, loginDateTo, loginResult, loginSearch]);
+  }, [loginDateFrom, loginDateTo, loginResult, loginSearchApplied]);
 
   useEffect(() => {
     loadLoginAudit();
@@ -671,7 +672,10 @@ export default function AuditJournal() {
                 onChange={(event) => setLoginDateTo(event.target.value)}
               />
             </TextField>
-            <Button variant="secondary" onPress={loadLoginAudit}>
+            <Button
+              variant="secondary"
+              onPress={() => setLoginSearchApplied(loginSearch.trim())}
+            >
               <Magnifier className="size-4" />
               Найти
             </Button>
