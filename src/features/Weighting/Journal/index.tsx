@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Magnifier, Printer, TrashBin } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, Magnifier, Pencil, Printer, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -28,6 +28,7 @@ import {
   fetchWeighingSessions,
 } from '@/redux/weighing/weighingThunk';
 import type {
+  WeighingAuditRecord,
   WeighingDocumentKind,
   WeighingSession,
   WeighingSessionStatus,
@@ -38,6 +39,8 @@ import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/Document
 import { ReportPreview } from '../Reports/ReportPreview';
 import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
 import { WeightingSectionNav } from '../WeightingSectionNav';
+import { EditSessionDialog } from './EditSessionDialog';
+import { fetchWeighingPermissions, fetchWeighingSessionAudit } from './sessionApi';
 import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
@@ -107,6 +110,10 @@ export default function Journal() {
     kind: WeighingDocumentKind;
   } | null>(null);
   const [preview, setPreview] = useState<SessionPreview>({ open: false });
+  const [canEdit, setCanEdit] = useState(false);
+  const [editSession, setEditSession] = useState<WeighingSession | null>(null);
+  const [audit, setAudit] = useState<WeighingAuditRecord[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
   const [filtersReady, setFiltersReady] = useState(false);
   const [getSavedFilters, setSavedFilters, removeSavedFilters] =
     useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
@@ -127,6 +134,32 @@ export default function Journal() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchWeighingPermissions()
+      .then((permissions) => {
+        if (!cancelled) {
+          setCanEdit(permissions.isRoot || permissions.permissions.includes('W008'));
+        }
+      })
+      .catch(() => {
+        // Без прав информация не критична: кнопка редактирования просто скрыта.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadAudit = useCallback((id: number) => {
+    setAuditLoading(true);
+    setAudit([]);
+    fetchWeighingSessionAudit(id)
+      .then((items) => setAudit(items))
+      .catch(() => setAudit([]))
+      .finally(() => setAuditLoading(false));
+  }, []);
 
   useEffect(() => {
     const saved = getSavedFilters();
@@ -168,6 +201,15 @@ export default function Journal() {
   const openDetail = (session: WeighingSession) => {
     setDetailId(session.id);
     void dispatch(fetchWeighingSessionDetail(session.id));
+    loadAudit(session.id);
+  };
+
+  const handleSaved = (saved: WeighingSession) => {
+    setEditSession(null);
+    reload();
+    setDetailId(saved.id);
+    void dispatch(fetchWeighingSessionDetail(saved.id));
+    loadAudit(saved.id);
   };
 
   const closeDetail = () => {
@@ -637,6 +679,60 @@ export default function Journal() {
                     </div>
 
                     <div>
+                      <p className="mb-2 text-sm font-medium">История изменений</p>
+                      {auditLoading ? (
+                        <div className="flex justify-center py-4">
+                          <Spinner color="accent" size="sm" />
+                        </div>
+                      ) : audit.length === 0 ? (
+                        <p className="text-muted text-sm">Записей истории пока нет.</p>
+                      ) : (
+                        <Table variant="primary">
+                          <Table.ScrollContainer>
+                            <Table.Content aria-label="История изменений рейса" className="min-w-[620px]">
+                              <Table.Header
+                                columns={[
+                                  { id: 'date', name: 'Дата', className: 'w-[150px]' },
+                                  { id: 'user', name: 'Пользователь', className: 'w-[140px]' },
+                                  { id: 'action', name: 'Действие', className: 'w-[120px]' },
+                                  { id: 'changes', name: 'Изменения', className: 'min-w-[260px]' },
+                                ]}
+                              >
+                                {(column) => (
+                                  <Table.Column isRowHeader={column.id === 'date'}>
+                                    {column.name}
+                                  </Table.Column>
+                                )}
+                              </Table.Header>
+                              <Table.Body>
+                                {audit.map((record) => (
+                                  <Table.Row key={record.id} id={String(record.id)}>
+                                    <Table.Cell>
+                                      <span className="text-muted text-xs">
+                                        {formatDateTime(record.createdAt)}
+                                      </span>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <span className="text-xs">{record.userName || '—'}</span>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <span className="text-xs">
+                                        {AUDIT_ACTION_LABEL[record.action] ?? record.action}
+                                      </span>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <span className="text-xs">{describeAudit(record)}</span>
+                                    </Table.Cell>
+                                  </Table.Row>
+                                ))}
+                              </Table.Body>
+                            </Table.Content>
+                          </Table.ScrollContainer>
+                        </Table>
+                      )}
+                    </div>
+
+                    <div>
                       <p className="mb-2 text-sm font-medium">Печатные документы</p>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" onPress={openTsCard}>
@@ -678,6 +774,18 @@ export default function Journal() {
               </Modal.Body>
 
               <Modal.Footer>
+                {detail?.status === 'closed' && canEdit ? (
+                  <Button
+                    variant="secondary"
+                    onPress={() => {
+                      setEditSession(detail);
+                      closeDetail();
+                    }}
+                  >
+                    <Pencil className="size-4" />
+                    Редактировать
+                  </Button>
+                ) : null}
                 {detail?.status === 'open' ? (
                   <Button
                     isDisabled={saving}
@@ -711,8 +819,73 @@ export default function Journal() {
         onClose={() => setDocDialog(null)}
         onPreview={(request) => setPreview({ open: true, ...request })}
       />
+
+      <EditSessionDialog
+        session={editSession}
+        onClose={() => setEditSession(null)}
+        onSaved={handleSaved}
+      />
     </main>
   );
+}
+
+const AUDIT_ACTION_LABEL: Record<string, string> = {
+  created: 'Создан',
+  closed: 'Закрыт',
+  flow_closed: 'Поточный режим',
+  cancelled: 'Отменён',
+  edited: 'Изменён',
+};
+
+const AUDIT_FIELD_LABEL: Record<string, string> = {
+  transport: 'Транспорт',
+  trailer: 'Прицеп',
+  driver: 'Водитель',
+  cargo: 'Груз',
+  counterparty: 'Контрагент',
+  carrier: 'Перевозчик',
+  storage: 'Склад',
+  operationType: 'Тип операции',
+  firstWeightKg: 'Вес 1, кг',
+  secondWeightKg: 'Вес 2, кг',
+  firstMeasuredAt: 'Дата 1-го',
+  secondMeasuredAt: 'Дата 2-го',
+};
+
+function formatAuditValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  if (field.endsWith('Kg') && typeof value === 'number') {
+    return value.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+  }
+  if (field.endsWith('At') && typeof value === 'string') {
+    return value.replace('T', ' ');
+  }
+  return String(value);
+}
+
+function describeAudit(record: WeighingAuditRecord): string {
+  const changes = record.payload.changes;
+  if (changes) {
+    return Object.entries(changes)
+      .map(([field, change]) => {
+        const label = AUDIT_FIELD_LABEL[field] ?? field;
+        return `${label}: ${formatAuditValue(field, change.old)} → ${formatAuditValue(
+          field,
+          change.new,
+        )}`;
+      })
+      .join('; ');
+  }
+
+  const weight =
+    record.payload.firstWeightKg ?? record.payload.secondWeightKg ?? record.payload.tareKg;
+  if (typeof weight === 'number') {
+    return `Вес: ${formatTonnes(weight)}`;
+  }
+
+  return '—';
 }
 
 function Info({ label, value }: { label: string; value: string }) {

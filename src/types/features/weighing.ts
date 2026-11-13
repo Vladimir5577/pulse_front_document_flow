@@ -208,6 +208,43 @@ export interface WeighingPassListResponse {
   total: number;
 }
 
+export interface UpdateWeighingSessionPayload {
+  transportNumber: string;
+  trailerNumber: string;
+  driverName: string;
+  cargoId: number | null;
+  counterpartyId: number | null;
+  carrierId: number | null;
+  storageId: number | null;
+  operationTypeId: number | null;
+  firstWeightKg: number;
+  secondWeightKg: number | null;
+  firstMeasuredAt: string;
+  secondMeasuredAt: string | null;
+}
+
+export interface WeighingAuditChange {
+  old: string | number | null;
+  new: string | number | null;
+}
+
+export interface WeighingAuditRecord {
+  id: number;
+  action: 'created' | 'closed' | 'flow_closed' | 'cancelled' | 'edited' | string;
+  userId: number;
+  userName: string;
+  payload: {
+    changes?: Record<string, WeighingAuditChange>;
+    [key: string]: unknown;
+  };
+  createdAt: string;
+}
+
+export interface WeighingPermissions {
+  isRoot: boolean;
+  permissions: string[];
+}
+
 export interface CreateWeighingPassPayload {
   number: string;
   transportNumber: string;

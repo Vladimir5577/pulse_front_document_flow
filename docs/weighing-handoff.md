@@ -50,6 +50,7 @@ Docker:
 пропуска:     4
 фото:         2
 документы:    ttn 1, torg12 1, invoice 1 (рейс 4)
+audit:        2 записи edited по рейсу 4 (тест правки и отката)
 печать:       реквизиты «ООО «Весовая Тест»» (8 ключей)
 справочники:  demo-набор (cargo 5, transport 5 и т.д.)
 пользователи: system (id=1)
@@ -124,10 +125,10 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 
 - **Этап 0** — обследование легаси, декомпиляция, карты процессов/железа/отчётов.
 - **Этап 1** — каркас портала, Go-сервис, PostgreSQL, прокси, Docker.
-- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W007). ETL из SQL Server **не сделан** (нет доступа к источнику).
+- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W008). ETL из SQL Server **не сделан** (нет доступа к источнику).
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена.
-- **Этап 5** — журнал рейсов: фильтры (статус/поиск/даты) с сохранением в localStorage, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков.
+- **Этап 5** — журнал рейсов: фильтры (статус/поиск/даты) с сохранением в localStorage, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка закрытого рейса (W008) с историей изменений (audit trail).
 - **Этап 6 (MVP)** — отчёты и документы: каталог отчётов, журнал взвешиваний (HTML-печать + XLSX), пакеты талонов и ТТН за период, транспорт на первом взвешивании, журнал по номеру ТС, агрегаты по грузам/контрагентам/перевозчикам/водителям/складам с мультифильтрами (HTML/XLSX), карточка ТС с фото, талон (6 вариантов: базовый, ВЗРМ, приход, продажа, второе взвешивание, дефектный), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура с реквизитами на рейсе, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
 
 Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
@@ -149,7 +150,10 @@ POST   /spa/api/weighing/sessions/{id}/second
 POST   /spa/api/weighing/sessions/{id}/cancel
 GET    /spa/api/weighing/sessions?status=all|open|closed|cancelled&search&dateFrom&dateTo&page&pageSize
 GET    /spa/api/weighing/sessions/{id}
+PATCH  /spa/api/weighing/sessions/{id}                     правка рейса (W008)
 GET    /spa/api/weighing/sessions/{id}/measurements
+GET    /spa/api/weighing/sessions/{id}/audit                история изменений
+GET    /spa/api/weighing/permissions                        isRoot + коды прав
 GET    /spa/api/weighing/sessions/export?...
 GET    /spa/api/weighing/sessions/export.xlsx?...
 POST   /spa/api/weighing/sessions/{id}/photos
@@ -165,13 +169,13 @@ GET    /spa/api/weighing/reports                         каталог отчё
 GET    /spa/api/weighing/reports/settings                реквизиты организации
 PUT    /spa/api/weighing/reports/settings                сохранить реквизиты (W006)
 GET    /spa/api/weighing/reports/{code}/run?format=html|xlsx&...   файл отчёта
-GET    /spa/api/weighing/sessions/{id}/documents/{kind}  реквизиты ttn|torg12
+GET    /spa/api/weighing/sessions/{id}/documents/{kind}  реквизиты ttn|torg12|invoice
 PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить реквизиты
 ```
 
 Коды отчётов: `journal`, `talons`, `ttn-batch`, `first-weight`, `journal-by-transport`, `cargo-summary`, `counterparty-summary`, `carrier-summary`, `driver-summary`, `storage-summary`, `ts-card`, `talon`, `cargo-act`, `uploading-certificate`, `ttn`, `torg12`, `invoice`.
 
-Права: `W001` первое, `W002` второе, `W003` flow, `W004` отмена, `W005` журнал, `W006` экспорт, `W007` пропуска. Группа 1 — root, группа 2 — операторы.
+Права: `W001` первое, `W002` второе, `W003` flow, `W004` отмена, `W005` журнал, `W006` экспорт, `W007` пропуска, `W008` правка рейса. Группа 1 — root, группа 2 — операторы (W008 только у администраторов).
 
 ## 7. База данных
 
@@ -187,6 +191,8 @@ PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить ре
 | `0006_users_permissions.sql` | `portal_user_id`, права W001–W007, группы |
 | `0007_photo_camera.sql` | камера id=1 для фото |
 | `0008_reports.sql` | индексы под документы и настройки печати |
+| `0009_invoice_document.sql` | индекс под счёт-фактуру |
+| `0010_session_edit_audit.sql` | `weighing_audit`, право W008 |
 
 Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
@@ -270,8 +276,10 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
   Агрегаты считаются по закрытым рейсам; мультифильтр — 4 справочника (груз, контрагент,
   перевозчик, склад), не все 14, как в легаси, и не более 200 вариантов на справочник.
 - Реквизиты организации и документов лежат в `dir_default_settings_for_print`, `ttn_document`,
-  `invoice_torg12_documents`. Для демонстрации на рейсе id=4 сохранены тестовые ТТН/ТОРГ-12,
+  `invoice_torg12_documents`. Для демонстрации на рейсе id=4 сохранены тестовые ТТН/ТОРГ-12/счёт,
   а в настройках печати заполнены реквизиты «ООО «Весовая Тест»».
+- Правка рейса (W008) меняет `weighing`, но подписанные измерения в `weighing_measurement`
+  остаются исходными; audit пишется по рейсу (`weighing_audit`), но не по документам и справочникам.
 - ETL из SQL Server не сделан: нет доступа к источнику. Скрипт для станции: `tools/Get-LegacyDbInfo.ps1`.
 - Нет unit-тестов; проверки — smoke-скрипты.
 - Агент — только Windows (`net8.0-windows`, System.Drawing).
@@ -283,12 +291,13 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
    - СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт;
    - расширить мультифильтр агрегатов до всех 14 справочников легаси и добавить общие отчёты;
    - очередь `report_jobs` и кэш — только когда появятся тяжёлые пакетные отчёты.
-2. **Журналы аудита и КФХ** — таблицы есть, UI/API по аналогии с журналом рейсов.
-3. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
-4. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
-5. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
-6. **RBAC UI** — матрица прав групп, привязка пользователей к весовым.
-7. **Печать** — серверный PDF, матричные/этикеточные принтеры (HTML-печать и XLSX журнала уже есть).
+2. **Audit trail** — писать историю по документам и справочникам, журнал аудита в UI, сверка с измерениями.
+3. **Журналы аудита и КФХ** — таблицы есть, UI/API по аналогии с журналом рейсов.
+4. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
+5. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
+6. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
+7. **RBAC UI** — матрица прав групп, привязка пользователей к весовым.
+8. **Печать** — серверный PDF, матричные/этикеточные принтеры (HTML-печать и XLSX журнала уже есть).
 
 ## 12. Артефакты обследования
 
@@ -310,4 +319,5 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Тестовая БД, фото и контейнеры описаны.
 - [ ] ETL легаси-БД (заблокирован доступом).
 - [x] Этап 6, MVP: каталог, журнал (HTML/XLSX), пакеты талонов и ТТН, журнал по ТС, первое взвешивание, агрегаты, карточка ТС, талон (6 вариантов), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН, ТОРГ-12, счёт-фактура.
+- [x] Правка закрытого рейса (W008) и audit trail с diff.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.
