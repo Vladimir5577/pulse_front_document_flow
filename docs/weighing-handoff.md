@@ -9,7 +9,7 @@
 1. Прочитай этот файл, [`weighing-glossary.md`](./weighing-glossary.md) и `docs/weighing-web-migration-plan.md`.
 2. Проверь состояние: `git status` в трёх репозиториях, `docker compose ps`, `curl http://127.0.0.1:8089/healthz`.
 3. Запусти при необходимости: PostgreSQL + сервис (Docker), Station Agent (`dotnet run`), портал (`npm run dev`).
-4. Следующая работа — **этап 7/8 без внешних данных**: остальные блоки `Settings_*` (СКУД, табло, звук, e-mail, интеграции, оси, КФХ, лаборатория, склад), штрих-код/QR на талоне, аудит документов с diff, `report_jobs`/кэш. Список на следующую сессию — раздел 14.
+4. Очередь этапа 7/8 без внешних данных **закрыта** в итерации 13.11.2026: профили настроек (табло, звук, СКУД, e-mail, интеграции, 1С, оси, КФХ) с draft → apply и версией; Code128 на талоне; diff аудита документов; `report_jobs` + TTL-кэш; аудит входов; CI, OpenAPI, `e2e/weighing.ps1`. См. раздел 15. Дальше — только внешние вводные (стенд, SQL Server, реальные камеры/СКУД, СП-формы) и пилот в тень-режиме.
 5. Не сбрасывай БД и не удаляй `../postgres_data_weighing` — там тестовые рейсы, пропуска и фото.
 
 ### 0.1 Быстрый старт новой сессии
@@ -40,23 +40,30 @@ curl.exe -s -o NUL -w "%{http_code}" http://localhost:3001/weighing/overview
 
 | Репозиторий | Ветка | HEAD | Коммитов после тега |
 |---|---|---|---|
-| `analytics_platform` | `feature/weighing-web` | `48a8afb9` | 23 |
-| `go_weighing_service_document_flow` | `master` | `2873df8` | 20 |
+| `analytics_platform` | `feature/weighing-web` | `10726302` + docs | 28 |
+| `go_weighing_service_document_flow` | `master` | `e9d0a1a` + docs | 24 |
 | `weighing_station_agent` | `master` | `a8c692b` | 0 |
 
-Новый тег после MVP **не ставился**. Рабочие копии чистые, всё запушено.
+Итерация 13.11.2026 добавила четыре батча (настройки → талон/аудит документов → очередь/входы → CI/e2e/docs).
+Новый тег после MVP **не ставился**; перед пилотом — тег `weighing-pilot-2026-11-13` (см. раздел 15).
+Рабочие копии чистые, всё запушено.
 
 Проверки перед стартом:
 
 ```powershell
 cd go_weighing_service_document_flow
-go build ./...; go vet ./...; gofmt -l ./cmd ./internal
+go build ./...; go vet ./...; go test ./...; gofmt -l ./cmd ./internal
 
 cd ..\analytics_platform
 npx tsc --noEmit
 npx eslint "src/features/Weighting"
+npm test
+npm run build
 
-# быстрый e2e отчётов (сервис на 8089, dev-авторизация)
+# e2e весовой (сервис на 8089, dev-авторизация)
+powershell -ExecutionPolicy Bypass -File e2e\weighing.ps1
+
+# быстрый e2e отчётов
 powershell -ExecutionPolicy Bypass -File e2e\reports.ps1
 ```
 
@@ -198,8 +205,8 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена, чёрные списки ТС/прицепа/водителя, ручной и нулевой вес для первого/поточного взвешивания (W010/W011).
 - **Этап 5** — журнал рейсов: фильтры (статус-табы, поиск, период, груз, операция, водитель, контрагент, перевозчик), пресеты и колонки на пользователя (сервер), сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка рейса (W008) с audit trail; отмена/восстановление и массовые операции; журнал аудита (рейсы и справочники, CSV/XLSX).
-- **Этап 6 (MVP)** — отчёты и документы: каталог с поиском, группами и избранным, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты с мультифильтрами, карточка ТС с фото, талон (6 вариантов), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
-- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), камеры (`settings_video_surveillance`, W009), аудит настроек (`settings_audit`), реестр лицензий (`weighing_license`), healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и их проверка, ретенция фото, планировщик, очистка аудита, OpenAPI; rate limit и security headers; право W009.
+- **Этап 6 (MVP)** — отчёты и документы: каталог с поиском, группами и избранным, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты с мультифильтрами, карточка ТС с фото, талон (6 вариантов) с Code128 (`barcode=1`), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура, комплект из 7 документов, реквизиты организации. Очередь `report_jobs` + TTL-кэш, diff реквизитов документов в аудите. Рендер — нативные HTML-бланки на Go, без FastReport.
+- **Этап 7 (MVP)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), камеры (`settings_video_surveillance`, W009), аудит настроек (`settings_audit` с версией), реестр лицензий (`weighing_license`), версионируемые профили `scoreboard/speech/skud/email/integration/c1/axle/kfkh` (draft → apply, маскирование секретов, `GET /settings/agent-config`), аудит входов, healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и их проверка, ретенция фото, планировщик, очистка аудита, OpenAPI; rate limit и security headers; право W009.
 
 Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings`, `/weighing/stations`, `/weighing/cameras`, `/weighing/licenses`.
 
@@ -302,8 +309,10 @@ PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить ре
 | `0014_station_terminal.sql` | терминал весовой по умолчанию |
 | `0015_presets_favorites.sql` | пресеты фильтров и избранные отчёты |
 | `0016_settings_audit_licenses.sql` | аудит настроек и реестр лицензий |
+| `0017_settings_profiles.sql` | профили настроек draft/applied/version, `settings_audit.version` |
+| `0018_report_jobs_login_audit.sql` | `report_jobs`, `report_cache`, `login_audit` |
 
-Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
+Итого 102 таблицы. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
 ## 8. Переменные окружения
 
@@ -409,23 +418,29 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - Комплект документов (`session-pack`) не включает акт приёма-передачи и свидетельство
   о разгрузке/погрузке.
 - Пакет ТОРГ-12 не включает счета и акты; XLSX журналов по ТС и первого взвешивания — без
-  подытогов по группам. CSV справочника отдаёт русские заголовки; аудит документа фиксирует
-  факт сохранения, но не diff полей.
+  подытогов по группам. CSV справочника отдаёт русские заголовки; аудит документа пишет diff
+  полей «было → стало».
 - ETL из SQL Server не сделан: нет доступа к источнику. Скрипт для станции: `tools/Get-LegacyDbInfo.ps1`.
-- Нет unit-тестов; проверки — smoke-скрипты.
+- Unit-тесты есть для чистых функций Go (настройки, Code128, diff документов, ключ кэша, UTF-8)
+  и frontend (аудит); интеграционные проверки — `e2e/weighing.ps1`, `e2e/reports.ps1`, `tools/e2e`.
+- Очередь отчётов in-process: после рестарта сервиса незавершённые задания не перезапускаются.
+- TTL-кэш отчётов по умолчанию 60 секунд (`WEIGHING_REPORT_CACHE_TTL_SECONDS`); `nocache=1`
+  отключает кэш. Кэш не различает версии данных, поэтому для сверки используется `nocache=1`.
 - Агент — только Windows (`net8.0-windows`, System.Drawing).
 
 ## 11. Следующие шаги (приоритет)
 
-1. **Очередь на следующую сессию** — раздел 14: десять задач, которые можно делать без внешних данных и железа.
-2. **Перед началом** — быстрый старт из раздела 0.1 и проверки (`go build`, `tsc`, `eslint`, `e2e/reports.ps1`).
+1. **Пилотная готовность** — программная часть закрыта (раздел 15), чек-лист — раздел 0.2 плана.
+2. **Перед началом** — быстрый старт из раздела 0.1 и проверки (`go build`, `go test`, `tsc`,
+   `eslint`, `npm test`, `npm run build`, `e2e/weighing.ps1`, `e2e/reports.ps1`).
 3. **Заблокировано до внешних вводных**:
+   - тень-режим на рабочем посту, сверка 50 рейсов и 2 недели без расхождений;
    - ETL из SQL Server (нужен read-only доступ);
    - реальные RTSP/Hikvision-камеры, СКУД, табло, оси (нужен стенд/протоколы);
    - СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт (нужны модели/эталонные PDF);
    - сверка бланков с эталонными PDF легаси;
-   - вторая платформа, пилот и миграция истории.
-4. **Перед пилотом** — новый тег после следующей итерации (текущий срез: `weighing-mvp-2026-11-13`).
+   - вторая платформа, обучение операторов, миграция истории.
+4. **Перед пилотом** — тег `weighing-pilot-2026-11-13` (текущий MVP-срез: `weighing-mvp-2026-11-13`).
 
 ## 12. Артефакты обследования
 
@@ -433,7 +448,7 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - `docs/weighing-analysis/reports.md` — журналы, 74 отчёта, документы, экспорт.
 - `docs/weighing-analysis/settings.md` — настройки, права, лицензии, интеграции.
 - `docs/weighing-glossary.md` — глоссарий домена «Весовая».
-- `docs/adr/0001-reports-native-html.md`, `docs/adr/0002-settings-cameras-licenses.md` — решения по отчётам и настройкам.
+- `docs/adr/0001-reports-native-html.md`, `docs/adr/0002-settings-cameras-licenses.md`, `docs/adr/0003-settings-profiles-report-cache.md` — решения по отчётам, настройкам и кэшу.
 - Исходные бинарники: `D:\developmentProjects\Debug 26062025` (только бинарники, исходников нет).
 - Декомпиляция (временная, может быть очищена): `C:\Users\dorimar\AppData\Local\Temp\opencode\ilspy\out`.
 - Модель сущностей (TSV): `C:\Users\dorimar\AppData\Local\Temp\opencode\weighing\model_dump.tsv`.
@@ -441,9 +456,9 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 ## 13. Чек-лист передачи
 
 - [x] Все изменения закоммичены.
-- [x] Все три репозитория запушены на срез `weighing-mvp-2026-11-13`.
-- [x] Текущая итерация (этап 7: камеры, аудит настроек, лицензии, эксплуатация) запушена; новый тег не ставился.
-- [x] HEAD: портал `48a8afb9`, сервис `2873df8`, агент `a8c692b`; handoff обновлён под новую сессию.
+- [x] Все три репозитория запушены; итерация 13.11.2026 — четыре батча.
+- [x] Текущая итерация (этап 7/8: профили настроек, Code128, diff документов, report_jobs, аудит входов, CI/e2e) запушена.
+- [x] HEAD: см. `git log -1` в каждом репозитории; агент `a8c692b`; handoff обновлён под пилот.
 - [x] Теги `weighing-mvp-2026-11-13`.
 - [x] Документация и handoff в репозитории.
 - [x] Smoke-скрипты сохранены в `tools/e2e`.
@@ -471,61 +486,98 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Поиск/группы/избранное отчётов, шаблон и dry-run импорта.
 - [x] Камеры и аудит настроек, реестр лицензий, rate limit и security headers.
 - [x] Ретенция фото, автоматическая проверка restore, e2e-скрипт отчётов.
+- [x] Профили настроек 8 разделов: draft → apply, версия, аудит, маскирование секретов, agent-config.
+- [x] Code128 на талоне (`barcode=1`), 6 вариантов.
+- [x] Diff реквизитов ТТН/ТОРГ-12/счёта в журнале аудита.
+- [x] Очередь `report_jobs` и TTL-кэш отчётов, синхронный fallback.
+- [x] Аудит входов с фильтрами и блоком на `/weighing/audit`.
+- [x] Go unit-тесты, vitest, `e2e/weighing.ps1`, CI (tests + build + go test + gofmt).
+- [x] OpenAPI дополнен новыми эндпоинтами; ADR 0003.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.
 
-## 14. Очередь на следующую сессию (10 задач без внешних данных)
+## 14. Очередь без внешних данных — закрыта (13.11.2026)
 
-Порядок — предлагаемый; задачи 1–4 можно делать параллельно. Для каждой: backend → UI → аудит
-настроек → проверка API → `tsc`/`eslint`/`go build` → коммит/пуш. БД не сбрасывать.
+| # | Задача | Статус | Где |
+|---|---|---|---|
+| 1 | Настройки «Табло и звук» | ✅ | профили `scoreboard`, `speech`, экран `/weighing/settings` |
+| 2 | Настройки СКУД | ✅ | профиль `skud` (шлагбаум, светофор, ИК, считыватель) |
+| 3 | E-mail и интеграции | ✅ | профили `email`, `integration`, `c1`; пароли `***` |
+| 4 | Оси и КФХ | ✅ | профили `axle`, `kfkh` |
+| 5 | Штрих-код на талоне | ✅ | `reports/talon?barcode=1`, Code128 SVG, 6 вариантов |
+| 6 | Аудит документов с diff | ✅ | `weighing_audit` payload `changes`, блок на `/weighing/audit` |
+| 7 | `report_jobs` и кэш | ✅ | `report_jobs`, `report_cache`, POST jobs / status / download, TTL |
+| 8 | Версионирование и применение | ✅ | draft → apply, `version` в `settings_audit`, `GET /settings/agent-config` |
+| 9 | Аудит входов | ✅ | `login_audit`, auth middleware, блок на `/weighing/audit` |
+| 10 | CI, OpenAPI и e2e | ✅ | CI + tests/build, OpenAPI, `e2e/weighing.ps1`, tag |
 
-1. **Настройки «Табло и звук»** — API/UI для `settings_scoreboard` и `settings_speech`
-   (включение, адрес/порт, интервал, единицы, шаблоны фраз). Аудит — `settings_audit`.
-   Готово, когда настройки читаются/сохраняются, секреты не отдаются, есть экран и проверка API.
-2. **Настройки СКУД** — `settings_skud`: шлагбаум (режим, задержки), светофор (режим),
-   ИК-датчик, считыватель. Только конфигурация, без протоколов. Аудит обязателен.
-3. **E-mail и интеграции** — `settings_email`, `settings_integration`, `settings_c1_integrator`:
-   SMTP-профиль, триггеры, URL 1С, интервал. Пароли маскировать (`***` при чтении), не логировать.
-4. **Оси и КФХ** — `settings_axle_load`, `settings_kfkh`: режимы, пороги, привязки.
-   Подготовить почву для будущих журналов/СП-форм, но без самих отчётов.
-5. **Штрих-код/QR на талоне** — параметр `barcode=1` у `reports/talon`, SVG Code128 или QR
-   без внешних сервисов; подпись «номер рейса/ТС», печать в HTML. Проверить 6 вариантов талона.
-6. **Аудит документов с diff** — сохранять изменения реквизитов ТТН/ТОРГ-12/счёта
-   (`document_audit` или payload в `weighing_audit`), блок в `/weighing/audit`.
-   Diff «было → стало» по полям, не только факт сохранения.
-7. **`report_jobs` и кэш** — таблица заданий, enqueue/status/download, TTL кэша по коду+параметрам,
-   синхронный fallback. Не ломать текущие `/reports/{code}/run`.
-8. **Версионирование и применение настроек** — draft → apply, номер версии в `settings_audit`,
-   отдача конфигурации агенту при синхронизации (без переустановки). Агент — отдельный репозиторий.
-9. **Аудит входов** — `login_audit` (пользователь, IP, результат) в auth middleware,
-   блок на `/weighing/audit`, фильтр по пользователю/дате. Не логировать пароли/токены.
-10. **CI, OpenAPI и e2e** — добить OpenAPI на все эндпоинты, добавить в CI сборку портала
-    (`tsc`, `eslint`, `next build`) и `e2e/weighing.ps1` (health, сессия, справочник, настройки,
-    отчёт), затем поставить тег `weighing-mvp-2026-11-14` (или дату факта).
+Осталось **только заблокированное внешними вводными**:
 
-### Стартовый промпт для новой сессии
+1. Тень-режим на рабочем посту, сверка 50 рейсов, 2 недели без расхождений.
+2. ETL истории SQL Server (нужен read-only доступ).
+3. Реальные RTSP/Hikvision, СКУД, табло, оси, Wiegand (нужен стенд/протоколы).
+4. СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт, эталонные PDF.
+5. Вызов `GET /settings/agent-config` из агента и применение без переустановки.
+6. Вторая платформа/пост, обучение операторов, регламент отката.
 
-```text
-Продолжаем «Весовая». Прочитай docs/weighing-handoff.md (разделы 0.1, 11, 14),
-docs/weighing-glossary.md и docs/weighing-web-migration-plan.md.
+## 15. Итог итерации 13.11.2026
 
-Сначала проверь: git status в analytics_platform и go_weighing_service_document_flow,
-docker compose ps, curl http://127.0.0.1:8089/healthz, tsc/eslint/go build.
-БД не сбрасывать, ../postgres_data_weighing не удалять.
+Коммиты (по порядку, оба репозитория запушены):
 
-Бери следующие 10 задач из раздела 14 (настройки табло/звука, СКУД, e-mail/интеграции,
-оси/КФХ, штрих-код на талоне, diff аудита документов, report_jobs/кэш, версионирование
-настроек, аудит входов, CI/OpenAPI/e2e). Делай батчами: backend → UI → проверки →
-коммит/пуш; обновляй handoff и план. В конце — отчёт с проверками и ограничениями.
+1. `Настройки: профили разделов с черновиком, применением и версией`
+2. `Талон: Code128 без внешних сервисов; аудит документов с diff полей`
+3. `Отчёты: очередь заданий и кэш; аудит входов в auth middleware`
+4. `CI, OpenAPI, e2e и документация пилотной готовности`
+
+Новое в БД (миграции `0017`, `0018`):
+
+- `weighing_settings_profile` — draft/applied/version по 8 разделам;
+- `report_jobs`, `report_cache`;
+- `login_audit`;
+- `settings_audit.version`.
+
+Новые API:
+
+```
+GET    /settings/profiles
+GET    /settings/profiles/{scope}
+PUT    /settings/profiles/{scope}               черновик
+POST   /settings/profiles/{scope}/apply         draft → applied, version+1
+GET    /settings/agent-config                   X-Agent-Token или W009
+GET    /login-audit?result&search&dateFrom&dateTo&page
+POST   /reports/{code}/jobs                     enqueue
+GET    /reports/jobs?limit
+GET    /reports/jobs/{id}
+GET    /reports/jobs/{id}/download
+GET    /reports/talon/run?...&barcode=1         Code128 SVG
 ```
 
-### Definition of done для батча
+Проверки итерации (фактические):
+
+```text
+go build ./...; go vet ./...; go test ./...        OK (service, reports, repository)
+npx tsc --noEmit; npx eslint src/features/Weighting OK
+npm test                                            9 files / 54 tests passed
+npm run build                                       OK (85 страниц)
+e2e/weighing.ps1                                    15/15 PASS
+curl reports/journal/run x2                         X-Report-Cache: miss → hit
+POST reports/journal/jobs                            pending → done → download 200
+GET login-audit                                      success (system, dev)
+GET reports/talon?barcode=1                          200, SVG + 17 rect
+PUT session/4/documents/ttn                          audit payload changes (diff)
+```
+
+Тестовые записи после проверок удалены (сессия e2e, задания, кэш, аудит входов, тестовые
+профили). Снимок БД до итерации: `backups/weighing_db-20261113-104514.dump`.
+
+## 16. Definition of done для следующего батча
 
 ```powershell
 cd go_weighing_service_document_flow
-gofmt -l ./cmd ./internal; go build ./...; go vet ./...
+gofmt -l ./cmd ./internal; go build ./...; go vet ./...; go test ./...
 
 cd ..\analytics_platform
-npx tsc --noEmit; npx eslint "src/features/Weighting"
+npx tsc --noEmit; npx eslint "src/features/Weighting"; npm test; npm run build
+powershell -ExecutionPolicy Bypass -File e2e\weighing.ps1
 powershell -ExecutionPolicy Bypass -File e2e\reports.ps1
 
 # плюс ручные проверки новых эндпоинтов и страниц (200/4xx, аудит, права W009)
