@@ -714,7 +714,11 @@ export default function Reports() {
                 {documentReports.map((report) => {
                   const Icon = report.code === 'ts-card' ? ChartColumn : FileText;
                   const disabled = !selectedSession;
-                  const isDirect = report.code === 'ts-card' || report.code === 'talon';
+                  const isDirect =
+                    report.code === 'ts-card' ||
+                    report.code === 'talon' ||
+                    report.code === 'cargo-act' ||
+                    report.code === 'uploading-certificate';
 
                   return (
                     <Card key={report.code} className="border border-separator">
