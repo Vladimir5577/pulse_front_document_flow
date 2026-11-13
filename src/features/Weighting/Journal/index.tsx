@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { downloadAuthedFile } from '@/lib/download';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -33,6 +34,15 @@ import { WeightingSectionNav } from '../WeightingSectionNav';
 import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
+const FILTERS_STORAGE_KEY = 'weighing-journal-filters';
+
+interface SavedFilters {
+  status: string;
+  search: string;
+  searchInput: string;
+  dateFrom: string;
+  dateTo: string;
+}
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Все' },
@@ -82,6 +92,10 @@ export default function Journal() {
   const [page, setPage] = useState(1);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [exportingXlsx, setExportingXlsx] = useState(false);
+  const [filtersReady, setFiltersReady] = useState(false);
+  const [getSavedFilters, setSavedFilters, removeSavedFilters] =
+    useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
 
   const reload = useCallback(() => {
     void dispatch(
@@ -100,6 +114,26 @@ export default function Journal() {
     reload();
   }, [reload]);
 
+  useEffect(() => {
+    const saved = getSavedFilters();
+    if (saved) {
+      setStatus(saved.status);
+      setSearch(saved.search);
+      setSearchInput(saved.searchInput);
+      setDateFrom(saved.dateFrom);
+      setDateTo(saved.dateTo);
+      setPage(1);
+    }
+    setFiltersReady(true);
+  }, [getSavedFilters]);
+
+  useEffect(() => {
+    if (!filtersReady) {
+      return;
+    }
+    setSavedFilters({ status, search, searchInput, dateFrom, dateTo });
+  }, [dateFrom, dateTo, filtersReady, search, searchInput, setSavedFilters, status]);
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const applyFilters = () => {
@@ -114,6 +148,7 @@ export default function Journal() {
     setDateFrom('');
     setDateTo('');
     setPage(1);
+    removeSavedFilters();
   };
 
   const openDetail = (session: WeighingSession) => {
@@ -170,6 +205,34 @@ export default function Journal() {
     }
   };
 
+  const handleExportXlsx = async () => {
+    setExportingXlsx(true);
+    try {
+      const query = new URLSearchParams({ status });
+      if (search) {
+        query.set('search', search);
+      }
+      if (dateFrom) {
+        query.set('dateFrom', dateFrom);
+      }
+      if (dateTo) {
+        query.set('dateTo', dateTo);
+      }
+
+      await downloadAuthedFile(
+        `/spa/api/weighing/sessions/export.xlsx?${query.toString()}`,
+        `weighing-journal-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      );
+      toast.success('XLSX сформирован');
+    } catch (exportError) {
+      toast.error(
+        exportError instanceof Error ? exportError.message : 'Не удалось выгрузить журнал',
+      );
+    } finally {
+      setExportingXlsx(false);
+    }
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="flex flex-col gap-3">
@@ -187,6 +250,15 @@ export default function Journal() {
           >
             {exporting ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
             Экспорт CSV
+          </Button>
+          <Button
+            isDisabled={exportingXlsx}
+            size="sm"
+            variant="secondary"
+            onPress={() => void handleExportXlsx()}
+          >
+            {exportingXlsx ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
+            Экспорт XLSX
           </Button>
         </div>
         <p className="text-muted max-w-3xl text-sm">
