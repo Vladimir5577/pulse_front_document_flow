@@ -186,8 +186,8 @@ export const NAV_WEIGHING_GROUP: NavGroup = {
   label: 'Весовая',
   items: [
     { href: '/weighing/overview', icon: ScalesBalanced, label: 'Обзор' },
-    { href: '/weighing/operator', icon: Terminal, label: 'Пульт оператора' },
-    { href: '/weighing/journal', icon: ListCheck, label: 'Журналы' },
+    { href: '/weighing/operator', icon: Terminal, label: 'Пульт' },
+    { href: '/weighing/journal', icon: ListCheck, label: 'Журнал' },
     { href: '/weighing/passes', icon: Key, label: 'Пропуска' },
     { href: '/weighing/dictionaries', icon: Database, label: 'Справочники' },
     { href: '/weighing/reports', icon: ChartColumn, label: 'Отчёты' },

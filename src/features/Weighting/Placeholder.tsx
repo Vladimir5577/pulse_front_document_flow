@@ -1,7 +1,7 @@
 import { CircleCheck, CircleDashed } from '@gravity-ui/icons';
 import { Card, Chip } from '@heroui/react';
 
-import { WeightingSectionNav } from './WeightingSectionNav';
+import { WeightingPage } from './WeightingPage';
 
 interface WeightingPlaceholderProps {
   title: string;
@@ -21,22 +21,20 @@ export function WeightingPlaceholder({
   children,
 }: WeightingPlaceholderProps) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <Chip color="warning" size="sm" variant="soft">
-            {stage}
-          </Chip>
-        </div>
-        <p className="text-muted max-w-3xl text-sm">{description}</p>
-      </header>
-
+    <WeightingPage
+      description={description}
+      eyebrow="Весовая"
+      title={title}
+      actions={
+        <Chip color="warning" size="sm" variant="soft">
+          {stage}
+        </Chip>
+      }
+    >
       {children}
 
-      <Card className="border border-separator">
-        <Card.Header>
+      <Card className="border-separator/60 bg-surface rounded-xl border">
+        <Card.Header className="flex flex-col items-start gap-1">
           <Card.Title>Что появится в разделе</Card.Title>
           <Card.Description>
             Функциональность переносится из WeightingApp поэтапно; состав уточняется по матрице
@@ -55,7 +53,7 @@ export function WeightingPlaceholder({
         </Card.Content>
       </Card>
 
-      <Card className="border border-separator">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Content className="flex items-start gap-3">
           <CircleCheck className="text-success mt-0.5 size-5 shrink-0" />
           <div className="space-y-1 text-sm">
@@ -69,6 +67,6 @@ export function WeightingPlaceholder({
           </div>
         </Card.Content>
       </Card>
-    </main>
+    </WeightingPage>
   );
 }

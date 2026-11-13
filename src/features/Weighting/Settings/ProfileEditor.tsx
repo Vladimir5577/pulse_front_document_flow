@@ -66,8 +66,8 @@ export function ProfileEditor({ section, profile, canSave, onSaved }: ProfileEdi
   };
 
   return (
-    <Card className="border border-separator">
-      <Card.Header className="flex flex-wrap items-start justify-between gap-3">
+    <Card className="border-separator/60 bg-surface rounded-xl border">
+      <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div>
           <Card.Title className="text-base">{section.title}</Card.Title>
           <Card.Description className="text-xs">{section.description}</Card.Description>

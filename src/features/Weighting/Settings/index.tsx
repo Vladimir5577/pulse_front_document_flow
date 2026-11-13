@@ -251,7 +251,7 @@ export default function Settings() {
             <Spinner color="accent" />
           </div>
         ) : !activeProfile ? (
-          <Card className="border border-separator">
+          <Card className="border-separator/60 bg-surface rounded-xl border">
             <Card.Content>
               <p className="text-muted text-sm">Раздел настроек недоступен.</p>
             </Card.Content>

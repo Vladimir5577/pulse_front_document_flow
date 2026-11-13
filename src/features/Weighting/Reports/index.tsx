@@ -529,7 +529,7 @@ export default function Reports() {
                   </Select.Popover>
                 </Select>
 
-                <TextField className="w-full sm:col-span-2 xl:col-span-1">
+                <TextField className="w-full">
                   <Label>Поиск</Label>
                   <Input
                     fullWidth
