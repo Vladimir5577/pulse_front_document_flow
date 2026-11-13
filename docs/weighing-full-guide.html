@@ -1,0 +1,4059 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Весовая — полное описание проекта</title>
+<style>
+  :root {
+    --bg: #eef3f8;
+    --surface: #ffffff;
+    --text: #17212b;
+    --muted: #607080;
+    --line: #d7e1ea;
+    --accent: #1769e0;
+    --accent-soft: #e8f1ff;
+    --code: #f3f6f9;
+    --ok: #1c7c54;
+    --warn: #a15c00;
+    --bad: #b42318;
+    --shadow: 0 18px 50px rgba(31, 56, 88, .12);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% 0%, #dceeff 0, transparent 35%),
+      linear-gradient(135deg, #eef3f8, #e7eef6);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  }
+  .doc-top {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .doc-top__inner {
+    max-width: 1180px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .doc-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 800;
+  }
+  .doc-top__title { min-width: 0; }
+  .doc-top__title b { display: block; font-size: 14px; }
+  .doc-top__title span { display: block; color: var(--muted); font-size: 11px; }
+  .doc-top__actions { margin-left: auto; display: flex; gap: 8px; }
+  .doc-top__actions button {
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .doc-top__actions button:hover { border-color: var(--accent); color: var(--accent); }
+  .doc-shell {
+    max-width: 1180px; margin: 24px auto 60px; padding: 0 24px;
+  }
+  .doc-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 42px 54px;
+  }
+  main.doc-body { max-width: 100%; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.02em; }
+  h2 {
+    font-size: 24px; line-height: 1.25; margin: 44px 0 14px; padding-top: 14px;
+    border-top: 1px solid var(--line); letter-spacing: -.01em;
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; }
+  h4 { font-size: 15px; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { margin: 0 0 14px; padding-left: 24px; }
+  li { margin: 4px 0; }
+  blockquote {
+    margin: 16px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+    background: var(--accent-soft); border-radius: 0 10px 10px 0; color: #24425f;
+  }
+  code {
+    background: var(--code); border: 1px solid #e3eaf1; border-radius: 5px;
+    padding: .12em .35em; font-size: .88em;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  pre {
+    background: #0f1722; color: #e7eef7; border-radius: 12px; padding: 16px 18px;
+    overflow: auto; margin: 12px 0 18px; font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: transparent; border: 0; color: inherit; padding: 0; font-size: inherit; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 14px;
+    display: block; overflow-x: auto;
+  }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; text-align: left; }
+  th { background: #f4f8fc; font-weight: 650; white-space: nowrap; }
+  tr:nth-child(even) td { background: #fbfdff; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 30px 0; }
+  .mermaid {
+    margin: 16px 0 22px; padding: 16px; border: 1px solid var(--line);
+    border-radius: 12px; background: #fbfdff; overflow-x: auto; text-align: center;
+  }
+  .doc-footer {
+    color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px;
+  }
+  .to-top {
+    position: fixed; right: 22px; bottom: 22px; z-index: 30;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    width: 42px; height: 42px; border-radius: 50%; box-shadow: var(--shadow);
+    cursor: pointer; font-size: 18px;
+  }
+  @media (max-width: 760px) {
+    .doc-card { padding: 24px 18px; border-radius: 12px; }
+    .doc-shell { padding: 0 10px; margin-top: 12px; }
+    .doc-top__inner { padding: 8px 12px; }
+    .doc-top__actions button:first-child { display: none; }
+    h1 { font-size: 25px; }
+    h2 { font-size: 21px; }
+    table { font-size: 12px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .doc-top, .to-top { display: none !important; }
+    .doc-shell { max-width: none; margin: 0; padding: 0; }
+    .doc-card { border: 0; box-shadow: none; padding: 0; }
+    h2 { break-after: avoid; }
+    table, pre, .mermaid { break-inside: avoid; }
+    a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+  <header class="doc-top">
+    <div class="doc-top__inner">
+      <div class="doc-mark">В</div>
+      <div class="doc-top__title">
+        <b>Весовая — полное описание проекта</b>
+        <span>срез 13.11.2026 · тег weighing-pilot-2026-11-13</span>
+      </div>
+      <div class="doc-top__actions">
+        <button type="button" onclick="window.print()">Печать / PDF</button>
+        <button type="button" onclick="document.getElementById('toc')?.scrollIntoView({behavior:'smooth'})">Содержание</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-shell">
+    <article class="doc-card">
+      <main class="doc-body" id="doc-body">
+<h1>Весовая — полное описание проекта</h1>
+<blockquote>
+<p>Версия документа: <strong>1.0</strong><br>Срез: <strong>13.11.2026</strong><br>Тег пилотного среза: <code>weighing-pilot-2026-11-13</code><br>Ветка портала: <code>feature/weighing-web</code><br>Статус: <strong>программная часть к пилоту готова; пилот на посту требует внешних вводных</strong></p>
+</blockquote>
+<h2>Содержание</h2>
+<ol>
+<li><a href="#1-%D1%80%D0%B5%D0%B7%D1%8E%D0%BC%D0%B5-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0">Резюме проекта</a></li>
+<li><a href="#2-%D1%82%D0%B5%D1%80%D0%BC%D0%B8%D0%BD%D1%8B-%D0%B8-%D0%BE%D0%B1%D0%BE%D0%B7%D0%BD%D0%B0%D1%87%D0%B5%D0%BD%D0%B8%D1%8F">Термины и обозначения</a></li>
+<li><a href="#3-%D0%B0%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0-%D0%B8-%D1%81%D1%85%D0%B5%D0%BC%D1%8B">Архитектура и схемы</a></li>
+<li><a href="#4-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB-%D1%87%D1%82%D0%BE-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%BE-%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8E">Функционал: что доступно пользователю</a></li>
+<li><a href="#5-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%BD%D1%8B%D0%B5-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D1%81%D1%86%D0%B5%D0%BD%D0%B0%D1%80%D0%B8%D0%B8">Проектные решения и сценарии</a></li>
+<li><a href="#6-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%B8-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D1%8C-%D0%B1%D0%B4">Данные и модель БД</a></li>
+<li><a href="#7-api">API</a></li>
+<li><a href="#8-%D0%B0%D0%BF%D0%BF%D0%B0%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%B5-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D0%B8-%D0%B8-%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%B6%D0%B5%D0%BB%D0%B5%D0%B7%D0%BE%D0%BC">Аппаратные модули и связь с железом</a></li>
+<li><a href="#9-%D0%B8%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%86%D0%B8%D1%8F-%D0%BF%D0%BE-%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B5-%D1%81-%D0%BD%D1%83%D0%BB%D1%8F">Инструкция по настройке с нуля</a></li>
+<li><a href="#10-%D1%8D%D0%BA%D1%81%D0%BF%D0%BB%D1%83%D0%B0%D1%82%D0%B0%D1%86%D0%B8%D1%8F">Эксплуатация</a></li>
+<li><a href="#11-%D0%B1%D0%B5%D0%B7%D0%BE%D0%BF%D0%B0%D1%81%D0%BD%D0%BE%D1%81%D1%82%D1%8C">Безопасность</a></li>
+<li><a href="#12-%D1%82%D0%B5%D1%81%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-%D0%B8-ci">Тестирование и CI</a></li>
+<li><a href="#13-%D0%BC%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%BE%D1%81%D1%82%D0%B8-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D0%B0">Матрица доступности функционала</a></li>
+<li><a href="#14-%D1%87%D1%82%D0%BE-%D0%BD%D1%83%D0%B6%D0%BD%D0%BE-%D0%B4%D0%BB%D1%8F-%D0%BF%D0%BE%D0%BB%D0%BD%D0%BE%D0%B3%D0%BE-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D0%B0">Что нужно для полного функционала</a></li>
+<li><a href="#15-%D0%B4%D0%BE%D1%80%D0%BE%D0%B6%D0%BD%D0%B0%D1%8F-%D0%BA%D0%B0%D1%80%D1%82%D0%B0">Дорожная карта</a></li>
+<li><a href="#16-%D0%BF%D1%80%D0%B8%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F">Приложения</a></li>
+</ol>
+<hr>
+<h2>1. Резюме проекта</h2>
+<h3>1.1 Что это</h3>
+<p><strong>«Весовая»</strong> — веб-модуль корпоративного портала для автоматизации весового поста:
+взвешивание грузового транспорта, пропуска, журнал рейсов, печатные документы,
+справочники, настройки оборудования, права и аудит.</p>
+<p>Модуль заменил часть функций легаси-приложения <code>WeightingApp</code> (WinForms + MS SQL Server),
+но не является его побайтовым клоном: веб-версия сознательно упрощает часть бланков и
+оборудования, оставляя расширение через настройки и отдельные драйверы.</p>
+<h3>1.2 Границы документа</h3>
+<p>В документе описаны:</p>
+<ul>
+<li>портал <code>/weighing/*</code> в <code>analytics_platform</code>;</li>
+<li>Go-сервис <code>go_weighing_service_document_flow</code>;</li>
+<li>Windows-агент <code>weighing_station_agent</code>;</li>
+<li>PostgreSQL-схема <code>weighing_db</code>;</li>
+<li>интеграционные и аппаратные точки, включая ещё не реализованные.</li>
+</ul>
+<p>Не описаны детально другие модули портала (документооборот, закупки, схемы, общие файлы),
+кроме точек, через которые они связаны с весовой.</p>
+<h3>1.3 Состояние на 13.11.2026</h3>
+<table>
+<thead>
+<tr>
+<th>Направление</th>
+<th>Состояние</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Пульт оператора</td>
+<td>✅ первое/второе/flow-взвешивание, пропуска, фото, ручной и нулевой вес</td>
+</tr>
+<tr>
+<td>Журнал рейсов</td>
+<td>✅ фильтры, сортировка, пресеты, правка, отмена/восстановление, CSV/XLSX</td>
+</tr>
+<tr>
+<td>Пропуска</td>
+<td>✅ реестр, создание, включение/отключение, автозаполнение рейса</td>
+</tr>
+<tr>
+<td>Аудит</td>
+<td>✅ рейсы, справочники, настройки, документы с diff, входы</td>
+</tr>
+<tr>
+<td>Отчёты и документы</td>
+<td>✅ 21 отчёт: журналы, агрегаты, талоны, ТТН, ТОРГ-12, счёт, акты, комплект</td>
+</tr>
+<tr>
+<td>Справочники</td>
+<td>✅ 21 справочник: CRUD, поиск, мягкое удаление, импорт/экспорт CSV, аудит</td>
+</tr>
+<tr>
+<td>Настройки</td>
+<td>✅ поля рейса + 8 профилей оборудования/интеграций, draft → apply, версия</td>
+</tr>
+<tr>
+<td>Станции, камеры, лицензии</td>
+<td>✅ экраны и API; реальные драйверы оборудования — частично/нет</td>
+</tr>
+<tr>
+<td>Пользователи и права</td>
+<td>✅ W001–W011, группы, привязка к весовой</td>
+</tr>
+<tr>
+<td>Аппаратные драйверы</td>
+<td>🟡 эмулятор, Modbus TCP, generic serial ASCII; 14 моделей терминалов и реальные камеры/СКУД/табло/оси — нет</td>
+</tr>
+<tr>
+<td>Интеграции</td>
+<td>🟡 конфигурация e-mail, 1С, файлового обмена; воркеров отправки нет</td>
+</tr>
+<tr>
+<td>ETL легаси</td>
+<td>⛔ нет доступа к SQL Server</td>
+</tr>
+</tbody></table>
+<h3>1.4 Что нужно для пилота</h3>
+<p>Пилот <strong>программно</strong> готов: есть пульт, журнал, отчёты, настройки, права, аудит,
+резервное копирование, e2e и регламент. Для реального пилота нужны:</p>
+<ol>
+<li>доступ к рабочему посту и тестовым весам;</li>
+<li>50 рейсов в тень-режиме и 2 недели сверки;</li>
+<li>реальные протоколы терминала/камер/СКУД (если они отличаются от эмулятора);</li>
+<li>решение по производственной авторизации и сетевой схеме;</li>
+<li>доступ к SQL Server для ETL истории (если история нужна на пилоте).</li>
+</ol>
+<p>Подробности — в разделах 8, 13 и 14.</p>
+<hr>
+<h2>2. Термины и обозначения</h2>
+<table>
+<thead>
+<tr>
+<th>Термин</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Рейс / сессия</strong></td>
+<td>Одна процедура взвешивания. В БД <code>weighing</code>, в API <code>session</code></td>
+</tr>
+<tr>
+<td><strong>Первое взвешивание</strong></td>
+<td>Въезд: брутто или порожний транспорт. Создаёт открытый рейс</td>
+</tr>
+<tr>
+<td><strong>Второе взвешивание</strong></td>
+<td>Выезд: закрывает рейс, нетто = разница весов</td>
+</tr>
+<tr>
+<td><strong>Flow-режим</strong></td>
+<td>Поточное взвешивание: брутто + тара вводятся сразу, рейс закрывается</td>
+</tr>
+<tr>
+<td><strong>Брутто / тара / нетто</strong></td>
+<td>Вес с грузом / порожнего / груза</td>
+</tr>
+<tr>
+<td><strong>Измерение</strong></td>
+<td>Подписанный снимок веса от агента (<code>weighing_measurement</code>)</td>
+</tr>
+<tr>
+<td><strong>Платформа</strong></td>
+<td>Весы поста; в легаси допускалось 1–2 платформы</td>
+</tr>
+<tr>
+<td><strong>Пропуск</strong></td>
+<td>Разрешение на въезд/выезд, связано с рейсом (<code>reg_weight</code>)</td>
+</tr>
+<tr>
+<td><strong>Station Agent</strong></td>
+<td>Windows-служба поста: опрос весов, камера, подпись измерения, WebSocket</td>
+</tr>
+<tr>
+<td><strong>СКУД</strong></td>
+<td>Контроллер доступа: шлагбаумы, светофоры, ИК-датчики, считыватель</td>
+</tr>
+<tr>
+<td><strong>LPR / avlpr</strong></td>
+<td>Распознавание номеров транспорта по видео</td>
+</tr>
+<tr>
+<td><strong>Табло</strong></td>
+<td>Выносной дисплей веса для водителя</td>
+</tr>
+<tr>
+<td><strong>Поосное взвешивание</strong></td>
+<td>Динамическое взвешивание по осям</td>
+</tr>
+<tr>
+<td><strong>Guardant</strong></td>
+<td>Аппаратный ключ лицензий легаси; веб-реестр лицензий его не заменяет</td>
+</tr>
+<tr>
+<td><strong>НАИС</strong></td>
+<td>Внешняя система обмена (MQTT/XML), пока не подключена</td>
+</tr>
+<tr>
+<td><strong>W001–W011</strong></td>
+<td>Коды прав весовой</td>
+</tr>
+<tr>
+<td><strong>Root</strong></td>
+<td>Полный доступ; в dev-режиме — сервисный администратор</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Архитектура и схемы</h2>
+<h3>3.1 Репозитории</h3>
+<table>
+<thead>
+<tr>
+<th>Репозиторий</th>
+<th>Роль</th>
+<th>Технологии</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>analytics_platform</code> (этот)</td>
+<td>Портал: UI <code>/weighing/*</code>, прокси, авторизация</td>
+<td>Next.js 16, React 19, TypeScript, HeroUI v3, Redux Toolkit</td>
+</tr>
+<tr>
+<td><code>go_weighing_service_document_flow</code></td>
+<td>REST API, бизнес-логика, БД, отчёты</td>
+<td>Go 1.27, chi, pgx, PostgreSQL 16, excelize</td>
+</tr>
+<tr>
+<td><code>weighing_station_agent</code></td>
+<td>Локальный агент поста: весы, камера, подпись, WebSocket</td>
+<td>.NET 8 Windows, ASP.NET Core, System.Drawing</td>
+</tr>
+<tr>
+<td><code>symfony_documents_flow</code></td>
+<td>Auth/JWT, пользователи, оставшиеся домены</td>
+<td>Symfony/PHP</td>
+</tr>
+<tr>
+<td><code>document_flow_file_storage</code></td>
+<td>MinIO/imgproxy/nginx для файлов и превью</td>
+<td>MinIO, imgproxy, nginx</td>
+</tr>
+<tr>
+<td><code>js_excalidraw_editor</code></td>
+<td>Редактор схем (не относится к весовой напрямую)</td>
+<td>Excalidraw, Node</td>
+</tr>
+</tbody></table>
+<h3>3.2 Компоненты и ответственность</h3>
+<table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Отвечает за</th>
+<th>Не отвечает за</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Портал</strong></td>
+<td>Экраны, формы, навигация, клиентская валидация, скачивание бланков, локальный WebSocket веса</td>
+<td>Хранение веса, бизнес-правила, подпись измерений</td>
+</tr>
+<tr>
+<td><strong>Go-сервис</strong></td>
+<td>Рейсы, измерения, пропуска, справочники, RBAC, настройки, аудит, отчёты, эмуляция отсутствующих интеграций</td>
+<td>Оборудование, реальное время веса</td>
+</tr>
+<tr>
+<td><strong>PostgreSQL</strong></td>
+<td>Единое хранилище домена, аудит, настройки, задания отчётов</td>
+<td>Файлы фото (файлы на диске/volume)</td>
+</tr>
+<tr>
+<td><strong>Station Agent</strong></td>
+<td>Опрос терминала, стабильность, HMAC, WebSocket, камера, локальный outbox</td>
+<td>Бизнес-логика рейса, права портала</td>
+</tr>
+<tr>
+<td><strong>Symfony</strong></td>
+<td>Аутентификация/JWT, справочник пользователей, часть legacy</td>
+<td>Весовые рейсы</td>
+</tr>
+<tr>
+<td><strong>Nginx/прокси</strong></td>
+<td>Единая точка входа, <code>/spa/api/weighing/*</code>, <code>/media/*</code>, <code>/uploads/*</code></td>
+<td>Бизнес-логика</td>
+</tr>
+</tbody></table>
+<h3>3.3 Технологический стек</h3>
+<table>
+<thead>
+<tr>
+<th>Слой</th>
+<th>Технология</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UI</td>
+<td>Next.js 16 App Router, React 19, TypeScript strict</td>
+</tr>
+<tr>
+<td>UI-кит</td>
+<td><code>@heroui/react</code> v3, <code>@heroui-pro/react</code>, Tailwind CSS v4</td>
+</tr>
+<tr>
+<td>Состояние</td>
+<td>Redux Toolkit + react-redux</td>
+</tr>
+<tr>
+<td>Иконки/графики</td>
+<td><code>@gravity-ui/icons</code>, <code>recharts</code></td>
+</tr>
+<tr>
+<td>API</td>
+<td>Go 1.27, <code>chi</code>, <code>pgx/v5</code>, <code>excelize</code></td>
+</tr>
+<tr>
+<td>БД</td>
+<td>PostgreSQL 16.4</td>
+</tr>
+<tr>
+<td>Агент</td>
+<td>.NET 8 (<code>net8.0-windows</code>), ASP.NET Core, <code>System.IO.Ports</code>, <code>System.Drawing</code></td>
+</tr>
+<tr>
+<td>Инфраструктура</td>
+<td>Docker Compose, nginx, MinIO/imgproxy (для общих файлов), Mercure (портал)</td>
+</tr>
+<tr>
+<td>Тесты</td>
+<td>Go test, Vitest, PowerShell e2e, GitHub Actions/GitFlic CI</td>
+</tr>
+</tbody></table>
+<h3>3.4 Контекстная схема</h3>
+<pre><code class="language-mermaid">flowchart LR
+  Operator[&quot;Оператор весовой&quot;] --&gt; Browser[&quot;Браузер оператора&quot;]
+  Admin[&quot;Администратор&quot;] --&gt; Browser
+  Browser --&gt; Portal[&quot;Портал&lt;br/&gt;Next.js /weighing&quot;]
+  Browser &lt;--&gt;|&quot;WebSocket веса&quot;| Agent[&quot;Station Agent&lt;br/&gt;Windows / .NET 8&quot;]
+  Browser --&gt;|&quot;/api/weighing-agent/*&lt;br/&gt;dev-прокси&quot;| Agent
+
+  Portal --&gt;|&quot;/spa/api/weighing/*&quot;| Go[&quot;Go-сервис&lt;br/&gt;weighing_service&quot;]
+
+  Go --&gt; DB[(PostgreSQL 16)]
+  Go --&gt; Photos[(&quot;data/photos&quot;)]
+  Go -.-&gt;|&quot;SMTP (план)&quot;| SMTP[&quot;Почтовый сервер&quot;]
+  Go -.-&gt;|&quot;HTTP (план)&quot;| OneC[&quot;1С&quot;]
+  Go -.-&gt;|&quot;MQTT/XML (план)&quot;| NAIS[&quot;НАИС / MQTT&quot;]
+
+  Agent --&gt;|&quot;Modbus TCP / Serial ASCII&quot;| Terminal[&quot;Весовой терминал&quot;]
+  Agent --&gt;|&quot;эмулятор / RTSP (план)&quot;| Camera[&quot;Камера&quot;]
+  Agent -.-&gt;|&quot;NAIS KPO (план)&quot;| SKUD[&quot;СКУД, шлагбаум, светофор, ИК&quot;]
+  Agent -.-&gt;|&quot;serial/socket (план)&quot;| Board[&quot;Табло&quot;]
+  Agent -.-&gt;|&quot;TTS (план)&quot;| Speech[&quot;Озвучивание&quot;]
+  Agent -.-&gt;|&quot;протокол (план)&quot;| Axle[&quot;Поосное взвешивание&quot;]
+
+  Legacy[&quot;Legacy SQL Server&quot;] -.-&gt;|&quot;ETL (заблокировано)&quot;| DB
+
+  classDef future stroke-dasharray: 6 4,opacity:0.75
+  class SMTP,OneC,NAIS,SKUD,Board,Speech,Axle,Legacy future
+</code></pre>
+<h3>3.5 Развёртывание</h3>
+<pre><code class="language-mermaid">flowchart TB
+  subgraph WS[&quot;Рабочее место оператора (Windows)&quot;]
+    Browser[&quot;Браузер&quot;]
+    Agent[&quot;Station Agent&lt;br/&gt;127.0.0.1:8095&quot;]
+    Terminal[&quot;Терминал весов&quot;]
+    Camera[&quot;Камера&quot;]
+    Agent --&gt; Terminal
+    Agent --&gt; Camera
+  end
+
+  subgraph DockerHost[&quot;Docker-хост&quot;]
+    Next[&quot;Next.js&lt;br/&gt;:3001&quot;]
+    Go[&quot;Go-сервис&lt;br/&gt;:8089&quot;]
+    DB[(PostgreSQL&lt;br/&gt;:5436)]
+    Photos[(&quot;Фото&lt;br/&gt;volume&quot;)]
+    Next --&gt;|&quot;/spa/api/weighing&quot;| Go
+    Go --&gt; DB
+    Go --&gt; Photos
+  end
+
+  Browser --&gt; Next
+  Browser &lt;--&gt;|&quot;WebSocket :8095&quot;| Agent
+  Browser --&gt;|&quot;/api/weighing-agent (dev)&quot;| Agent
+  User[&quot;Удалённый администратор&quot;] --&gt; Next
+  Go -.-&gt;|&quot;nginx / project-net&quot;| Nginx[&quot;nginx&quot;]
+</code></pre>
+<h3>3.6 Ключевые архитектурные принципы</h3>
+<ol>
+<li><strong>Портал — только UI.</strong> Бизнес-правила, права и проверки — на Go-сервисе.</li>
+<li><strong>Вес не хранится в браузере.</strong> Браузер получает snapshot по WebSocket, а для
+сохранения запрашивает у агента подписанное измерение.</li>
+<li><strong>Измерение доверенное только при HMAC.</strong> Сервер проверяет подпись, стабильность,
+свежесть и положительный вес.</li>
+<li><strong>Настройки — draft → apply.</strong> Оборудование получает только применённую версию.</li>
+<li><strong>Аудит — часть домена.</strong> Правки рейсов, документов, справочников, настроек и входов
+фиксируются с diff/версией.</li>
+<li><strong>Легаси-таблицы сохранены.</strong> <code>Settings_*</code> и <code>dir_*</code> остаются для будущего ETL;
+рабочее состояние веб-настроек — в профилях.</li>
+</ol>
+<h3>3.7 Проектные ограничения</h3>
+<ul>
+<li>Один Station Agent = одна весовая/платформа в текущей реализации.</li>
+<li>Очередь отчётов in-process; после рестарта незавершённые задания не перезапускаются.</li>
+<li>Кэш отчётов — TTL 60 секунд, без инвалидации по изменению данных.</li>
+<li>Фото — локальный volume, не MinIO; ретенция — внешним скриптом.</li>
+<li>Rate limit — in-memory, на инстанс; без Redis.</li>
+<li>Реальные RTSP/СКУД/табло/оси/1С/MQTT — не реализованы.</li>
+<li>ETL истории — не сделан.</li>
+</ul>
+<h2>4. Функционал: что доступно пользователю</h2>
+<h3>4.1 Карта экранов</h3>
+<table>
+<thead>
+<tr>
+<th>Экран</th>
+<th>Маршрут</th>
+<th>Назначение</th>
+<th>Основные права</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Обзор</td>
+<td><code>/weighing/overview</code></td>
+<td>Сводка смены, последние рейсы, быстрые действия</td>
+<td>W005 (журнал)</td>
+</tr>
+<tr>
+<td>Пульт</td>
+<td><code>/weighing/operator</code></td>
+<td>Живой вес, новое взвешивание, открытые рейсы</td>
+<td>W001/W002/W003, W010/W011</td>
+</tr>
+<tr>
+<td>Журнал рейсов</td>
+<td><code>/weighing/journal</code></td>
+<td>Поиск, фильтры, карточка, правка, экспорт</td>
+<td>W005, W008, W006</td>
+</tr>
+<tr>
+<td>Пропуска</td>
+<td><code>/weighing/passes</code></td>
+<td>Реестр и создание пропусков</td>
+<td>W007</td>
+</tr>
+<tr>
+<td>Аудит</td>
+<td><code>/weighing/audit</code></td>
+<td>Рейсы, справочники, настройки, документы, входы</td>
+<td>W005, W009</td>
+</tr>
+<tr>
+<td>Справочники</td>
+<td><code>/weighing/dictionaries</code></td>
+<td>Каталог 21 справочника</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Карточка справочника</td>
+<td><code>/weighing/dictionaries/{code}</code></td>
+<td>CRUD, импорт/экспорт, удалённые</td>
+<td>W009/W006</td>
+</tr>
+<tr>
+<td>Отчёты</td>
+<td><code>/weighing/reports</code></td>
+<td>Каталог, параметры, печать, XLSX</td>
+<td>W005/W006</td>
+</tr>
+<tr>
+<td>Настройки</td>
+<td><code>/weighing/settings</code></td>
+<td>Поля рейса и 8 профилей</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Станции</td>
+<td><code>/weighing/stations</code></td>
+<td>Весовые и терминалы</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Камеры</td>
+<td><code>/weighing/cameras</code></td>
+<td>Параметры видеонаблюдения</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Лицензии</td>
+<td><code>/weighing/licenses</code></td>
+<td>Учёт модулей и сроков</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Пользователи</td>
+<td><code>/weighing/users</code></td>
+<td>Группа, активность, весовая</td>
+<td>W009</td>
+</tr>
+<tr>
+<td>Права</td>
+<td><code>/weighing/permissions</code></td>
+<td>Матрица W001–W011</td>
+<td>W009</td>
+</tr>
+</tbody></table>
+<p>Навигация: 6 основных разделов (Обзор, Пульт, Журнал, Отчёты, Справочники, Настройки).
+Внутри «Журнала» — вкладки «Рейсы / Пропуска / Аудит», внутри «Настроек» — «Поля и профили /
+Станции / Камеры / Лицензии / Пользователи / Права».</p>
+<h3>4.2 Пульт оператора</h3>
+<p>Доступные сценарии:</p>
+<ol>
+<li><strong>Первое взвешивание</strong> — номер ТС обязателен; остальные поля зависят от настроек.
+Вес берётся из подписанного измерения агента; рейс создаётся в статусе <code>open</code>.</li>
+<li><strong>Второе взвешивание</strong> — выбор открытого рейса, стабильный вес, закрытие и расчёт нетто.</li>
+<li><strong>Поточный режим (flow)</strong> — брутто + тара вводятся сразу; рейс сразу закрывается.</li>
+<li><strong>Пропуск</strong> — выбор активного пропуска автоматически заполняет ТС, прицеп, водителя,
+груз, контрагента и перевозчика.</li>
+<li><strong>Фото</strong> — при онлайн-агенте снимок камеры прикрепляется к рейсу после сохранения.</li>
+<li><strong>Ручной вес</strong> — при праве W010; нулевой вес — только при W011.</li>
+<li><strong>Отмена рейса</strong> — из списка открытых рейсов, с подтверждением.</li>
+<li><strong>Чёрные списки</strong> — проверка ТС/прицепа/водителя на сервере при сохранении.</li>
+</ol>
+<p>Ограничения:</p>
+<ul>
+<li>второе взвешивание вручную — только через правку рейса (W008);</li>
+<li>при ручном весе запись <code>weighing_measurement</code> не создаётся;</li>
+<li>предупреждение о чёрном списке появляется только при сохранении (до нажатия кнопки
+клиентской проверки нет);</li>
+<li>живой вес по WebSocket доступен, только если браузер видит <code>127.0.0.1:8095</code> (см. раздел 8).</li>
+</ul>
+<h3>4.3 Журнал рейсов</h3>
+<ul>
+<li>Статус-табы: все / открытые / закрытые / отменённые.</li>
+<li>Поиск по номеру ТС или пропуска.</li>
+<li>Быстрые периоды: сегодня / вчера / неделя / месяц.</li>
+<li>Расширенные фильтры: груз, тип операции, водитель, контрагент, перевозчик, даты.</li>
+<li>Сортировка: создание, дата взвешивания, транспорт, вес 1-го, нетто; направление.</li>
+<li>Сохранённые фильтры-пресеты и настройка колонок на пользователя (на сервере).</li>
+<li>Карточка рейса: реквизиты, измерения, фото, аудит, документы.</li>
+<li>Правка рейса (W008) с audit trail и diff.</li>
+<li>Отмена/восстановление, массовые операции.</li>
+<li>Экспорт CSV и XLSX.</li>
+<li>Комплект документов и отдельные бланки из карточки.</li>
+</ul>
+<h3>4.4 Пропуска</h3>
+<ul>
+<li>Реестр активных/всех пропусков.</li>
+<li>Создание: номер, ТС, прицеп, водитель, груз, контрагент, перевозчик, тип, срок.</li>
+<li>Включение/отключение (<code>PATCH /passes/{id}/enabled</code>).</li>
+<li>Автозаполнение рейса при выборе пропуска.</li>
+<li>Разовый пропуск закрывается автоматически после завершения рейса.</li>
+</ul>
+<h3>4.5 Аудит</h3>
+<table>
+<thead>
+<tr>
+<th>Журнал</th>
+<th>Что показывает</th>
+<th>Источник</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Рейсы</td>
+<td>создание, закрытие, flow, отмена, восстановление, правка, документы</td>
+<td><code>weighing_audit</code></td>
+</tr>
+<tr>
+<td>Справочники</td>
+<td>создание/правка/удаление/восстановление/импорт</td>
+<td><code>dictionary_audit</code></td>
+</tr>
+<tr>
+<td>Настройки</td>
+<td>поля, станции, камеры, лицензии, профили с версией</td>
+<td><code>settings_audit</code></td>
+</tr>
+<tr>
+<td>Входы</td>
+<td>успех/отказ, пользователь, IP, User-Agent, причина</td>
+<td><code>login_audit</code></td>
+</tr>
+</tbody></table>
+<p>Документы (ТТН/ТОРГ-12/счёт) пишут diff «было → стало» по полям; служебные
+<code>id/sessionId/saved/updatedAt</code> исключены.</p>
+<h3>4.6 Отчёты и документы</h3>
+<p>Каталог — 21 отчёт в трёх группах.</p>
+<p><strong>Журналы и реестры</strong></p>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Название</th>
+<th>Форматы</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>journal</code></td>
+<td>Журнал взвешиваний</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>talons</code></td>
+<td>Талоны за период</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>first-weight</code></td>
+<td>Транспорт на первом взвешивании</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>journal-by-transport</code></td>
+<td>Журнал по номеру ТС</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>ttn-batch</code></td>
+<td>ТТН за период</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>torg12-batch</code></td>
+<td>ТОРГ-12 за период</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>invoice-batch</code></td>
+<td>Счета-фактуры за период</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>cargo-act-batch</code></td>
+<td>Акты приёма-передачи за период</td>
+<td>HTML</td>
+</tr>
+</tbody></table>
+<p><strong>Агрегаты</strong></p>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Название</th>
+<th>Форматы</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>cargo-summary</code></td>
+<td>По грузам</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>counterparty-summary</code></td>
+<td>По контрагентам</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>carrier-summary</code></td>
+<td>По перевозчикам</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>driver-summary</code></td>
+<td>По водителям</td>
+<td>HTML, XLSX</td>
+</tr>
+<tr>
+<td><code>storage-summary</code></td>
+<td>По складам</td>
+<td>HTML, XLSX</td>
+</tr>
+</tbody></table>
+<p><strong>Документы по рейсу</strong></p>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Название</th>
+<th>Форматы</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ts-card</code></td>
+<td>Карточка ТС</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>session-pack</code></td>
+<td>Комплект документов</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>talon</code></td>
+<td>Талон (6 вариантов)</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>cargo-act</code></td>
+<td>Акт приёма-передачи</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>uploading-certificate</code></td>
+<td>Свидетельство о разгрузке/погрузке</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>ttn</code></td>
+<td>ТТН 1-Т</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>torg12</code></td>
+<td>ТОРГ-12</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>invoice</code></td>
+<td>Счёт-фактура</td>
+<td>HTML</td>
+</tr>
+</tbody></table>
+<p>Особенности:</p>
+<ul>
+<li>талон поддерживает <code>barcode=1</code> — Code128 SVG с номером рейса/ТС;</li>
+<li>пакеты ограничены 200 рейсами за запуск;</li>
+<li>реквизиты организации — <code>/weighing/reports</code> → «Реквизиты организации» (W006);</li>
+<li>реквизиты ТТН/ТОРГ-12/счёта сохраняются на рейсе и аудируются с diff;</li>
+<li>серверный кэш отчётов — TTL 60 секунд, <code>nocache=1</code> отключает;</li>
+<li>очередь <code>report_jobs</code> — enqueue/status/download, синхронный <code>/reports/{code}/run</code> остаётся.</li>
+</ul>
+<h3>4.7 Справочники</h3>
+<p>21 справочник, сгруппированы:</p>
+<table>
+<thead>
+<tr>
+<th>Группа</th>
+<th>Справочники</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Транспорт</td>
+<td><code>transport</code>, <code>trailer</code>, <code>typeOfTransport</code>, <code>typeOfTrailer</code>, <code>driver</code></td>
+</tr>
+<tr>
+<td>Грузы и склады</td>
+<td><code>cargo</code>, <code>typeOfCargo</code>, <code>storage</code>, <code>placement</code>, <code>fund</code></td>
+</tr>
+<tr>
+<td>Контрагенты</td>
+<td><code>carrier</code>, <code>counterparty</code>, <code>provider</code></td>
+</tr>
+<tr>
+<td>КФХ</td>
+<td><code>plantation</code>, <code>combine</code>, <code>combiner</code></td>
+</tr>
+<tr>
+<td>Пользователи</td>
+<td><code>weightRoom</code>, <code>userGroup</code></td>
+</tr>
+<tr>
+<td>Система</td>
+<td><code>operationType</code>, <code>passType</code>, <code>identifierState</code></td>
+</tr>
+</tbody></table>
+<p>Возможности: поиск, пагинация, создание, правка, мягкое удаление, восстановление,
+экспорт CSV, шаблон импорта, импорт CSV с <code>dryRun</code>, аудит с diff.</p>
+<h3>4.8 Настройки</h3>
+<p><strong>Поля рейса</strong> (<code>settings_app</code>): обязательность и видимость водителя, прицепа, груза,
+контрагента, перевозчика, склада, типа операции, пропуска. Номер ТС обязателен всегда.</p>
+<p><strong>8 профилей</strong> (<code>weighing_settings_profile</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Что настраивается</th>
+<th>Агент</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scoreboard</code></td>
+<td>модель, интерфейс, IP/порт/COM, скорость, интервал, платформа, единицы</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>speech</code></td>
+<td>тип, громкость, скорость, фразы</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>skud</code></td>
+<td>шлагбаум, светофор, ИК, считыватель, интерфейс</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>SMTP, SSL, отправитель, получатель, период, вложения</td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>integration</code></td>
+<td>файловый обмен, период, состав справочников</td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>c1</code></td>
+<td>IP/порт/сервер/база/пользователь/пароль</td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>axle</code></td>
+<td>режим, интервал, пороги, окно, задержка, тип</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>kfkh</code></td>
+<td>включение учёта КФХ</td>
+<td>да</td>
+</tr>
+</tbody></table>
+<p>Правила:</p>
+<ul>
+<li><code>PUT /settings/profiles/{scope}</code> — черновик;</li>
+<li><code>POST /settings/profiles/{scope}/apply</code> — применено, версия +1;</li>
+<li>секреты отдаются как <code>***</code>, не пишутся в аудит;</li>
+<li><code>GET /settings/agent-config</code> — applied-значения для агента (X-Agent-Token или W009).</li>
+</ul>
+<h3>4.9 Станции, камеры, лицензии</h3>
+<ul>
+<li><strong>Станции</strong> — весовые и терминалы: модель, интерфейс, COM/TCP, параметры, множитель,
+интервал, включение.</li>
+<li><strong>Камеры</strong> — IP, порт, логин, таймауты, попытки, типы потоков, платформа.</li>
+<li><strong>Лицензии</strong> — учётная карточка модуля: код, срок, места, активность, заметки.
+Это <strong>не</strong> проверка аппаратного ключа Guardant.</li>
+</ul>
+<h3>4.10 Пользователи и права</h3>
+<ul>
+<li>Пользователи портала автоматически создаются при первом входе (группа 2, весовая 1).</li>
+<li>Администратор может менять группу, активность и привязку к весовой.</li>
+<li>Группа 1 — root (полный доступ), группа 2 — операторы.</li>
+<li>Матрица прав <code>/weighing/permissions</code> редактируется с W009.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Право</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W001</td>
+<td>Первое взвешивание</td>
+</tr>
+<tr>
+<td>W002</td>
+<td>Второе взвешивание</td>
+</tr>
+<tr>
+<td>W003</td>
+<td>Поточное взвешивание</td>
+</tr>
+<tr>
+<td>W004</td>
+<td>Отмена взвешивания</td>
+</tr>
+<tr>
+<td>W005</td>
+<td>Журнал взвешиваний</td>
+</tr>
+<tr>
+<td>W006</td>
+<td>Экспорт журнала / печатные реквизиты</td>
+</tr>
+<tr>
+<td>W007</td>
+<td>Управление пропусками</td>
+</tr>
+<tr>
+<td>W008</td>
+<td>Редактирование взвешиваний</td>
+</tr>
+<tr>
+<td>W009</td>
+<td>Настройки весовой</td>
+</tr>
+<tr>
+<td>W010</td>
+<td>Ручной ввод веса</td>
+</tr>
+<tr>
+<td>W011</td>
+<td>Нулевой вес</td>
+</tr>
+</tbody></table>
+<h3>4.11 Статусы рейса</h3>
+<pre><code class="language-mermaid">stateDiagram-v2
+  [*] --&gt; Open: первое взвешивание
+  Open --&gt; Closed: второе взвешивание / flow
+  Open --&gt; Cancelled: отмена (W004)
+  Closed --&gt; Cancelled: отмена (W004/W008)
+  Cancelled --&gt; Open: восстановление
+  Cancelled --&gt; Closed: восстановление закрытого
+</code></pre>
+<h3>4.12 Расчёт веса</h3>
+<ul>
+<li>Брутто — первое взвешивание (или вес на въезде).</li>
+<li>Тара — второе взвешивание (или ручная тара в flow).</li>
+<li>Нетто = <code>abs(брутто − тара)</code>.</li>
+<li>Ручной вес имеет приоритет в отчётах, но не создаёт <code>weighing_measurement</code>.</li>
+<li>Значения хранятся в кг, в UI и бланках показываются в тоннах с 3 знаками.</li>
+</ul>
+<hr>
+<h2>5. Проектные решения и сценарии</h2>
+<h3>5.1 Аутентификация и RBAC</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant U as Пользователь
+  participant P as Портал
+  participant S as Symfony
+  participant G as Go-сервис
+  participant D as PostgreSQL
+
+  U-&gt;&gt;P: логин/пароль
+  P-&gt;&gt;S: /spa/api/login_check
+  S--&gt;&gt;P: JWT (RS256, id, username, roles)
+  P-&gt;&gt;G: запрос + Bearer JWT
+  G-&gt;&gt;G: проверка подписи и срока
+  G-&gt;&gt;D: portal_user_id → dir_users, группа, права
+  G-&gt;&gt;D: login_audit (success/failed)
+  G--&gt;&gt;P: ответ с учётом W001–W011
+</code></pre>
+<p>Особенности:</p>
+<ul>
+<li><code>AUTH_MODE=dev</code> — сервисный администратор, только для разработки;</li>
+<li><code>AUTH_MODE=jwt</code> — RS256 по публичному ключу Symfony;</li>
+<li>пользователь весовой создаётся автоматически при первом входе;</li>
+<li><code>X-Agent-Token</code> обходит JWT <strong>только</strong> для <code>/settings/agent-config</code>;</li>
+<li>JWT хранится в <code>localStorage</code> (осознанное ограничение, отдельного CSP нет).</li>
+</ul>
+<h3>5.2 Доверие к измерению</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant W as Весы
+  participant A as Station Agent
+  participant B as Браузер
+  participant G as Go-сервис
+  participant D as PostgreSQL
+
+  loop каждые 500 мс
+    A-&gt;&gt;W: чтение веса (Modbus/Serial/эмулятор)
+    W--&gt;&gt;A: вес
+    A-&gt;&gt;A: окно стабильности 2 с, разброс ≤ 20 кг
+    A--&gt;&gt;B: WebSocket snapshot
+  end
+
+  B-&gt;&gt;A: GET /api/measurement
+  A-&gt;&gt;A: HMAC-SHA256 по канонической строке
+  A--&gt;&gt;B: measurement + checksum
+  B-&gt;&gt;G: POST /sessions
+  G-&gt;&gt;G: HMAC, свежесть ≤ 15 мин, вес &gt; 0, стабильность
+  G-&gt;&gt;D: weighing + weighing_measurement
+  G--&gt;&gt;B: рейс open
+</code></pre>
+<p>Каноническая строка HMAC:</p>
+<pre><code>operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|sequence
+</code></pre>
+<p>Ключ: <code>WEIGHING_AGENT_SIGNING_KEY</code> (сервис) == <code>Agent:SigningKey</code> (агент).</p>
+<h3>5.3 Настройки: draft → apply → агент</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant U as Администратор
+  participant P as Портал
+  participant G as Go-сервис
+  participant D as PostgreSQL
+  participant A as Agent
+
+  U-&gt;&gt;P: изменить профиль
+  P-&gt;&gt;G: PUT /settings/profiles/{scope}
+  G-&gt;&gt;D: draft
+  G-&gt;&gt;D: settings_audit (draft_saved, version)
+  U-&gt;&gt;P: Применить
+  P-&gt;&gt;G: POST /settings/profiles/{scope}/apply
+  G-&gt;&gt;D: applied = draft, version + 1
+  G-&gt;&gt;D: settings_audit (applied, version)
+  A-&gt;&gt;G: GET /settings/agent-config (X-Agent-Token)
+  G--&gt;&gt;A: applied scopes + version
+</code></pre>
+<p>Текущее ограничение: агент <strong>пока не вызывает</strong> <code>agent-config</code>; контракт готов,
+вызов и применение — задача репозитория агента.</p>
+<h3>5.4 Отчёты: кэш и очередь</h3>
+<pre><code class="language-mermaid">flowchart LR
+  UI[&quot;UI /reports&quot;] --&gt;|&quot;GET /reports/{code}/run&quot;| S[&quot;ReportService&quot;]
+  S --&gt; C{&quot;TTL-кэш&lt;br/&gt;code+format+params&quot;}
+  C --&gt;|hit| F[&quot;Файл&quot;]
+  C --&gt;|miss| R[&quot;Рендер HTML/XLSX&quot;]
+  R --&gt; K[(&quot;report_cache&quot;)]
+  R --&gt; F
+
+  UI --&gt;|&quot;POST /reports/{code}/jobs&quot;| J[(&quot;report_jobs&lt;br/&gt;pending&quot;)]
+  J --&gt; W[&quot;goroutine&lt;br/&gt;timeout 2 мин&quot;]
+  W --&gt; R
+  W --&gt; Done[(&quot;report_jobs&lt;br/&gt;done/error&quot;)]
+  Done --&gt;|&quot;GET /reports/jobs/{id}/download&quot;| F
+</code></pre>
+<p>Ограничения: очередь in-process; после рестарта незавершённые задания не перезапускаются;
+кэш не инвалидируется по изменению данных (для сверки — <code>nocache=1</code>).</p>
+<h3>5.5 Фото</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant B as Браузер
+  participant A as Agent
+  participant G as Go-сервис
+  participant FS as data/photos
+  participant D as PostgreSQL
+
+  B-&gt;&gt;A: POST /api/cameras/1/capture (через dev-прокси)
+  A-&gt;&gt;A: эмулятор рисует JPEG 1280×720
+  A--&gt;&gt;B: base64
+  B-&gt;&gt;G: POST /sessions/{id}/photos
+  G-&gt;&gt;FS: файл
+  G-&gt;&gt;D: weighting_photo (метаданные)
+  G--&gt;&gt;B: фото
+</code></pre>
+<p>Реальные RTSP/Hikvision не реализованы: агент возвращает <code>501</code>, если тип камеры не
+<code>Emulator</code>. Пароль камеры в портал не передаётся.</p>
+<h3>5.6 Почему некоторые вещи «странные» — это задумано</h3>
+<p>Согласно проектным решениям, <strong>не нужно</strong> добавлять guard’ы/rollback/AbortController в:</p>
+<ul>
+<li>деталь рейса/доски/заявки в одном слоте Redux — поздний ответ может занять слот;</li>
+<li>DnD канбана — оптимистичный, без rollback;</li>
+<li>refetch доски — скелетон, EventSource рвётся, пропущенные события не догоняются;</li>
+<li>гонки пикеров, превью маршрута, колокола, reorder в сайдбаре;</li>
+<li>JWT в <code>localStorage</code>, отсутствие CSP;</li>
+<li>клики по <code>div</code> в сайдбаре/карточках, слайдер без клавиатуры, icon-only без имени.</li>
+</ul>
+<p>Это не баги, а сознательные компромиссы пилота. Их изменение — отдельное решение.</p>
+<hr>
+<h2>6. Данные и модель БД</h2>
+<h3>6.1 PostgreSQL</h3>
+<ul>
+<li>База: <code>weighing_db</code>, контейнер <code>weighing_postgres</code>, порт хоста <code>5436</code>.</li>
+<li>Миграции: <code>go_weighing_service_document_flow/internal/database/migrations/0001–0018</code>.</li>
+<li>Всего: <strong>102 таблицы</strong>, <strong>134 FK</strong> (полная схема легаси + веб-расширения).</li>
+<li>Миграции применяются автоматически при старте сервиса.</li>
+</ul>
+<h3>6.2 Миграции</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Содержание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0001_dictionaries.sql</code></td>
+<td>21 справочник, системные таблицы, сиды</td>
+</tr>
+<tr>
+<td><code>0002_core.sql</code></td>
+<td>71 таблица: рейсы, пропуска, документы, аудит, настройки, КФХ, склад, оси, лаборатория</td>
+</tr>
+<tr>
+<td><code>0003_constraints.sql</code></td>
+<td>134 FK и индексы</td>
+</tr>
+<tr>
+<td><code>0004_measurements.sql</code></td>
+<td><code>weighing_measurement</code>, сервисный пользователь, весовая</td>
+</tr>
+<tr>
+<td><code>0005_pass_types.sql</code></td>
+<td>типы регистрации пропусков</td>
+</tr>
+<tr>
+<td><code>0006_users_permissions.sql</code></td>
+<td><code>portal_user_id</code>, W001–W007, группы</td>
+</tr>
+<tr>
+<td><code>0007_photo_camera.sql</code></td>
+<td>камера id=1 для фото</td>
+</tr>
+<tr>
+<td><code>0008_reports.sql</code></td>
+<td>индексы под документы и печать</td>
+</tr>
+<tr>
+<td><code>0009_invoice_document.sql</code></td>
+<td>индекс под счёт-фактуру</td>
+</tr>
+<tr>
+<td><code>0010_session_edit_audit.sql</code></td>
+<td><code>weighing_audit</code>, W008</td>
+</tr>
+<tr>
+<td><code>0011_app_settings.sql</code></td>
+<td>поля рейса, W009</td>
+</tr>
+<tr>
+<td><code>0012_manual_weight.sql</code></td>
+<td>W010, W011</td>
+</tr>
+<tr>
+<td><code>0013_dictionary_audit_prefs.sql</code></td>
+<td>аудит справочников, настройки журнала</td>
+</tr>
+<tr>
+<td><code>0014_station_terminal.sql</code></td>
+<td>терминал весовой по умолчанию</td>
+</tr>
+<tr>
+<td><code>0015_presets_favorites.sql</code></td>
+<td>пресеты фильтров, избранные отчёты</td>
+</tr>
+<tr>
+<td><code>0016_settings_audit_licenses.sql</code></td>
+<td>аудит настроек, лицензии</td>
+</tr>
+<tr>
+<td><code>0017_settings_profiles.sql</code></td>
+<td>профили draft/applied/version</td>
+</tr>
+<tr>
+<td><code>0018_report_jobs_login_audit.sql</code></td>
+<td><code>report_jobs</code>, <code>report_cache</code>, <code>login_audit</code></td>
+</tr>
+</tbody></table>
+<h3>6.3 Упрощённая ER-модель</h3>
+<pre><code class="language-mermaid">erDiagram
+  dir_users ||--o{ weighing : &quot;оператор&quot;
+  weighing ||--|| weighing_info : &quot;реквизиты&quot;
+  weighing }o--|| dir_transport : &quot;ТС&quot;
+  weighing_info }o--o| reg_weight : &quot;пропуск&quot;
+  weighing_info }o--o| dir_invoice : &quot;счёт&quot;
+  dir_invoice }o--|| dir_counterparty : &quot;контрагент&quot;
+  dir_invoice }o--|| dir_carrier : &quot;перевозчик&quot;
+  dir_invoice ||--o{ com_dir_invoice_dir_storage : &quot;груз/склад&quot;
+  weighing ||--o{ weighing_measurement : &quot;измерения&quot;
+  weighing ||--o{ weighting_photo : &quot;фото&quot;
+  weighing ||--o{ weighing_audit : &quot;аудит&quot;
+  weighing ||--o{ ttn_document : &quot;ТТН&quot;
+  weighing ||--o{ invoice_torg12_documents : &quot;ТОРГ-12&quot;
+  weighing ||--o{ invoice_document : &quot;счёт-фактура&quot;
+</code></pre>
+<h3>6.4 Ключевые таблицы</h3>
+<table>
+<thead>
+<tr>
+<th>Таблица</th>
+<th>Роль</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>weighing</code></td>
+<td>Рейс: веса, даты, статус (<code>deleted</code>, <code>flag_weight</code>), редактор</td>
+</tr>
+<tr>
+<td><code>weighing_info</code></td>
+<td>Связь рейса с ТС/пропуском/счётом</td>
+</tr>
+<tr>
+<td><code>weighing_measurement</code></td>
+<td>Подписанные измерения</td>
+</tr>
+<tr>
+<td><code>weighting_photo</code></td>
+<td>Метаданные фото</td>
+</tr>
+<tr>
+<td><code>weighing_audit</code></td>
+<td>История рейса и документов</td>
+</tr>
+<tr>
+<td><code>weighing_settings_profile</code></td>
+<td>Профили настроек draft/applied/version</td>
+</tr>
+<tr>
+<td><code>settings_audit</code></td>
+<td>Аудит настроек с версией</td>
+</tr>
+<tr>
+<td><code>login_audit</code></td>
+<td>Входы: пользователь, IP, результат</td>
+</tr>
+<tr>
+<td><code>report_jobs</code></td>
+<td>Задания отчётов</td>
+</tr>
+<tr>
+<td><code>report_cache</code></td>
+<td>TTL-кэш файлов</td>
+</tr>
+<tr>
+<td><code>dictionary_audit</code></td>
+<td>Аудит справочников</td>
+</tr>
+<tr>
+<td><code>user_journal_preferences</code></td>
+<td>Колонки/фильтры/пресеты пользователя</td>
+</tr>
+<tr>
+<td><code>ttn_document</code>, <code>invoice_torg12_documents</code>, <code>invoice_document</code></td>
+<td>Печатные документы</td>
+</tr>
+<tr>
+<td><code>dir_*</code></td>
+<td>21 справочник</td>
+</tr>
+</tbody></table>
+<h3>6.5 Аудит и история</h3>
+<ul>
+<li><code>weighing_audit</code> — действия по рейсу (<code>created</code>, <code>closed</code>, <code>flow_closed</code>, <code>cancelled</code>,
+<code>restored</code>, <code>edited</code>, <code>document_saved</code>).</li>
+<li><code>dictionary_audit</code> — изменения справочников с diff.</li>
+<li><code>settings_audit</code> — настройки/профили, версия, payload.</li>
+<li><code>login_audit</code> — входы, без паролей и токенов.</li>
+<li>Очистка аудита: <code>go run ./cmd/auditcleanup -days 180 [-dry-run]</code>.</li>
+</ul>
+<h3>6.6 Файлы и ретенция</h3>
+<ul>
+<li>Фото: <code>go_weighing_service_document_flow/data/photos</code> (volume).</li>
+<li>Метаданные: <code>weighting_photo</code>.</li>
+<li>Ретенция: <code>tools/cleanup_photos.ps1</code> / <code>.sh</code> (<code>-DryRun</code> / <code>DRY_RUN=1</code>).</li>
+<li>Бэкап: <code>tools/backup_db.ps1</code> / <code>.sh</code> → <code>backups/</code> (gitignore).</li>
+<li>Восстановление: <code>tools/restore_db.*</code>, проверка <code>tools/verify_backup.*</code>.</li>
+</ul>
+<h3>6.7 Dev-стенд на 13.11.2026</h3>
+<table>
+<thead>
+<tr>
+<th>Сущность</th>
+<th align="right">Количество</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Рейсы</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>Измерения</td>
+<td align="right">12</td>
+</tr>
+<tr>
+<td>Пропуска</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td>Фото</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>Грузы (demo)</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>Пользователи</td>
+<td align="right">1 (<code>system</code>)</td>
+</tr>
+<tr>
+<td>Камеры</td>
+<td align="right">1 (Emulator)</td>
+</tr>
+<tr>
+<td>Лицензии</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>Данные не сбрасывать: <code>../postgres_data_weighing</code>. Логический снимок —
+<code>seeds/dev-data.sql</code>, фото-файлы копируются отдельно.</p>
+<hr>
+<h2>7. API</h2>
+<h3>7.1 Общие правила</h3>
+<ul>
+<li>База: <code>/spa/api/weighing</code>.</li>
+<li>Авторизация: <code>Authorization: Bearer &lt;JWT&gt;</code>; dev-режим — сервисный root.</li>
+<li>Ошибки: <code>{ &quot;error&quot;: &quot;...&quot;, &quot;code&quot;: &quot;...&quot; }</code>; 400/401/403/404/409/500.</li>
+<li>Лимит: 30 rps, burst 60 на IP (in-memory).</li>
+<li>Таймаут HTTP: 15 секунд; задания отчётов — 2 минуты.</li>
+<li>Формат дат: <code>YYYY-MM-DD</code>; время — ISO/RFC3339.</li>
+<li>Валюта/вес: кг в API, тонны в UI/бланках.</li>
+</ul>
+<h3>7.2 Эндпоинты</h3>
+<h4>Служебные</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/healthz</code></td>
+<td>health + БД</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/metrics</code></td>
+<td>Prometheus</td>
+</tr>
+</tbody></table>
+<h4>Справочники</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/dictionaries/{code}</code></td>
+<td>список, поиск, пагинация, deleted</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/dictionaries/{code}/export.csv</code></td>
+<td>экспорт</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/dictionaries/{code}/template.csv</code></td>
+<td>шаблон импорта</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/dictionaries/{code}/import.csv</code></td>
+<td>импорт (<code>?dryRun=1</code>)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/dictionaries/{code}</code></td>
+<td>создание</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/dictionaries/{code}/{id}</code></td>
+<td>правка</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/dictionaries/{code}/{id}</code></td>
+<td>мягкое удаление</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/dictionaries/{code}/{id}/restore</code></td>
+<td>восстановление</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/dictionary-audit</code></td>
+<td>аудит справочников</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/dictionary-audit/export.csv</code></td>
+<td>CSV</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/dictionary-audit/export.xlsx</code></td>
+<td>XLSX</td>
+</tr>
+</tbody></table>
+<h4>Рейсы</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/sessions</code></td>
+<td>первое взвешивание / ручной вес</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/flow</code></td>
+<td>поточное взвешивание</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions</code></td>
+<td>журнал, фильтры, сортировка, пагинация</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/export</code></td>
+<td>CSV</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/export.xlsx</code></td>
+<td>XLSX</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}</code></td>
+<td>карточка</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/sessions/{id}</code></td>
+<td>правка (W008)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}/measurements</code></td>
+<td>измерения</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}/audit</code></td>
+<td>история рейса</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/{id}/second</code></td>
+<td>второе взвешивание</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/{id}/cancel</code></td>
+<td>отмена</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/{id}/restore</code></td>
+<td>восстановление</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/bulk</code></td>
+<td>массовые операции</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}/documents/{kind}</code></td>
+<td>реквизиты ТТН/ТОРГ-12/счёта</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/sessions/{id}/documents/{kind}</code></td>
+<td>сохранить реквизиты</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/sessions/{id}/photos</code></td>
+<td>загрузить фото</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}/photos</code></td>
+<td>список фото</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sessions/{id}/photos/{photoId}/file</code></td>
+<td>файл</td>
+</tr>
+</tbody></table>
+<h4>Пропуска</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/passes</code></td>
+<td>реестр (`status=active</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/passes</code></td>
+<td>создание</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/passes/{id}</code></td>
+<td>карточка</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/passes/{id}/enabled</code></td>
+<td>включить/отключить</td>
+</tr>
+</tbody></table>
+<h4>Аудит</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/audit</code></td>
+<td>журнал рейсов</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/audit/export.csv</code></td>
+<td>CSV</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/audit/export.xlsx</code></td>
+<td>XLSX</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/settings-audit</code></td>
+<td>аудит настроек</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/login-audit</code></td>
+<td>входы (W009)</td>
+</tr>
+</tbody></table>
+<h4>Отчёты</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/reports</code></td>
+<td>каталог 21 отчёта</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/{code}/run</code></td>
+<td>синхронный файл (`format=html</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/reports/{code}/jobs</code></td>
+<td>поставить задание</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/jobs</code></td>
+<td>последние задания</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/jobs/{id}</code></td>
+<td>статус</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/jobs/{id}/download</code></td>
+<td>файл</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/settings</code></td>
+<td>реквизиты организации</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/reports/settings</code></td>
+<td>сохранить реквизиты</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reports/favorites</code></td>
+<td>избранные</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/reports/{code}/favorite</code></td>
+<td>избранное</td>
+</tr>
+</tbody></table>
+<h4>Настройки и доступы</h4>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET/PUT</td>
+<td><code>/settings/app</code></td>
+<td>поля рейса</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/settings/profiles</code></td>
+<td>все профили</td>
+</tr>
+<tr>
+<td>GET/PUT</td>
+<td><code>/settings/profiles/{scope}</code></td>
+<td>профиль / черновик</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/settings/profiles/{scope}/apply</code></td>
+<td>применить</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/settings/agent-config</code></td>
+<td>конфигурация агенту (X-Agent-Token/W009)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/stations</code></td>
+<td>станции</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/stations/{id}</code></td>
+<td>сохранить терминал</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/cameras</code></td>
+<td>камеры</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/cameras/{id}</code></td>
+<td>сохранить камеру</td>
+</tr>
+<tr>
+<td>GET/POST</td>
+<td><code>/licenses</code></td>
+<td>реестр/создание</td>
+</tr>
+<tr>
+<td>PUT/DELETE</td>
+<td><code>/licenses/{id}</code></td>
+<td>правка/удаление</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/users</code></td>
+<td>пользователи</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/users/{id}</code></td>
+<td>группа/активность</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/weight-rooms</code></td>
+<td>весовые</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/users/{id}/weight-room</code></td>
+<td>привязка</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rbac</code></td>
+<td>матрица прав</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/rbac/groups/{id}</code></td>
+<td>сохранить права</td>
+</tr>
+<tr>
+<td>GET/PUT</td>
+<td><code>/journal/preferences</code></td>
+<td>колонки/пресеты</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/permissions</code></td>
+<td>права текущего пользователя</td>
+</tr>
+</tbody></table>
+<p>Полный контракт: <code>go_weighing_service_document_flow/docs/openapi.yaml</code>.</p>
+<h3>7.3 Примеры</h3>
+<pre><code class="language-bash"># health
+curl http://127.0.0.1:8089/healthz
+
+# журнал
+curl &quot;http://127.0.0.1:8089/spa/api/weighing/sessions?status=all&amp;page=1&amp;pageSize=25&quot;
+
+# талон с Code128
+curl -o talon.html \
+  &quot;http://127.0.0.1:8089/spa/api/weighing/reports/talon/run?sessionId=4&amp;variant=base&amp;barcode=1&quot;
+
+# конфигурация агенту
+curl -H &quot;X-Agent-Token: dev-token&quot; \
+  http://127.0.0.1:8089/spa/api/weighing/settings/agent-config
+</code></pre>
+<h3>7.4 Ошибки и лимиты</h3>
+<ul>
+<li>400 — валидация, некорректный payload/дата;</li>
+<li>401 — нет/неверный JWT (или agent token);</li>
+<li>403 — нет права W-кода;</li>
+<li>404 — объект не найден;</li>
+<li>409 — конфликт (например, вес не стабилен);</li>
+<li>429 — rate limit;</li>
+<li>503 — БД/агент недоступны.</li>
+</ul>
+<h2>8. Аппаратные модули и связь с железом</h2>
+<p>Этот раздел — отдельная карта аппаратной части: что уже работает, что является только
+конфигурацией, что нужно получить/разработать для реального поста.</p>
+<h3>8.1 Общая матрица оборудования</h3>
+<table>
+<thead>
+<tr>
+<th>Модуль</th>
+<th>Назначение</th>
+<th>Интерфейс</th>
+<th>Реализовано</th>
+<th>Где настраивается</th>
+<th>Чтобы включить</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Весовой терминал · эмулятор</strong></td>
+<td>Разработка без железа</td>
+<td>локальный</td>
+<td>✅</td>
+<td><code>appsettings.json</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Весовой терминал · Modbus TCP</strong></td>
+<td>Чтение веса по Ethernet</td>
+<td>TCP 502, holding 0–1</td>
+<td>✅</td>
+<td><code>Agent:Terminal</code></td>
+<td>указать IP/порт/UnitId, проверить карту</td>
+</tr>
+<tr>
+<td><strong>Весовой терминал · Serial ASCII</strong></td>
+<td>Универсальный COM-драйвер</td>
+<td>RS-232/485, COM</td>
+<td>✅ generic</td>
+<td><code>Agent:Terminal</code></td>
+<td>указать COM, скорость, команду, regex, scale</td>
+</tr>
+<tr>
+<td><strong>17 моделей терминалов легаси</strong></td>
+<td>BT-007/009/013, Midl, MeraVesy, CAS, TenzoM, FizTech, Nevskiy, CTTalfa и др.</td>
+<td>RS-232/485, TCP, OLE/DLL</td>
+<td>⛔</td>
+<td>—</td>
+<td>протоколы/команды/тестовый стенд</td>
+</tr>
+<tr>
+<td><strong>IP-камера · эмулятор</strong></td>
+<td>Фото рейса без камеры</td>
+<td>локальный</td>
+<td>✅</td>
+<td><code>Agent:Camera</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>IP-камера · RTSP/Hikvision</strong></td>
+<td>Реальное фото</td>
+<td>RTSP/HTTP SDK</td>
+<td>⛔</td>
+<td><code>settings_video_surveillance</code> (конфиг)</td>
+<td>модель, RTSP URL, логин/пароль, сеть, драйвер</td>
+</tr>
+<tr>
+<td><strong>СКУД: шлагбаум</strong></td>
+<td>Открытие/закрытие</td>
+<td>NAIS KPO (RS-232/485/TCP)</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>skud</code></td>
+<td>протокол KPO, стенд, драйвер</td>
+</tr>
+<tr>
+<td><strong>СКУД: светофор</strong></td>
+<td>Разрешение выезда</td>
+<td>NAIS KPO</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>skud</code></td>
+<td>протокол KPO, стенд</td>
+</tr>
+<tr>
+<td><strong>СКУД: ИК-датчики</strong></td>
+<td>Занятость платформы</td>
+<td>NAIS KPO</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>skud</code></td>
+<td>протокол, инверсии, стенд</td>
+</tr>
+<tr>
+<td><strong>СКУД: считыватель</strong></td>
+<td>Touch Memory / Wiegand</td>
+<td>KPO, COM, USB IronLogic</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>skud</code></td>
+<td>модель, протокол, стенд</td>
+</tr>
+<tr>
+<td><strong>Табло</strong></td>
+<td>Вес для водителя</td>
+<td>CAS CD-3000, YHL-50, Мегапром; COM/TCP</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>scoreboard</code></td>
+<td>модель, протокол, адрес</td>
+</tr>
+<tr>
+<td><strong>Озвучивание</strong></td>
+<td>Голосовые подсказки</td>
+<td>TTS/аудио</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>speech</code></td>
+<td>TTS-движок, голос, правила</td>
+</tr>
+<tr>
+<td><strong>Поосное взвешивание</strong></td>
+<td>Динамика по осям</td>
+<td>терминал + алгоритм</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>axle</code></td>
+<td>протокол, тарировка, алгоритм</td>
+</tr>
+<tr>
+<td><strong>Распознавание номеров (LPR)</strong></td>
+<td>Автозаполнение ТС</td>
+<td>RTSP + avlpr</td>
+<td>⛔</td>
+<td>—</td>
+<td>камеры, DLL/сервис, лицензия, зона</td>
+</tr>
+<tr>
+<td><strong>Штрих-код/QR</strong></td>
+<td>Печать и сканирование</td>
+<td>HTML/SVG + сканер</td>
+<td>🟡 печать есть</td>
+<td>—</td>
+<td>сканер/ТСД, формат кода</td>
+</tr>
+<tr>
+<td><strong>Guardant</strong></td>
+<td>Аппаратная лицензия</td>
+<td>USB</td>
+<td>⛔</td>
+<td>реестр лицензий — только учёт</td>
+<td>ключ, SDK, проверка</td>
+</tr>
+<tr>
+<td><strong>1С</strong></td>
+<td>Обмен данными</td>
+<td>HTTP/XML</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>c1</code></td>
+<td>endpoint, доступы, маппинг, тест</td>
+</tr>
+<tr>
+<td><strong>E-mail</strong></td>
+<td>Отчёты/уведомления</td>
+<td>SMTP</td>
+<td>🟡 конфиг</td>
+<td>профиль <code>email</code></td>
+<td>SMTP, ящик, триггеры, воркер</td>
+</tr>
+<tr>
+<td><strong>MQTT/НАИС</strong></td>
+<td>Цифровой паспорт</td>
+<td>MQTT/TLS</td>
+<td>⛔</td>
+<td>—</td>
+<td>брокер, сертификаты, спецификация</td>
+</tr>
+</tbody></table>
+<p>Обозначения: ✅ работает, 🟡 есть конфигурация/часть, ⛔ не реализовано.</p>
+<h3>8.2 Весовой терминал</h3>
+<h4>Архитектура драйвера</h4>
+<pre><code class="language-mermaid">flowchart LR
+  Provider[&quot;TerminalProvider&quot;] --&gt;|Type=Emulator| Emu[&quot;EmulatorTerminal&quot;]
+  Provider --&gt;|Type=ModbusTcp| Modbus[&quot;ModbusTcpTerminal&quot;]
+  Provider --&gt;|Type=SerialAscii| Serial[&quot;SerialAsciiTerminal&quot;]
+  Emu --&gt; Monitor[&quot;WeightMonitor&lt;br/&gt;опрос 500 мс&quot;]
+  Modbus --&gt; Monitor
+  Serial --&gt; Monitor
+  Monitor --&gt; Stability[&quot;Окно стабильности&lt;br/&gt;2 000 мс / ±20 кг&quot;]
+  Stability --&gt; Snapshot[&quot;WeightSnapshot&quot;]
+  Snapshot --&gt; WS[&quot;WebSocket /ws/weight&quot;]
+  Snapshot --&gt; Sign[&quot;MeasurementSigner&lt;br/&gt;HMAC-SHA256&quot;]
+</code></pre>
+<h4>Эмулятор</h4>
+<ul>
+<li><code>Agent:Terminal:Type=Emulator</code>.</li>
+<li>Задаёт целевой вес через <code>POST /api/simulate/truck</code> <code>{ &quot;weightKg&quot;: 42340 }</code>.</li>
+<li>Сброс — <code>POST /api/simulate/clear</code>.</li>
+<li>Используется в dev, e2e и демонстрациях.</li>
+</ul>
+<h4>Modbus TCP</h4>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Адрес</td>
+<td><code>Agent:Terminal:Host</code> (по умолчанию <code>127.0.0.1</code>)</td>
+</tr>
+<tr>
+<td>Порт</td>
+<td><code>502</code></td>
+</tr>
+<tr>
+<td>Unit ID</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Регистры</td>
+<td>holding <code>0–1</code>, запрос <code>ReadHoldingRegisters(0, 2)</code></td>
+</tr>
+<tr>
+<td>Формат</td>
+<td>32-bit float, big-endian в ответе</td>
+</tr>
+<tr>
+<td>Множитель</td>
+<td><code>ModbusWeightMultiplier</code> (по умолчанию 1000: тонны → кг)</td>
+</tr>
+<tr>
+<td>Таймаут чтения</td>
+<td>1 500 мс</td>
+</tr>
+<tr>
+<td>Подключение</td>
+<td>3 000 мс, повтор не чаще 1 раза в 10 с</td>
+</tr>
+<tr>
+<td>Обнуление</td>
+<td>не поддерживается</td>
+</tr>
+</tbody></table>
+<p>Пример:</p>
+<pre><code class="language-json">&quot;Terminal&quot;: {
+  &quot;Type&quot;: &quot;ModbusTcp&quot;,
+  &quot;Host&quot;: &quot;192.168.10.50&quot;,
+  &quot;Port&quot;: 502,
+  &quot;UnitId&quot;: 1,
+  &quot;Register&quot;: 0,
+  &quot;ModbusWeightMultiplier&quot;: 1000
+}
+</code></pre>
+<h4>Serial ASCII</h4>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Порт</td>
+<td><code>SerialPortName</code> (<code>COM1</code>)</td>
+</tr>
+<tr>
+<td>Скорость</td>
+<td><code>BaudRate</code> (9600)</td>
+</tr>
+<tr>
+<td>Формат</td>
+<td><code>Parity</code>/<code>DataBits</code>/<code>StopBits</code> (None/8/One)</td>
+</tr>
+<tr>
+<td>Команда запроса</td>
+<td><code>RequestCommand</code> (пусто — пассивное чтение)</td>
+</tr>
+<tr>
+<td>Команда нуля</td>
+<td><code>ZeroCommand</code> (<code>Z\r</code>)</td>
+</tr>
+<tr>
+<td>Разбор</td>
+<td><code>LineRegex</code> (по умолчанию число с точкой/запятой)</td>
+</tr>
+<tr>
+<td>Масштаб</td>
+<td><code>Scale</code> (1)</td>
+</tr>
+<tr>
+<td>Таймаут чтения</td>
+<td>1 000 мс</td>
+</tr>
+</tbody></table>
+<p>Это <strong>универсальный</strong> драйвер, а не реализация конкретной модели. Если терминал
+отвечает ASCII-строкой с числом — можно попробовать без доработки. Для бинарных
+протоколов (NAIS, BCD, OLE-DLL) нужен отдельный драйвер.</p>
+<h4>17 моделей легаси</h4>
+<p>В легаси было 17 типов терминалов. В веб-агенте сейчас есть только эмулятор,
+Modbus TCP и generic serial ASCII. Полный паритет <strong>не реализован</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>№</th>
+<th>Модель / класс</th>
+<th>Протокол (из обследования)</th>
+<th>В веб-агенте</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>BT007</td>
+<td>RS-232/485 ASCII: <code>0x10</code> запрос, <code>0x0D</code> ноль</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>1</td>
+<td>BT009</td>
+<td>NAIS W-протокол (<code>W{адр}GX</code>, short/long/axle)</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>2</td>
+<td>MidlVDA12YA</td>
+<td>RS-232, <code>0x0A</code>, BCD-вес</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Merav4000</td>
+<td>ASCII <code>W</code>, <code>+</code>/<code>-</code> + 7 цифр</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>4</td>
+<td>MicrosimM0601_M_5_01</td>
+<td>пассивный ASCII</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>5</td>
+<td>CAS_CI6000A</td>
+<td>пассивный ASCII CAS</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>6</td>
+<td>TensoM_Tb003</td>
+<td><code>SerialPort.DataReceived</code>, кадры <code>0xFF</code>, BCD</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>7</td>
+<td>TensoM_Tb6_43</td>
+<td>OLE-DLL <code>Controller.ScAuto</code></td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>8</td>
+<td>FizTech9</td>
+<td>пассивный ASCII</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>9</td>
+<td>FizTechUni</td>
+<td>OLE <code>GetWeight</code>/<code>GetStabil</code></td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>10</td>
+<td>BT_13</td>
+<td>NAIS: weight/short/long/axle/BC/full, <code>AxelsReadyEvent</code></td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>11</td>
+<td>MeraVesy</td>
+<td>пассивные строки <code>ww…kg</code></td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Nevskiy</td>
+<td>Win32 <code>GetWin32PortStream</code></td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>13</td>
+<td>CTTalfa</td>
+<td>пассивный ASCII, стабильность 15×0.02</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>14</td>
+<td>MicrosimM0601CAS</td>
+<td>пассивный, очистка цифр</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>15</td>
+<td>MidlVDA12YA_Constant</td>
+<td>Win32 DCB/OVERLAPPED</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>16</td>
+<td>CAS_CI200</td>
+<td>ASCII <code>W{адр}GX</code></td>
+<td>⛔</td>
+</tr>
+</tbody></table>
+<p>Что нужно: протокол конкретной модели, тестовый терминал/стенд, команды запроса/нуля,
+формат кадра, единицы, стабильность, обработка ошибок. Для OLE-DLL — Windows-разрядность,
+регистрация DLL, лицензия.</p>
+<h4>Стабильность и подпись</h4>
+<ul>
+<li>Опрос: 500 мс (<code>PollIntervalMs</code>).</li>
+<li>Стабильность: окно 2 000 мс, разброс ≤ 20 кг, вес ≥ 50 кг.</li>
+<li>Подпись: HMAC-SHA256 по строке
+<code>operationId|stationId|platform|terminal|weight(F3)|stable|measuredAtMs|sequence</code>.</li>
+<li>Сервер отклоняет: неверную подпись, нестабильный вес, вес ≤ 0, измерение старше
+15 минут, время из будущего &gt; 2 минут.</li>
+</ul>
+<h4>Outbox</h4>
+<ul>
+<li>Локальная очередь <code>data/outbox</code>.</li>
+<li><code>GET /api/outbox</code> — последние 20 записей.</li>
+<li><code>POST /api/outbox/flush</code> пока возвращает <code>flushed: 0</code> — отправка на сервер
+реализуется отдельной задачей.</li>
+<li>Текущая схема: браузер получает измерение и сам отправляет его в Go-сервис.</li>
+</ul>
+<h3>8.3 Камеры</h3>
+<ul>
+<li>Эмулятор: JPEG 1280×720, вес, станция, дата/время, лёгкий шум.</li>
+<li>API: <code>POST /api/cameras/{id}/capture</code>, id <code>1</code>/<code>emulator</code>/<code>default</code>.</li>
+<li>Реальный RTSP/Hikvision: <strong>не реализован</strong>, при <code>Camera.Type != Emulator</code>
+возвращается <code>501</code>.</li>
+<li>В портале камера — запись <code>settings_video_surveillance</code>: IP, порт, логин,
+таймауты, типы потоков, платформа. Пароль не отдаётся в UI.</li>
+<li>Фото: браузер получает base64 и загружает в Go-сервис; файл — в <code>data/photos</code>,
+метаданные — <code>weighting_photo</code>.</li>
+</ul>
+<p>Что нужно для реальных камер: модель, RTSP URL/учётка, кодек, сеть, синхронизация времени,
+драйвер захвата (Hikvision SDK/FFmpeg/OpenCV), ретенция и место хранения. Для LPR —
+отдельно модель/лицензия/канал/зона/порог.</p>
+<h3>8.4 СКУД: шлагбаум, светофор, ИК, считыватель</h3>
+<p>Легаси использует контроллер <strong>NAIS KPO</strong> (не Modbus): RS-232/485 или TCP, 9600/8N1,
+сетевой адрес, опрос 500 мс. Команды — ASCII <code>:0{адрес}{команда}</code> + CRC8 Maxim + <code>\r</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Команда</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>R01H/L … R06H/L</code></td>
+<td>светофоры/реле</td>
+</tr>
+<tr>
+<td><code>K01H/L … K04H/L</code></td>
+<td>шлагбаумы (10 повторов)</td>
+</tr>
+<tr>
+<td><code>S</code> / <code>s</code></td>
+<td>статус ИК-датчиков</td>
+</tr>
+<tr>
+<td><code>W</code></td>
+<td>чтение карты/Wiegand</td>
+</tr>
+<tr>
+<td><code>M</code></td>
+<td>состояние оборудования</td>
+</tr>
+<tr>
+<td>`m{0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>GI/GS/GM</code></td>
+<td>режим опроса датчиков</td>
+</tr>
+<tr>
+<td><code>t0C/t18/t32/t64/tFF</code></td>
+<td>интервал опроса</td>
+</tr>
+<tr>
+<td><code>NL/NH</code></td>
+<td>Wiegand-26 / Touch Memory</td>
+</tr>
+<tr>
+<td><code>PH/PL</code></td>
+<td>вкл/выкл считыватель</td>
+</tr>
+<tr>
+<td><code>Q{baud}</code></td>
+<td>скорость</td>
+</tr>
+</tbody></table>
+<p>Режимы: шлагбаум 0 ручной / 1 «2 шлагбаума» / 2 «1 шлагбаум» / 3 «2 всенаправленных»;
+светофор 0 ручной / 1 авто / 2 авто-внутренний; считыватель 0 полуавтомат / 1 автомат.</p>
+<p>Сейчас в веб-версии есть <strong>только профиль настроек</strong>; драйвера KPO нет. Что нужно:
+модель контроллера, протокол/CRC, стенд, схема подключения, режимы, аварийные сценарии,
+ручное управление.</p>
+<h3>8.5 Табло, озвучивание, поосное взвешивание</h3>
+<ul>
+<li><strong>Табло:</strong> CAS CD-3000 (бинарный кадр 22 байта), YHL-50 (ASCII), Мегапром
+(<code>condll.dll</code>, CP1251). Интерфейсы COM/TCP; интервал ~500 мс.</li>
+<li><strong>Озвучивание:</strong> TTS/аудио; в вебе — профиль <code>speech</code> (громкость, скорость, фразы).</li>
+<li><strong>Оси:</strong> <code>settings_axle_load</code>: интервал, режим, порог старта, межосевое, мин. ось,
+окно, задержка, тип. Алгоритм и драйвер не реализованы.</li>
+</ul>
+<p>Что нужно: конкретные модели, протоколы, тарировка, тестовые веса, правила округления,
+поведение при ошибках.</p>
+<h3>8.6 Считыватели, LPR, Guardant</h3>
+<ul>
+<li><strong>IronLogic Z2 USB</strong> — отдельный COM-считыватель, в вебе не реализован.</li>
+<li><strong>LPR/avlpr</strong> — DLL <code>avlpr.net_ie_3_1_2.dll</code>, режимы 0/1/2, регулярка номера;
+в вебе не реализовано.</li>
+<li><strong>Guardant</strong> — USB-ключ, ProgramNumber/BitMask/модули; веб-реестр лицензий
+является учётной карточкой, а не проверкой ключа.</li>
+</ul>
+<h3>8.7 Сеть и размещение</h3>
+<table>
+<thead>
+<tr>
+<th>Связь</th>
+<th>Адрес/порт</th>
+<th>Примечание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Портал → Go</td>
+<td><code>/spa/api/weighing/*</code></td>
+<td>dev: <code>localhost:8089</code>; prod: nginx</td>
+</tr>
+<tr>
+<td>Браузер → Agent WebSocket</td>
+<td><code>ws://127.0.0.1:8095/ws/weight</code></td>
+<td>только если браузер на посту</td>
+</tr>
+<tr>
+<td>Браузер → Agent команды</td>
+<td><code>/api/weighing-agent/*</code></td>
+<td>dev-прокси Next, <code>WEIGHING_AGENT_PROXY_ENABLED=1</code></td>
+</tr>
+<tr>
+<td>Go → PostgreSQL</td>
+<td><code>weighing_db:5432</code> (host 5436)</td>
+<td>Docker <code>weighing-net</code></td>
+</tr>
+<tr>
+<td>Agent → терминал</td>
+<td>TCP 502 / COM</td>
+<td>локальная сеть поста</td>
+</tr>
+<tr>
+<td>Agent → камера</td>
+<td>RTSP 554 / HTTP</td>
+<td>план</td>
+</tr>
+<tr>
+<td>Go → 1С/НАИС/SMTP</td>
+<td>внешние</td>
+<td>план</td>
+</tr>
+</tbody></table>
+<p><strong>Важно:</strong> текущая схема с браузерным WebSocket и dev-прокси предполагает, что портал
+открыт на том же компьютере, что и агент. Для удалённых операторов нужен серверный
+realtime-канал (агент → сервер → браузер) или локальный портал на посту. Это ограничение
+пилота, а не ошибка.</p>
+<h3>8.8 Блок-схема взаимодействия с железом</h3>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph Post[&quot;Пост весовой&quot;]
+    PC[&quot;ПК станции&lt;br/&gt;Windows + Station Agent&quot;]
+    Term[&quot;Весовой терминал&quot;]
+    Cam[&quot;IP-камера&quot;]
+    SKUD[&quot;NAIS KPO&lt;br/&gt;шлагбаум / светофор / ИК&quot;]
+    Board[&quot;Табло&quot;]
+    Spk[&quot;Озвучивание&quot;]
+    Axle[&quot;Поосное взвешивание&quot;]
+    Reader[&quot;Считыватель&lt;br/&gt;Touch Memory / Wiegand&quot;]
+  end
+
+  Term --&gt;|&quot;Modbus TCP 502 / Serial COM&quot;| PC
+  Cam --&gt;|&quot;RTSP 554 / HTTP (план)&quot;| PC
+  Reader --&gt; SKUD
+  PC &lt;--&gt;|&quot;NAIS KPO (план)&quot;| SKUD
+  PC -.-&gt;|&quot;COM/TCP (план)&quot;| Board
+  PC -.-&gt;|&quot;TTS (план)&quot;| Spk
+  PC -.-&gt;|&quot;протокол (план)&quot;| Axle
+
+  PC &lt;--&gt;|&quot;WebSocket 8095&quot;| Browser[&quot;Браузер оператора&quot;]
+  Browser --&gt;|&quot;REST /spa/api/weighing&quot;| Go[&quot;Go-сервис&quot;]
+  PC --&gt;|&quot;HTTP /api/weighing-agent (dev)&quot;| Browser
+
+  classDef future stroke-dasharray: 6 4,opacity:0.75
+  class Cam,SKUD,Board,Spk,Axle,Reader future
+</code></pre>
+<h3>8.9 Последовательность чтения веса (аппаратная)</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant T as Терминал
+  participant A as Agent
+  participant B as Браузер
+  participant G as Go
+  participant D as PostgreSQL
+
+  loop 500 мс
+    A-&gt;&gt;T: запрос веса
+    T--&gt;&gt;A: вес (кг/т, float/ASCII)
+    A-&gt;&gt;A: стабильность 2 с, ±20 кг
+    A--&gt;&gt;B: snapshot по WebSocket
+  end
+  B-&gt;&gt;A: GET /api/measurement
+  A--&gt;&gt;B: подпись HMAC
+  B-&gt;&gt;G: POST /sessions
+  G-&gt;&gt;G: проверка HMAC/свежести/прав
+  G-&gt;&gt;D: рейс + измерение
+  G--&gt;&gt;B: open/closed
+</code></pre>
+<h3>8.10 Последовательность фото</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant B as Браузер
+  participant P as dev-прокси Next
+  participant A as Agent
+  participant G as Go
+  participant FS as data/photos
+  participant D as PostgreSQL
+
+  B-&gt;&gt;P: POST /api/weighing-agent/api/cameras/1/capture
+  P-&gt;&gt;A: POST с X-Station-Token
+  A-&gt;&gt;A: эмулятор/драйвер камеры
+  A--&gt;&gt;P: JPEG base64
+  P--&gt;&gt;B: JPEG base64
+  B-&gt;&gt;G: POST /sessions/{id}/photos
+  G-&gt;&gt;FS: файл
+  G-&gt;&gt;D: метаданные
+</code></pre>
+<h3>8.11 Что проверить на реальном посту</h3>
+<ul>
+<li><input disabled="" type="checkbox"> модель терминала и протокол совпадают с драйвером;</li>
+<li><input disabled="" type="checkbox"> единицы (кг/т) и множитель;</li>
+<li><input disabled="" type="checkbox"> стабильность и минимальный вес;</li>
+<li><input disabled="" type="checkbox"> команда обнуления;</li>
+<li><input disabled="" type="checkbox"> поведение при обрыве COM/сети;</li>
+<li><input disabled="" type="checkbox"> камера: RTSP, фокус, освещение, синхронизация времени;</li>
+<li><input disabled="" type="checkbox"> СКУД: шлагбаум/светофор/ИК/считыватель, аварийное открытие;</li>
+<li><input disabled="" type="checkbox"> табло: модель, адрес, кодировка;</li>
+<li><input disabled="" type="checkbox"> заземление, питание, UPS, кабели;</li>
+<li><input disabled="" type="checkbox"> часы Windows/NTP;</li>
+<li><input disabled="" type="checkbox"> сеть: статический IP, firewall, доступ к порталу.</li>
+</ul>
+<h3>8.12 Промышленные замечания</h3>
+<ul>
+<li>Питание и заземление весового терминала — отдельно от силового оборудования.</li>
+<li>COM-линии — экранированные, длина в пределах спецификации; проверять распиновку.</li>
+<li>Камеры и СКУД — отдельный VLAN/подсеть, ограничить доступ.</li>
+<li>Windows-станция — отдельный пользователь, автозапуск агента, запрет сна.</li>
+<li>NTP/часовой пояс: <code>WEIGHING_TZ</code> (например, Europe/Moscow/Helsinki).</li>
+<li>Все внешние команды (обнуление, шлагбаум) — только с station token и аудитом.</li>
+</ul>
+<hr>
+<h2>9. Инструкция по настройке с нуля</h2>
+<h3>9.1 Что понадобится</h3>
+<ul>
+<li>Windows 10/11 для Station Agent (net8.0-windows, System.Drawing).</li>
+<li>Docker Desktop / Docker Engine + Compose.</li>
+<li>Node.js 22+ для портала.</li>
+<li>Go 1.27+ для сборки сервиса (если не Docker).</li>
+<li>PostgreSQL 16.4 (в Docker).</li>
+<li>Свободные порты: 3001 (портал), 8089 (Go), 5436 (Postgres), 8095 (агент).</li>
+<li>Доступ к Symfony/JWT (для production auth).</li>
+<li>Для реального поста: терминал, камера, СКУД, табло, кабели, стенд.</li>
+</ul>
+<h3>9.2 Структура каталогов</h3>
+<pre><code>AnalyticsPlatformDev/
+├─ analytics_platform/                 # Next.js портал
+│  ├─ src/features/Weighting/          # UI весовой
+│  └─ e2e/weighing.ps1                 # e2e
+├─ go_weighing_service_document_flow/  # Go API
+│  ├─ internal/database/migrations/    # 0001–0018
+│  ├─ internal/reports/                # HTML/XLSX бланки
+│  ├─ tools/                           # backup/restore/cleanup/e2e
+│  └─ docs/openapi.yaml
+├─ weighing_station_agent/             # .NET агент
+│  └─ src/WeighingStationAgent/
+└─ symfony_documents_flow/             # auth/JWT, legacy
+</code></pre>
+<h3>9.3 Переменные окружения</h3>
+<h4>Портал (<code>analytics_platform/.env</code>)</h4>
+<table>
+<thead>
+<tr>
+<th>Переменная</th>
+<th>Назначение</th>
+<th>Dev</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>NEXT_PUBLIC_BACKEND_URL</code></td>
+<td>базовый URL Symfony</td>
+<td>пусто (same-origin)</td>
+</tr>
+<tr>
+<td><code>WEIGHING_SERVICE_URL</code></td>
+<td>адрес Go-сервиса</td>
+<td><code>http://localhost:8089</code></td>
+</tr>
+<tr>
+<td><code>NEXT_PUBLIC_WEIGHING_DEMO</code></td>
+<td>демо-режим UI</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>NEXT_PUBLIC_WEIGHING_AGENT_WS</code></td>
+<td>WebSocket веса</td>
+<td><code>ws://127.0.0.1:8095/ws/weight</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_URL</code></td>
+<td>HTTP агента для прокси</td>
+<td><code>http://127.0.0.1:8095</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_TOKEN</code></td>
+<td>станционный токен</td>
+<td><code>dev-token</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_PROXY_ENABLED</code></td>
+<td>dev-прокси команд</td>
+<td><code>1</code> (prod — <code>0</code>)</td>
+</tr>
+</tbody></table>
+<h4>Сервис (<code>go_weighing_service_document_flow/.env</code>)</h4>
+<table>
+<thead>
+<tr>
+<th>Переменная</th>
+<th>Назначение</th>
+<th>Dev</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ENV</code></td>
+<td>окружение</td>
+<td><code>local</code></td>
+</tr>
+<tr>
+<td><code>SERVER_PORT</code></td>
+<td>порт</td>
+<td><code>8089</code></td>
+</tr>
+<tr>
+<td><code>AUTH_MODE</code></td>
+<td><code>dev</code>/<code>jwt</code></td>
+<td><code>dev</code></td>
+</tr>
+<tr>
+<td><code>JWT_PUBLIC_KEY_PATH</code></td>
+<td>публичный ключ Symfony</td>
+<td><code>../symfony.../public.pem</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_DB_URL</code></td>
+<td>PostgreSQL</td>
+<td><code>...@localhost:5436/weighing_db</code></td>
+</tr>
+<tr>
+<td><code>DB_MAX_CONNS</code></td>
+<td>пул</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_SIGNING_KEY</code></td>
+<td>HMAC-ключ</td>
+<td><code>dev-signing-key-change-me</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_TOKEN</code></td>
+<td>токен агента</td>
+<td><code>dev-token</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_PHOTO_DIR</code></td>
+<td>каталог фото</td>
+<td><code>data/photos</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_TZ</code></td>
+<td>таймзона бланков</td>
+<td><code>Europe/Moscow</code></td>
+</tr>
+<tr>
+<td><code>WEIGHING_REPORT_CACHE_TTL_SECONDS</code></td>
+<td>TTL кэша</td>
+<td><code>60</code></td>
+</tr>
+<tr>
+<td><code>CORS_ALLOWED_ORIGINS</code></td>
+<td>CORS</td>
+<td><code>http://localhost:3001</code></td>
+</tr>
+</tbody></table>
+<h4>Агент (<code>appsettings.json</code> → <code>Agent</code>)</h4>
+<table>
+<thead>
+<tr>
+<th>Ключ</th>
+<th>Назначение</th>
+<th>Dev</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>StationId</code></td>
+<td>UUID станции</td>
+<td><code>...0001</code></td>
+</tr>
+<tr>
+<td><code>StationName</code></td>
+<td>имя</td>
+<td><code>Весовая №1</code></td>
+</tr>
+<tr>
+<td><code>Platform</code></td>
+<td>платформа</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>ListenUrl</code></td>
+<td>локальный адрес</td>
+<td><code>http://127.0.0.1:8095</code></td>
+</tr>
+<tr>
+<td><code>StationToken</code></td>
+<td>токен команд</td>
+<td><code>dev-token</code></td>
+</tr>
+<tr>
+<td><code>SigningKey</code></td>
+<td>HMAC</td>
+<td><code>dev-signing-key-change-me</code></td>
+</tr>
+<tr>
+<td><code>PollIntervalMs</code></td>
+<td>опрос</td>
+<td><code>500</code></td>
+</tr>
+<tr>
+<td><code>StableWindowMs</code></td>
+<td>окно стабильности</td>
+<td><code>2000</code></td>
+</tr>
+<tr>
+<td><code>StableDeltaKg</code></td>
+<td>разброс</td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td><code>MinWeightKg</code></td>
+<td>мин. вес</td>
+<td><code>50</code></td>
+</tr>
+<tr>
+<td><code>OutboxPath</code></td>
+<td>очередь</td>
+<td><code>data/outbox</code></td>
+</tr>
+<tr>
+<td><code>Terminal.Type</code></td>
+<td><code>Emulator</code>/<code>ModbusTcp</code>/<code>SerialAscii</code></td>
+<td><code>Emulator</code></td>
+</tr>
+<tr>
+<td><code>Camera.Type</code></td>
+<td><code>Emulator</code> (RTSP — план)</td>
+<td><code>Emulator</code></td>
+</tr>
+</tbody></table>
+<h3>9.4 Запуск БД и Go-сервиса</h3>
+<pre><code class="language-bash">cd go_weighing_service_document_flow
+cp .env.example .env          # если .env нет
+docker network create project-net   # если сети ещё нет
+docker compose up -d --build
+curl http://127.0.0.1:8089/healthz
+</code></pre>
+<p>Ожидаемо: <code>{&quot;status&quot;:&quot;ok&quot;,&quot;db&quot;:&quot;ok&quot;}</code>. Миграции применяются автоматически.
+Не сбрасывать <code>../postgres_data_weighing</code>.</p>
+<h3>9.5 Запуск Station Agent</h3>
+<pre><code class="language-bash">cd weighing_station_agent
+dotnet run --project src/WeighingStationAgent
+curl http://127.0.0.1:8095/health
+</code></pre>
+<p>Для реального терминала:</p>
+<pre><code class="language-json">&quot;Terminal&quot;: {
+  &quot;Type&quot;: &quot;ModbusTcp&quot;,
+  &quot;Host&quot;: &quot;192.168.10.50&quot;,
+  &quot;Port&quot;: 502,
+  &quot;UnitId&quot;: 1,
+  &quot;Register&quot;: 0,
+  &quot;ModbusWeightMultiplier&quot;: 1000
+}
+</code></pre>
+<p>или:</p>
+<pre><code class="language-json">&quot;Terminal&quot;: {
+  &quot;Type&quot;: &quot;SerialAscii&quot;,
+  &quot;SerialPortName&quot;: &quot;COM1&quot;,
+  &quot;BaudRate&quot;: 9600,
+  &quot;Parity&quot;: &quot;None&quot;,
+  &quot;DataBits&quot;: 8,
+  &quot;StopBits&quot;: &quot;One&quot;,
+  &quot;RequestCommand&quot;: &quot;W\r&quot;,
+  &quot;LineRegex&quot;: &quot;([-+]?\\d+(?:[.,]\\d+)?)&quot;,
+  &quot;Scale&quot;: 1
+}
+</code></pre>
+<p>После изменения <code>appsettings.json</code> агент перезапустить.</p>
+<h3>9.6 Запуск портала</h3>
+<pre><code class="language-bash">cd analytics_platform
+npm ci
+npm run dev        # http://localhost:3001
+# или production:
+npm run build
+npm run start
+</code></pre>
+<p>Проверка: <code>http://localhost:3001/weighing/overview</code>.</p>
+<h3>9.7 Первичная настройка в UI</h3>
+<ol>
+<li>Войти администратором (root/W009).</li>
+<li><code>/weighing/dictionaries</code> — заполнить/импортировать справочники:
+транспорт, прицепы, водители, грузы, контрагенты, перевозчики, склады, операции.</li>
+<li><code>/weighing/settings</code> — поля рейса и профили:<ul>
+<li><code>scoreboard</code> — модель/интерфейс/IP;</li>
+<li><code>speech</code> — фразы/громкость;</li>
+<li><code>skud</code> — режимы;</li>
+<li><code>axle</code>, <code>kfkh</code>;</li>
+<li>e-mail/1С/интеграция — если нужны.</li>
+</ul>
+</li>
+<li><code>/weighing/stations</code> — проверить весовую/терминал.</li>
+<li><code>/weighing/cameras</code> — IP/порт/логин/таймауты.</li>
+<li><code>/weighing/reports</code> → «Реквизиты организации» — заполнить бланки.</li>
+<li><code>/weighing/users</code> и <code>/weighing/permissions</code> — группы и права.</li>
+<li><code>/weighing/passes</code> — завести пропуска (или создать в пульте).</li>
+<li><code>/weighing/operator</code> — первое тестовое взвешивание.</li>
+</ol>
+<h3>9.8 Production: обязательные изменения</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Dev</th>
+<th>Production</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AUTH_MODE</code></td>
+<td><code>dev</code></td>
+<td><code>jwt</code> + публичный ключ Symfony</td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_SIGNING_KEY</code></td>
+<td>dev</td>
+<td>случайный 32+ байта, совпадает с агентом</td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_TOKEN</code></td>
+<td><code>dev-token</code></td>
+<td>случайный, совпадает с агентом</td>
+</tr>
+<tr>
+<td><code>WEIGHING_AGENT_PROXY_ENABLED</code></td>
+<td><code>1</code></td>
+<td><code>0</code> или закрытый авторизованный прокси</td>
+</tr>
+<tr>
+<td>TLS</td>
+<td>нет</td>
+<td>nginx/HTTPS, HSTS</td>
+</tr>
+<tr>
+<td>Секреты SMTP/1С</td>
+<td>тест</td>
+<td>только на сервере, не в git</td>
+</tr>
+<tr>
+<td>Бэкапы</td>
+<td>ручные</td>
+<td>ежедневно + verify</td>
+</tr>
+<tr>
+<td>Фото</td>
+<td>volume</td>
+<td>volume + ретенция</td>
+</tr>
+<tr>
+<td>Guardant</td>
+<td>нет</td>
+<td>ключ + SDK/лицензия (если нужен)</td>
+</tr>
+</tbody></table>
+<h3>9.9 Бэкап и восстановление</h3>
+<pre><code class="language-powershell">cd go_weighing_service_document_flow
+
+# бэкап
+powershell -ExecutionPolicy Bypass -File tools\backup_db.ps1
+
+# проверка restore во временную БД
+powershell -ExecutionPolicy Bypass -File tools\verify_backup.ps1
+
+# восстановление (осторожно: перезаписывает БД)
+powershell -ExecutionPolicy Bypass -File tools\restore_db.ps1
+</code></pre>
+<p>Планировщик: <code>tools/register_backup_task.ps1</code> (ежедневно 02:00, <code>-WhatIf</code>).
+Фото копировать отдельно: <code>data/photos</code>.</p>
+<h3>9.10 Проверки после настройки</h3>
+<pre><code class="language-powershell">cd go_weighing_service_document_flow
+go build ./...; go vet ./...; go test ./...; gofmt -l ./cmd ./internal
+
+cd ..\analytics_platform
+npx tsc --noEmit
+npx eslint &quot;src/features/Weighting&quot;
+npm test
+npm run build
+powershell -ExecutionPolicy Bypass -File e2e\weighing.ps1
+powershell -ExecutionPolicy Bypass -File e2e\reports.ps1
+</code></pre>
+<h3>9.11 Диагностика</h3>
+<table>
+<thead>
+<tr>
+<th>Симптом</th>
+<th>Причина</th>
+<th>Что делать</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>healthz</code> 503</td>
+<td>БД недоступна</td>
+<td><code>docker compose ps</code>, логи Postgres</td>
+</tr>
+<tr>
+<td>Пульт «агент офлайн»</td>
+<td>агент не запущен / порт 8095</td>
+<td>запустить агент, <code>curl :8095/health</code></td>
+</tr>
+<tr>
+<td>Вес не приходит</td>
+<td>COM/TCP/протокол</td>
+<td>проверить <code>Terminal.Type</code>, IP/COM, логи агента</td>
+</tr>
+<tr>
+<td>Вес нестабилен</td>
+<td>колебания/порог</td>
+<td>увеличить окно/порог, проверить платформу</td>
+</tr>
+<tr>
+<td>401 на API</td>
+<td>JWT/dev-режим</td>
+<td>проверить <code>AUTH_MODE</code>, токен, ключ</td>
+</tr>
+<tr>
+<td>403</td>
+<td>нет W-права</td>
+<td>выдать право в <code>/weighing/permissions</code></td>
+</tr>
+<tr>
+<td>429</td>
+<td>rate limit</td>
+<td>подождать/увеличить лимит (in-memory)</td>
+</tr>
+<tr>
+<td>Фото 501</td>
+<td>камера не Emulator</td>
+<td>реализовать RTSP-драйвер</td>
+</tr>
+<tr>
+<td>Отчёт пустой</td>
+<td>период/фильтр/нет данных</td>
+<td>проверить даты, <code>nocache=1</code></td>
+</tr>
+<tr>
+<td>Не открывается бланк</td>
+<td>нет реквизитов/сессии</td>
+<td>заполнить реквизиты, выбрать рейс</td>
+</tr>
+<tr>
+<td>Ошибка restore</td>
+<td>root-owned cache/БД</td>
+<td>см. AGENTS, права <code>www-data</code></td>
+</tr>
+</tbody></table>
+<h2>10. Эксплуатация</h2>
+<h3>10.1 Ежедневно</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>GET /healthz</code> — сервис и БД;</li>
+<li><input disabled="" type="checkbox"> <code>GET /metrics</code> — 5xx/латентность;</li>
+<li><input disabled="" type="checkbox"> <code>/weighing/overview</code> — открытые рейсы/пропуска;</li>
+<li><input disabled="" type="checkbox"> <code>/weighing/audit</code> — серии <code>failed</code> входов;</li>
+<li><input disabled="" type="checkbox"> очередь отчётов <code>/reports/jobs</code> — нет зависших <code>running</code>;</li>
+<li><input disabled="" type="checkbox"> свободное место под фото и бэкапы;</li>
+<li><input disabled="" type="checkbox"> журнал ошибок контейнера/агента.</li>
+</ul>
+<h3>10.2 Еженедельно</h3>
+<ul>
+<li><input disabled="" type="checkbox"> проверить restore из бэкапа (<code>tools/verify_backup</code>);</li>
+<li><input disabled="" type="checkbox"> просмотреть расхождения/замечания пилота;</li>
+<li><input disabled="" type="checkbox"> проверить сроки лицензий (<code>/weighing/licenses</code>);</li>
+<li><input disabled="" type="checkbox"> проверить ретенцию фото (<code>tools/cleanup_photos -DryRun</code>);</li>
+<li><input disabled="" type="checkbox"> обновить документацию/чек-лист, если менялись настройки.</li>
+</ul>
+<h3>10.3 Ежемесячно</h3>
+<ul>
+<li><input disabled="" type="checkbox"> очистка аудита по политике (<code>cmd/auditcleanup -days 180</code>);</li>
+<li><input disabled="" type="checkbox"> проверить размер <code>report_jobs</code>/<code>report_cache</code>;</li>
+<li><input disabled="" type="checkbox"> проверить зависимости и обновления;</li>
+<li><input disabled="" type="checkbox"> тестовый e2e-прогон на стенде;</li>
+<li><input disabled="" type="checkbox"> проверить права пользователей и группы.</li>
+</ul>
+<h3>10.4 Мониторинг</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Как</th>
+<th>Реакция</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Сервис</td>
+<td><code>healthz</code></td>
+<td>503 → дежурный, логи</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td>Prometheus <code>/metrics</code></td>
+<td>5xx/латентность</td>
+</tr>
+<tr>
+<td>Агент</td>
+<td><code>:8095/health</code></td>
+<td>офлайн → проверить службу/порт</td>
+</tr>
+<tr>
+<td>Очередь</td>
+<td><code>/reports/jobs</code></td>
+<td><code>error</code>/долгий <code>running</code> → повтор</td>
+</tr>
+<tr>
+<td>Кэш</td>
+<td>TTL 60 с</td>
+<td>для сверки <code>nocache=1</code></td>
+</tr>
+<tr>
+<td>Аудит</td>
+<td><code>/weighing/audit</code></td>
+<td>аномалии входов/правок</td>
+</tr>
+<tr>
+<td>Бэкапы</td>
+<td><code>backups/</code>, verify</td>
+<td>нет свежего → алерт</td>
+</tr>
+</tbody></table>
+<h3>10.5 Обновление</h3>
+<pre><code class="language-bash"># сервис
+cd go_weighing_service_document_flow
+git pull
+docker compose up -d --build
+
+# портал
+cd ../analytics_platform
+git pull
+npm ci
+npm run build
+npm run start
+</code></pre>
+<p>Агент обновляется отдельно (<code>dotnet publish</code>/перезапуск службы). Перед обновлением —
+бэкап БД и фото, проверить миграции, прогнать e2e.</p>
+<h3>10.6 Откат</h3>
+<ol>
+<li>Остановить запись в веб, вернуть оператора в легаси.</li>
+<li>Зафиксировать время/рейсы/симптомы.</li>
+<li>Вернуть предыдущий тег/образ, перезапустить.</li>
+<li>При повреждении данных — restore из проверенного бэкапа.</li>
+<li>Сверить рейсы за период, донести потерянные.</li>
+<li>Разбор и повторный допуск.</li>
+</ol>
+<hr>
+<h2>11. Безопасность</h2>
+<h3>11.1 Что есть</h3>
+<ul>
+<li>JWT RS256 портала; <code>AUTH_MODE=jwt</code> для production.</li>
+<li>HMAC-SHA256 подписи измерений.</li>
+<li>Station token для команд агента (<code>X-Station-Token</code>).</li>
+<li>Agent token для <code>GET /settings/agent-config</code> (<code>X-Agent-Token</code>).</li>
+<li>RBAC W001–W011, root-группа.</li>
+<li>Аудит входов без паролей/токенов.</li>
+<li>Rate limit 30 rps / burst 60 на IP.</li>
+<li>Security headers в Next: <code>nosniff</code>, <code>SAMEORIGIN</code>, <code>Referrer-Policy</code>,
+<code>Permissions-Policy</code>, HSTS в production.</li>
+<li>Пароли SMTP/1С маскируются в API и не попадают в аудит.</li>
+<li>Фото/файлы: проверка пути, ограничение размера.</li>
+</ul>
+<h3>11.2 Известные ограничения</h3>
+<table>
+<thead>
+<tr>
+<th>Ограничение</th>
+<th>Риск</th>
+<th>Мера</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AUTH_MODE=dev</code></td>
+<td>полный доступ без JWT</td>
+<td>не выставлять в production</td>
+</tr>
+<tr>
+<td>JWT в <code>localStorage</code></td>
+<td>XSS-кража</td>
+<td>CSP, короткий TTL, HTTPS</td>
+</tr>
+<tr>
+<td>Нет CSP</td>
+<td>XSS</td>
+<td>добавить CSP в nginx/Next</td>
+</tr>
+<tr>
+<td>Dev-прокси агента без авторизации</td>
+<td>команды эмулятору</td>
+<td><code>WEIGHING_AGENT_PROXY_ENABLED=0</code> или авторизованный прокси</td>
+</tr>
+<tr>
+<td>HMAC/token dev-значения</td>
+<td>подделка</td>
+<td>сменить, хранить в секретах</td>
+</tr>
+<tr>
+<td>Rate limit на инстанс</td>
+<td>обход при горизонтальном масштабировании</td>
+<td>Redis/ingress</td>
+</tr>
+<tr>
+<td>Фото на локальном volume</td>
+<td>потеря/доступ</td>
+<td>бэкап, ACL, MinIO</td>
+</tr>
+<tr>
+<td>Нет проверки Guardant</td>
+<td>лицензионный риск</td>
+<td>ключ/SDK</td>
+</tr>
+<tr>
+<td>Аудит входа throttled</td>
+<td>не все запросы</td>
+<td>для security-аудита — отдельный поток</td>
+</tr>
+</tbody></table>
+<h3>11.3 Чек-лист production</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>AUTH_MODE=jwt</code>, ключи Symfony, rotation;</li>
+<li><input disabled="" type="checkbox"> сменить HMAC/agent token;</li>
+<li><input disabled="" type="checkbox"> <code>WEIGHING_AGENT_PROXY_ENABLED=0</code>;</li>
+<li><input disabled="" type="checkbox"> HTTPS/HSTS, CSP;</li>
+<li><input disabled="" type="checkbox"> закрыть 8089/8095 с рабочих мест;</li>
+<li><input disabled="" type="checkbox"> бэкап + verify + offsite;</li>
+<li><input disabled="" type="checkbox"> ограничить доступ к W009/аудиту;</li>
+<li><input disabled="" type="checkbox"> проверить маскирование секретов;</li>
+<li><input disabled="" type="checkbox"> включить NTP;</li>
+<li><input disabled="" type="checkbox"> обновить Guardant/лицензии (если нужно);</li>
+<li><input disabled="" type="checkbox"> провести нагрузочный тест журнала/отчётов.</li>
+</ul>
+<hr>
+<h2>12. Тестирование и CI</h2>
+<h3>12.1 Уровни</h3>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Что</th>
+<th>Команда</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Go unit</td>
+<td>настройки, Code128, diff, кэш-ключ, UTF-8</td>
+<td><code>go test ./...</code></td>
+</tr>
+<tr>
+<td>Go build/vet</td>
+<td>сборка, статический анализ</td>
+<td><code>go build ./...</code>, <code>go vet ./...</code></td>
+</tr>
+<tr>
+<td>Frontend type/lint</td>
+<td>TypeScript/ESLint</td>
+<td><code>tsc --noEmit</code>, <code>eslint</code></td>
+</tr>
+<tr>
+<td>Frontend unit</td>
+<td>аудит/diff, утилиты</td>
+<td><code>npm test</code></td>
+</tr>
+<tr>
+<td>Frontend build</td>
+<td>production build</td>
+<td><code>npm run build</code></td>
+</tr>
+<tr>
+<td>API e2e</td>
+<td>health, сессия, справочник, талоны, jobs, настройки, аудит</td>
+<td><code>e2e/weighing.ps1</code></td>
+</tr>
+<tr>
+<td>Reports e2e</td>
+<td>каталог, журнал, агрегаты, документы, 404, избранное</td>
+<td><code>e2e/reports.ps1</code></td>
+</tr>
+<tr>
+<td>Smoke agent</td>
+<td>WebSocket, эмулятор, outbox</td>
+<td><code>tools/e2e/ws_test.mjs</code>, <code>test_*.ps1</code></td>
+</tr>
+</tbody></table>
+<h3>12.2 CI</h3>
+<ul>
+<li><code>analytics_platform</code>: <code>npm ci</code>, <code>tsc</code>, <code>eslint</code>, <code>npm test</code>, <code>next build</code>.</li>
+<li><code>go_weighing_service_document_flow</code>: <code>go build</code>, <code>go vet</code>, <code>go test</code>, <code>gofmt -l</code>.</li>
+<li>Агент: сборка .NET (в отдельном репозитории; при необходимости добавить).</li>
+</ul>
+<h3>12.3 Что не покрыто</h3>
+<ul>
+<li>нагрузка 100 тыс. строк (критерий плана) — не проводилась;</li>
+<li>реальные протоколы оборудования;</li>
+<li>визуальная регрессия (скриншоты);</li>
+<li>ETL;</li>
+<li>security-тесты (XSS/CSRF/pen-test);</li>
+<li>отказоустойчивость при падении агента/сети (кроме reconnect).</li>
+</ul>
+<hr>
+<h2>13. Матрица доступности функционала</h2>
+<p>Легенда: ✅ доступно; 🟡 частично/конфигурация; ⛔ недоступно/заблокировано.</p>
+<h3>13.1 Ядро весовой</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Почему / ограничение</th>
+<th>Что нужно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Первое взвешивание</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Второе взвешивание</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Flow-режим</td>
+<td>✅</td>
+<td>тара вводится вручную</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Ручной вес</td>
+<td>✅</td>
+<td>W010; нет <code>weighing_measurement</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Нулевой вес</td>
+<td>✅</td>
+<td>W011</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Пропуска</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Фото рейса</td>
+<td>✅</td>
+<td>только эмулятор камеры</td>
+<td>RTSP/Hikvision-драйвер</td>
+</tr>
+<tr>
+<td>Чёрные списки</td>
+<td>✅</td>
+<td>проверка при сохранении</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Отмена/восстановление</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Массовые операции</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Правка рейса</td>
+<td>✅</td>
+<td>W008; измерения остаются исходными</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Журнал/фильтры/пресеты</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSV/XLSX журнала</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Аудит рейсов</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Аудит документов с diff</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Аудит входов</td>
+<td>✅</td>
+<td>throttled 5 мин</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h3>13.2 Отчёты и документы</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Почему / ограничение</th>
+<th>Что нужно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>21 отчёт</td>
+<td>✅</td>
+<td>MVP-набор</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Талоны 6 вариантов + Code128</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ТТН/ТОРГ-12/счёт</td>
+<td>✅</td>
+<td>упрощённые бланки</td>
+<td>эталонные PDF/реквизиты</td>
+</tr>
+<tr>
+<td>Комплект 7 документов</td>
+<td>✅</td>
+<td>без акта и свидетельства</td>
+<td>дополнить шаблон</td>
+</tr>
+<tr>
+<td>Агрегаты</td>
+<td>✅</td>
+<td>5 разрезов</td>
+<td>мультифильтры 14 справочников</td>
+</tr>
+<tr>
+<td>Пакеты за период</td>
+<td>✅</td>
+<td>лимит 200 рейсов</td>
+<td>—</td>
+</tr>
+<tr>
+<td>XLSX</td>
+<td>✅</td>
+<td>журнал/агрегаты/аудит/справочники</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Очередь report_jobs</td>
+<td>✅</td>
+<td>in-process</td>
+<td>постоянный воркер/Redis</td>
+</tr>
+<tr>
+<td>TTL-кэш</td>
+<td>✅</td>
+<td>60 с, без инвалидации</td>
+<td>версионирование данных</td>
+</tr>
+<tr>
+<td>СП-9/10/11/14/31</td>
+<td>⛔</td>
+<td>нет моделей/эталонов</td>
+<td>PDF/требования</td>
+</tr>
+<tr>
+<td>12-страничная ТТН</td>
+<td>⛔</td>
+<td>нет модели</td>
+<td>эталон/поля</td>
+</tr>
+<tr>
+<td>Приёмо-сдаточный акт</td>
+<td>⛔</td>
+<td>нет модели</td>
+<td>эталон</td>
+</tr>
+<tr>
+<td>Сверка с PDF легаси</td>
+<td>⛔</td>
+<td>нет эталонов</td>
+<td>пакет PDF</td>
+</tr>
+</tbody></table>
+<h3>13.3 Справочники, настройки, доступы</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Почему / ограничение</th>
+<th>Что нужно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>21 справочник CRUD</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Импорт/экспорт CSV</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Аудит справочников</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Поля рейса</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>8 профилей настроек</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Draft → apply → version</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Секреты <code>***</code></td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Agent config endpoint</td>
+<td>✅</td>
+<td>агент пока не вызывает</td>
+<td>доработка агента</td>
+</tr>
+<tr>
+<td>Станции/терминалы</td>
+<td>✅</td>
+<td>конфиг</td>
+<td>реальные драйверы</td>
+</tr>
+<tr>
+<td>Камеры</td>
+<td>🟡</td>
+<td>только эмулятор</td>
+<td>RTSP/Hikvision</td>
+</tr>
+<tr>
+<td>Лицензии</td>
+<td>🟡</td>
+<td>учёт, не Guardant</td>
+<td>ключ/SDK</td>
+</tr>
+<tr>
+<td>Пользователи</td>
+<td>✅</td>
+<td>автосоздание</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Матрица прав</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Production JWT</td>
+<td>🟡</td>
+<td>dev-режим по умолчанию</td>
+<td>ключи/настройка</td>
+</tr>
+</tbody></table>
+<h3>13.4 Аппаратура</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Почему</th>
+<th>Что нужно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Эмулятор весов</td>
+<td>✅</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Modbus TCP</td>
+<td>✅</td>
+<td>карта holding 0–1</td>
+<td>проверить на реальном терминале</td>
+</tr>
+<tr>
+<td>Serial ASCII</td>
+<td>✅ generic</td>
+<td>не модель-специфичный</td>
+<td>протокол/тест</td>
+</tr>
+<tr>
+<td>17 моделей терминалов</td>
+<td>⛔</td>
+<td>нет драйверов</td>
+<td>протоколы/стенд</td>
+</tr>
+<tr>
+<td>Реальная камера</td>
+<td>⛔</td>
+<td>501</td>
+<td>RTSP/SDK</td>
+</tr>
+<tr>
+<td>LPR</td>
+<td>⛔</td>
+<td>нет</td>
+<td>камеры/DLL/лицензия</td>
+</tr>
+<tr>
+<td>СКУД (KPO)</td>
+<td>🟡 конфиг</td>
+<td>нет драйвера</td>
+<td>протокол/стенд</td>
+</tr>
+<tr>
+<td>Табло</td>
+<td>🟡 конфиг</td>
+<td>нет драйвера</td>
+<td>модель/протокол</td>
+</tr>
+<tr>
+<td>Озвучивание</td>
+<td>🟡 конфиг</td>
+<td>нет TTS</td>
+<td>движок/голос</td>
+</tr>
+<tr>
+<td>Поосное взвешивание</td>
+<td>🟡 конфиг</td>
+<td>нет алгоритма</td>
+<td>протокол/тарировка</td>
+</tr>
+<tr>
+<td>Guardant</td>
+<td>⛔</td>
+<td>нет SDK</td>
+<td>ключ/SDK</td>
+</tr>
+<tr>
+<td>Считыватель IronLogic</td>
+<td>⛔</td>
+<td>нет</td>
+<td>модель/COM</td>
+</tr>
+</tbody></table>
+<h3>13.5 Интеграции и данные</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Почему</th>
+<th>Что нужно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1С HTTP</td>
+<td>🟡 конфиг</td>
+<td>нет воркера</td>
+<td>endpoint/доступы/маппинг</td>
+</tr>
+<tr>
+<td>1С XML</td>
+<td>⛔</td>
+<td>нет</td>
+<td>формат/расписание</td>
+</tr>
+<tr>
+<td>E-mail SMTP</td>
+<td>🟡 конфиг</td>
+<td>нет отправки</td>
+<td>SMTP/триггеры/воркер</td>
+</tr>
+<tr>
+<td>Файловый обмен</td>
+<td>🟡 конфиг</td>
+<td>нет воркера</td>
+<td>каталоги/расписание</td>
+</tr>
+<tr>
+<td>MQTT/НАИС</td>
+<td>⛔</td>
+<td>нет</td>
+<td>брокер/сертификаты/спецификация</td>
+</tr>
+<tr>
+<td>ETL SQL Server</td>
+<td>⛔</td>
+<td>нет доступа</td>
+<td>read-only доступ/дамп</td>
+</tr>
+<tr>
+<td>История легаси</td>
+<td>⛔</td>
+<td>нет ETL</td>
+<td>маппинг/миграция</td>
+</tr>
+<tr>
+<td>MinIO для фото</td>
+<td>⛔</td>
+<td>локальный volume</td>
+<td>бакет/миграция</td>
+</tr>
+<tr>
+<td>Offline-режим</td>
+<td>⛔</td>
+<td>нет</td>
+<td>локальная БД/синхронизация</td>
+</tr>
+<tr>
+<td>Вторая платформа/пост</td>
+<td>⛔</td>
+<td>один агент = один пост</td>
+<td>мультистанционная схема</td>
+</tr>
+</tbody></table>
+<h3>13.6 Интерфейс</h3>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Статус</th>
+<th>Примечание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Единая навигация и оболочка</td>
+<td>✅</td>
+<td>6 разделов + подвкладки</td>
+</tr>
+<tr>
+<td>Обзор со сводкой</td>
+<td>✅</td>
+<td>реальные данные API</td>
+</tr>
+<tr>
+<td>Адаптивность</td>
+<td>🟡</td>
+<td>базовые breakpoints; мобильный не тестировался на реальном устройстве</td>
+</tr>
+<tr>
+<td>Тёмная тема</td>
+<td>✅</td>
+<td>проверена <code>balanced-dark</code></td>
+</tr>
+<tr>
+<td>Доступность (a11y)</td>
+<td>🟡</td>
+<td>базовые aria; полный аудит не проводился</td>
+</tr>
+<tr>
+<td>Локализация</td>
+<td>✅</td>
+<td>русский UI</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>14. Что нужно для полного функционала</h2>
+<h3>14.1 Внешние вводные (без них нельзя)</h3>
+<ol>
+<li><p><strong>Доступ к рабочему посту и весам</strong></p>
+<ul>
+<li>цель: пилот в тень-режиме, 50 рейсов, 2 недели;</li>
+<li>нужно: окно работ, оператор, доступ к терминалу/камерам, тестовые веса;</li>
+<li>результат: акт сверки, список расхождений.</li>
+</ul>
+</li>
+<li><p><strong>Протоколы и модели оборудования</strong></p>
+<ul>
+<li>терминал: модель, команды, формат кадра, единицы, стабильность;</li>
+<li>камера: RTSP URL, кодек, учётка, SDK;</li>
+<li>СКУД: NAIS KPO или иной контроллер, схема, CRC, режимы;</li>
+<li>табло: модель, протокол, кодировка;</li>
+<li>оси: протокол/алгоритм/тарировка;</li>
+<li>результат: драйверы + матрица «модель × функция».</li>
+</ul>
+</li>
+<li><p><strong>SQL Server read-only</strong></p>
+<ul>
+<li>цель: ETL истории/справочников;</li>
+<li>нужно: доступ, схема, маппинг, тестовый дамп;</li>
+<li>результат: миграция без расхождений.</li>
+</ul>
+</li>
+<li><p><strong>Эталонные PDF/бланки легаси</strong></p>
+<ul>
+<li>СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт;</li>
+<li>результат: шаблоны + сверка.</li>
+</ul>
+</li>
+<li><p><strong>Учётные данные интеграций</strong></p>
+<ul>
+<li>SMTP, 1С endpoint, MQTT/НАИС, Guardant SDK;</li>
+<li>результат: воркеры/тесты.</li>
+</ul>
+</li>
+<li><p><strong>Production-инфраструктура</strong></p>
+<ul>
+<li>JWT-ключи, HTTPS, домен, nginx, резервное копирование, мониторинг;</li>
+<li>результат: production-чек-лист.</li>
+</ul>
+</li>
+</ol>
+<h3>14.2 Что можно сделать без внешних вводных</h3>
+<ul>
+<li>persistent-очередь отчётов (Redis/БД-воркер);</li>
+<li>CSP и усиление security headers;</li>
+<li>MinIO для фото;</li>
+<li>мультистанционная модель (несколько агентов/постов);</li>
+<li>улучшение a11y и мобильной вёрстки;</li>
+<li>версионирование/инвалидация кэша отчётов;</li>
+<li>больше unit/интеграционных тестов;</li>
+<li>нагрузочные тесты журнала;</li>
+<li>документация API/примеры.</li>
+</ul>
+<h3>14.3 Критерии «полного функционала»</h3>
+<ul>
+<li>все 17 моделей терминалов проверены на стенде;</li>
+<li>реальные камеры/СКУД/табло/оси работают по матрице;</li>
+<li>1С/email/MQTT обмены идемпотентны и журналируются;</li>
+<li>ETL истории выполнен, сверка = 0;</li>
+<li>74 отчёта/бланка или согласованный MVP-набор;</li>
+<li>production auth/HTTPS/бэкапы/мониторинг;</li>
+<li>2 недели пилота без критических расхождений;</li>
+<li>откат на легаси отработан.</li>
+</ul>
+<hr>
+<h2>15. Дорожная карта</h2>
+<table>
+<thead>
+<tr>
+<th>Этап</th>
+<th>Содержание</th>
+<th>Зависимость</th>
+<th>Статус</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P0. Пилотная готовность</td>
+<td>UI, API, настройки, аудит, e2e, документация</td>
+<td>—</td>
+<td>✅ 13.11.2026</td>
+</tr>
+<tr>
+<td>P1. Production</td>
+<td>JWT, HTTPS, секреты, бэкапы, мониторинг, CSP</td>
+<td>инфраструктура</td>
+<td>🟡</td>
+</tr>
+<tr>
+<td>P2. Реальный пост</td>
+<td>терминал/камера/СКУД/табло/оси на стенде</td>
+<td>железо/протоколы</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>P3. Интеграции</td>
+<td>1С, email, файловый обмен, MQTT/НАИС</td>
+<td>доступы/спецификации</td>
+<td>🟡</td>
+</tr>
+<tr>
+<td>P4. Легаси-паритет</td>
+<td>ETL, СП-формы, 12-стр. ТТН, сверка PDF</td>
+<td>SQL Server/эталоны</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>P5. Масштабирование</td>
+<td>второй пост/платформа, мультистанционность</td>
+<td>P1–P3</td>
+<td>⛔</td>
+</tr>
+<tr>
+<td>P6. Пилот</td>
+<td>тень-режим, 2 недели, обучение, откат</td>
+<td>P0–P2</td>
+<td>🟡</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>16. Приложения</h2>
+<h3>16.1 Команды и скрипты</h3>
+<table>
+<thead>
+<tr>
+<th>Команда</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docker compose up -d --build</code></td>
+<td>сервис + БД</td>
+</tr>
+<tr>
+<td><code>curl :8089/healthz</code></td>
+<td>health</td>
+</tr>
+<tr>
+<td><code>curl :8095/health</code></td>
+<td>агент</td>
+</tr>
+<tr>
+<td><code>dotnet run --project src/WeighingStationAgent</code></td>
+<td>агент</td>
+</tr>
+<tr>
+<td><code>npm run dev</code></td>
+<td>портал</td>
+</tr>
+<tr>
+<td><code>npm run build</code> / <code>npm run start</code></td>
+<td>production</td>
+</tr>
+<tr>
+<td><code>go test ./...</code></td>
+<td>Go-тесты</td>
+</tr>
+<tr>
+<td><code>npm test</code></td>
+<td>frontend-тесты</td>
+</tr>
+<tr>
+<td><code>e2e/weighing.ps1</code></td>
+<td>e2e весовой</td>
+</tr>
+<tr>
+<td><code>e2e/reports.ps1</code></td>
+<td>e2e отчётов</td>
+</tr>
+<tr>
+<td><code>tools/backup_db.ps1</code></td>
+<td>бэкап</td>
+</tr>
+<tr>
+<td><code>tools/restore_db.ps1</code></td>
+<td>restore</td>
+</tr>
+<tr>
+<td><code>tools/verify_backup.ps1</code></td>
+<td>проверка restore</td>
+</tr>
+<tr>
+<td><code>tools/cleanup_photos.ps1</code></td>
+<td>ретенция фото</td>
+</tr>
+<tr>
+<td><code>tools/register_backup_task.ps1</code></td>
+<td>планировщик</td>
+</tr>
+<tr>
+<td><code>go run ./cmd/auditcleanup -days 180</code></td>
+<td>очистка аудита</td>
+</tr>
+<tr>
+<td><code>ws_test.mjs</code></td>
+<td>WebSocket агента</td>
+</tr>
+</tbody></table>
+<h3>16.2 Документы проекта</h3>
+<table>
+<thead>
+<tr>
+<th>Документ</th>
+<th>Содержание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docs/weighing-full-guide.md</code></td>
+<td>этот документ</td>
+</tr>
+<tr>
+<td><code>docs/weighing-handoff.md</code></td>
+<td>передача, состояние, очередь</td>
+</tr>
+<tr>
+<td><code>docs/weighing-web-migration-plan.md</code></td>
+<td>план миграции и критерии</td>
+</tr>
+<tr>
+<td><code>docs/weighing-pilot-runbook.md</code></td>
+<td>регламент пилота</td>
+</tr>
+<tr>
+<td><code>docs/weighing-glossary.md</code></td>
+<td>глоссарий</td>
+</tr>
+<tr>
+<td><code>docs/weighing-analysis/workflow.md</code></td>
+<td>процессы/железо/протоколы</td>
+</tr>
+<tr>
+<td><code>docs/weighing-analysis/reports.md</code></td>
+<td>74 отчёта/бланки</td>
+</tr>
+<tr>
+<td><code>docs/weighing-analysis/settings.md</code></td>
+<td>настройки/права/лицензии</td>
+</tr>
+<tr>
+<td><code>docs/adr/0001-reports-native-html.md</code></td>
+<td>отчёты на Go</td>
+</tr>
+<tr>
+<td><code>docs/adr/0002-settings-cameras-licenses.md</code></td>
+<td>настройки/камеры/лицензии</td>
+</tr>
+<tr>
+<td><code>docs/adr/0003-settings-profiles-report-cache.md</code></td>
+<td>профили/кэш</td>
+</tr>
+<tr>
+<td><code>go_weighing_service_document_flow/docs/openapi.yaml</code></td>
+<td>OpenAPI</td>
+</tr>
+<tr>
+<td><code>e2e/weighing.ps1</code>, <code>e2e/reports.ps1</code></td>
+<td>e2e</td>
+</tr>
+</tbody></table>
+<h3>16.3 Текущие адреса dev-стенда</h3>
+<table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Адрес</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Портал</td>
+<td><code>http://localhost:3001</code></td>
+</tr>
+<tr>
+<td>Go-сервис</td>
+<td><code>http://127.0.0.1:8089</code></td>
+</tr>
+<tr>
+<td>Station Agent</td>
+<td><code>http://127.0.0.1:8095</code></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>127.0.0.1:5436</code></td>
+</tr>
+<tr>
+<td>MinIO/imgproxy (общие файлы)</td>
+<td>через nginx <code>/media</code></td>
+</tr>
+<tr>
+<td>Mercure</td>
+<td><code>http://localhost:3000/.well-known/mercure</code></td>
+</tr>
+</tbody></table>
+<h3>16.4 Версии и зависимости</h3>
+<p>Портал: Next.js 16.3.4, React 19.2.6, TypeScript 5, HeroUI v3, Tailwind v4,
+Redux Toolkit 2.11.2, Vitest 3.2.4.<br>Сервис: Go 1.27.4, PostgreSQL 16.4, pgx/v5, chi/v5, excelize/v2.<br>Агент: .NET SDK 8.0.428, <code>net8.0-windows</code>.</p>
+<h3>16.5 Журнал изменений документа</h3>
+<table>
+<thead>
+<tr>
+<th>Дата</th>
+<th>Версия</th>
+<th>Изменение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>13.11.2026</td>
+<td>1.0</td>
+<td>Первая полная версия: функционал, архитектура, железо, настройка, матрица доступности</td>
+</tr>
+</tbody></table>
+<h3>16.6 Контакты и владение</h3>
+<table>
+<thead>
+<tr>
+<th>Роль</th>
+<th>Ответственность</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Владелец пилота</td>
+<td>доступ к посту, окно работ, приёмка</td>
+</tr>
+<tr>
+<td>Администратор весовой</td>
+<td>пользователи, права, настройки, лицензии</td>
+</tr>
+<tr>
+<td>Дежурный ИТ</td>
+<td>сервис, БД, бэкапы, агент, сеть</td>
+</tr>
+<tr>
+<td>Разработчик</td>
+<td>драйверы, API, UI, релизы</td>
+</tr>
+</tbody></table>
+<p>Заполнить ФИО/контакты перед пилотом в <code>docs/weighing-pilot-runbook.md</code>.</p>
+<hr>
+<blockquote>
+<p>Документ описывает состояние на 13.11.2026. При изменении API, схемы БД, оборудования
+или production-схемы — обновить разделы 3, 6, 8, 13 и 16 и приложить новый срез.</p>
+</blockquote>
+
+      </main>
+    </article>
+    <p class="doc-footer">Документ сгенерирован из <code>docs/weighing-full-guide.md</code>. Схемы — Mermaid.</p>
+  </div>
+
+  <button class="to-top" type="button" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+  <script>
+    (function () {
+      function slug(text) {
+        return text.trim().toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+      document.querySelectorAll('main h1, main h2, main h3, main h4').forEach(function (h) {
+        if (!h.id) h.id = slug(h.textContent || '');
+      });
+      document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        var id = decodeURIComponent((a.getAttribute('href') || '').slice(1));
+        if (id && document.getElementById(id)) a.setAttribute('href', '#' + id);
+      });
+      var toc = document.querySelector('main h2');
+      if (toc) toc.id = toc.id || 'toc';
+
+      document.querySelectorAll('pre > code.language-mermaid').forEach(function (code) {
+        var box = document.createElement('div');
+        box.className = 'mermaid';
+        box.textContent = code.textContent;
+        code.parentElement.replaceWith(box);
+      });
+      if (document.querySelector('.mermaid')) {
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.textContent = "import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });";
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
+</body>
+</html>

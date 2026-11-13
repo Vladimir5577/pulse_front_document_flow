@@ -2,6 +2,7 @@
 
 > Дата среза: **13.11.2026**. Продолжать можно с этого документа.
 > План и статус этапов: [`weighing-web-migration-plan.md`](./weighing-web-migration-plan.md).
+> Полное описание проекта: [`weighing-full-guide.md`](./weighing-full-guide.md) ([HTML](./weighing-full-guide.html)).
 > Регламент пилота: [`weighing-pilot-runbook.md`](./weighing-pilot-runbook.md).
 > Результаты обследования легаси: [`weighing-analysis/`](./weighing-analysis/).
 

@@ -2,6 +2,7 @@
 
 > Срез: 13.11.2026. Тег: `weighing-pilot-2026-11-13`.
 > Технический контекст: [`weighing-handoff.md`](./weighing-handoff.md), план: [`weighing-web-migration-plan.md`](./weighing-web-migration-plan.md),
+> полное описание: [`weighing-full-guide.md`](./weighing-full-guide.md),
 > готовность: раздел 0.2 плана, решения: [`adr/`](./adr/).
 
 ## 1. Цель пилота

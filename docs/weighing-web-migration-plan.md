@@ -1,6 +1,7 @@
 # План перевода WeightingApp 1.3.0.19 в веб
 
 > Передача в новую сессию: [`weighing-handoff.md`](./weighing-handoff.md) — состояние, запуск, ограничения и следующие шаги.
+> Полное описание проекта и функционала: [`weighing-full-guide.md`](./weighing-full-guide.md) ([HTML](./weighing-full-guide.html)).
 
 > Статус: в работе. Этапы 0–1 выполнены, этап 2 — в работе (справочники готовы, ETL и RBAC впереди).
 > Источник: декомпиляция `D:\developmentProjects\Debug 26062025` (ILSpy): `WeightingApp.exe`, `.BL`, `.Data`, `.Terminal`, `.SKUD`, `.Scoreboard`, `.VideoSurveillance`, `.AxleLoad`, `.Speech`, `.C1Insertion`, `.Exports`, `.EmailPost`, `.Reports`, `.UsbKeyReader`, `WeightingAppCom`.
