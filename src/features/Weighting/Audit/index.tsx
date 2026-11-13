@@ -54,12 +54,22 @@ const SETTINGS_SCOPE_LABEL: Record<string, string> = {
   camera: 'Камера',
   license: 'Лицензия',
   station: 'Станция',
+  'profile:scoreboard': 'Табло',
+  'profile:speech': 'Звук и речь',
+  'profile:skud': 'СКУД',
+  'profile:email': 'E-mail',
+  'profile:integration': 'Интеграция',
+  'profile:c1': '1С',
+  'profile:axle': 'Оси',
+  'profile:kfkh': 'КФХ',
 };
 
 const SETTINGS_ACTION_LABEL: Record<string, string> = {
   created: 'Создано',
   updated: 'Изменено',
   deleted: 'Удалено',
+  draft_saved: 'Черновик',
+  applied: 'Применено',
 };
 
 function formatDateTime(value: string): string {
@@ -199,7 +209,7 @@ export default function AuditJournal() {
         </div>
         <p className="text-muted max-w-3xl text-sm">
           История действий по рейсам: создание, закрытие, отмена, правка и поточный режим.
-          Для правок показывается diff «было → стало».
+          Для правок и реквизитов документов показывается diff «было → стало».
         </p>
       </header>
 
@@ -499,7 +509,8 @@ export default function AuditJournal() {
         <Card.Header>
           <Card.Title className="text-base">Изменения настроек</Card.Title>
           <Card.Description className="text-xs">
-            Поля рейса, станции, камеры и лицензии: кто и когда изменил.
+            Поля рейса, профили оборудования, станции, камеры и лицензии: кто, когда и какая
+            версия.
           </Card.Description>
         </Card.Header>
         <Card.Content>
@@ -541,6 +552,9 @@ export default function AuditJournal() {
                         <Table.Cell>{item.entityId || '—'}</Table.Cell>
                         <Table.Cell>
                           {SETTINGS_ACTION_LABEL[item.action] ?? item.action}
+                          {item.version ? (
+                            <span className="text-muted ml-1 text-[11px]">v{item.version}</span>
+                          ) : null}
                         </Table.Cell>
                         <Table.Cell>{item.userName || '—'}</Table.Cell>
                         <Table.Cell>
