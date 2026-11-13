@@ -1362,3 +1362,38 @@ import?dryRun=1: dryRun=true, imported=1, в БД 0 записей
 
 Ограничения: пресеты хранят только строковые фильтры; избранное не выводится отдельной
 страницей (только фильтр каталога); проверка импорта не проверяет уникальность записей.
+
+### 9.23 Камеры, аудит настроек, лицензии, эксплуатация
+
+- **Камеры** — `GET /cameras`, `PUT /cameras/{id}` поверх `settings_video_surveillance`;
+  экран `/weighing/cameras` (W009), пароль камеры в портал не отдаётся.
+- **Аудит настроек** — `settings_audit` и `GET /settings-audit`; пишутся поля рейса,
+  станции, камеры и лицензии, блок «Изменения настроек» на `/weighing/audit`.
+- **Лицензии** — `weighing_license` + `/licenses` CRUD; экран `/weighing/licenses`
+  (реестр модулей, срок, места), без проверки Guardant.
+- **Rate limit** — in-memory token bucket 30 rps / burst 60 на IP для `/spa/api/weighing`,
+  ответ 429 с `Retry-After`.
+- **Security headers** — `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`, `X-DNS-Prefetch-Control`; HSTS только в production; CSP не задан.
+- **Ретенция фото** — `tools/cleanup_photos.ps1|sh` (файлы + `weighting_photo`, `-DryRun`).
+- **Проверка restore** — `tools/verify_backup.ps1|sh`: временная БД, `pg_restore`,
+  подсчёт `weighing`/`weighing_measurement`/`dir_users`/`schema_migrations`, drop.
+- **E2E отчётов** — `analytics_platform/e2e/reports.ps1`: healthz, каталог, журнал HTML/XLSX,
+  агрегаты, бланки по рейсу, 4xx на неизвестный код, избранное.
+- **Документация** — `docs/weighing-glossary.md`, `docs/adr/0002-settings-cameras-licenses.md`.
+
+Проверено:
+
+```
+cameras: 200; PUT camera 200; settings-audit: 3 записи (app/camera/license)
+licenses: create 201, update 200, delete 200
+rate limit: 120 параллельных → 61×200, 59×429
+headers: nosniff / SAMEORIGIN / strict-origin / permissions-policy
+cleanup_photos -Days 0 -DryRun: 2 записи, файлы уже отсутствуют
+verify_backup: sessions=7 measurements=12 users=1 migrations=16, temp DB удалена
+e2e/reports.ps1: все проверки пройдены (21 отчёт, 6 бланков, 4xx, избранное)
+```
+
+Ограничения: лицензии — ручной реестр; камеры без пароля и без применения агентом;
+rate limit на инстанс, без Redis; CSP не настроен; ретенция фото и проверка restore —
+внешние скрипты; аудит настроек чистится вручную.

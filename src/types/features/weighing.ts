@@ -336,6 +336,58 @@ export interface WeighingStation {
   updatedAt: string | null;
 }
 
+export interface WeighingCamera {
+  id: number;
+  enable: boolean;
+  name: string;
+  ip: string;
+  port: number;
+  login: string;
+  waitTime: number;
+  tryTimes: number;
+  streamTypeMini: number;
+  streamTypeFull: number;
+  platformNumber: number;
+  weightRoomName: string;
+  updatedAt: string | null;
+}
+
+export type WeighingCameraPayload = Omit<
+  WeighingCamera,
+  'id' | 'weightRoomName' | 'updatedAt'
+>;
+
+export interface WeighingLicense {
+  id: number;
+  name: string;
+  moduleCode: string;
+  validUntil: string | null;
+  seats: number;
+  active: boolean;
+  notes: string;
+  updatedAt: string | null;
+}
+
+export type WeighingLicensePayload = Omit<WeighingLicense, 'id' | 'updatedAt'>;
+
+export interface WeighingSettingsAuditItem {
+  id: number;
+  scope: string;
+  entityId: number;
+  action: string;
+  userId: number;
+  userName: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface WeighingSettingsAuditResponse {
+  items: WeighingSettingsAuditItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface WeighingUser {
   id: number;
   name: string;

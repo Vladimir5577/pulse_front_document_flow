@@ -3,6 +3,7 @@ import { store } from '@/redux/store';
 import type {
   WeighingAuditJournalResponse,
   WeighingDictionaryAuditResponse,
+  WeighingSettingsAuditResponse,
 } from '@/types/features/weighing';
 
 const BASE = '/spa/api/weighing';
@@ -42,6 +43,21 @@ export async function fetchAuditJournal(
   }
 
   return apiFetch<WeighingAuditJournalResponse>(`${BASE}/audit?${query.toString()}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function fetchSettingsAudit(params: {
+  page?: number;
+  pageSize?: number;
+}): Promise<WeighingSettingsAuditResponse> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? 10),
+  });
+  return apiFetch<WeighingSettingsAuditResponse>(`${BASE}/settings-audit?${query.toString()}`, {
     method: 'GET',
     credentials: 'include',
     headers: authHeaders(),

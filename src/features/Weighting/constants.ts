@@ -75,6 +75,18 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     description: 'Весовые и терминалы',
     status: 'ready',
   },
+  {
+    href: '/weighing/cameras',
+    label: 'Камеры',
+    description: 'Видеонаблюдение весовой',
+    status: 'ready',
+  },
+  {
+    href: '/weighing/licenses',
+    label: 'Лицензии',
+    description: 'Модули, срок действия, места',
+    status: 'ready',
+  },
 ] as const;
 
 export const WEIGHING_STATUS_LABEL: Record<WeighingSection['status'], string> = {

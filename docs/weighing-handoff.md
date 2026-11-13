@@ -137,9 +137,9 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена, чёрные списки ТС/прицепа/водителя, ручной и нулевой вес для первого/поточного взвешивания (W010/W011).
 - **Этап 5** — журнал рейсов: фильтры (статус-табы, поиск, период, груз, операция, водитель, контрагент, перевозчик), пресеты и колонки на пользователя (сервер), сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка рейса (W008) с audit trail; отмена/восстановление и массовые операции; журнал аудита (рейсы и справочники, CSV/XLSX).
 - **Этап 6 (MVP)** — отчёты и документы: каталог с поиском, группами и избранным, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты с мультифильтрами, карточка ТС с фото, талон (6 вариантов), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
-- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и планировщик, очистка аудита, OpenAPI; право W009.
+- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), камеры (`settings_video_surveillance`, W009), аудит настроек (`settings_audit`), реестр лицензий (`weighing_license`), healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и их проверка, ретенция фото, планировщик, очистка аудита, OpenAPI; rate limit и security headers; право W009.
 
-Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
+Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings`, `/weighing/stations`, `/weighing/cameras`, `/weighing/licenses`.
 
 ## 6. API (основное)
 
@@ -181,6 +181,13 @@ GET    /spa/api/weighing/journal/preferences                фильтры/ко�
 PUT    /spa/api/weighing/journal/preferences                сохранить фильтры/колонки
 GET    /spa/api/weighing/settings/app                       настройки полей рейса
 PUT    /spa/api/weighing/settings/app                       сохранить настройки (W009)
+GET    /spa/api/weighing/cameras                            камеры весовой (W009)
+PUT    /spa/api/weighing/cameras/{id}                       сохранить камеру (W009)
+GET    /spa/api/weighing/licenses                           реестр лицензий (W009)
+POST   /spa/api/weighing/licenses                           создать лицензию (W009)
+PUT    /spa/api/weighing/licenses/{id}                      изменить лицензию (W009)
+DELETE /spa/api/weighing/licenses/{id}                      удалить лицензию (W009)
+GET    /spa/api/weighing/settings-audit?page&pageSize       аудит настроек (W009)
 GET    /spa/api/weighing/audit                              журнал аудита (page, action, search, период)
 GET    /spa/api/weighing/audit/export.csv                   экспорт журнала аудита
 GET    /spa/api/weighing/audit/export.xlsx                  экспорт журнала аудита XLSX
@@ -232,6 +239,7 @@ PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить ре
 | `0013_dictionary_audit_prefs.sql` | аудит справочников, настройки журнала пользователя |
 | `0014_station_terminal.sql` | терминал весовой по умолчанию |
 | `0015_presets_favorites.sql` | пресеты фильтров и избранные отчёты |
+| `0016_settings_audit_licenses.sql` | аудит настроек и реестр лицензий |
 
 Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
@@ -297,13 +305,22 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 
 Скрипты ожидают сервис на 8089, агент на 8095 и (для portal-сценариев) Next на 3002.
 
+Эксплуатационные скрипты:
+
+- `tools/cleanup_photos.ps1` / `.sh` — удаление фото и строк `weighting_photo` старше N дней
+  (`-DryRun` / `DRY_RUN=1`);
+- `tools/verify_backup.ps1` / `.sh` — restore дампа во временную БД, подсчёт таблиц, удаление БД;
+- `e2e/reports.ps1` в портале — проверка каталога, журнала и бланков по API (healthz, HTML/XLSX,
+  404, избранное).
+
 ## 10. Ограничения и технический долг
 
 - `AUTH_MODE=dev` всегда даёт system/root. Production: `jwt` + публичный ключ Symfony.
 - Авто-провижининг пользователей: группа 2, весовая 1. Мультистанционная привязка — позже.
 - Dev-прокси команд агента (`WEIGHING_AGENT_PROXY_ENABLED=1`) не авторизован; в production заменить.
 - HMAC-ключ и станционный токен — dev-значения.
-- Фото хранятся в локальном volume, не в MinIO; ретенции нет, дубликаты при повторной загрузке возможны.
+- Фото хранятся в локальном volume, не в MinIO; ретенция — внешний скрипт `tools/cleanup_photos.*`, автоматического расписания в сервисе нет; дубликаты при повторной загрузке возможны.
+- Rate limit — in-memory token bucket на инстанс (30 rps, burst 60), без Redis; security headers — в Next, CSP не задан.
 - `dir_invoice` создаётся без номера/цены/НДС; одна строка на рейс.
 - Flow-режим: тара в `handle_second_weight`, отдельного измерения для тары нет.
 - Реальные RTSP/Hikvision-камеры не реализованы (только эмулятор).
@@ -349,15 +366,18 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 4. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
 5. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
 6. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
-7. **Этап 7 (продолжение)** — остальные блоки настроек, экран станций и оборудования, лицензии.
+7. **Этап 7 (продолжение)** — остальные блоки настроек (СКУД, табло, звук, интеграции, e-mail, 1С, оси, КФХ), удалённое применение конфигурации агентом, версионирование; камеры, аудит настроек и реестр лицензий уже есть.
 8. **RBAC UI (продолжение)** — привязка пользователей к весовым и аудит входов (матрица прав групп уже есть).
 9. **Печать** — серверный PDF, матричные/этикеточные принтеры (HTML-печать и XLSX журнала уже есть).
+10. **Эксплуатация** — расписание `tools/cleanup_photos.*` и `tools/verify_backup.*`, алерты по метрикам и 429.
 
 ## 12. Артефакты обследования
 
 - `docs/weighing-analysis/workflow.md` — процесс, железо, протоколы, интеграции.
 - `docs/weighing-analysis/reports.md` — журналы, 74 отчёта, документы, экспорт.
 - `docs/weighing-analysis/settings.md` — настройки, права, лицензии, интеграции.
+- `docs/weighing-glossary.md` — глоссарий домена «Весовая».
+- `docs/adr/0001-reports-native-html.md`, `docs/adr/0002-settings-cameras-licenses.md` — решения по отчётам и настройкам.
 - Исходные бинарники: `D:\developmentProjects\Debug 26062025` (только бинарники, исходников нет).
 - Декомпиляция (временная, может быть очищена): `C:\Users\dorimar\AppData\Local\Temp\opencode\ilspy\out`.
 - Модель сущностей (TSV): `C:\Users\dorimar\AppData\Local\Temp\opencode\weighing\model_dump.tsv`.
@@ -392,4 +412,6 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Статус-табы и фильтры журнала, планировщик бэкапов, e2e отчётов, ADR.
 - [x] Расширенные фильтры и пресеты журнала, пользователи с группой/пагинацией.
 - [x] Поиск/группы/избранное отчётов, шаблон и dry-run импорта.
+- [x] Камеры и аудит настроек, реестр лицензий, rate limit и security headers.
+- [x] Ретенция фото, автоматическая проверка restore, e2e-скрипт отчётов.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.

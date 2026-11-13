@@ -17,12 +17,16 @@ import {
 } from '@heroui/react';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { WeighingAuditJournalItem, WeighingDictionaryAuditItem } from '@/types/features/weighing';
+import type {
+  WeighingAuditJournalItem,
+  WeighingDictionaryAuditItem,
+  WeighingSettingsAuditItem,
+} from '@/types/features/weighing';
 
 import { downloadAuthedFile } from '@/lib/download';
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
-import { fetchAuditJournal, fetchDictionaryAudit } from './api';
+import { fetchAuditJournal, fetchDictionaryAudit, fetchSettingsAudit } from './api';
 
 const PAGE_SIZE = 25;
 
@@ -45,6 +49,19 @@ const ACTION_OPTIONS = [
   { value: 'document_saved', label: 'Документ' },
 ] as const;
 
+const SETTINGS_SCOPE_LABEL: Record<string, string> = {
+  app: 'Поля рейса',
+  camera: 'Камера',
+  license: 'Лицензия',
+  station: 'Станция',
+};
+
+const SETTINGS_ACTION_LABEL: Record<string, string> = {
+  created: 'Создано',
+  updated: 'Изменено',
+  deleted: 'Удалено',
+};
+
 function formatDateTime(value: string): string {
   return new Date(value).toLocaleString('ru-RU');
 }
@@ -66,6 +83,9 @@ export default function AuditJournal() {
   const [dictLoading, setDictLoading] = useState(true);
   const [dictCode, setDictCode] = useState('');
   const [dictAction, setDictAction] = useState('all');
+
+  const [settingsItems, setSettingsItems] = useState<WeighingSettingsAuditItem[]>([]);
+  const [settingsLoading, setSettingsLoading] = useState(true);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -103,6 +123,29 @@ export default function AuditJournal() {
   useEffect(() => {
     loadDictionaryAudit();
   }, [loadDictionaryAudit]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSettingsAudit({ pageSize: 10 })
+      .then((response) => {
+        if (!cancelled) {
+          setSettingsItems(response.items);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSettingsItems([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setSettingsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const applyFilters = () => {
@@ -442,6 +485,69 @@ export default function AuditJournal() {
                         <Table.Cell>{item.recordId || '—'}</Table.Cell>
                         <Table.Cell>{DICT_ACTION_LABEL[item.action] ?? item.action}</Table.Cell>
                         <Table.Cell>{item.userName || '—'}</Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          )}
+        </Card.Content>
+      </Card>
+
+      <Card className="border border-separator">
+        <Card.Header>
+          <Card.Title className="text-base">Изменения настроек</Card.Title>
+          <Card.Description className="text-xs">
+            Поля рейса, станции, камеры и лицензии: кто и когда изменил.
+          </Card.Description>
+        </Card.Header>
+        <Card.Content>
+          {settingsLoading && settingsItems.length === 0 ? (
+            <div className="flex justify-center py-8">
+              <Spinner color="accent" />
+            </div>
+          ) : settingsItems.length === 0 ? (
+            <p className="text-muted py-4 text-sm">Изменений настроек нет.</p>
+          ) : (
+            <Table variant="primary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Аудит настроек" className="min-w-[900px]">
+                  <Table.Header
+                    columns={[
+                      { id: 'date', name: 'Дата', className: 'w-[170px]' },
+                      { id: 'scope', name: 'Раздел', className: 'w-[140px]' },
+                      { id: 'entity', name: 'Объект', className: 'w-[90px]' },
+                      { id: 'action', name: 'Действие', className: 'w-[120px]' },
+                      { id: 'user', name: 'Пользователь', className: 'w-[160px]' },
+                      { id: 'payload', name: 'Данные', className: 'min-w-[260px]' },
+                    ]}
+                  >
+                    {(column) => (
+                      <Table.Column isRowHeader={column.id === 'date'}>
+                        {column.name}
+                      </Table.Column>
+                    )}
+                  </Table.Header>
+                  <Table.Body>
+                    {settingsItems.map((item) => (
+                      <Table.Row key={item.id} id={String(item.id)}>
+                        <Table.Cell>
+                          <span className="text-muted text-xs">{formatDateTime(item.createdAt)}</span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          {SETTINGS_SCOPE_LABEL[item.scope] ?? item.scope}
+                        </Table.Cell>
+                        <Table.Cell>{item.entityId || '—'}</Table.Cell>
+                        <Table.Cell>
+                          {SETTINGS_ACTION_LABEL[item.action] ?? item.action}
+                        </Table.Cell>
+                        <Table.Cell>{item.userName || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <code className="text-muted line-clamp-2 block text-[11px]">
+                            {JSON.stringify(item.payload)}
+                          </code>
+                        </Table.Cell>
                       </Table.Row>
                     ))}
                   </Table.Body>
