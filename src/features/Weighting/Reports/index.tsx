@@ -26,7 +26,7 @@ import type {
   WeighingSession,
 } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
 import { DocumentDialog, type DocumentPreviewRequest } from './DocumentDialog';
 import { MultiSelect } from './MultiSelect';
 import { ReportPreview } from './ReportPreview';
@@ -393,18 +393,25 @@ export default function Reports() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Отчёты и документы</h1>
-          <Chip color="accent" size="sm" variant="soft">
-            Этап 6
+    <WeightingPage
+      description="Печатные формы формируются сервером весовой и открываются в браузере: журнал с XLSX, карточка ТС, ТТН и ТОРГ-12 — с печатью и сохранением реквизитов на рейсе."
+      eyebrow="Документы"
+      icon={<ChartColumn className="size-5" />}
+      title="Отчёты и документы"
+      actions={
+        <>
+          <Chip size="sm" variant="secondary">
+            {catalog.length} отчётов
           </Chip>
           <Button size="sm" variant="secondary" onPress={() => setSettingsOpen(true)}>
             Реквизиты организации
           </Button>
-          <TextField className="w-[240px]">
+        </>
+      }
+    >
+      <section className="border-separator/60 bg-surface rounded-xl border p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <TextField className="min-w-0 flex-1 sm:w-64 sm:flex-none">
             <Label className="sr-only">Поиск отчёта</Label>
             <Input
               fullWidth
@@ -435,12 +442,11 @@ export default function Reports() {
             />
             Только избранные
           </label>
+          <span className="text-muted ml-auto text-xs">
+            {journalReport ? 'журналы · агрегаты · документы' : 'журналы · документы'}
+          </span>
         </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Печатные формы формируются сервером весовой и открываются в браузере: журнал — с выгрузкой
-          XLSX, карточка ТС, ТТН и ТОРГ-12 — с печатью и сохранением реквизитов на рейсе.
-        </p>
-      </header>
+      </section>
 
       {catalogError ? <p className="text-danger text-sm">{catalogError}</p> : null}
 
@@ -455,7 +461,7 @@ export default function Reports() {
               {journalReport?.group ?? 'Журналы и реестры'}
             </h2>
 
-            <Card className="border border-separator">
+            <Card className="border-separator/60 bg-surface rounded-xl border">
               <Card.Header className="flex flex-row items-start justify-between gap-3">
                 <div className="space-y-1">
                   <Card.Title className="flex items-center gap-2 text-base">
@@ -479,7 +485,7 @@ export default function Reports() {
                 </Chip>
               </Card.Header>
 
-              <Card.Content className="grid gap-3 lg:grid-cols-[150px_150px_170px_1fr_auto] lg:items-end">
+              <Card.Content className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[150px_150px_170px_1fr_auto] xl:items-end">
                 <TextField className="w-full">
                   <Label>С даты</Label>
                   <Input
@@ -523,7 +529,7 @@ export default function Reports() {
                   </Select.Popover>
                 </Select>
 
-                <TextField className="w-full">
+                <TextField className="w-full sm:col-span-2 xl:col-span-1">
                   <Label>Поиск</Label>
                   <Input
                     fullWidth
@@ -557,8 +563,11 @@ export default function Reports() {
             {otherJournalReports.length > 0 ? (
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {otherJournalReports.map((report) => (
-                  <Card key={report.code} className="border border-separator">
-                    <Card.Header className="space-y-1">
+                  <Card
+                    key={report.code}
+                    className="border-separator/60 bg-surface flex flex-col rounded-xl border"
+                  >
+                    <Card.Header className="flex flex-col items-start gap-1">
                       <Card.Title className="flex items-center gap-2 text-base">
                         <ListCheck className="text-accent size-4" />
                         {report.title}
@@ -610,7 +619,7 @@ export default function Reports() {
               Агрегаты
             </h2>
 
-            <Card className="border border-separator">
+            <Card className="border-separator/60 bg-surface rounded-xl border">
               <Card.Header className="flex flex-row flex-wrap items-end justify-between gap-3">
                 <div className="space-y-1">
                   <Card.Title className="text-base">Сводные отчёты за период</Card.Title>
@@ -737,7 +746,7 @@ export default function Reports() {
               Документы по рейсу
             </h2>
 
-            <Card className="border border-separator">
+            <Card className="border-separator/60 bg-surface rounded-xl border">
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <Card.Title className="text-base">Выбор рейса</Card.Title>
@@ -875,8 +884,11 @@ export default function Reports() {
                     report.code === 'uploading-certificate';
 
                   return (
-                    <Card key={report.code} className="border border-separator">
-                      <Card.Header className="space-y-1">
+                    <Card
+                      key={report.code}
+                      className="border-separator/60 bg-surface flex flex-col rounded-xl border"
+                    >
+                      <Card.Header className="flex flex-col items-start gap-1">
                         <Card.Title className="flex items-center gap-2 text-base">
                           <Icon className="text-accent size-4" />
                           {report.title}
@@ -1049,6 +1061,6 @@ export default function Reports() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
-    </main>
+    </WeightingPage>
   );
 }
