@@ -2,6 +2,7 @@
 
 > Дата среза: **13.11.2026**. Продолжать можно с этого документа.
 > План и статус этапов: [`weighing-web-migration-plan.md`](./weighing-web-migration-plan.md).
+> Регламент пилота: [`weighing-pilot-runbook.md`](./weighing-pilot-runbook.md).
 > Результаты обследования легаси: [`weighing-analysis/`](./weighing-analysis/).
 
 ## 0. TL;DR для нового агента
@@ -448,6 +449,7 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - `docs/weighing-analysis/reports.md` — журналы, 74 отчёта, документы, экспорт.
 - `docs/weighing-analysis/settings.md` — настройки, права, лицензии, интеграции.
 - `docs/weighing-glossary.md` — глоссарий домена «Весовая».
+- `docs/weighing-pilot-runbook.md` — регламент пилота: тень-режим, переключение, откат, обучение.
 - `docs/adr/0001-reports-native-html.md`, `docs/adr/0002-settings-cameras-licenses.md`, `docs/adr/0003-settings-profiles-report-cache.md` — решения по отчётам, настройкам и кэшу.
 - Исходные бинарники: `D:\developmentProjects\Debug 26062025` (только бинарники, исходников нет).
 - Декомпиляция (временная, может быть очищена): `C:\Users\dorimar\AppData\Local\Temp\opencode\ilspy\out`.
@@ -527,6 +529,7 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 2. `Талон: Code128 без внешних сервисов; аудит документов с diff полей`
 3. `Отчёты: очередь заданий и кэш; аудит входов в auth middleware`
 4. `CI, OpenAPI, e2e и документация пилотной готовности`
+5. `Регламент пилота: тень-режим, переключение и откат`
 
 Новое в БД (миграции `0017`, `0018`):
 
