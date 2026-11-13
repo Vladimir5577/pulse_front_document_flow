@@ -14,13 +14,13 @@
 
 ## 1. Репозитории и состояние
 
-| Репозиторий | Роль | Ветка | HEAD | Remote |
+| Репозиторий | Роль | Ветка | Срез | Remote |
 |---|---|---|---|---|
-| `analytics_platform` | Next.js UI | `feature/weighing-web` | `ae9ed9af` | `https://gitflic.ru/project/vladimir5577/analytics_platform.git` |
-| `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | `49c13df` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
-| `weighing_station_agent` | Windows-служба железа | `master` | `a8c692b` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
+| `analytics_platform` | Next.js UI | `feature/weighing-web` | тег `weighing-mvp-2026-11-13` | `https://gitflic.ru/project/vladimir5577/analytics_platform.git` |
+| `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
+| `weighing_station_agent` | Windows-служба железа | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
 
-Все три запушены, рабочие копии чистые. Теги: `weighing-mvp-2026-11-13` (см. `git tag`).
+Все три запушены, рабочие копии чистые. Актуальные хеши: `git rev-parse --short HEAD` в каждом репозитории; срез зафиксирован тегом `weighing-mvp-2026-11-13`.
 
 Инструменты Go/.NET установлены на машине:
 - Go 1.27.4 (`C:\Program Files\Go\bin`).
