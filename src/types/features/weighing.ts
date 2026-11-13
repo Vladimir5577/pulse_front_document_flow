@@ -377,12 +377,49 @@ export interface WeighingSettingsAuditItem {
   action: string;
   userId: number;
   userName: string;
+  version: number;
   payload: Record<string, unknown>;
   createdAt: string;
 }
 
 export interface WeighingSettingsAuditResponse {
   items: WeighingSettingsAuditItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export type WeighingSettingsValues = Record<string, string | number | boolean>;
+
+export interface WeighingSettingsProfile {
+  scope: string;
+  draft: WeighingSettingsValues;
+  applied: WeighingSettingsValues;
+  version: number;
+  updatedAt: string | null;
+  updatedByName: string;
+  appliedAt: string | null;
+  appliedByName: string;
+}
+
+export interface WeighingAgentSettings {
+  scopes: Record<string, { version: number; values: WeighingSettingsValues }>;
+  updatedAt: string | null;
+}
+
+export interface WeighingLoginAuditItem {
+  id: number;
+  userId: number;
+  username: string;
+  ip: string;
+  userAgent: string;
+  result: string;
+  reason: string;
+  createdAt: string;
+}
+
+export interface WeighingLoginAuditResponse {
+  items: WeighingLoginAuditItem[];
   page: number;
   pageSize: number;
   total: number;
