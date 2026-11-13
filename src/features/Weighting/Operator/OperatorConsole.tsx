@@ -31,6 +31,7 @@ import type { WeighingAppSettings, WeighingPass, WeighingSession } from '@/types
 
 import { AgentLivePanel, formatTonnes } from '../Agent/AgentLivePanel';
 import { useAgentWeight } from '../Agent/useAgentWeight';
+import { fetchWeighingPermissions } from '../permissionsApi';
 import { fetchAppSettings } from '../Settings/settingsApi';
 import { PassPanel } from './PassPanel';
 import { useDictionaryOptions, type DictionaryOption } from './useDictionaryOptions';
@@ -133,6 +134,9 @@ export function OperatorConsole() {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [appSettings, setAppSettings] = useState<WeighingAppSettings | null>(null);
+  const [manualWeightKg, setManualWeightKg] = useState('');
+  const [canManual, setCanManual] = useState(false);
+  const [canZero, setCanZero] = useState(false);
   const [agentPending, setAgentPending] = useState(false);
   const [selectedPass, setSelectedPass] = useState<WeighingPass | null>(null);
   const [passRefreshKey, setPassRefreshKey] = useState(0);
@@ -157,6 +161,19 @@ export function OperatorConsole() {
       })
       .catch(() => {
         // Без настроек показываем все поля: сервер всё равно проверит обязательные.
+      });
+
+    fetchWeighingPermissions()
+      .then((permissions) => {
+        if (cancelled) {
+          return;
+        }
+        const codes = permissions.permissions;
+        setCanManual(permissions.isRoot || codes.includes('W010'));
+        setCanZero(permissions.isRoot || codes.includes('W011'));
+      })
+      .catch(() => {
+        // Без прав ручной ввод просто скрыт.
       });
 
     return () => {
@@ -185,7 +202,15 @@ export function OperatorConsole() {
   };
 
   const isOnline = connection === 'online' && snapshot?.connected === true;
-  const canSave = isOnline && snapshot?.stable === true && !saving && !agentPending;
+  const manualMode = canManual && manualWeightKg.trim() !== '';
+  const manualValue = Number(manualWeightKg.replace(',', '.'));
+  const manualValid =
+    manualMode &&
+    Number.isFinite(manualValue) &&
+    (manualValue > 0 || (manualValue === 0 && canZero));
+  const canSave = manualMode
+    ? manualValid && !saving && !agentPending
+    : isOnline && snapshot?.stable === true && !saving && !agentPending;
 
   const handleSimulate = async (weightKg: number | null) => {
     setAgentPending(true);
@@ -240,17 +265,26 @@ export function OperatorConsole() {
       toast.error('Укажите номер транспортного средства');
       return;
     }
-    if (!snapshot?.stable) {
+    if (!manualMode && !snapshot?.stable) {
       toast.error('Вес не стабилен — сохранение запрещено');
+      return;
+    }
+    if (manualMode && !manualValid) {
+      toast.error(
+        manualValue === 0 && !canZero
+          ? 'Нет права на нулевой вес'
+          : 'Укажите корректный ручной вес',
+      );
       return;
     }
 
     setAgentPending(true);
     try {
-      const measurement = await captureMeasurement();
+      const measurement = manualMode ? undefined : await captureMeasurement();
       const session = await dispatch(
         createWeighingSession({
-          measurement,
+          ...(measurement ? { measurement } : {}),
+          manualWeightKg: manualMode ? manualValue : null,
           transportNumber: form.transportNumber.trim(),
           trailerNumber: form.trailerNumber.trim(),
           driverName: form.driverName.trim(),
@@ -264,8 +298,11 @@ export function OperatorConsole() {
       ).unwrap();
 
       toast.success(`Рейс №${session.id} сохранён: ${formatTonnes(session.firstWeightKg)} т`);
-      await savePhoto(session.id, true);
+      if (isOnline) {
+        await savePhoto(session.id, true);
+      }
       setForm(EMPTY_FORM);
+      setManualWeightKg('');
       setSelectedPass(null);
       refresh();
     } catch (createError) {
@@ -282,8 +319,16 @@ export function OperatorConsole() {
       toast.error('Укажите номер транспортного средства');
       return;
     }
-    if (!snapshot?.stable) {
+    if (!manualMode && !snapshot?.stable) {
       toast.error('Вес не стабилен — сохранение запрещено');
+      return;
+    }
+    if (manualMode && !manualValid) {
+      toast.error(
+        manualValue === 0 && !canZero
+          ? 'Нет права на нулевой вес'
+          : 'Укажите корректный ручной вес',
+      );
       return;
     }
 
@@ -292,17 +337,19 @@ export function OperatorConsole() {
       toast.error('Укажите тару больше нуля');
       return;
     }
-    if (tare >= snapshot.weightKg) {
+    const gross = manualMode ? manualValue : (snapshot?.weightKg ?? 0);
+    if (tare >= gross) {
       toast.error('Тара должна быть меньше брутто');
       return;
     }
 
     setAgentPending(true);
     try {
-      const measurement = await captureMeasurement();
+      const measurement = manualMode ? undefined : await captureMeasurement();
       const session = await dispatch(
         createFlowWeighingSession({
-          measurement,
+          ...(measurement ? { measurement } : {}),
+          manualWeightKg: manualMode ? manualValue : null,
           transportNumber: form.transportNumber.trim(),
           trailerNumber: form.trailerNumber.trim(),
           driverName: form.driverName.trim(),
@@ -320,8 +367,11 @@ export function OperatorConsole() {
         `Поточный рейс №${session.id}: брутто ${formatTonnes(session.firstWeightKg)} т, ` +
           `тара ${formatTonnes(tare)} т, нетто ${formatTonnes(session.netWeightKg ?? 0)} т`,
       );
-      await savePhoto(session.id, true);
+      if (isOnline) {
+        await savePhoto(session.id, true);
+      }
       setForm(EMPTY_FORM);
+      setManualWeightKg('');
       setSelectedPass(null);
       setTareKg('');
       refresh();
@@ -506,6 +556,18 @@ export function OperatorConsole() {
               onChange={(value) => setForm((prev) => ({ ...prev, operationTypeId: value }))}
             />
           ) : null}
+          {canManual ? (
+            <TextField className="w-full">
+              <Label>Ручной вес, кг</Label>
+              <Input
+                fullWidth
+                inputMode="decimal"
+                placeholder={canZero ? '0 — нулевой вес' : 'Только при неисправных весах'}
+                value={manualWeightKg}
+                onChange={(event) => setManualWeightKg(event.target.value)}
+              />
+            </TextField>
+          ) : null}
           {flowMode ? (
             <TextField className="w-full">
               <Label>Тара, кг</Label>
@@ -521,11 +583,13 @@ export function OperatorConsole() {
         </Card.Content>
         <Card.Footer className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted text-xs">
-            {snapshot?.stable
-              ? flowMode
-                ? `Брутто ${formatTonnes(snapshot.weightKg)} т · тара ${tareKg || '—'} кг`
-                : `Готово к сохранению: ${formatTonnes(snapshot.weightKg)} т`
-              : 'Ожидание стабильного веса на платформе'}
+            {manualMode
+              ? `Ручной вес: ${manualWeightKg} кг`
+              : snapshot?.stable
+                ? flowMode
+                  ? `Брутто ${formatTonnes(snapshot.weightKg)} т · тара ${tareKg || '—'} кг`
+                  : `Готово к сохранению: ${formatTonnes(snapshot.weightKg)} т`
+                : 'Ожидание стабильного веса на платформе'}
           </p>
           <Button
             isDisabled={!canSave || (flowMode && !tareKg.trim())}

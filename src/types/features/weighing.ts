@@ -145,7 +145,8 @@ export interface WeighingSessionListResponse {
 }
 
 export interface CreateWeighingSessionPayload {
-  measurement: WeighingMeasurement;
+  measurement?: WeighingMeasurement;
+  manualWeightKg?: number | null;
   transportNumber: string;
   trailerNumber: string;
   driverName: string;
