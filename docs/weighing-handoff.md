@@ -1,0 +1,275 @@
+# Weighting — передача в новую сессию
+
+> Дата среза: **13.11.2026**. Продолжать можно с этого документа.
+> План и статус этапов: [`weighing-web-migration-plan.md`](./weighing-web-migration-plan.md).
+> Результаты обследования легаси: [`weighing-analysis/`](./weighing-analysis/).
+
+## 0. TL;DR для нового агента
+
+1. Прочитай этот файл и `docs/weighing-web-migration-plan.md`.
+2. Проверь состояние: `git status` в трёх репозиториях, `docker compose ps`, `curl http://127.0.0.1:8089/healthz`.
+3. Запусти при необходимости: PostgreSQL + сервис (Docker), Station Agent (`dotnet run`), портал (`npm run dev`).
+4. Следующая крупная задача — **отчёты и документы (этап 6)**; альтернативы — журналы аудита/КФХ, реальные камеры, СКУД.
+5. Не сбрасывай БД и не удаляй `../postgres_data_weighing` — там тестовые рейсы, пропуска и фото.
+
+## 1. Репозитории и состояние
+
+| Репозиторий | Роль | Ветка | HEAD | Remote |
+|---|---|---|---|---|
+| `analytics_platform` | Next.js UI | `feature/weighing-web` | `ae9ed9af` | `https://gitflic.ru/project/vladimir5577/analytics_platform.git` |
+| `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | `49c13df` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
+| `weighing_station_agent` | Windows-служба железа | `master` | `a8c692b` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
+
+Все три запушены, рабочие копии чистые. Теги: `weighing-mvp-2026-11-13` (см. `git tag`).
+
+Инструменты Go/.NET установлены на машине:
+- Go 1.27.4 (`C:\Program Files\Go\bin`).
+- .NET SDK 8.0.428.
+- Docker Desktop, образ PostgreSQL 16.4.
+
+## 2. Что запущено сейчас
+
+| Компонент | Адрес | Как проверить |
+|---|---|---|
+| PostgreSQL | `127.0.0.1:5436` | `docker exec weighing_postgres psql -U weighing -d weighing_db -c 'select 1'` |
+| Go-сервис (Docker) | `127.0.0.1:8089` | `curl http://127.0.0.1:8089/healthz` |
+| Station Agent | `127.0.0.1:8095` | `curl http://127.0.0.1:8095/health` |
+| Портал (dev) | `http://localhost:3001` | текущий dev-сервер пользователя |
+
+Docker:
+- контейнеры `weighing_postgres`, `weighing_service`;
+- сети `weighing-net`, `project-net` (external);
+- данные PostgreSQL: `../postgres_data_weighing`;
+- фото сервиса: `go_weighing_service_document_flow/data/photos` (volume в контейнер).
+
+Тестовые данные в `weighing_db`:
+
+```
+рейсы:        7
+измерения:    12
+пропуска:     4
+фото:         2
+справочники:  demo-набор (cargo 5, transport 5 и т.д.)
+пользователи: system (id=1)
+```
+
+## 3. Как запустить с нуля
+
+### 3.1 Go-сервис + PostgreSQL
+
+```bash
+cd go_weighing_service_document_flow
+cp .env.example .env          # если .env нет
+docker network create project-net   # если сети ещё нет
+docker compose up -d --build
+curl http://127.0.0.1:8089/healthz
+```
+
+Миграции применяются автоматически при старте (`schema_migrations`, 0001–0007).
+
+### 3.2 Station Agent
+
+```bash
+cd weighing_station_agent
+dotnet run --project src/WeighingStationAgent
+# http://127.0.0.1:8095/health
+```
+
+Агент — Windows (`net8.0-windows`), эмулятор весов и камеры по умолчанию (`appsettings.json → Agent:Terminal:Type=Emulator`, `Agent:Camera:Type=Emulator`).
+
+### 3.3 Портал
+
+```bash
+cd analytics_platform
+npm install
+npm run dev
+# http://localhost:3001/weighing/overview
+```
+
+После изменения `.env` dev-сервер нужно перезапускать.
+
+## 4. Архитектура
+
+```
+Браузер
+  ├─ REST /spa/api/weighing/*  → go_weighing_service → PostgreSQL
+  ├─ WS  ws://127.0.0.1:8095/ws/weight → Station Agent (живой вес)
+  └─ /api/weighing-agent/* (dev-прокси Next) → Station Agent (команды/снимок)
+```
+
+- **Портал** — только UI и dev-прокси; бизнес-логика на сервере.
+- **Go-сервис** — справочники, рейсы, измерения, пропуска, фото, права, экспорт.
+- **Агент** — весы (Modbus TCP / serial ASCII / эмулятор), стабильность, HMAC-подпись измерения, WebSocket, очередь `data/outbox`, эмулятор камеры.
+
+Подпись измерения (HMAC-SHA256):
+
+```
+operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|sequence
+```
+
+Ключ: `WEIGHING_AGENT_SIGNING_KEY` (сервис) == `Agent:SigningKey` (агент). Dev-значение `dev-signing-key-change-me` — в production заменить.
+
+## 5. Что реализовано
+
+- **Этап 0** — обследование легаси, декомпиляция, карты процессов/железа/отчётов.
+- **Этап 1** — каркас портала, Go-сервис, PostgreSQL, прокси, Docker.
+- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W007). ETL из SQL Server **не сделан** (нет доступа к источнику).
+- **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
+- **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена.
+- **Этап 5** — журнал рейсов: фильтры (статус/поиск/даты) с сохранением в localStorage, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков.
+
+Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports` (заглушка), `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
+
+## 6. API (основное)
+
+```
+GET    /healthz
+
+GET    /spa/api/weighing/dictionaries/{code}?page&pageSize&search
+POST   /spa/api/weighing/dictionaries/{code}
+PATCH  /spa/api/weighing/dictionaries/{code}/{id}
+DELETE /spa/api/weighing/dictionaries/{code}/{id}
+POST   /spa/api/weighing/dictionaries/{code}/{id}/restore
+
+POST   /spa/api/weighing/sessions
+POST   /spa/api/weighing/sessions/flow
+POST   /spa/api/weighing/sessions/{id}/second
+POST   /spa/api/weighing/sessions/{id}/cancel
+GET    /spa/api/weighing/sessions?status=all|open|closed|cancelled&search&dateFrom&dateTo&page&pageSize
+GET    /spa/api/weighing/sessions/{id}
+GET    /spa/api/weighing/sessions/{id}/measurements
+GET    /spa/api/weighing/sessions/export?...
+GET    /spa/api/weighing/sessions/export.xlsx?...
+POST   /spa/api/weighing/sessions/{id}/photos
+GET    /spa/api/weighing/sessions/{id}/photos
+GET    /spa/api/weighing/sessions/{id}/photos/{photoId}/file
+
+GET    /spa/api/weighing/passes?status=active|all&search&page&pageSize
+POST   /spa/api/weighing/passes
+GET    /spa/api/weighing/passes/{id}
+PATCH  /spa/api/weighing/passes/{id}/enabled   { "enabled": true|false }
+```
+
+Права: `W001` первое, `W002` второе, `W003` flow, `W004` отмена, `W005` журнал, `W006` экспорт, `W007` пропуска. Группа 1 — root, группа 2 — операторы.
+
+## 7. База данных
+
+Миграции: `go_weighing_service_document_flow/internal/database/migrations/`.
+
+| Файл | Содержание |
+|---|---|
+| `0001_dictionaries.sql` | 21 справочник + системные, сиды |
+| `0002_core.sql` | 71 таблица: рейсы, пропуска, документы, аудит, настройки, КФХ, склад, оси, лаборатория |
+| `0003_constraints.sql` | 134 FK и индексы |
+| `0004_measurements.sql` | `weighing_measurement`, сервисный пользователь, весовая |
+| `0005_pass_types.sql` | типы регистрации пропусков |
+| `0006_users_permissions.sql` | `portal_user_id`, права W001–W007, группы |
+| `0007_photo_camera.sql` | камера id=1 для фото |
+
+Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
+
+## 8. Переменные окружения
+
+### Портал (`analytics_platform/.env`)
+
+```
+NEXT_PUBLIC_WEIGHING_DEMO=0
+WEIGHING_SERVICE_URL=http://localhost:8089
+NEXT_PUBLIC_WEIGHING_AGENT_WS=ws://127.0.0.1:8095/ws/weight
+WEIGHING_AGENT_URL=http://127.0.0.1:8095
+WEIGHING_AGENT_TOKEN=dev-token
+WEIGHING_AGENT_PROXY_ENABLED=1   # dev-only
+```
+
+### Сервис (`go_weighing_service_document_flow/.env`)
+
+```
+ENV=local
+SERVER_PORT=8089
+AUTH_MODE=dev                    # production: jwt
+JWT_PUBLIC_KEY_PATH=../symfony_documents_flow/config/jwt/public.pem
+WEIGHING_AGENT_SIGNING_KEY=dev-signing-key-change-me
+WEIGHING_PHOTO_DIR=data/photos
+DB_PORT=5436
+WEIGHING_DB_URL=postgresql://weighing:weighing@localhost:5436/weighing_db?sslmode=disable
+```
+
+### Агент (`weighing_station_agent/src/WeighingStationAgent/appsettings.json`)
+
+`Agent:StationId`, `StationName`, `Platform`, `ListenUrl`, `StationToken`, `SigningKey`, `PollIntervalMs`, `StableWindowMs`, `StableDeltaKg`, `Terminal`, `Camera`.
+
+## 9. Проверка (smoke)
+
+```bash
+# health
+curl http://127.0.0.1:8089/healthz
+curl http://127.0.0.1:8095/health
+
+# список рейсов
+curl "http://127.0.0.1:8089/spa/api/weighing/sessions?status=all"
+
+# XLSX
+curl -o journal.xlsx "http://127.0.0.1:8089/spa/api/weighing/sessions/export.xlsx?status=all"
+```
+
+Готовые сценарии: `go_weighing_service_document_flow/tools/e2e/`:
+
+- `test_sessions.ps1` — первое/второе, идемпотентность, отмена, плохая подпись;
+- `test_refs.ps1` — груз/контрагент/перевозчик/склад/операция;
+- `test_passes.ps1` — пропуск, автозаполнение, авто-закрытие;
+- `test_flow.ps1` — flow-режим;
+- `test_photos.ps1` — камера, загрузка, выдача JPEG;
+- `test_portal_sessions.ps1` — то же через прокси портала;
+- `ws_test.mjs` — WebSocket (`node ws_test.mjs`).
+
+Скрипты ожидают сервис на 8089, агент на 8095 и (для portal-сценариев) Next на 3002.
+
+## 10. Ограничения и технический долг
+
+- `AUTH_MODE=dev` всегда даёт system/root. Production: `jwt` + публичный ключ Symfony.
+- Авто-провижининг пользователей: группа 2, весовая 1. Мультистанционная привязка — позже.
+- Dev-прокси команд агента (`WEIGHING_AGENT_PROXY_ENABLED=1`) не авторизован; в production заменить.
+- HMAC-ключ и станционный токен — dev-значения.
+- Фото хранятся в локальном volume, не в MinIO; ретенции нет, дубликаты при повторной загрузке возможны.
+- `dir_invoice` создаётся без номера/цены/НДС; одна строка на рейс.
+- Flow-режим: тара в `handle_second_weight`, отдельного измерения для тары нет.
+- Реальные RTSP/Hikvision-камеры не реализованы (только эмулятор).
+- СКУД, табло, светофоры, шлагбаумы, ИК, оси — не реализованы.
+- Отчёты/документы (этап 6) не начаты.
+- ETL из SQL Server не сделан: нет доступа к источнику. Скрипт для станции: `tools/Get-LegacyDbInfo.ps1`.
+- Нет unit-тестов; проверки — smoke-скрипты.
+- Агент — только Windows (`net8.0-windows`, System.Drawing).
+
+## 11. Следующие шаги (приоритет)
+
+1. **Отчёты и документы (этап 6)** — самый крупный блок:
+   - выбрать рендер: серверный FastReport .NET (рекомендуется для 74 бланков) или нативные шаблоны;
+   - извлечь шаблоны из `WeightingApp.Reports.dll` (декомпиляция), каталогизировать;
+   - начать с «Журнал взвешиваний», «Карточка ТС», затем ТТН/ТОРГ-12/акт;
+   - добавить `/weighing/reports` и очередь `report_jobs`.
+2. **Журналы аудита и КФХ** — таблицы есть, UI/API по аналогии с журналом рейсов.
+3. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
+4. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
+5. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
+6. **RBAC UI** — матрица прав групп, привязка пользователей к весовым.
+7. **XLSX/печать** — серверный рендер, матричные/этикеточные принтеры.
+
+## 12. Артефакты обследования
+
+- `docs/weighing-analysis/workflow.md` — процесс, железо, протоколы, интеграции.
+- `docs/weighing-analysis/reports.md` — журналы, 74 отчёта, документы, экспорт.
+- `docs/weighing-analysis/settings.md` — настройки, права, лицензии, интеграции.
+- Исходные бинарники: `D:\developmentProjects\Debug 26062025` (только бинарники, исходников нет).
+- Декомпиляция (временная, может быть очищена): `C:\Users\dorimar\AppData\Local\Temp\opencode\ilspy\out`.
+- Модель сущностей (TSV): `C:\Users\dorimar\AppData\Local\Temp\opencode\weighing\model_dump.tsv`.
+
+## 13. Чек-лист передачи
+
+- [x] Все изменения закоммичены.
+- [x] Все три репозитория запушены.
+- [x] Теги `weighing-mvp-2026-11-13`.
+- [x] Документация и handoff в репозитории.
+- [x] Smoke-скрипты сохранены в `tools/e2e`.
+- [x] Тестовая БД, фото и контейнеры описаны.
+- [ ] ETL легаси-БД (заблокирован доступом).
+- [ ] Отчёты/документы (следующий крупный этап).

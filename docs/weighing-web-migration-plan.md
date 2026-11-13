@@ -1,5 +1,7 @@
 # План перевода WeightingApp 1.3.0.19 в веб
 
+> Передача в новую сессию: [`weighing-handoff.md`](./weighing-handoff.md) — состояние, запуск, ограничения и следующие шаги.
+
 > Статус: в работе. Этапы 0–1 выполнены, этап 2 — в работе (справочники готовы, ETL и RBAC впереди).
 > Источник: декомпиляция `D:\developmentProjects\Debug 26062025` (ILSpy): `WeightingApp.exe`, `.BL`, `.Data`, `.Terminal`, `.SKUD`, `.Scoreboard`, `.VideoSurveillance`, `.AxleLoad`, `.Speech`, `.C1Insertion`, `.Exports`, `.EmailPost`, `.Reports`, `.UsbKeyReader`, `WeightingAppCom`.
 > Стенд-портал: `analytics_platform` (Next.js 16 + React 19 + Redux Toolkit + HeroUI v3, Go/PHP микросервисы, PostgreSQL).
