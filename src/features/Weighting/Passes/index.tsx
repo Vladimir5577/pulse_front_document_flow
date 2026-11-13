@@ -1,7 +1,7 @@
 'use client';
 
-import { Magnifier, Plus } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
+import { ArrowRotateRight, FunnelXmark, Key, Magnifier, Plus } from '@gravity-ui/icons';
+import type { Key as HeroKey } from '@heroui/react';
 import {
   Button,
   Card,
@@ -15,6 +15,7 @@ import {
   Table,
   TextField,
 } from '@heroui/react';
+import { Segment } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
@@ -26,7 +27,9 @@ import {
 } from '@/redux/weighing/weighingThunk';
 import type { WeighingPass } from '@/types/features/weighing';
 
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_JOURNAL_TABS } from '../constants';
 import { useDictionaryOptions } from '../Operator/useDictionaryOptions';
 
 const PAGE_SIZE = 25;
@@ -49,16 +52,12 @@ const EMPTY_FORM = {
 };
 
 const COLUMNS = [
-  { id: 'number', name: 'Пропуск', className: 'min-w-[130px]' },
+  { id: 'number', name: 'Пропуск', className: 'min-w-[120px]' },
   { id: 'transport', name: 'Транспорт', className: 'min-w-[140px]' },
-  { id: 'trailer', name: 'Прицеп', className: 'min-w-[120px]' },
-  { id: 'driver', name: 'Водитель', className: 'min-w-[170px]' },
-  { id: 'cargo', name: 'Груз', className: 'min-w-[150px]' },
-  { id: 'counterparty', name: 'Контрагент', className: 'min-w-[160px]' },
-  { id: 'type', name: 'Тип', className: 'w-[140px]' },
-  { id: 'state', name: 'Статус', className: 'w-[150px]' },
-  { id: 'valid', name: 'Действует до', className: 'w-[130px]' },
-  { id: 'actions', name: '', className: 'w-[120px]' },
+  { id: 'type', name: 'Тип', className: 'w-[120px]' },
+  { id: 'state', name: 'Статус', className: 'w-[120px]' },
+  { id: 'valid', name: 'Действует до', className: 'w-[110px]' },
+  { id: 'actions', name: '', className: 'w-[100px]' },
 ] as const;
 
 function optionalId(value: string): number | null {
@@ -88,7 +87,7 @@ function DictionarySelect({
       aria-label={label}
       className="w-full"
       value={value}
-      onChange={(next: Key | null) => onChange(next ? String(next) : 'none')}
+      onChange={(next: HeroKey | null) => onChange(next ? String(next) : 'none')}
     >
       <Label>{label}</Label>
       <Select.Trigger>
@@ -130,6 +129,7 @@ export default function PassesJournal() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const reload = useCallback(() => {
     void dispatch(
@@ -205,199 +205,200 @@ export default function PassesJournal() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Пропуска</h1>
+    <WeightingPage
+      description="Реестр пропусков поста. Разовый пропуск закрывается автоматически после завершения рейса."
+      eyebrow="Журнал"
+      icon={<Key className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Журналы весовой" items={WEIGHING_JOURNAL_TABS} />}
+      title="Пропуска"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {total.toLocaleString('ru-RU')} записей
           </Chip>
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Реестр пропусков поста: постоянные, временные и разовые. Разовый пропуск закрывается
-          автоматически после завершения рейса.
-        </p>
-      </header>
-
-      <Card className="border border-separator">
-        <Card.Header>
-          <Card.Title className="text-base">Новый пропуск</Card.Title>
-        </Card.Header>
-        <Card.Content className="grid gap-3 lg:grid-cols-3">
-          <TextField className="w-full">
-            <Label>Номер пропуска</Label>
-            <Input
-              fullWidth
-              placeholder="П-001"
-              value={form.number}
-              onChange={(event) => setForm((prev) => ({ ...prev, number: event.target.value }))}
-            />
-          </TextField>
-          <TextField className="w-full">
-            <Label>Номер ТС</Label>
-            <Input
-              fullWidth
-              placeholder="А123ВС77"
-              value={form.transportNumber}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, transportNumber: event.target.value }))
-              }
-            />
-          </TextField>
-          <TextField className="w-full">
-            <Label>Прицеп</Label>
-            <Input
-              fullWidth
-              placeholder="ЕА1234-77"
-              value={form.trailerNumber}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, trailerNumber: event.target.value }))
-              }
-            />
-          </TextField>
-          <TextField className="w-full">
-            <Label>Водитель</Label>
-            <Input
-              fullWidth
-              placeholder="Иванов Иван Иванович"
-              value={form.driverName}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, driverName: event.target.value }))
-              }
-            />
-          </TextField>
-          <Select
-            aria-label="Тип пропуска"
-            className="w-full"
-            value={form.passTypeId}
-            onChange={(next: Key | null) =>
-              setForm((prev) => ({ ...prev, passTypeId: next ? String(next) : '1' }))
-            }
-          >
-            <Label>Тип пропуска</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {(passType.options.length > 0
-                  ? passType.options
-                  : [
-                    { value: '1', label: 'Постоянный' },
-                    { value: '2', label: 'Временный' },
-                    { value: '3', label: 'Разовый' },
-                  ]
-                ).map((option) => (
-                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                    {option.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-          <TextField className="w-full">
-            <Label>Действует до</Label>
-            <Input
-              fullWidth
-              type="date"
-              value={form.validUntil}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, validUntil: event.target.value }))
-              }
-            />
-          </TextField>
-          <DictionarySelect
-            label="Груз"
-            loading={cargo.loading}
-            options={cargo.options}
-            value={form.cargoId}
-            onChange={(value) => setForm((prev) => ({ ...prev, cargoId: value }))}
-          />
-          <DictionarySelect
-            label="Контрагент"
-            loading={counterparty.loading}
-            options={counterparty.options}
-            value={form.counterpartyId}
-            onChange={(value) => setForm((prev) => ({ ...prev, counterpartyId: value }))}
-          />
-          <DictionarySelect
-            label="Перевозчик"
-            loading={carrier.loading}
-            options={carrier.options}
-            value={form.carrierId}
-            onChange={(value) => setForm((prev) => ({ ...prev, carrierId: value }))}
-          />
-        </Card.Content>
-        <Card.Footer className="flex justify-end">
-          <Button isDisabled={saving} variant="primary" onPress={() => void handleCreate()}>
-            {saving ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
-            Создать пропуск
+          <Button size="sm" variant="secondary" onPress={reload}>
+            <ArrowRotateRight className="size-4" />
+            Обновить
           </Button>
-        </Card.Footer>
-      </Card>
+          <Button size="sm" variant="primary" onPress={() => setCreateOpen((prev) => !prev)}>
+            <Plus className="size-4" />
+            {createOpen ? 'Скрыть форму' : 'Новый пропуск'}
+          </Button>
+        </>
+      }
+    >
 
-      <Card className="border border-separator">
-        <Card.Content className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <Select
-                aria-label="Статус"
-                className="w-full sm:w-[180px]"
-                value={status}
-                onChange={(next: Key | null) => {
-                  setStatus(next ? String(next) : 'active');
-                  setPage(1);
+      {createOpen ? (
+        <Card className="border-separator/60 bg-surface rounded-xl border">
+          <Card.Header>
+            <Card.Title className="text-sm">Новый пропуск</Card.Title>
+            <Card.Description className="text-xs">
+              Номер и транспорт обязательны. Остальные поля можно заполнить позже.
+            </Card.Description>
+          </Card.Header>
+          <Card.Content className="grid gap-3 lg:grid-cols-3">
+            <TextField className="w-full">
+              <Label>Номер пропуска</Label>
+              <Input
+                fullWidth
+                placeholder="П-001"
+                value={form.number}
+                onChange={(event) => setForm((prev) => ({ ...prev, number: event.target.value }))}
+              />
+            </TextField>
+            <TextField className="w-full">
+              <Label>Номер ТС</Label>
+              <Input
+                fullWidth
+                placeholder="А123ВС77"
+                value={form.transportNumber}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, transportNumber: event.target.value }))
+                }
+              />
+            </TextField>
+            <TextField className="w-full">
+              <Label>Прицеп</Label>
+              <Input
+                fullWidth
+                placeholder="ЕА1234-77"
+                value={form.trailerNumber}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, trailerNumber: event.target.value }))
+                }
+              />
+            </TextField>
+            <TextField className="w-full">
+              <Label>Водитель</Label>
+              <Input
+                fullWidth
+                placeholder="Иванов Иван Иванович"
+                value={form.driverName}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, driverName: event.target.value }))
+                }
+              />
+            </TextField>
+            <Select
+              aria-label="Тип пропуска"
+              className="w-full"
+              value={form.passTypeId}
+              onChange={(next: HeroKey | null) =>
+                setForm((prev) => ({ ...prev, passTypeId: next ? String(next) : '1' }))
+              }
+            >
+              <Label>Тип пропуска</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {(passType.options.length > 0
+                    ? passType.options
+                    : [
+                      { value: '1', label: 'Постоянный' },
+                      { value: '2', label: 'Временный' },
+                      { value: '3', label: 'Разовый' },
+                    ]
+                  ).map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            <TextField className="w-full">
+              <Label>Действует до</Label>
+              <Input
+                fullWidth
+                type="date"
+                value={form.validUntil}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, validUntil: event.target.value }))
+                }
+              />
+            </TextField>
+            <DictionarySelect
+              label="Груз"
+              loading={cargo.loading}
+              options={cargo.options}
+              value={form.cargoId}
+              onChange={(value) => setForm((prev) => ({ ...prev, cargoId: value }))}
+            />
+            <DictionarySelect
+              label="Контрагент"
+              loading={counterparty.loading}
+              options={counterparty.options}
+              value={form.counterpartyId}
+              onChange={(value) => setForm((prev) => ({ ...prev, counterpartyId: value }))}
+            />
+            <DictionarySelect
+              label="Перевозчик"
+              loading={carrier.loading}
+              options={carrier.options}
+              value={form.carrierId}
+              onChange={(value) => setForm((prev) => ({ ...prev, carrierId: value }))}
+            />
+          </Card.Content>
+          <Card.Footer className="flex justify-end">
+            <Button isDisabled={saving} variant="primary" onPress={() => void handleCreate()}>
+              {saving ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
+            Создать пропуск
+            </Button>
+          </Card.Footer>
+        </Card>
+      ) : null}
+
+      <section className="border-separator/60 bg-surface overflow-hidden rounded-xl border">
+        <div className="border-separator/50 flex flex-wrap items-center gap-2 border-b p-3">
+          <Segment
+            aria-label="Статус пропусков"
+            selectedKey={status}
+            size="sm"
+            onSelectionChange={(next: HeroKey) => {
+              setStatus(String(next));
+              setPage(1);
+            }}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <Segment.Item key={option.value} className="min-w-fit" id={option.value}>
+                {option.label}
+              </Segment.Item>
+            ))}
+          </Segment>
+
+          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <TextField className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+              <Label className="sr-only">Поиск по пропускам</Label>
+              <Input
+                fullWidth
+                placeholder="Номер пропуска или ТС"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    applySearch();
+                  }
                 }}
-              >
-                <Label>Статус</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    {STATUS_OPTIONS.map((option) => (
-                      <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                        {option.label}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-              <TextField className="w-full sm:w-[280px]">
-                <Label>Поиск</Label>
-                <Input
-                  fullWidth
-                  placeholder="Номер пропуска или ТС"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      applySearch();
-                    }
-                  }}
-                />
-              </TextField>
-              <div className="flex gap-2">
-                <Button variant="secondary" onPress={applySearch}>
-                  <Magnifier className="size-4" />
-                  Найти
-                </Button>
-                <Button variant="tertiary" onPress={resetSearch}>
-                  Сбросить
-                </Button>
-              </div>
-            </div>
-            <Button variant="secondary" onPress={reload}>
-              Обновить
+              />
+            </TextField>
+            <Button size="sm" variant="secondary" onPress={applySearch}>
+              <Magnifier className="size-4" />
+              Найти
+            </Button>
+            <Button size="sm" variant="tertiary" onPress={resetSearch}>
+              <FunnelXmark className="size-4" />
+              Сбросить
             </Button>
           </div>
+        </div>
 
-          {error ? <p className="text-danger text-sm">{error}</p> : null}
+        <div>
+
+          {error ? <p className="text-danger px-4 pt-3 text-sm">{error}</p> : null}
 
           {loading && items.length === 0 ? (
             <div className="flex justify-center py-12">
@@ -408,7 +409,7 @@ export default function PassesJournal() {
           ) : (
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Пропуска" className="min-w-[1200px]">
+                <Table.Content aria-label="Пропуска" className="min-w-[760px]">
                   <Table.Header columns={[...COLUMNS]}>
                     {(column) => (
                       <Table.Column
@@ -430,10 +431,6 @@ export default function PassesJournal() {
                           <span className="font-medium">{pass.number}</span>
                         </Table.Cell>
                         <Table.Cell>{pass.transportNumber}</Table.Cell>
-                        <Table.Cell>{pass.trailerNumber || '—'}</Table.Cell>
-                        <Table.Cell>{pass.driverName || '—'}</Table.Cell>
-                        <Table.Cell>{pass.cargoName || '—'}</Table.Cell>
-                        <Table.Cell>{pass.counterpartyName || '—'}</Table.Cell>
                         <Table.Cell>{pass.passTypeName}</Table.Cell>
                         <Table.Cell>
                           <div className="flex flex-col gap-1">
@@ -467,8 +464,8 @@ export default function PassesJournal() {
               </Table.ScrollContainer>
             </Table>
           )}
-        </Card.Content>
-      </Card>
+        </div>
+      </section>
 
       {totalPages > 1 ? (
         <Pagination className="w-full">
@@ -497,6 +494,6 @@ export default function PassesJournal() {
           </Pagination.Content>
         </Pagination>
       ) : null}
-    </main>
+    </WeightingPage>
   );
 }

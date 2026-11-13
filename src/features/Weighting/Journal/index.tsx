@@ -1,6 +1,17 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Magnifier, Pencil, Printer, TrashBin } from '@gravity-ui/icons';
+import {
+  ArrowDownToLine,
+  ArrowRotateRight,
+  Eye,
+  Funnel,
+  FunnelXmark,
+  ListCheck,
+  Magnifier,
+  Pencil,
+  Printer,
+  TrashBin,
+} from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -16,6 +27,7 @@ import {
   Table,
   TextField,
 } from '@heroui/react';
+import { Segment } from '@heroui-pro/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
@@ -40,7 +52,9 @@ import { useDictionaryOptions } from '../Operator/useDictionaryOptions';
 import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/DocumentDialog';
 import { ReportPreview } from '../Reports/ReportPreview';
 import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_JOURNAL_TABS } from '../constants';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { EditSessionDialog } from './EditSessionDialog';
@@ -55,7 +69,7 @@ import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
 const FILTERS_STORAGE_KEY = 'weighing-journal-filters';
-const COLUMNS_STORAGE_KEY = 'weighing-journal-columns';
+const COLUMNS_STORAGE_KEY = 'weighing-journal-columns-v2';
 
 const QUICK_RANGES = [
   { id: 'today', label: 'Сегодня' },
@@ -174,8 +188,17 @@ export default function Journal() {
   const [audit, setAudit] = useState<WeighingAuditRecord[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [filtersReady, setFiltersReady] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => COLUMNS.map((column) => column.id));
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => [
+    'status',
+    'transport',
+    'cargo',
+    'counterparty',
+    'netto',
+    'date',
+    'actions',
+  ]);
   const [getSavedFilters, setSavedFilters, removeSavedFilters] =
     useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
 
@@ -538,6 +561,15 @@ export default function Journal() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const advancedFilterCount = [
+    dateFrom,
+    dateTo,
+    cargoId !== '0' ? cargoId : '',
+    operationTypeId !== '0' ? operationTypeId : '',
+    driverId !== '0' ? driverId : '',
+    counterpartyId !== '0' ? counterpartyId : '',
+    carrierId !== '0' ? carrierId : '',
+  ].filter(Boolean).length;
 
   const applyFilters = () => {
     setPage(1);
@@ -749,14 +781,14 @@ export default function Journal() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Журнал взвешиваний</h1>
-          <Chip size="sm" variant="secondary">
-            {total.toLocaleString('ru-RU')} рейсов
-          </Chip>
+    <WeightingPage
+      description="Рейсы поста: реквизиты, измерения, фото и документы."
+      eyebrow="Журнал"
+      icon={<ListCheck className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Журналы весовой" items={WEIGHING_JOURNAL_TABS} />}
+      title="Журнал рейсов"
+      actions={
+        <>
           <Button
             isDisabled={exporting}
             size="sm"
@@ -764,7 +796,7 @@ export default function Journal() {
             onPress={() => void handleExport()}
           >
             {exporting ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
-            Экспорт CSV
+            CSV
           </Button>
           <Button
             isDisabled={exportingXlsx}
@@ -772,252 +804,294 @@ export default function Journal() {
             variant="secondary"
             onPress={() => void handleExportXlsx()}
           >
-            {exportingXlsx ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
-            Экспорт XLSX
+            {exportingXlsx ? (
+              <Spinner color="current" size="sm" />
+            ) : (
+              <ArrowDownToLine className="size-4" />
+            )}
+            XLSX
           </Button>
           <Button size="sm" variant="secondary" onPress={() => setColumnsOpen(true)}>
             Колонки
           </Button>
-          {selectedIds.length > 0 ? (
-            <>
-              <Chip size="sm" variant="secondary">
-                Выбрано: {selectedIds.length}
-              </Chip>
-              {status !== 'closed' ? (
-                <Button
-                  isDisabled={bulkPending}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => void handleBulk('cancel')}
-                >
-                  Отменить выбранные
-                </Button>
-              ) : null}
-              {status !== 'open' ? (
-                <Button
-                  isDisabled={bulkPending}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => void handleBulk('restore')}
-                >
-                  Восстановить выбранные
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          Все рейсы поста: открытые, закрытые и отменённые. Карточка показывает реквизиты и
-          подписанные измерения.
-        </p>
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-muted mr-1 text-xs">Статус:</span>
-          {STATUS_OPTIONS.map((option) => (
-            <Button
-              key={option.value}
-              size="sm"
-              variant={status === option.value ? undefined : 'tertiary'}
-              onPress={() => {
-                setStatus(option.value);
-                setPage(1);
-              }}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-      </header>
-
-      <Card className="border border-separator">
-        <Card.Content className="grid gap-3 lg:grid-cols-[180px_1fr_150px_150px_auto] lg:items-end">
-          <Select
-            aria-label="Статус"
-            className="w-full"
-            value={status}
-            onChange={(next: Key | null) => {
-              setStatus(next ? String(next) : 'all');
+          <Button size="sm" variant="ghost" onPress={reload}>
+            <ArrowRotateRight className="size-4" />
+            Обновить
+          </Button>
+        </>
+      }
+    >
+      <section className="border-separator/60 bg-surface rounded-xl border">
+        <div className="flex flex-wrap items-center gap-2 p-3">
+          <Segment
+            aria-label="Статус рейса"
+            selectedKey={status}
+            size="sm"
+            onSelectionChange={(next: Key) => {
+              setStatus(String(next));
               setPage(1);
             }}
           >
-            <Label>Статус</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {STATUS_OPTIONS.map((option) => (
-                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                    {option.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+            {STATUS_OPTIONS.map((option) => (
+              <Segment.Item key={option.value} className="min-w-fit" id={option.value}>
+                {option.label}
+              </Segment.Item>
+            ))}
+          </Segment>
 
-          <TextField className="w-full">
-            <Label>Поиск</Label>
-            <Input
-              fullWidth
-              placeholder="Номер ТС или пропуска"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  applyFilters();
-                }
-              }}
-            />
-          </TextField>
-
-          <TextField className="w-full">
-            <Label>С даты</Label>
-            <Input
-              fullWidth
-              type="date"
-              value={dateFrom}
-              onChange={(event) => {
-                setDateFrom(event.target.value);
-                setPage(1);
-              }}
-            />
-          </TextField>
-
-          <TextField className="w-full">
-            <Label>По дату</Label>
-            <Input
-              fullWidth
-              type="date"
-              value={dateTo}
-              onChange={(event) => {
-                setDateTo(event.target.value);
-                setPage(1);
-              }}
-            />
-          </TextField>
-
-          <div className="flex gap-2">
-            <Button variant="secondary" onPress={applyFilters}>
+          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <TextField className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+              <Label className="sr-only">Поиск по журналу</Label>
+              <Input
+                fullWidth
+                placeholder="Номер ТС или пропуска"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    applyFilters();
+                  }
+                }}
+              />
+            </TextField>
+            <Button size="sm" variant="secondary" onPress={applyFilters}>
               <Magnifier className="size-4" />
               Найти
             </Button>
-            <Button variant="tertiary" onPress={resetFilters}>
+            <Button size="sm" variant="tertiary" onPress={resetFilters}>
+              <FunnelXmark className="size-4" />
               Сбросить
             </Button>
-          </div>
-        </Card.Content>
-        <Card.Footer className="flex flex-wrap items-center gap-2">
-          <span className="text-muted text-xs">Быстрый период:</span>
-          {QUICK_RANGES.map((range) => (
             <Button
-              key={range.id}
               size="sm"
-              variant="tertiary"
-              onPress={() => applyQuickRange(range.id)}
+              variant={filtersOpen ? 'secondary' : 'tertiary'}
+              onPress={() => setFiltersOpen((previous) => !previous)}
             >
-              {range.label}
+              <Funnel className="size-4" />
+              Фильтры
+              {advancedFilterCount > 0 ? (
+                <Chip size="sm" variant="secondary">
+                  {advancedFilterCount}
+                </Chip>
+              ) : null}
             </Button>
-          ))}
-          <label className="text-muted ml-4 flex items-center gap-1 text-xs">
+          </div>
+        </div>
+
+        {selectedIds.length > 0 ? (
+          <div className="border-separator/50 bg-accent/5 flex flex-wrap items-center gap-2 border-t px-3 py-2">
+            <Chip color="accent" size="sm" variant="soft">
+              Выбрано: {selectedIds.length}
+            </Chip>
+            {status !== 'closed' ? (
+              <Button
+                isDisabled={bulkPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void handleBulk('cancel')}
+              >
+                Отменить выбранные
+              </Button>
+            ) : null}
+            {status !== 'open' ? (
+              <Button
+                isDisabled={bulkPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void handleBulk('restore')}
+              >
+                Восстановить выбранные
+              </Button>
+            ) : null}
+            <Button
+              className="ml-auto"
+              size="sm"
+              variant="ghost"
+              onPress={() => setSelectedIds([])}
+            >
+              Снять выбор
+            </Button>
+          </div>
+        ) : null}
+      </section>
+
+      {filtersOpen ? (
+        <Card className="border-separator/60 bg-surface rounded-xl border">
+          <Card.Content className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[160px_160px_1fr] lg:items-end">
+            <TextField className="w-full">
+              <Label>С даты</Label>
+              <Input
+                fullWidth
+                type="date"
+                value={dateFrom}
+                onChange={(event) => {
+                  setDateFrom(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </TextField>
+
+            <TextField className="w-full">
+              <Label>По дату</Label>
+              <Input
+                fullWidth
+                type="date"
+                value={dateTo}
+                onChange={(event) => {
+                  setDateTo(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </TextField>
+
+            <p className="text-muted text-xs">
+            Быстрый период подставит даты, фильтры по справочникам применяются сразу.
+            </p>
+          </Card.Content>
+          <Card.Footer className="flex flex-wrap items-center gap-2">
+            <span className="text-muted text-xs">Быстрый период:</span>
+            {QUICK_RANGES.map((range) => (
+              <Button
+                key={range.id}
+                size="sm"
+                variant="tertiary"
+                onPress={() => applyQuickRange(range.id)}
+              >
+                {range.label}
+              </Button>
+            ))}
+            <label className="text-muted ml-4 flex items-center gap-1 text-xs">
             Груз:
-            <select
-              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
-              value={cargoId}
-              onChange={(event) => {
-                setCargoId(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="0">Все</option>
-              {cargo.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-muted flex items-center gap-1 text-xs">
+              <select
+                className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+                value={cargoId}
+                onChange={(event) => {
+                  setCargoId(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="0">Все</option>
+                {cargo.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-muted flex items-center gap-1 text-xs">
             Операция:
-            <select
-              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
-              value={operationTypeId}
-              onChange={(event) => {
-                setOperationTypeId(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="0">Все</option>
-              {operationType.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-muted flex items-center gap-1 text-xs">
+              <select
+                className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+                value={operationTypeId}
+                onChange={(event) => {
+                  setOperationTypeId(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="0">Все</option>
+                {operationType.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-muted flex items-center gap-1 text-xs">
             Водитель:
-            <select
-              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
-              value={driverId}
-              onChange={(event) => {
-                setDriverId(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="0">Все</option>
-              {driver.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-muted flex items-center gap-1 text-xs">
+              <select
+                className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+                value={driverId}
+                onChange={(event) => {
+                  setDriverId(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="0">Все</option>
+                {driver.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-muted flex items-center gap-1 text-xs">
             Контрагент:
-            <select
-              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
-              value={counterpartyId}
-              onChange={(event) => {
-                setCounterpartyId(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="0">Все</option>
-              {counterparty.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-muted flex items-center gap-1 text-xs">
+              <select
+                className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+                value={counterpartyId}
+                onChange={(event) => {
+                  setCounterpartyId(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="0">Все</option>
+                {counterparty.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-muted flex items-center gap-1 text-xs">
             Перевозчик:
-            <select
-              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
-              value={carrierId}
-              onChange={(event) => {
-                setCarrierId(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="0">Все</option>
-              {carrier.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {presets.length > 0 ? (
-            <Select
-              aria-label="Сохранённые фильтры"
-              className="w-[200px]"
-              value=""
+              <select
+                className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+                value={carrierId}
+                onChange={(event) => {
+                  setCarrierId(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="0">Все</option>
+                {carrier.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {presets.length > 0 ? (
+              <Select
+                aria-label="Сохранённые фильтры"
+                className="w-[200px]"
+                value=""
+                onChange={(next: Key | null) => {
+                  if (next) {
+                    applyPreset(String(next));
+                  }
+                }}
+              >
+                <Select.Trigger>
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    {presets.map((preset) => (
+                      <ListBox.Item key={preset.name} id={preset.name} textValue={preset.name}>
+                        {preset.name}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+            ) : null}
+            <Button size="sm" variant="tertiary" onPress={savePreset}>
+            Сохранить фильтр
+            </Button>
+            {presets.length > 0 ? (
+              <Button size="sm" variant="tertiary" onPress={deletePreset}>
+              Удалить фильтр
+              </Button>
+            ) : null}
+            <span className="text-muted ml-4 text-xs">Сортировка:</span>          <Select
+              aria-label="Сортировка"
+              className="w-[190px]"
+              value={sortBy}
               onChange={(next: Key | null) => {
-                if (next) {
-                  applyPreset(String(next));
-                }
+                setSortBy(next ? String(next) : 'created');
+                setPage(1);
               }}
             >
               <Select.Trigger>
@@ -1026,76 +1100,64 @@ export default function Journal() {
               </Select.Trigger>
               <Select.Popover>
                 <ListBox>
-                  {presets.map((preset) => (
-                    <ListBox.Item key={preset.name} id={preset.name} textValue={preset.name}>
-                      {preset.name}
+                  {[
+                    { value: 'created', label: 'По созданию' },
+                    { value: 'date', label: 'По дате взвешивания' },
+                    { value: 'transport', label: 'По транспорту' },
+                    { value: 'firstWeight', label: 'По весу 1-го' },
+                    { value: 'netto', label: 'По нетто' },
+                  ].map((option) => (
+                    <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
                   ))}
                 </ListBox>
               </Select.Popover>
             </Select>
-          ) : null}
-          <Button size="sm" variant="tertiary" onPress={savePreset}>
-            Сохранить фильтр
-          </Button>
-          {presets.length > 0 ? (
-            <Button size="sm" variant="tertiary" onPress={deletePreset}>
-              Удалить фильтр
+            <Button
+              size="sm"
+              variant="tertiary"
+              onPress={() => setSortDir((previous) => (previous === 'desc' ? 'asc' : 'desc'))}
+            >
+              {sortDir === 'desc' ? '↓ убыв.' : '↑ возр.'}
             </Button>
-          ) : null}
-          <span className="text-muted ml-4 text-xs">Сортировка:</span>          <Select
-            aria-label="Сортировка"
-            className="w-[190px]"
-            value={sortBy}
-            onChange={(next: Key | null) => {
-              setSortBy(next ? String(next) : 'created');
-              setPage(1);
-            }}
-          >
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {[
-                  { value: 'created', label: 'По созданию' },
-                  { value: 'date', label: 'По дате взвешивания' },
-                  { value: 'transport', label: 'По транспорту' },
-                  { value: 'firstWeight', label: 'По весу 1-го' },
-                  { value: 'netto', label: 'По нетто' },
-                ].map((option) => (
-                  <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                    {option.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-          <Button
-            size="sm"
-            variant="tertiary"
-            onPress={() => setSortDir((previous) => (previous === 'desc' ? 'asc' : 'desc'))}
-          >
-            {sortDir === 'desc' ? '↓ убыв.' : '↑ возр.'}
-          </Button>
-        </Card.Footer>
-      </Card>
+          </Card.Footer>
+        </Card>
+      ) : null}
 
       {error ? <p className="text-danger text-sm">{error}</p> : null}
 
-      <Card className="border border-separator">
-        <Card.Content>
+      <section className="border-separator/60 bg-surface overflow-hidden rounded-xl border">
+        <div className="border-separator/50 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold">Рейсы</h2>
+            <p className="text-muted mt-0.5 text-xs">
+              {total.toLocaleString('ru-RU')} записей · страница {page} из {totalPages}
+            </p>
+          </div>
+          <Chip size="sm" variant="secondary">
+            {status === 'all' ? 'все статусы' : STATUS_META[status as WeighingSessionStatus]?.label}
+          </Chip>
+        </div>
+        <div>
           {loading && items.length === 0 ? (
             <div className="flex justify-center py-16">
               <Spinner color="accent" size="lg" />
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-12 text-center">
+            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+              <span className="bg-default/60 text-muted grid size-10 place-items-center rounded-xl">
+                <ListCheck className="size-5" />
+              </span>
               <p className="text-sm font-medium">Рейсов не найдено</p>
-              <p className="text-muted text-xs">Измените фильтры или период.</p>
+              <p className="text-muted max-w-sm text-xs">
+                Измените период, статус или сбросьте фильтры.
+              </p>
+              <Button size="sm" variant="secondary" onPress={resetFilters}>
+                <FunnelXmark className="size-4" />
+                Сбросить фильтры
+              </Button>
             </div>
           ) : (
             <Table variant="primary">
@@ -1153,7 +1215,9 @@ export default function Journal() {
                           ) : null}
                           {isColumnVisible('transport') ? (
                             <Table.Cell>
-                              <span className="font-medium">{session.transportNumber}</span>
+                              <span className="font-medium whitespace-nowrap">
+                                {session.transportNumber}
+                              </span>
                             </Table.Cell>
                           ) : null}
                           {isColumnVisible('trailer') ? (
@@ -1216,8 +1280,8 @@ export default function Journal() {
               </Table.ScrollContainer>
             </Table>
           )}
-        </Card.Content>
-      </Card>
+        </div>
+      </section>
 
       {totalPages > 1 ? (
         <Pagination className="w-full">
@@ -1566,7 +1630,7 @@ export default function Journal() {
         onClose={() => setEditSession(null)}
         onSaved={handleSaved}
       />
-    </main>
+    </WeightingPage>
   );
 }
 

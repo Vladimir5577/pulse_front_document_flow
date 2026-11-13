@@ -34,12 +34,13 @@ export function WeightingPage({
     <main
       className={cn(
         'mx-auto flex w-full max-w-[1560px] flex-col gap-3 px-2 py-2 md:px-6 md:py-4',
+        'min-h-[calc(100dvh-3rem)]',
         className,
       )}
     >
       <WeightingSectionNav />
 
-      <div className="border-separator/60 bg-surface/95 relative overflow-hidden rounded-2xl border shadow-sm backdrop-blur-sm">
+      <div className="border-separator/60 bg-surface/95 relative flex flex-1 flex-col overflow-hidden rounded-2xl border shadow-sm backdrop-blur-sm">
         <div
           aria-hidden
           className="from-accent/12 pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-r via-transparent to-transparent"
@@ -80,7 +81,7 @@ export function WeightingPage({
 
         <div
           className={cn(
-            'relative flex min-w-0 flex-col gap-4 p-3 md:p-5',
+            'relative flex min-w-0 flex-1 flex-col gap-4 p-3 md:p-5',
             contentClassName,
           )}
         >

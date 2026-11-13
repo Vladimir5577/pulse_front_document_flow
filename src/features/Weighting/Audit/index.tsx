@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Magnifier } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowRotateRight, ListCheck, Magnifier } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -25,7 +25,9 @@ import type {
 } from '@/types/features/weighing';
 
 import { downloadAuthedFile } from '@/lib/download';
-import { WeightingSectionNav } from '../WeightingSectionNav';
+import { WeightingPage } from '../WeightingPage';
+import { WeightingSubNav } from '../WeightingSubNav';
+import { WEIGHING_JOURNAL_TABS } from '../constants';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import {
   fetchAuditJournal,
@@ -209,14 +211,21 @@ export default function AuditJournal() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-col gap-3">
-        <WeightingSectionNav />
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Журнал аудита</h1>
+    <WeightingPage
+      description="История действий: рейсы, справочники, настройки и входы. Для правок и реквизитов документов показывается diff «было → стало»."
+      eyebrow="Журнал"
+      icon={<ListCheck className="size-5" />}
+      subnav={<WeightingSubNav ariaLabel="Журналы весовой" items={WEIGHING_JOURNAL_TABS} />}
+      title="Аудит"
+      actions={
+        <>
           <Chip size="sm" variant="secondary">
             {total.toLocaleString('ru-RU')} записей
           </Chip>
+          <Button size="sm" variant="secondary" onPress={load}>
+            <ArrowRotateRight className="size-4" />
+            Обновить
+          </Button>
           <Button
             size="sm"
             variant="secondary"
@@ -241,16 +250,13 @@ export default function AuditJournal() {
             }}
           >
             <ArrowDownToLine className="size-4" />
-            Экспорт CSV
+            CSV
           </Button>
-        </div>
-        <p className="text-muted max-w-3xl text-sm">
-          История действий по рейсам: создание, закрытие, отмена, правка и поточный режим.
-          Для правок и реквизитов документов показывается diff «было → стало».
-        </p>
-      </header>
+        </>
+      }
+    >
 
-      <Card className="border border-separator">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Content className="grid gap-3 lg:grid-cols-[190px_1fr_150px_150px_auto] lg:items-end">
           <Select
             aria-label="Действие"
@@ -333,7 +339,7 @@ export default function AuditJournal() {
 
       {error ? <p className="text-danger text-sm">{error}</p> : null}
 
-      <Card className="border border-separator">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Content>
           {loading && items.length === 0 ? (
             <div className="flex justify-center py-16">
@@ -347,15 +353,15 @@ export default function AuditJournal() {
           ) : (
             <Table variant="primary">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Журнал аудита" className="min-w-[900px]">
+                <Table.Content aria-label="Журнал аудита" className="min-w-[820px]">
                   <Table.Header
                     columns={[
-                      { id: 'date', name: 'Дата', className: 'w-[170px]' },
-                      { id: 'session', name: 'Рейс', className: 'w-[110px]' },
-                      { id: 'transport', name: 'Транспорт', className: 'min-w-[150px]' },
-                      { id: 'user', name: 'Пользователь', className: 'w-[150px]' },
-                      { id: 'action', name: 'Действие', className: 'w-[130px]' },
-                      { id: 'changes', name: 'Изменения', className: 'min-w-[260px]' },
+                      { id: 'date', name: 'Дата', className: 'w-[130px]' },
+                      { id: 'session', name: 'Рейс', className: 'w-[60px]' },
+                      { id: 'transport', name: 'Транспорт', className: 'min-w-[130px]' },
+                      { id: 'user', name: 'Пользователь', className: 'w-[110px]' },
+                      { id: 'action', name: 'Действие', className: 'w-[100px]' },
+                      { id: 'changes', name: 'Изменения', className: 'min-w-[240px]' },
                     ]}
                   >
                     {(column) => (
@@ -373,8 +379,11 @@ export default function AuditJournal() {
                         <Table.Cell>
                           <span className="font-mono text-xs">{item.sessionId}</span>
                         </Table.Cell>
-                        <Table.Cell>{item.transportNumber || '—'}</Table.Cell>
-                        <Table.Cell>{item.userName || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <span className="whitespace-nowrap">
+                            {item.transportNumber || '—'}
+                          </span>
+                        </Table.Cell>                        <Table.Cell>{item.userName || '—'}</Table.Cell>
                         <Table.Cell>{AUDIT_ACTION_LABEL[item.action] ?? item.action}</Table.Cell>
                         <Table.Cell>
                           <span className="text-xs">{describeAudit(item)}</span>
@@ -417,8 +426,8 @@ export default function AuditJournal() {
         </Pagination>
       ) : null}
 
-      <Card className="border border-separator">
-        <Card.Header className="flex flex-wrap items-end justify-between gap-3">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
+        <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <Card.Title className="text-base">Изменения справочников</Card.Title>
             <Card.Description className="text-xs">
@@ -542,7 +551,7 @@ export default function AuditJournal() {
         </Card.Content>
       </Card>
 
-      <Card className="border border-separator">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
         <Card.Header>
           <Card.Title className="text-base">Изменения настроек</Card.Title>
           <Card.Description className="text-xs">
@@ -609,8 +618,8 @@ export default function AuditJournal() {
         </Card.Content>
       </Card>
 
-      <Card className="border border-separator">
-        <Card.Header className="flex flex-wrap items-end justify-between gap-3">
+      <Card className="border-separator/60 bg-surface rounded-xl border">
+        <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <Card.Title className="text-base">Входы в систему</Card.Title>
             <Card.Description className="text-xs">
@@ -738,6 +747,6 @@ export default function AuditJournal() {
           )}
         </Card.Content>
       </Card>
-    </main>
+    </WeightingPage>
   );
 }
