@@ -266,6 +266,20 @@ export default function Journal() {
     setDocDialog({ sessionId, kind });
   };
 
+  const openTalon = () => {
+    if (!detail) {
+      return;
+    }
+    const session = detail;
+    setPreview({
+      open: true,
+      title: `Талон взвешивания · ${sessionLabel(session)}`,
+      url: buildReportUrl('talon', { sessionId: session.id }),
+      filename: `talon-${session.id}.html`,
+    });
+    closeDetail();
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="flex flex-col gap-3">
@@ -640,6 +654,10 @@ export default function Journal() {
                         >
                           <Printer className="size-4" />
                           ТОРГ-12
+                        </Button>
+                        <Button size="sm" variant="secondary" onPress={openTalon}>
+                          <Printer className="size-4" />
+                          Талон
                         </Button>
                       </div>
                     </div>

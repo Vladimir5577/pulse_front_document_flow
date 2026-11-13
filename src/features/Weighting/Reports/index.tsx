@@ -67,11 +67,6 @@ const SETTINGS_FIELDS: Array<{ key: keyof WeighingReportSettings; label: string 
   { key: 'accountant', label: 'Главный бухгалтер' },
 ];
 
-const KIND_TITLE: Record<WeighingDocumentKind, string> = {
-  ttn: 'ТТН (форма 1-Т)',
-  torg12: 'ТОРГ-12',
-};
-
 type ReportPreviewState = ({ open: true } & DocumentPreviewRequest) | { open: false };
 
 function localDate(value: Date): string {
@@ -96,6 +91,10 @@ export default function Reports() {
   const [dateTo, setDateTo] = useState(localDate(today));
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
+
+  const [aggregateFrom, setAggregateFrom] = useState(localDate(monthStart));
+  const [aggregateTo, setAggregateTo] = useState(localDate(today));
+  const [aggregateDownloading, setAggregateDownloading] = useState<string | null>(null);
 
   const [sessions, setSessions] = useState<WeighingSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
@@ -163,8 +162,10 @@ export default function Reports() {
   }, []);
 
   const journalReport = catalog.find((report) => report.code === 'journal');
+  const aggregateReports = catalog.filter((report) => report.code.endsWith('-summary'));
   const documentReports = catalog.filter((report) => report.kind === 'document');
   const journalParams = { dateFrom, dateTo, status, search };
+  const aggregateParams = { dateFrom: aggregateFrom, dateTo: aggregateTo };
 
   const openJournalPreview = () => {
     setPreview({
@@ -175,15 +176,15 @@ export default function Reports() {
     });
   };
 
-  const openTsCard = () => {
+  const openSessionReport = (code: string, title: string) => {
     if (!selectedSession) {
       return;
     }
     setPreview({
       open: true,
-      title: `Карточка ТС · ${sessionLabel(selectedSession)}`,
-      url: buildReportUrl('ts-card', { sessionId: selectedSession.id }),
-      filename: `ts-card-${selectedSession.id}.html`,
+      title: `${title} · ${sessionLabel(selectedSession)}`,
+      url: buildReportUrl(code, { sessionId: selectedSession.id }),
+      filename: `${code}-${selectedSession.id}.html`,
     });
   };
 
@@ -199,6 +200,30 @@ export default function Reports() {
       toast.error(error instanceof Error ? error.message : 'Не удалось сформировать XLSX');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const openAggregate = (report: WeighingReportDefinition) => {
+    setPreview({
+      open: true,
+      title: `${report.title} · ${aggregateFrom || 'начало'} — ${aggregateTo || 'сегодня'}`,
+      url: buildReportUrl(report.code, aggregateParams, 'html'),
+      filename: `${report.code}-${localDate(new Date())}.html`,
+    });
+  };
+
+  const handleAggregateXlsx = async (report: WeighingReportDefinition) => {
+    setAggregateDownloading(report.code);
+    try {
+      await downloadAuthedFile(
+        buildReportUrl(report.code, aggregateParams, 'xlsx'),
+        `${report.code}-${localDate(new Date())}.xlsx`,
+      );
+      toast.success(`${report.title}: XLSX сформирован`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось сформировать XLSX');
+    } finally {
+      setAggregateDownloading(null);
     }
   };
 
@@ -341,6 +366,81 @@ export default function Reports() {
             </Card>
           </section>
 
+          <section aria-labelledby="weighing-aggregates" className="space-y-3">
+            <h2 className="text-lg font-semibold" id="weighing-aggregates">
+              Агрегаты
+            </h2>
+
+            <Card className="border border-separator">
+              <Card.Header className="flex flex-row flex-wrap items-end justify-between gap-3">
+                <div className="space-y-1">
+                  <Card.Title className="text-base">Сводные отчёты за период</Card.Title>
+                  <Card.Description className="text-xs">
+                    Учитываются только закрытые рейсы. Нетто суммируется по группировке, доступна
+                    выгрузка XLSX.
+                  </Card.Description>
+                </div>
+                <div className="flex gap-2">
+                  <TextField className="w-[150px]">
+                    <Label>С даты</Label>
+                    <Input
+                      fullWidth
+                      type="date"
+                      value={aggregateFrom}
+                      onChange={(event) => setAggregateFrom(event.target.value)}
+                    />
+                  </TextField>
+                  <TextField className="w-[150px]">
+                    <Label>По дату</Label>
+                    <Input
+                      fullWidth
+                      type="date"
+                      value={aggregateTo}
+                      onChange={(event) => setAggregateTo(event.target.value)}
+                    />
+                  </TextField>
+                </div>
+              </Card.Header>
+
+              <Card.Content>
+                {aggregateReports.length === 0 ? (
+                  <p className="text-muted text-sm">Сервер не вернул агрегатных отчётов.</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {aggregateReports.map((report) => (
+                      <div
+                        key={report.code}
+                        className="flex flex-col gap-2 rounded-xl border border-separator p-3"
+                      >
+                        <p className="text-sm font-medium">{report.title}</p>
+                        <p className="text-muted text-xs">{report.description}</p>
+                        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                          <Button size="sm" variant="secondary" onPress={() => openAggregate(report)}>
+                            <Printer className="size-4" />
+                            Открыть
+                          </Button>
+                          <Button
+                            isDisabled={aggregateDownloading === report.code}
+                            size="sm"
+                            variant="tertiary"
+                            onPress={() => void handleAggregateXlsx(report)}
+                          >
+                            {aggregateDownloading === report.code ? (
+                              <Spinner color="current" size="sm" />
+                            ) : (
+                              <ArrowDownToLine className="size-4" />
+                            )}
+                            XLSX
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card.Content>
+            </Card>
+          </section>
+
           <section aria-labelledby="weighing-documents" className="space-y-3">
             <h2 className="text-lg font-semibold" id="weighing-documents">
               Документы по рейсу
@@ -476,6 +576,7 @@ export default function Reports() {
                 {documentReports.map((report) => {
                   const Icon = report.code === 'ts-card' ? ChartColumn : FileText;
                   const disabled = !selectedSession;
+                  const isDirect = report.code === 'ts-card' || report.code === 'talon';
 
                   return (
                     <Card key={report.code} className="border border-separator">
@@ -489,52 +590,44 @@ export default function Reports() {
                         </Card.Description>
                       </Card.Header>
                       <Card.Footer className="flex items-center gap-2">
-                        {report.code === 'ts-card' ? (
-                          <Button isDisabled={disabled} size="sm" onPress={openTsCard}>
+                        {isDirect ? (
+                          <Button
+                            isDisabled={disabled}
+                            size="sm"
+                            onPress={() => openSessionReport(report.code, report.title)}
+                          >
                             <Printer className="size-4" />
-                            Открыть карточку
+                            Открыть бланк
                           </Button>
                         ) : (
-                          <Button
-                            isDisabled={disabled}
-                            size="sm"
-                            onPress={() => {
-                              if (!selectedSession) {
-                                return;
-                              }
-                              setDialog({
-                                sessionId: selectedSession.id,
-                                kind: report.code as WeighingDocumentKind,
-                              });
-                            }}
-                          >
-                            <FileText className="size-4" />
-                            Реквизиты и печать
-                          </Button>
+                          <>
+                            <Button
+                              isDisabled={disabled}
+                              size="sm"
+                              onPress={() => {
+                                if (!selectedSession) {
+                                  return;
+                                }
+                                setDialog({
+                                  sessionId: selectedSession.id,
+                                  kind: report.code as WeighingDocumentKind,
+                                });
+                              }}
+                            >
+                              <FileText className="size-4" />
+                              Реквизиты и печать
+                            </Button>
+                            <Button
+                              isDisabled={disabled}
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => openSessionReport(report.code, report.title)}
+                            >
+                              <Printer className="size-4" />
+                              Печать
+                            </Button>
+                          </>
                         )}
-                        {report.code !== 'ts-card' ? (
-                          <Button
-                            isDisabled={disabled}
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => {
-                              if (!selectedSession) {
-                                return;
-                              }
-                              setPreview({
-                                open: true,
-                                title: `${KIND_TITLE[report.code as WeighingDocumentKind]} · ${sessionLabel(
-                                  selectedSession,
-                                )}`,
-                                url: buildReportUrl(report.code, { sessionId: selectedSession.id }),
-                                filename: `${report.code}-${selectedSession.id}.html`,
-                              });
-                            }}
-                          >
-                            <Printer className="size-4" />
-                            Печать
-                          </Button>
-                        ) : null}
                       </Card.Footer>
                     </Card>
                   );
