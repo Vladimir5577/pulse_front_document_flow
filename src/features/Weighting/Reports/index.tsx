@@ -201,6 +201,10 @@ export default function Reports() {
   }, []);
 
   const journalReport = catalog.find((report) => report.code === 'journal');
+  const journalGroup = journalReport?.group ?? 'Журналы и реестры';
+  const otherJournalReports = catalog.filter(
+    (report) => report.group === journalGroup && report.code !== 'journal',
+  );
   const aggregateReports = catalog.filter((report) => report.code.endsWith('-summary'));
   const documentReports = catalog.filter((report) => report.kind === 'document');
   const journalParams = { dateFrom, dateTo, status, search };
@@ -227,15 +231,18 @@ export default function Reports() {
     });
   };
 
-  const openTalonsPreview = () => {
+  const openJournalReport = (report: WeighingReportDefinition) => {
     setPreview({
       open: true,
-      title: 'Талоны взвешивания за период',
-      url: buildReportUrl('talons', { dateFrom, dateTo }, 'html'),
-      filename: `talons-${localDate(new Date())}.html`,
+      title: report.title,
+      url: buildReportUrl(
+        report.code,
+        { dateFrom, dateTo, search: report.code === 'journal-by-transport' ? search : '' },
+        'html',
+      ),
+      filename: `${report.code}-${localDate(new Date())}.html`,
     });
   };
-
   const openSessionReport = (code: string, title: string) => {
     if (!selectedSession) {
       return;
@@ -409,10 +416,6 @@ export default function Reports() {
                     <Printer className="size-4" />
                     Предпросмотр
                   </Button>
-                  <Button variant="secondary" onPress={openTalonsPreview}>
-                    <ListCheck className="size-4" />
-                    Талоны за период
-                  </Button>
                   <Button
                     isDisabled={downloading}
                     variant="tertiary"
@@ -428,6 +431,34 @@ export default function Reports() {
                 </div>
               </Card.Content>
             </Card>
+
+            {otherJournalReports.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {otherJournalReports.map((report) => (
+                  <Card key={report.code} className="border border-separator">
+                    <Card.Header className="space-y-1">
+                      <Card.Title className="flex items-center gap-2 text-base">
+                        <ListCheck className="text-accent size-4" />
+                        {report.title}
+                      </Card.Title>
+                      <Card.Description className="text-xs">
+                        {report.description}
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Footer>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => openJournalReport(report)}
+                      >
+                        <Printer className="size-4" />
+                        Открыть
+                      </Button>
+                    </Card.Footer>
+                  </Card>
+                ))}
+              </div>
+            ) : null}
           </section>
 
           <section aria-labelledby="weighing-aggregates" className="space-y-3">
