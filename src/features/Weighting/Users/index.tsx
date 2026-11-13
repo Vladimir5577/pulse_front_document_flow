@@ -9,11 +9,13 @@ import type { WeighingUser, WeighingWeightRoom } from '@/types/features/weighing
 
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { fetchWeighingPermissions } from '../permissionsApi';
-import { fetchUsers, fetchWeightRooms, setUserWeightRoom } from './api';
+import { fetchRBAC } from '../Permissions/api';
+import { fetchUsers, fetchWeightRooms, setUserWeightRoom, updateUser } from './api';
 
 export default function Users() {
   const [users, setUsers] = useState<WeighingUser[]>([]);
   const [rooms, setRooms] = useState<WeighingWeightRoom[]>([]);
+  const [groups, setGroups] = useState<Array<{ id: number; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -48,6 +50,16 @@ export default function Users() {
       .catch(() => {
         // Без прав будет режим просмотра.
       });
+
+    fetchRBAC()
+      .then((rbac) => {
+        if (!cancelled) {
+          setGroups(rbac.groups.map((group) => ({ id: group.id, name: group.name })));
+        }
+      })
+      .catch(() => {
+        // Группы можно не показывать.
+      });
     return () => {
       cancelled = true;
     };
@@ -71,6 +83,45 @@ export default function Users() {
       toast.success('Привязка сохранена');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Не удалось сохранить привязку');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleChangeGroup = async (user: WeighingUser, groupId: number) => {
+    setSavingId(user.id);
+    try {
+      await updateUser(user.id, { groupId });
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.id === user.id
+            ? {
+              ...item,
+              groupName: groups.find((group) => group.id === groupId)?.name ?? '',
+            }
+            : item,
+        ),
+      );
+      toast.success('Группа обновлена');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось изменить группу');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleToggleActive = async (user: WeighingUser) => {
+    setSavingId(user.id);
+    try {
+      await updateUser(user.id, { deleted: !user.deleted });
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.id === user.id ? { ...item, deleted: !item.deleted } : item,
+        ),
+      );
+      toast.success(user.deleted ? 'Пользователь восстановлен' : 'Пользователь отключён');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось изменить пользователя');
     } finally {
       setSavingId(null);
     }
@@ -145,8 +196,9 @@ export default function Users() {
                     columns={[
                       { id: 'name', name: 'Пользователь', className: 'min-w-[220px]' },
                       { id: 'portal', name: 'Логин портала', className: 'min-w-[160px]' },
-                      { id: 'group', name: 'Группа', className: 'w-[160px]' },
-                      { id: 'room', name: 'Весовая', className: 'min-w-[220px]' },
+                      { id: 'group', name: 'Группа', className: 'min-w-[180px]' },
+                      { id: 'room', name: 'Весовая', className: 'min-w-[200px]' },
+                      { id: 'active', name: 'Активен', className: 'w-[120px]' },
                     ]}
                   >
                     {(column) => (
@@ -160,11 +212,27 @@ export default function Users() {
                       <Table.Row key={user.id} id={String(user.id)}>
                         <Table.Cell>{user.name}</Table.Cell>
                         <Table.Cell>{user.portalUsername || '—'}</Table.Cell>
-                        <Table.Cell>{user.groupName || '—'}</Table.Cell>
                         <Table.Cell>
                           <select
                             className="border-separator bg-background h-9 w-full rounded-lg border px-2 text-sm"
-                            disabled={!canEdit || savingId === user.id}
+                            disabled={!canEdit || user.id === 1 || savingId === user.id}
+                            value={groups.find((group) => group.name === user.groupName)?.id ?? 0}
+                            onChange={(event) =>
+                              void handleChangeGroup(user, Number(event.target.value))
+                            }
+                          >
+                            <option value={0}>{user.groupName || '—'}</option>
+                            {groups.map((group) => (
+                              <option key={group.id} value={group.id}>
+                                {group.name}
+                              </option>
+                            ))}
+                          </select>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <select
+                            className="border-separator bg-background h-9 w-full rounded-lg border px-2 text-sm"
+                            disabled={!canEdit || user.id === 1 || savingId === user.id}
                             value={user.weightRoomId || 0}
                             onChange={(event) =>
                               void handleChangeRoom(user, Number(event.target.value))
@@ -177,6 +245,16 @@ export default function Users() {
                               </option>
                             ))}
                           </select>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Button
+                            isDisabled={!canEdit || user.id === 1 || savingId === user.id}
+                            size="sm"
+                            variant={user.deleted ? 'secondary' : 'tertiary'}
+                            onPress={() => void handleToggleActive(user)}
+                          >
+                            {user.deleted ? 'Включить' : 'Отключить'}
+                          </Button>
                         </Table.Cell>
                       </Table.Row>
                     ))}

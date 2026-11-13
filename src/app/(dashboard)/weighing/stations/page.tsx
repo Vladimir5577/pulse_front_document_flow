@@ -1,19 +1,5 @@
-import { WeightingPlaceholder } from '@/features/Weighting/Placeholder';
+import Stations from '@/features/Weighting/Stations';
 
 export default function WeighingStationsPage() {
-  return (
-    <WeightingPlaceholder
-      description="Мониторинг постов: онлайн-статус Station Agent, связь с весами, камерами и СКУД, версия ПО, журнал команд и удалённое применение настроек."
-      planned={[
-        'Список постов и платформ с состоянием онлайн/офлайн',
-        'Health-check: терминал, камеры, СКУД, табло, диск, очередь',
-        'Версии агента и удалённое обновление',
-        'Применение конфигурации с подтверждением и откатом',
-        'Диагностика: тест связи, тест печати, тестовый снимок',
-        'Лицензии и сроки действия модулей',
-      ]}
-      stage="Этапы 3 и 7"
-      title="Станции и оборудование"
-    />
-  );
+  return <Stations />;
 }

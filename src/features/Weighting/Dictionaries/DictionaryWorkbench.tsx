@@ -162,13 +162,17 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
       const data = (await response.json()) as {
         error?: string;
         imported?: number;
+        updated?: number;
         skipped?: number;
         errors?: string[];
       };
       if (!response.ok) {
         throw new Error(data.error ?? 'Не удалось импортировать справочник');
       }
-      toast.success(`Импортировано: ${data.imported ?? 0}, пропущено: ${data.skipped ?? 0}`);
+      toast.success(
+        `Создано: ${data.imported ?? 0}, обновлено: ${data.updated ?? 0}, ` +
+          `пропущено: ${data.skipped ?? 0}`,
+      );
       if (data.errors && data.errors.length > 0) {
         toast.error(`Ошибки: ${data.errors.slice(0, 3).join('; ')}`);
       }

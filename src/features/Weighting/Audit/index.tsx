@@ -1,6 +1,6 @@
 'use client';
 
-import { Magnifier } from '@gravity-ui/icons';
+import { ArrowDownToLine, Magnifier } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { WeighingAuditJournalItem, WeighingDictionaryAuditItem } from '@/types/features/weighing';
 
+import { downloadAuthedFile } from '@/lib/download';
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import { fetchAuditJournal, fetchDictionaryAudit } from './api';
@@ -126,6 +127,32 @@ export default function AuditJournal() {
           <Chip size="sm" variant="secondary">
             {total.toLocaleString('ru-RU')} записей
           </Chip>
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              const query = new URLSearchParams();
+              if (action !== 'all') {
+                query.set('action', action);
+              }
+              if (search) {
+                query.set('search', search);
+              }
+              if (dateFrom) {
+                query.set('dateFrom', dateFrom);
+              }
+              if (dateTo) {
+                query.set('dateTo', dateTo);
+              }
+              void downloadAuthedFile(
+                `/spa/api/weighing/audit/export.csv?${query.toString()}`,
+                `audit-${new Date().toISOString().slice(0, 10)}.csv`,
+              );
+            }}
+          >
+            <ArrowDownToLine className="size-4" />
+            Экспорт CSV
+          </Button>
         </div>
         <p className="text-muted max-w-3xl text-sm">
           История действий по рейсам: создание, закрытие, отмена, правка и поточный режим.
@@ -355,6 +382,25 @@ export default function AuditJournal() {
             <Button variant="secondary" onPress={loadDictionaryAudit}>
               <Magnifier className="size-4" />
               Найти
+            </Button>
+            <Button
+              variant="tertiary"
+              onPress={() => {
+                const query = new URLSearchParams();
+                if (dictCode) {
+                  query.set('code', dictCode);
+                }
+                if (dictAction !== 'all') {
+                  query.set('action', dictAction);
+                }
+                void downloadAuthedFile(
+                  `/spa/api/weighing/dictionary-audit/export.csv?${query.toString()}`,
+                  `dictionary-audit-${new Date().toISOString().slice(0, 10)}.csv`,
+                );
+              }}
+            >
+              <ArrowDownToLine className="size-4" />
+              CSV
             </Button>
           </div>
         </Card.Header>

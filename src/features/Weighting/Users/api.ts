@@ -41,6 +41,21 @@ export async function fetchWeightRooms(): Promise<WeighingWeightRoom[]> {
   return response.items;
 }
 
+export async function updateUser(
+  userId: number,
+  payload: { groupId?: number; deleted?: boolean },
+): Promise<void> {
+  await apiFetch<null>(`${BASE}/users/${userId}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function setUserWeightRoom(userId: number, weightRoomId: number): Promise<void> {
   await apiFetch<null>(`${BASE}/users/${userId}/weight-room`, {
     method: 'PUT',

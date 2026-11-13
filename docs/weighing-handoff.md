@@ -41,7 +41,9 @@ Docker:
 - сети `weighing-net`, `project-net` (external);
 - данные PostgreSQL: `../postgres_data_weighing`;
 - фото сервиса: `go_weighing_service_document_flow/data/photos` (volume в контейнер);
-- бэкап БД: `tools/backup_db.ps1` / `tools/backup_db.sh` → каталог `backups/` (в `.gitignore`).
+- бэкап БД: `tools/backup_db.ps1` / `tools/backup_db.sh` → каталог `backups/` (в `.gitignore`);
+- восстановление: `tools/restore_db.ps1` / `tools/restore_db.sh` (`--clean --if-exists`);
+- OpenAPI: `docs/openapi.yaml`.
 
 Тестовые данные в `weighing_db`:
 
@@ -127,12 +129,12 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 
 - **Этап 0** — обследование легаси, декомпиляция, карты процессов/железа/отчётов.
 - **Этап 1** — каркас портала, Go-сервис, PostgreSQL, прокси, Docker.
-- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W011), матрица прав групп, пользователи и привязка к весовым, экспорт/импорт CSV с русскими заголовками, аудит справочников. ETL из SQL Server **не сделан** (нет доступа к источнику).
+- **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W011), матрица прав групп, пользователи (группа, активность, весовая), экспорт/импорт CSV (создание и обновление по ID), аудит справочников с diff. ETL из SQL Server **не сделан** (нет доступа к источнику).
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена, чёрные списки ТС/прицепа/водителя, ручной и нулевой вес для первого/поточного взвешивания (W010/W011).
 - **Этап 5** — журнал рейсов: фильтры и колонки на пользователя (сервер), быстрые периоды, сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка закрытого рейса (W008) с историей изменений (audit trail); отмена/восстановление и массовые операции; журнал аудита `/weighing/audit` (рейсы и справочники), аудит сохранения документов.
 - **Этап 6 (MVP)** — отчёты и документы: каталог отчётов, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов за период, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты по грузам/контрагентам/перевозчикам/водителям/складам с мультифильтрами (HTML/XLSX), карточка ТС с фото, талон (6 вариантов: базовый, ВЗРМ, приход, продажа, второе взвешивание, дефектный), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура с реквизитами на рейсе, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
-- **Этап 7 (частично)** — настройки полей рейса (`settings_app`): обязательность и видимость, серверная валидация и применение в пульте; право W009.
+- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), healthz с проверкой БД, метрики Prometheus, docker healthchecks, скрипты бэкапа и восстановления, OpenAPI; право W009.
 
 Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
 
@@ -167,11 +169,16 @@ PUT    /spa/api/weighing/rbac/groups/{id}                   сохранить �
 GET    /spa/api/weighing/users                              пользователи (W009)
 GET    /spa/api/weighing/weight-rooms                       весовые (W009)
 PUT    /spa/api/weighing/users/{id}/weight-room             привязка к весовой (W009)
+PUT    /spa/api/weighing/users/{id}                         группа/активность (W009)
+GET    /spa/api/weighing/stations                           станции и терминалы (W009)
+PUT    /spa/api/weighing/stations/{id}                      настройки терминала (W009)
 GET    /spa/api/weighing/journal/preferences                фильтры/колонки пользователя
 PUT    /spa/api/weighing/journal/preferences                сохранить фильтры/колонки
 GET    /spa/api/weighing/settings/app                       настройки полей рейса
 PUT    /spa/api/weighing/settings/app                       сохранить настройки (W009)
 GET    /spa/api/weighing/audit                              журнал аудита (page, action, search, период)
+GET    /spa/api/weighing/audit/export.csv                   экспорт журнала аудита
+GET    /spa/api/weighing/dictionary-audit/export.csv        экспорт аудита справочников
 GET    /spa/api/weighing/sessions/export?...
 GET    /spa/api/weighing/sessions/export.xlsx?...
 POST   /spa/api/weighing/sessions/{id}/photos
@@ -214,6 +221,7 @@ PUT    /spa/api/weighing/sessions/{id}/documents/{kind}  сохранить ре
 | `0011_app_settings.sql` | флаги обязательности/видимости, строка `settings_app`, право W009 |
 | `0012_manual_weight.sql` | права W010 (ручной вес) и W011 (нулевой вес) |
 | `0013_dictionary_audit_prefs.sql` | аудит справочников, настройки журнала пользователя |
+| `0014_station_terminal.sql` | терминал весовой по умолчанию |
 
 Итого 99 таблиц. Легаси-схема восстановлена из EF-модели и `DatabaseChecker`; имена приведены к snake_case. ETL-маппинг — по правилам из плана (раздел 3.2).
 
@@ -368,4 +376,6 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Импорт справочников, аудит справочников, пользователи и привязка к весовым.
 - [x] Серверные фильтры/колонки журнала, сортировка, массовые операции.
 - [x] Пакет актов, комплект из 7 документов, healthz с БД и CI.
+- [x] Пользователи (группа/активность), импорт-обновление, diff аудита, CSV аудита.
+- [x] Метрики Prometheus, docker healthchecks, скрипт восстановления, экран станций, OpenAPI.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.

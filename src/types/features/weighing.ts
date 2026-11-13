@@ -311,6 +311,30 @@ export interface WeighingAppSettings {
   visiblePass: boolean;
 }
 
+export interface WeighingStation {
+  terminalId: number;
+  weightRoomId: number;
+  weightRoomName: string;
+  platformNumber: number;
+  terminalModel: string;
+  interfaceType: string;
+  comName: string;
+  baudrate: string;
+  parity: string;
+  databits: string;
+  stopbits: string;
+  multiplierWeight: number;
+  isModbus: boolean;
+  ip: string;
+  port: string;
+  useSocket: boolean;
+  socketIp: string;
+  socketPort: string;
+  enable: boolean;
+  terminalInterval: string;
+  updatedAt: string | null;
+}
+
 export interface WeighingUser {
   id: number;
   name: string;
