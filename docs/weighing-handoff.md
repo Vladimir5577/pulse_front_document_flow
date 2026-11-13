@@ -6,21 +6,77 @@
 
 ## 0. TL;DR для нового агента
 
-1. Прочитай этот файл и `docs/weighing-web-migration-plan.md`.
+1. Прочитай этот файл, [`weighing-glossary.md`](./weighing-glossary.md) и `docs/weighing-web-migration-plan.md`.
 2. Проверь состояние: `git status` в трёх репозиториях, `docker compose ps`, `curl http://127.0.0.1:8089/healthz`.
 3. Запусти при необходимости: PostgreSQL + сервис (Docker), Station Agent (`dotnet run`), портал (`npm run dev`).
-4. Следующая крупная задача — **продолжение отчётов и документов (этап 6)**: агрегаты, талоны, СП-формы, сверка бланков с эталонными PDF; альтернативы — журналы аудита/КФХ, реальные камеры, СКУД.
+4. Следующая работа — **этап 7/8 без внешних данных**: остальные блоки `Settings_*` (СКУД, табло, звук, e-mail, интеграции, оси, КФХ, лаборатория, склад), штрих-код/QR на талоне, аудит документов с diff, `report_jobs`/кэш. Список на следующую сессию — раздел 14.
 5. Не сбрасывай БД и не удаляй `../postgres_data_weighing` — там тестовые рейсы, пропуска и фото.
+
+### 0.1 Быстрый старт новой сессии
+
+```powershell
+# 1. Состояние репозиториев (все должны быть чисты и синхронизированы)
+cd D:\developmentProjects\AnalyticsPlatformDev\analytics_platform; git status -sb
+cd ..\go_weighing_service_document_flow; git status -sb
+cd ..\weighing_station_agent; git status -sb
+
+# 2. Сервис и БД
+cd D:\developmentProjects\AnalyticsPlatformDev\go_weighing_service_document_flow
+docker compose ps
+curl.exe -s http://127.0.0.1:8089/healthz
+
+# 3. Агент (если нужен живой вес/фото)
+cd ..\weighing_station_agent
+dotnet run --project src/WeighingStationAgent
+# проверка: curl.exe -s http://127.0.0.1:8095/health
+
+# 4. Портал (обычно уже запущен пользователем на 3001)
+cd ..\analytics_platform
+npm run dev
+curl.exe -s -o NUL -w "%{http_code}" http://localhost:3001/weighing/overview
+```
+
+Текущие HEAD (13.11.2026, поверх тега `weighing-mvp-2026-11-13`):
+
+| Репозиторий | Ветка | HEAD | Коммитов после тега |
+|---|---|---|---|
+| `analytics_platform` | `feature/weighing-web` | `48a8afb9` | 23 |
+| `go_weighing_service_document_flow` | `master` | `2873df8` | 20 |
+| `weighing_station_agent` | `master` | `a8c692b` | 0 |
+
+Новый тег после MVP **не ставился**. Рабочие копии чистые, всё запушено.
+
+Проверки перед стартом:
+
+```powershell
+cd go_weighing_service_document_flow
+go build ./...; go vet ./...; gofmt -l ./cmd ./internal
+
+cd ..\analytics_platform
+npx tsc --noEmit
+npx eslint "src/features/Weighting"
+
+# быстрый e2e отчётов (сервис на 8089, dev-авторизация)
+powershell -ExecutionPolicy Bypass -File e2e\reports.ps1
+```
+
+Особенности окружения:
+
+- Windows PowerShell **5.1**: нет `ForEach-Object -Parallel`, `-SkipHttpErrorCheck`; для параллельных проверок — `System.Net.Http.HttpClient`.
+- Вывод `Get-Content` в shell может показывать кириллицу как mojibake — это артефакт консоли, файлы в UTF-8; для чтения использовать инструмент `read`, для записи — UTF-8 без BOM.
+- Миграции: сплиттер режет по `;` и убирает `--`-комментарии; не ставить `;` внутри комментариев.
+- Rate limit 30 rps / burst 60 на IP сбрасывается при рестарте сервиса; при массовых e2e ждать 2–3 секунды.
+- Портал: dev на `3001`, сервис на `8089`, Postgres на `5436`; `WEIGHING_TZ=Europe/Helsinki` в локальном `.env`.
 
 ## 1. Репозитории и состояние
 
 | Репозиторий | Роль | Ветка | Срез | Remote |
 |---|---|---|---|---|
-| `analytics_platform` | Next.js UI | `feature/weighing-web` | тег `weighing-mvp-2026-11-13` | `https://gitflic.ru/project/vladimir5577/analytics_platform.git` |
-| `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
-| `weighing_station_agent` | Windows-служба железа | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
+| `analytics_platform` | Next.js UI | `feature/weighing-web` | тег `weighing-mvp-2026-11-13`, HEAD `48a8afb9` | `https://gitflic.ru/project/vladimir5577/analytics_platform.git` |
+| `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | тег `weighing-mvp-2026-11-13`, HEAD `2873df8` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
+| `weighing_station_agent` | Windows-служба железа | `master` | тег `weighing-mvp-2026-11-13`, HEAD `a8c692b` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
 
-На момент среза все три запушены, рабочие копии чистые. Текущая итерация (этап 6) — коммиты поверх среза, отправлены в origin; новый тег не ставился. Хеши: `git rev-parse --short HEAD` в каждом репозитории; срез зафиксирован тегом `weighing-mvp-2026-11-13`.
+Все три запушены, рабочие копии чистые. Текущая итерация — коммиты поверх среза, отправлены в origin; новый тег не ставился. Срез зафиксирован тегом `weighing-mvp-2026-11-13`.
 
 Инструменты Go/.NET установлены на машине:
 - Go 1.27.4 (`C:\Program Files\Go\bin`).
@@ -33,34 +89,40 @@
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5436` | `docker exec weighing_postgres psql -U weighing -d weighing_db -c 'select 1'` |
 | Go-сервис (Docker) | `127.0.0.1:8089` | `curl http://127.0.0.1:8089/healthz` |
-| Station Agent | `127.0.0.1:8095` | `curl http://127.0.0.1:8095/health` |
-| Портал (dev) | `http://localhost:3001` | текущий dev-сервер пользователя |
+| Station Agent | `127.0.0.1:8095` | `curl http://127.0.0.1:8095/health` — **на момент передачи остановлен**, запускать вручную |
+| Портал (dev) | `http://localhost:3001` | `curl -I http://localhost:3001/weighing/overview` |
 
 Docker:
-- контейнеры `weighing_postgres`, `weighing_service`;
+- контейнеры `weighing_postgres`, `weighing_service` — оба `healthy`;
 - сети `weighing-net`, `project-net` (external);
 - данные PostgreSQL: `../postgres_data_weighing`;
 - фото сервиса: `go_weighing_service_document_flow/data/photos` (volume в контейнер);
 - бэкап БД: `tools/backup_db.ps1` / `tools/backup_db.sh` → каталог `backups/` (в `.gitignore`);
 - восстановление: `tools/restore_db.ps1` / `tools/restore_db.sh` (`--clean --if-exists`);
+- проверка restore: `tools/verify_backup.ps1` / `tools/verify_backup.sh` (временная БД + drop);
+- ретенция фото: `tools/cleanup_photos.ps1` / `tools/cleanup_photos.sh` (`-DryRun` / `DRY_RUN=1`);
 - планировщик бэкапов: `tools/register_backup_task.ps1` (ежедневно 02:00, `-WhatIf`);
 - очистка аудита: `go run ./cmd/auditcleanup -days 180 [-dry-run]`;
 - OpenAPI: `docs/openapi.yaml`;
-- e2e отчётов: `e2e/reports.md`; ADR: `docs/adr/0001-reports-native-html.md`.
+- e2e отчётов: `analytics_platform/e2e/reports.ps1` + `e2e/reports.md`;
+- ADR: `docs/adr/0001-reports-native-html.md`, `docs/adr/0002-settings-cameras-licenses.md`.
 
-Тестовые данные в `weighing_db`:
+Тестовые данные в `weighing_db` (на 13.11.2026):
 
 ```
 рейсы:        7
 измерения:    12
-пропуска:     4
-фото:         2
+пропуска:     4 (reg_weight)
+фото:         2 (файлы в data/photos, часть может отсутствовать)
 документы:    ttn 1, torg12 1, invoice 1 (рейс 4)
-audit:        2 записи edited по рейсу 4 (тест правки и отката)
+audit:        3 записи (тест правки/отката)
 настройки:    settings_app id=1, всё видно, ничего не обязательно
 печать:       реквизиты «ООО «Весовая Тест»» (8 ключей)
 справочники:  demo-набор (cargo 5, transport 5 и т.д.)
 пользователи: system (id=1)
+камеры:       1 (Emulator, порт 0)
+лицензии:     0
+аудит настроек: 0
 ```
 
 Логический снимок данных: `go_weighing_service_document_flow/seeds/dev-data.sql` (тестовые рейсы, пропуска, измерения, фото-метаданные). Восстановление после миграций:
@@ -84,7 +146,7 @@ docker compose up -d --build
 curl http://127.0.0.1:8089/healthz
 ```
 
-Миграции применяются автоматически при старте (`schema_migrations`, 0001–0007).
+Миграции применяются автоматически при старте (`schema_migrations`, 0001–0016).
 
 ### 3.2 Station Agent
 
@@ -336,40 +398,34 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
   а в настройках печати заполнены реквизиты «ООО «Весовая Тест»».
 - Правка рейса (W008) меняет `weighing`, но подписанные измерения в `weighing_measurement`
   остаются исходными; audit пишется по рейсу (`weighing_audit`), но не по документам и справочникам.
-- Настройки полей рейса покрывают только `settings_app`; остальные блоки `Settings_*`,
-  экран станций, лицензии и бэкапы — не начаты.
+- Настройки покрывают `settings_app`, станции/терминалы, камеры, аудит настроек и реестр лицензий; остальные блоки `Settings_*` (СКУД, табло, звук, e-mail, интеграции, оси, КФХ, лаборатория, склад) — без UI и применения агентом.
 - Чёрные списки проверяются сервером при сохранении рейса; предупреждения в пульте
   до нажатия «Сохранить» нет.
 - Ручной вес работает для первого и поточного взвешивания; второе вручную — только через
   правку рейса (W008). Рейс с ручным весом не имеет записи в `weighing_measurement`.
-- Журнал аудита `/weighing/audit` показывает действия над рейсами (`weighing_audit`), а не
-  легаси-журнал `audit_weighing`. Настройка колонок журнала хранится в браузере, не на пользователя.
+- Журнал аудита `/weighing/audit` показывает действия над рейсами (`weighing_audit`) и
+  изменения справочников/настроек, но не легаси-журнал `audit_weighing`. Колонки и фильтры
+  журнала хранятся на пользователя на сервере.
 - Комплект документов (`session-pack`) не включает акт приёма-передачи и свидетельство
   о разгрузке/погрузке.
 - Пакет ТОРГ-12 не включает счета и акты; XLSX журналов по ТС и первого взвешивания — без
-  подытогов по группам. CSV справочника отдаёт ключи полей, а не русские заголовки;
-  аудит документа фиксирует факт сохранения, но не diff полей.
+  подытогов по группам. CSV справочника отдаёт русские заголовки; аудит документа фиксирует
+  факт сохранения, но не diff полей.
 - ETL из SQL Server не сделан: нет доступа к источнику. Скрипт для станции: `tools/Get-LegacyDbInfo.ps1`.
 - Нет unit-тестов; проверки — smoke-скрипты.
 - Агент — только Windows (`net8.0-windows`, System.Drawing).
 
 ## 11. Следующие шаги (приоритет)
 
-1. **Отчёты и документы (продолжение этапа 6)**:
-   - сверить ТТН/ТОРГ-12/счёт-фактуру/талоны с эталонными PDF легаси, дополнить реквизиты и подписи;
-   - СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт;
-   - расширить мультифильтр агрегатов до всех 14 справочников легаси и добавить общие отчёты;
-   - очередь `report_jobs` и кэш — только когда появятся тяжёлые пакетные отчёты.
-2. **Audit trail (продолжение)** — история справочников и diff полей документов, сверка с измерениями.
-3. **Журналы аудита и КФХ** — легаси `audit_weighing` и КФХ, таблицы есть; UI/API по аналогии
-   с журналом рейсов (изменения рейсов уже в `/weighing/audit`).
-4. **Реальные камеры** — RTSP/Hikvision-драйвер в агенте, несколько камер, запись/архив.
-5. **СКУД/табло/оси** — протоколы из `weighing-analysis/workflow.md`.
-6. **ETL легаси-БД** — когда появится read-only доступ; использовать `tools/Get-LegacyDbInfo.ps1` и план 3.1.
-7. **Этап 7 (продолжение)** — остальные блоки настроек (СКУД, табло, звук, интеграции, e-mail, 1С, оси, КФХ), удалённое применение конфигурации агентом, версионирование; камеры, аудит настроек и реестр лицензий уже есть.
-8. **RBAC UI (продолжение)** — привязка пользователей к весовым и аудит входов (матрица прав групп уже есть).
-9. **Печать** — серверный PDF, матричные/этикеточные принтеры (HTML-печать и XLSX журнала уже есть).
-10. **Эксплуатация** — расписание `tools/cleanup_photos.*` и `tools/verify_backup.*`, алерты по метрикам и 429.
+1. **Очередь на следующую сессию** — раздел 14: десять задач, которые можно делать без внешних данных и железа.
+2. **Перед началом** — быстрый старт из раздела 0.1 и проверки (`go build`, `tsc`, `eslint`, `e2e/reports.ps1`).
+3. **Заблокировано до внешних вводных**:
+   - ETL из SQL Server (нужен read-only доступ);
+   - реальные RTSP/Hikvision-камеры, СКУД, табло, оси (нужен стенд/протоколы);
+   - СП-9/10/11/14/31, 12-страничная ТТН, приёмо-сдаточный акт (нужны модели/эталонные PDF);
+   - сверка бланков с эталонными PDF легаси;
+   - вторая платформа, пилот и миграция истории.
+4. **Перед пилотом** — новый тег после следующей итерации (текущий срез: `weighing-mvp-2026-11-13`).
 
 ## 12. Артефакты обследования
 
@@ -386,7 +442,8 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 
 - [x] Все изменения закоммичены.
 - [x] Все три репозитория запушены на срез `weighing-mvp-2026-11-13`.
-- [x] Текущая итерация (этап 6, отчёты) запушена; новый тег не ставился.
+- [x] Текущая итерация (этап 7: камеры, аудит настроек, лицензии, эксплуатация) запушена; новый тег не ставился.
+- [x] HEAD: портал `48a8afb9`, сервис `2873df8`, агент `a8c692b`; handoff обновлён под новую сессию.
 - [x] Теги `weighing-mvp-2026-11-13`.
 - [x] Документация и handoff в репозитории.
 - [x] Smoke-скрипты сохранены в `tools/e2e`.
@@ -415,3 +472,64 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Камеры и аудит настроек, реестр лицензий, rate limit и security headers.
 - [x] Ретенция фото, автоматическая проверка restore, e2e-скрипт отчётов.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.
+
+## 14. Очередь на следующую сессию (10 задач без внешних данных)
+
+Порядок — предлагаемый; задачи 1–4 можно делать параллельно. Для каждой: backend → UI → аудит
+настроек → проверка API → `tsc`/`eslint`/`go build` → коммит/пуш. БД не сбрасывать.
+
+1. **Настройки «Табло и звук»** — API/UI для `settings_scoreboard` и `settings_speech`
+   (включение, адрес/порт, интервал, единицы, шаблоны фраз). Аудит — `settings_audit`.
+   Готово, когда настройки читаются/сохраняются, секреты не отдаются, есть экран и проверка API.
+2. **Настройки СКУД** — `settings_skud`: шлагбаум (режим, задержки), светофор (режим),
+   ИК-датчик, считыватель. Только конфигурация, без протоколов. Аудит обязателен.
+3. **E-mail и интеграции** — `settings_email`, `settings_integration`, `settings_c1_integrator`:
+   SMTP-профиль, триггеры, URL 1С, интервал. Пароли маскировать (`***` при чтении), не логировать.
+4. **Оси и КФХ** — `settings_axle_load`, `settings_kfkh`: режимы, пороги, привязки.
+   Подготовить почву для будущих журналов/СП-форм, но без самих отчётов.
+5. **Штрих-код/QR на талоне** — параметр `barcode=1` у `reports/talon`, SVG Code128 или QR
+   без внешних сервисов; подпись «номер рейса/ТС», печать в HTML. Проверить 6 вариантов талона.
+6. **Аудит документов с diff** — сохранять изменения реквизитов ТТН/ТОРГ-12/счёта
+   (`document_audit` или payload в `weighing_audit`), блок в `/weighing/audit`.
+   Diff «было → стало» по полям, не только факт сохранения.
+7. **`report_jobs` и кэш** — таблица заданий, enqueue/status/download, TTL кэша по коду+параметрам,
+   синхронный fallback. Не ломать текущие `/reports/{code}/run`.
+8. **Версионирование и применение настроек** — draft → apply, номер версии в `settings_audit`,
+   отдача конфигурации агенту при синхронизации (без переустановки). Агент — отдельный репозиторий.
+9. **Аудит входов** — `login_audit` (пользователь, IP, результат) в auth middleware,
+   блок на `/weighing/audit`, фильтр по пользователю/дате. Не логировать пароли/токены.
+10. **CI, OpenAPI и e2e** — добить OpenAPI на все эндпоинты, добавить в CI сборку портала
+    (`tsc`, `eslint`, `next build`) и `e2e/weighing.ps1` (health, сессия, справочник, настройки,
+    отчёт), затем поставить тег `weighing-mvp-2026-11-14` (или дату факта).
+
+### Стартовый промпт для новой сессии
+
+```text
+Продолжаем «Весовая». Прочитай docs/weighing-handoff.md (разделы 0.1, 11, 14),
+docs/weighing-glossary.md и docs/weighing-web-migration-plan.md.
+
+Сначала проверь: git status в analytics_platform и go_weighing_service_document_flow,
+docker compose ps, curl http://127.0.0.1:8089/healthz, tsc/eslint/go build.
+БД не сбрасывать, ../postgres_data_weighing не удалять.
+
+Бери следующие 10 задач из раздела 14 (настройки табло/звука, СКУД, e-mail/интеграции,
+оси/КФХ, штрих-код на талоне, diff аудита документов, report_jobs/кэш, версионирование
+настроек, аудит входов, CI/OpenAPI/e2e). Делай батчами: backend → UI → проверки →
+коммит/пуш; обновляй handoff и план. В конце — отчёт с проверками и ограничениями.
+```
+
+### Definition of done для батча
+
+```powershell
+cd go_weighing_service_document_flow
+gofmt -l ./cmd ./internal; go build ./...; go vet ./...
+
+cd ..\analytics_platform
+npx tsc --noEmit; npx eslint "src/features/Weighting"
+powershell -ExecutionPolicy Bypass -File e2e\reports.ps1
+
+# плюс ручные проверки новых эндпоинтов и страниц (200/4xx, аудит, права W009)
+```
+
+Коммиты и пуш — в оба репозитория; handoff/план обновить; тестовые записи и аудит после
+проверок удалить. Новый тег — только после зелёного батча.
