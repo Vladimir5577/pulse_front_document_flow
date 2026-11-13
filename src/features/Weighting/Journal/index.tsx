@@ -39,6 +39,7 @@ import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/Document
 import { ReportPreview } from '../Reports/ReportPreview';
 import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
 import { WeightingSectionNav } from '../WeightingSectionNav';
+import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { EditSessionDialog } from './EditSessionDialog';
 import { fetchWeighingSessionAudit } from './sessionApi';
@@ -46,6 +47,45 @@ import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
 const FILTERS_STORAGE_KEY = 'weighing-journal-filters';
+const COLUMNS_STORAGE_KEY = 'weighing-journal-columns';
+
+const QUICK_RANGES = [
+  { id: 'today', label: 'Сегодня' },
+  { id: 'yesterday', label: 'Вчера' },
+  { id: 'week', label: 'Неделя' },
+  { id: 'month', label: 'Месяц' },
+] as const;
+
+function localDate(value: Date): string {
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
+function quickRange(id: (typeof QUICK_RANGES)[number]['id']): { from: string; to: string } {
+  const today = new Date();
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+  switch (id) {
+    case 'yesterday': {
+      const start = new Date(end);
+      start.setDate(start.getDate() - 1);
+      return { from: localDate(start), to: localDate(start) };
+    }
+    case 'week': {
+      const start = new Date(end);
+      const weekday = (start.getDay() + 6) % 7;
+      start.setDate(start.getDate() - weekday);
+      return { from: localDate(start), to: localDate(end) };
+    }
+    case 'month': {
+      const start = new Date(end.getFullYear(), end.getMonth(), 1);
+      return { from: localDate(start), to: localDate(end) };
+    }
+    default:
+      return { from: localDate(end), to: localDate(end) };
+  }
+}
 
 interface SavedFilters {
   status: string;
@@ -116,6 +156,8 @@ export default function Journal() {
   const [audit, setAudit] = useState<WeighingAuditRecord[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [filtersReady, setFiltersReady] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => COLUMNS.map((column) => column.id));
   const [getSavedFilters, setSavedFilters, removeSavedFilters] =
     useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
 
@@ -181,6 +223,46 @@ export default function Journal() {
     }
     setSavedFilters({ status, search, searchInput, dateFrom, dateTo });
   }, [dateFrom, dateTo, filtersReady, search, searchInput, setSavedFilters, status]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(COLUMNS_STORAGE_KEY);
+      if (!raw) {
+        return;
+      }
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
+        setVisibleColumns(parsed.filter((item) => COLUMNS.some((column) => column.id === item)));
+      }
+    } catch {
+      // Повреждённые настройки колонок игнорируем.
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(visibleColumns));
+  }, [visibleColumns]);
+
+  const isColumnVisible = (id: string) => id === 'actions' || visibleColumns.includes(id);
+  const activeColumns = COLUMNS.filter((column) => isColumnVisible(column.id));
+
+  const toggleColumn = (id: string) => {
+    if (id === 'actions') {
+      return;
+    }
+    setVisibleColumns((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id],
+    );
+  };
+
+  const applyQuickRange = (id: (typeof QUICK_RANGES)[number]['id']) => {
+    const range = quickRange(id);
+    setDateFrom(range.from);
+    setDateTo(range.to);
+    setPage(1);
+  };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -327,6 +409,20 @@ export default function Journal() {
     closeDetail();
   };
 
+  const openPack = () => {
+    if (!detail) {
+      return;
+    }
+    const session = detail;
+    setPreview({
+      open: true,
+      title: `Комплект документов · ${sessionLabel(session)}`,
+      url: buildReportUrl('session-pack', { sessionId: session.id }),
+      filename: `session-pack-${session.id}.html`,
+    });
+    closeDetail();
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="flex flex-col gap-3">
@@ -353,6 +449,9 @@ export default function Journal() {
           >
             {exportingXlsx ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
             Экспорт XLSX
+          </Button>
+          <Button size="sm" variant="secondary" onPress={() => setColumnsOpen(true)}>
+            Колонки
           </Button>
         </div>
         <p className="text-muted max-w-3xl text-sm">
@@ -440,6 +539,19 @@ export default function Journal() {
             </Button>
           </div>
         </Card.Content>
+        <Card.Footer className="flex flex-wrap items-center gap-2">
+          <span className="text-muted text-xs">Быстрый период:</span>
+          {QUICK_RANGES.map((range) => (
+            <Button
+              key={range.id}
+              size="sm"
+              variant="tertiary"
+              onPress={() => applyQuickRange(range.id)}
+            >
+              {range.label}
+            </Button>
+          ))}
+        </Card.Footer>
       </Card>
 
       {error ? <p className="text-danger text-sm">{error}</p> : null}
@@ -459,7 +571,7 @@ export default function Journal() {
             <Table variant="primary">
               <Table.ScrollContainer>
                 <Table.Content aria-label="Журнал взвешиваний" className="min-w-[1100px]">
-                  <Table.Header columns={[...COLUMNS]}>
+                  <Table.Header columns={[...activeColumns]}>
                     {(column) => (
                       <Table.Column
                         isRowHeader={column.id === 'id'}
@@ -478,53 +590,75 @@ export default function Journal() {
                           id={String(session.id)}
                           className={index === items.length - 1 ? '[&_td]:border-b-0' : ''}
                         >
-                          <Table.Cell>
-                            <span className="text-muted font-mono text-xs">{session.id}</span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Chip color={meta.color} size="sm" variant="soft">
-                              {meta.label}
-                            </Chip>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="font-medium">{session.transportNumber}</span>
-                          </Table.Cell>
-                          <Table.Cell>{session.trailerNumber || '—'}</Table.Cell>
-                          <Table.Cell>{session.cargoName || '—'}</Table.Cell>
-                          <Table.Cell>{session.counterpartyName || '—'}</Table.Cell>
-                          <Table.Cell>
-                            <span className="font-mono tabular-nums">
-                              {formatWeight(session.firstWeightKg)}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="font-mono tabular-nums">
-                              {formatWeight(session.secondWeightKg)}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="font-mono font-semibold tabular-nums">
-                              {formatWeight(session.netWeightKg)}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="text-muted text-xs">
-                              {formatDateTime(session.firstMeasuredAt)}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <div className="flex justify-end">
-                              <Button
-                                isIconOnly
-                                aria-label="Открыть карточку"
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => openDetail(session)}
-                              >
-                                <Eye className="size-4" />
-                              </Button>
-                            </div>
-                          </Table.Cell>
+                          {isColumnVisible('id') ? (
+                            <Table.Cell>
+                              <span className="text-muted font-mono text-xs">{session.id}</span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('status') ? (
+                            <Table.Cell>
+                              <Chip color={meta.color} size="sm" variant="soft">
+                                {meta.label}
+                              </Chip>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('transport') ? (
+                            <Table.Cell>
+                              <span className="font-medium">{session.transportNumber}</span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('trailer') ? (
+                            <Table.Cell>{session.trailerNumber || '—'}</Table.Cell>
+                          ) : null}
+                          {isColumnVisible('cargo') ? (
+                            <Table.Cell>{session.cargoName || '—'}</Table.Cell>
+                          ) : null}
+                          {isColumnVisible('counterparty') ? (
+                            <Table.Cell>{session.counterpartyName || '—'}</Table.Cell>
+                          ) : null}
+                          {isColumnVisible('brutto') ? (
+                            <Table.Cell>
+                              <span className="font-mono tabular-nums">
+                                {formatWeight(session.firstWeightKg)}
+                              </span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('tara') ? (
+                            <Table.Cell>
+                              <span className="font-mono tabular-nums">
+                                {formatWeight(session.secondWeightKg)}
+                              </span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('netto') ? (
+                            <Table.Cell>
+                              <span className="font-mono font-semibold tabular-nums">
+                                {formatWeight(session.netWeightKg)}
+                              </span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('date') ? (
+                            <Table.Cell>
+                              <span className="text-muted text-xs">
+                                {formatDateTime(session.firstMeasuredAt)}
+                              </span>
+                            </Table.Cell>
+                          ) : null}
+                          {isColumnVisible('actions') ? (
+                            <Table.Cell>
+                              <div className="flex justify-end">
+                                <Button
+                                  isIconOnly
+                                  aria-label="Открыть карточку"
+                                  size="sm"
+                                  variant="ghost"
+                                  onPress={() => openDetail(session)}
+                                >
+                                  <Eye className="size-4" />
+                                </Button>
+                              </div>
+                            </Table.Cell>
+                          ) : null}
                         </Table.Row>
                       );
                     })}
@@ -760,6 +894,10 @@ export default function Journal() {
                           <Printer className="size-4" />
                           Талон
                         </Button>
+                        <Button size="sm" variant="secondary" onPress={openPack}>
+                          <Printer className="size-4" />
+                          Комплект
+                        </Button>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -806,6 +944,54 @@ export default function Journal() {
         </Modal.Backdrop>
       </Modal>
 
+      <Modal
+        isOpen={columnsOpen}
+        onOpenChange={(next) => {
+          if (!next) {
+            setColumnsOpen(false);
+          }
+        }}
+      >
+        <Modal.Backdrop>
+          <Modal.Container>
+            <Modal.Dialog className="sm:max-w-md">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>Колонки журнала</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>
+                <div className="space-y-2">
+                  {COLUMNS.filter((column) => column.name).map((column) => (
+                    <label
+                      key={column.id}
+                      className="hover:bg-default flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
+                    >
+                      <input
+                        checked={isColumnVisible(column.id)}
+                        className="accent-accent size-4"
+                        disabled={column.id === 'actions'}
+                        type="checkbox"
+                        onChange={() => toggleColumn(column.id)}
+                      />
+                      <span>{column.name || 'Действия'}</span>
+                    </label>
+                  ))}
+                </div>
+              </Modal.Body>
+              <Modal.Footer>
+                <Button
+                  variant="tertiary"
+                  onPress={() => setVisibleColumns(COLUMNS.map((column) => column.id))}
+                >
+                  Сбросить
+                </Button>
+                <Button onPress={() => setColumnsOpen(false)}>Готово</Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+
       <ReportPreview
         filename={preview.open ? preview.filename : ''}
         open={preview.open}
@@ -828,65 +1014,6 @@ export default function Journal() {
       />
     </main>
   );
-}
-
-const AUDIT_ACTION_LABEL: Record<string, string> = {
-  created: 'Создан',
-  closed: 'Закрыт',
-  flow_closed: 'Поточный режим',
-  cancelled: 'Отменён',
-  edited: 'Изменён',
-};
-
-const AUDIT_FIELD_LABEL: Record<string, string> = {
-  transport: 'Транспорт',
-  trailer: 'Прицеп',
-  driver: 'Водитель',
-  cargo: 'Груз',
-  counterparty: 'Контрагент',
-  carrier: 'Перевозчик',
-  storage: 'Склад',
-  operationType: 'Тип операции',
-  firstWeightKg: 'Вес 1, кг',
-  secondWeightKg: 'Вес 2, кг',
-  firstMeasuredAt: 'Дата 1-го',
-  secondMeasuredAt: 'Дата 2-го',
-};
-
-function formatAuditValue(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === '') {
-    return '—';
-  }
-  if (field.endsWith('Kg') && typeof value === 'number') {
-    return value.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
-  }
-  if (field.endsWith('At') && typeof value === 'string') {
-    return value.replace('T', ' ');
-  }
-  return String(value);
-}
-
-function describeAudit(record: WeighingAuditRecord): string {
-  const changes = record.payload.changes;
-  if (changes) {
-    return Object.entries(changes)
-      .map(([field, change]) => {
-        const label = AUDIT_FIELD_LABEL[field] ?? field;
-        return `${label}: ${formatAuditValue(field, change.old)} → ${formatAuditValue(
-          field,
-          change.new,
-        )}`;
-      })
-      .join('; ');
-  }
-
-  const weight =
-    record.payload.firstWeightKg ?? record.payload.secondWeightKg ?? record.payload.tareKg;
-  if (typeof weight === 'number') {
-    return `Вес: ${formatTonnes(weight)}`;
-  }
-
-  return '—';
 }
 
 function Info({ label, value }: { label: string; value: string }) {

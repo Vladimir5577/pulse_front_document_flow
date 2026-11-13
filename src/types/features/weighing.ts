@@ -241,6 +241,18 @@ export interface WeighingAuditRecord {
   createdAt: string;
 }
 
+export interface WeighingAuditJournalItem extends WeighingAuditRecord {
+  sessionId: number;
+  transportNumber: string;
+}
+
+export interface WeighingAuditJournalResponse {
+  items: WeighingAuditJournalItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface WeighingPermissions {
   isRoot: boolean;
   permissions: string[];

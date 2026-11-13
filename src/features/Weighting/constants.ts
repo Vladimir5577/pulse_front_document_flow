@@ -28,6 +28,12 @@ export const WEIGHING_SECTIONS: readonly WeighingSection[] = [
     status: 'ready',
   },
   {
+    href: '/weighing/audit',
+    label: 'Аудит',
+    description: 'История действий по рейсам',
+    status: 'ready',
+  },
+  {
     href: '/weighing/passes',
     label: 'Пропуска',
     description: 'Реестр и активность пропусков',

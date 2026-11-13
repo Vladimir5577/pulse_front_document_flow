@@ -726,6 +726,7 @@ export default function Reports() {
                   const disabled = !selectedSession;
                   const isDirect =
                     report.code === 'ts-card' ||
+                    report.code === 'session-pack' ||
                     report.code === 'talon' ||
                     report.code === 'cargo-act' ||
                     report.code === 'uploading-certificate';
