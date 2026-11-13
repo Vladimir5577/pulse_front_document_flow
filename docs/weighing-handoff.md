@@ -20,7 +20,7 @@
 | `go_weighing_service_document_flow` | Go API + PostgreSQL | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/go_weighing_service_document_flow.git` |
 | `weighing_station_agent` | Windows-служба железа | `master` | тег `weighing-mvp-2026-11-13` | `https://github.com/dorimar-cell/weighing_station_agent.git` |
 
-На момент среза все три запушены, рабочие копии чистые. Текущая итерация (этап 6) — коммиты поверх среза, в origin ещё не отправлены. Хеши: `git rev-parse --short HEAD` в каждом репозитории; срез зафиксирован тегом `weighing-mvp-2026-11-13`.
+На момент среза все три запушены, рабочие копии чистые. Текущая итерация (этап 6) — коммиты поверх среза, отправлены в origin; новый тег не ставился. Хеши: `git rev-parse --short HEAD` в каждом репозитории; срез зафиксирован тегом `weighing-mvp-2026-11-13`.
 
 Инструменты Go/.NET установлены на машине:
 - Go 1.27.4 (`C:\Program Files\Go\bin`).
@@ -301,7 +301,7 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 
 - [x] Все изменения закоммичены.
 - [x] Все три репозитория запушены на срез `weighing-mvp-2026-11-13`.
-- [ ] Текущая итерация (этап 6, отчёты) не запушена — отправить по решению.
+- [x] Текущая итерация (этап 6, отчёты) запушена; новый тег не ставился.
 - [x] Теги `weighing-mvp-2026-11-13`.
 - [x] Документация и handoff в репозитории.
 - [x] Smoke-скрипты сохранены в `tools/e2e`.
