@@ -48,6 +48,15 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label: 'Отменённые' },
 ] as const;
 
+const TALON_VARIANTS = [
+  { value: 'base', label: 'Базовый' },
+  { value: 'vzrm', label: 'ВЗРМ' },
+  { value: 'tula-prihod', label: 'Приход' },
+  { value: 'tula-prodazha', label: 'Продажа' },
+  { value: 'tula-second', label: 'Второе взвешивание' },
+  { value: 'tula-defect', label: 'Дефектный' },
+] as const;
+
 const EMPTY_SETTINGS: WeighingReportSettings = {
   organizationName: '',
   inn: '',
@@ -118,6 +127,7 @@ export default function Reports() {
   const [selectedSession, setSelectedSession] = useState<WeighingSession | null>(null);
 
   const [downloading, setDownloading] = useState(false);
+  const [talonVariant, setTalonVariant] = useState('base');
   const [preview, setPreview] = useState<ReportPreviewState>({ open: false });
 
   const [dialog, setDialog] = useState<{ sessionId: number; kind: WeighingDocumentKind } | null>(null);
@@ -243,15 +253,15 @@ export default function Reports() {
       filename: `${report.code}-${localDate(new Date())}.html`,
     });
   };
-  const openSessionReport = (code: string, title: string) => {
+  const openSessionReport = (code: string, title: string, extra: Record<string, string> = {}) => {
     if (!selectedSession) {
       return;
     }
     setPreview({
       open: true,
       title: `${title} · ${sessionLabel(selectedSession)}`,
-      url: buildReportUrl(code, { sessionId: selectedSession.id }),
-      filename: `${code}-${selectedSession.id}.html`,
+      url: buildReportUrl(code, { sessionId: selectedSession.id, ...extra }),
+      filename: [code, extra.variant, selectedSession.id].filter(Boolean).join('-') + '.html',
     });
   };
 
@@ -731,8 +741,48 @@ export default function Reports() {
                           {report.description}
                         </Card.Description>
                       </Card.Header>
-                      <Card.Footer className="flex items-center gap-2">
-                        {isDirect ? (
+                      <Card.Footer className="flex flex-wrap items-center gap-2">
+                        {report.code === 'talon' ? (
+                          <>
+                            <Select
+                              aria-label="Вариант талона"
+                              className="w-[190px]"
+                              value={talonVariant}
+                              onChange={(next: Key | null) =>
+                                setTalonVariant(next ? String(next) : 'base')
+                              }
+                            >
+                              <Select.Trigger>
+                                <Select.Value />
+                                <Select.Indicator />
+                              </Select.Trigger>
+                              <Select.Popover>
+                                <ListBox>
+                                  {TALON_VARIANTS.map((option) => (
+                                    <ListBox.Item
+                                      key={option.value}
+                                      id={option.value}
+                                      textValue={option.label}
+                                    >
+                                      {option.label}
+                                      <ListBox.ItemIndicator />
+                                    </ListBox.Item>
+                                  ))}
+                                </ListBox>
+                              </Select.Popover>
+                            </Select>
+                            <Button
+                              isDisabled={disabled}
+                              size="sm"
+                              onPress={() =>
+                                openSessionReport('talon', report.title, { variant: talonVariant })
+                              }
+                            >
+                              <Printer className="size-4" />
+                              Открыть
+                            </Button>
+                          </>
+                        ) : isDirect ? (
                           <Button
                             isDisabled={disabled}
                             size="sm"
