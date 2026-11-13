@@ -31,6 +31,7 @@ const ACTION_OPTIONS = [
   { value: 'closed', label: 'Закрыт' },
   { value: 'flow_closed', label: 'Поточный режим' },
   { value: 'cancelled', label: 'Отменён' },
+  { value: 'restored', label: 'Восстановлен' },
   { value: 'edited', label: 'Изменён' },
   { value: 'document_saved', label: 'Документ' },
 ] as const;

@@ -258,6 +258,23 @@ export interface WeighingPermissions {
   permissions: string[];
 }
 
+export interface WeighingPermission {
+  code: string;
+  name: string;
+}
+
+export interface WeighingGroupPermissions {
+  id: number;
+  name: string;
+  system: boolean;
+  permissions: string[];
+}
+
+export interface WeighingRBACResponse {
+  permissions: WeighingPermission[];
+  groups: WeighingGroupPermissions[];
+}
+
 export interface WeighingAppSettings {
   requireDriver: boolean;
   requireTrailer: boolean;

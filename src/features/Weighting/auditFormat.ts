@@ -5,6 +5,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   closed: 'Закрыт',
   flow_closed: 'Поточный режим',
   cancelled: 'Отменён',
+  restored: 'Восстановлен',
   edited: 'Изменён',
   document_saved: 'Документ',
 };

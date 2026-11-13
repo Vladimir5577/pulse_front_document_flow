@@ -13,6 +13,14 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+export async function restoreWeighingSession(id: number): Promise<void> {
+  await apiFetch<null>(`${BASE}/sessions/${id}/restore`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
 export async function updateWeighingSession(
   id: number,
   payload: UpdateWeighingSessionPayload,

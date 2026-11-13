@@ -42,7 +42,7 @@ import { WeightingSectionNav } from '../WeightingSectionNav';
 import { AUDIT_ACTION_LABEL, describeAudit } from '../auditFormat';
 import { fetchWeighingPermissions } from '../permissionsApi';
 import { EditSessionDialog } from './EditSessionDialog';
-import { fetchWeighingSessionAudit } from './sessionApi';
+import { fetchWeighingSessionAudit, restoreWeighingSession } from './sessionApi';
 import { SessionPhoto } from './SessionPhoto';
 
 const PAGE_SIZE = 25;
@@ -312,6 +312,23 @@ export default function Journal() {
     } catch (cancelError) {
       toast.error(
         typeof cancelError === 'string' ? cancelError : 'Не удалось отменить рейс',
+      );
+    }
+  };
+
+  const handleRestore = async (session: WeighingSession) => {
+    if (!window.confirm(`Восстановить отменённый рейс №${session.id}?`)) {
+      return;
+    }
+
+    try {
+      await restoreWeighingSession(session.id);
+      toast.success('Рейс восстановлен');
+      closeDetail();
+      reload();
+    } catch (restoreError) {
+      toast.error(
+        restoreError instanceof Error ? restoreError.message : 'Не удалось восстановить рейс',
       );
     }
   };
@@ -923,6 +940,11 @@ export default function Journal() {
                   >
                     <Pencil className="size-4" />
                     Редактировать
+                  </Button>
+                ) : null}
+                {detail?.status === 'cancelled' && canEdit ? (
+                  <Button variant="secondary" onPress={() => void handleRestore(detail)}>
+                    Восстановить
                   </Button>
                 ) : null}
                 {detail?.status === 'open' ? (
