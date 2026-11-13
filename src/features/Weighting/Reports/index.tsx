@@ -28,14 +28,17 @@ import type {
 
 import { WeightingSectionNav } from '../WeightingSectionNav';
 import { DocumentDialog, type DocumentPreviewRequest } from './DocumentDialog';
+import { MultiSelect } from './MultiSelect';
 import { ReportPreview } from './ReportPreview';
 import {
   buildReportUrl,
+  fetchDictionaryOptions,
   fetchReportCatalog,
   fetchReportSettings,
   fetchSessionsForReport,
   saveReportSettings,
   sessionLabel,
+  type DictionaryOption,
 } from './reportsApi';
 
 const STATUS_OPTIONS = [
@@ -95,6 +98,18 @@ export default function Reports() {
   const [aggregateFrom, setAggregateFrom] = useState(localDate(monthStart));
   const [aggregateTo, setAggregateTo] = useState(localDate(today));
   const [aggregateDownloading, setAggregateDownloading] = useState<string | null>(null);
+  const [filterOptions, setFilterOptions] = useState<{
+    cargo: DictionaryOption[];
+    counterparty: DictionaryOption[];
+    carrier: DictionaryOption[];
+    storage: DictionaryOption[];
+  }>({ cargo: [], counterparty: [], carrier: [], storage: [] });
+  const [aggregateFilter, setAggregateFilter] = useState({
+    cargo: [] as number[],
+    counterparty: [] as number[],
+    carrier: [] as number[],
+    storage: [] as number[],
+  });
 
   const [sessions, setSessions] = useState<WeighingSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
@@ -161,11 +176,47 @@ export default function Reports() {
     loadSessions('');
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      fetchDictionaryOptions('cargo'),
+      fetchDictionaryOptions('counterparty'),
+      fetchDictionaryOptions('carrier'),
+      fetchDictionaryOptions('storage'),
+    ])
+      .then(([cargo, counterparty, carrier, storage]) => {
+        if (cancelled) {
+          return;
+        }
+        setFilterOptions({ cargo, counterparty, carrier, storage });
+      })
+      .catch(() => {
+        // Фильтры агрегатов необязательны: без справочников отчёты работают.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const journalReport = catalog.find((report) => report.code === 'journal');
   const aggregateReports = catalog.filter((report) => report.code.endsWith('-summary'));
   const documentReports = catalog.filter((report) => report.kind === 'document');
   const journalParams = { dateFrom, dateTo, status, search };
-  const aggregateParams = { dateFrom: aggregateFrom, dateTo: aggregateTo };
+  const aggregateParams = {
+    dateFrom: aggregateFrom,
+    dateTo: aggregateTo,
+    cargoIds: aggregateFilter.cargo.join(','),
+    counterpartyIds: aggregateFilter.counterparty.join(','),
+    carrierIds: aggregateFilter.carrier.join(','),
+    storageIds: aggregateFilter.storage.join(','),
+  };
+  const hasAggregateFilter =
+    aggregateFilter.cargo.length > 0 ||
+    aggregateFilter.counterparty.length > 0 ||
+    aggregateFilter.carrier.length > 0 ||
+    aggregateFilter.storage.length > 0;
 
   const openJournalPreview = () => {
     setPreview({
@@ -416,6 +467,49 @@ export default function Reports() {
               </Card.Header>
 
               <Card.Content>
+                <div className="mb-4 grid items-end gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                  <MultiSelect
+                    label="Груз"
+                    options={filterOptions.cargo}
+                    values={aggregateFilter.cargo}
+                    onChange={(next) => setAggregateFilter((previous) => ({ ...previous, cargo: next }))}
+                  />
+                  <MultiSelect
+                    label="Контрагент"
+                    options={filterOptions.counterparty}
+                    values={aggregateFilter.counterparty}
+                    onChange={(next) =>
+                      setAggregateFilter((previous) => ({ ...previous, counterparty: next }))
+                    }
+                  />
+                  <MultiSelect
+                    label="Перевозчик"
+                    options={filterOptions.carrier}
+                    values={aggregateFilter.carrier}
+                    onChange={(next) =>
+                      setAggregateFilter((previous) => ({ ...previous, carrier: next }))
+                    }
+                  />
+                  <MultiSelect
+                    label="Склад"
+                    options={filterOptions.storage}
+                    values={aggregateFilter.storage}
+                    onChange={(next) =>
+                      setAggregateFilter((previous) => ({ ...previous, storage: next }))
+                    }
+                  />
+                  <Button
+                    isDisabled={!hasAggregateFilter}
+                    size="sm"
+                    variant="tertiary"
+                    onPress={() =>
+                      setAggregateFilter({ cargo: [], counterparty: [], carrier: [], storage: [] })
+                    }
+                  >
+                    Сбросить фильтры
+                  </Button>
+                </div>
+
                 {aggregateReports.length === 0 ? (
                   <p className="text-muted text-sm">Сервер не вернул агрегатных отчётов.</p>
                 ) : (

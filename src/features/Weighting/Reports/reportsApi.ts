@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
 import type {
+  WeighingDictionaryRecord,
   WeighingDocumentKind,
   WeighingInvoiceDocument,
   WeighingReportCatalogResponse,
@@ -128,4 +129,26 @@ export function buildReportUrl(
 /** Человекочитаемое имя рейса для заголовков и имени файла. */
 export function sessionLabel(session: WeighingSession): string {
   return `№${session.id} · ${session.transportNumber}`;
+}
+
+export interface DictionaryOption {
+  id: number;
+  name: string;
+}
+
+/** Варианты справочника для мультифильтров отчётов (первые 200 записей). */
+export async function fetchDictionaryOptions(code: string): Promise<DictionaryOption[]> {
+  const response = await apiFetch<{ items: WeighingDictionaryRecord[] }>(
+    `${BASE}/dictionaries/${code}?page=1&pageSize=200`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(),
+    },
+  );
+
+  return response.items.map((item) => ({
+    id: item.id,
+    name: typeof item.name === 'string' ? item.name : String(item.name ?? ''),
+  }));
 }
