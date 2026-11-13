@@ -35,6 +35,7 @@ import type {
 } from '@/types/features/weighing';
 
 import { formatTonnes } from '../Agent/AgentLivePanel';
+import { useDictionaryOptions } from '../Operator/useDictionaryOptions';
 import { DocumentDialog, type DocumentPreviewRequest } from '../Reports/DocumentDialog';
 import { ReportPreview } from '../Reports/ReportPreview';
 import { buildReportUrl, sessionLabel } from '../Reports/reportsApi';
@@ -151,6 +152,8 @@ export default function Journal() {
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('created');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [operationTypeId, setOperationTypeId] = useState('0');
+  const [cargoId, setCargoId] = useState('0');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkPending, setBulkPending] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -171,6 +174,9 @@ export default function Journal() {
   const [getSavedFilters, setSavedFilters, removeSavedFilters] =
     useLocalStorage<SavedFilters>(FILTERS_STORAGE_KEY);
 
+  const cargo = useDictionaryOptions('cargo');
+  const operationType = useDictionaryOptions('operationType');
+
   const reload = useCallback(() => {
     void dispatch(
       fetchWeighingSessions({
@@ -180,11 +186,13 @@ export default function Journal() {
         dateTo,
         sort: sortBy,
         dir: sortDir,
+        operationTypeId: operationTypeId === '0' ? undefined : operationTypeId,
+        cargoId: cargoId === '0' ? undefined : cargoId,
         page,
         pageSize: PAGE_SIZE,
       }),
     );
-  }, [dateFrom, dateTo, dispatch, page, search, sortBy, sortDir, status]);
+  }, [cargoId, dateFrom, dateTo, dispatch, operationTypeId, page, search, sortBy, sortDir, status]);
 
   useEffect(() => {
     reload();
@@ -267,6 +275,12 @@ export default function Journal() {
         if (typeof filters.status === 'string') {
           setStatus(filters.status);
         }
+        if (typeof filters.operationTypeId === 'string') {
+          setOperationTypeId(filters.operationTypeId);
+        }
+        if (typeof filters.cargoId === 'string') {
+          setCargoId(filters.cargoId);
+        }
         if (typeof filters.search === 'string') {
           setSearch(filters.search);
           setSearchInput(filters.search);
@@ -301,7 +315,7 @@ export default function Journal() {
     }
     const timer = window.setTimeout(() => {
       void saveJournalPreferences({
-        filters: { status, search: searchInput, dateFrom, dateTo },
+        filters: { status, search: searchInput, dateFrom, dateTo, operationTypeId, cargoId },
         columns: visibleColumns,
       }).catch(() => {
         // Настройки сохранятся при следующем изменении.
@@ -309,7 +323,7 @@ export default function Journal() {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [dateFrom, dateTo, filtersReady, searchInput, status, visibleColumns]);
+  }, [cargoId, dateFrom, dateTo, filtersReady, operationTypeId, searchInput, status, visibleColumns]);
 
   useEffect(() => {
     setSelectedIds((previous) => previous.filter((id) => items.some((item) => item.id === id)));
@@ -389,6 +403,8 @@ export default function Journal() {
     setSearchInput('');
     setDateFrom('');
     setDateTo('');
+    setOperationTypeId('0');
+    setCargoId('0');
     setPage(1);
     removeSavedFilters();
   };
@@ -458,6 +474,12 @@ export default function Journal() {
       if (dateTo) {
         query.set('dateTo', dateTo);
       }
+      if (operationTypeId !== '0') {
+        query.set('operationTypeId', operationTypeId);
+      }
+      if (cargoId !== '0') {
+        query.set('cargoId', cargoId);
+      }
 
       await downloadAuthedFile(
         `/spa/api/weighing/sessions/export?${query.toString()}`,
@@ -485,6 +507,12 @@ export default function Journal() {
       }
       if (dateTo) {
         query.set('dateTo', dateTo);
+      }
+      if (operationTypeId !== '0') {
+        query.set('operationTypeId', operationTypeId);
+      }
+      if (cargoId !== '0') {
+        query.set('cargoId', cargoId);
       }
 
       await downloadAuthedFile(
@@ -614,6 +642,22 @@ export default function Journal() {
           Все рейсы поста: открытые, закрытые и отменённые. Карточка показывает реквизиты и
           подписанные измерения.
         </p>
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="text-muted mr-1 text-xs">Статус:</span>
+          {STATUS_OPTIONS.map((option) => (
+            <Button
+              key={option.value}
+              size="sm"
+              variant={status === option.value ? undefined : 'tertiary'}
+              onPress={() => {
+                setStatus(option.value);
+                setPage(1);
+              }}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
       </header>
 
       <Card className="border border-separator">
@@ -707,8 +751,43 @@ export default function Journal() {
               {range.label}
             </Button>
           ))}
-          <span className="text-muted ml-4 text-xs">Сортировка:</span>
-          <Select
+          <label className="text-muted ml-4 flex items-center gap-1 text-xs">
+            Груз:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+              value={cargoId}
+              onChange={(event) => {
+                setCargoId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {cargo.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-muted flex items-center gap-1 text-xs">
+            Операция:
+            <select
+              className="border-separator bg-background h-8 rounded-lg border px-2 text-xs"
+              value={operationTypeId}
+              onChange={(event) => {
+                setOperationTypeId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="0">Все</option>
+              {operationType.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="text-muted ml-4 text-xs">Сортировка:</span>          <Select
             aria-label="Сортировка"
             className="w-[190px]"
             value={sortBy}

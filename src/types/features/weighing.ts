@@ -77,6 +77,7 @@ export interface WeighingDictionaryListParams {
   page: number;
   pageSize: number;
   search: string;
+  includeDeleted?: boolean;
 }
 
 export interface WeighingDictionaryListResponse {

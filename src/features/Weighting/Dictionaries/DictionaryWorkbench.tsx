@@ -13,6 +13,7 @@ import {
   deleteWeighingDictionaryItem,
   fetchWeighingDictionary,
   isWeighingDemoMode,
+  restoreWeighingDictionaryItem,
 } from '@/redux/weighing/weighingThunk';
 import type {
   WeighingDictionaryDefinition,
@@ -79,6 +80,7 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [showDeleted, setShowDeleted] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<WeighingDictionaryRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<WeighingDictionaryRecord | null>(null);
@@ -93,9 +95,10 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
         page,
         pageSize: PAGE_SIZE,
         search: appliedSearch,
+        includeDeleted: showDeleted,
       }),
     );
-  }, [appliedSearch, definition.code, dispatch, page]);
+  }, [appliedSearch, definition.code, dispatch, page, showDeleted]);
 
   useEffect(() => {
     setPage(1);
@@ -186,6 +189,20 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    }
+  };
+
+  const handleRestore = async (record: WeighingDictionaryRecord) => {
+    try {
+      await dispatch(
+        restoreWeighingDictionaryItem({ code: definition.code, id: record.id }),
+      ).unwrap();
+      toast.success('Запись восстановлена');
+      reload();
+    } catch (restoreError) {
+      toast.error(
+        typeof restoreError === 'string' ? restoreError : 'Не удалось восстановить запись',
+      );
     }
   };
 
@@ -300,6 +317,19 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
           </Button>
         </form>
 
+        <label className="text-muted flex items-center gap-2 text-xs">
+          <input
+            checked={showDeleted}
+            className="accent-accent size-4"
+            type="checkbox"
+            onChange={(event) => {
+              setShowDeleted(event.target.checked);
+              setPage(1);
+            }}
+          />
+          Показать удалённые
+        </label>
+
         <Button
           variant="primary"
           onPress={() => {
@@ -375,28 +405,41 @@ export function DictionaryWorkbench({ definition }: DictionaryWorkbenchProps) {
                     ))}
                     <Table.Cell>
                       <div className="flex items-center justify-end gap-1">
-                        <Button
-                          isIconOnly
-                          aria-label={`Изменить: ${definition.singular}`}
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => {
-                            setEditingRecord(record);
-                            setFormOpen(true);
-                          }}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                        <Button
-                          isIconOnly
-                          aria-label={`Удалить: ${definition.singular}`}
-                          isDisabled={actionId === record.id}
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => setDeletingRecord(record)}
-                        >
-                          <TrashBin className="text-danger size-4" />
-                        </Button>
+                        {record.deleted ? (
+                          <Button
+                            isDisabled={actionId === record.id}
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => void handleRestore(record)}
+                          >
+                            Восстановить
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              isIconOnly
+                              aria-label={`Изменить: ${definition.singular}`}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => {
+                                setEditingRecord(record);
+                                setFormOpen(true);
+                              }}
+                            >
+                              <Pencil className="size-4" />
+                            </Button>
+                            <Button
+                              isIconOnly
+                              aria-label={`Удалить: ${definition.singular}`}
+                              isDisabled={actionId === record.id}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => setDeletingRecord(record)}
+                            >
+                              <TrashBin className="text-danger size-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </Table.Cell>
                   </Table.Row>

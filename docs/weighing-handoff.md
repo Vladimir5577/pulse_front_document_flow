@@ -43,7 +43,10 @@ Docker:
 - фото сервиса: `go_weighing_service_document_flow/data/photos` (volume в контейнер);
 - бэкап БД: `tools/backup_db.ps1` / `tools/backup_db.sh` → каталог `backups/` (в `.gitignore`);
 - восстановление: `tools/restore_db.ps1` / `tools/restore_db.sh` (`--clean --if-exists`);
-- OpenAPI: `docs/openapi.yaml`.
+- планировщик бэкапов: `tools/register_backup_task.ps1` (ежедневно 02:00, `-WhatIf`);
+- очистка аудита: `go run ./cmd/auditcleanup -days 180 [-dry-run]`;
+- OpenAPI: `docs/openapi.yaml`;
+- e2e отчётов: `e2e/reports.md`; ADR: `docs/adr/0001-reports-native-html.md`.
 
 Тестовые данные в `weighing_db`:
 
@@ -132,9 +135,9 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 - **Этап 2** — 21 справочник (UI+API), полная пустая схема 99 таблиц / 134 FK, пользователи портала + RBAC (W001–W011), матрица прав групп, пользователи (группа, активность, весовая), экспорт/импорт CSV (создание и обновление по ID), аудит справочников с diff. ETL из SQL Server **не сделан** (нет доступа к источнику).
 - **Этап 3** — Station Agent MVP: эмулятор, Modbus TCP, serial ASCII, 500 мс, стабильность, подпись, outbox, WebSocket; эмулятор камеры.
 - **Этап 4** — пульт: первое/второе взвешивание, flow-режим, груз/контрагент/перевозчик/склад/тип операции, пропуска (автозаполнение и авто-закрытие), фото, отмена, чёрные списки ТС/прицепа/водителя, ручной и нулевой вес для первого/поточного взвешивания (W010/W011).
-- **Этап 5** — журнал рейсов: фильтры и колонки на пользователя (сервер), быстрые периоды, сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка закрытого рейса (W008) с историей изменений (audit trail); отмена/восстановление и массовые операции; журнал аудита `/weighing/audit` (рейсы и справочники), аудит сохранения документов.
+- **Этап 5** — журнал рейсов: фильтры (статус-табы, поиск, период, груз, тип операции) и колонки на пользователя (сервер), сортировка, пагинация, карточка, измерения, фото, CSV/XLSX; журнал пропусков; правка рейса (W008) с audit trail; отмена/восстановление и массовые операции; журнал аудита `/weighing/audit` (рейсы и справочники, CSV/XLSX), аудит документов.
 - **Этап 6 (MVP)** — отчёты и документы: каталог отчётов, журнал взвешиваний (HTML/XLSX), пакеты талонов, ТТН, ТОРГ-12, счетов и актов за период, транспорт на первом взвешивании и журнал по номеру ТС (HTML/XLSX), агрегаты по грузам/контрагентам/перевозчикам/водителям/складам с мультифильтрами (HTML/XLSX), карточка ТС с фото, талон (6 вариантов: базовый, ВЗРМ, приход, продажа, второе взвешивание, дефектный), акт приёма-передачи, свидетельство о разгрузке/погрузке, ТТН 1-Т, ТОРГ-12 и счёт-фактура с реквизитами на рейсе, комплект из 7 документов, реквизиты организации. Рендер — нативные HTML-бланки на Go, без FastReport.
-- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), healthz с проверкой БД, метрики Prometheus, docker healthchecks, скрипты бэкапа и восстановления, OpenAPI; право W009.
+- **Этап 7 (частично)** — настройки полей рейса (`settings_app`), экран станций и терминалов (`settings_terminal`), healthz с проверкой БД, метрики Prometheus (включая HTTP), docker healthchecks, скрипты бэкапа/восстановления и планировщик, очистка аудита, OpenAPI; право W009.
 
 Разделы UI: `/weighing/overview`, `/weighing/operator`, `/weighing/journal`, `/weighing/passes`, `/weighing/dictionaries`, `/weighing/reports`, `/weighing/settings` (заглушка), `/weighing/stations` (заглушка).
 
@@ -143,7 +146,7 @@ operationId|stationId|platform|terminal|weight(F3)|stable(1/0)|measuredAtUnixMs|
 ```
 GET    /healthz
 
-GET    /spa/api/weighing/dictionaries/{code}?page&pageSize&search
+GET    /spa/api/weighing/dictionaries/{code}?page&pageSize&search&deleted
 GET    /spa/api/weighing/dictionaries/{code}/export.csv?search    выгрузка (W006)
 POST   /spa/api/weighing/dictionaries/{code}/import.csv           импорт CSV (W009)
 GET    /spa/api/weighing/dictionary-audit?code&action&page        аудит справочников (W009)
@@ -157,6 +160,7 @@ POST   /spa/api/weighing/sessions/flow
 POST   /spa/api/weighing/sessions/{id}/second
 POST   /spa/api/weighing/sessions/{id}/cancel
 GET    /spa/api/weighing/sessions?status=all|open|closed|cancelled&search&dateFrom&dateTo&page&pageSize
+                              &operationTypeId&cargoId&sort&dir
 GET    /spa/api/weighing/sessions/{id}
 PATCH  /spa/api/weighing/sessions/{id}                     правка рейса (W008)
 POST   /spa/api/weighing/sessions/bulk                     массовая отмена/восстановление
@@ -178,7 +182,9 @@ GET    /spa/api/weighing/settings/app                       настройки �
 PUT    /spa/api/weighing/settings/app                       сохранить настройки (W009)
 GET    /spa/api/weighing/audit                              журнал аудита (page, action, search, период)
 GET    /spa/api/weighing/audit/export.csv                   экспорт журнала аудита
+GET    /spa/api/weighing/audit/export.xlsx                  экспорт журнала аудита XLSX
 GET    /spa/api/weighing/dictionary-audit/export.csv        экспорт аудита справочников
+GET    /spa/api/weighing/dictionary-audit/export.xlsx       экспорт аудита справочников XLSX
 GET    /spa/api/weighing/sessions/export?...
 GET    /spa/api/weighing/sessions/export.xlsx?...
 POST   /spa/api/weighing/sessions/{id}/photos
@@ -378,4 +384,6 @@ curl -o tscard.html "http://127.0.0.1:8089/spa/api/weighing/reports/ts-card/run?
 - [x] Пакет актов, комплект из 7 документов, healthz с БД и CI.
 - [x] Пользователи (группа/активность), импорт-обновление, diff аудита, CSV аудита.
 - [x] Метрики Prometheus, docker healthchecks, скрипт восстановления, экран станций, OpenAPI.
+- [x] Восстановление справочников, XLSX аудита, HTTP-метрики, очистка аудита.
+- [x] Статус-табы и фильтры журнала, планировщик бэкапов, e2e отчётов, ADR.
 - [ ] Этап 6, продолжение: СП-формы, 12-страничная ТТН, приёмо-сдаточный акт, мультифильтры, сверка с эталонными PDF.

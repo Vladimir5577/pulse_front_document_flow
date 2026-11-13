@@ -72,6 +72,9 @@ export const fetchWeighingDictionary = createAsyncThunk<
     if (params.search.trim()) {
       query.set('search', params.search.trim());
     }
+    if (params.includeDeleted) {
+      query.set('deleted', '1');
+    }
 
     return await apiFetch<WeighingDictionaryListResponse>(
       `${BASE}/${params.code}?${query.toString()}`,
@@ -170,6 +173,8 @@ export const fetchWeighingSessions = createAsyncThunk<
     dateTo?: string;
     sort?: string;
     dir?: string;
+    operationTypeId?: string;
+    cargoId?: string;
     page?: number;
     pageSize?: number;
   },
@@ -196,6 +201,12 @@ export const fetchWeighingSessions = createAsyncThunk<
     }
     if (params.dir) {
       query.set('dir', params.dir);
+    }
+    if (params.operationTypeId) {
+      query.set('operationTypeId', params.operationTypeId);
+    }
+    if (params.cargoId) {
+      query.set('cargoId', params.cargoId);
     }
 
     return await apiFetch<WeighingSessionListResponse>(
