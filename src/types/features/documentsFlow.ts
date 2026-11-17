@@ -127,7 +127,7 @@ export interface DocumentCommentDto {
   updatedAt?: string | null;
   canEdit?: boolean;
   canDelete?: boolean;
-  /** docx/xlsx: автор сообщения, админ или исполнитель. Текст сообщения не открывает. */
+  /** docx, xlsx, pptx и pdf: автор сообщения, админ или исполнитель. Текст сообщения не открывает. */
   canEditFiles?: boolean;
   files: DocumentCommentFileDto[];
 }

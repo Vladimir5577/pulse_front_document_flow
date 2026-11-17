@@ -3,7 +3,7 @@
 import { ArrowDownToLine, Eye, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
@@ -12,6 +12,12 @@ import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
+import {
+  createDocumentBoard,
+  deleteDocumentBoard,
+  fetchDocumentBoards,
+  type DocumentBoardSummary,
+} from '@/features/DocumentsFlow/DocumentBoards/boardApi';
 import {
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
@@ -57,7 +63,7 @@ type DocumentFilesSectionProps = {
   files: DocumentAttachmentDto[];
   comments?: DocumentCommentDto[];
   canEdit?: boolean;
-  /** Исходящий, который можно править: docx и xlsx открываются в редакторе. */
+  /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
   direction?: 'outgoing' | 'incoming';
 };
@@ -97,6 +103,26 @@ export function DocumentFilesSection({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
+  const [boards, setBoards] = useState<DocumentBoardSummary[]>([]);
+
+  const loadBoards = useCallback(async () => {
+    const next = await fetchDocumentBoards(documentId);
+    setBoards(next);
+  }, [documentId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchDocumentBoards(documentId)
+      .then((next) => {
+        if (!cancelled) setBoards(next);
+      })
+      .catch(() => {
+        if (!cancelled) setBoards([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [documentId]);
 
   const groups = useMemo(
     () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
@@ -113,7 +139,7 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx') => {
+    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf') => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
@@ -128,6 +154,33 @@ export function DocumentFilesSection({
       }
     },
     [canEdit, direction, dispatch, documentId, refreshFiles, router],
+  );
+
+  const handleCreateBoard = useCallback(async () => {
+    if (!canEdit || direction !== 'outgoing') return;
+    setIsBusy(true);
+    try {
+      const created = await createDocumentBoard({ documentId, title: 'Схема' });
+      router.push(`/document-boards/${created.id}`);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setIsBusy(false);
+    }
+  }, [canEdit, direction, documentId, router]);
+
+  const handleDeleteBoard = useCallback(
+    async (boardId: number) => {
+      setDeletingId(boardId);
+      try {
+        await deleteDocumentBoard(boardId);
+        await loadBoards();
+        toast.success('Схема удалена');
+      } finally {
+        setDeletingId(null);
+      }
+    },
+    [loadBoards],
   );
 
   const handleAttachmentAdd = useCallback(
@@ -214,6 +267,33 @@ export function DocumentFilesSection({
 
   return (
     <div className="flex flex-col gap-4">
+      {boards.length > 0 ? (
+        <ul className="border-border bg-default flex flex-col rounded-xl border">
+          {boards.map((board) => (
+            <li key={board.id} className="border-border flex items-center gap-2 border-b px-3 py-2 last:border-b-0">
+              <button
+                className="min-w-0 flex-1 truncate text-left text-sm"
+                type="button"
+                onClick={() => router.push(`/document-boards/${board.id}`)}
+              >
+                {board.title}
+              </button>
+              {board.canManage ? (
+                <Button
+                  isIconOnly
+                  aria-label="Удалить схему"
+                  isDisabled={deletingId === board.id}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void handleDeleteBoard(board.id)}
+                >
+                  {deletingId === board.id ? <Spinner size="sm" color="accent" /> : <TrashBin className="size-3.5" />}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {totalCount > 0 ? (
         <div className="border-border bg-default flex flex-col gap-4 rounded-xl border p-2">
           {groups.map((group) => (
@@ -229,7 +309,7 @@ export function DocumentFilesSection({
                   const actionsDisabled = isBusy || isDownloading || isDeleting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
-                  const isOffice = ext === 'docx' || ext === 'xlsx';
+                  const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
                   const canOpenEditor =
                     isOffice &&
                     (file.source === 'comment'
@@ -334,9 +414,9 @@ export function DocumentFilesSection({
             </section>
           ))}
         </div>
-      ) : (
-        <p className="text-muted text-sm">Файлов пока нет</p>
-      )}
+      ) : boards.length === 0 ? (
+        <p className="text-muted text-sm">Файлов и схем пока нет</p>
+      ) : null}
 
       {canEdit ? (
         <div className="border-border bg-default flex flex-col gap-2 rounded-xl border p-3">
@@ -352,7 +432,10 @@ export function DocumentFilesSection({
                   <Dropdown.Menu
                     aria-label="Формат файла"
                     onAction={(key) => {
-                      if (key === 'docx' || key === 'xlsx') void handleCreateInEditor(key);
+                      if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
+                        void handleCreateInEditor(key);
+                      }
+                      if (key === 'board') void handleCreateBoard();
                     }}
                   >
                     <Dropdown.Item id="docx" textValue="Документ Word">
@@ -360,6 +443,15 @@ export function DocumentFilesSection({
                     </Dropdown.Item>
                     <Dropdown.Item id="xlsx" textValue="Таблица Excel">
                       <Label>Таблица Excel (.xlsx)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                      <Label>Презентация PowerPoint (.pptx)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="pdf" textValue="Документ PDF">
+                      <Label>Документ PDF (.pdf)</Label>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="board" textValue="Схема">
+                      <Label>Схема</Label>
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown.Popover>
@@ -372,7 +464,7 @@ export function DocumentFilesSection({
             onAttachmentAdd={handleAttachmentAdd}
           />
           <p className="text-muted text-xs">
-            PDF, DOC, DOCX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
+            PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
             вкладке «Основное».
           </p>
         </div>

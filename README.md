@@ -16,7 +16,9 @@ npm run dev
 - `/` и страницы/статика → контейнер Next.js (`next`, порт 3000);
 - `/spa/`, `/uploads/`, `/media/` → бэкенд `document_flow` (контейнер `nginx_web`)
   по внутренней docker-сети `project-net`;
-- `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`.
+- `/.well-known/mercure` → контейнер `mercure` (document_flow) по `project-net`;
+- `/excalidraw/` → контейнер `js_excalidraw_editor` из [`../js_excalidraw_editor`](../js_excalidraw_editor).
+  Фронт подключает `/excalidraw/api.js` с того же хоста. Сцены редактор сохраняет в API `nginx_web`.
 
 Благодаря этому фронт ходит на API относительными путями (`/spa/...`), CORS не
 нужен, а бэкенд и Mercure наружу не публикуются.
@@ -25,7 +27,8 @@ npm run dev
 Браузер ──► nginx (analytics_nginx, :8081)
               ├─ /                      ──► next:3000        (Next.js)
               ├─ /spa/, /uploads/, /media/ ──► nginx_web      (document_flow)
-              └─ /.well-known/mercure   ──► mercure          (document_flow)
+              ├─ /.well-known/mercure   ──► mercure          (document_flow)
+              └─ /excalidraw/           ──► js_excalidraw_editor:3010
 ```
 
 1. Запустить бэкенд (он создаёт сеть и контейнер `nginx_web`):
@@ -41,7 +44,14 @@ npm run dev
    docker network create project-net
    ```
 
-2. Собрать фронтенд на хосте и поднять стек:
+2. Поднять relay схем (отдельный контейнер):
+
+   ```bash
+   cd ../js_excalidraw_editor
+   docker compose up -d --build
+   ```
+
+3. Собрать фронтенд на хосте и поднять стек:
 
    ```bash
    cd analytics_platform
@@ -51,7 +61,7 @@ npm run dev
    docker-compose up -d
    ```
 
-3. Открыть приложение: <http://localhost:8081>
+4. Открыть приложение: <http://localhost:8081>
 
 ### Обновление после изменений в коде (`git pull`)
 
@@ -75,4 +85,6 @@ docker-compose logs -f nginx     # логи входного nginx
 docker-compose logs -f next      # логи Next.js
 docker-compose down              # остановить и удалить контейнеры
 ```
+
+Логи relay схем — в его каталоге: `cd ../js_excalidraw_editor && docker compose logs -f`.
 

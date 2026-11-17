@@ -35,7 +35,7 @@ type DocumentChatFileProps = {
 
 function isEditableOfficeFile(filename: string): boolean {
   const ext = filename.split('.').pop()?.toLowerCase();
-  return ext === 'docx' || ext === 'xlsx';
+  return ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
 }
 
 export function DocumentChatFile({

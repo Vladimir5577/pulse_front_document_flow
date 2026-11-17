@@ -1,4 +1,4 @@
-﻿# AGENTS.md — frontend_analytics_platform
+# AGENTS.md — frontend_analytics_platform
 
 Корпоративный портал (аналитика, организации, пользователи, проекты/Kanban).  
 UI на русском языке.
@@ -51,7 +51,7 @@ UI на русском языке.
 | Aside `Handle` | всегда активен | `disabled:!p` | в закрытом состоянии нет `col-resize` / нельзя ухватиться за ручку |
 | Sync open → width | `j(panel, isOpen)` expand/collapse | при `isAsideOpen`: `resize()` из `localStorage["app-layout:aside-width"]` (px если >80, иначе %, иначе `asideDefaultSize`) | ширина восстанавливается из LS (`AppAside` пишет туда же) |
 
-Связанный фронт: `src/features/AppSidebar/AppAside.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, persist width), `AppShell.tsx` (`asideMinSize` / `asideResizable`).
+Связанный фронт: `src/features/AppSidebar/AppAside/` — `index.tsx` (`AppAside`: портал панели, реэкспорт), `AppAsideSlot.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, default/max и persist ширины в `localStorage["app-layout:aside-width"]`), `AppAsideProvider.tsx` (стек панелей). Плюс `AppShell.tsx` (`asideMinSize` / `asideResizable`).
 
 ### Backend API
 
@@ -61,7 +61,8 @@ UI на русском языке.
 |---------------|------|----------------|
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Kanban / проекты / задачи (Go) | `/spa/api/kanban/*` |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy + nginx-кэш превью | `/media/preview/…` (через nginx) |
-| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, … |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика, общие файлы и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, `/spa/api/file-groups`, … |
+| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем (`@excalidraw/excalidraw`) и совместная правка. Свой `docker compose` | портал грузит `/excalidraw/api.js`, nginx проксирует на `js_excalidraw_editor:3010` |
 
 - В dev Next.js **проксирует** `/spa/api/*`, `/media/*`, `/uploads/*` на `NEXT_PUBLIC_BACKEND_URL` (по умолчанию `http://localhost:8081`, см. `next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
@@ -89,6 +90,7 @@ UI на русском языке.
 - **Kanban / проекты / карточки** → [`go_kanban_service_document_flow`](../go_kanban_service_document_flow): handlers (`internal/handler/`), DTO (`internal/dto/`), router (`internal/app/router.go`), при необходимости SQL (`internal/repository/`).
 - **Остальные домены** (пока на PHP) → [`symfony_documents_flow`](../symfony_documents_flow): `src/Controller/SpaApi/` и legacy в `src/Controller/`.
 - **Файлы / превью** → [`document_flow_file_storage`](../document_flow_file_storage).
+- **Схемы, совместная правка** → [`js_excalidraw_editor`](../js_excalidraw_editor).
 
 Цель — опереться на уже работающий контракт и доменную модель, не дублировать логику с нуля.
 
@@ -155,6 +157,26 @@ npm run lint     # ESLint
 npm run lintfix  # ESLint --fix
 ```
 
+### Docker: консоль Symfony и права на кэш
+
+В `php_container` php-fpm работает под `www-data`, а `docker exec` по умолчанию — под `root`. Команды, которые пишут в `var/cache` или `var/log`, запускать **только** от `www-data`:
+
+```bash
+docker exec -u www-data php_container php bin/console cache:clear
+docker exec -u www-data php_container php bin/console cache:warmup
+```
+
+Иначе кэш становится root-овым, `www-data` не может создать `var/cache/dev/profiler`, и **все** запросы API отвечают 500 (`Unable to create the storage directory ...`), а фронт показывает «Ошибка соединения». Симптом в `var/log/dev-*.log` — `RuntimeException ... FileProfilerStorage.php`.
+
+Починка, если уже наступили:
+
+```bash
+docker exec php_container sh -lc "rm -rf var/cache/dev var/cache/prod && chown -R www-data:www-data var/cache var/log"
+docker exec -u www-data php_container php bin/console cache:warmup
+```
+
+`doctrine:migrations:migrate` от root безопасен — в `var/cache` он не пишет.
+
 ## Автотесты (для агентов)
 
 Не Jest/Playwright. Сценарии: [`e2e/kanban.md`](e2e/kanban.md), [`e2e/purchases.md`](e2e/purchases.md). Отчёт: [`e2e.txt`](e2e.txt). Стенд и логины — [`.env.tests`](.env.tests): канбан `E2E_KANBAN_*`, закупки `E2E_PURCHASE_*` (список ключей в плейбуке). Если файла нет или ключи пустые — не стартовать прогон, попросить пользователя заполнить `.env.tests`. В git и `e2e.txt` значения не писать.
@@ -199,5 +221,6 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 |------|------|
 | `frontend_analytics_platform` (этот) | Next.js SPA |
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Go-микросервис Kanban (`/spa/api/kanban/*`) |
-| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (файлы/превью для Kanban) |
-| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go) |
+| [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (канбан; бакеты Symfony: user/purchase/…/`file-groups`) |
+| [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go). Общие файлы: [`Readme_file_groups.md`](../symfony_documents_flow/dev_docks/spa_api/file_groups/Readme_file_groups.md) |
+| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем и WebSocket relay (`js_excalidraw_editor:3010`, `api.js`) |

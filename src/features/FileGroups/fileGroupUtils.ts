@@ -1,0 +1,243 @@
+import type { FileGroupFileItem, FileGroupFolderItem } from './api';
+
+/** Офисные форматы открываются в OnlyOffice, остальные — только скачиваются. */
+export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
+export const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
+
+/** Серверный лимит `FileGroupStorage::MAX_BYTES`; больше — не отправляем. */
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+export const ACCEPTED_EXTENSIONS =
+  '.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
+
+export function fileExt(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+}
+
+export function isOfficeFile(name: string): boolean {
+  return OFFICE_EXT.has(fileExt(name));
+}
+
+export function isImageFile(name: string): boolean {
+  return IMAGE_EXT.has(fileExt(name));
+}
+
+/** Семейство файла: по нему выбираются иконка и её цвет. */
+export type FileKind = 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
+
+export function fileKind(name: string): FileKind {
+  const ext = fileExt(name);
+  if (ext === 'doc' || ext === 'docx') return 'word';
+  if (ext === 'xls' || ext === 'xlsx') return 'excel';
+  if (ext === 'ppt' || ext === 'pptx') return 'slides';
+  if (ext === 'pdf') return 'pdf';
+  if (IMAGE_EXT.has(ext)) return 'image';
+  if (ARCHIVE_EXT.has(ext)) return 'archive';
+  return 'other';
+}
+
+export function formatFileSize(size: number): string {
+  if (size < 1024) return `${size} Б`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} КБ`;
+  return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
+}
+
+/** Что произойдёт по клику: подпись кнопки в строке файла. */
+export function fileActionLabel(file: FileGroupFileItem): string {
+  if (isImageFile(file.name)) return 'Просмотреть';
+  if (!isOfficeFile(file.name)) return 'Скачать';
+  return file.canWrite ? 'Редактировать' : 'Открыть';
+}
+
+/** Вторая строка строки файла: размер, права записи, кто может править. */
+export function fileMetaLine(file: FileGroupFileItem): string {
+  const parts = [formatFileSize(file.size)];
+  if (isOfficeFile(file.name)) {
+    parts.push(file.canWrite ? 'можно править' : 'только просмотр');
+  }
+  if (isOfficeFile(file.name) && file.writers.length > 0) {
+    parts.push(`пишут: ${file.writers.map((writer) => writer.fullName).join(', ')}`);
+  }
+  return parts.join(' · ');
+}
+
+export function plural(count: number, one: string, few: string, many: string): string {
+  const n = Math.abs(count) % 100;
+  const n1 = n % 10;
+  if (n > 10 && n < 20) return many;
+  if (n1 === 1) return one;
+  if (n1 >= 2 && n1 <= 4) return few;
+  return many;
+}
+
+export function membersLabel(count: number): string {
+  return `${count} ${plural(count, 'участник', 'участника', 'участников')}`;
+}
+
+export function foldersLabel(count: number): string {
+  return `${count} ${plural(count, 'папка', 'папки', 'папок')}`;
+}
+
+export function filesLabel(count: number): string {
+  return `${count} ${plural(count, 'файл', 'файла', 'файлов')}`;
+}
+
+/** Узел дерева каталога: корень каталога, папка или файл. */
+export type FileGroupTreeNode = {
+  /** Ключ для FileTree: `root`, `f<id>` для папки, `d<id>` для файла. */
+  id: string;
+  name: string;
+  kind: 'root' | 'folder' | 'file';
+  /** Папка, в которой лежит узел; у корня и папок верхнего уровня — null. */
+  parentId: number | null;
+  file?: FileGroupFileItem;
+  children?: FileGroupTreeNode[];
+};
+
+export const GROUP_ROOT_KEY = 'root';
+
+export function folderKey(folderId: number): string {
+  return `f${folderId}`;
+}
+
+export function fileKey(fileId: number): string {
+  return `d${fileId}`;
+}
+
+/**
+ * Папка по ключу узла: `null` — корень каталога, `undefined` — это файл.
+ * По `undefined` отличаем «перенести в корень» от «цель не папка».
+ */
+export function folderIdFromKey(key: string): number | null | undefined {
+  if (key === GROUP_ROOT_KEY) return null;
+  if (!key.startsWith('f')) return undefined;
+  const id = Number.parseInt(key.slice(1), 10);
+  return Number.isFinite(id) && id > 0 ? id : undefined;
+}
+
+export function fileIdFromKey(key: string): number | undefined {
+  if (!key.startsWith('d')) return undefined;
+  const id = Number.parseInt(key.slice(1), 10);
+  return Number.isFinite(id) && id > 0 ? id : undefined;
+}
+
+/**
+ * Плоские списки папок и файлов → дерево с корнем-каталогом.
+ * Дети идут в порядке сервера (по имени), папки перед файлами.
+ */
+export function buildGroupTree(
+  groupName: string,
+  folders: FileGroupFolderItem[],
+  files: FileGroupFileItem[],
+): FileGroupTreeNode {
+  const foldersByParent = new Map<number | null, FileGroupFolderItem[]>();
+  for (const folder of folders) {
+    const list = foldersByParent.get(folder.parentId);
+    if (list) list.push(folder);
+    else foldersByParent.set(folder.parentId, [folder]);
+  }
+  const filesByParent = new Map<number | null, FileGroupFileItem[]>();
+  for (const file of files) {
+    const list = filesByParent.get(file.folderId);
+    if (list) list.push(file);
+    else filesByParent.set(file.folderId, [file]);
+  }
+
+  // ponytail: цикл в parent_id невозможен (бэк его не даёт), но без страховки битый
+  // ответ вешает рендер — seen отсекает повторный заход в ту же папку.
+  const seen = new Set<number>();
+  const build = (parentId: number | null): FileGroupTreeNode[] => {
+    const childFolders = (foldersByParent.get(parentId) ?? []).flatMap((folder) => {
+      if (seen.has(folder.id)) return [];
+      seen.add(folder.id);
+      return [
+        {
+          id: folderKey(folder.id),
+          name: folder.name,
+          kind: 'folder' as const,
+          parentId,
+          children: build(folder.id),
+        },
+      ];
+    });
+    const childFiles = (filesByParent.get(parentId) ?? []).map((file) => ({
+      id: fileKey(file.id),
+      name: file.name,
+      kind: 'file' as const,
+      parentId,
+      file,
+    }));
+    return [...childFolders, ...childFiles];
+  };
+
+  return { id: GROUP_ROOT_KEY, name: groupName, kind: 'root', parentId: null, children: build(null) };
+}
+
+/** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */
+export function filterGroupTree(nodes: FileGroupTreeNode[], query: string): FileGroupTreeNode[] {
+  const text = query.trim().toLowerCase();
+  if (!text) return nodes;
+  const walk = (node: FileGroupTreeNode): FileGroupTreeNode | null => {
+    const children = node.children ? filterGroupTree(node.children, text) : undefined;
+    const selfMatches = node.name.toLowerCase().includes(text);
+    if (!selfMatches && (!children || children.length === 0)) return null;
+    return children ? { ...node, children } : node;
+  };
+  return nodes.flatMap((node) => {
+    const filtered = walk(node);
+    return filtered ? [filtered] : [];
+  });
+}
+
+export function collectFolderKeys(nodes: FileGroupTreeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === 'file' ? [] : [node.id, ...collectFolderKeys(node.children ?? [])],
+  );
+}
+
+/** Путь от корня каталога до папки включительно; для `null` — только корень. */
+export function findTreePath(
+  root: FileGroupTreeNode,
+  folderId: number | null,
+): FileGroupTreeNode[] {
+  const target = folderId === null ? GROUP_ROOT_KEY : folderKey(folderId);
+  const walk = (node: FileGroupTreeNode, trail: FileGroupTreeNode[]): FileGroupTreeNode[] | null => {
+    const next = [...trail, node];
+    if (node.id === target) return next;
+    for (const child of node.children ?? []) {
+      const found = walk(child, next);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(root, []) ?? [root];
+}
+
+export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTreeNode | undefined {
+  if (root.id === key) return root;
+  for (const child of root.children ?? []) {
+    const found = findTreeNode(child, key);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень каталога,
+ * `undefined` — строка не из этого дерева.
+ *
+ * Порядок внутри папки задаёт сервер по имени, поэтому «на строку» и «между строками»
+ * — одно и то же: папка принимает в себя, файл — в свою папку.
+ */
+export function dropTargetFolderId(
+  node: FileGroupTreeNode | undefined,
+  _dropPosition: 'on' | 'before' | 'after',
+): number | null | undefined {
+  if (!node) return undefined;
+  if (node.kind === 'file') return node.parentId;
+  return folderIdFromKey(node.id);
+}
+
+

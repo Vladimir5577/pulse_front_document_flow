@@ -284,7 +284,7 @@ export function DocumentCreateSheet({
 
   const handleSubmit = async (
     mode: 'draft' | 'send' | 'office',
-    officeFormat: 'docx' | 'xlsx' = 'docx',
+    officeFormat: 'docx' | 'xlsx' | 'pptx' | 'pdf' = 'docx',
   ) => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {

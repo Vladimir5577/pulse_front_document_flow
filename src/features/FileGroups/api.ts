@@ -1,0 +1,330 @@
+import { apiFetch } from '@/lib/api';
+import { store } from '@/redux/store';
+
+export type FileGroupUser = {
+  id: number;
+  fullName: string;
+};
+
+export type FileGroupMember = FileGroupUser & {
+  canUpload: boolean;
+};
+
+export type FileGroupSummary = {
+  id: number;
+  name: string;
+  isOwner: boolean;
+  memberCount: number;
+  createdAt: string;
+  owner: FileGroupUser;
+};
+
+export type FileGroupFolderItem = {
+  id: number;
+  name: string;
+  /** null — папка лежит в корне каталога. */
+  parentId: number | null;
+};
+
+export type FileGroupFileItem = {
+  id: number;
+  name: string;
+  size: number;
+  canWrite: boolean;
+  /** null — файл лежит в корне каталога. */
+  folderId: number | null;
+  /** Кто загрузил. У файлов создателя каталога — null. */
+  authorId: number | null;
+  writers: FileGroupUser[];
+  /** imgproxy для картинок; иначе null. */
+  previewUrl: string | null;
+};
+
+export type FileGroupDetail = {
+  group: {
+    id: number;
+    name: string;
+    isOwner: boolean;
+    canUpload: boolean;
+    owner: FileGroupUser;
+    createdAt: string;
+  };
+  folderId: number | null;
+  breadcrumbs: FileGroupFolderItem[];
+  folders: FileGroupFolderItem[];
+  files: FileGroupFileItem[];
+  members: FileGroupMember[];
+};
+
+export type FileGroupEditorOpen = {
+  mode: 'edit' | 'view';
+  token: string;
+  documentServerUrl: string;
+  config: {
+    document: { key: string; title: string };
+  } & Record<string, unknown>;
+};
+
+const API = '/spa/api/file-groups';
+
+function authHeaders(json = false): HeadersInit {
+  const accessToken = store.getState().auth.accessToken;
+  return {
+    Authorization: `Bearer ${accessToken ?? ''}`,
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+  };
+}
+
+function groupUrl(groupId: number, path = '', query?: URLSearchParams): string {
+  const base = `${API}/${groupId}${path}`;
+  const search = query?.toString();
+  return search ? `${base}?${search}` : base;
+}
+
+export async function fetchFileGroups(): Promise<FileGroupSummary[]> {
+  const data = await apiFetch<{ groups: FileGroupSummary[] }>(API, {
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+  return data.groups;
+}
+
+export async function createFileGroup(name: string): Promise<FileGroupSummary> {
+  const data = await apiFetch<{ group: FileGroupSummary }>(API, {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+  return data.group;
+}
+
+export async function fetchFileGroup(
+  groupId: number,
+  folderId?: number,
+  options?: { silent?: boolean },
+): Promise<FileGroupDetail> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, '', query), {
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+    ...(options?.silent ? { isCustomErrorHandler: true } : {}),
+  });
+}
+
+export async function renameFileGroup(groupId: number, name: string): Promise<void> {
+  await apiFetch(groupUrl(groupId), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteFileGroup(groupId: number): Promise<void> {
+  await apiFetch(groupUrl(groupId), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function addFileGroupMember(groupId: number, userId: number, folderId?: number): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, '/members'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ userId, folderId: folderId ?? 0 }),
+  });
+}
+
+export async function setFileGroupMemberUpload(
+  groupId: number,
+  userId: number,
+  canUpload: boolean,
+  folderId?: number,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ canUpload, folderId: folderId ?? 0 }),
+  });
+}
+
+export async function removeFileGroupMember(groupId: number, userId: number, folderId?: number): Promise<FileGroupDetail> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`, query), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+/** Участник убирает себя; ответ 204. */
+export async function leaveFileGroup(groupId: number): Promise<void> {
+  const userId = store.getState().auth.user?.id;
+  if (userId == null) {
+    throw new Error('not authenticated');
+  }
+  await apiFetch(groupUrl(groupId, `/members/${userId}`), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function createFileGroupFolder(groupId: number, name: string, parentId?: number): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, '/folders'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name, parentId: parentId ?? 0 }),
+  });
+}
+
+export async function deleteFileGroupFolder(groupId: number, folderId: number): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+/** `parentId: null` — перенести папку в корень каталога. */
+export async function moveFileGroupFolder(
+  groupId: number,
+  folderId: number,
+  parentId: number | null,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}/parent`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ parentId: parentId ?? 0 }),
+  });
+}
+
+/** `folderId: null` — перенести файл в корень каталога. */
+export async function moveFileGroupFile(
+  groupId: number,
+  fileId: number,
+  folderId: number | null,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}/folder`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ folderId: folderId ?? 0 }),
+  });
+}
+
+export async function uploadFileGroupFile(groupId: number, file: File, folderId?: number): Promise<FileGroupDetail> {
+  const body = new FormData();
+  body.append('file', file);
+  if (folderId) {
+    body.append('folderId', String(folderId));
+  }
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, '/files'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+    body,
+  });
+}
+
+export async function deleteFileGroupFile(groupId: number, fileId: number, folderId?: number): Promise<FileGroupDetail> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}`, query), {
+    method: 'DELETE',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+export async function saveFileGroupWriters(
+  groupId: number,
+  fileId: number,
+  userIds: number[],
+  folderId?: number,
+): Promise<FileGroupDetail> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}/writers`, query), {
+    method: 'PUT',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ userIds }),
+  });
+}
+
+export async function searchFileGroupUsers(query: string): Promise<FileGroupUser[]> {
+  const params = new URLSearchParams({ query });
+  const data = await apiFetch<{ users: FileGroupUser[] }>(`/spa/api/documents-flow/users/search?${params.toString()}`, {
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+  return data.users;
+}
+
+export async function openFileGroupEditor(groupId: number, fileId: number, refresh = false): Promise<FileGroupEditorOpen> {
+  return apiFetch<FileGroupEditorOpen>(groupUrl(groupId, `/files/${fileId}/editor`), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: {
+      ...authHeaders(),
+      ...(refresh ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: refresh ? JSON.stringify({ refresh: true }) : undefined,
+  });
+}
+
+export async function saveFileGroupEditor(
+  groupId: number,
+  fileId: number,
+  session: Pick<FileGroupEditorOpen, 'token' | 'mode' | 'config'>,
+): Promise<{ saveId: string; saveAck: boolean }> {
+  return apiFetch(groupUrl(groupId, `/files/${fileId}/editor/save`), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({
+      key: session.config.document.key,
+      mode: session.mode,
+      token: session.token,
+    }),
+  });
+}
+
+export async function fetchFileGroupEditorStatus(
+  groupId: number,
+  fileId: number,
+  saveId: string,
+): Promise<{ saveAck: boolean }> {
+  return apiFetch(
+    groupUrl(groupId, `/files/${fileId}/editor`, new URLSearchParams({ saveId })),
+    {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: authHeaders(),
+    },
+  );
+}
