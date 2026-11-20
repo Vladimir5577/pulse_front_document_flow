@@ -226,7 +226,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
     if (nextTitle === board.title) return;
     try {
       const next = await updateDocumentBoard(board.id, { title: nextTitle });
-      setBoard(next);
+      setBoard((current) => (current ? { ...current, ...next, scene: current.scene } : current));
       setTitle(next.title);
     } catch {
       setTitle(board.title);

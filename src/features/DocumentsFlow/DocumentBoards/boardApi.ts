@@ -29,6 +29,9 @@ export type DocumentBoardDetail = DocumentBoardSummary & {
   me: DocumentBoardUser;
 };
 
+/** Ответ PATCH: название и состав. Сцена в нём не приезжает. */
+export type DocumentBoardMeta = Omit<DocumentBoardDetail, 'scene'>;
+
 function authHeaders(json = false): HeadersInit {
   const accessToken = store.getState().auth.accessToken;
   return {
@@ -71,8 +74,8 @@ export async function createDocumentBoard(body: {
 export async function updateDocumentBoard(
   boardId: number,
   body: { title?: string; userIds?: number[] },
-): Promise<DocumentBoardDetail> {
-  const data = await apiFetch<{ board: DocumentBoardDetail }>(documentsFlowUrl(`/boards/${boardId}`), {
+): Promise<DocumentBoardMeta> {
+  const data = await apiFetch<{ board: DocumentBoardMeta }>(documentsFlowUrl(`/boards/${boardId}`), {
     method: 'PATCH',
     credentials: 'include',
     headers: authHeaders(true),
@@ -124,7 +127,7 @@ export async function saveDocumentBoardParticipants(
       // Сокет всё равно отвалится по таймауту — UI уже обновлён.
     });
   }
-  return next;
+  return { ...board, ...next, scene: board.scene };
 }
 
 export async function searchDocumentBoardUsers(query: string): Promise<DocumentBoardUser[]> {
