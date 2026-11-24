@@ -20,8 +20,8 @@ import {
   TriangleExclamation,
   Xmark,
 } from '@gravity-ui/icons';
-import { Avatar, Button, Label, ScrollShadow, Spinner, TextArea, TextField } from '@heroui/react';
-import { Widget } from '@heroui-pro/react';
+import { Avatar, Button, Label, TextArea, TextField } from '@heroui/react';
+import { ChatConversation, Loader, useChatConversation, Widget } from '@heroui-pro/react';
 import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/Attachments';
@@ -89,6 +89,7 @@ type ChatMessage = {
   results?: ReplyFile[];
   /** Незакрытый блок файла: ответ ещё стримится. */
   draftingFile?: boolean;
+  awaitingFirstChunk?: boolean;
   isError?: boolean;
 };
 
@@ -283,12 +284,16 @@ function ThinkingIndicator() {
     return () => clearInterval(timer);
   }, []);
 
-  return (
-    <div className="text-muted flex items-center gap-2 text-sm">
-      <Spinner color="accent" size="sm" />
-      <span>{phrase}…</span>
-    </div>
-  );
+  return <Loader aria-label="Ожидание ответа" label={`${phrase}…`} size="sm" />;
+}
+
+function ConversationNavigation({ replyId }: { replyId?: string }) {
+  const { scrollToBottom } = useChatConversation();
+  useEffect(() => {
+    if (replyId) scrollToBottom('instant');
+  }, [replyId, scrollToBottom]);
+
+  return <ChatConversation.ScrollButton aria-label="К ответу" />;
 }
 
 const SUGGESTIONS = [
@@ -312,13 +317,12 @@ export default function AiChat() {
   const [value, setValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [preview, setPreview] = useState<PreviewRequest | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<PendingFile[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
-  const hydrated = useRef(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
 
@@ -336,21 +340,17 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  useEffect(() => {
     const stored = readStored();
     if (stored?.length) setMessages(stored);
-    hydrated.current = true;
+    setHistoryLoaded(true);
   }, [readStored]);
 
   // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
   // чанк. Финальное состояние запишется, когда isStreaming станет false.
   useEffect(() => {
-    if (!hydrated.current || isStreaming) return;
+    if (!historyLoaded || isStreaming) return;
     writeStored(persistable(messages));
-  }, [messages, isStreaming, writeStored]);
+  }, [historyLoaded, messages, isStreaming, writeStored]);
 
   useEffect(() => {
     return () => {
@@ -446,7 +446,7 @@ export default function AiChat() {
       setMessages((current) => [
         ...current,
         userMessage,
-        { id: assistantId, role: 'assistant', text: '' },
+        { id: assistantId, role: 'assistant', text: '', awaitingFirstChunk: true },
       ]);
       setAttachments([]);
       setValue('');
@@ -471,6 +471,7 @@ export default function AiChat() {
             const split = splitReply(received);
             replaceAssistant({
               text: split.commentary,
+              awaitingFirstChunk: false,
               results: split.files.length ? split.files : undefined,
               draftingFile: split.pending,
             });
@@ -738,8 +739,8 @@ export default function AiChat() {
             </div>
           ) : (
             <>
-              <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
-                <div className="mx-auto flex w-full max-w-[714px] flex-col gap-8 px-4 pt-8 pb-8">
+              <ChatConversation aria-label="История чата" initial="instant" resize="instant">
+                <ChatConversation.Content className="max-w-[714px] gap-8 px-4 py-8">
                   {messages.map((message, index) =>
                     message.role === 'user' ? (
                       <div key={message.id} className="flex w-full flex-col items-end">
@@ -806,7 +807,7 @@ export default function AiChat() {
                               {message.draftingFile ? (
                                 <p className="text-muted mt-2 text-sm">Собираю файл…</p>
                               ) : null}
-                              {!message.text && !message.results?.length && !message.draftingFile ? (
+                              {isStreaming && message.awaitingFirstChunk ? (
                                 <ThinkingIndicator />
                               ) : null}
                               {message.text && !message.results?.length && !(isStreaming && index === messages.length - 1) ? (
@@ -820,9 +821,9 @@ export default function AiChat() {
                       </div>
                     ),
                   )}
-                  <div ref={bottomRef} />
-                </div>
-              </ScrollShadow>
+                </ChatConversation.Content>
+                <ConversationNavigation replyId={isStreaming ? messages.at(-1)?.id : undefined} />
+              </ChatConversation>
               <div className="shrink-0 px-4 pt-3 pb-4">{composer}</div>
             </>
           )}
