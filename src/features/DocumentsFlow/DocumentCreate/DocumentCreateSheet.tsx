@@ -2,7 +2,7 @@
 
 import { Calendar, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Sheet } from '@heroui-pro/react';
+import { Sheet } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {

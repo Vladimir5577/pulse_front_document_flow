@@ -4,6 +4,9 @@
 
   @apply relative inline-flex items-center gap-1 rounded-xl font-medium select-none no-highlight;
 
+  /* Default size - matches .tag--md */
+  @apply px-2 py-1 text-xs;
+
   /**
    * Transitions
    * CRITICAL: motion-reduce must be AFTER transition for correct override specificity
@@ -57,7 +60,7 @@
 }
 
 .tag--md {
-  @apply px-2 py-1 text-xs;
+  /* No styles as this is the default size */
 }
 
 .tag--lg {
@@ -89,7 +92,14 @@
 
 /* Remove Button  */
 .tag__remove-button {
-  @apply size-3 text-inherit;
+  /**
+   * The glyph is 12px, half the minimum target size. A finger tap that misses it lands on the
+   * tag body, which consumes the press without removing anything, so removing a tag by touch
+   * takes several attempts. `touch-target` widens the pressable area to 24px. On `--sm` the
+   * overlay reaches ~2px past the tag box, which the 6px list gap absorbs, so it never
+   * overlaps a neighbouring tag.
+   */
+  @apply touch-target size-3 text-inherit;
 
   /* SVG icon styling */
   & svg {

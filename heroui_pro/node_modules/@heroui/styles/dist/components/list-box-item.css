@@ -19,11 +19,23 @@
   cursor: var(--cursor-interactive);
 
   [data-slot="label"] {
-    @apply pointer-events-none w-fit select-none;
+    @apply pointer-events-none w-fit max-w-full min-w-0 select-none;
+    /* Let a long unbroken word wrap inside the item instead of overflowing it */
+    overflow-wrap: break-word;
   }
 
   [data-slot="description"] {
     @apply pointer-events-none text-wrap select-none;
+  }
+
+  /* Keep icons placed directly in the item at their natural size when the label wraps */
+  > svg {
+    @apply shrink-0;
+  }
+
+  /* Let a wrapper around the label (e.g. label + description column) shrink so the label can wrap */
+  > :has([data-slot="label"]) {
+    @apply min-w-0;
   }
 
   /* Add inline-end padding when indicator is present */
@@ -31,8 +43,10 @@
     @apply pe-7;
   }
 
-  /* Focus visible state (keyboard focus only) */
-  &:focus-visible:not(:focus),
+  /* Focus visible state (keyboard focus only).
+     React Aria always sets data-focused when it owns the item, so the native
+     fallback is scoped to consumers rendering this class outside React Aria. */
+  &:focus-visible:not([data-focused]),
   &[data-focus-visible="true"] {
     @apply status-focused;
   }
@@ -72,7 +86,7 @@
    ========================================================================== */
 
 .list-box-item__indicator {
-  @apply absolute top-1/2 end-2 flex size-4 shrink-0 -translate-y-1/2 items-center justify-center text-default-foreground;
+  @apply absolute end-2 top-1/2 flex size-4 shrink-0 -translate-y-1/2 items-center justify-center text-default-foreground;
 
   /**
    * Transitions
