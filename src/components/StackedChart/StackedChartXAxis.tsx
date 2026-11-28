@@ -46,7 +46,7 @@ export function StackedChartXAxis({ chartData, onChartClick }: Props) {
         const h = 15;
 
         return (
-          <g>
+          <g className="chart-period-tick">
             <rect
               fill="var(--accent)"
               height={h}

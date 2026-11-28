@@ -1,4 +1,4 @@
-export const THEME_FAMILIES = ['balanced', 'default', 'glass'] as const;
+export const THEME_FAMILIES = ['balanced', 'default', 'graphite', 'glass'] as const;
 
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];
 
@@ -7,6 +7,8 @@ export const APP_THEMES = [
   'dark',
   'balanced-light',
   'balanced-dark',
+  'graphite-light',
+  'graphite-dark',
   'glass-light',
   'glass-dark',
 ] as const;
@@ -61,6 +63,7 @@ export function isDarkAppTheme(theme: string | undefined): boolean {
 export const THEME_FAMILY_LABELS: Record<ThemeFamily, string> = {
   default: 'Стандартный',
   balanced: 'Сбалансированный',
+  graphite: 'Графит',
   glass: 'Стекло (эксперимент)',
 };
 
