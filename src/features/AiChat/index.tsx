@@ -18,8 +18,8 @@ import {
   TriangleExclamation,
   Xmark,
 } from '@gravity-ui/icons';
-import { Button } from '@heroui/react';
-import { ChatConversation, ChatLoader, ChatMessage as Message, PromptInput, PromptSuggestion, Widget } from '@heroui-pro/react';
+import { Button, ListBox } from '@heroui/react';
+import { ChatConversation, ChatLoader, ChatMessage as Message, InlineSelect, PromptInput, PromptSuggestion, Widget } from '@heroui-pro/react';
 import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/Attachments';
@@ -38,6 +38,8 @@ import { FilePreviewModal, ResultFileRow, SourceFileRow, type PreviewRequest, ty
 import { Markdown } from './Markdown';
 import { FILE_INSTRUCTION, replayPart, splitReply, type ReplyFile } from './officeReply';
 import { AiChatError, type ChatContentPart, type ChatRequestMessage, streamChat } from './streamChat';
+import { useChatModels } from './useChatModels';
+import styles from './AiChat.module.css';
 
 type ChatRole = 'user' | 'assistant';
 
@@ -74,6 +76,7 @@ type ChatMessage = {
   id: string;
   role: ChatRole;
   text: string;
+  modelLabel?: string;
   files?: ChatFile[];
   /**
    * Что уходит модели, когда к сообщению приложены файлы: строка для
@@ -142,10 +145,11 @@ function withReadableName(file: File): File {
  * переносить историю в IndexedDB.
  */
 function persistable(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map(({ id, role, text, files, isError, results }) => ({
+  return messages.map(({ id, role, text, modelLabel, files, isError, results }) => ({
     id,
     role,
     text,
+    modelLabel,
     isError,
     results,
     files: files?.map(({ id: fileId, name, size }) => ({ id: fileId, name, size })),
@@ -272,6 +276,7 @@ const SUGGESTIONS = [
 ] as const;
 
 export default function AiChat() {
+  const { models, selectedModel, loading, failed, selectModel, reloadModels } = useChatModels();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attachments, setAttachments] = useState<PendingFile[]>([]);
   const [value, setValue] = useState('');
@@ -384,7 +389,7 @@ export default function AiChat() {
   const send = useCallback(
     async (draft = value) => {
       const text = draft.trim();
-      if (!text || isStreaming || atLimit) return;
+      if (!text || !selectedModel || isStreaming || abortRef.current || atLimit) return;
 
       const files = attachments;
       const userMessage: ChatMessage = {
@@ -407,7 +412,7 @@ export default function AiChat() {
       setMessages((current) => [
         ...current,
         userMessage,
-        { id: assistantId, role: 'assistant', text: '', awaitingFirstChunk: true },
+        { id: assistantId, role: 'assistant', text: '', modelLabel: selectedModel.label, awaitingFirstChunk: true },
       ]);
       setAttachments([]);
       setValue('');
@@ -430,6 +435,7 @@ export default function AiChat() {
       try {
         await streamChat({
           messages: history,
+          model: selectedModel.id,
           signal: controller.signal,
           onDelta: (chunk) => {
             received += chunk;
@@ -453,6 +459,7 @@ export default function AiChat() {
             setMessages((current) => current.filter((message) => message.id !== assistantId));
           }
         } else {
+          if (error instanceof AiChatError && error.code === 'model_not_allowed') reloadModels();
           replaceAssistant({
             text:
               error instanceof AiChatError
@@ -467,7 +474,7 @@ export default function AiChat() {
         replaceAssistant({ draftingFile: false });
       }
     },
-    [atLimit, attachments, isStreaming, messages, value],
+    [atLimit, attachments, isStreaming, messages, reloadModels, selectedModel, value],
   );
 
   const reworkResult = (file: ReplyFile) => {
@@ -540,7 +547,7 @@ export default function AiChat() {
         onSubmit={() => void send()}
         onValueChange={setValue}
       >
-        <PromptInput.Shell>
+        <PromptInput.Shell className={styles.composerShell}>
           <PromptInput.Content>
             {attachments.some((file) => file.src) ? (
               <div className="flex flex-wrap gap-2 px-3 pt-3 pb-1">
@@ -608,9 +615,41 @@ export default function AiChat() {
               >
                 <Paperclip />
               </PromptInput.Action>
+              {selectedModel ? (
+                <InlineSelect
+                  aria-label="Модель ответа"
+                  isDisabled={isStreaming}
+                  value={selectedModel.id}
+                  onChange={id => { if (id != null) selectModel(String(id)); }}
+                >
+                  <InlineSelect.Trigger className={styles.modelTrigger}>
+                    <span aria-hidden className="text-muted text-xs">Модель</span>
+                    <InlineSelect.Value className="min-w-0 truncate" />
+                    <InlineSelect.Indicator />
+                  </InlineSelect.Trigger>
+                  <InlineSelect.Popover placement="top start" className="max-w-[90vw] min-w-48">
+                    <ListBox aria-label="Доступные модели">
+                      {models.map(model => (
+                        <ListBox.Item key={model.id} id={model.id} textValue={model.label}>
+                          {model.label}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </InlineSelect.Popover>
+                </InlineSelect>
+              ) : (
+                <div className={styles.modelStatus}>
+                  <span role="status">{loading ? 'Загрузка моделей…' : failed ? 'Не удалось загрузить модели' : 'Нет доступных моделей'}</span>
+                  {!loading && <Button size="sm" variant="ghost" onPress={reloadModels}>Обновить</Button>}
+                </div>
+              )}
             </PromptInput.ToolbarStart>
             <PromptInput.ToolbarEnd>
-              <PromptInput.Send aria-label={isStreaming ? 'Остановить генерацию' : 'Отправить'} />
+              <PromptInput.Send
+                aria-label={isStreaming ? 'Остановить генерацию' : 'Отправить'}
+                isDisabled={!isStreaming && (!selectedModel || atLimit || !value.trim())}
+              />
             </PromptInput.ToolbarEnd>
           </PromptInput.Toolbar>
         </PromptInput.Shell>
@@ -706,6 +745,7 @@ export default function AiChat() {
                       <Message.Assistant key={message.id}>
                         <Message.Avatar alt="ИИ-агент" fallback="ИИ" />
                         <Message.Body className="min-w-0">
+                          {message.modelLabel && <span className="mb-1 block text-xs font-medium text-muted">{message.modelLabel}</span>}
                           {message.isError ? (
                             <div className="text-danger flex items-start gap-2">
                               <TriangleExclamation className="mt-0.5 size-4 shrink-0" />

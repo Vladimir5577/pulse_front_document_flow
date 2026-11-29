@@ -20,9 +20,14 @@ export type ChatRequestMessage = {
 };
 
 /** Ошибка с текстом, который можно показать пользователю как есть. */
-export class AiChatError extends Error {}
+export class AiChatError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
 
 type StreamChatParams = {
+  model: string;
   messages: ChatRequestMessage[];
   signal: AbortSignal;
   onDelta: (chunk: string) => void;
@@ -35,11 +40,11 @@ function authHeaders(): HeadersInit {
   };
 }
 
-async function requestChat(messages: ChatRequestMessage[], signal: AbortSignal): Promise<Response> {
+async function requestChat(messages: ChatRequestMessage[], model: string, signal: AbortSignal): Promise<Response> {
   const init: RequestInit = {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ messages, stream: true }),
+    body: JSON.stringify({ messages, model, stream: true }),
     signal,
   };
 
@@ -59,8 +64,8 @@ async function requestChat(messages: ChatRequestMessage[], signal: AbortSignal):
 
 async function failure(response: Response): Promise<AiChatError> {
   try {
-    const body = (await response.json()) as { error?: string };
-    return new AiChatError(body.error || FALLBACK_ERROR);
+    const body = (await response.json()) as { error?: string; code?: string };
+    return new AiChatError(body.error || FALLBACK_ERROR, body.code);
   } catch {
     return new AiChatError(FALLBACK_ERROR);
   }
@@ -129,8 +134,8 @@ function handleEvent(raw: string, onDelta: (chunk: string) => void): boolean {
  * Работает и когда шлюз стриминг не поддержал: тогда вместо SSE придёт
  * обычный JSON, и весь ответ уедет в onDelta одним куском.
  */
-export async function streamChat({ messages, signal, onDelta }: StreamChatParams): Promise<void> {
-  const response = await requestChat(messages, signal);
+export async function streamChat({ messages, model, signal, onDelta }: StreamChatParams): Promise<void> {
+  const response = await requestChat(messages, model, signal);
 
   if (!response.ok) {
     throw await failure(response);
