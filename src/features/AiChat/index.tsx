@@ -2,7 +2,6 @@
 
 import {
   ArrowRotateRight,
-  ArrowUp,
   Briefcase,
   ChartColumn,
   Comment,
@@ -16,12 +15,11 @@ import {
   Pencil,
   Person,
   Persons,
-  StopFill,
   TriangleExclamation,
   Xmark,
 } from '@gravity-ui/icons';
-import { Avatar, Button, Label, ScrollShadow, Spinner, TextArea, TextField } from '@heroui/react';
-import { Widget } from '@heroui-pro/react';
+import { Button } from '@heroui/react';
+import { ChatConversation, ChatLoader, ChatMessage as Message, PromptInput, PromptSuggestion, Widget } from '@heroui-pro/react';
 import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { AttachmentDropzoneOverlay, useAttachmentDropzone } from '@/components/Attachments';
@@ -35,8 +33,6 @@ import {
   AI_CHAT_STORAGE_KEY,
   CONTEXT_WARNING_THRESHOLD,
   MAX_CONTEXT_MESSAGES,
-  THINKING_WORD_INTERVAL_MS,
-  THINKING_WORDS,
 } from './constants';
 import { FilePreviewModal, ResultFileRow, SourceFileRow, type PreviewRequest, type PreviewSource } from './FileCard';
 import { Markdown } from './Markdown';
@@ -89,6 +85,7 @@ type ChatMessage = {
   results?: ReplyFile[];
   /** Незакрытый блок файла: ответ ещё стримится. */
   draftingFile?: boolean;
+  awaitingFirstChunk?: boolean;
   isError?: boolean;
 };
 
@@ -259,38 +256,6 @@ function ChatFileChip({
   );
 }
 
-function randomThinkingPhrase(except?: string): string {
-  let phrase: string;
-  do {
-    phrase = THINKING_WORDS[Math.floor(Math.random() * THINKING_WORDS.length)];
-  } while (phrase === except);
-  return phrase;
-}
-
-/**
- * Индикатор ожидания до первого чанка: генерация начинается не мгновенно,
- * и без него экран выглядит замершим. Слова меняются, чтобы было видно,
- * что процесс идёт, а не завис.
- */
-function ThinkingIndicator() {
-  const [phrase, setPhrase] = useState(() => randomThinkingPhrase());
-
-  useEffect(() => {
-    const timer = setInterval(
-      () => setPhrase((current) => randomThinkingPhrase(current)),
-      THINKING_WORD_INTERVAL_MS,
-    );
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <div className="text-muted flex items-center gap-2 text-sm">
-      <Spinner color="accent" size="sm" />
-      <span>{phrase}…</span>
-    </div>
-  );
-}
-
 const SUGGESTIONS = [
   { Icon: Pencil, label: 'Помоги написать служебное письмо' },
   { Icon: Comment, label: 'Подскажи, как вежливо ответить' },
@@ -312,20 +277,20 @@ export default function AiChat() {
   const [value, setValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [preview, setPreview] = useState<PreviewRequest | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  const [allSuggestionsVisible, setAllSuggestionsVisible] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<PendingFile[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
-  const hydrated = useRef(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   const [readStored, writeStored, clearStored] = useLocalStorage<ChatMessage[]>(AI_CHAT_STORAGE_KEY);
 
   const remaining = MAX_CONTEXT_MESSAGES - messages.length;
   const atLimit = remaining <= 0;
   const showLimitWarning = !atLimit && remaining <= CONTEXT_WARNING_THRESHOLD;
-  const canSend = value.trim().length > 0 && !isStreaming && !atLimit;
 
   useEffect(() => {
     attachmentsRef.current = attachments;
@@ -336,21 +301,17 @@ export default function AiChat() {
   }, [messages]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  useEffect(() => {
     const stored = readStored();
     if (stored?.length) setMessages(stored);
-    hydrated.current = true;
+    setHistoryLoaded(true);
   }, [readStored]);
 
   // Пока идёт стриминг не сохраняем: иначе запись в localStorage на каждый
   // чанк. Финальное состояние запишется, когда isStreaming станет false.
   useEffect(() => {
-    if (!hydrated.current || isStreaming) return;
+    if (!historyLoaded || isStreaming) return;
     writeStored(persistable(messages));
-  }, [messages, isStreaming, writeStored]);
+  }, [historyLoaded, messages, isStreaming, writeStored]);
 
   useEffect(() => {
     return () => {
@@ -368,7 +329,7 @@ export default function AiChat() {
     setMessages([]);
     setValue('');
     clearStored();
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => composerRef.current?.querySelector('textarea')?.focus());
   }, [attachments, clearStored, messages]);
 
   const pickFiles = useCallback(async (selected: File[]) => {
@@ -446,12 +407,16 @@ export default function AiChat() {
       setMessages((current) => [
         ...current,
         userMessage,
-        { id: assistantId, role: 'assistant', text: '' },
+        { id: assistantId, role: 'assistant', text: '', awaitingFirstChunk: true },
       ]);
       setAttachments([]);
       setValue('');
       setIsStreaming(true);
-      requestAnimationFrame(() => inputRef.current?.focus());
+      requestAnimationFrame(() => {
+        const conversation = conversationRef.current;
+        conversation?.scrollTo({ top: conversation.scrollHeight });
+        composerRef.current?.querySelector('textarea')?.focus();
+      });
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -471,6 +436,7 @@ export default function AiChat() {
             const split = splitReply(received);
             replaceAssistant({
               text: split.commentary,
+              awaitingFirstChunk: false,
               results: split.files.length ? split.files : undefined,
               draftingFile: split.pending,
             });
@@ -515,7 +481,7 @@ export default function AiChat() {
       },
     ]);
     setPreview(null);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => composerRef.current?.querySelector('textarea')?.focus());
   };
 
   const reworkSource = (file: PreviewSource) => {
@@ -541,7 +507,7 @@ export default function AiChat() {
       },
     ]);
     setPreview(null);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => composerRef.current?.querySelector('textarea')?.focus());
   };
 
   const saveAnswerAsFile = (message: ChatMessage) => {
@@ -552,7 +518,7 @@ export default function AiChat() {
   };
 
   const composer = (
-    <div className="mx-auto w-full max-w-[714px]">
+    <div ref={composerRef} className="mx-auto w-full max-w-3xl">
       {atLimit ? (
         <div className="mb-3 flex flex-col items-center gap-2 rounded-[calc(var(--radius)*1.5)] border border-border p-3 text-center">
           <p className="text-sm">
@@ -565,128 +531,93 @@ export default function AiChat() {
         </div>
       ) : null}
 
-      <div
-        className="bg-default hover:bg-default-hover focus-within:border-[var(--field-border-focus,var(--border))] relative flex cursor-text flex-col overflow-hidden rounded-[calc(var(--radius)*2)] border border-border transition-colors"
-        onClick={() => inputRef.current?.focus()}
+      <PromptInput
+        isDisabled={atLimit && !isStreaming}
+        lockInputOnRun={false}
+        status={isStreaming ? 'streaming' : 'ready'}
+        value={value}
+        onStop={() => abortRef.current?.abort()}
+        onSubmit={() => void send()}
+        onValueChange={setValue}
       >
-        {attachments.some((file) => file.src) ? (
-          <div className="flex flex-wrap gap-2 px-3 pt-3 pb-1">
-            {attachments
-              .filter((file) => file.src)
-              .map((file) => (
-                <ChatFileChip
-                  key={file.id}
-                  file={file}
-                  onOpen={() => setPreview({ kind: 'source', file })}
-                  onRemove={() => {
-                    setAttachments((current) => {
-                      const removed = current.find((item) => item.id === file.id);
-                      if (removed) revokeSrc(removed.src);
-                      return current.filter((item) => item.id !== file.id);
-                    });
-                  }}
-                />
-              ))}
-          </div>
+        <PromptInput.Shell>
+          <PromptInput.Content>
+            {attachments.some((file) => file.src) ? (
+              <div className="flex flex-wrap gap-2 px-3 pt-3 pb-1">
+                {attachments
+                  .filter((file) => file.src)
+                  .map((file) => (
+                    <ChatFileChip
+                      key={file.id}
+                      file={file}
+                      onOpen={() => setPreview({ kind: 'source', file })}
+                      onRemove={() => {
+                        setAttachments((current) => {
+                          const removed = current.find((item) => item.id === file.id);
+                          if (removed) revokeSrc(removed.src);
+                          return current.filter((item) => item.id !== file.id);
+                        });
+                      }}
+                    />
+                  ))}
+              </div>
+            ) : null}
+            {attachments.some((file) => !file.src) ? (
+              <div className="border-border mx-3 mt-3 rounded-xl border p-1">
+                {attachments
+                  .filter((file) => !file.src)
+                  .map((file) => (
+                    <SourceFileRow
+                      key={file.id}
+                      file={file}
+                      onOpen={file.blob ? () => setPreview({ kind: 'source', file }) : undefined}
+                      onRemove={() => {
+                        setAttachments((current) => current.filter((item) => item.id !== file.id));
+                      }}
+                    />
+                  ))}
+              </div>
+            ) : null}
+            <PromptInput.TextArea
+              aria-label="Сообщение ИИ-агенту"
+              disabled={atLimit}
+              placeholder={atLimit ? 'Для продолжения начните новый чат' : attachments.length ? 'Что сделать с файлом?' : 'Напишите сообщение или перетащите файл'}
+              rows={2}
+              onPaste={handlePaste}
+            />
+          </PromptInput.Content>
+          <PromptInput.Toolbar>
+            <PromptInput.ToolbarStart>
+              <input
+                ref={fileInputRef}
+                multiple
+                accept={ACCEPTED_ATTACHMENTS}
+                className="hidden"
+                type="file"
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  event.target.value = '';
+                  if (selected.length) void pickFiles(selected);
+                }}
+              />
+              <PromptInput.Action
+                aria-label="Прикрепить файл"
+                isDisabled={atLimit || isStreaming}
+                tooltip="Прикрепить файл"
+                onPress={() => fileInputRef.current?.click()}
+              >
+                <Paperclip />
+              </PromptInput.Action>
+            </PromptInput.ToolbarStart>
+            <PromptInput.ToolbarEnd>
+              <PromptInput.Send aria-label={isStreaming ? 'Остановить генерацию' : 'Отправить'} />
+            </PromptInput.ToolbarEnd>
+          </PromptInput.Toolbar>
+        </PromptInput.Shell>
+        {showLimitWarning && !atLimit ? (
+          <PromptInput.Footer>До конца контекста осталось {remaining} {pluralMessages(remaining)}.</PromptInput.Footer>
         ) : null}
-        {attachments.some((file) => !file.src) ? (
-          <div className="border-border mx-3 mt-3 rounded-xl border p-1">
-            {attachments
-              .filter((file) => !file.src)
-              .map((file) => (
-                <SourceFileRow
-                  key={file.id}
-                  file={file}
-                  onOpen={file.blob ? () => setPreview({ kind: 'source', file }) : undefined}
-                  onRemove={() => {
-                    setAttachments((current) => current.filter((item) => item.id !== file.id));
-                  }}
-                />
-              ))}
-          </div>
-        ) : null}
-        <TextField className="min-w-0 w-full" name="ai-chat-input">
-          <Label className="sr-only">Сообщение ИИ-агенту</Label>
-          <TextArea
-            ref={inputRef}
-            aria-label="Сообщение ИИ-агенту"
-            className={`min-h-14 w-full resize-none border-transparent bg-transparent px-3 pb-14 shadow-none outline-none ${attachments.length ? 'pt-1' : 'pt-3'}`}
-            disabled={atLimit}
-            placeholder={
-              atLimit
-                ? 'Контекст заполнен — начните новый чат'
-                : attachments.length
-                  ? 'Что изменить или добавить к файлу...'
-                  : 'Напишите сообщение или перетащите файл...'
-            }
-            rows={2}
-            value={value}
-            variant="secondary"
-            onChange={(event) => setValue(event.target.value)}
-            onPaste={handlePaste}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-          />
-        </TextField>
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between">
-          <input
-            ref={fileInputRef}
-            multiple
-            accept={ACCEPTED_ATTACHMENTS}
-            className="hidden"
-            type="file"
-            onChange={(event) => {
-              const selected = Array.from(event.target.files ?? []);
-              event.target.value = '';
-              if (selected.length) void pickFiles(selected);
-            }}
-          />
-          <ButtonIcon
-            className="pointer-events-auto"
-            isDisabled={atLimit || isStreaming}
-            label="Прикрепить файл"
-            size="sm"
-            variant="ghost"
-            onMouseDown={(event) => event.preventDefault()}
-            onPress={() => fileInputRef.current?.click()}
-          >
-            <Paperclip className="size-4" />
-          </ButtonIcon>
-          {isStreaming ? (
-            <Button
-              isIconOnly
-              aria-label="Остановить генерацию"
-              className="pointer-events-auto"
-              variant="secondary"
-              onMouseDown={(event) => event.preventDefault()}
-              onPress={() => abortRef.current?.abort()}
-            >
-              <StopFill className="size-4" />
-            </Button>
-          ) : (
-            <Button
-              isIconOnly
-              aria-label="Отправить"
-              className="pointer-events-auto"
-              isDisabled={!canSend}
-              variant="primary"
-              onMouseDown={(event) => event.preventDefault()}
-              onPress={() => void send()}
-            >
-              <ArrowUp className="size-4" />
-            </Button>
-          )}
-        </div>
-      </div>
-      <p className="text-muted mt-1 text-center text-xs">
-        {showLimitWarning
-          ? `Осталось ${remaining} ${pluralMessages(remaining)} до конца контекста — потом понадобится новый чат.`
-          : 'ИИ может ошибаться. Проверяйте важную информацию.'}
-      </p>
+      </PromptInput>
     </div>
   );
 
@@ -695,8 +626,9 @@ export default function AiChat() {
       <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <Widget className="flex min-h-0 flex-1 flex-col">
         {messages.length > 0 ? (
-          <Widget.Header className="flex h-auto items-center justify-end py-2">
-            <Button size="sm" variant="primary" onPress={reset}>
+          <Widget.Header className="flex h-auto items-center justify-between py-2">
+            <h1 className="font-semibold">ИИ-агент</h1>
+            <Button size="sm" variant="secondary" onPress={reset}>
               Новый чат
             </Button>
           </Widget.Header>
@@ -709,40 +641,34 @@ export default function AiChat() {
               style={{ justifyContent: 'safe center' }}
             >
               <div className="flex w-full max-w-[780px] flex-col items-center gap-6">
-                <div className="flex flex-col items-center gap-2 text-center">
-                  <h1 className="text-2xl font-semibold tracking-tight">Чем помочь?</h1>
-                  <p className="text-muted max-w-xl text-sm">
-                    Задайте вопрос или прикрепите файл — ответит ИИ-агент.
-                  </p>
-                </div>
+                <h1 className="w-full max-w-3xl text-3xl font-semibold tracking-tight">Чем помочь?</h1>
                 {composer}
-                <div className="grid w-full max-w-[714px] grid-cols-1 gap-2 sm:grid-cols-2">
-                  {SUGGESTIONS.map(({ Icon, label }) => (
-                    <Button
-                      key={label}
-                      className="h-auto min-h-0 w-full items-center justify-start rounded-[calc(var(--radius)*2)] border border-border px-4 py-3 text-start text-sm leading-snug"
-                      variant="ghost"
-                      onPress={() => {
+                <PromptSuggestion className="w-full max-w-3xl">
+                  <PromptSuggestion.Items className="flex flex-wrap justify-start gap-2">
+                    {SUGGESTIONS.slice(0, allSuggestionsVisible ? undefined : 4).map(({ Icon, label }) => (
+                      <PromptSuggestion.Item key={label} showEndIcon={false} onPress={() => {
                         setValue(label);
-                        requestAnimationFrame(() => inputRef.current?.focus());
-                      }}
-                    >
-                      <span className="inline-flex min-w-0 items-start gap-2">
-                        <Icon className="mt-0.5 size-4 shrink-0" />
-                        <span className="text-wrap">{label}</span>
-                      </span>
-                    </Button>
-                  ))}
-                </div>
+                        composerRef.current?.querySelector('textarea')?.focus();
+                      }}>
+                        <Icon aria-hidden className="size-4 shrink-0" />
+                        <span>{label}</span>
+                      </PromptSuggestion.Item>
+                    ))}
+                  </PromptSuggestion.Items>
+                  <Button aria-expanded={allSuggestionsVisible} className="self-start" size="sm" variant="ghost"
+                    onPress={() => setAllSuggestionsVisible(visible => !visible)}>
+                    {allSuggestionsVisible ? 'Свернуть примеры' : 'Ещё примеры'}
+                  </Button>
+                </PromptSuggestion>
               </div>
             </div>
           ) : (
             <>
-              <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
-                <div className="mx-auto flex w-full max-w-[714px] flex-col gap-8 px-4 pt-8 pb-8">
+              <ChatConversation ref={conversationRef} aria-label="История чата" initial="instant" resize="instant">
+                <ChatConversation.Content className="max-w-[714px] gap-8 px-4 py-8">
                   {messages.map((message, index) =>
                     message.role === 'user' ? (
-                      <div key={message.id} className="flex w-full flex-col items-end">
+                      <Message.User key={message.id} className="flex-col items-end">
                         {message.files?.some((file) => file.src) ? (
                           <div className="mb-2 flex max-w-[80%] flex-wrap justify-end gap-2">
                             {message.files
@@ -772,17 +698,13 @@ export default function AiChat() {
                           </div>
                         ) : null}
                         {message.text ? (
-                          <div className="bg-default max-w-[80%] min-w-0 break-words rounded-[calc(var(--radius)*2)] px-4 py-2 text-sm leading-relaxed whitespace-pre-wrap">
-                            {message.text}
-                          </div>
+                          <Message.Bubble className="min-w-0 whitespace-pre-wrap break-words">{message.text}</Message.Bubble>
                         ) : null}
-                      </div>
+                      </Message.User>
                     ) : (
-                      <div key={message.id} className="flex w-full items-start gap-3 py-2">
-                        <Avatar className="size-8 shrink-0 self-start" size="sm">
-                          <Avatar.Fallback>ИИ</Avatar.Fallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1 pe-2 text-sm leading-relaxed break-words md:pe-12">
+                      <Message.Assistant key={message.id}>
+                        <Message.Avatar alt="ИИ-агент" fallback="ИИ" />
+                        <Message.Body className="min-w-0">
                           {message.isError ? (
                             <div className="text-danger flex items-start gap-2">
                               <TriangleExclamation className="mt-0.5 size-4 shrink-0" />
@@ -806,8 +728,8 @@ export default function AiChat() {
                               {message.draftingFile ? (
                                 <p className="text-muted mt-2 text-sm">Собираю файл…</p>
                               ) : null}
-                              {!message.text && !message.results?.length && !message.draftingFile ? (
-                                <ThinkingIndicator />
+                              {isStreaming && message.awaitingFirstChunk ? (
+                                <ChatLoader.Dots label="Ожидание ответа" />
                               ) : null}
                               {message.text && !message.results?.length && !(isStreaming && index === messages.length - 1) ? (
                                 <Button className="mt-2" size="sm" variant="ghost" onPress={() => saveAnswerAsFile(message)}>
@@ -816,13 +738,13 @@ export default function AiChat() {
                               ) : null}
                             </>
                           )}
-                        </div>
-                      </div>
+                        </Message.Body>
+                      </Message.Assistant>
                     ),
                   )}
-                  <div ref={bottomRef} />
-                </div>
-              </ScrollShadow>
+                </ChatConversation.Content>
+                <ChatConversation.ScrollButton aria-label="К последнему сообщению" tooltip="К последнему сообщению" />
+              </ChatConversation>
               <div className="shrink-0 px-4 pt-3 pb-4">{composer}</div>
             </>
           )}
