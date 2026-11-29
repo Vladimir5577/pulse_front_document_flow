@@ -626,8 +626,7 @@ export default function AiChat() {
       <AttachmentDropzoneOverlay dropzoneRect={dropzoneRect} />
       <Widget className="flex min-h-0 flex-1 flex-col">
         {messages.length > 0 ? (
-          <Widget.Header className="flex h-auto items-center justify-between py-2">
-            <h1 className="font-semibold">ИИ-агент</h1>
+          <Widget.Header className="flex h-auto items-center justify-end py-2">
             <Button size="sm" variant="secondary" onPress={reset}>
               Новый чат
             </Button>
@@ -643,15 +642,17 @@ export default function AiChat() {
               <div className="flex w-full max-w-[780px] flex-col items-center gap-6">
                 <h1 className="w-full max-w-3xl text-3xl font-semibold tracking-tight">Чем помочь?</h1>
                 {composer}
-                <PromptSuggestion className="w-full max-w-3xl">
-                  <PromptSuggestion.Items className="flex flex-wrap justify-start gap-2">
+                <PromptSuggestion className="w-full max-w-3xl gap-2!">
+                  <PromptSuggestion.Items className="grid! grid-cols-1 gap-2 sm:grid-cols-2">
                     {SUGGESTIONS.slice(0, allSuggestionsVisible ? undefined : 4).map(({ Icon, label }) => (
                       <PromptSuggestion.Item key={label} showEndIcon={false} onPress={() => {
                         setValue(label);
                         composerRef.current?.querySelector('textarea')?.focus();
                       }}>
-                        <Icon aria-hidden className="size-4 shrink-0" />
-                        <span>{label}</span>
+                        <span className="inline-flex items-center gap-2 text-start">
+                          <Icon aria-hidden className="size-4 shrink-0" />
+                          <span>{label}</span>
+                        </span>
                       </PromptSuggestion.Item>
                     ))}
                   </PromptSuggestion.Items>
