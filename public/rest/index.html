@@ -13,46 +13,47 @@
     <link rel="stylesheet" href="index.css" />
   </head>
   <body>
-    <div id="leaderboard" class="leaderboard">
-      <div class="title">ТОП 10</div>
+    <details id="leaderboard" class="leaderboard">
+      <summary>Таблица лидеров</summary>
       <ol id="leaderboard-list"></ol>
-    </div>
+    </details>
     <div id="score" class="score">
-      <div class="title">СЧЁТ</div>
+      <div class="title">Счёт</div>
       <div class="num">0</div>
     </div>
+    <div id="game-controls" class="game-controls" hidden>
+      <button type="button" id="swap-btn">Сменить цвет</button>
+      <button type="button" id="pause-btn">Пауза</button>
+    </div>
     <div class="popup-container">
-      <div id="start" class="popup active">
-        <div class="title">ИГРА ЛЯГУШ</div>
+      <div id="start" class="popup active" role="dialog" aria-labelledby="start-title">
+        <h1 id="start-title" class="title">Лягуш</h1>
         <div class="info">
+          <p>Собирайте цепочки из трёх или более шариков одного цвета.</p>
           <ul>
-            <li>Цель игры — получить больше очков</li>
-            <li>Более чем 2 шарика подряд — исчезают и дают очки</li>
-            <li>Пропущенный шарик — отнимает очки</li>
-            <li>Левая кнопка мышы — выстрел шариком</li>
-            <li>ПРОБЕЛ — сменить цвет шарика</li>
-            <li>ESC — пауза</li>
+            <li>Прицел — мышь или стрелки влево и вправо</li>
+            <li>Выстрел — клик, касание поля или Enter</li>
+            <li>Смена цвета — правая кнопка или пробел</li>
+            <li>Пауза — Esc</li>
           </ul>
         </div>
         <div class="button-container">
-          <div class="button">СТАРТ</div>
+          <button type="button" class="button">Играть</button>
         </div>
       </div>
-      <div id="stop" class="popup">
-        <div class="title">ПАУЗА</div>
-        <div class="info">ПРОДОЛЖАЙ СОВЕРШЕНСТВОВАТЬСЯ!</div>
-        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+      <div id="stop" class="popup" role="dialog" aria-labelledby="pause-title" inert>
+        <h2 id="pause-title" class="title">Пауза</h2>
         <div class="button-container">
-          <div id="start-btn" class="button">ПРОДОЛЖИТЬ</div>
-          <div id="reset-btn" class="button button-2">ЗАНОВО</div>
+          <button type="button" id="start-btn" class="button">Продолжить</button>
+          <button type="button" id="reset-btn" class="button button-2">Заново</button>
         </div>
       </div>
-      <div id="final" class="popup">
-        <div class="title">КЛАСС!</div>
-        <div class="info">У ТЕБЯ <span class="num"></span> ОЧКОВ!</div>
-        <div class="record" hidden>ПОЗДРАВЛЯЕМ! НОВЫЙ РЕКОРД!</div>
+      <div id="final" class="popup" role="dialog" aria-labelledby="final-title" inert>
+        <h2 id="final-title" class="title">Игра окончена</h2>
+        <div class="info">Очки <span class="num"></span></div>
+        <div class="record" hidden>Новый рекорд!</div>
         <div class="button-container">
-          <div class="button">ЗАНОВО</div>
+          <button type="button" class="button">Заново</button>
         </div>
       </div>
       <div class="mask"></div>
