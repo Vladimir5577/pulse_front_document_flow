@@ -96,6 +96,17 @@ export interface DocumentAttachmentDto {
   createdAt?: string | null;
 }
 
+/** Штамп на PDF-вложении: GET/POST/DELETE .../attachments/{id}/signatures */
+export interface DocumentFileSignatureDto {
+  id: number;
+  user: DocumentUserBriefDto | null;
+  page: number;
+  x: number;
+  y: number;
+  createdAt: string;
+  isMine: boolean;
+}
+
 /** Ответ открытия OnlyOffice. config собран и подписан сервером. */
 export interface DocumentFileEditorOpen {
   mode: 'edit' | 'view';

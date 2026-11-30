@@ -1,6 +1,14 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import {
+  ArrowDownToLine,
+  Eye,
+  FileArrowRight,
+  Pencil,
+  Plus,
+  SealCheck,
+  TrashBin,
+} from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
@@ -13,6 +21,7 @@ import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import {
+  convertAttachmentToPdf,
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
   outgoingAttachmentDownloadPath,
@@ -50,6 +59,7 @@ import {
   isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
+import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
 type DocumentFilesSectionProps = {
@@ -97,6 +107,8 @@ export function DocumentFilesSection({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
+  const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
+  const [convertingId, setConvertingId] = useState<number | null>(null);
 
   const groups = useMemo(
     () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
@@ -200,6 +212,21 @@ export function DocumentFilesSection({
     }
   };
 
+  const handleConvertToPdf = async (item: DocumentIndexedFile) => {
+    setConvertingId(item.id);
+    try {
+      await convertAttachmentToPdf(documentId, item.id);
+      await refreshFiles();
+      toast.success('PDF сохранён рядом', {
+        description: 'Проверьте вёрстку перед подписанием.',
+      });
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setConvertingId(null);
+    }
+  };
+
   const handleOpenRow = (item: DocumentIndexedFile) => {
     if (canPreviewDocumentFile(item)) {
       setPreviewFile(item);
@@ -226,7 +253,8 @@ export function DocumentFilesSection({
                   const ext = getFileExtension(file.filename) || 'file';
                   const isDownloading = downloadingKey === file.key;
                   const isDeleting = deletingId === file.id && file.source === 'document';
-                  const actionsDisabled = isBusy || isDownloading || isDeleting;
+                  const isConverting = convertingId === file.id && file.source === 'document';
+                  const actionsDisabled = isBusy || isDownloading || isDeleting || isConverting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
                   const isOffice = ext === 'docx' || ext === 'xlsx';
@@ -281,6 +309,34 @@ export function DocumentFilesSection({
                               }
                             >
                               <Pencil className="size-3.5" />
+                            </Button>
+                          ) : null}
+                          {file.source === 'document' && ext === 'pdf' ? (
+                            <Button
+                              isIconOnly
+                              aria-label={`Подписать ${file.filename}`}
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => setSignFile(file)}
+                            >
+                              <SealCheck className="size-3.5" />
+                            </Button>
+                          ) : null}
+                          {canEdit && file.source === 'document' && ext === 'docx' ? (
+                            <Button
+                              isIconOnly
+                              aria-label={`Сохранить ${file.filename} как PDF`}
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleConvertToPdf(file)}
+                            >
+                              {isConverting ? (
+                                <Spinner size="sm" color="accent" />
+                              ) : (
+                                <FileArrowRight className="size-3.5" />
+                              )}
                             </Button>
                           ) : null}
                           {canPreview ? (
@@ -376,6 +432,18 @@ export function DocumentFilesSection({
             вкладке «Основное».
           </p>
         </div>
+      ) : null}
+
+      {signFile ? (
+        <DocumentFileSignDialog
+          documentId={documentId}
+          fileId={signFile.id}
+          filename={signFile.filename}
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setSignFile(null);
+          }}
+        />
       ) : null}
 
       {previewFile && isDocumentImageFile(previewFile) ? (
