@@ -98,17 +98,6 @@ export function signAttachment(
   });
 }
 
-export function unsignAttachment(
-  documentId: number,
-  attachmentId: number,
-): Promise<DocumentFileSignatureDto[]> {
-  return apiFetch<DocumentFileSignatureDto[]>(signaturesPath(documentId, attachmentId), {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: authHeaders(),
-  });
-}
-
 /** docx → новое PDF-вложение рядом. */
 export function convertAttachmentToPdf(
   documentId: number,

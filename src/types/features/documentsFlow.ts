@@ -94,6 +94,8 @@ export interface DocumentAttachmentDto {
   contentType?: string | null;
   size?: number | null;
   createdAt?: string | null;
+  /** «Фамилия Имя» тех, кто поставил штамп, по времени подписи. */
+  signers?: string[];
 }
 
 /** Штамп на PDF-вложении: GET/POST/DELETE .../attachments/{id}/signatures */

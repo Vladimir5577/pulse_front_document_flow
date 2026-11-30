@@ -7,7 +7,6 @@ import {
   fetchAttachmentSignatures,
   signAttachment,
   signedAttachmentPath,
-  unsignAttachment,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
 import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import type { DocumentFileSignatureDto } from '@/types/features/documentsFlow';
@@ -147,18 +146,6 @@ export function DocumentFileSignDialog({
             <Modal.Heading className="min-w-0 flex-1 truncate">
               {filename}
             </Modal.Heading>
-            {mine ? (
-              <Button
-                isDisabled={busy}
-                size="sm"
-                variant="ghost"
-                onPress={() =>
-                  void run(() => unsignAttachment(documentId, fileId))
-                }
-              >
-                Убрать мою подпись
-              </Button>
-            ) : null}
             <Button
               isDisabled={busy}
               size="sm"
@@ -174,7 +161,7 @@ export function DocumentFileSignDialog({
             </Button>
           </Modal.Header>
           <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3">
-            <p className="text-muted text-sm">
+            <p className="text-foreground text-sm font-bold">
               {mine
                 ? 'Клик по странице перенесёт ваш штамп.'
                 : 'Нажмите на место на странице, где поставить штамп «Подписано».'}

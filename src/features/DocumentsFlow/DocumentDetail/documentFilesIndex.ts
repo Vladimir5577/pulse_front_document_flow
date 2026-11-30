@@ -14,6 +14,8 @@ export type DocumentIndexedFile = {
   size?: number | null;
   createdAt?: string | null;
   contentType?: string | null;
+  /** «Фамилия Имя» подписавших, только у вложения документа. */
+  signers?: string[];
   /** Для source === 'comment' — id комментария (право удаления на уровне чата). */
   commentId?: number;
   /** Автор комментария, если файл из обсуждения. */
@@ -116,6 +118,7 @@ function toIndexedDocument(
     size: file.size,
     createdAt: file.createdAt,
     contentType: file.contentType,
+    signers: file.signers,
   };
 }
 
