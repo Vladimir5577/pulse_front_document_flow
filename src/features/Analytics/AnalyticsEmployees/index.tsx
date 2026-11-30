@@ -103,7 +103,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         <Link href="/analytics-employees/staff-actual" className="block">
           <KpiCard
             {...kpiIcon}

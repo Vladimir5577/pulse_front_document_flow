@@ -33,14 +33,15 @@ export function ThemeFamilySelector() {
   };
 
   return (
-    <div className="flex w-full flex-wrap justify-end gap-2">
+    <div role="group" aria-label="Стиль оформления" className="grid max-w-full grid-cols-2 gap-1">
       {THEME_FAMILIES.map((item) => (
         <Button
           key={item}
           type="button"
           size="sm"
+          aria-pressed={family === item}
           variant={family === item ? 'secondary' : 'ghost'}
-          className={cn('h-7 px-2 text-xs', family !== item && 'text-muted')}
+          className={cn('h-8 w-full px-2 text-xs', family !== item && 'text-muted')}
           onPress={() => setFamily(item)}
         >
           {THEME_FAMILY_LABELS[item]}
