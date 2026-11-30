@@ -633,7 +633,6 @@
     );
     const finalNum = finalPopup.querySelector('.num');
     const controls = document.getElementById('game-controls');
-    const leaderboard = document.getElementById('leaderboard');
     const setPopup = (popup, active) => {
       popup.classList.toggle('active', active);
       popup.inert = !active;
@@ -641,10 +640,7 @@
     const setPlaying = active => {
       zumaGame.Container.inert = !active;
       controls.hidden = !active;
-      if (active) {
-        leaderboard.open = false;
-        zumaGame.Container.focus({ preventScroll: true });
-      }
+      if (active) zumaGame.Container.focus({ preventScroll: true });
     };
     fetchLeaderboard();
     const zumaGame = new Zuma({
@@ -704,10 +700,7 @@
     document.getElementById('pause-btn').addEventListener('click', () => pause(true));
     window.addEventListener('keydown', event => {
       if (event.code !== 'Escape' || event.repeat || event.defaultPrevented) return;
-      if (leaderboard.open) {
-        leaderboard.open = false;
-        leaderboard.querySelector('summary').focus();
-      } else if (zumaGame.isStart && !zumaGame.isFinal) {
+      if (zumaGame.isStart && !zumaGame.isFinal) {
         pause(true);
       } else if (!stopPopup.inert) {
         resume(stopPopup);
