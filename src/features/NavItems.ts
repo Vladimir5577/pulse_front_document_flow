@@ -58,6 +58,7 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
     { href: '/acknowledgment', icon: CircleCheck, label: 'К ознакомлению' },
+    { href: '/archive', icon: Box, label: 'Архив' },
   ],
 } as const;
 /** Справочники. */
