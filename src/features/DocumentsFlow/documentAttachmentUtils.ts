@@ -1,6 +1,9 @@
 import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
-import type { DocumentAttachmentDto } from '@/types/features/documentsFlow';
+import type {
+  DocumentAttachmentDto,
+  DocumentFileSignatureDto,
+} from '@/types/features/documentsFlow';
 import { documentsFlowUrl } from './documentsFlowApi';
 
 export function outgoingAttachmentDownloadPath(
@@ -54,4 +57,54 @@ export async function deleteOutgoingDocumentAttachment(
     credentials: 'include',
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   });
+}
+
+function authHeaders(): Record<string, string> {
+  const accessToken = store.getState().auth.accessToken;
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
+/** PDF со штампами; собирается на бэке при каждом запросе. */
+export function signedAttachmentPath(documentId: number, attachmentId: number, inline = false): string {
+  const query = inline ? '?inline=1' : '';
+  return documentsFlowUrl(`/outgoing/${documentId}/attachments/${attachmentId}/signed${query}`);
+}
+
+function signaturesPath(documentId: number, attachmentId: number): string {
+  return documentsFlowUrl(`/outgoing/${documentId}/attachments/${attachmentId}/signatures`);
+}
+
+export function fetchAttachmentSignatures(
+  documentId: number,
+  attachmentId: number,
+): Promise<DocumentFileSignatureDto[]> {
+  return apiFetch<DocumentFileSignatureDto[]>(signaturesPath(documentId, attachmentId), {
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+}
+
+/** x, y — центр штампа в долях страницы от верхнего левого угла. */
+export function signAttachment(
+  documentId: number,
+  attachmentId: number,
+  place: { page: number; x: number; y: number },
+): Promise<DocumentFileSignatureDto[]> {
+  return apiFetch<DocumentFileSignatureDto[]>(signaturesPath(documentId, attachmentId), {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(place),
+  });
+}
+
+/** docx → новое PDF-вложение рядом. */
+export function convertAttachmentToPdf(
+  documentId: number,
+  attachmentId: number,
+): Promise<DocumentAttachmentDto> {
+  return apiFetch<DocumentAttachmentDto>(
+    documentsFlowUrl(`/outgoing/${documentId}/attachments/${attachmentId}/pdf`),
+    { method: 'POST', credentials: 'include', headers: authHeaders() },
+  );
 }

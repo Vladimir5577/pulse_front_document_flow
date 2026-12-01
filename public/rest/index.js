@@ -77,9 +77,7 @@
       __publicField(this, 'X');
       __publicField(this, 'Y');
       __publicField(this, 'parent');
-      __publicField(this, 'lookX');
-      __publicField(this, 'lookY');
-      __publicField(this, 'rotate');
+      __publicField(this, 'rotate', 0);
       this.X = x;
       this.Y = y;
       this.DOM.style.transform = `translate(calc(${this.X}px - 50%), calc(${this.Y}px - 50%)) rotate(0deg)`;
@@ -88,12 +86,13 @@
       if (!this.parent) {
         return this;
       }
-      this.lookX = x;
-      this.lookY = y;
       const rect = this.DOM.getBoundingClientRect();
       const innerX = rect.left + (rect.right - rect.left) / 2;
       const innerY = rect.top + (rect.bottom - rect.top) / 2;
-      this.rotate = Math.atan2(this.lookY - innerY, this.lookX - innerX) * 180 / Math.PI + 90;
+      return this.aim(Math.atan2(y - innerY, x - innerX) * 180 / Math.PI + 90);
+    }
+    aim(angle) {
+      this.rotate = angle % 360;
       this.DOM.style.transform = `translate(calc(${this.X}px - 50%), calc(${this.Y}px - 50%)) rotate(${this.rotate}deg)`;
       return this;
     }
@@ -153,7 +152,8 @@
       __publicField(this, 'isStart', false);
       __publicField(this, '_isInit', false);
       __publicField(this, '_isFinal', false);
-      __publicField(this, 'windowEventList', []);
+      __publicField(this, 'frame', 0);
+      __publicField(this, 'input', null);
       __publicField(this, 'checkDeleteAfterTouchData', {});
       __publicField(this, 'Player');
       __publicField(this, 'playerMarble', {
@@ -214,9 +214,10 @@
       return this._score;
     }
     start() {
+      if (this.isStart) return this;
       this.isStart = true;
       this.time = (/* @__PURE__ */ new Date()).getTime();
-      if (!this.windowEventList.length) {
+      if (!this.input) {
         this.bindEvent();
       }
       this.animation();
@@ -224,10 +225,11 @@
     }
     stop() {
       this.isStart = false;
+      cancelAnimationFrame(this.frame);
       return this;
     }
     reset() {
-      this.isStart = false;
+      this.stop();
       this._isInit = false;
       this.isFinal = false;
       this.autoAddMarbleCount = 0;
@@ -241,6 +243,8 @@
       this.checkDeleteAfterTouchData = {};
       this.playerMarble.now = null;
       this.playerMarble.next = null;
+      this.moveTimes = 0;
+      this.Player.aim(0);
       this.Player.setMarbleColor('').setNextMarbleColor('');
       Object.keys(this.marbleColorCount).forEach((color) => {
         this.marbleColorCount[color] = 0;
@@ -252,10 +256,8 @@
       if (this.parent) {
         this.parent.removeChild(this.Container);
       }
-      this.windowEventList.forEach((d) => {
-        window.removeEventListener(d.name, d.fn);
-      });
-      this.windowEventList = [];
+      this.input?.abort();
+      this.input = null;
     }
     appendTo(parent) {
       this.parent = parent;
@@ -488,7 +490,7 @@
       if (!this.isStart) {
         return;
       }
-      requestAnimationFrame(() => this.animation());
+      this.frame = requestAnimationFrame(() => this.animation());
       if (!this.isInit) {
         this.init().moveMoveMarbleData();
         return;
@@ -509,46 +511,44 @@
         this.isFinal = true;
       }
     }
+    canPlay() {
+      return this.isStart && !this.isFinal && this.isInit;
+    }
+    swapColor() {
+      if (!this.canPlay() || !this.playerMarble.now || !this.playerMarble.next) return;
+      [this.playerMarble.now, this.playerMarble.next] = [this.playerMarble.next, this.playerMarble.now];
+      this.Player.setMarbleColor(this.playerMarble.now.Color).setNextMarbleColor(this.playerMarble.next.Color);
+    }
     bindEvent() {
-      const mousemove = (e) => {
-        if (!this.Player) {
-          return;
-        }
-        this.Player.lookAt(e.pageX, e.pageY);
-      };
-      const click = (e) => {
-        if (!this.isStart || this.isFinal || !this.isInit) {
-          return;
-        }
+      this.input = new AbortController();
+      const options = { signal: this.input.signal };
+      this.Container.addEventListener('pointermove', event => {
+        if (this.canPlay() && event.pointerType !== 'touch') this.Player.lookAt(event.clientX, event.clientY);
+      }, options);
+      this.Container.addEventListener('click', event => {
+        if (!this.canPlay() || event.button !== 0 || !event.detail) return;
+        this.Container.focus({ preventScroll: true });
+        this.Player.lookAt(event.clientX, event.clientY);
         this.attack();
-        if (e.button === 1) {
-        }
-      };
-      const keydown = (e) => {
-        if (!this.isStart || this.isFinal || !this.isInit) {
-          return;
-        }
-        if (e.code === 'Space') {
-          e.preventDefault();
-          if (this.Player && this.playerMarble.now && this.playerMarble.next) {
-            [this.playerMarble.now, this.playerMarble.next] = [
-              this.playerMarble.next,
-              this.playerMarble.now
-            ];
-            this.Player.setMarbleColor(this.playerMarble.now.Color).setNextMarbleColor(
-              this.playerMarble.next.Color
-            );
+      }, options);
+      this.Container.addEventListener('contextmenu', event => {
+        if (!this.canPlay() || event.button !== 2) return;
+        event.preventDefault();
+        this.swapColor();
+      }, options);
+      this.Container.addEventListener('keydown', event => {
+        if (!this.canPlay() || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+          event.preventDefault();
+          this.Player.aim(this.Player.rotate + (event.code === 'ArrowLeft' ? -6 : 6));
+        } else if (event.code === 'Enter' || event.code === 'Space') {
+          event.preventDefault();
+          if (!event.repeat) {
+            if (event.code === 'Enter') this.attack();
+            else this.swapColor();
           }
         }
-      };
-      window.addEventListener('mousemove', mousemove);
-      window.addEventListener('click', click);
-      window.addEventListener('keydown', keydown);
-      this.windowEventList.push(
-        { name: 'mousemove', fn: mousemove },
-        { name: 'click', fn: click },
-        { name: 'keydown', fn: keydown }
-      );
+      }, options);
     }
   };
   __publicField(_Zuma, 'DefaultColorList', [
@@ -632,6 +632,16 @@
       '#final'
     );
     const finalNum = finalPopup.querySelector('.num');
+    const controls = document.getElementById('game-controls');
+    const setPopup = (popup, active) => {
+      popup.classList.toggle('active', active);
+      popup.inert = !active;
+    };
+    const setPlaying = active => {
+      zumaGame.Container.inert = !active;
+      controls.hidden = !active;
+      if (active) zumaGame.Container.focus({ preventScroll: true });
+    };
     fetchLeaderboard();
     const zumaGame = new Zuma({
       width: 1200,
@@ -646,59 +656,62 @@
       },
       updateFinal: (isFinal) => {
         if (isFinal) {
+          zumaGame.stop();
+          setPlaying(false);
           finalPopup.querySelector('.record').hidden = true;
-          finalPopup.classList.add('active');
+          setPopup(finalPopup, true);
           finalNum.innerHTML = `${zumaGame.score}`;
+          finalPopup.querySelector('button').focus({ preventScroll: true });
           submitScore(zumaGame.score, finalPopup);
         }
       }
     });
     zumaGame.appendTo(document.body);
-    startPopup.querySelector('.button').addEventListener(
-      'click',
-      () => {
-        startPopup.classList.remove('active');
-        zumaGame.start();
+    const field = zumaGame.Container;
+    field.tabIndex = 0;
+    field.setAttribute('role', 'group');
+    field.setAttribute('aria-label', 'Игровое поле Лягуша');
+    setPlaying(false);
+    const fitBoard = () => {
+      const scale = Math.min(.7, (innerWidth - 16) / zumaGame.width, Math.max(1, innerHeight - 104) / zumaGame.height);
+      field.style.transform = `scale(${scale})`;
+    };
+    fitBoard();
+    window.addEventListener('resize', fitBoard);
+
+    const resume = (popup, restart = false) => {
+      setPopup(popup, false);
+      if (restart) zumaGame.reset();
+      zumaGame.start();
+      setPlaying(true);
+    };
+    const pause = (focus) => {
+      if (!zumaGame.isStart || zumaGame.isFinal) return;
+      zumaGame.stop();
+      setPlaying(false);
+      setPopup(stopPopup, true);
+      if (focus) stopPopup.querySelector('#start-btn').focus({ preventScroll: true });
+    };
+    startPopup.querySelector('button').addEventListener('click', () => resume(startPopup));
+    document.getElementById('start-btn').addEventListener('click', () => resume(stopPopup));
+    document.getElementById('reset-btn').addEventListener('click', () => resume(stopPopup, true));
+    finalPopup.querySelector('button').addEventListener('click', () => resume(finalPopup, true));
+    document.getElementById('swap-btn').addEventListener('click', () => zumaGame.swapColor());
+    document.getElementById('pause-btn').addEventListener('click', () => pause(true));
+    window.addEventListener('keydown', event => {
+      if (event.code !== 'Escape' || event.repeat || event.defaultPrevented) return;
+      if (zumaGame.isStart && !zumaGame.isFinal) {
+        pause(true);
+      } else if (!stopPopup.inert) {
+        resume(stopPopup);
+      } else {
+        return;
       }
-    );
-    stopPopup.querySelector('#start-btn').addEventListener(
-      'click',
-      () => {
-        stopPopup.classList.remove('active');
-        stopPopup.querySelector('.record').hidden = true;
-        setTimeout(() => {
-          zumaGame.start();
-        }, 100);
-      }
-    );
-    stopPopup.querySelector('#reset-btn').addEventListener(
-      'click',
-      () => {
-        stopPopup.classList.remove('active');
-        stopPopup.querySelector('.record').hidden = true;
-        zumaGame.reset().start();
-      }
-    );
-    finalPopup.querySelector('.button').addEventListener(
-      'click',
-      () => {
-        finalPopup.classList.remove('active');
-        finalPopup.querySelector('.record').hidden = true;
-        zumaGame.reset().start();
-      }
-    );
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Escape' && zumaGame.isInit) {
-        zumaGame.stop();
-        stopPopup.querySelector('.record').hidden = true;
-        stopPopup.classList.add('active');
-      }
+      event.preventDefault();
     });
-    window.addEventListener('blur', function (e) {
-      if (zumaGame.isInit && !zumaGame.isFinal) {
-        zumaGame.stop();
-        stopPopup.classList.add('active');
-      }
+    window.addEventListener('blur', () => pause(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pause(false);
     });
   };
 })();

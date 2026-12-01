@@ -1,0 +1,175 @@
+html[data-theme='graphite-dark'] {
+  color-scheme: dark;
+}
+
+html[data-theme='graphite-light'] {
+  color-scheme: light;
+}
+
+html[data-theme^='graphite-'] {
+  --background: light-dark(#f2f2f1, #151516);
+  --foreground: light-dark(#202022, #f0f0ee);
+  --surface: light-dark(#ffffff, #1d1d1f);
+  --surface-secondary: light-dark(#eaeae9, #242426);
+  --surface-tertiary: light-dark(#e1e1df, #2d2d30);
+  --overlay: light-dark(#ffffff, #28282b);
+  --muted: light-dark(#606065, #a4a4a9);
+  --muted-foreground: var(--muted);
+  --default: var(--surface-tertiary);
+  --segment: var(--surface-tertiary);
+  --field-background: light-dark(#fafaf9, #161617);
+  --surface-foreground: var(--foreground);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --field-foreground: var(--foreground);
+  --default-foreground: var(--foreground);
+  --segment-foreground: var(--foreground);
+  --border: light-dark(#cececf, #3a3a3e);
+  --separator: light-dark(#dededf, #303033);
+  --field-border: var(--border);
+  --field-border-width: 1px;
+  --radius: 0.375rem;
+  --field-radius: 0.4375rem;
+
+  --accent: var(--foreground);
+  --accent-foreground: var(--background);
+  --link: var(--foreground);
+  --focus: light-dark(#385faa, #9dbaff);
+  --success: light-dark(#167653, #50cc99);
+  --warning: light-dark(#925b0a, #edb454);
+  --danger: light-dark(#ad3554, #f17b96);
+  --success-foreground: var(--background);
+  --warning-foreground: var(--background);
+  --danger-foreground: var(--background);
+  --backdrop: light-dark(#15151855, #080809b8);
+
+  --chart-1: light-dark(#436eb6, #84abef);
+  --chart-2: var(--success);
+  --chart-3: light-dark(#7755a7, #b099e5);
+  --chart-4: light-dark(#247d88, #5dbec9);
+  --chart-5: var(--warning);
+  --analytics-series-blue: var(--chart-1);
+  --analytics-series-violet: var(--chart-3);
+  --analytics-series-cyan: var(--chart-4);
+  --analytics-series-rose: var(--danger);
+  --analytics-series-yellow: light-dark(#877312, #dcce77);
+  --analytics-series-gray: light-dark(#67686c, #bfbfc6);
+  --status-completed-soft: color-mix(in srgb, var(--chart-3) 16%, var(--surface));
+  --status-completed-soft-foreground: var(--chart-3);
+
+  --graphite-chrome: light-dark(#e9e9e8, #101011);
+  --graphite-highlight: light-dark(#ffffffb3, #ffffff0e);
+  --surface-shadow: inset 0 1px var(--graphite-highlight), 0 2px 4px #00000012;
+  --field-shadow: inset 0 1px 2px #00000014;
+  --overlay-shadow: inset 0 0 0 1px var(--border), 0 8px 28px light-dark(#00000022, #00000066);
+}
+
+@layer components {
+  html[data-theme^='graphite-'] {
+    & :is(.sidebar, .sidebar__mobile, .app-chrome-header) {
+      --background: var(--graphite-chrome);
+      background-color: var(--graphite-chrome);
+    }
+
+    & .app-chrome-header {
+      box-shadow: inset 0 -1px var(--separator);
+    }
+
+    & .sidebar__menu-item:not([data-current='true'], [data-hovered='true'], :hover, :focus-visible) {
+      color: color-mix(in srgb, var(--foreground) 48%, var(--muted));
+    }
+
+    & .sidebar__menu-item[data-current='true'] .sidebar__menu-item-content {
+      background-color: var(--surface-tertiary);
+      background-image: linear-gradient(var(--graphite-highlight), transparent);
+    }
+
+    & .sidebar__menu-item[data-current='true']:not(:focus-visible):not([data-focus-visible='true'])
+      .sidebar__menu-item-content {
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    & :is(.card:not(.card--transparent), .table-root--primary) {
+      border: 1px solid var(--separator);
+      border-radius: 0.75rem;
+    }
+
+    & :is(.button:not(.button--icon-only), .chip) {
+      border-radius: var(--field-radius);
+    }
+
+    & .text-muted-foreground {
+      color: var(--muted);
+    }
+
+    & :is(.kpi__value, .table__cell, .analytics-kpi-group .card__content) {
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .analytics-kpi-group .card__content {
+      --font-weight-bold: 550;
+    }
+
+    & .chart-period-tick {
+      --accent: transparent;
+      --accent-foreground: var(--muted);
+    }
+
+    & .chart-period-tick:hover {
+      --accent: var(--surface-tertiary);
+      --accent-foreground: var(--foreground);
+    }
+
+    & :is(.document-status-chip, .document-status-segment) {
+      --accent-soft: color-mix(in srgb, var(--chart-1) 16%, var(--surface));
+      --accent-soft-foreground: var(--chart-1);
+    }
+  }
+}
+
+@media (min-width: 80rem) {
+  html[data-theme^='graphite-'] .analytics-kpi-group {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    gap: 1px;
+    overflow: clip;
+    border: 1px solid var(--separator);
+    border-radius: 0.75rem;
+    background-color: var(--separator);
+
+    & > a, & .card {
+      background-color: var(--surface);
+    }
+
+    & .card {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      transform: none;
+    }
+
+    & > a:focus-visible {
+      z-index: 1;
+      outline: 2px solid var(--focus);
+      outline-offset: -3px;
+    }
+
+    @media (hover: hover) {
+      & > a:hover, & > a:hover .card {
+        background-color: var(--surface-secondary);
+      }
+    }
+  }
+}
+
+/* У старых кнопок и счётчиков встречается явно заданный белый текст. */
+html[data-theme^='graphite-'] :is(.bg-foreground, .bg-accent, .bg-success, .bg-warning, .bg-danger, [class~='!bg-success']),
+html[data-theme^='graphite-'] .segment__item[data-selected='true'][class~='data-[selected=true]:text-white'] {
+  --color-white: var(--background);
+}
+
+html[data-theme^='graphite-'] .chip--primary.text-white {
+  --color-white: var(--chip-fg);
+}

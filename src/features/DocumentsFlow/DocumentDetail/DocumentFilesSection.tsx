@@ -1,11 +1,21 @@
 'use client';
 
-import { ArrowDownToLine, Eye, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import {
+  ArrowDownToLine,
+  Eye,
+  FileArrowRight,
+  Pencil,
+  Plus,
+  SealCheck,
+  TrashBin,
+} from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
@@ -19,6 +29,7 @@ import {
   type DocumentBoardSummary,
 } from '@/features/DocumentsFlow/DocumentBoards/boardApi';
 import {
+  convertAttachmentToPdf,
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
   outgoingAttachmentDownloadPath,
@@ -56,6 +67,7 @@ import {
   isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
+import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
 type DocumentFilesSectionProps = {
@@ -99,11 +111,14 @@ export function DocumentFilesSection({
 }: DocumentFilesSectionProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const confirmDialog = useConfirm();
   const [isBusy, setIsBusy] = useState(false);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
   const [boards, setBoards] = useState<DocumentBoardSummary[]>([]);
+  const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
+  const [convertingId, setConvertingId] = useState<number | null>(null);
 
   const loadBoards = useCallback(async () => {
     const next = await fetchDocumentBoards(documentId);
@@ -243,6 +258,14 @@ export function DocumentFilesSection({
   const handleDeleteDocumentFile = async (item: DocumentIndexedFile) => {
     if (!canEdit || item.source !== 'document') return;
 
+    const confirmed = await confirmDialog({
+      title: `Удалить «${item.filename}»?`,
+      confirmLabel: 'Да',
+      cancelLabel: 'Нет',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setDeletingId(item.id);
     try {
       await deleteOutgoingDocumentAttachment(documentId, item.id);
@@ -250,6 +273,21 @@ export function DocumentFilesSection({
       toast.success('Файл удалён');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleConvertToPdf = async (item: DocumentIndexedFile) => {
+    setConvertingId(item.id);
+    try {
+      await convertAttachmentToPdf(documentId, item.id);
+      await refreshFiles();
+      toast.success('PDF сохранён рядом', {
+        description: 'Проверьте вёрстку перед подписанием.',
+      });
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setConvertingId(null);
     }
   };
 
@@ -306,7 +344,8 @@ export function DocumentFilesSection({
                   const ext = getFileExtension(file.filename) || 'file';
                   const isDownloading = downloadingKey === file.key;
                   const isDeleting = deletingId === file.id && file.source === 'document';
-                  const actionsDisabled = isBusy || isDownloading || isDeleting;
+                  const isConverting = convertingId === file.id && file.source === 'document';
+                  const actionsDisabled = isBusy || isDownloading || isDeleting || isConverting;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
                   const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
@@ -342,13 +381,17 @@ export function DocumentFilesSection({
                                 ? ` · из обсуждения${file.authorName ? ` · ${file.authorName}` : ''}`
                                 : ''}
                             </span>
+                            {file.signers && file.signers.length > 0 ? (
+                              <span className="text-muted block truncate text-xs">
+                                Подписали: {file.signers.join(', ')}
+                              </span>
+                            ) : null}
                           </span>
                         </Button>
                         <div className="flex shrink-0 items-center gap-0.5">
                           {canOpenEditor ? (
-                            <Button
-                              isIconOnly
-                              aria-label={`Править ${file.filename}`}
+                            <ButtonIcon
+                              label="Редактировать"
                               isDisabled={actionsDisabled}
                               size="sm"
                               variant="ghost"
@@ -361,23 +404,47 @@ export function DocumentFilesSection({
                               }
                             >
                               <Pencil className="size-3.5" />
-                            </Button>
+                            </ButtonIcon>
+                          ) : null}
+                          {file.source === 'document' && ext === 'pdf' ? (
+                            <ButtonIcon
+                              label="Подписать и Скачать с подписями"
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => setSignFile(file)}
+                            >
+                              <SealCheck className="size-3.5" />
+                            </ButtonIcon>
+                          ) : null}
+                          {canEdit && file.source === 'document' && ext === 'docx' ? (
+                            <ButtonIcon
+                              label="Конвертировать для подписи в .pdf"
+                              isDisabled={actionsDisabled}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleConvertToPdf(file)}
+                            >
+                              {isConverting ? (
+                                <Spinner size="sm" color="accent" />
+                              ) : (
+                                <FileArrowRight className="size-3.5" />
+                              )}
+                            </ButtonIcon>
                           ) : null}
                           {canPreview ? (
-                            <Button
-                              isIconOnly
-                              aria-label={`Просмотр ${file.filename}`}
+                            <ButtonIcon
+                              label="Просмотреть"
                               isDisabled={actionsDisabled}
                               size="sm"
                               variant="ghost"
                               onPress={() => setPreviewFile(file)}
                             >
                               <Eye className="size-3.5" />
-                            </Button>
+                            </ButtonIcon>
                           ) : null}
-                          <Button
-                            isIconOnly
-                            aria-label={`Сохранить ${file.filename}`}
+                          <ButtonIcon
+                            label="Скачать"
                             isDisabled={actionsDisabled}
                             size="sm"
                             variant="ghost"
@@ -388,11 +455,10 @@ export function DocumentFilesSection({
                             ) : (
                               <ArrowDownToLine className="size-3.5" />
                             )}
-                          </Button>
+                          </ButtonIcon>
                           {canEdit && file.source === 'document' ? (
-                            <Button
-                              isIconOnly
-                              aria-label={`Удалить ${file.filename}`}
+                            <ButtonIcon
+                              label="Удалить"
                               isDisabled={actionsDisabled}
                               size="sm"
                               variant="ghost"
@@ -403,7 +469,7 @@ export function DocumentFilesSection({
                               ) : (
                                 <TrashBin className="size-3.5" />
                               )}
-                            </Button>
+                            </ButtonIcon>
                           ) : null}
                         </div>
                       </div>
@@ -468,6 +534,21 @@ export function DocumentFilesSection({
             вкладке «Основное».
           </p>
         </div>
+      ) : null}
+
+      {signFile ? (
+        <DocumentFileSignDialog
+          documentId={documentId}
+          fileId={signFile.id}
+          filename={signFile.filename}
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) {
+              setSignFile(null);
+              void refreshFiles();
+            }
+          }}
+        />
       ) : null}
 
       {previewFile && isDocumentImageFile(previewFile) ? (
