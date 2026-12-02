@@ -24,23 +24,9 @@ class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = '';
 const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
 let refreshPromise: Promise<RefreshResult> | null = null;
-
-function buildUrl(endpoint: string): string {
-  if (!API_BASE_URL) {
-    return endpoint;
-  }
-
-  if (/^https?:\/\//i.test(endpoint)) {
-    return endpoint;
-  }
-
-  const path = endpoint.replace(/^\/+/, '');
-  return `${API_BASE_URL}/${path}`;
-}
 
 function isAuthEndpoint(endpoint: string): boolean {
   return endpoint !== LOGIN_PATH &&
@@ -77,7 +63,7 @@ async function tryRefreshToken(staleAccessToken: string | null): Promise<Refresh
       return 'rejected';
     }
 
-    const refreshResponse = await fetch(buildUrl(TOKEN_REFRESH_PATH), {
+    const refreshResponse = await fetch(TOKEN_REFRESH_PATH, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -160,9 +146,8 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     const responseType = init.responseType ?? 'json';
     delete init.isCustomErrorHandler;
     delete init.responseType;
-    const url = buildUrl(endpoint);
 
-    let response = await fetch(url, init);
+    let response = await fetch(endpoint, init);
     let refreshResult: RefreshResult | null = null;
 
     if (response.status === 401 && isAuthEndpoint(endpoint)) {
@@ -171,7 +156,7 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
         const newInit = { ...init, headers: {
           ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
         } };
-        response = await fetch(url, newInit);
+        response = await fetch(endpoint, newInit);
       }
     }
 
