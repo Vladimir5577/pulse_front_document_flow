@@ -90,6 +90,7 @@ type ChatMessage = {
   draftingFile?: boolean;
   awaitingFirstChunk?: boolean;
   isError?: boolean;
+  streamError?: string;
 };
 
 /**
@@ -145,12 +146,13 @@ function withReadableName(file: File): File {
  * переносить историю в IndexedDB.
  */
 function persistable(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map(({ id, role, text, modelLabel, files, isError, results }) => ({
+  return messages.map(({ id, role, text, modelLabel, files, isError, streamError, results }) => ({
     id,
     role,
     text,
     modelLabel,
     isError,
+    streamError,
     results,
     files: files?.map(({ id: fileId, name, size }) => ({ id: fileId, name, size })),
   }));
@@ -167,7 +169,7 @@ function assistantText(message: ChatMessage): string {
 /** История для модели: без пузырей с ошибками и без пустых ответов. */
 function toRequestMessages(messages: ChatMessage[]): ChatRequestMessage[] {
   return messages
-    .filter((message) => !message.isError && (message.content || message.text || message.results?.length))
+    .filter((message) => !message.isError && !message.streamError && (message.content || message.text || message.results?.length))
     .map((message) => ({
       role: message.role,
       content:
@@ -460,13 +462,10 @@ export default function AiChat() {
           }
         } else {
           if (error instanceof AiChatError && error.code === 'model_not_allowed') reloadModels();
-          replaceAssistant({
-            text:
-              error instanceof AiChatError
-                ? error.message
-                : 'Не удалось получить ответ ИИ-помощника',
-            isError: true,
-          });
+          const reason = error instanceof AiChatError
+            ? error.message
+            : 'Не удалось получить ответ ИИ-помощника';
+          replaceAssistant(received ? { streamError: reason } : { text: reason, isError: true });
         }
       } finally {
         abortRef.current = null;
@@ -746,12 +745,7 @@ export default function AiChat() {
                         <Message.Avatar alt="ИИ-агент" fallback="ИИ" />
                         <Message.Body className="min-w-0">
                           {message.modelLabel && <span className="mb-1 block text-xs font-medium text-muted">{message.modelLabel}</span>}
-                          {message.isError ? (
-                            <div className="text-danger flex items-start gap-2">
-                              <TriangleExclamation className="mt-0.5 size-4 shrink-0" />
-                              <span>{message.text}</span>
-                            </div>
-                          ) : (
+                          {!message.isError && (
                             <>
                               {message.text ? <Markdown text={message.text} /> : null}
                               {message.results?.length ? (
@@ -778,6 +772,12 @@ export default function AiChat() {
                                 </Button>
                               ) : null}
                             </>
+                          )}
+                          {(message.isError || message.streamError) && (
+                            <div className="text-danger flex items-start gap-2" role="status">
+                              <TriangleExclamation className="mt-0.5 size-4 shrink-0" />
+                              <span>{message.streamError || message.text}</span>
+                            </div>
                           )}
                         </Message.Body>
                       </Message.Assistant>

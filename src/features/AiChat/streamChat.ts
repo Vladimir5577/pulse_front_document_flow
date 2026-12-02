@@ -102,8 +102,8 @@ function handleEvent(raw: string, onDelta: (chunk: string) => void): boolean {
   const data = raw
     .split('\n')
     .filter((line) => line.startsWith('data:'))
-    .map((line) => line.slice(5).trim())
-    .join('');
+    .map((line) => line.slice(5).replace(/^ /, ''))
+    .join('\n');
 
   if (!data) return false;
   if (data === '[DONE]') return true;
@@ -156,22 +156,32 @@ export async function streamChat({ messages, model, signal, onDelta }: StreamCha
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let previousCR = false;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      let chunk = decoder.decode(value, { stream: !done });
+      if (chunk) {
+        const endedWithCR = chunk.endsWith('\r');
+        if (previousCR && chunk.startsWith('\n')) chunk = chunk.slice(1);
+        previousCR = endedWithCR;
+        buffer += chunk.replace(/\r\n?/g, '\n');
+      }
 
-    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
-
-    let boundary = buffer.indexOf('\n\n');
-    while (boundary !== -1) {
-      const finished = handleEvent(buffer.slice(0, boundary), onDelta);
-      buffer = buffer.slice(boundary + 2);
-      if (finished) return;
-      boundary = buffer.indexOf('\n\n');
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary !== -1) {
+        if (handleEvent(buffer.slice(0, boundary), onDelta)) return;
+        buffer = buffer.slice(boundary + 2);
+        boundary = buffer.indexOf('\n\n');
+      }
+      if (done) {
+        if (handleEvent(buffer, onDelta)) return;
+        throw new AiChatError('Ответ ИИ-помощника прервался до завершения', 'stream_interrupted');
+      }
     }
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-
-  // Последнее событие без завершающей пустой строки.
-  if (buffer.trim()) handleEvent(buffer, onDelta);
 }
