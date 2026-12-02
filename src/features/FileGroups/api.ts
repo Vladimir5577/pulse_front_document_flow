@@ -59,7 +59,6 @@ export type FileGroupDetail = {
 export type FileGroupEditorOpen = {
   mode: 'edit' | 'view';
   token: string;
-  documentServerUrl: string;
   config: {
     document: { key: string; title: string };
   } & Record<string, unknown>;

@@ -187,7 +187,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     let cancelled = false;
     void (async () => {
       try {
-        await loadDocsApi(`${session.documentServerUrl}/web-apps/apps/api/documents/api.js`);
+        await loadDocsApi('/onlyoffice/web-apps/apps/api/documents/api.js');
         if (cancelled || !window.DocsAPI) return;
         editorRef.current?.destroyEditor();
         editorRef.current = new window.DocsAPI.DocEditor('file-group-editor', {

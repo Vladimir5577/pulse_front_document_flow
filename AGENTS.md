@@ -62,7 +62,7 @@ UI на русском языке.
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Kanban / проекты / задачи (Go) | `/spa/api/kanban/*` |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy + nginx-кэш превью | `/media/preview/…` (через nginx) |
 | [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP: auth, документы, новости, аналитика, общие файлы и др. (постепенно мигрирует) | `/spa/api/me`, `/spa/api/posts`, `/spa/api/file-groups`, … |
-| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем (`@excalidraw/excalidraw`) и совместная правка. Свой `docker compose` | портал грузит `/excalidraw/api.js`, nginx проксирует на `js_excalidraw_editor:3010` |
+| [`file_editors_excalidraw_onlyoffice_and_other`](../file_editors_excalidraw_onlyoffice_and_other) | Редакторы: схемы (`excalidraw/`) и OnlyOffice (`onlyoffice/`). Один `docker compose`, общий `.env` | портал грузит `/excalidraw/api.js` и `/onlyoffice/`; nginx проксирует на `file_editors_excalidraw_onlyoffice_and_other:3010` и `onlyoffice:80` |
 
 - В dev Next.js **проксирует** `/spa/api/*`, `/media/*`, `/uploads/*` на `NEXT_PUBLIC_BACKEND_URL` (по умолчанию `http://localhost:8081`, см. `next.config.ts` → `rewrites`).
 - HTTP-клиент: `src/lib/api.ts` → `apiFetch()` (JWT, refresh token, toast на ошибках).
@@ -90,7 +90,7 @@ UI на русском языке.
 - **Kanban / проекты / карточки** → [`go_kanban_service_document_flow`](../go_kanban_service_document_flow): handlers (`internal/handler/`), DTO (`internal/dto/`), router (`internal/app/router.go`), при необходимости SQL (`internal/repository/`).
 - **Остальные домены** (пока на PHP) → [`symfony_documents_flow`](../symfony_documents_flow): `src/Controller/SpaApi/` и legacy в `src/Controller/`.
 - **Файлы / превью** → [`document_flow_file_storage`](../document_flow_file_storage).
-- **Схемы, совместная правка** → [`js_excalidraw_editor`](../js_excalidraw_editor).
+- **Схемы и OnlyOffice** → [`file_editors_excalidraw_onlyoffice_and_other`](../file_editors_excalidraw_onlyoffice_and_other): `excalidraw/` и `onlyoffice/`.
 
 Цель — опереться на уже работающий контракт и доменную модель, не дублировать логику с нуля.
 
@@ -239,4 +239,4 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 | [`go_kanban_service_document_flow`](../go_kanban_service_document_flow) | Go-микросервис Kanban (`/spa/api/kanban/*`) |
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (канбан; бакеты Symfony: user/purchase/…/`file-groups`) |
 | [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go). Общие файлы: [`Readme_file_groups.md`](../symfony_documents_flow/dev_docks/spa_api/file_groups/Readme_file_groups.md) |
-| [`js_excalidraw_editor`](../js_excalidraw_editor) | Редактор схем и WebSocket relay (`js_excalidraw_editor:3010`, `api.js`) |
+| [`file_editors_excalidraw_onlyoffice_and_other`](../file_editors_excalidraw_onlyoffice_and_other) | Схемы (`excalidraw/`, `file_editors_excalidraw_onlyoffice_and_other:3010`) и OnlyOffice (`onlyoffice/`, контейнер `onlyoffice`) |

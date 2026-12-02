@@ -108,7 +108,7 @@ export function DocumentFileEditor({
     let cancelled = false;
     void (async () => {
       try {
-        await loadDocsApi(`${session.documentServerUrl}/web-apps/apps/api/documents/api.js`);
+        await loadDocsApi('/onlyoffice/web-apps/apps/api/documents/api.js');
         if (cancelled || !window.DocsAPI) {
           return;
         }

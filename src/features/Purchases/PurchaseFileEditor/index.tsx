@@ -17,7 +17,7 @@ import type { DocsEditor } from '@/types/global';
 
 /**
  * Цвета правок отделов — те же, что красит плагин подсветки в OnlyOffice
- * (symfony_documents_flow/docker_env/onlyoffice/plugins/dept-highlighter/code.js).
+ * (file_editors_excalidraw_onlyoffice_and_other/onlyoffice/plugins/dept-highlighter/code.js).
  */
 const DEPARTMENT_COLORS = [
   { label: 'Закупки', color: '#C9E7CA' },
@@ -104,7 +104,7 @@ export function PurchaseFileEditor({ purchaseId, fileId }: PurchaseFileEditorPro
     let cancelled = false;
     void (async () => {
       try {
-        await loadDocsApi(`${session.documentServerUrl}/web-apps/apps/api/documents/api.js`);
+        await loadDocsApi('/onlyoffice/web-apps/apps/api/documents/api.js');
         if (cancelled || !window.DocsAPI) {
           return;
         }

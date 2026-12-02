@@ -113,7 +113,6 @@ export interface DocumentFileSignatureDto {
 export interface DocumentFileEditorOpen {
   mode: 'edit' | 'view';
   token: string;
-  documentServerUrl: string;
   config: {
     document: { key: string; title: string };
   } & Record<string, unknown>;

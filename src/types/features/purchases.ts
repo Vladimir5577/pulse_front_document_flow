@@ -266,7 +266,6 @@ export interface PurchaseFileEditorOpen {
   taskId: number | null;
   /** Договор и отметка шага: кнопка «Рецензия пройдена» или «Утвердить рецензии». */
   contractReview: 'REVIEW' | 'ACCEPT' | null;
-  documentServerUrl: string;
   config: {
     document: { key: string; title: string };
   } & Record<string, unknown>;
