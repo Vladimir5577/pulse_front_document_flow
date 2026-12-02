@@ -25,7 +25,7 @@ services:
     ports:
       - "${NGINX_PORT:-8081}:80"
     volumes:
-      - ./docker_env/nginx/config/default.conf:/etc/nginx/conf.d/default.conf
+      - ./docker_env/nginx/config:/etc/nginx/conf.d:ro
     depends_on:
       - next
     networks:
