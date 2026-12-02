@@ -254,7 +254,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
               Возможно, доступ отозван или схема была удалена.
             </p>
           </div>
-          <Button size="sm" variant="secondary" onPress={() => router.push('/document-boards')}>
+          <Button size="sm" variant="secondary" onPress={() => router.push('/excalidraw-diagrams')}>
             <ArrowLeft className="size-4" />
             Все схемы
           </Button>
@@ -289,7 +289,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
             className="text-muted -ml-2 shrink-0"
             size="sm"
             variant="ghost"
-            onPress={() => router.push('/document-boards')}
+            onPress={() => router.push('/excalidraw-diagrams')}
           >
             <ArrowLeft className="size-4" />
             <span className="hidden sm:inline">Все схемы</span>

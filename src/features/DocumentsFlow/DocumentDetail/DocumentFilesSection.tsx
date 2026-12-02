@@ -176,7 +176,7 @@ export function DocumentFilesSection({
     setIsBusy(true);
     try {
       const created = await createDocumentBoard({ documentId, title: 'Схема' });
-      router.push(`/document-boards/${created.id}`);
+      router.push(`/excalidraw-diagrams/${created.id}`);
     } catch {
       // apiFetch показывает toast
     } finally {
@@ -312,7 +312,7 @@ export function DocumentFilesSection({
               <button
                 className="min-w-0 flex-1 truncate text-left text-sm"
                 type="button"
-                onClick={() => router.push(`/document-boards/${board.id}`)}
+                onClick={() => router.push(`/excalidraw-diagrams/${board.id}`)}
               >
                 {board.title}
               </button>

@@ -85,7 +85,7 @@ export function DocumentBoardList() {
       const board = await createDocumentBoard({ title: name });
       toast.success('Схема создана');
       closeCreate(false);
-      router.push(`/document-boards/${board.id}`);
+      router.push(`/excalidraw-diagrams/${board.id}`);
     } catch {
       setCreating(false);
     }
@@ -195,7 +195,7 @@ export function DocumentBoardList() {
           <ItemCard.Title className="max-w-full">
             <span className="flex min-w-0 items-center gap-2">
               <Link
-                href={`/document-boards/${board.id}`}
+                href={`/excalidraw-diagrams/${board.id}`}
                 prefetch={false}
                 className="min-w-0 truncate after:absolute after:inset-0 after:rounded-2xl"
               >
