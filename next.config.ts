@@ -8,6 +8,8 @@ const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://local
 const nextConfig: NextConfig = {
   reactStrictMode: false,
   devIndicators: false,
+  // Иначе /excalidraw/editor/ теряет слэш, а сервер схем ставит его обратно — цикл редиректов.
+  skipTrailingSlashRedirect: true,
   experimental: {
     optimizePackageImports: ['@gravity-ui/icons', '@heroui/react', '@heroui-pro/react'],
   },
@@ -24,6 +26,20 @@ const nextConfig: NextConfig = {
       {
         source: '/uploads/:path*',
         destination: `${backendUrl}/uploads/:path*`,
+      },
+      {
+        source: '/excalidraw/editor/',
+        destination: `${backendUrl}/excalidraw/editor/`,
+      },
+      {
+        source: '/excalidraw/:path*',
+        destination: `${backendUrl}/excalidraw/:path*`,
+      },
+      // npm run dev слушает :3001 и сам не знает про Document Server.
+      // nginx на :8081 уже проксирует /onlyoffice/ в контейнер onlyoffice.
+      {
+        source: '/onlyoffice/:path*',
+        destination: `${backendUrl}/onlyoffice/:path*`,
       },
     ];
   },

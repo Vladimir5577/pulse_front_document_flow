@@ -148,15 +148,6 @@ export async function deleteDocumentBoard(boardId: number): Promise<void> {
   });
 }
 
-const nginxOrigin = (process.env.NEXT_PUBLIC_BACKEND_URL?.trim() || 'http://localhost:8081').replace(/\/+$/, '');
-
 export function boardServerUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_EXCALIDRAW_SERVER_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, '');
-  if (typeof window === 'undefined') return '/excalidraw';
-  const onNginx = window.location.origin === new URL(nginxOrigin).origin;
-  if (!onNginx && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    return `${nginxOrigin}/excalidraw`;
-  }
-  return `${window.location.origin}/excalidraw`;
+  return '/excalidraw';
 }
