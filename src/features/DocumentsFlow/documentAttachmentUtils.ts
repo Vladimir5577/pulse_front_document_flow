@@ -46,6 +46,19 @@ export async function downloadOutgoingDocumentAttachment(
   }
 }
 
+export function renameOutgoingDocumentAttachment(
+  documentId: number,
+  attachmentId: number,
+  filename: string,
+): Promise<DocumentAttachmentDto> {
+  return apiFetch<DocumentAttachmentDto>(outgoingAttachmentPath(documentId, attachmentId), {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename }),
+  });
+}
+
 export async function deleteOutgoingDocumentAttachment(
   documentId: number,
   attachmentId: number,
