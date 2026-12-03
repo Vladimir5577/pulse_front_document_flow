@@ -8,7 +8,10 @@ import {
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
-import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
+import {
+  fetchIncomingDocument,
+  fetchIncomingDocuments,
+} from '@/redux/documentsFlow/documentsFlowThunk';
 
 const ADVANCED_EMPTY = {
   creator: '',
@@ -21,6 +24,9 @@ export type IncomingAdvancedFilterKey = keyof typeof ADVANCED_EMPTY;
 export function useIncomingDocumentsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.documentsFlow.inDocuments.filters);
+  const selectedDocumentId = useAppSelector(
+    (state) => state.documentsFlow.inDocuments.selectedDocumentId,
+  );
 
   const [nameDraft, setNameDraft] = useState(filters.name);
   const [creatorDraft, setCreatorDraft] = useState(filters.creator);
@@ -107,7 +113,10 @@ export function useIncomingDocumentsAutoFilter() {
 
   const handleRefresh = useCallback(() => {
     void dispatch(fetchIncomingDocuments());
-  }, [dispatch]);
+    if (selectedDocumentId != null) {
+      void dispatch(fetchIncomingDocument(selectedDocumentId));
+    }
+  }, [dispatch, selectedDocumentId]);
 
   const handleResetAdvanced = useCallback(() => {
     setCreatorDraft('');
