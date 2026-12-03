@@ -1,6 +1,7 @@
 import type { IncomingDocumentListItemDto } from '@/types/features/documentsFlow';
 
 import {
+  DocumentDeadlineCell,
   DocumentNameCell,
   DocumentOrganizationCell,
   DocumentStatusCell,
@@ -82,6 +83,22 @@ export const INCOMING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<IncomingDo
         <DocumentOrganizationCell
           organizationName={row.document?.organization?.name}
           organizationPath={row.document?.organization?.path}
+        />
+      ),
+    },
+    {
+      id: 'deadline',
+      header: 'Срок выполнения',
+      align: 'center',
+      allowsSorting: true,
+      minWidth: 148,
+      visibility: { sm: true },
+      cellClassName: 'whitespace-nowrap',
+      sortFn: (a, b) => compareDates(a.document?.deadline, b.document?.deadline),
+      cell: (row) => (
+        <DocumentDeadlineCell
+          deadline={row.document?.deadline}
+          status={row.recipientStatus ?? row.document?.status}
         />
       ),
     },
