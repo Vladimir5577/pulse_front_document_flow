@@ -525,15 +525,23 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const canGoForward = folderHistory.index < folderHistory.ids.length - 1;
   const canGoUp = panelFolderId !== null;
 
-  // Раскрываем путь к текущей папке. При активном фильтре — ещё и ветки с
-  // совпадениями: иначе папка с найденным файлом остаётся свёрнутой и фильтр
-  // выглядит пустым.
+  // Клик по папке только открывает её справа. Шеврон раскрывает ветку сам.
+  // Фильтр временно раскрывает совпадения и возвращает прежнее дерево.
   const isFiltering = treeQuery.trim().length > 0;
+  const expandedBeforeFilter = useRef<Selection | null>(null);
   useEffect(() => {
-    const keys = collectFolderKeys(path);
-    if (isFiltering) keys.push(...collectFolderKeys(visibleTree));
-    setExpandedKeys((prev) => (prev === 'all' ? prev : new Set([...prev, ...keys])));
-  }, [isFiltering, path, visibleTree]);
+    if (!isFiltering) {
+      if (expandedBeforeFilter.current) {
+        setExpandedKeys(expandedBeforeFilter.current);
+        expandedBeforeFilter.current = null;
+      }
+      return;
+    }
+    setExpandedKeys((prev) => {
+      if (expandedBeforeFilter.current === null) expandedBeforeFilter.current = prev;
+      return new Set(collectFolderKeys(visibleTree));
+    });
+  }, [isFiltering, visibleTree]);
 
   // Deep-link из колокольчика: ?folder=&file= → папка уже из URL, файл выделяем после load.
   useEffect(() => {
