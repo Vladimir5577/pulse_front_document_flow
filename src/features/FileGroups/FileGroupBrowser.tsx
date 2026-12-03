@@ -1,16 +1,16 @@
 'use client';
 
 import {
-  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
   ArrowRotateRight,
   ArrowUp,
+  BarsAscendingAlignLeft,
+  BarsDescendingAlignLeft,
   ChevronRight,
   CloudArrowUpIn,
   CrownDiamond,
   EllipsisVertical,
-  Eye,
   FileLetterP,
   FileLetterW,
   FileLetterX,
@@ -20,6 +20,10 @@ import {
   FolderOpen,
   FolderPlus,
   House,
+  LayoutCells,
+  LayoutCellsLarge,
+  LayoutHeaderCells,
+  LayoutList,
   Lock,
   Pencil,
   Persons,
@@ -41,7 +45,7 @@ import {
   TextField,
   useMediaQuery,
 } from '@heroui/react';
-import { EmptyState, FileTree, ItemCard } from '@heroui-pro/react';
+import { EmptyState, FileTree } from '@heroui-pro/react';
 import { Resizable } from '@heroui-pro/react/resizable';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
@@ -78,6 +82,8 @@ import {
   isFileGroupAccessError,
   type FileGroupAccessEvent,
 } from './fileGroupAccessNotice';
+import { FileGroupContent } from './FileGroupContent';
+import './fileGroupTree.css';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupWritersDialog } from './FileGroupWritersDialog';
 import {
@@ -87,12 +93,20 @@ import {
   buildGroupTree,
   collectFolderKeys,
   dropTargetFolderId,
+  FILE_CARD_DRAG,
   fileActionLabel,
   fileIdFromKey,
   fileKey,
   fileKind,
-  fileMetaLine,
+  type FileGroupContentView,
+  type FileGroupSort,
+  type FileGroupSortKey,
   filterGroupTree,
+  formatFileGroupSort,
+  readFileGroupContentView,
+  readFileGroupSort,
+  sortFileGroupFiles,
+  sortFileGroupFolders,
   filesLabel,
   findTreeNode,
   findTreePath,
@@ -137,12 +151,40 @@ function folderContentsLabel(stats?: { folders: number; files: number }): string
 
 const LG_MEDIA = '(min-width: 1024px)';
 const FOLDER_HISTORY_LIMIT = 50;
-/** Свой тип, не `Files`: иначе правая панель примет перенос за загрузку с диска. */
-const FILE_CARD_DRAG = 'application/x-file-group-file';
 
 const TREE_PANEL_ID = 'file-groups-tree';
 const CONTENT_PANEL_ID = 'file-groups-content';
 const RESIZABLE_AUTO_SAVE_ID = 'file-groups:browser';
+const CONTENT_VIEW_KEY = 'file-groups:content-view';
+const CONTENT_SORT_KEY = 'file-groups:content-sort';
+
+const CONTENT_VIEW_OPTIONS: { id: FileGroupContentView; label: string }[] = [
+  { id: 'list', label: 'Список' },
+  { id: 'table', label: 'Таблица' },
+  { id: 'icons-md', label: 'Средние значки' },
+  { id: 'icons-lg', label: 'Крупные значки' },
+];
+
+const SORT_OPTIONS: { id: FileGroupSortKey; label: string }[] = [
+  { id: 'name', label: 'Имя' },
+  { id: 'type', label: 'Тип' },
+  { id: 'size', label: 'Размер' },
+];
+
+type ActiveMove = {
+  names: string[];
+  targetName: string;
+  fileIds: number[];
+  folderIds: number[];
+};
+
+function moveSubject(move: ActiveMove): string {
+  if (move.names.length <= 1) return move.names[0] ?? 'файл';
+  const parts: string[] = [];
+  if (move.folderIds.length > 0) parts.push(foldersLabel(move.folderIds.length));
+  if (move.fileIds.length > 0) parts.push(filesLabel(move.fileIds.length));
+  return parts.join(' и ');
+}
 
 function folderNodeIcon({ isExpanded }: { isExpanded: boolean }) {
   return isExpanded ? (
@@ -189,10 +231,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [uploading, setUploading] = useState(0);
   const [creatingFolder, setCreatingFolder] = useState(false);
   /** Перенос строки дерева/карточки над правой панелью — оверлей «отпустите». */
-  const [isMoveOver, setIsMoveOver] = useState(false);
-  const [moving, setMoving] = useState(false);
+  const [moving, setMoving] = useState<ActiveMove | null>(null);
   const [treeQuery, setTreeQuery] = useState('');
   const [selectedFileKey, setSelectedFileKey] = useState<string | null>(null);
+  const [contentView, setContentView] = useState<FileGroupContentView>('list');
+  const [contentSort, setContentSort] = useState<FileGroupSort>({ key: 'name', dir: 'asc' });
   // На узком экране дерево и содержимое — два экрана: назад ведёт отдельная кнопка.
   // Стартуем с содержимого, если папка/файл пришли ссылкой (колокольчик).
   const [mobileShowContent, setMobileShowContent] = useState(
@@ -374,7 +417,27 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     [detail, panelFolderId],
   );
 
-  /** Прямое содержимое каждой папки: по нему карточка папки говорит, что внутри. */
+  useEffect(() => {
+    setContentView(readFileGroupContentView(localStorage.getItem(CONTENT_VIEW_KEY)));
+    setContentSort(readFileGroupSort(localStorage.getItem(CONTENT_SORT_KEY)));
+  }, []);
+
+  const changeContentView = useCallback((view: FileGroupContentView) => {
+    setContentView(view);
+    localStorage.setItem(CONTENT_VIEW_KEY, view);
+  }, []);
+
+  const chooseSortKey = useCallback((key: FileGroupSortKey) => {
+    setContentSort((current) => {
+      const next: FileGroupSort = {
+        key,
+        dir: current.key === key && current.dir === 'asc' ? 'desc' : 'asc',
+      };
+      localStorage.setItem(CONTENT_SORT_KEY, formatFileGroupSort(next));
+      return next;
+    });
+  }, []);
+
   const folderStats = useMemo(() => {
     const stats = new Map<number, { folders: number; files: number }>();
     const bump = (parentId: number | null, kind: 'folders' | 'files') => {
@@ -387,6 +450,19 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     for (const file of detail?.files ?? []) bump(file.folderId, 'files');
     return stats;
   }, [detail]);
+
+  const sortedFolders = useMemo(
+    () =>
+      sortFileGroupFolders(panelFolders, contentSort, (id) => {
+        const stats = folderStats.get(id);
+        return (stats?.folders ?? 0) + (stats?.files ?? 0);
+      }),
+    [contentSort, folderStats, panelFolders],
+  );
+  const sortedFiles = useMemo(
+    () => sortFileGroupFiles(panelFiles, contentSort),
+    [contentSort, panelFiles],
+  );
 
   const selectedKey = selectedFileKey ?? (panelFolderId ? folderKey(panelFolderId) : GROUP_ROOT_KEY);
   const selectedKeys = useMemo<Selection>(() => new Set([selectedKey]), [selectedKey]);
@@ -536,7 +612,19 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         });
       if (foldersToMove.length === 0 && filesToMove.length === 0) return;
 
-      setMoving(true);
+      const names = [
+        ...foldersToMove.map((id) => detail?.folders.find((folder) => folder.id === id)?.name ?? 'Папка'),
+        ...filesToMove.map((id) => detail?.files.find((file) => file.id === id)?.name ?? 'Файл'),
+      ];
+      const targetName = targetFolderId === null
+        ? `корень «${detail?.group.name ?? 'каталога'}»`
+        : `«${detail?.folders.find((folder) => folder.id === targetFolderId)?.name ?? 'папку'}»`;
+      setMoving({
+        names,
+        targetName,
+        fileIds: filesToMove,
+        folderIds: foldersToMove,
+      });
       try {
         let latest: FileGroupDetail | null = null;
         for (const id of foldersToMove) latest = await moveFileGroupFolder(groupId, id, targetFolderId);
@@ -553,7 +641,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         // apiFetch показывает причину
         await load();
       } finally {
-        setMoving(false);
+        setMoving(null);
       }
     },
     [apply, detail, groupId, load],
@@ -561,7 +649,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const { dragAndDropHooks } = useDragAndDrop<string>({
     // Права проверяет бэк (`canManage`); здесь только гасим ручки у участников.
-    isDisabled: !(detail?.group.isOwner ?? false) || moving,
+    isDisabled: !(detail?.group.isOwner ?? false) || moving !== null,
     getItems: (keys) => [...keys].map((key) => ({
       'text/plain': String(key),
       // Свой тип: по нему правая панель отличает перенос внутри каталога от файлов ОС.
@@ -749,8 +837,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     if (isInternalDrag(event)) {
       if (!detail?.group.isOwner) return;
       event.preventDefault();
-      dragDepth.current += 1;
-      setIsMoveOver(true);
       return;
     }
     if (!detail?.group.canUpload) return;
@@ -767,14 +853,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     dragDepth.current = Math.max(0, dragDepth.current - 1);
     if (dragDepth.current === 0) {
       setIsDragging(false);
-      setIsMoveOver(false);
     }
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     dragDepth.current = 0;
     setIsDragging(false);
-    setIsMoveOver(false);
 
     if (event.dataTransfer.types.includes('Files')) {
       if (!detail?.group.canUpload) return;
@@ -939,7 +1023,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         ) : (
           <FileTree
             aria-label="Дерево файлов"
-            className="w-full min-w-0 overflow-x-hidden [&_[data-slot=file-tree-item-content]]:min-w-0 [&_[data-slot=file-tree-label]]:flex [&_[data-slot=file-tree-label]]:min-w-0 [&_[data-slot=file-tree-label]]:items-center"
+            className="file-groups-tree w-full min-w-0 overflow-x-hidden"
             dragAndDropHooks={dragAndDropHooks}
             expandedKeys={expandedKeys}
             items={visibleTree}
@@ -947,16 +1031,22 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             selectionBehavior="replace"
             selectionMode="single"
             showGuideLines="hover"
-            size="sm"
+            size="md"
             onExpandedChange={setExpandedKeys}
             onSelectionChange={handleTreeSelection}
           >
             {function renderItem(node: FileGroupTreeNode) {
               const label = node.kind === 'root' ? detail.group.name : node.name;
               const file = node.file;
+              const nodeFolderId = node.kind === 'folder' ? folderIdFromKey(node.id) : undefined;
+              const dimmed = moving !== null && (
+                (file != null && moving.fileIds.includes(file.id))
+                || (typeof nodeFolderId === 'number' && moving.folderIds.includes(nodeFolderId))
+              );
               const canAssignWriters = owner && file != null && isOfficeFile(file.name);
               return (
                 <FileTree.Item
+                  className={dimmed ? 'opacity-40' : undefined}
                   dragIcon={node.kind === 'root' ? false : undefined}
                   icon={
                     node.kind === 'file' ? (
@@ -1032,15 +1122,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           </p>
         </div>
       ) : null}
-      {isMoveOver ? (
-        <div className="bg-background/85 border-accent absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed backdrop-blur-sm">
-          <Folder className="text-accent size-8" />
-          <p className="text-sm font-medium">Отпустите, чтобы переместить</p>
-          <p className="text-muted text-xs">
-            {panelFolderId ? `В папку «${panelTitle}»` : 'В корень каталога'}
-          </p>
-        </div>
-      ) : null}
 
       <div className="bg-surface flex h-full min-h-0 min-w-0 flex-col">
         <div className="border-separator/50 flex shrink-0 flex-col gap-1 border-b px-3 pb-2.5 pt-2.5 md:px-4">
@@ -1092,7 +1173,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 label="Обновить"
                 size="sm"
                 variant="ghost"
-                isDisabled={refreshing || moving}
+                isDisabled={refreshing || moving !== null}
                 isPending={refreshing}
                 onPress={() => void refresh()}
               >
@@ -1140,13 +1221,75 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               })}
             </nav>
           </div>
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <h2 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
               {panelTitle}
             </h2>
             {panelContentsLabel ? (
               <span className="text-muted hidden shrink-0 text-xs sm:inline">{panelContentsLabel}</span>
             ) : null}
+            <div className="ms-auto flex shrink-0 items-center gap-0.5">
+              <Dropdown>
+                <ButtonIcon
+                  label={`Сортировка: ${SORT_OPTIONS.find((item) => item.id === contentSort.key)?.label}, ${contentSort.dir === 'asc' ? 'по возрастанию' : 'по убыванию'}`}
+                  size="sm"
+                  variant="ghost"
+                >
+                  {contentSort.dir === 'asc' ? (
+                    <BarsAscendingAlignLeft className="size-4" />
+                  ) : (
+                    <BarsDescendingAlignLeft className="size-4" />
+                  )}
+                </ButtonIcon>
+                <Dropdown.Popover placement="bottom end" className="min-w-[180px]">
+                  <Dropdown.Menu
+                    aria-label="Сортировка"
+                    onAction={(key) => chooseSortKey(key as FileGroupSortKey)}
+                  >
+                    {SORT_OPTIONS.map((item) => (
+                      <Dropdown.Item key={item.id} id={item.id} textValue={item.label}>
+                        <Label>
+                          {item.label}
+                          {contentSort.key === item.id ? (contentSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}
+                        </Label>
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+              <Dropdown>
+                <ButtonIcon
+                  label={`Вид: ${CONTENT_VIEW_OPTIONS.find((item) => item.id === contentView)?.label}`}
+                  size="sm"
+                  variant="ghost"
+                >
+                  {contentView === 'table' ? (
+                    <LayoutHeaderCells className="size-4" />
+                  ) : contentView === 'icons-md' ? (
+                    <LayoutCells className="size-4" />
+                  ) : contentView === 'icons-lg' ? (
+                    <LayoutCellsLarge className="size-4" />
+                  ) : (
+                    <LayoutList className="size-4" />
+                  )}
+                </ButtonIcon>
+                <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+                  <Dropdown.Menu
+                    aria-label="Вид содержимого"
+                    onAction={(key) => changeContentView(key as FileGroupContentView)}
+                  >
+                    {CONTENT_VIEW_OPTIONS.map((item) => (
+                      <Dropdown.Item key={item.id} id={item.id} textValue={item.label}>
+                        <Label>
+                          {contentView === item.id ? '• ' : ''}
+                          {item.label}
+                        </Label>
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            </div>
           </div>
         </div>
 
@@ -1158,9 +1301,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             </div>
           ) : null}
           {moving ? (
-            <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 md:mx-4">
-              <Spinner color="accent" size="sm" />
-              <span className="text-sm">Перемещаем…</span>
+            <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex min-w-0 shrink-0 items-start gap-2 rounded-xl border px-3 py-2 sm:items-center md:mx-4">
+              <Spinner className="mt-0.5 shrink-0 sm:mt-0" color="accent" size="sm" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-x-1.5">
+                <p className="min-w-0 truncate text-sm" title={moving.names.join(', ')}>
+                  <span className="text-muted">Перемещаем </span>
+                  <span className="font-medium">{moveSubject(moving)}</span>
+                </p>
+                <p className="text-muted min-w-0 truncate text-xs sm:text-sm" title={moving.targetName}>
+                  в <span className="text-foreground font-medium">{moving.targetName}</span>
+                </p>
+              </div>
             </div>
           ) : null}
 
@@ -1187,7 +1338,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                     <Button
                       size="sm"
                       variant="primary"
-                      isDisabled={uploading > 0 || moving}
+                      isDisabled={uploading > 0 || moving !== null}
                       isPending={uploading > 0}
                       onPress={() => fileInputRef.current?.click()}
                     >
@@ -1203,7 +1354,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                     <Button
                       size="sm"
                       variant="secondary"
-                      isDisabled={creatingFolder || moving}
+                      isDisabled={creatingFolder || moving !== null}
                       isPending={creatingFolder}
                       onPress={() => void handleCreateFolder()}
                     >
@@ -1219,217 +1370,52 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               ) : null}
             </EmptyState>
           ) : (
-            <div className="flex min-w-0 flex-col gap-5 px-3 pb-4 pt-3 md:px-4">
-              {panelFolders.length > 0 ? (
-                <section className="flex flex-col gap-2">
-                  <h2 className="text-muted px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
-                    Папки
-                    <span className="ms-1.5 font-medium normal-case tracking-normal opacity-70">
-                      {panelFolders.length}
-                    </span>
-                  </h2>
-                  <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
-                    {panelFolders.map((folder) => (
-                      <li key={folder.id} className="min-w-0">
-                        <ItemCard
-                          className="border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors"
-                          variant="transparent"
-                        >
-                          <ItemCard.Icon className="bg-accent/10 text-accent">
-                            <Folder />
-                          </ItemCard.Icon>
-                          <ItemCard.Content className="min-w-0 overflow-hidden">
-                            {/* Title сам ставит width:fit-content — без w-full длинное имя раздувает карточку. */}
-                            <ItemCard.Title className="w-full min-w-0">
-                              <button
-                                className="block w-full truncate text-left after:absolute after:inset-0 after:rounded-2xl"
-                                title={folder.name}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedFileKey(null);
-                                  navigateFolder(folder.id);
-                                }}
-                              >
-                                {folder.name}
-                              </button>
-                            </ItemCard.Title>
-                            <ItemCard.Description className="w-full min-w-0">
-                              <span className="block truncate">
-                                {folderContentsLabel(folderStats.get(folder.id))}
-                              </span>
-                            </ItemCard.Description>
-                          </ItemCard.Content>
-                          <ItemCard.Action className="relative z-10">
-                            {owner ? (
-                              <Dropdown>
-                                <ButtonIcon
-                                  label={`Действия с папкой «${folder.name}»`}
-                                  size="sm"
-                                  variant="ghost"
-                                >
-                                  <EllipsisVertical className="size-4" />
-                                </ButtonIcon>
-                                <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
-                                  <Dropdown.Menu
-                                    aria-label={`Действия с папкой «${folder.name}»`}
-                                    onAction={(key) => {
-                                      if (key === 'open') {
-                                        setSelectedFileKey(null);
-                                        navigateFolder(folder.id);
-                                      }
-                                      if (key === 'delete') {
-                                        void handleDeleteFolder(folder.id, folder.name);
-                                      }
-                                    }}
-                                  >
-                                    <Dropdown.Item id="open" textValue="Открыть">
-                                      <FolderOpen className="text-muted size-4 shrink-0" />
-                                      <Label>Открыть</Label>
-                                    </Dropdown.Item>
-                                    <Dropdown.Item
-                                      id="delete"
-                                      textValue="Удалить папку"
-                                      variant="danger"
-                                    >
-                                      <TrashBin className="text-danger size-4 shrink-0" />
-                                      <Label>Удалить папку</Label>
-                                    </Dropdown.Item>
-                                  </Dropdown.Menu>
-                                </Dropdown.Popover>
-                              </Dropdown>
-                            ) : (
-                              <ChevronRight className="text-muted size-4" />
-                            )}
-                          </ItemCard.Action>
-                        </ItemCard>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              {panelFiles.length > 0 ? (
-                <section className="flex flex-col gap-2">
-                  <h2 className="text-muted px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
-                    Файлы
-                    <span className="ms-1.5 font-medium normal-case tracking-normal opacity-70">
-                      {panelFiles.length}
-                    </span>
-                  </h2>
-                  <ul className="flex min-w-0 flex-col gap-2">
-                    {panelFiles.map((file) => (
-                      <li key={file.id} className="min-w-0">
-                        <ItemCard
-                          className={cn(
-                            'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
-                            owner && 'cursor-grab active:cursor-grabbing',
-                            highlightedFileId === file.id && 'ring-accent ring-2',
-                          )}
-                          draggable={owner}
-                          variant="transparent"
-                          onDragEnd={() => {
-                            // drop на дереве читает ref синхронно и сам его сбрасывает; здесь — отменённый жест.
-                            requestAnimationFrame(() => {
-                              draggingCardKey.current = null;
-                            });
-                          }}
-                          onDragStart={(event) => {
-                            const key = fileKey(file.id);
-                            draggingCardKey.current = key;
-                            // text/plain читает дерево. Свой тип — не Files, иначе правая панель решит, что это загрузка.
-                            event.dataTransfer.setData('text/plain', key);
-                            event.dataTransfer.setData(FILE_CARD_DRAG, key);
-                            event.dataTransfer.effectAllowed = 'move';
-                          }}
-                        >
-                          <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
-                            {file.previewUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- imgproxy URL, как у закупок
-                              <img
-                                src={file.previewUrl}
-                                alt=""
-                                className="size-8 rounded object-cover"
-                              />
-                            ) : (
-                              <FileTypeIcon className="size-4" name={file.name} />
-                            )}
-                          </ItemCard.Icon>
-                          <ItemCard.Content className="min-w-0 overflow-hidden">
-                            <ItemCard.Title className="w-full min-w-0">
-                              <span className="block truncate" title={file.name}>
-                                {file.name}
-                              </span>
-                            </ItemCard.Title>
-                            <ItemCard.Description className="w-full min-w-0">
-                              <span className="block truncate">{fileMetaLine(file)}</span>
-                            </ItemCard.Description>
-                          </ItemCard.Content>
-                          <ItemCard.Action
-                            className="flex shrink-0 items-center gap-0.5"
-                            onDragStart={(event) => event.stopPropagation()}
-                          >
-                            <ButtonIcon
-                              label={`${fileActionLabel(file)}: ${file.name}`}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => openFile(file)}
-                            >
-                              {isOfficeFile(file.name) && file.canWrite ? (
-                                <Pencil className="size-3.5" />
-                              ) : isOfficeFile(file.name) ? (
-                                <Eye className="size-3.5" />
-                              ) : isImageFile(file.name) ? (
-                                <Picture className="size-3.5" />
-                              ) : (
-                                <ArrowDownToLine className="size-3.5" />
-                              )}
-                            </ButtonIcon>
-                            {owner ? (
-                              <Dropdown>
-                                <ButtonIcon
-                                  label={`Действия с файлом «${file.name}»`}
-                                  size="sm"
-                                  variant="ghost"
-                                >
-                                  <EllipsisVertical className="size-4" />
-                                </ButtonIcon>
-                                <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
-                                  <Dropdown.Menu
-                                    aria-label={`Действия с файлом «${file.name}»`}
-                                    onAction={(key) => {
-                                      if (key === 'writers') setWritersFor(file);
-                                      if (key === 'delete') void handleDeleteFile(file);
-                                    }}
-                                  >
-                                    {isOfficeFile(file.name) ? (
-                                      <Dropdown.Item id="writers" textValue="Права записи">
-                                        <Pencil className="text-muted size-4 shrink-0" />
-                                        <Label>Права записи</Label>
-                                      </Dropdown.Item>
-                                    ) : null}
-                                    <Dropdown.Item
-                                      id="delete"
-                                      textValue="Удалить файл"
-                                      variant="danger"
-                                    >
-                                      <TrashBin className="text-danger size-4 shrink-0" />
-                                      <Label>Удалить файл</Label>
-                                    </Dropdown.Item>
-                                  </Dropdown.Menu>
-                                </Dropdown.Popover>
-                              </Dropdown>
-                            ) : null}
-                          </ItemCard.Action>
-                        </ItemCard>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
+            <div className="flex min-w-0 flex-col pb-4">
+              <FileGroupContent
+                view={contentView}
+                sort={contentSort}
+                folders={sortedFolders}
+                files={sortedFiles}
+                folderStats={folderStats}
+                owner={owner}
+                highlightedFileId={highlightedFileId ?? null}
+                movingFileIds={moving?.fileIds ?? []}
+                movingFolderIds={moving?.folderIds ?? []}
+                onSortKey={chooseSortKey}
+                onOpenFolder={(id) => {
+                  setSelectedFileKey(null);
+                  navigateFolder(id);
+                }}
+                onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
+                onOpenFile={openFile}
+                onDeleteFile={(file) => void handleDeleteFile(file)}
+                onWriters={setWritersFor}
+                onFileDragStart={(file, event) => {
+                  const key = fileKey(file.id);
+                  draggingCardKey.current = key;
+                  event.dataTransfer.setData('text/plain', key);
+                  event.dataTransfer.setData(FILE_CARD_DRAG, key);
+                  event.dataTransfer.effectAllowed = 'move';
+                }}
+                onFileDragEnd={() => {
+                  requestAnimationFrame(() => {
+                    draggingCardKey.current = null;
+                  });
+                }}
+                onDropOnFolder={(folderId, event) => {
+                  const key =
+                    event.dataTransfer.getData(FILE_CARD_DRAG) ||
+                    event.dataTransfer.getData('text/plain') ||
+                    draggingCardKey.current;
+                  draggingCardKey.current = null;
+                  if (!key || folderIdFromKey(key) === folderId) return;
+                  void handleMove([key], folderId);
+                }}
+              />
 
               {canUpload ? (
                 <button
-                  className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors sm:flex"
+                  className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent mx-3 hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors sm:flex md:mx-4"
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                 >
@@ -1482,7 +1468,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   Все каталоги
                 </Button>
                 <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <h1 className="text-foreground min-w-0 text-xl font-semibold tracking-tight break-words sm:text-2xl">
+                  <h1 className="text-foreground min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl" title={detail.group.name}>
                     {detail.group.name}
                   </h1>
                   {groupMenu}
@@ -1537,7 +1523,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   aria-label="Загрузить файл"
                   size="sm"
                   variant="primary"
-                  isDisabled={uploading > 0 || moving}
+                  isDisabled={uploading > 0 || moving !== null}
                   isPending={uploading > 0}
                   onPress={() => fileInputRef.current?.click()}
                 >
@@ -1558,7 +1544,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   aria-label="Новая папка"
                   size="sm"
                   variant="secondary"
-                  isDisabled={creatingFolder || moving}
+                  isDisabled={creatingFolder || moving !== null}
                   isPending={creatingFolder}
                   onPress={() => void handleCreateFolder()}
                 >
@@ -1589,7 +1575,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               className="flex min-h-0 min-w-0 flex-col"
               defaultSize={30}
               maxSize={50}
-              minSize={18}
+              minSize={22}
             >
               {treePanel}
             </Resizable.Panel>

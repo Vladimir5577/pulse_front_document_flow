@@ -1,5 +1,8 @@
 import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 
+/** Свой тип переноса внутри каталога. Не `Files`, иначе панель примет его за загрузку с диска. */
+export const FILE_CARD_DRAG = 'application/x-file-group-file';
+
 /** Офисные форматы открываются в OnlyOffice, остальные — только скачиваются. */
 export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
 export const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
@@ -49,6 +52,103 @@ export function fileActionLabel(file: FileGroupFileItem): string {
   if (isImageFile(file.name)) return 'Просмотреть';
   if (!isOfficeFile(file.name)) return 'Скачать';
   return file.canWrite ? 'Редактировать' : 'Открыть';
+}
+
+/** Колонка «Тип»: расширение, без даты — её API не отдаёт. */
+export function fileTypeLabel(name: string): string {
+  const ext = fileExt(name);
+  return ext ? ext.toUpperCase() : 'Файл';
+}
+
+/** Колонка «Доступ». У не-офисных файлов правки нет. */
+export function fileAccessLabel(file: FileGroupFileItem): string {
+  if (!isOfficeFile(file.name)) return '—';
+  return file.canWrite ? 'Можно править' : 'Просмотр';
+}
+
+export type FileGroupContentView = 'list' | 'table' | 'icons-md' | 'icons-lg';
+export type FileGroupSortKey = 'name' | 'type' | 'size';
+export type FileGroupSortDir = 'asc' | 'desc';
+export type FileGroupSort = { key: FileGroupSortKey; dir: FileGroupSortDir };
+
+const CONTENT_VIEWS = new Set<FileGroupContentView>(['list', 'table', 'icons-md', 'icons-lg']);
+const SORT_KEYS = new Set<FileGroupSortKey>(['name', 'type', 'size']);
+
+export function readFileGroupContentView(raw: string | null): FileGroupContentView {
+  return raw !== null && CONTENT_VIEWS.has(raw as FileGroupContentView)
+    ? (raw as FileGroupContentView)
+    : 'list';
+}
+
+export function readFileGroupSort(raw: string | null): FileGroupSort {
+  const [key, dir] = raw?.split(':') ?? [];
+  return {
+    key: SORT_KEYS.has(key as FileGroupSortKey) ? (key as FileGroupSortKey) : 'name',
+    dir: dir === 'desc' ? 'desc' : 'asc',
+  };
+}
+
+export function formatFileGroupSort(sort: FileGroupSort): string {
+  return `${sort.key}:${sort.dir}`;
+}
+
+function compareNames(a: string, b: string): number {
+  return a.localeCompare(b, 'ru', { sensitivity: 'base', numeric: true });
+}
+
+function withDirection(dir: FileGroupSortDir, value: number): number {
+  return dir === 'asc' ? value : -value;
+}
+
+function sortItems<T>(
+  items: readonly T[],
+  sort: FileGroupSort,
+  primary: (item: T) => string | number,
+  name: (item: T) => string,
+): T[] {
+  return [...items].sort((a, b) => {
+    const left = primary(a);
+    const right = primary(b);
+    const byPrimary = typeof left === 'number' && typeof right === 'number'
+      ? left - right
+      : compareNames(String(left), String(right));
+    if (byPrimary !== 0) return withDirection(sort.dir, byPrimary);
+    return compareNames(name(a), name(b));
+  });
+}
+
+/** Папки отдельно от файлов и всегда сверху. «Тип» у всех папок один, тогда по имени. */
+export function sortFileGroupFolders(
+  folders: readonly FileGroupFolderItem[],
+  sort: FileGroupSort,
+  childCount: (folderId: number) => number,
+): FileGroupFolderItem[] {
+  return sortItems(
+    folders,
+    sort,
+    (folder) => {
+      if (sort.key === 'size') return childCount(folder.id);
+      if (sort.key === 'type') return 'Папка';
+      return folder.name;
+    },
+    (folder) => folder.name,
+  );
+}
+
+export function sortFileGroupFiles(
+  files: readonly FileGroupFileItem[],
+  sort: FileGroupSort,
+): FileGroupFileItem[] {
+  return sortItems(
+    files,
+    sort,
+    (file) => {
+      if (sort.key === 'size') return file.size;
+      if (sort.key === 'type') return fileTypeLabel(file.name);
+      return file.name;
+    },
+    (file) => file.name,
+  );
 }
 
 /** Вторая строка строки файла: размер, права записи, кто может править. */

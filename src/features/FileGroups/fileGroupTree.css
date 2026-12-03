@@ -1,0 +1,30 @@
+/*
+  Строка дерева — flex, а ячейка внутри с display:contents.
+  Высота flex-контейнера схлопывается, содержимое рисуется поверх следующей строки.
+*/
+.file-groups-tree .file-tree__item {
+  display: block;
+  height: auto;
+  min-height: 2rem;
+}
+
+.file-groups-tree .file-tree__item-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 2rem;
+}
+
+.file-groups-tree .file-tree__label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Анимация высоты оставляет фикс. px и потом отпускает overflow: содержимое наезжает на соседей. */
+.file-groups-tree [data-tree-motion-section] {
+  height: auto !important;
+  overflow: visible !important;
+}
