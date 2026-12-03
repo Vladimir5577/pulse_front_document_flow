@@ -1398,40 +1398,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                       : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
-              {owner || canUpload ? (
-                <EmptyState.Content className="flex-row flex-wrap justify-center gap-2">
-                  {canUpload ? (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      isDisabled={uploading > 0 || moving !== null}
-                      isPending={uploading > 0}
-                      onPress={() => fileInputRef.current?.click()}
-                    >
-                      {({ isPending }) => (
-                        <>
-                          {isPending ? <Spinner color="current" size="sm" /> : <CloudArrowUpIn className="size-4" />}
-                          Загрузить файл
-                        </>
-                      )}
-                    </Button>
-                  ) : null}
-                  {owner ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      isDisabled={creatingFolder || moving !== null}
-                      isPending={creatingFolder}
-                      onPress={() => void handleCreateFolder()}
-                    >
-                      {({ isPending }) => (
-                        <>
-                          {isPending ? <Spinner color="current" size="sm" /> : <FolderPlus className="size-4" />}
-                          Создать папку
-                        </>
-                      )}
-                    </Button>
-                  ) : null}
+              {canUpload ? (
+                <EmptyState.Content className="w-full max-w-xl">
+                  <div className="text-muted hidden w-full items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-sm sm:flex">
+                    <CloudArrowUpIn className="size-4 shrink-0" />
+                    Перетащите файлы сюда · до 10 МБ
+                  </div>
                 </EmptyState.Content>
               ) : null}
             </EmptyState>
@@ -1489,14 +1461,10 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               />
 
               {canUpload ? (
-                <button
-                  className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent mx-3 hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors sm:flex md:mx-4"
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <CloudArrowUpIn className="size-4" />
-                  Перетащите файлы сюда или нажмите, чтобы выбрать · до 10 МБ
-                </button>
+                <div className="text-muted mx-3 hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm sm:flex md:mx-4">
+                  <CloudArrowUpIn className="size-4 shrink-0" />
+                  Перетащите файлы сюда · до 10 МБ
+                </div>
               ) : null}
             </div>
           )}
