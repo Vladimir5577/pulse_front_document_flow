@@ -67,8 +67,8 @@ export const NAV_TOOLS_GROUP: NavGroup = {
   id: 'tools',
   label: 'Инструменты',
   items: [
-    { href: '/excalidraw-diagrams', icon: Pencil, label: 'Схемы' },
     { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
+    { href: '/excalidraw-diagrams', icon: Pencil, label: 'Доска планирования' },
   ],
 } as const;
 

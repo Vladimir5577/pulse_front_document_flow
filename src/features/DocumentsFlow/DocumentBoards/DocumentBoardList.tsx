@@ -275,7 +275,7 @@ export function DocumentBoardList() {
       <Widget className="w-full">
         <Widget.Header className="h-auto flex-col items-stretch gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <Widget.Title className="block">Схемы</Widget.Title>
+            <Widget.Title className="block">Доска планирования</Widget.Title>
             <Widget.Description className="mt-1 block max-w-2xl text-pretty">
               Совместные доски для схем, диаграмм и зарисовок. Приглашённые коллеги видят изменения
               друг друга прямо во время работы.
