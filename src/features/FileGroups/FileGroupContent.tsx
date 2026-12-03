@@ -183,21 +183,24 @@ function FileMenu({
   );
 }
 
-function FilePreview({ file, large }: { file: FileGroupFileItem; large?: boolean }) {
+function FilePreview({ file, tile }: { file: FileGroupFileItem; tile?: 'md' | 'lg' }) {
   if (file.previewUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- imgproxy URL, как у закупок
       <img
         src={file.previewUrl}
         alt=""
-        className={cn('rounded-lg object-cover', large ? 'size-20' : 'size-8')}
+        className={cn(
+          'rounded-lg object-cover',
+          tile === 'lg' ? 'size-12' : 'size-8',
+        )}
       />
     );
   }
   return (
     <FileGlyph
       name={file.name}
-      className={cn('items-center justify-center', large ? 'size-16 text-base' : 'size-4')}
+      className={tile === 'lg' ? 'size-12' : tile === 'md' ? 'size-8' : 'size-4'}
     />
   );
 }
@@ -407,7 +410,7 @@ export function FileGroupContent({
               onOpen={() => onOpenFile(file)}
               onDragStart={(event) => onFileDragStart(file, event)}
               onDragEnd={onFileDragEnd}
-              icon={<FilePreview file={file} large={large} />}
+              icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
               menu={
                 <FileMenu
                   file={file}
