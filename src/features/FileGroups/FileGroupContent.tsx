@@ -232,7 +232,7 @@ function FilePreview({ file, tile }: { file: FileGroupFileItem; tile?: 'md' | 'l
         alt=""
         className={cn(
           'rounded-lg object-cover',
-          tile === 'lg' ? 'size-12' : 'size-8',
+          tile === 'lg' ? 'size-10' : tile === 'md' ? 'size-7' : 'size-5',
         )}
       />
     );
@@ -240,7 +240,7 @@ function FilePreview({ file, tile }: { file: FileGroupFileItem; tile?: 'md' | 'l
   return (
     <FileGlyph
       name={file.name}
-      className={tile === 'lg' ? 'size-12' : tile === 'md' ? 'size-8' : 'size-4'}
+      className={tile === 'lg' ? 'size-10' : tile === 'md' ? 'size-7' : 'size-5'}
     />
   );
 }
@@ -364,8 +364,8 @@ export function FileGroupContent({
                 ) : null}
                 <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
                   <span className="flex min-w-0 items-center gap-2 text-left" title={folder.name}>
-                    <Folder className="text-accent size-4 shrink-0" />
-                    <span className="truncate font-medium">{folder.name}</span>
+                    <Folder className="text-accent size-5 shrink-0" />
+                    <span className="truncate text-sm font-medium leading-5">{folder.name}</span>
                   </span>
                 </td>
                 <td className="border-separator/40 text-muted border-t px-2 py-1.5">Папка</td>
@@ -412,7 +412,7 @@ export function FileGroupContent({
                 <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
                   <span className="flex min-w-0 items-center gap-2">
                     <FilePreview file={file} />
-                    <span className="truncate" title={file.name}>{file.name}</span>
+                    <span className="truncate text-sm font-medium leading-5" title={file.name}>{file.name}</span>
                   </span>
                 </td>
                 <td className="border-separator/40 text-muted border-t px-2 py-1.5">{fileTypeLabel(file.name)}</td>
@@ -467,7 +467,7 @@ export function FileGroupContent({
               dropTarget={dropFolderId === folder.id}
               onOpen={() => openFolder(folder.id)}
               mark={pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
-              icon={<Folder className={cn('text-accent', large ? 'size-12' : 'size-8')} />}
+              icon={<Folder className={cn('text-accent', large ? 'size-10' : 'size-7')} />}
               menu={
                 owner ? (
                   <FolderMenu
@@ -536,11 +536,11 @@ export function FileGroupContent({
           >
             {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
             <ItemCard.Icon className="bg-accent/10 text-accent">
-              <Folder />
+              <Folder className="size-5" />
             </ItemCard.Icon>
             <ItemCard.Content className="min-w-0 overflow-hidden">
               <ItemCard.Title className="w-full min-w-0">
-                <span className="block w-full truncate text-left" title={folder.name}>
+                <span className="block w-full truncate text-left text-sm font-medium leading-5" title={folder.name}>
                   {folder.name}
                 </span>
               </ItemCard.Title>
@@ -588,7 +588,7 @@ export function FileGroupContent({
             </ItemCard.Icon>
             <ItemCard.Content className="min-w-0 overflow-hidden">
               <ItemCard.Title className="w-full min-w-0">
-                <span className="block truncate" title={file.name}>{file.name}</span>
+                <span className="block truncate text-sm font-medium leading-5" title={file.name}>{file.name}</span>
               </ItemCard.Title>
               <ItemCard.Description className="w-full min-w-0">
                 <span className="block truncate">{fileMetaLine(file)}</span>
@@ -671,8 +671,8 @@ function IconTile({
       onDragEnd={onDragEnd}
     >
       <button className="flex w-full min-w-0 flex-col items-center gap-2" type="button" title={title} onClick={onOpen}>
-        <span className={cn('flex items-center justify-center', large ? 'h-20' : 'h-10')}>{icon}</span>
-        <span className="line-clamp-2 w-full text-sm font-medium">{title}</span>
+        <span className={cn('flex items-center justify-center', large ? 'h-14' : 'h-10')}>{icon}</span>
+        <span className="line-clamp-2 w-full text-base font-medium leading-5">{title}</span>
         <span className="text-muted line-clamp-2 w-full text-xs">{subtitle}</span>
       </button>
       {mark ? <span className="absolute top-1.5 start-1.5 z-10">{mark}</span> : null}

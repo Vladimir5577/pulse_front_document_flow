@@ -6,6 +6,9 @@
   display: block;
   height: auto;
   min-height: 2rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
 }
 
 .file-groups-tree .file-tree__item-content {

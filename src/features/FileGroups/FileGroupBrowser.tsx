@@ -189,9 +189,9 @@ function moveSubject(move: ActiveMove): string {
 
 function folderNodeIcon({ isExpanded }: { isExpanded: boolean }) {
   return isExpanded ? (
-    <FolderOpen className="size-4 shrink-0" />
+    <FolderOpen className="size-5 shrink-0" />
   ) : (
-    <Folder className="size-4 shrink-0" />
+    <Folder className="size-5 shrink-0" />
   );
 }
 
@@ -645,11 +645,6 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         for (const id of foldersToMove) latest = await moveFileGroupFolder(groupId, id, targetFolderId);
         for (const id of filesToMove) latest = await moveFileGroupFile(groupId, id, targetFolderId);
         if (latest) apply(latest);
-        // Цель раскрываем: иначе перетаскивание выглядит как потеря строки.
-        if (targetFolderId !== null) {
-          const key = folderKey(targetFolderId);
-          setExpandedKeys((prev) => (prev === 'all' ? prev : new Set([...prev, key])));
-        }
         const count = foldersToMove.length + filesToMove.length;
         toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
       } catch {
@@ -1094,7 +1089,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   dragIcon={node.kind === 'root' ? false : undefined}
                   icon={
                     node.kind === 'file' ? (
-                      <FileTypeIcon className="size-4 shrink-0" name={node.name} />
+                      <FileTypeIcon className="size-5 shrink-0" name={node.name} />
                     ) : (
                       folderNodeIcon
                     )
