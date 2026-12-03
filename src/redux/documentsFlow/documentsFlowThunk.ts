@@ -1,6 +1,8 @@
+import { toast } from '@/components/Toast';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { effectiveTextFilter } from '@/features/DocumentsFlow/documentsFlowFilters';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, isNotFoundError } from '@/lib/api';
+import { i18n } from '@/localization';
 import {
   documentsFlowUrl,
   mapOrganizationDetailToTreeNode,
@@ -40,6 +42,7 @@ import {
   incomingListFetchError,
   incomingDetailFetch,
   incomingDetailFetchError,
+  markIncomingDocumentMissing,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,
@@ -48,6 +51,8 @@ import {
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
+  removeIncomingExecutorRow,
+  removeOutgoingListDocument,
 } from './documentsFlowSlice';
 import type { OutgoingDocumentDetailRaw } from './normalizeOutgoingDetail';
 import {
@@ -457,16 +462,29 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
           credentials: 'include',
           headers: authHeaders(accessToken),
           signal,
+          isCustomErrorHandler: true,
         },
       );
       if (getState().documentsFlow.inDocuments.selectedDocumentId !== id) return;
       syncIncomingFromDetailResponse(dispatch, data);
       return data;
     } catch (e: unknown) {
-      // Запрос отменён (переключились на другой документ) — устаревший ответ игнорируем.
       if (e instanceof DOMException && e.name === 'AbortError') return;
+      if (isNotFoundError(e)) {
+        if (getState().documentsFlow.inDocuments.selectedDocumentId === id) {
+          dispatch(markIncomingDocumentMissing(id));
+        }
+        return;
+      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingDetailFetchError(message));
+      const status = e instanceof Error && 'status' in e ? Number(e.status) : 0;
+      toast.error('Ошибка запроса', {
+        description:
+          status === 500
+            ? 'Внутренняя ошибка сервера. Попробуйте повторить позже.'
+            : `${i18n(message)} (${status || 'ошибка'}).`,
+      });
       throw e;
     }
   };
@@ -489,6 +507,28 @@ export const updateOutgoingDocument = (id: number, payload: UpdateOutgoingDocume
       getState().documentsFlow.outgoingDetail.data,
     );
     return document;
+  };
+
+export const deleteOutgoingDocument = (id: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<void>(documentsFlowUrl(`/outgoing/${id}`), {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+    dispatch(removeOutgoingListDocument(id));
+  };
+
+export const leaveDocumentExecutor = (id: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const accessToken = getState().auth.accessToken;
+    await apiFetch<void>(documentsFlowUrl(`/documents/${id}/executor`), {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
+    });
+    dispatch(removeIncomingExecutorRow(id));
   };
 
 export const publishOutgoingDocument = (id: number) =>

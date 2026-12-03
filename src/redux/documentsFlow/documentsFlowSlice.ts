@@ -18,7 +18,19 @@ import type {
   OutgoingDocumentDetailResponse,
   OutgoingDocumentsFilters,
   OutgoingDocumentsListResponse,
+  DocumentsFlowPagination,
 } from '@/types/features/documentsFlow';
+
+function shrinkDocumentsPagination(
+  pagination: DocumentsFlowPagination | null,
+  removed: number,
+) {
+  if (!pagination || removed <= 0) return;
+  const total = Math.max(0, pagination.total_items - removed);
+  const perPage = pagination.items_per_page || 1;
+  pagination.total_items = total;
+  pagination.total_pages = Math.max(1, Math.ceil(total / perPage));
+}
 
 const initialState: DocumentsFlowState = {
   documentTypes: {
@@ -46,6 +58,7 @@ const initialState: DocumentsFlowState = {
     pageSize: DEFAULT_PAGE_SIZE,
     filters: { ...DEFAULT_INCOMING_FILTERS },
     selectedDocumentId: null,
+    closedDocumentId: null,
   },
   outDocuments: {
     loading: false,
@@ -227,6 +240,37 @@ const documentsFlowSlice = createSlice({
 
       state.outDocuments.items[index] = { ...state.outDocuments.items[index], ...document };
     },
+    removeOutgoingListDocument: (state, action: PayloadAction<number>) => {
+      const next = state.outDocuments.items.filter((item) => item.id !== action.payload);
+      if (next.length === state.outDocuments.items.length) return;
+      state.outDocuments.items = next;
+      shrinkDocumentsPagination(state.outDocuments.pagination, 1);
+    },
+    markIncomingDocumentMissing: (state, action: PayloadAction<number>) => {
+      const id = action.payload;
+      state.inDocuments.closedDocumentId = id;
+      const next = state.inDocuments.items.filter((row) => row.document?.id !== id);
+      const removed = state.inDocuments.items.length - next.length;
+      if (removed > 0) {
+        state.inDocuments.items = next;
+        shrinkDocumentsPagination(state.inDocuments.pagination, removed);
+      }
+      state.incomingDetail.loading = false;
+      state.incomingDetail.error = null;
+      state.incomingDetail.data = null;
+    },
+    clearIncomingDocumentMissing: (state) => {
+      state.inDocuments.closedDocumentId = null;
+    },
+    removeIncomingExecutorRow: (state, action: PayloadAction<number>) => {
+      const next = state.inDocuments.items.filter(
+        (row) => !(row.document?.id === action.payload && row.role === 'executor'),
+      );
+      const removed = state.inDocuments.items.length - next.length;
+      if (removed === 0) return;
+      state.inDocuments.items = next;
+      shrinkDocumentsPagination(state.inDocuments.pagination, removed);
+    },
     incomingDetailFetch: (state) => {
       state.incomingDetail.loading = true;
       state.incomingDetail.error = null;
@@ -306,6 +350,10 @@ export const {
   setOutgoingPage,
   setOutgoingSelectedDocument,
   patchOutgoingListDocument,
+  removeOutgoingListDocument,
+  markIncomingDocumentMissing,
+  clearIncomingDocumentMissing,
+  removeIncomingExecutorRow,
   incomingDetailFetch,
   incomingDetailFetched,
   incomingDetailFetchError,

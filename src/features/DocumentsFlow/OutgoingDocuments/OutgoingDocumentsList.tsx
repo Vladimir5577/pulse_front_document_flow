@@ -1,11 +1,12 @@
 'use client';
 
-import { File } from '@gravity-ui/icons';
+import { ArrowRotateRight, File } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
@@ -34,7 +35,7 @@ export function OutgoingDocumentsList({
     (state) => state.documentsFlow.outDocuments,
   );
 
-  const { nameDraft, setNameDraft } = useOutgoingDocumentsAutoFilter();
+  const { nameDraft, setNameDraft, handleRefresh } = useOutgoingDocumentsAutoFilter();
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -68,7 +69,7 @@ export function OutgoingDocumentsList({
   return (
     <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-        <div className="flex shrink-0 items-start gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <div id="tour-outgoing-filters" className="min-w-0 flex-1">
             <DocumentsFlowTextFilter
               id="tour-outgoing-filter-name"
@@ -78,6 +79,15 @@ export function OutgoingDocumentsList({
               onChange={setNameDraft}
             />
           </div>
+          <ButtonIcon
+            label="Обновить список"
+            size="md"
+            variant="secondary"
+            isPending={loading}
+            onPress={handleRefresh}
+          >
+            <ArrowRotateRight className="size-4" />
+          </ButtonIcon>
           {detailPanelToggle}
         </div>
 

@@ -7,7 +7,7 @@ import {
   shouldApplyTextFilter,
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import { setIncomingFilters, setIncomingPage, markIncomingDocumentMissing } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   fetchIncomingDocument,
   fetchIncomingDocuments,
@@ -112,10 +112,16 @@ export function useIncomingDocumentsAutoFilter() {
   );
 
   const handleRefresh = useCallback(() => {
-    void dispatch(fetchIncomingDocuments());
-    if (selectedDocumentId != null) {
+    void (async () => {
+      const data = await dispatch(fetchIncomingDocuments());
+      if (selectedDocumentId == null || !data) return;
+      const stillThere = data.items.some((row) => row.document?.id === selectedDocumentId);
+      if (!stillThere) {
+        dispatch(markIncomingDocumentMissing(selectedDocumentId));
+        return;
+      }
       void dispatch(fetchIncomingDocument(selectedDocumentId));
-    }
+    })();
   }, [dispatch, selectedDocumentId]);
 
   const handleResetAdvanced = useCallback(() => {

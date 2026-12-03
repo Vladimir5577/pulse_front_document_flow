@@ -21,11 +21,13 @@ import {
 type IncomingDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  onClosed?: () => void;
 };
 
 export function IncomingDocumentDetailPanel({
   documentId,
   onBack,
+  onClosed,
 }: IncomingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const { data, loading, error } = useAppSelector(
@@ -199,11 +201,15 @@ export function IncomingDocumentDetailPanel({
 
       <Tabs.Panel id="participants" className="px-4 py-3">
         <DocumentParticipantsSection
+          canEdit={data.permissions.canEdit}
+          canLeave={data.permissions.canLeave}
           canViewHistory={data.permissions.canView}
+          createdById={doc.createdBy?.id ?? null}
           direction="incoming"
           documentId={documentId}
           executors={data.executors}
           recipients={data.recipients}
+          onClosed={onClosed}
         />
       </Tabs.Panel>
 

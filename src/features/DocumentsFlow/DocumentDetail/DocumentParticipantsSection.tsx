@@ -1,9 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 
+import { useConfirm } from '@/components/Dialog';
+import { toast } from '@/components/Toast';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import {
+  fetchIncomingDocument,
+  fetchOutgoingDocument,
+  leaveDocumentExecutor,
+} from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentFlowDirection, DocumentRecipientRowDto } from '@/types/features/documentsFlow';
 
 import { ParticipantUserChip } from './ParticipantUserChip';
@@ -16,6 +25,10 @@ type DocumentParticipantsSectionProps = {
   documentId: number;
   direction: DocumentFlowDirection;
   canViewHistory?: boolean;
+  canEdit?: boolean;
+  canLeave?: boolean;
+  createdById?: number | null;
+  onClosed?: () => void;
 };
 
 type ParticipantRowProps = {
@@ -23,9 +36,20 @@ type ParticipantRowProps = {
   documentId: number;
   direction: DocumentFlowDirection;
   canViewHistory: boolean;
+  canLeaveSelf: boolean;
+  leaving: boolean;
+  onLeave: () => void;
 };
 
-function ParticipantRow({ row, documentId, direction, canViewHistory }: ParticipantRowProps) {
+function ParticipantRow({
+  row,
+  documentId,
+  direction,
+  canViewHistory,
+  canLeaveSelf,
+  leaving,
+  onLeave,
+}: ParticipantRowProps) {
   const router = useRouter();
   const userId = row.user?.id;
   const user = row.user;
@@ -39,15 +63,30 @@ function ParticipantRow({ row, documentId, direction, canViewHistory }: Particip
           <span className="text-foreground text-sm font-medium">{fmt(null)}</span>
         )}
       </div>
-      {canViewHistory && userId ? (
-        <Button
-          className="w-fit"
-          size="sm"
-          variant="outline"
-          onPress={() => router.push(buildDocumentHistoryUrl(direction, documentId, userId))}
-        >
-          Посмотреть историю
-        </Button>
+      {(canViewHistory && userId) || canLeaveSelf ? (
+        <div className="flex flex-wrap gap-2">
+          {canViewHistory && userId ? (
+            <Button
+              className="w-fit"
+              size="sm"
+              variant="outline"
+              onPress={() => router.push(buildDocumentHistoryUrl(direction, documentId, userId))}
+            >
+              Посмотреть историю
+            </Button>
+          ) : null}
+          {canLeaveSelf ? (
+            <Button
+              className="w-fit"
+              isDisabled={leaving}
+              size="sm"
+              variant="danger"
+              onPress={onLeave}
+            >
+              Удалить себя
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
@@ -59,8 +98,50 @@ export function DocumentParticipantsSection({
   documentId,
   direction,
   canViewHistory = true,
+  canEdit = false,
+  canLeave = false,
+  createdById = null,
+  onClosed,
 }: DocumentParticipantsSectionProps) {
+  const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
+  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
+  const [leaving, setLeaving] = useState(false);
   const executorUsers = executors.filter((row) => row.user);
+
+  const handleLeave = async () => {
+    const ok = await confirmDialog({
+      title: 'Удалить себя из исполнителей?',
+      message:
+        'Вы перестанете быть исполнителем. Если вы не получатель, документ пропадёт из входящих.',
+      confirmLabel: 'Удалить себя',
+      danger: true,
+    });
+    if (!ok) return;
+
+    setLeaving(true);
+    try {
+      await dispatch(leaveDocumentExecutor(documentId));
+      toast.success('Вы удалены из исполнителей');
+      const stays =
+        canEdit ||
+        createdById === currentUserId ||
+        recipients.some((row) => row.user?.id === currentUserId);
+      if (stays) {
+        await dispatch(
+          direction === 'incoming'
+            ? fetchIncomingDocument(documentId)
+            : fetchOutgoingDocument(documentId),
+        );
+      } else {
+        onClosed?.();
+      }
+    } catch {
+      // apiFetch уже показал причину
+    } finally {
+      setLeaving(false);
+    }
+  };
 
   return (
     <Widget className="w-full">
@@ -77,10 +158,15 @@ export function DocumentParticipantsSection({
               {executorUsers.map((row) => (
                 <ParticipantRow
                   key={row.recipientId}
+                  canLeaveSelf={
+                    canLeave && row.role === 'executor' && row.user?.id === currentUserId
+                  }
                   canViewHistory={canViewHistory}
                   direction={direction}
                   documentId={documentId}
+                  leaving={leaving}
                   row={row}
+                  onLeave={() => void handleLeave()}
                 />
               ))}
             </ul>
@@ -96,10 +182,13 @@ export function DocumentParticipantsSection({
               {recipients.map((row) => (
                 <ParticipantRow
                   key={row.recipientId}
+                  canLeaveSelf={false}
                   canViewHistory={canViewHistory}
                   direction={direction}
                   documentId={documentId}
+                  leaving={false}
                   row={row}
+                  onLeave={() => undefined}
                 />
               ))}
             </ul>
