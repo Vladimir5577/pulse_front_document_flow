@@ -183,20 +183,14 @@ export function CommentBubble({
               variant="secondary"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.ctrlKey) {
-                  e.preventDefault();
-                  const el = e.currentTarget;
-                  el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
-                  setDraft(el.value);
-                  return;
-                }
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSave();
-                }
                 if (e.key === 'Escape') {
                   e.preventDefault();
                   cancelEdit();
+                  return;
+                }
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+                  e.preventDefault();
+                  void handleSave();
                 }
               }}
             />

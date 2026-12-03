@@ -182,15 +182,9 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
               if (e.key === 'Escape') {
                 e.preventDefault();
                 cancelEdit();
-              }
-              if (e.key === 'Enter' && e.ctrlKey) {
-                e.preventDefault();
-                const el = e.currentTarget;
-                el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
-                handleChange(el.value);
                 return;
               }
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
                 e.preventDefault();
                 void handleSave();
               }
