@@ -1382,7 +1382,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           ) : null}
 
           {isEmpty ? (
-            <EmptyState className="px-4 py-12">
+            <EmptyState className="w-full max-w-none px-3 py-8 sm:px-4">
               <EmptyState.Header>
                 <EmptyState.Media variant="icon">
                   <Folder className="size-6" />
@@ -1399,11 +1399,15 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 </EmptyState.Description>
               </EmptyState.Header>
               {canUpload ? (
-                <EmptyState.Content className="w-full max-w-xl">
-                  <div className="text-muted hidden w-full items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-sm sm:flex">
-                    <CloudArrowUpIn className="size-4 shrink-0" />
-                    Перетащите файлы сюда · до 10 МБ
-                  </div>
+                <EmptyState.Content className="w-full">
+                  <button
+                    className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent hidden min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 text-center text-sm transition-colors sm:flex"
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <CloudArrowUpIn className="size-5 shrink-0" />
+                    Перетащите файлы сюда или нажмите · до 10 МБ
+                  </button>
                 </EmptyState.Content>
               ) : null}
             </EmptyState>
@@ -1461,10 +1465,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
               />
 
               {canUpload ? (
-                <div className="text-muted mx-3 hidden items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm sm:flex md:mx-4">
-                  <CloudArrowUpIn className="size-4 shrink-0" />
-                  Перетащите файлы сюда · до 10 МБ
-                </div>
+                <button
+                  className="text-muted hover:border-accent/60 hover:bg-accent/5 hover:text-accent mx-3 hidden min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 text-center text-sm transition-colors sm:flex md:mx-4"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <CloudArrowUpIn className="size-5 shrink-0" />
+                  Перетащите файлы сюда или нажмите · до 10 МБ
+                </button>
               ) : null}
             </div>
           )}
