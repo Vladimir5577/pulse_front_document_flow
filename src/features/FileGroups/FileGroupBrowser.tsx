@@ -24,6 +24,7 @@ import {
   LayoutCellsLarge,
   LayoutHeaderCells,
   LayoutList,
+  SquareCheck,
   Lock,
   Pencil,
   Persons,
@@ -242,11 +243,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     requestedFolderId !== null || requestedFileId !== null,
   );
   const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set([GROUP_ROOT_KEY]));
+  const [multiSelect, setMultiSelect] = useState(false);
+  const [pickedKeys, setPickedKeys] = useState<Set<string>>(() => new Set());
+  const pickedRef = useRef(pickedKeys);
+  const multiRef = useRef(multiSelect);
+  pickedRef.current = pickedKeys;
+  multiRef.current = multiSelect;
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
-  /** Ключ файла с карточки. Дерево глушит всплытие drop, а DataTransfer на сбросе часто пустой. */
-  const draggingCardKey = useRef<string | null>(null);
+  /** Ключи перетаскиваемой пачки. Дерево глушит всплытие drop, а DataTransfer на сбросе часто пустой. */
+  const draggingKeys = useRef<string[] | null>(null);
   /** Deep-link `?file=` применяем один раз на id — refresh каталога не должен снова выделять файл. */
   const appliedFileLinkRef = useRef<number | null>(null);
 
@@ -680,7 +687,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       );
       if (targetFolderId === undefined) return;
       // Карточка справа — не элемент дерева: её ключ лежит в ref, дерево stopPropagation на drop.
-      const cardKey = draggingCardKey.current;
+      const cardKeys = draggingKeys.current;
       void Promise.all(
         event.items.map(async (item) => {
           if (item.kind !== 'text') return '';
@@ -689,13 +696,30 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           return item.getText(FILE_CARD_DRAG).catch(() => '');
         }),
       ).then((keys) => {
-        const resolved = keys.filter(Boolean);
-        if (resolved.length === 0 && cardKey) resolved.push(cardKey);
-        draggingCardKey.current = null;
+        let resolved = keys.flatMap((value) => value.split('\n')).map((value) => value.trim()).filter(Boolean);
+        if (resolved.length === 0 && cardKeys) resolved = cardKeys;
+        else if (resolved.length === 1 && multiRef.current && pickedRef.current.has(resolved[0])) {
+          resolved = [...pickedRef.current];
+        }
+        draggingKeys.current = null;
         void handleMove(resolved, targetFolderId);
       });
     },
   });
+
+  const togglePicked = useCallback((key: string) => {
+    setPickedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, []);
+
+  const handleMultiTreeSelection = useCallback((keys: Selection) => {
+    if (keys === 'all') return;
+    setPickedKeys(new Set([...keys].map(String)));
+  }, []);
 
   const handleTreeSelection = useCallback(
     (keys: Selection) => {
@@ -878,13 +902,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     // Строка дерева или карточка → в папку, открытую справа.
     if (!detail?.group.isOwner || !isInternalDrag(event)) return;
     event.preventDefault();
-    const key =
+    const raw =
       event.dataTransfer.getData(FILE_CARD_DRAG) ||
-      event.dataTransfer.getData('text/plain') ||
-      draggingCardKey.current;
-    draggingCardKey.current = null;
-    if (!key) return;
-    void handleMove([key], panelFolderId);
+      event.dataTransfer.getData('text/plain');
+    const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
+    const resolved = keys.length > 0 ? keys : (draggingKeys.current ?? []);
+    draggingKeys.current = null;
+    if (resolved.length === 0) return;
+    void handleMove(resolved, panelFolderId);
   };
 
   if (loading && !detail) {
@@ -932,6 +957,17 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       </div>
     );
   }
+
+  const clearMultiSelectOnEmpty = (event: { target: EventTarget | null }) => {
+    if (!multiSelect) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('button, a, input, label, [role="checkbox"], [role="treeitem"], [role="row"], [data-slot="item-card"], li')) {
+      return;
+    }
+    setMultiSelect(false);
+    setPickedKeys(new Set());
+  };
 
   const owner = detail.group.isOwner;
   const canUpload = detail.group.canUpload;
@@ -1025,7 +1061,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         </SearchField>
       </div>
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-auto p-2">
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto p-2" onClick={clearMultiSelectOnEmpty}>
         {visibleTree.length === 0 ? (
           <p className="text-muted px-2 py-4 text-sm">Ничего не найдено</p>
         ) : (
@@ -1035,13 +1071,13 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             dragAndDropHooks={dragAndDropHooks}
             expandedKeys={expandedKeys}
             items={visibleTree}
-            selectedKeys={selectedKeys}
-            selectionBehavior="replace"
-            selectionMode="single"
+            selectedKeys={multiSelect ? pickedKeys : selectedKeys}
+            selectionBehavior={multiSelect ? 'toggle' : 'replace'}
+            selectionMode={multiSelect ? 'multiple' : 'single'}
             showGuideLines="hover"
             size="md"
             onExpandedChange={setExpandedKeys}
-            onSelectionChange={handleTreeSelection}
+            onSelectionChange={multiSelect ? handleMultiTreeSelection : handleTreeSelection}
           >
             {function renderItem(node: FileGroupTreeNode) {
               const label = node.kind === 'root' ? detail.group.name : node.name;
@@ -1236,7 +1272,29 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             {panelContentsLabel ? (
               <span className="text-muted hidden shrink-0 text-xs sm:inline">{panelContentsLabel}</span>
             ) : null}
+            {multiSelect && pickedKeys.size > 0 ? (
+              <button
+                className="text-accent shrink-0 text-xs font-medium"
+                type="button"
+                onClick={() => setPickedKeys(new Set())}
+              >
+                Выбрано: {pickedKeys.size}. Снять
+              </button>
+            ) : null}
             <div className="ms-auto flex shrink-0 items-center gap-0.5">
+              <ButtonIcon
+                label={multiSelect ? 'Выключить выбор нескольких' : 'Выбрать несколько'}
+                size="sm"
+                variant={multiSelect ? 'secondary' : 'ghost'}
+                onPress={() => {
+                  setMultiSelect((enabled) => {
+                    if (enabled) setPickedKeys(new Set());
+                    return !enabled;
+                  });
+                }}
+              >
+                <SquareCheck className="size-4" />
+              </ButtonIcon>
               <Dropdown>
                 <ButtonIcon
                   label={`Сортировка: ${SORT_OPTIONS.find((item) => item.id === contentSort.key)?.label}, ${contentSort.dir === 'asc' ? 'по возрастанию' : 'по убыванию'}`}
@@ -1301,7 +1359,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto" onClick={clearMultiSelectOnEmpty}>
           {uploading > 0 ? (
             <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 md:mx-4">
               <Spinner color="accent" size="sm" />
@@ -1387,6 +1445,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 folderStats={folderStats}
                 owner={owner}
                 highlightedFileId={highlightedFileId ?? null}
+                multiSelect={multiSelect}
+                pickedKeys={[...pickedKeys]}
+                onPick={togglePicked}
                 movingFileIds={moving?.fileIds ?? []}
                 movingFolderIds={moving?.folderIds ?? []}
                 onSortKey={chooseSortKey}
@@ -1400,24 +1461,30 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 onWriters={setWritersFor}
                 onFileDragStart={(file, event) => {
                   const key = fileKey(file.id);
-                  draggingCardKey.current = key;
-                  event.dataTransfer.setData('text/plain', key);
-                  event.dataTransfer.setData(FILE_CARD_DRAG, key);
+                  const keys = multiRef.current && pickedRef.current.has(key)
+                    ? [...pickedRef.current]
+                    : [key];
+                  draggingKeys.current = keys;
+                  const payload = keys.join('\n');
+                  event.dataTransfer.setData('text/plain', payload);
+                  event.dataTransfer.setData(FILE_CARD_DRAG, payload);
                   event.dataTransfer.effectAllowed = 'move';
                 }}
                 onFileDragEnd={() => {
                   requestAnimationFrame(() => {
-                    draggingCardKey.current = null;
+                    draggingKeys.current = null;
                   });
                 }}
                 onDropOnFolder={(folderId, event) => {
-                  const key =
+                  const raw =
                     event.dataTransfer.getData(FILE_CARD_DRAG) ||
-                    event.dataTransfer.getData('text/plain') ||
-                    draggingCardKey.current;
-                  draggingCardKey.current = null;
-                  if (!key || folderIdFromKey(key) === folderId) return;
-                  void handleMove([key], folderId);
+                    event.dataTransfer.getData('text/plain');
+                  const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
+                  const resolved = keys.length > 0 ? keys : (draggingKeys.current ?? []);
+                  draggingKeys.current = null;
+                  const movable = resolved.filter((key) => folderIdFromKey(key) !== folderId);
+                  if (movable.length === 0) return;
+                  void handleMove(movable, folderId);
                 }}
               />
 

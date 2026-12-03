@@ -16,7 +16,7 @@ import {
   Picture,
   TrashBin,
 } from '@gravity-ui/icons';
-import { Dropdown, Label } from '@heroui/react';
+import { Checkbox, Dropdown, Label } from '@heroui/react';
 import { ItemCard } from '@heroui-pro/react';
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 
@@ -26,6 +26,8 @@ import { cn } from '@/lib/utils';
 import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 import {
   FILE_CARD_DRAG,
+  fileKey,
+  folderKey,
   fileAccessLabel,
   fileActionLabel,
   fileKind,
@@ -61,6 +63,9 @@ type FileGroupContentProps = {
   folderStats: Map<number, FolderStats>;
   owner: boolean;
   highlightedFileId: number | null;
+  multiSelect?: boolean;
+  pickedKeys?: string[];
+  onPick?: (key: string) => void;
   movingFileIds?: number[];
   movingFolderIds?: number[];
   onSortKey: (key: FileGroupSortKey) => void;
@@ -80,6 +85,37 @@ function folderSubtitle(stats?: FolderStats): string {
   if (stats.folders > 0) parts.push(foldersLabel(stats.folders));
   if (stats.files > 0) parts.push(filesLabel(stats.files));
   return parts.join(' · ');
+}
+
+function PickBox({
+  checked,
+  label,
+  onToggle,
+}: {
+  checked: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <span
+      className="inline-flex shrink-0"
+      onClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <Checkbox
+        aria-label={label}
+        isSelected={checked}
+        variant="primary"
+        onChange={onToggle}
+      >
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+        </Checkbox.Content>
+      </Checkbox>
+    </span>
+  );
 }
 
 function FileGlyph({ name, className }: { name: string; className?: string }) {
@@ -137,7 +173,11 @@ function FileMenu({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-0.5" onDragStart={(event) => event.stopPropagation()}>
+    <div
+      className="flex shrink-0 items-center gap-0.5"
+      onClick={(event) => event.stopPropagation()}
+      onDragStart={(event) => event.stopPropagation()}
+    >
       <ButtonIcon
         label={`${fileActionLabel(file)}: ${file.name}`}
         size="sm"
@@ -213,6 +253,9 @@ export function FileGroupContent({
   folderStats,
   owner,
   highlightedFileId,
+  multiSelect = false,
+  pickedKeys = [],
+  onPick,
   movingFileIds = [],
   movingFolderIds = [],
   onSortKey,
@@ -228,13 +271,35 @@ export function FileGroupContent({
   const [dropFolderId, setDropFolderId] = useState<number | null>(null);
   const droppedOnFolder = useRef(false);
 
+  const picked = new Set(pickedKeys);
+
   const openFolder = (folderId: number) => {
     if (droppedOnFolder.current) {
       droppedOnFolder.current = false;
       return;
     }
+    if (multiSelect) {
+      onPick?.(folderKey(folderId));
+      return;
+    }
     onOpenFolder(folderId);
   };
+
+  const openFile = (file: FileGroupFileItem) => {
+    if (multiSelect) {
+      onPick?.(fileKey(file.id));
+      return;
+    }
+    onOpenFile(file);
+  };
+
+  const pickedClass = (key: string) =>
+    multiSelect && picked.has(key) && 'bg-accent/10';
+
+  const pickBox = (key: string, label: string) =>
+    multiSelect ? (
+      <PickBox checked={picked.has(key)} label={label} onToggle={() => onPick?.(key)} />
+    ) : null;
 
   const folderDrag = (folderId: number) => ({
     onDragEnter: (event: DragEvent<HTMLElement>) => {
@@ -271,6 +336,7 @@ export function FileGroupContent({
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-muted text-left text-xs">
+              {multiSelect ? <th className="w-10 px-2 py-1.5" /> : null}
               <SortHeader label="Имя" active={sort.key === 'name'} dir={sort.dir} onPress={() => onSortKey('name')} />
               <SortHeader label="Тип" active={sort.key === 'type'} dir={sort.dir} onPress={() => onSortKey('type')} />
               <SortHeader label="Размер" active={sort.key === 'size'} dir={sort.dir} onPress={() => onSortKey('size')} />
@@ -285,11 +351,17 @@ export function FileGroupContent({
                 className={cn(
                   'hover:bg-surface-secondary/50 cursor-pointer',
                   dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
+                  pickedClass(folderKey(folder.id)),
                   movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
                 )}
                 onClick={() => openFolder(folder.id)}
                 {...folderDrag(folder.id)}
               >
+                {multiSelect ? (
+                  <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
+                    {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
+                  </td>
+                ) : null}
                 <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
                   <span className="flex min-w-0 items-center gap-2 text-left" title={folder.name}>
                     <Folder className="text-accent size-4 shrink-0" />
@@ -324,12 +396,19 @@ export function FileGroupContent({
                   'hover:bg-surface-secondary/40',
                   owner && 'cursor-grab active:cursor-grabbing',
                   highlightedFileId === file.id && 'bg-accent/10',
+                  pickedClass(fileKey(file.id)),
                   movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
                 )}
                 draggable={owner}
+                onClick={multiSelect ? () => openFile(file) : undefined}
                 onDragStart={(event) => onFileDragStart(file, event)}
                 onDragEnd={onFileDragEnd}
               >
+                {multiSelect ? (
+                  <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
+                    {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
+                  </td>
+                ) : null}
                 <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
                   <span className="flex min-w-0 items-center gap-2">
                     <FilePreview file={file} />
@@ -374,7 +453,11 @@ export function FileGroupContent({
         {folders.map((folder) => (
           <li
             key={folder.id}
-            className={cn('min-w-0', movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40')}
+            className={cn(
+              'min-w-0',
+              pickedClass(folderKey(folder.id)),
+              movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
+            )}
             {...folderDrag(folder.id)}
           >
             <IconTile
@@ -383,6 +466,7 @@ export function FileGroupContent({
               large={large}
               dropTarget={dropFolderId === folder.id}
               onOpen={() => openFolder(folder.id)}
+              mark={pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
               icon={<Folder className={cn('text-accent', large ? 'size-12' : 'size-8')} />}
               menu={
                 owner ? (
@@ -399,7 +483,11 @@ export function FileGroupContent({
         {files.map((file) => (
           <li
             key={file.id}
-            className={cn('min-w-0', movingFileIds.includes(file.id) && 'pointer-events-none opacity-40')}
+            className={cn(
+              'min-w-0',
+              pickedClass(fileKey(file.id)),
+              movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
+            )}
           >
             <IconTile
               title={file.name}
@@ -407,7 +495,8 @@ export function FileGroupContent({
               large={large}
               highlighted={highlightedFileId === file.id}
               draggable={owner}
-              onOpen={() => onOpenFile(file)}
+              onOpen={() => openFile(file)}
+              mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
               onDragStart={(event) => onFileDragStart(file, event)}
               onDragEnd={onFileDragEnd}
               icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
@@ -435,6 +524,7 @@ export function FileGroupContent({
           className={cn(
             'min-w-0 cursor-pointer rounded-2xl',
             dropFolderId === folder.id && 'ring-accent ring-2',
+            pickedClass(folderKey(folder.id)),
             movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
           )}
           onClick={() => openFolder(folder.id)}
@@ -444,6 +534,7 @@ export function FileGroupContent({
             className="border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors"
             variant="transparent"
           >
+            {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
             <ItemCard.Icon className="bg-accent/10 text-accent">
               <Folder />
             </ItemCard.Icon>
@@ -481,13 +572,17 @@ export function FileGroupContent({
               'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
               owner && 'cursor-grab active:cursor-grabbing',
               highlightedFileId === file.id && 'ring-accent ring-2',
+              pickedClass(fileKey(file.id)),
+              multiSelect && 'cursor-pointer',
               movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
             )}
             draggable={owner}
             variant="transparent"
+            onClick={multiSelect ? () => openFile(file) : undefined}
             onDragEnd={onFileDragEnd}
             onDragStart={(event) => onFileDragStart(file, event)}
           >
+            {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
             <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
               <FilePreview file={file} />
             </ItemCard.Icon>
@@ -541,6 +636,7 @@ function IconTile({
   subtitle,
   icon,
   menu,
+  mark,
   large,
   highlighted,
   dropTarget,
@@ -553,6 +649,7 @@ function IconTile({
   subtitle: string;
   icon: ReactNode;
   menu: ReactNode;
+  mark?: ReactNode;
   large: boolean;
   highlighted?: boolean;
   dropTarget?: boolean;
@@ -578,6 +675,7 @@ function IconTile({
         <span className="line-clamp-2 w-full text-sm font-medium">{title}</span>
         <span className="text-muted line-clamp-2 w-full text-xs">{subtitle}</span>
       </button>
+      {mark ? <span className="absolute top-1.5 start-1.5 z-10">{mark}</span> : null}
       {menu ? <span className="absolute top-1 end-1 z-10">{menu}</span> : null}
     </div>
   );
