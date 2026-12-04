@@ -328,6 +328,8 @@ export type DocumentsFlowState = {
   documentTypes: DocumentsFlowDocumentTypesState;
   create: DocumentsFlowCreateState;
   picker: DocumentsFlowPickerState;
+  /** Входящие со статусом получателя «Новый». Бейдж в меню. */
+  newIncomingCount: number;
   inDocuments: DocumentsFlowInDocumentsState;
   outDocuments: DocumentsFlowOutDocumentsState;
   incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;

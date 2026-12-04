@@ -40,6 +40,7 @@ import {
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,
+  newIncomingCountFetched,
   incomingDetailFetch,
   incomingDetailFetchError,
   markIncomingDocumentMissing,
@@ -185,16 +186,47 @@ export const fetchDocumentTypes = () =>
     }
   };
 
+let newIncomingCountTicket = 0;
+
+/** Сколько входящих ещё в статусе «Новый». Тот же список, страница из одной строки. */
+export const fetchNewIncomingCount = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const ticket = ++newIncomingCountTicket;
+    try {
+      const query = new URLSearchParams({
+        page: '1',
+        page_size: '1',
+        status: 'NEW',
+      });
+      const data = await apiFetch<IncomingDocumentsListResponse>(
+        documentsFlowUrl('/incoming', query),
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: authHeaders(getState().auth.accessToken),
+          isCustomErrorHandler: true,
+        },
+      );
+      if (ticket !== newIncomingCountTicket) return;
+      dispatch(newIncomingCountFetched(data.pagination.total_items));
+    } catch {
+      // бейдж фоновый: тост на каждом тике только шумит
+    }
+  };
+
 export interface FetchIncomingDocumentsParams {
   page?: number;
   pageSize?: number;
   filters?: Partial<IncomingDocumentsFilters>;
+  /** Не прятать список за спиннер: фоновое обновление после уведомления. */
+  silent?: boolean;
 }
 
 export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const silent = params.silent === true;
     try {
-      dispatch(incomingListFetch());
+      if (!silent) dispatch(incomingListFetch());
       const state = getState().documentsFlow.inDocuments;
       const page = params.page ?? state.page ?? DEFAULT_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -220,12 +252,14 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          isCustomErrorHandler: silent,
         },
       );
 
       dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
       return data;
     } catch (e: unknown) {
+      if (silent) return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingListFetchError(message));
       throw e;
@@ -465,14 +499,25 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
           isCustomErrorHandler: true,
         },
       );
-      if (getState().documentsFlow.inDocuments.selectedDocumentId !== id) return;
-      syncIncomingFromDetailResponse(dispatch, data);
+      const knownStatus = getState().documentsFlow.inDocuments.items.find(
+        (row) => row.document?.id === id,
+      )?.recipientStatus;
+      const stillSelected = getState().documentsFlow.inDocuments.selectedDocumentId === id;
+      if (stillSelected) {
+        syncIncomingFromDetailResponse(dispatch, data);
+      }
+      // Открытие переводит «Новый» в «Просмотрен» на сервере. Строки могло не быть на странице.
+      if (knownStatus === 'NEW' || (knownStatus == null && data.userRecipient?.status === 'VIEWED')) {
+        void dispatch(fetchNewIncomingCount());
+      }
+      if (!stillSelected) return;
       return data;
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
       if (isNotFoundError(e)) {
         if (getState().documentsFlow.inDocuments.selectedDocumentId === id) {
           dispatch(markIncomingDocumentMissing(id));
+          void dispatch(fetchNewIncomingCount());
         }
         return;
       }
@@ -529,6 +574,7 @@ export const leaveDocumentExecutor = (id: number) =>
       headers: authHeaders(accessToken),
     });
     dispatch(removeIncomingExecutorRow(id));
+    void dispatch(fetchNewIncomingCount());
   };
 
 export const publishOutgoingDocument = (id: number) =>

@@ -25,6 +25,7 @@ export function DashboardSidebarItem({
   pathname,
 }: DashboardSidebarItemProps) {
   const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
+  const newIncomingCount = useAppSelector((state) => state.documentsFlow.newIncomingCount);
   const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionQueue.length);
   const Icon = item.icon;
   const fullHref = basePath + item.href;
@@ -35,8 +36,15 @@ export function DashboardSidebarItem({
 
   const isItemDisabled = Boolean(item.disabled);
   const isAckItem = item.href === '/acknowledgment';
+  const isIncomingItem = item.href === '/document-in';
   const isPurchaseItem = item.href === '/purchases';
-  const liveCount = isAckItem ? pendingCount : isPurchaseItem ? purchaseDecisionCount : 0;
+  const liveCount = isAckItem
+    ? pendingCount
+    : isIncomingItem
+      ? newIncomingCount
+      : isPurchaseItem
+        ? purchaseDecisionCount
+        : 0;
   const shownBadge = liveCount > 0 ? badgeText(liveCount) : item.badge;
 
   return (
@@ -57,10 +65,10 @@ export function DashboardSidebarItem({
       {shownBadge ? (
         <Sidebar.MenuChip>
           <Chip
+            className={liveCount > 0 ? 'font-bold text-white' : undefined}
             color={liveCount > 0 ? 'danger' : 'success'}
             size="sm"
             variant={liveCount > 0 ? 'primary' : 'soft'}
-            className={liveCount > 0 ? 'font-bold text-white' : undefined}
           >
             {shownBadge}
           </Chip>
