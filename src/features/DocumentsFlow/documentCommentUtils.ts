@@ -32,6 +32,27 @@ export function getOversizedDocumentCommentFiles(files: File[]): File[] {
   return files.filter((file) => file.size > MAX_DOCUMENT_COMMENT_FILE_SIZE_BYTES);
 }
 
+export function renameDocumentCommentFile(
+  documentId: number,
+  fileId: number,
+  filename: string,
+): Promise<DocumentCommentFileDto> {
+  const accessToken = store.getState().auth.accessToken;
+
+  return apiFetch<DocumentCommentFileDto>(
+    documentsFlowUrl(`/documents/${documentId}/comments/files/${fileId}`),
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ filename }),
+    },
+  );
+}
+
 export async function downloadDocumentCommentFile(
   documentId: number,
   file: DocumentCommentFileDto,

@@ -7,8 +7,11 @@ import {
   shouldApplyTextFilter,
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setIncomingFilters, setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
-import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
+import { setIncomingFilters, setIncomingPage, markIncomingDocumentMissing } from '@/redux/documentsFlow/documentsFlowSlice';
+import {
+  fetchIncomingDocument,
+  fetchIncomingDocuments,
+} from '@/redux/documentsFlow/documentsFlowThunk';
 
 const ADVANCED_EMPTY = {
   creator: '',
@@ -21,6 +24,9 @@ export type IncomingAdvancedFilterKey = keyof typeof ADVANCED_EMPTY;
 export function useIncomingDocumentsAutoFilter() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.documentsFlow.inDocuments.filters);
+  const selectedDocumentId = useAppSelector(
+    (state) => state.documentsFlow.inDocuments.selectedDocumentId,
+  );
 
   const [nameDraft, setNameDraft] = useState(filters.name);
   const [creatorDraft, setCreatorDraft] = useState(filters.creator);
@@ -106,8 +112,17 @@ export function useIncomingDocumentsAutoFilter() {
   );
 
   const handleRefresh = useCallback(() => {
-    void dispatch(fetchIncomingDocuments());
-  }, [dispatch]);
+    void (async () => {
+      const data = await dispatch(fetchIncomingDocuments());
+      if (selectedDocumentId == null || !data) return;
+      const stillThere = data.items.some((row) => row.document?.id === selectedDocumentId);
+      if (!stillThere) {
+        dispatch(markIncomingDocumentMissing(selectedDocumentId));
+        return;
+      }
+      void dispatch(fetchIncomingDocument(selectedDocumentId));
+    })();
+  }, [dispatch, selectedDocumentId]);
 
   const handleResetAdvanced = useCallback(() => {
     setCreatorDraft('');

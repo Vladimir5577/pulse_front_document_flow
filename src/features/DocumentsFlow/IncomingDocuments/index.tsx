@@ -12,6 +12,7 @@ import '../documentsFlowResizable.css';
 
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
+  clearIncomingDocumentMissing,
   resetIncomingDetail,
   setIncomingSelectedDocument,
 } from '@/redux/documentsFlow/documentsFlowSlice';
@@ -40,6 +41,9 @@ export default function IncomingDocuments() {
   const searchParams = useSearchParams();
   const selectedDocumentId = useAppSelector(
     (state) => state.documentsFlow.inDocuments.selectedDocumentId,
+  );
+  const closedDocumentId = useAppSelector(
+    (state) => state.documentsFlow.inDocuments.closedDocumentId,
   );
 
   const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
@@ -78,7 +82,17 @@ export default function IncomingDocuments() {
   }, [syncUrl]);
 
   useEffect(() => {
+    if (closedDocumentId == null) return;
     const docFromUrl = parseDocumentId(searchParams.get('doc'));
+    if (docFromUrl === closedDocumentId) {
+      syncUrl(null);
+    }
+    dispatch(clearIncomingDocumentMissing());
+  }, [closedDocumentId, dispatch, searchParams, syncUrl]);
+
+  useEffect(() => {
+    const docFromUrl = parseDocumentId(searchParams.get('doc'));
+    if (closedDocumentId != null && docFromUrl === closedDocumentId) return;
     if (docFromUrl === selectedDocumentId) return;
 
     if (docFromUrl) {
@@ -90,7 +104,7 @@ export default function IncomingDocuments() {
       dispatch(setIncomingSelectedDocument(null));
       dispatch(resetIncomingDetail());
     }
-  }, [dispatch, searchParams, selectedDocumentId]);
+  }, [closedDocumentId, dispatch, searchParams, selectedDocumentId]);
 
   // Below lg: list or full-screen detail (no cramped split).
   if (!isLg) {
@@ -101,6 +115,7 @@ export default function IncomingDocuments() {
             <IncomingDocumentDetailPanel
               documentId={selectedDocumentId}
               onBack={handleBackToList}
+              onClosed={handleBackToList}
             />
           </div>
         </div>
@@ -160,7 +175,10 @@ export default function IncomingDocuments() {
         >
           <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
             {isDetailCollapsed ? null : selectedDocumentId ? (
-              <IncomingDocumentDetailPanel documentId={selectedDocumentId} />
+              <IncomingDocumentDetailPanel
+                documentId={selectedDocumentId}
+                onClosed={handleBackToList}
+              />
             ) : (
               <div className="text-muted flex min-h-full flex-1 items-center justify-center gap-4 p-6 text-center text-sm">
                 Выберете документ для просмотра

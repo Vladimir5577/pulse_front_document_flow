@@ -1,5 +1,7 @@
 import { TruncatedTextTooltip } from '@/components/TruncatedTextTooltip';
+import { cn } from '@/lib/utils';
 
+import { documentDeadlineClassName, formatDocumentDeadline } from '../DocumentDetail/documentDetailUtils';
 import { DocumentStatusChip } from '../DocumentDetail/DocumentStatusChip';
 import { DocumentTypeIcon } from '../DocumentTypeIcon';
 
@@ -51,4 +53,18 @@ export function DocumentOrganizationCell({
   organizationName,
 }: DocumentOrganizationCellProps) {
   return <TruncatedTextTooltip text={organizationPath ?? organizationName} />;
+}
+
+type DocumentDeadlineCellProps = {
+  deadline?: string | null;
+  /** Статус строки: у входящих — статус получателя, у исходящих — статус документа. */
+  status?: string | null;
+};
+
+export function DocumentDeadlineCell({ deadline, status }: DocumentDeadlineCellProps) {
+  return (
+    <span className={cn('text-sm whitespace-nowrap', documentDeadlineClassName(deadline, status))}>
+      {formatDocumentDeadline(deadline)}
+    </span>
+  );
 }

@@ -10,7 +10,12 @@ import { cn } from '@/lib/utils';
 import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import { DocumentStatusChip } from './DocumentStatusChip';
-import { fmt, formatDateTime, formatDocumentDeadline } from './documentDetailUtils';
+import {
+  documentDeadlineClassName,
+  fmt,
+  formatDateTime,
+  formatDocumentDeadline,
+} from './documentDetailUtils';
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -63,7 +68,14 @@ export function DocumentInfoSection({
       />
       <InfoRow label="Дата создания" value={formatDateTime(document.createdAt)} />
       <InfoRow label="Дата обновления" value={formatDateTime(document.updatedAt)} />
-      <InfoRow label="Срок выполнения" value={formatDocumentDeadline(document.deadline)} />
+      <InfoRow
+        label="Срок выполнения"
+        value={
+          <span className={documentDeadlineClassName(document.deadline, document.status)}>
+            {formatDocumentDeadline(document.deadline)}
+          </span>
+        }
+      />
       <InfoRow label="Создал" value={fmt(document.createdBy?.fullName)} />
       <InfoRow label="Описание" value={fmt(document.description)} />
     </>

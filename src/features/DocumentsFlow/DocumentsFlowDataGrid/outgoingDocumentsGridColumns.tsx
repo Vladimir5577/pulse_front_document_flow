@@ -1,6 +1,7 @@
 import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import {
+  DocumentDeadlineCell,
   DocumentNameCell,
   DocumentStatusCell,
 } from './DocumentsFlowDataGridCells';
@@ -67,6 +68,17 @@ export const OUTGOING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<DocumentLi
     cell: (row) => (
       <span className="text-foreground text-sm">{row.isPublished ? 'Да' : 'Нет'}</span>
     ),
+  },
+  {
+    id: 'deadline',
+    header: 'Срок выполнения',
+    align: 'center',
+    allowsSorting: true,
+    minWidth: 148,
+    visibility: { sm: true },
+    cellClassName: 'whitespace-nowrap',
+    sortFn: (a, b) => compareDates(a.deadline, b.deadline),
+    cell: (row) => <DocumentDeadlineCell deadline={row.deadline} status={row.status} />,
   },
   {
     id: 'createdAt',

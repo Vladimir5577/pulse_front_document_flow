@@ -101,6 +101,7 @@ export default function OutgoingDocuments() {
             <OutgoingDocumentDetailPanel
               documentId={selectedDocumentId}
               onBack={handleBackToList}
+              onClosed={handleBackToList}
             />
           </div>
         </div>
@@ -160,7 +161,10 @@ export default function OutgoingDocuments() {
         >
           <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
             {isDetailCollapsed ? null : selectedDocumentId ? (
-              <OutgoingDocumentDetailPanel documentId={selectedDocumentId} />
+              <OutgoingDocumentDetailPanel
+                documentId={selectedDocumentId}
+                onClosed={handleBackToList}
+              />
             ) : (
               <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
                 Выберете документ для просмотра

@@ -2,11 +2,13 @@
 
 import {
   ArrowDownToLine,
+  EllipsisVertical,
   Eye,
   FileArrowRight,
   Pencil,
   Plus,
   SealCheck,
+  Text,
   TrashBin,
 } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
@@ -14,8 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { ButtonIcon } from '@/components/ButtonIcon';
-import { useConfirm } from '@/components/Dialog';
+import { useConfirm, usePrompt } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
@@ -33,11 +34,13 @@ import {
   deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
   outgoingAttachmentDownloadPath,
+  renameOutgoingDocumentAttachment,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
 import {
   documentCommentFileDownloadPath,
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
+  renameDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
 import { formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
@@ -112,7 +115,9 @@ export function DocumentFilesSection({
   const dispatch = useAppDispatch();
   const router = useRouter();
   const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
   const [isBusy, setIsBusy] = useState(false);
+  const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
@@ -255,6 +260,34 @@ export function DocumentFilesSection({
     }
   };
 
+  const handleRename = async (item: DocumentIndexedFile) => {
+    const ext = getFileExtension(item.filename);
+    const next = await promptDialog({
+      title: ext ? `Переименовать (.${ext})` : 'Переименовать',
+      label: 'Имя файла',
+      defaultValue: item.filename,
+      required: true,
+      confirmLabel: 'Сохранить',
+    });
+    const filename = next?.trim();
+    if (!filename || filename === item.filename) return;
+
+    setRenamingKey(item.key);
+    try {
+      if (item.source === 'document') {
+        await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+      } else {
+        await renameDocumentCommentFile(documentId, item.id, filename);
+      }
+      await refreshFiles();
+      toast.success('Файл переименован');
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setRenamingKey(null);
+    }
+  };
+
   const handleDeleteDocumentFile = async (item: DocumentIndexedFile) => {
     if (!canEdit || item.source !== 'document') return;
 
@@ -345,7 +378,8 @@ export function DocumentFilesSection({
                   const isDownloading = downloadingKey === file.key;
                   const isDeleting = deletingId === file.id && file.source === 'document';
                   const isConverting = convertingId === file.id && file.source === 'document';
-                  const actionsDisabled = isBusy || isDownloading || isDeleting || isConverting;
+                  const isRenaming = renamingKey === file.key;
+                  const actionsDisabled = isBusy || isDownloading || isDeleting || isConverting || isRenaming;
                   const meta = formatFileMeta(file);
                   const canPreview = canPreviewDocumentFile(file);
                   const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
@@ -388,90 +422,82 @@ export function DocumentFilesSection({
                             ) : null}
                           </span>
                         </Button>
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          {canOpenEditor ? (
-                            <ButtonIcon
-                              label="Редактировать"
-                              isDisabled={actionsDisabled}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() =>
-                                router.push(
-                                  file.source === 'comment'
-                                    ? documentCommentFileEditPath(documentId, file.id, direction)
-                                    : `/document-out/${documentId}/files/${file.id}/edit`,
-                                )
-                              }
-                            >
-                              <Pencil className="size-3.5" />
-                            </ButtonIcon>
-                          ) : null}
-                          {file.source === 'document' && ext === 'pdf' ? (
-                            <ButtonIcon
-                              label="Подписать и Скачать с подписями"
-                              isDisabled={actionsDisabled}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => setSignFile(file)}
-                            >
-                              <SealCheck className="size-3.5" />
-                            </ButtonIcon>
-                          ) : null}
-                          {canEdit && file.source === 'document' && ext === 'docx' ? (
-                            <ButtonIcon
-                              label="Конвертировать для подписи в .pdf"
-                              isDisabled={actionsDisabled}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => void handleConvertToPdf(file)}
-                            >
-                              {isConverting ? (
-                                <Spinner size="sm" color="accent" />
-                              ) : (
-                                <FileArrowRight className="size-3.5" />
-                              )}
-                            </ButtonIcon>
-                          ) : null}
-                          {canPreview ? (
-                            <ButtonIcon
-                              label="Просмотреть"
-                              isDisabled={actionsDisabled}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => setPreviewFile(file)}
-                            >
-                              <Eye className="size-3.5" />
-                            </ButtonIcon>
-                          ) : null}
-                          <ButtonIcon
-                            label="Скачать"
+                        <Dropdown>
+                          <Button
+                            isIconOnly
+                            aria-label={`Действия с файлом «${file.filename}»`}
                             isDisabled={actionsDisabled}
                             size="sm"
                             variant="ghost"
-                            onPress={() => void handleDownload(file)}
                           >
-                            {isDownloading ? (
+                            {isDownloading || isDeleting || isConverting || isRenaming ? (
                               <Spinner size="sm" color="accent" />
                             ) : (
-                              <ArrowDownToLine className="size-3.5" />
+                              <EllipsisVertical className="size-4" />
                             )}
-                          </ButtonIcon>
-                          {canEdit && file.source === 'document' ? (
-                            <ButtonIcon
-                              label="Удалить"
-                              isDisabled={actionsDisabled}
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => void handleDeleteDocumentFile(file)}
+                          </Button>
+                          <Dropdown.Popover placement="bottom end" className="min-w-[260px]">
+                            <Dropdown.Menu
+                              aria-label={`Действия с файлом «${file.filename}»`}
+                              onAction={(key) => {
+                                if (key === 'edit') {
+                                  router.push(
+                                    file.source === 'comment'
+                                      ? documentCommentFileEditPath(documentId, file.id, direction)
+                                      : `/document-out/${documentId}/files/${file.id}/edit`,
+                                  );
+                                }
+                                if (key === 'rename') void handleRename(file);
+                                if (key === 'sign') setSignFile(file);
+                                if (key === 'pdf') void handleConvertToPdf(file);
+                                if (key === 'preview') setPreviewFile(file);
+                                if (key === 'download') void handleDownload(file);
+                                if (key === 'delete') void handleDeleteDocumentFile(file);
+                              }}
                             >
-                              {isDeleting ? (
-                                <Spinner size="sm" color="accent" />
-                              ) : (
-                                <TrashBin className="size-3.5" />
-                              )}
-                            </ButtonIcon>
-                          ) : null}
-                        </div>
+                              {canOpenEditor ? (
+                                <Dropdown.Item id="edit" textValue="Редактировать">
+                                  <Pencil className="text-muted size-4 shrink-0" />
+                                  <Label>Редактировать</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                              {canOpenEditor ? (
+                                <Dropdown.Item id="rename" textValue="Переименовать">
+                                  <Text className="text-muted size-4 shrink-0" />
+                                  <Label>Переименовать</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                              {file.source === 'document' && ext === 'pdf' ? (
+                                <Dropdown.Item id="sign" textValue="Подписать и скачать с подписями">
+                                  <SealCheck className="text-muted size-4 shrink-0" />
+                                  <Label>Подписать и скачать с подписями</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                              {canEdit && file.source === 'document' && ext === 'docx' ? (
+                                <Dropdown.Item id="pdf" textValue="Конвертировать для подписи в PDF">
+                                  <FileArrowRight className="text-muted size-4 shrink-0" />
+                                  <Label>Конвертировать для подписи в PDF</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                              {canPreview ? (
+                                <Dropdown.Item id="preview" textValue="Просмотреть">
+                                  <Eye className="text-muted size-4 shrink-0" />
+                                  <Label>Просмотреть</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                              <Dropdown.Item id="download" textValue="Скачать">
+                                <ArrowDownToLine className="text-muted size-4 shrink-0" />
+                                <Label>Скачать</Label>
+                              </Dropdown.Item>
+                              {canEdit && file.source === 'document' ? (
+                                <Dropdown.Item id="delete" textValue="Удалить" variant="danger">
+                                  <TrashBin className="text-danger size-4 shrink-0" />
+                                  <Label>Удалить</Label>
+                                </Dropdown.Item>
+                              ) : null}
+                            </Dropdown.Menu>
+                          </Dropdown.Popover>
+                        </Dropdown>
                       </div>
                     </li>
                   );

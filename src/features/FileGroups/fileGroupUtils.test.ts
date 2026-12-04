@@ -19,6 +19,10 @@ import {
   folderIdFromKey,
   folderKey,
   foldersLabel,
+  readFileGroupContentView,
+  readFileGroupSort,
+  sortFileGroupFiles,
+  sortFileGroupFolders,
   formatFileSize,
   isImageFile,
   isOfficeFile,
@@ -182,5 +186,41 @@ describe('fileGroupUtils', () => {
     // файл в корне: сброс на него — тоже в корень, не «внутрь файла»
     expect(dropTargetFolderId(fileNode, 'on')).toBeNull();
     expect(dropTargetFolderId(undefined, 'on')).toBeUndefined();
+  });
+
+  it('сортирует файлы по имени, типу и размеру, папки отдельно', () => {
+    const files = [
+      file({ id: 1, name: 'б.xlsx', size: 10 }),
+      file({ id: 2, name: 'а.pdf', size: 30 }),
+      file({ id: 3, name: 'файл 10.docx', size: 20 }),
+      file({ id: 4, name: 'файл 2.docx', size: 20 }),
+    ];
+    expect(sortFileGroupFiles(files, { key: 'name', dir: 'asc' }).map((item) => item.name)).toEqual([
+      'а.pdf',
+      'б.xlsx',
+      'файл 2.docx',
+      'файл 10.docx',
+    ]);
+    expect(sortFileGroupFiles(files, { key: 'type', dir: 'asc' }).map((item) => item.id)).toEqual([
+      4, 3, 2, 1,
+    ]);
+    expect(sortFileGroupFiles(files, { key: 'size', dir: 'desc' }).map((item) => item.id)).toEqual([
+      2, 4, 3, 1,
+    ]);
+
+    const folders = [
+      { id: 1, name: 'Я', parentId: null },
+      { id: 2, name: 'А', parentId: null },
+    ];
+    const counts = new Map([[1, 1], [2, 5]]);
+    expect(
+      sortFileGroupFolders(folders, { key: 'size', dir: 'desc' }, (id) => counts.get(id) ?? 0).map(
+        (item) => item.id,
+      ),
+    ).toEqual([2, 1]);
+    expect(readFileGroupContentView('icons-lg')).toBe('icons-lg');
+    expect(readFileGroupContentView('tiles')).toBe('list');
+    expect(readFileGroupSort('size:desc')).toEqual({ key: 'size', dir: 'desc' });
+    expect(readFileGroupSort('nope')).toEqual({ key: 'name', dir: 'asc' });
   });
 });

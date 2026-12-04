@@ -182,6 +182,8 @@ export interface DocumentPermissionsDto {
   canChangeRecipientStatus: boolean;
   canComment?: boolean;
   canViewRecipientHistory?: boolean;
+  /** Исполнитель может убрать только свою строку. */
+  canLeave?: boolean;
 }
 
 export interface DocumentStatusChoiceDto {
@@ -221,8 +223,8 @@ export interface IncomingDocumentDetailResponse {
 export interface UpdateOutgoingDocumentRequest {
   name: string;
   description?: string;
-  organizationId: number;
-  status: 'DRAFT' | 'NEW';
+  organizationId?: number;
+  status?: string;
   deadline?: string | null;
   isPublished?: boolean;
 }
@@ -280,6 +282,8 @@ export type DocumentsFlowInDocumentsState = {
   filters: IncomingDocumentsFilters;
   /** Открытый документ в master-detail (правая панель). */
   selectedDocumentId: number | null;
+  /** Документ снят с открытия: его уже нет (удалён). Страница убирает ?doc=. */
+  closedDocumentId: number | null;
 };
 
 export type DocumentsFlowOutDocumentsState = {

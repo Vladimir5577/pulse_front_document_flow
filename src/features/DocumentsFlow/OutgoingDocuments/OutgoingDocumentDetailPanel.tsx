@@ -1,11 +1,12 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { ChevronDown } from '@gravity-ui/icons';
+import { ChevronDown, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import {
   Badge,
   Button,
+  Dropdown,
   Input,
   Label,
   DisclosureGroup,
@@ -14,6 +15,8 @@ import {
   TextArea,
   TextField,
 } from '@heroui/react';
+
+import { useConfirm, usePrompt } from '@/components/Dialog';
 
 import { toast } from '@/components/Toast';
 import { DocumentChatSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentChatSection';
@@ -32,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
+  deleteOutgoingDocument,
   fetchOutgoingDocument,
   publishOutgoingDocument,
   updateOutgoingDocument,
@@ -48,6 +52,7 @@ const ORGANIZATIONS_PAGE_SIZE = 100;
 type OutgoingDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  onClosed?: () => void;
 };
 
 function recipientsToUsers(
@@ -61,8 +66,11 @@ function recipientsToUsers(
 export function OutgoingDocumentDetailPanel({
   documentId,
   onBack,
+  onClosed,
 }: OutgoingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data, loading, error } = useAppSelector(
     (state) => state.documentsFlow.outgoingDetail,
@@ -241,6 +249,49 @@ export function OutgoingDocumentDetailPanel({
     }
   };
 
+  const handleRename = async () => {
+    if (!canEdit) return;
+    const next = await promptDialog({
+      title: 'Переименовать документ',
+      label: 'Название',
+      defaultValue: data?.document.name ?? name,
+      required: true,
+      confirmLabel: 'Сохранить',
+    });
+    const nextName = next?.trim();
+    if (!nextName || nextName === (data?.document.name ?? '')) return;
+    setSaving(true);
+    try {
+      await dispatch(updateOutgoingDocument(documentId, { name: nextName }));
+      toast.success('Документ переименован');
+    } catch {
+      // apiFetch toast
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!canEdit) return;
+    const title = data?.document.name ?? 'документ';
+    const ok = await confirmDialog({
+      title: `Удалить документ «${title}»?`,
+      message:
+        'Документ пропадёт из списков у вас и у участников. Восстановить его в интерфейсе нельзя.',
+      confirmLabel: 'Удалить документ',
+      danger: true,
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      await dispatch(deleteOutgoingDocument(documentId));
+      toast.success('Документ удалён');
+      onClosed?.();
+    } catch {
+      setSaving(false);
+    }
+  };
+
   const doc = data?.document;
   const detailMatches = doc?.id === documentId;
 
@@ -292,18 +343,53 @@ export function OutgoingDocumentDetailPanel({
                 </p>
               </div>
             </div>
-            {canPublish ? (
-              <Button
-                id="tour-outgoing-publish-btn"
-                className="shrink-0"
-                isDisabled={publishing}
-                size="sm"
-                variant="primary"
-                onPress={() => void handlePublish()}
-              >
-                {publishing ? <Spinner color="accent" size="sm" /> : null}
-                Опубликовать
-              </Button>
+            {canPublish || canEdit ? (
+              <div className="flex shrink-0 items-center gap-1">
+                {canPublish ? (
+                  <Button
+                    id="tour-outgoing-publish-btn"
+                    className="shrink-0"
+                    isDisabled={publishing}
+                    size="sm"
+                    variant="primary"
+                    onPress={() => void handlePublish()}
+                  >
+                    {publishing ? <Spinner color="accent" size="sm" /> : null}
+                    Опубликовать
+                  </Button>
+                ) : null}
+                {canEdit ? (
+                  <Dropdown>
+                    <Button
+                      isIconOnly
+                      aria-label="Действия с документом"
+                      isDisabled={saving}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <EllipsisVertical className="size-4" />
+                    </Button>
+                    <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+                      <Dropdown.Menu
+                        aria-label="Действия с документом"
+                        onAction={(key) => {
+                          if (key === 'rename') void handleRename();
+                          if (key === 'delete') void handleDelete();
+                        }}
+                      >
+                        <Dropdown.Item id="rename" textValue="Переименовать">
+                          <Pencil className="text-muted size-4 shrink-0" />
+                          <Label>Переименовать</Label>
+                        </Dropdown.Item>
+                        <Dropdown.Item id="delete" textValue="Удалить документ" variant="danger">
+                          <TrashBin className="text-danger size-4 shrink-0" />
+                          <Label>Удалить документ</Label>
+                        </Dropdown.Item>
+                      </Dropdown.Menu>
+                    </Dropdown.Popover>
+                  </Dropdown>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
@@ -509,11 +595,15 @@ export function OutgoingDocumentDetailPanel({
           </>
         ) : (
           <DocumentParticipantsSection
+            canEdit={canEdit}
+            canLeave={data.permissions.canLeave}
             canViewHistory={data.permissions.canEdit}
+            createdById={data.document.createdBy?.id ?? null}
             direction="outgoing"
             documentId={documentId}
             executors={data.executors}
             recipients={data.recipients}
+            onClosed={onClosed}
           />
         )}
       </Tabs.Panel>

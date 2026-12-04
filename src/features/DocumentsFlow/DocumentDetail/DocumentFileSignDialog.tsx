@@ -1,9 +1,11 @@
 'use client';
 
-import { Button, Modal, Spinner } from '@heroui/react';
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { ArrowDownToLine } from '@gravity-ui/icons';
+import { Button, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
+import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 
 import {
+  confirmAttachmentSignPassword,
   fetchAttachmentSignatures,
   signAttachment,
   signedAttachmentPath,
@@ -38,17 +40,27 @@ export function DocumentFileSignDialog({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [passwordOk, setPasswordOk] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (isOpen) return;
+    setPassword('');
+    setPasswordOk(false);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !passwordOk) return;
     void fetchAttachmentSignatures(documentId, fileId).then(
       setSignatures,
       () => undefined,
     );
-  }, [documentId, fileId, isOpen]);
+  }, [documentId, fileId, isOpen, passwordOk]);
 
   useEffect(() => {
-    if (!isOpen || !pagesEl) return;
+    if (!isOpen || !passwordOk || !pagesEl) return;
 
     let cancelled = false;
     let destroy: (() => Promise<void>) | null = null;
@@ -72,19 +84,24 @@ export function DocumentFileSignDialog({
       destroy = () => task.destroy();
       const pdf = await task.promise;
 
-      const width = pagesEl.clientWidth;
+      const hostWidth = pagesEl.parentElement?.clientWidth ?? pagesEl.clientWidth;
+      // Как страница docx-preview: лист A4 по центру, не на всю ширину окна.
+      const cssWidth = Math.min(794, Math.max(280, hostWidth - 64));
       const ratio = window.devicePixelRatio || 1;
       const canvases: HTMLCanvasElement[] = [];
       for (let n = 1; n <= pdf.numPages; n++) {
         const page = await pdf.getPage(n);
+        const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({
-          scale: (width / page.getViewport({ scale: 1 }).width) * ratio,
+          scale: (cssWidth / base.width) * ratio,
         });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
+        canvas.style.width = `${cssWidth}px`;
+        canvas.style.height = `${viewport.height / ratio}px`;
         canvas.dataset.page = String(n);
-        canvas.className = 'mb-3 block w-full cursor-crosshair bg-white shadow';
+        canvas.className = 'cursor-crosshair bg-white shadow-[0_0_10px_rgba(0,0,0,0.5)]';
         await page.render({ canvas, viewport }).promise;
         if (cancelled) return;
         canvases.push(canvas);
@@ -102,7 +119,7 @@ export function DocumentFileSignDialog({
       cancelled = true;
       void destroy?.();
     };
-  }, [documentId, fileId, isOpen, pagesEl, version]);
+  }, [documentId, fileId, isOpen, pagesEl, passwordOk, version]);
 
   const run = useCallback(
     async (action: () => Promise<DocumentFileSignatureDto[]>) => {
@@ -119,17 +136,44 @@ export function DocumentFileSignDialog({
     [],
   );
 
+  const handleConfirmPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!password || checking) return;
+    setChecking(true);
+    try {
+      await confirmAttachmentSignPassword(documentId, fileId, password);
+      setPasswordOk(true);
+    } catch {
+      // apiFetch показывает toast
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const handlePageClick = (event: MouseEvent<HTMLDivElement>) => {
     const canvas = (event.target as HTMLElement).closest('canvas');
-    if (!canvas || busy || loading) return;
+    if (!canvas || busy || loading || !passwordOk) return;
     const rect = canvas.getBoundingClientRect();
     void run(() =>
       signAttachment(documentId, fileId, {
         page: Number(canvas.dataset.page),
         x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
         y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+        password,
       }),
     );
+  };
+
+  const handleDownloadSigned = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      await downloadAuthedFile(signedAttachmentPath(documentId, fileId), filename);
+    } catch {
+      // файл не собрался — кнопку просто возвращаем
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const mine = signatures.some((s) => s.isMine);
@@ -137,57 +181,121 @@ export function DocumentFileSignDialog({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container
-        placement="top"
-        className="max-sm:items-stretch max-sm:p-0"
+        placement={passwordOk ? 'top' : 'auto'}
+        className={passwordOk ? 'max-sm:items-stretch max-sm:p-0' : 'max-sm:justify-end max-sm:p-0'}
       >
-        <Modal.Dialog className="flex h-[90dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none sm:max-w-[min(96vw,1000px)]">
+        <Modal.Dialog
+          className={
+            passwordOk
+              ? 'flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]'
+              : 'w-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-md'
+          }
+        >
           <Modal.CloseTrigger />
-          <Modal.Header className="flex-wrap gap-2 pe-10">
-            <Modal.Heading className="min-w-0 flex-1 truncate">
-              {filename}
-            </Modal.Heading>
-            <Button
-              isDisabled={busy}
-              size="sm"
-              variant="secondary"
-              onPress={() =>
-                void downloadAuthedFile(
-                  signedAttachmentPath(documentId, fileId),
-                  filename,
-                ).catch(() => undefined)
-              }
-            >
-              Скачать с подписями
-            </Button>
-          </Modal.Header>
-          <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3">
-            <p className="text-foreground text-sm font-bold">
-              {mine
-                ? 'Клик по странице перенесёт ваш штамп.'
-                : 'Нажмите на место на странице, где поставить штамп «Подписано».'}
-            </p>
-            {signatures.length > 0 ? (
-              <ul className="text-sm">
-                {signatures.map((s) => (
-                  <li key={s.id}>
-                    {s.user?.fullName ?? '—'} · стр. {s.page} ·{' '}
-                    {formatDateTime(s.createdAt)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {failed ? (
-              <p className="text-muted text-sm">Не удалось загрузить PDF</p>
-            ) : null}
-            <div className="relative min-h-0 flex-1 overflow-auto">
-              {loading || busy ? (
-                <div className="bg-background/60 absolute inset-0 z-10 flex items-start justify-center pt-10">
-                  <Spinner color="accent" size="lg" />
+          {passwordOk ? (
+            <>
+              <Modal.Header className="shrink-0 gap-2 pe-10">
+                <Modal.Heading className="min-w-0 truncate">{filename}</Modal.Heading>
+                <div className="flex items-center gap-1">
+                  <Button
+                    isDisabled={busy || downloading}
+                    size="sm"
+                    variant="outline"
+                    onPress={() => void handleDownloadSigned()}
+                  >
+                    {downloading ? (
+                      <Spinner color="current" size="sm" />
+                    ) : (
+                      <ArrowDownToLine className="size-4" />
+                    )}
+                    Скачать с подписями
+                  </Button>
                 </div>
-              ) : null}
-              <div ref={setPagesEl} onClick={handlePageClick} />
-            </div>
-          </Modal.Body>
+              </Modal.Header>
+              <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch gap-2 !overflow-hidden">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="text-muted text-xs">
+                    {mine
+                      ? 'Нажмите на страницу, чтобы перенести свой штамп.'
+                      : 'Нажмите на страницу, где поставить штамп «Подписано».'}
+                  </p>
+                  {signatures.length > 0 ? (
+                    <ul className="flex gap-2 overflow-x-auto">
+                      {signatures.map((s) => (
+                        <li
+                          key={s.id}
+                          className="border-border bg-background shrink-0 rounded-full border px-2.5 py-0.5 text-xs"
+                        >
+                          <span className="font-medium">{s.user?.fullName ?? '—'}</span>
+                          <span className="text-muted">
+                            {' '}
+                            · стр. {s.page} · {formatDateTime(s.createdAt)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+                {failed ? <p className="text-muted text-sm">Не удалось загрузить PDF</p> : null}
+                <div className="relative min-h-0 flex-1">
+                  <div className="absolute inset-0 overflow-auto bg-[#808080]">
+                    <div
+                      className="flex flex-col items-center gap-8 px-8 py-8"
+                      ref={setPagesEl}
+                      onClick={handlePageClick}
+                    />
+                  </div>
+                  {loading || busy ? (
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/20">
+                      <Spinner color="accent" size="lg" />
+                    </div>
+                  ) : null}
+                </div>
+              </Modal.Body>
+            </>
+          ) : (
+            <form className="flex flex-col" onSubmit={(event) => void handleConfirmPassword(event)}>
+              <Modal.Header className="pe-12">
+                <Modal.Heading>Подтверждение подписи</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body className="flex flex-col gap-4">
+                <p className="text-foreground truncate text-sm font-medium">{filename}</p>
+                <p className="text-muted text-sm">
+                  Введите пароль учётной записи. После этого откроется документ, и штамп можно поставить нажатием на страницу.
+                </p>
+                <TextField className="w-full" name="sign-password" isRequired>
+                  <Label>Пароль</Label>
+                  <Input
+                    autoFocus
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    variant="secondary"
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                </TextField>
+              </Modal.Body>
+              <Modal.Footer className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  className="w-full sm:w-auto"
+                  isDisabled={checking}
+                  type="button"
+                  variant="tertiary"
+                  onPress={() => onOpenChange(false)}
+                >
+                  Отмена
+                </Button>
+                <Button
+                  className="w-full sm:w-auto"
+                  isDisabled={checking || password === ''}
+                  type="submit"
+                  variant="primary"
+                >
+                  {checking ? <Spinner color="current" size="sm" /> : 'Продолжить'}
+                </Button>
+              </Modal.Footer>
+            </form>
+          )}
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>

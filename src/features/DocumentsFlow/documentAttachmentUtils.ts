@@ -46,6 +46,19 @@ export async function downloadOutgoingDocumentAttachment(
   }
 }
 
+export function renameOutgoingDocumentAttachment(
+  documentId: number,
+  attachmentId: number,
+  filename: string,
+): Promise<DocumentAttachmentDto> {
+  return apiFetch<DocumentAttachmentDto>(outgoingAttachmentPath(documentId, attachmentId), {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename }),
+  });
+}
+
 export async function deleteOutgoingDocumentAttachment(
   documentId: number,
   attachmentId: number,
@@ -84,11 +97,25 @@ export function fetchAttachmentSignatures(
   });
 }
 
+/** Пароль учётки перед штампом. 204 — верный. */
+export function confirmAttachmentSignPassword(
+  documentId: number,
+  attachmentId: number,
+  password: string,
+): Promise<void> {
+  return apiFetch<void>(`${signaturesPath(documentId, attachmentId)}/password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+}
+
 /** x, y — центр штампа в долях страницы от верхнего левого угла. */
 export function signAttachment(
   documentId: number,
   attachmentId: number,
-  place: { page: number; x: number; y: number },
+  place: { page: number; x: number; y: number; password: string },
 ): Promise<DocumentFileSignatureDto[]> {
   return apiFetch<DocumentFileSignatureDto[]>(signaturesPath(documentId, attachmentId), {
     method: 'POST',
