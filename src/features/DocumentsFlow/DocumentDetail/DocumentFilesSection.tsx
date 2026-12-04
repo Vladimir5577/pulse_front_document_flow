@@ -80,6 +80,8 @@ type DocumentFilesSectionProps = {
   canEdit?: boolean;
   /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
+  /** Для приказа рядом с «Создать» есть кнопка «Из шаблона». */
+  officeTemplate?: 'order';
   direction?: 'outgoing' | 'incoming';
 };
 
@@ -110,6 +112,7 @@ export function DocumentFilesSection({
   comments = [],
   canEdit = false,
   canEditOffice = false,
+  officeTemplate,
   direction = 'outgoing',
 }: DocumentFilesSectionProps) {
   const dispatch = useAppDispatch();
@@ -159,12 +162,12 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf') => {
+    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf', template?: 'order') => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
       try {
-        const created = await dispatch(createOutgoingOfficeFile(documentId, format));
+        const created = await dispatch(createOutgoingOfficeFile(documentId, format, template));
         await refreshFiles();
         router.push(`/document-out/${documentId}/files/${created.id}/edit`);
       } catch {
@@ -515,7 +518,19 @@ export function DocumentFilesSection({
           <div className="flex items-center justify-between gap-2">
             <Label>Прикрепить к документу</Label>
             {direction === 'outgoing' ? (
-              <Dropdown>
+              <div className="flex items-center gap-1">
+                {officeTemplate ? (
+                  <Button
+                    isDisabled={isBusy}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => void handleCreateInEditor('docx', officeTemplate)}
+                  >
+                    <Plus className="size-4" />
+                    Из шаблона
+                  </Button>
+                ) : null}
+                <Dropdown>
                 <Button isDisabled={isBusy} size="sm" variant="ghost">
                   <Plus className="size-4" />
                   Создать
@@ -547,7 +562,8 @@ export function DocumentFilesSection({
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown.Popover>
-              </Dropdown>
+                </Dropdown>
+              </div>
             ) : null}
           </div>
           <AttachmentAddZone

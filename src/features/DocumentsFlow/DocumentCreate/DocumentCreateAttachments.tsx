@@ -13,7 +13,9 @@ type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
-  onCreateInEditor: (format: OfficeFileFormat) => void;
+  onCreateInEditor: (format: OfficeFileFormat, template?: 'order') => void;
+  /** Для приказа рядом с «Создать» есть кнопка «Из шаблона». */
+  template?: 'order';
   disabled?: boolean;
 };
 
@@ -21,6 +23,7 @@ export function DocumentCreateAttachments({
   files,
   onChange,
   onCreateInEditor,
+  template,
   disabled,
 }: DocumentCreateAttachmentsProps) {
   const handleAttachmentAdd = useCallback(
@@ -52,7 +55,20 @@ export function DocumentCreateAttachments({
     <div className="flex w-full flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <Label>Файлы документа</Label>
-        <Dropdown>
+        <div className="flex items-center gap-1">
+          {template ? (
+            <Button
+              isDisabled={disabled}
+              size="sm"
+              type="button"
+              variant="ghost"
+              onPress={() => onCreateInEditor('docx', template)}
+            >
+              <Plus className="size-4" />
+              Из шаблона
+            </Button>
+          ) : null}
+          <Dropdown>
           <Button
             isDisabled={disabled}
             size="sm"
@@ -83,7 +99,8 @@ export function DocumentCreateAttachments({
               </Dropdown.Item>
             </Dropdown.Menu>
           </Dropdown.Popover>
-        </Dropdown>
+          </Dropdown>
+        </div>
       </div>
 
       {files.length > 0 ? (

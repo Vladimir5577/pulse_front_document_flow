@@ -625,6 +625,7 @@ export function OutgoingDocumentDetailPanel({
           direction="outgoing"
           documentId={documentId}
           files={data?.files ?? []}
+          officeTemplate={data.document.documentType?.name === 'Приказ' ? 'order' : undefined}
         />
       </Tabs.Panel>
     </Tabs>

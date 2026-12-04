@@ -285,6 +285,7 @@ export function DocumentCreateSheet({
   const handleSubmit = async (
     mode: 'draft' | 'send' | 'office',
     officeFormat: 'docx' | 'xlsx' | 'pptx' | 'pdf' = 'docx',
+    officeTemplate?: 'order',
   ) => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -363,7 +364,9 @@ export function DocumentCreateSheet({
 
       if (mode === 'office' && document?.id) {
         try {
-          const created = await dispatch(createOutgoingOfficeFile(document.id, officeFormat));
+          const created = await dispatch(
+            createOutgoingOfficeFile(document.id, officeFormat, officeTemplate),
+          );
           leaveForm();
           // Файл создаётся только у черновика. Отправка — по «Сохранить» в редакторе, если получатели уже есть.
           const send = recipients.length > 0 ? '?send=1' : '';
@@ -556,8 +559,9 @@ export function DocumentCreateSheet({
                 <DocumentCreateAttachments
                   disabled={busy}
                   files={attachmentFiles}
+                  template={documentType?.name === 'Приказ' ? 'order' : undefined}
                   onChange={setAttachmentFiles}
-                  onCreateInEditor={(format) => void handleSubmit('office', format)}
+                  onCreateInEditor={(format, template) => void handleSubmit('office', format, template)}
                 />
               </form>
             </Sheet.Body>

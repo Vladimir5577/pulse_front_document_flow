@@ -52,8 +52,12 @@ export const uploadOutgoingDocumentAttachments = (
     return uploaded;
   };
 
-/** Пустой docx, xlsx, pptx или pdf у черновика. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
-export const createOutgoingOfficeFile = (documentId: number, format: 'docx' | 'xlsx' | 'pptx' | 'pdf') =>
+/** Пустой docx, xlsx, pptx или pdf у черновика. `template: order` — бланк приказа. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
+export const createOutgoingOfficeFile = (
+  documentId: number,
+  format: 'docx' | 'xlsx' | 'pptx' | 'pdf',
+  template?: 'order',
+) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentAttachmentDto> =>
     apiFetch<DocumentAttachmentDto>(documentsFlowUrl(`/outgoing/${documentId}/office-file`), {
       method: 'POST',
@@ -62,7 +66,7 @@ export const createOutgoingOfficeFile = (documentId: number, format: 'docx' | 'x
         ...authHeaders(getState().auth.accessToken),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ format }),
+      body: JSON.stringify(template ? { format, template } : { format }),
     });
 
 const documentFileEditorPath = (documentId: number, fileId: number) =>
