@@ -60,3 +60,33 @@
 .app-layout__body:has([data-fullscreen-detail]) .app-layout__header {
   display: none;
 }
+
+/* Скролл меню скрыт ScrollShadow; тонкая полоса проявляется при наведении. */
+@media (hover: hover) {
+  .sidebar__content {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .sidebar__content:hover {
+    scrollbar-color: color-mix(in oklch, var(--foreground) 50%, transparent) transparent;
+    --scroll-shadow-scrollbar-size: 8px;
+  }
+
+  .sidebar__content::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .sidebar__content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar__content::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  .sidebar__content:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+}
