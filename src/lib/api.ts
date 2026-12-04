@@ -13,7 +13,7 @@ interface ApiFetchOptions extends RequestInit {
   responseType?: 'json' | 'blob';
 }
 
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number;
   message: string;
 
@@ -150,12 +150,6 @@ export async function refreshTokenWithLock(
     refreshPromise = null;
     store.dispatch(setRefreshTokenInFlight(false));
   }
-}
-
-export function isNotFoundError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const record = error as { status?: unknown; message?: unknown };
-  return record.status === 404 || record.message === 'document_not_found';
 }
 
 export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): Promise<T> {

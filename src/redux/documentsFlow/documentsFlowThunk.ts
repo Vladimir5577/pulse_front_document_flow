@@ -1,8 +1,6 @@
-import { toast } from '@/components/Toast';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { effectiveTextFilter } from '@/features/DocumentsFlow/documentsFlowFilters';
-import { apiFetch, isNotFoundError } from '@/lib/api';
-import { i18n } from '@/localization';
+import { apiFetch } from '@/lib/api';
 import {
   documentsFlowUrl,
   mapOrganizationDetailToTreeNode,
@@ -43,7 +41,6 @@ import {
   newIncomingCountFetched,
   incomingDetailFetch,
   incomingDetailFetchError,
-  markIncomingDocumentMissing,
   outgoingListFetch,
   outgoingListFetched,
   outgoingListFetchError,
@@ -496,7 +493,6 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
           credentials: 'include',
           headers: authHeaders(accessToken),
           signal,
-          isCustomErrorHandler: true,
         },
       );
       const knownStatus = getState().documentsFlow.inDocuments.items.find(
@@ -514,22 +510,8 @@ export const fetchIncomingDocument = (id: number, signal?: AbortSignal) =>
       return data;
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
-      if (isNotFoundError(e)) {
-        if (getState().documentsFlow.inDocuments.selectedDocumentId === id) {
-          dispatch(markIncomingDocumentMissing(id));
-          void dispatch(fetchNewIncomingCount());
-        }
-        return;
-      }
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingDetailFetchError(message));
-      const status = e instanceof Error && 'status' in e ? Number(e.status) : 0;
-      toast.error('Ошибка запроса', {
-        description:
-          status === 500
-            ? 'Внутренняя ошибка сервера. Попробуйте повторить позже.'
-            : `${i18n(message)} (${status || 'ошибка'}).`,
-      });
       throw e;
     }
   };
