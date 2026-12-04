@@ -189,12 +189,15 @@ export interface FetchIncomingDocumentsParams {
   page?: number;
   pageSize?: number;
   filters?: Partial<IncomingDocumentsFilters>;
+  /** Не прятать список за спиннер: фоновое обновление после уведомления. */
+  silent?: boolean;
 }
 
 export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const silent = params.silent === true;
     try {
-      dispatch(incomingListFetch());
+      if (!silent) dispatch(incomingListFetch());
       const state = getState().documentsFlow.inDocuments;
       const page = params.page ?? state.page ?? DEFAULT_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -220,12 +223,14 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          isCustomErrorHandler: silent,
         },
       );
 
       dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
       return data;
     } catch (e: unknown) {
+      if (silent) return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingListFetchError(message));
       throw e;

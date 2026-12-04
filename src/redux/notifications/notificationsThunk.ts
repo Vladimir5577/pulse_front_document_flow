@@ -6,6 +6,7 @@ import type {
 } from '@/types/features/notifications';
 
 import type { AppDispatch, RootState } from '../store';
+import { fetchIncomingDocuments } from '../documentsFlow/documentsFlowThunk';
 import { fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
 import {
   notificationsLatestFetch,
@@ -28,6 +29,10 @@ let notificationsLatestPrimed = false;
 /** Тип собирается из routing key `purchase.notification.*` → `PURCHASE_*`. */
 const isPurchaseNotification = (item: NotificationItem): boolean =>
   item.type.startsWith('PURCHASE_') || (item.link?.startsWith('/purchases/') ?? false);
+
+/** `document.notification.incoming` → `DOCUMENT_INCOMING`. */
+const isIncomingDocumentNotification = (item: NotificationItem): boolean =>
+  item.type === 'DOCUMENT_INCOMING';
 
 export interface FetchNotificationsListParams {
   page?: number;
@@ -105,12 +110,21 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
 
       dispatch(notificationsLatestFetched(responseData));
 
+      const isNew = (item: NotificationItem) => item.id == null || !knownIds.has(item.id);
       const hasNewPurchase = notificationsLatestPrimed && responseData.notifications.some(
-        (item) => isPurchaseNotification(item) && (item.id == null || !knownIds.has(item.id)),
+        (item) => isPurchaseNotification(item) && isNew(item),
+      );
+      const hasNewIncomingDocument = notificationsLatestPrimed && responseData.notifications.some(
+        (item) => isIncomingDocumentNotification(item) && isNew(item),
       );
       notificationsLatestPrimed = true;
       if (hasNewPurchase) {
         void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+      }
+      // Список входящих грузится один раз при открытии. Колокольчик узнаёт о
+      // документе по Mercure, а таблица остаётся со старой страницей.
+      if (hasNewIncomingDocument) {
+        void dispatch(fetchIncomingDocuments({ page: 1, silent: true }));
       }
 
       return responseData;
