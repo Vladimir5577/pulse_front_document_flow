@@ -49,6 +49,7 @@ const initialState: DocumentsFlowState = {
     context: null,
     orgTreeNodes: [],
   },
+  newIncomingCount: 0,
   inDocuments: {
     loading: false,
     error: null,
@@ -164,6 +165,9 @@ const documentsFlowSlice = createSlice({
     incomingListFetchError: (state, action: PayloadAction<string>) => {
       state.inDocuments.loading = false;
       state.inDocuments.error = action.payload;
+    },
+    newIncomingCountFetched: (state, action: PayloadAction<number>) => {
+      state.newIncomingCount = action.payload;
     },
     setIncomingFilters: (state, action: PayloadAction<Partial<IncomingDocumentsFilters>>) => {
       state.inDocuments.filters = { ...state.inDocuments.filters, ...action.payload };
@@ -339,6 +343,7 @@ export const {
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,
+  newIncomingCountFetched,
   setIncomingFilters,
   setIncomingPage,
   setIncomingSelectedDocument,

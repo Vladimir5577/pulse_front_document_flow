@@ -6,7 +6,7 @@ import type {
 } from '@/types/features/notifications';
 
 import type { AppDispatch, RootState } from '../store';
-import { fetchIncomingDocuments } from '../documentsFlow/documentsFlowThunk';
+import { fetchIncomingDocuments, fetchNewIncomingCount } from '../documentsFlow/documentsFlowThunk';
 import { fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
 import {
   notificationsLatestFetch,
@@ -125,6 +125,7 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
       // документе по Mercure, а таблица остаётся со старой страницей.
       if (hasNewIncomingDocument) {
         void dispatch(fetchIncomingDocuments({ page: 1, silent: true }));
+        void dispatch(fetchNewIncomingCount());
       }
 
       return responseData;
