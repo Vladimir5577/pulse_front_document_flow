@@ -1,120 +1,75 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
-import type { ComponentType, ReactNode } from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 
-import { DocumentDetailPanelShell } from '@/features/DocumentsFlow/DocumentDetailPanelShell';
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
-import { useIncomingDocumentLayout } from '@/features/DocumentsFlow/IncomingDocuments/useIncomingDocumentLayout';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
-import { ACK_DETAIL_MIN_SIZE } from './acknowledgmentLayout';
-
 type AcknowledgmentListProps = {
-  detailPanelToggle?: ReactNode;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
 
 type AcknowledgmentSplitViewProps = {
-  autoSaveId: string;
-  listPanelId: string;
-  detailPanelId: string;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
   onBack: () => void;
   list: ComponentType<AcknowledgmentListProps>;
-  detail: (documentId: number, onBack?: () => void) => ReactNode;
+  detail: (
+    documentId: number,
+    onBack?: () => void,
+    detailPanelToggle?: ReactNode,
+  ) => ReactNode;
 };
 
 export function AcknowledgmentSplitView({
-  autoSaveId,
-  listPanelId,
-  detailPanelId,
   selectedDocumentId,
   onSelectDocument,
   onBack,
   list: List,
   detail,
 }: AcknowledgmentSplitViewProps) {
-  const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
-  const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
-  useLayoutEffect(() => {
-    const panel = detailPanelRef.current;
-    if (!panel || !selectedDocumentId) return;
-    if (panel.isCollapsed()) panel.expand();
-    else setDetailCollapsed(false);
-  }, [isLg, selectedDocumentId]);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
-  if (!isLg) {
-    if (selectedDocumentId) {
-      return (
-        <div className="h-[calc(100dvh-4rem)] min-h-0 overflow-hidden">
-          <div className="documents-flow-detail-panel h-full min-h-0 overflow-hidden rounded-none">
-            {detail(selectedDocumentId, onBack)}
-          </div>
+  if (!isReady) {
+    return null;
+  }
+
+  if (!isLg && selectedDocumentId) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
+          {detail(selectedDocumentId, onBack)}
         </div>
-      );
-    }
-
-    return <List selectedDocumentId={selectedDocumentId} onSelectDocument={onSelectDocument} />;
+      </div>
+    );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={autoSaveId}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={listPanelId}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
-          minSize={100 - detailMaxSize}
-        >
-          <List
-            detailPanelToggle={
-              <DocumentDetailPanelToggle isCollapsed={isDetailCollapsed} panelRef={detailPanelRef} />
-            }
-            selectedDocumentId={selectedDocumentId}
-            onSelectDocument={onSelectDocument}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели документа"
-          className={isDetailCollapsed ? 'hidden' : undefined}
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={detailPanelId}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col !overflow-hidden border-l shadow-sm"
-          collapsible
-          collapsedSize={0}
-          defaultSize={detailDefaultSize}
-          handleRef={detailPanelRef}
-          maxSize={detailMaxSize}
-          minSize={ACK_DETAIL_MIN_SIZE}
-          onCollapse={() => setDetailCollapsed(true)}
-          onExpand={() => setDetailCollapsed(false)}
-        >
-          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
-            {isDetailCollapsed ? null : selectedDocumentId ? (
-              detail(selectedDocumentId, onBack)
-            ) : (
-              <div className="text-muted flex min-h-full flex-1 items-center justify-center p-6 text-center text-sm">
-                Выберите документ для просмотра
-              </div>
+    <>
+      <List selectedDocumentId={selectedDocumentId} onSelectDocument={onSelectDocument} />
+      {isLg && selectedDocumentId ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            {detail(
+              selectedDocumentId,
+              onBack,
+              <DocumentDetailPanelToggle onClose={onBack} />,
             )}
-          </DocumentDetailPanelShell>
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

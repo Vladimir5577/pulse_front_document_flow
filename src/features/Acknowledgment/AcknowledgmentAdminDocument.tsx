@@ -2,7 +2,7 @@
 
 import { Badge, Button, Skeleton, Spinner, Table, Tabs } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useConfirm } from '@/components/Dialog';
@@ -11,7 +11,10 @@ import {
   getDocumentStatusSegmentItemClass,
   resolveDocumentStatusChipColor,
 } from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
-import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import {
+  DocumentDetailClose,
+  DocumentDetailPending,
+} from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { cn, formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ackAdminDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
@@ -45,11 +48,13 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 type AcknowledgmentAdminDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  detailPanelToggle?: ReactNode;
 };
 
 export function AcknowledgmentAdminDocumentDetailPanel({
   documentId,
   onBack,
+  detailPanelToggle,
 }: AcknowledgmentAdminDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
@@ -227,19 +232,21 @@ export function AcknowledgmentAdminDocumentDetailPanel({
   if (!document) {
     if (adminDocumentError) {
       return (
-        <p className="text-danger px-4 py-6 text-sm" role="alert">
-          Документ не найден.
-        </p>
+        <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
+          <p className="text-danger text-sm" role="alert">
+            Документ не найден.
+          </p>
+        </DocumentDetailPending>
       );
     }
     if (adminDocumentLoading || !adminDocumentError) {
       return (
-        <div className="flex min-h-full flex-1 items-center justify-center p-6">
+        <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
           <Spinner color="accent" size="lg" />
-        </div>
+        </DocumentDetailPending>
       );
     }
-    return null;
+    return <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle} />;
   }
 
   return (
@@ -260,7 +267,9 @@ export function AcknowledgmentAdminDocumentDetailPanel({
           ]
             .filter(Boolean)
             .join(' · ')}
-          leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+          leading={
+            <DocumentDetailClose onBack={onBack} detailPanelToggle={detailPanelToggle} />
+          }
           chips={
             <>
               <AcknowledgmentLifecycleChip document={document} />

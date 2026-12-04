@@ -8,11 +8,6 @@ import {
   setAckSelectedDocument,
 } from '@/redux/acknowledgment/acknowledgmentSlice';
 
-import {
-  ACK_INBOX_DETAIL_PANEL_ID,
-  ACK_INBOX_LIST_PANEL_ID,
-  ACK_INBOX_RESIZABLE_AUTO_SAVE_ID,
-} from './acknowledgmentLayout';
 import { AcknowledgmentDocumentDetailPanel } from './AcknowledgmentDocument';
 import { AcknowledgmentInboxList } from './AcknowledgmentInboxList';
 import { AcknowledgmentSplitView } from './AcknowledgmentSplitView';
@@ -41,15 +36,16 @@ export default function AcknowledgmentInbox() {
 
   return (
     <AcknowledgmentSplitView
-      autoSaveId={ACK_INBOX_RESIZABLE_AUTO_SAVE_ID}
-      listPanelId={ACK_INBOX_LIST_PANEL_ID}
-      detailPanelId={ACK_INBOX_DETAIL_PANEL_ID}
       selectedDocumentId={selectedDocumentId}
       onSelectDocument={handleSelectDocument}
       onBack={handleBackToList}
       list={AcknowledgmentInboxList}
-      detail={(documentId, onBack) => (
-        <AcknowledgmentDocumentDetailPanel documentId={documentId} onBack={onBack} />
+      detail={(documentId, onBack, detailPanelToggle) => (
+        <AcknowledgmentDocumentDetailPanel
+          documentId={documentId}
+          detailPanelToggle={detailPanelToggle}
+          onBack={onBack}
+        />
       )}
     />
   );

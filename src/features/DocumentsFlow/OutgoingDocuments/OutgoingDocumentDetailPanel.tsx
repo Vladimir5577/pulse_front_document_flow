@@ -2,7 +2,7 @@
 
 import type { Key } from '@heroui/react';
 import { ChevronDown, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Badge,
   Button,
@@ -27,7 +27,10 @@ import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDeta
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
 import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
-import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import {
+  DocumentDetailClose,
+  DocumentDetailPending,
+} from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { apiFetch } from '@/lib/api';
@@ -52,6 +55,7 @@ const ORGANIZATIONS_PAGE_SIZE = 100;
 type OutgoingDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  detailPanelToggle?: ReactNode;
   onClosed?: () => void;
 };
 
@@ -66,6 +70,7 @@ function recipientsToUsers(
 export function OutgoingDocumentDetailPanel({
   documentId,
   onBack,
+  detailPanelToggle,
   onClosed,
 }: OutgoingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
@@ -297,18 +302,22 @@ export function OutgoingDocumentDetailPanel({
 
   if (!detailMatches && (loading || !error)) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center p-6">
+      <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
         <Spinner color="accent" size="lg" />
-      </div>
+      </DocumentDetailPending>
     );
   }
 
   if (!detailMatches && error) {
-    return <p className="text-danger px-4 py-6 text-sm">{error}</p>;
+    return (
+      <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
+        <p className="text-danger text-sm">{error}</p>
+      </DocumentDetailPending>
+    );
   }
 
   if (!data || !doc) {
-    return null;
+    return <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle} />;
   }
 
   const filesCount = buildDocumentFilesIndex(
@@ -326,7 +335,7 @@ export function OutgoingDocumentDetailPanel({
         <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
-              {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+              <DocumentDetailClose onBack={onBack} detailPanelToggle={detailPanelToggle} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <h1
                   className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"

@@ -3,7 +3,6 @@
 import { ArrowRotateRight, File, Funnel, Xmark } from '@gravity-ui/icons';
 import { Chip, Label, Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -26,7 +25,6 @@ import {
 } from './useIncomingDocumentsAutoFilter';
 
 type IncomingDocumentsListProps = {
-  detailPanelToggle?: ReactNode;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
@@ -59,7 +57,6 @@ function buildAdvancedFilterChips(filters: IncomingDocumentsFilters): FilterChip
 }
 
 export function IncomingDocumentsList({
-  detailPanelToggle,
   selectedDocumentId,
   onSelectDocument,
 }: IncomingDocumentsListProps) {
@@ -125,7 +122,7 @@ export function IncomingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div
           id="tour-incoming-filters"
@@ -168,7 +165,6 @@ export function IncomingDocumentsList({
             >
               <ArrowRotateRight className="size-4" />
             </ButtonIcon>
-            {detailPanelToggle}
           </div>
         </div>
 

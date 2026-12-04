@@ -8,11 +8,6 @@ import {
   setAckAdminSelectedDocument,
 } from '@/redux/acknowledgment/acknowledgmentSlice';
 
-import {
-  ACK_ADMIN_DETAIL_PANEL_ID,
-  ACK_ADMIN_LIST_PANEL_ID,
-  ACK_ADMIN_RESIZABLE_AUTO_SAVE_ID,
-} from './acknowledgmentLayout';
 import { AcknowledgmentAdminDocumentDetailPanel } from './AcknowledgmentAdminDocument';
 import { AcknowledgmentAdminList } from './AcknowledgmentAdminList';
 import { AcknowledgmentSplitView } from './AcknowledgmentSplitView';
@@ -48,15 +43,16 @@ export default function AcknowledgmentAdmin() {
 
   return (
     <AcknowledgmentSplitView
-      autoSaveId={ACK_ADMIN_RESIZABLE_AUTO_SAVE_ID}
-      listPanelId={ACK_ADMIN_LIST_PANEL_ID}
-      detailPanelId={ACK_ADMIN_DETAIL_PANEL_ID}
       selectedDocumentId={selectedDocumentId}
       onSelectDocument={handleSelectDocument}
       onBack={handleBackToList}
       list={AcknowledgmentAdminList}
-      detail={(documentId, onBack) => (
-        <AcknowledgmentAdminDocumentDetailPanel documentId={documentId} onBack={onBack} />
+      detail={(documentId, onBack, detailPanelToggle) => (
+        <AcknowledgmentAdminDocumentDetailPanel
+          documentId={documentId}
+          detailPanelToggle={detailPanelToggle}
+          onBack={onBack}
+        />
       )}
     />
   );

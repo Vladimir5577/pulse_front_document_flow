@@ -27,8 +27,8 @@ export function useAcknowledgmentSelection({
       }
       const query = params.toString();
       if (query === searchParams.toString()) return;
-      // Не router.replace: только query, без RSC-запроса и remount Suspense.
-      window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
+      // pushState: без RSC-запроса, только query; «назад» закрывает документ.
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
     [pathname, searchParams],
   );
@@ -49,8 +49,7 @@ export function useAcknowledgmentSelection({
     syncUrl(null);
   }, [onClear, setSelected, syncUrl]);
 
-  // Только с searchParams: replaceState не обновляет Next, а selected в deps
-  // после удаления восстанавливал id из протухшего ?doc= и ловил 404.
+  // Источник правды — адрес. pushState обновляет searchParams, «назад» тоже.
   useEffect(() => {
     const docFromUrl = parseAckDocumentId(searchParams.get('doc'));
     setSelected(docFromUrl);

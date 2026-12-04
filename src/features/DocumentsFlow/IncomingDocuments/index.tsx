@@ -1,15 +1,9 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 
-import { DocumentDetailPanelShell } from '../DocumentDetailPanelShell';
-import { DocumentDetailPanelToggle } from '../DocumentDetailPanelToggle';
-import '../documentsFlowResizable.css';
-
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   clearIncomingDocumentMissing,
@@ -17,15 +11,11 @@ import {
   setIncomingSelectedDocument,
 } from '@/redux/documentsFlow/documentsFlowSlice';
 
+import { DocumentDetailPanelToggle } from '../DocumentDetailPanelToggle';
+import '../documentsFlowResizable.css';
+
 import { IncomingDocumentDetailPanel } from './IncomingDocumentDetailPanel';
 import { IncomingDocumentsList } from './IncomingDocumentsList';
-import {
-  INCOMING_DETAIL_MIN_SIZE,
-  INCOMING_DETAIL_PANEL_ID,
-  INCOMING_LIST_PANEL_ID,
-  INCOMING_RESIZABLE_AUTO_SAVE_ID,
-} from './incomingDocumentLayout';
-import { useIncomingDocumentLayout } from './useIncomingDocumentLayout';
 
 function parseDocumentId(value: string | null): number | null {
   if (!value) return null;
@@ -36,7 +26,6 @@ function parseDocumentId(value: string | null): number | null {
 
 export default function IncomingDocuments() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedDocumentId = useAppSelector(
@@ -45,10 +34,17 @@ export default function IncomingDocuments() {
   const closedDocumentId = useAppSelector(
     (state) => state.documentsFlow.inDocuments.closedDocumentId,
   );
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
-  const { detailDefaultSize, detailMaxSize, isLg, listDefaultSize } = useIncomingDocumentLayout();
-  const detailPanelRef = useRef<PanelImperativeHandle>(null);
-  const [isDetailCollapsed, setDetailCollapsed] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   const syncUrl = useCallback(
     (documentId: number | null) => {
@@ -59,20 +55,17 @@ export default function IncomingDocuments() {
         params.delete('doc');
       }
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      // pushState: без RSC-запроса, только query; «назад» и useSearchParams работают.
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectDocument = useCallback(
     (documentId: number) => {
-      flushSync(() => {
-        dispatch(setIncomingSelectedDocument(documentId));
-      });
+      dispatch(setIncomingSelectedDocument(documentId));
       syncUrl(documentId);
-      if (detailPanelRef.current?.isCollapsed()) {
-        detailPanelRef.current.expand();
-      }
     },
     [dispatch, syncUrl],
   );
@@ -106,87 +99,41 @@ export default function IncomingDocuments() {
     }
   }, [closedDocumentId, dispatch, searchParams, selectedDocumentId]);
 
-  // Below lg: list or full-screen detail (no cramped split).
-  if (!isLg) {
-    if (selectedDocumentId) {
-      return (
-        <div className="h-[calc(100dvh-4rem)] min-h-0 overflow-hidden">
-          <div className="documents-flow-detail-panel h-full min-h-0 overflow-hidden rounded-none">
-            <IncomingDocumentDetailPanel
-              documentId={selectedDocumentId}
-              onBack={handleBackToList}
-              onClosed={handleBackToList}
-            />
-          </div>
-        </div>
-      );
-    }
+  if (!isReady) {
+    return null;
+  }
 
+  if (!isLg && selectedDocumentId) {
     return (
-      <IncomingDocumentsList
-        selectedDocumentId={selectedDocumentId}
-        onSelectDocument={handleSelectDocument}
-      />
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
+        <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
+          <IncomingDocumentDetailPanel
+            documentId={selectedDocumentId}
+            onBack={handleBackToList}
+            onClosed={handleBackToList}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={INCOMING_RESIZABLE_AUTO_SAVE_ID}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={INCOMING_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
-          minSize={100 - detailMaxSize}
-        >
-          <IncomingDocumentsList
-            detailPanelToggle={
-              <DocumentDetailPanelToggle
-                isCollapsed={isDetailCollapsed}
-                panelRef={detailPanelRef}
-              />
-            }
-            selectedDocumentId={selectedDocumentId}
-            onSelectDocument={handleSelectDocument}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели документа"
-          className={isDetailCollapsed ? 'hidden' : undefined}
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={INCOMING_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col !overflow-hidden border-l shadow-sm"
-          collapsible
-          collapsedSize={0}
-          defaultSize={detailDefaultSize}
-          handleRef={detailPanelRef}
-          maxSize={detailMaxSize}
-          minSize={INCOMING_DETAIL_MIN_SIZE}
-          onCollapse={() => setDetailCollapsed(true)}
-          onExpand={() => setDetailCollapsed(false)}
-        >
-          <DocumentDetailPanelShell isCollapsed={isDetailCollapsed}>
-            {isDetailCollapsed ? null : selectedDocumentId ? (
-              <IncomingDocumentDetailPanel
-                documentId={selectedDocumentId}
-                onClosed={handleBackToList}
-              />
-            ) : (
-              <div className="text-muted flex min-h-full flex-1 items-center justify-center gap-4 p-6 text-center text-sm">
-                Выберете документ для просмотра
-              </div>
-            )}
-          </DocumentDetailPanelShell>
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      <IncomingDocumentsList
+        selectedDocumentId={selectedDocumentId}
+        onSelectDocument={handleSelectDocument}
+      />
+      {isLg && selectedDocumentId ? (
+        <AppAside>
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <IncomingDocumentDetailPanel
+              documentId={selectedDocumentId}
+              detailPanelToggle={<DocumentDetailPanelToggle onClose={handleBackToList} />}
+              onClosed={handleBackToList}
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

@@ -4,7 +4,6 @@ import { ArrowRotateRight, FileText, Funnel, Plus, Xmark } from '@gravity-ui/ico
 import type { Key } from '@heroui/react';
 import { Chip, ListBox, Select, Spinner, Switch } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -14,7 +13,6 @@ import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsF
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
-import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   createAckDocument,
@@ -31,13 +29,11 @@ import { AcknowledgmentNav } from './AcknowledgmentNav';
 import { ACK_ADMIN_PAGE_SIZE } from './constants';
 
 type AcknowledgmentAdminListProps = {
-  detailPanelToggle?: ReactNode;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
 
 export function AcknowledgmentAdminList({
-  detailPanelToggle,
   selectedDocumentId,
   onSelectDocument,
 }: AcknowledgmentAdminListProps) {
@@ -140,17 +136,8 @@ export function AcknowledgmentAdminList({
   const selectedCategory = categories.find((category) => category.id === categoryId);
 
   return (
-    <div
-      className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pr-6 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pr-0',
-      )}
-    >
-      <Widget
-        className={cn(
-          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          'lg:rounded-e-none',
-        )}
-      >
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 items-center gap-3">
           <AcknowledgmentNav />
           <p className="text-muted ms-auto hidden text-sm lg:block">Всего: {adminTotal}</p>
@@ -243,7 +230,6 @@ export function AcknowledgmentAdminList({
             >
               <Plus className="size-4" />
             </ButtonIcon>
-            {detailPanelToggle}
           </div>
         </div>
 

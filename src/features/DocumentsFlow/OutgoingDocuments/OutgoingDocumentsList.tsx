@@ -3,7 +3,6 @@
 import { ArrowRotateRight, File } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -20,13 +19,11 @@ import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
 import { useOutgoingDocumentsAutoFilter } from './useOutgoingDocumentsAutoFilter';
 
 type OutgoingDocumentsListProps = {
-  detailPanelToggle?: ReactNode;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
 
 export function OutgoingDocumentsList({
-  detailPanelToggle,
   selectedDocumentId,
   onSelectDocument,
 }: OutgoingDocumentsListProps) {
@@ -67,7 +64,7 @@ export function OutgoingDocumentsList({
   const itemsPerPage = pagination?.items_per_page ?? 10;
 
   return (
-    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pe-0">
+    <div className="flex w-full min-w-0 flex-col p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 items-center gap-2">
           <div id="tour-outgoing-filters" className="min-w-0 flex-1">
@@ -88,7 +85,6 @@ export function OutgoingDocumentsList({
           >
             <ArrowRotateRight className="size-4" />
           </ButtonIcon>
-          {detailPanelToggle}
         </div>
 
         <div

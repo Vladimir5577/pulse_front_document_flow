@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Badge, Spinner, Tabs } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
@@ -10,7 +10,10 @@ import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/Doc
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
 import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
-import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import {
+  DocumentDetailClose,
+  DocumentDetailPending,
+} from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetIncomingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
@@ -21,12 +24,14 @@ import {
 type IncomingDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  detailPanelToggle?: ReactNode;
   onClosed?: () => void;
 };
 
 export function IncomingDocumentDetailPanel({
   documentId,
   onBack,
+  detailPanelToggle,
   onClosed,
 }: IncomingDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
@@ -78,18 +83,22 @@ export function IncomingDocumentDetailPanel({
 
   if (!detailMatches && (loading || !error)) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center p-6">
+      <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
         <Spinner color="accent" size="lg" />
-      </div>
+      </DocumentDetailPending>
     );
   }
 
   if (!detailMatches && error) {
-    return <p className="text-danger px-4 py-6 text-sm">{error}</p>;
+    return (
+      <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
+        <p className="text-danger text-sm">{error}</p>
+      </DocumentDetailPending>
+    );
   }
 
   if (!data || !doc) {
-    return null;
+    return <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle} />;
   }
 
   return (
@@ -101,7 +110,7 @@ export function IncomingDocumentDetailPanel({
       <div className="min-w-0 shrink-0 px-4 pt-4">
         <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex min-w-0 items-start gap-1 pb-3">
-            {onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+            <DocumentDetailClose onBack={onBack} detailPanelToggle={detailPanelToggle} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <h1
                 className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"

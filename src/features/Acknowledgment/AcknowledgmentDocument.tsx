@@ -2,11 +2,14 @@
 
 import { Button, Chip, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { toast } from '@/components/Toast';
 import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
-import { DocumentDetailBackButton } from '@/features/DocumentsFlow/DocumentDetailBackButton';
+import {
+  DocumentDetailClose,
+  DocumentDetailPending,
+} from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { formatDate, formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ackDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
@@ -28,11 +31,13 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 type AcknowledgmentDocumentDetailPanelProps = {
   documentId: number;
   onBack?: () => void;
+  detailPanelToggle?: ReactNode;
 };
 
 export function AcknowledgmentDocumentDetailPanel({
   documentId,
   onBack,
+  detailPanelToggle,
 }: AcknowledgmentDocumentDetailPanelProps) {
   const dispatch = useAppDispatch();
   const {
@@ -122,21 +127,23 @@ export function AcknowledgmentDocumentDetailPanel({
   if (!document) {
     if (documentError) {
       return (
-        <p className="text-danger px-4 py-6 text-sm" role="alert">
-          {documentError === 'access_denied'
-            ? 'Этот документ вам не адресован.'
-            : 'Документ не найден или уже удалён.'}
-        </p>
+        <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
+          <p className="text-danger text-sm" role="alert">
+            {documentError === 'access_denied'
+              ? 'Этот документ вам не адресован.'
+              : 'Документ не найден или уже удалён.'}
+          </p>
+        </DocumentDetailPending>
       );
     }
     if (documentLoading || !documentError) {
       return (
-        <div className="flex min-h-full flex-1 items-center justify-center p-6">
+        <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle}>
           <Spinner color="accent" size="lg" />
-        </div>
+        </DocumentDetailPending>
       );
     }
-    return null;
+    return <DocumentDetailPending onBack={onBack} detailPanelToggle={detailPanelToggle} />;
   }
 
   return (
@@ -157,7 +164,7 @@ export function AcknowledgmentDocumentDetailPanel({
         ]
           .filter(Boolean)
           .join(' · ')}
-        leading={onBack ? <DocumentDetailBackButton onBack={onBack} /> : null}
+        leading={<DocumentDetailClose onBack={onBack} detailPanelToggle={detailPanelToggle} />}
         chips={
           <>
             <AcknowledgmentLifecycleChip document={document} />

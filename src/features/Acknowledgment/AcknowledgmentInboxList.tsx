@@ -4,7 +4,6 @@ import { ArrowRotateRight, CircleCheck, Funnel, Xmark } from '@gravity-ui/icons'
 import type { Key } from '@heroui/react';
 import { Chip, ListBox, Select, Spinner } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -12,7 +11,6 @@ import { Pagination } from '@/components/Pagination';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
-import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckCategories, fetchAckMyDocuments } from '@/redux/acknowledgment/acknowledgmentThunk';
 
@@ -24,13 +22,11 @@ import { ACK_MY_HISTORY_PAGE_SIZE } from './constants';
 type InboxTab = 'pending' | 'history';
 
 type AcknowledgmentInboxListProps = {
-  detailPanelToggle?: ReactNode;
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
 };
 
 export function AcknowledgmentInboxList({
-  detailPanelToggle,
   selectedDocumentId,
   onSelectDocument,
 }: AcknowledgmentInboxListProps) {
@@ -76,17 +72,8 @@ export function AcknowledgmentInboxList({
   const selectedCategory = categories.find((category) => category.id === categoryId);
 
   return (
-    <div
-      className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pr-6 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pr-0',
-      )}
-    >
-      <Widget
-        className={cn(
-          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          'lg:rounded-e-none',
-        )}
-      >
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 items-center gap-3">
           <AcknowledgmentNav />
           <p className="text-muted ms-auto hidden text-sm lg:block">Всего: {myTotal}</p>
@@ -157,7 +144,6 @@ export function AcknowledgmentInboxList({
             >
               <ArrowRotateRight className="size-4" />
             </ButtonIcon>
-            {detailPanelToggle}
           </div>
         </div>
 
