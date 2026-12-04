@@ -48,6 +48,8 @@ export type FileGroupDetail = {
     canUpload: boolean;
     owner: FileGroupUser;
     createdAt: string;
+    /** Личный стол «Офис»: браузер каталога уводит на /office. */
+    personal?: boolean;
   };
   folderId: number | null;
   breadcrumbs: FileGroupFolderItem[];
@@ -253,6 +255,17 @@ export async function deleteFileGroupFile(groupId: number, fileId: number, folde
     cache: 'no-store',
     credentials: 'include',
     headers: authHeaders(),
+  });
+}
+
+/** Расширение остаётся. Сервер отвечает `document_file_name_invalid`, если имя чужое. */
+export async function renameFileGroupFile(groupId: number, fileId: number, name: string): Promise<void> {
+  await apiFetch(groupUrl(groupId, `/files/${fileId}`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
   });
 }
 

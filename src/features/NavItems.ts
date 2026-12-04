@@ -8,6 +8,7 @@ import {
   CopyTransparent,
   FaceSmile,
   FileText,
+  File,
   Gear,
   ListCheck,
   Person,
@@ -68,6 +69,7 @@ export const NAV_TOOLS_GROUP: NavGroup = {
   label: 'Инструменты',
   items: [
     { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
+    { href: '/office', icon: File, label: 'Офис' },
     { href: '/excalidraw-diagrams', icon: Pencil, label: 'Доска планирования' },
   ],
 } as const;

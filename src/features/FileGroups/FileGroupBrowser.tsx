@@ -306,8 +306,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    let redirecting = false;
     try {
       const next = await fetchFileGroup(groupId, undefined, { silent: true });
+      if (next.group.personal) {
+        redirecting = true;
+        router.replace('/office');
+        return;
+      }
       const previous = detailRef.current;
       commit(next);
       void announceAccess(diffFileGroupAccess(previous, next), {
@@ -324,9 +330,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         }
       }
     } finally {
-      setLoading(false);
+      if (!redirecting) setLoading(false);
     }
-  }, [announceAccess, commit, groupId, reportAccessLost]);
+  }, [announceAccess, commit, groupId, reportAccessLost, router]);
 
   useEffect(() => {
     void load();
@@ -338,6 +344,10 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     setRefreshing(true);
     try {
       const next = await fetchFileGroup(groupId, undefined, { silent: true });
+      if (next.group.personal) {
+        router.replace('/office');
+        return;
+      }
       const previous = detailRef.current;
       commit(next);
       void announceAccess(diffFileGroupAccess(previous, next), {
@@ -353,7 +363,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     } finally {
       setRefreshing(false);
     }
-  }, [announceAccess, commit, groupId, reportAccessLost]);
+  }, [announceAccess, commit, groupId, reportAccessLost, router]);
 
   // Чужие мутации: пинг Mercure → тот же refresh, что у кнопки «Обновить».
   // Своё эхо пропускаем — локальный apply уже обновил detail.

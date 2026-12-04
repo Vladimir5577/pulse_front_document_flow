@@ -53,10 +53,16 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
   const router = useRouter();
   const alertDialog = useAlert();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
-  const folder = useSearchParams().get('folder');
-  const backHref = folder && Number(folder) > 0
-    ? `/file-groups/${groupId}?folder=${folder}`
-    : `/file-groups/${groupId}`;
+  const searchParams = useSearchParams();
+  const fromOffice = searchParams.get('from') === 'office';
+  const folder = searchParams.get('folder');
+  const backHref = fromOffice
+    ? '/office'
+    : folder && Number(folder) > 0
+      ? `/file-groups/${groupId}?folder=${folder}`
+      : `/file-groups/${groupId}`;
+  const backLabel = fromOffice ? 'К офису' : 'К каталогу';
+  const homeHref = fromOffice ? '/office' : '/file-groups';
   const [session, setSession] = useState<FileGroupEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -101,7 +107,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     async (deleted: boolean) => {
       if (accessLostRef.current) return;
       if (deleted) {
-        await leaveWithAccessNotice([{ kind: 'deleted' }], '/file-groups');
+        await leaveWithAccessNotice([{ kind: 'deleted' }], homeHref);
         return;
       }
       try {
@@ -117,11 +123,11 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
         }
       } catch (error) {
         if (isFileGroupAccessError(error)) {
-          await leaveWithAccessNotice([{ kind: 'catalog' }], '/file-groups');
+          await leaveWithAccessNotice([{ kind: 'catalog' }], homeHref);
         }
       }
     },
-    [backHref, fileId, groupId, leaveWithAccessNotice],
+    [backHref, fileId, groupId, homeHref, leaveWithAccessNotice],
   );
 
   useEffect(() => {
@@ -312,7 +318,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
       <div className="space-y-3 p-4">
         <p className="text-sm">Редактор недоступен.</p>
         <Button size="sm" variant="secondary" onPress={goBack}>
-          К каталогу
+          {backLabel}
         </Button>
       </div>
     );
