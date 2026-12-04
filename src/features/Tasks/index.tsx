@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Widget } from '@heroui-pro/react';
 
 import { Pagination } from '@/components/Pagination';
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { TasksFilters } from '@/features/Tasks/TasksFilters';
 import { TasksTable } from '@/features/Tasks/TasksTable';
 import { useTasksPageUrl } from '@/features/Tasks/useTasksPageUrl';
@@ -219,7 +219,7 @@ export default function Tasks() {
     <>
       {list}
       {isLg && selectedCardId ? (
-        <AppAside>
+        <AppAside widthKey={APP_ASIDE_TASKS_WIDTH_KEY} defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}>
           <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
             <TaskView onClose={handleCloseDetail} />
           </div>

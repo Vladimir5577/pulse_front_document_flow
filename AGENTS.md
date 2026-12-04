@@ -49,9 +49,10 @@ UI на русском языке.
 | Aside sizes when closed | всегда `default/min/max` из props | `defaultSize/maxSize/minSize`: `p?…:0` (`p` = `isAsideOpen`) | закрытая панель схлопнута по размеру, без collapse API |
 | Aside class when closed | только `app-layout__aside-panel` | `+ app-layout__aside-panel--closed` если `!p` | маркер для CSS (опционально) |
 | Aside `Handle` | всегда активен | `disabled:!p` | в закрытом состоянии нет `col-resize` / нельзя ухватиться за ручку |
-| Sync open → width | `j(panel, isOpen)` expand/collapse | при `isAsideOpen`: `resize()` из `localStorage["app-layout:aside-width"]` (px если >80, иначе %, иначе `asideDefaultSize`) | ширина восстанавливается из LS (`AppAside` пишет туда же) |
+| Sync open → width | `j(panel, isOpen)` expand/collapse | при `isAsideOpen` и на событии `app-aside-width`: `resize()` из `localStorage["app-layout:aside-width"]` (px если >80, иначе %, иначе `asideDefaultSize`); `resize` в try/catch | слот перед открытием кладёт в этот ключ ширину экрана (`widthKey` / дефолт) и шлёт событие, чтобы смена раздела без закрытия панели тоже меняла ширину |
+| Aside panel id | всегда `app-layout-aside` | открыта: `app-layout-aside`, закрыта: `app-layout-aside-closed` | layout закрытой панели (0%) не подставляется при открытии; пустой LS → `asideDefaultSize` 50%, а не min 400px |
 
-Связанный фронт: `src/features/AppSidebar/AppAside/` — `index.tsx` (`AppAside`: портал панели, реэкспорт), `AppAsideSlot.tsx` (`APP_ASIDE_MIN_SIZE = '400px'`, default/max и persist ширины в `localStorage["app-layout:aside-width"]`), `AppAsideProvider.tsx` (стек панелей). Плюс `AppShell.tsx` (`asideMinSize` / `asideResizable`).
+Связанный фронт: `src/features/AppSidebar/AppAside/` — `index.tsx` (`AppAside`: портал панели, `widthKey` / `defaultSize`), `AppAsideSlot.tsx` (перед открытием копирует ширину экрана в `localStorage["app-layout:aside-width"]`; канбан, архив, история, задачи и уведомления — `APP_ASIDE_TASKS_WIDTH_KEY`, первое открытие 40%; входящие, исходящие и ознакомление — `APP_ASIDE_DOCUMENTS_WIDTH_KEY`, первое открытие 50%), `AppAsideProvider.tsx` (стек панелей). Плюс `AppShell.tsx` (`asideMinSize` / `asideResizable`).
 
 ### Backend API
 

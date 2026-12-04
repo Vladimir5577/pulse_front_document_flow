@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_DOCUMENTS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   clearIncomingDocumentMissing,
@@ -124,7 +124,7 @@ export default function IncomingDocuments() {
         onSelectDocument={handleSelectDocument}
       />
       {isLg && selectedDocumentId ? (
-        <AppAside>
+        <AppAside widthKey={APP_ASIDE_DOCUMENTS_WIDTH_KEY}>
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             <IncomingDocumentDetailPanel
               documentId={selectedDocumentId}

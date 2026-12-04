@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_DOCUMENTS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { DocumentDetailPanelToggle } from '@/features/DocumentsFlow/DocumentDetailPanelToggle';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
@@ -60,7 +60,7 @@ export function AcknowledgmentSplitView({
     <>
       <List selectedDocumentId={selectedDocumentId} onSelectDocument={onSelectDocument} />
       {isLg && selectedDocumentId ? (
-        <AppAside>
+        <AppAside widthKey={APP_ASIDE_DOCUMENTS_WIDTH_KEY}>
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             {detail(
               selectedDocumentId,
