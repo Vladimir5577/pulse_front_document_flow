@@ -26,6 +26,13 @@ import {
   NEWS_TOUR_NO_LESSON_TEXT,
   NEWS_TOUR_PAGE_WELCOME_TEXT,
 } from '@/features/HelpDesk/News/InteractiveTour/constants';
+import {
+  getPlanningTourLessonIdForPath,
+  getPlanningTourLessonsForPath,
+  PLANNING_TOUR_LESSONS,
+  PLANNING_TOUR_NO_LESSON_TEXT,
+  PLANNING_TOUR_PAGE_WELCOME_TEXT,
+} from '@/features/HelpDesk/Planning/InteractiveTour/constants';
 import type { HelpDeskTourDomain, TourLesson } from '@/types/features/helpDeskTour';
 
 export type TourCatalogEntry = {
@@ -46,6 +53,9 @@ export function getHelpDeskTourDomainForPath(pathname: string): HelpDeskTourDoma
   }
   if (isCitizenAppealsTourPath(pathname)) {
     return 'citizenAppeals';
+  }
+  if (getPlanningTourLessonIdForPath(pathname)) {
+    return 'planning';
   }
   return null;
 }
@@ -89,6 +99,18 @@ export function getTourCatalogForPath(pathname: string): TourCatalogEntry | null
     };
   }
 
+  if (domain === 'planning') {
+    const lessons = getPlanningTourLessonsForPath(pathname);
+    const lessonId = getPlanningTourLessonIdForPath(pathname);
+    const welcomeText =
+      (lessonId && PLANNING_TOUR_PAGE_WELCOME_TEXT[lessonId]) || PLANNING_TOUR_NO_LESSON_TEXT;
+    return {
+      domain,
+      lessons: lessons as Record<string, TourLesson>,
+      welcomeText,
+    };
+  }
+
   return {
     domain: 'kanban',
     lessons: getKanbanTourLessonsForPath(pathname) as Record<string, TourLesson>,
@@ -108,6 +130,8 @@ export function getAllLessonsForDomain(domain: HelpDeskTourDomain): Record<strin
       return KANBAN_TOUR_LESSONS;
     case 'citizenAppeals':
       return CITIZEN_APPEALS_TOUR_LESSONS;
+    case 'planning':
+      return PLANNING_TOUR_LESSONS;
     default:
       return {};
   }

@@ -286,6 +286,7 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
         />
         <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 md:px-4">
           <Button
+            id="tour-planning-back"
             className="text-muted -ml-2 shrink-0"
             size="sm"
             variant="ghost"
@@ -302,25 +303,30 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            {board.canManage ? (
-              <TextField className="block w-full max-w-md" name="board-editor-title">
-                <Label className="sr-only">Название схемы</Label>
-                <Input
-                  className="h-8 text-sm font-semibold"
-                  value={title}
-                  variant="secondary"
-                  onBlur={() => void saveTitle()}
-                  onChange={(event) => setTitle(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }}
-                />
-              </TextField>
-            ) : (
-              <h1 className="truncate text-sm font-semibold">{board.title}</h1>
-            )}
+            <div id="tour-planning-title">
+              {board.canManage ? (
+                <TextField className="block w-full max-w-md" name="board-editor-title">
+                  <Label className="sr-only">Название схемы</Label>
+                  <Input
+                    className="h-8 text-sm font-semibold"
+                    value={title}
+                    variant="secondary"
+                    onBlur={() => void saveTitle()}
+                    onChange={(event) => setTitle(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
+                </TextField>
+              ) : (
+                <h1 className="truncate text-sm font-semibold">{board.title}</h1>
+              )}
+            </div>
 
-            <div className="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <div
+              id="tour-planning-meta"
+              className="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs"
+            >
               {board.author && board.author.id !== board.me.id ? (
                 <>
                   <span className="hidden min-w-0 items-center gap-1 md:inline-flex">
@@ -354,20 +360,17 @@ export function DocumentBoardEditor({ boardId }: { boardId: number }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Chip
-              className="hidden shrink-0 md:inline-flex"
-              color={live ? 'success' : 'default'}
-              size="sm"
-              variant="soft"
-            >
-              <span
-                aria-hidden
-                className={cn('size-1.5 rounded-full', live ? 'bg-success' : 'bg-muted')}
-              />
-              {live ? 'Совместно' : 'Только сохранение'}
-            </Chip>
+            <span id="tour-planning-status" className="hidden shrink-0 md:inline-flex">
+              <Chip color={live ? 'success' : 'default'} size="sm" variant="soft">
+                <span
+                  aria-hidden
+                  className={cn('size-1.5 rounded-full', live ? 'bg-success' : 'bg-muted')}
+                />
+                {live ? 'Совместно' : 'Только сохранение'}
+              </Chip>
+            </span>
             {board.canManage ? (
-              <Button size="sm" variant="secondary" onPress={() => setPeopleOpen(true)}>
+              <Button id="tour-planning-people" size="sm" variant="secondary" onPress={() => setPeopleOpen(true)}>
                 <Persons className="size-4" />
                 <span className="hidden md:inline">Участники</span>
                 <Chip color="default" size="sm" variant="soft" className="ms-0.5">

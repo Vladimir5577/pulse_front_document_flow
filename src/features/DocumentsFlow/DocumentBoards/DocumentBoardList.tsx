@@ -257,8 +257,13 @@ export function DocumentBoardList() {
     </li>
   );
 
-  const renderSection = (title: string, boards: DocumentBoardSummary[], empty: ReactNode) => (
-    <section className="flex flex-col gap-2">
+  const renderSection = (
+    title: string,
+    boards: DocumentBoardSummary[],
+    empty: ReactNode,
+    tourId: string,
+  ) => (
+    <section id={tourId} className="flex flex-col gap-2">
       <h2 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
         {title} · {boardsCountLabel(boards.length)}
       </h2>
@@ -274,7 +279,7 @@ export function DocumentBoardList() {
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col p-2 md:p-6">
       <Widget className="w-full">
         <Widget.Header className="h-auto flex-col items-stretch gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
+          <div id="tour-planning-intro" className="min-w-0">
             <Widget.Title className="block">Доска планирования</Widget.Title>
             <Widget.Description className="mt-1 block max-w-2xl text-pretty">
               Совместные доски для схем, диаграмм и зарисовок. Приглашённые коллеги видят изменения
@@ -293,7 +298,13 @@ export function DocumentBoardList() {
               </div>
             ) : null}
             {hasAny ? (
-              <Button className="shrink-0" size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+              <Button
+                id="tour-planning-create"
+                className="shrink-0"
+                size="sm"
+                variant="primary"
+                onPress={() => setCreateOpen(true)}
+              >
                 <Plus className="size-4" />
                 Создать схему
               </Button>
@@ -321,7 +332,7 @@ export function DocumentBoardList() {
                 </EmptyState.Description>
               </EmptyState.Header>
               <EmptyState.Content>
-                <Button size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+                <Button id="tour-planning-create" size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
                   <Plus className="size-4" />
                   Создать схему
                 </Button>
@@ -347,6 +358,7 @@ export function DocumentBoardList() {
                 'Мои схемы',
                 owned,
                 <p className="text-muted px-1 text-sm">Своих схем пока нет — создайте первую.</p>,
+                'tour-planning-mine',
               )}
               {renderSection(
                 'Доступные мне',
@@ -354,6 +366,7 @@ export function DocumentBoardList() {
                 <p className="text-muted px-1 text-sm">
                   Вам пока не открыли доступ ни к одной чужой схеме.
                 </p>,
+                'tour-planning-shared',
               )}
             </div>
           )}
