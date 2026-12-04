@@ -240,3 +240,13 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 | [`document_flow_file_storage`](../document_flow_file_storage) | MinIO + imgproxy (канбан; бакеты Symfony: user/purchase/…/`file-groups`) |
 | [`symfony_documents_flow`](../symfony_documents_flow) | Legacy PHP backend (остальные `/spa/api/*`, миграция на Go). Общие файлы: [`Readme_file_groups.md`](../symfony_documents_flow/dev_docks/spa_api/file_groups/Readme_file_groups.md) |
 | [`file_editors_excalidraw_onlyoffice_and_other`](../file_editors_excalidraw_onlyoffice_and_other) | Схемы (`excalidraw/`, `file_editors_excalidraw_onlyoffice_and_other:3010`) и OnlyOffice (`onlyoffice/`, контейнер `onlyoffice`) |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
