@@ -13,7 +13,7 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { ArchiveFilters } from '@/features/Projects/ProjectArchive/ArchiveFilters';
 import { useArchiveUrl, useArchiveUrlSync } from '@/features/Projects/ProjectArchive/useArchiveUrl';
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
@@ -450,7 +450,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
       {historyOpen ? (
         <ProjectHistoryAside overlayOnMobile />
       ) : cardId != null ? (
-        <AppAside>
+        <AppAside widthKey={APP_ASIDE_TASKS_WIDTH_KEY} defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
             <TaskView onClose={() => dispatch(closeTask())} />
           </div>

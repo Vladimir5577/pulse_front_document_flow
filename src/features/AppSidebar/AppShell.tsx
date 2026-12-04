@@ -68,6 +68,7 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
           asideMaxSize={APP_ASIDE_MAX_SIZE}
           asideMinSize={APP_ASIDE_MIN_SIZE as unknown as number}
           // ponytail: патч heroui_pro .../app-layout.js — ye=b, me=q||b; collapsible:false;
+          // aside id закрытой панели другой, чтобы layout 0% не стал шириной открытия;
           // aside Handle disabled={!open} → нет col-resize в закрытом состоянии
           asideResizable
           defaultAsideOpen={false}

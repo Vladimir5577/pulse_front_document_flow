@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import {
   historyDiffLine,
@@ -257,7 +257,11 @@ export function ProjectHistoryAside({ overlayOnMobile = false }: { overlayOnMobi
   }
 
   return (
-    <AppAside decorativeResizeHandle={overlayOnMobile}>
+    <AppAside
+      decorativeResizeHandle={overlayOnMobile}
+      widthKey={APP_ASIDE_TASKS_WIDTH_KEY}
+      defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}
+    >
       <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">{panel}</div>
     </AppAside>
   );

@@ -138,7 +138,7 @@ export default function Inventory() {
         onCreate={handleCreate}
       />
       {isLg && selectedItemId ? (
-        <AppAside>
+        <AppAside widthKey="app-layout:aside-width:inventory">
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             <InventoryDetailPanel
               itemId={selectedItemId}

@@ -719,7 +719,7 @@ export function QuickPurchaseKiosk() {
     <>
       <div className={SHELL}>{catalogPane}</div>
       {isCartOpen ? (
-        <AppAside>
+        <AppAside widthKey="app-layout:aside-width:quick-purchase">
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             {cartPanel}
           </div>

@@ -12,13 +12,15 @@ import {
 type AsideRecord = {
   id: string;
   decorative: boolean;
+  widthKey: string;
+  defaultSize: number;
 };
 
 type AppAsideContextValue = {
   target: HTMLElement | null;
   stack: readonly AsideRecord[];
   setTarget: (node: HTMLElement | null) => void;
-  register: (id: string, decorative: boolean) => void;
+  register: (id: string, decorative: boolean, widthKey: string, defaultSize: number) => void;
   unregister: (id: string) => void;
 };
 
@@ -36,13 +38,24 @@ export function AppAsideProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [stack, setStack] = useState<AsideRecord[]>([]);
 
-  const register = useCallback((id: string, decorative: boolean) => {
+  const register = useCallback((
+    id: string,
+    decorative: boolean,
+    widthKey: string,
+    defaultSize: number,
+  ) => {
     setStack((prev) => {
       const index = prev.findIndex((record) => record.id === id);
-      if (index !== -1 && prev[index].decorative === decorative) return prev;
+      const nextRecord = { id, decorative, widthKey, defaultSize };
+      if (index === -1) return [...prev, nextRecord];
+      const current = prev[index];
+      if (
+        current.decorative === decorative
+        && current.widthKey === widthKey
+        && current.defaultSize === defaultSize
+      ) return prev;
       const next = prev.slice();
-      if (index === -1) next.push({ id, decorative });
-      else next[index] = { id, decorative };
+      next[index] = nextRecord;
       return next;
     });
   }, []);

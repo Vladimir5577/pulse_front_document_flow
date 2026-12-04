@@ -517,7 +517,7 @@ export function PurchaseResponsibleList() {
     <>
       {listPane}
       {selectedId ? (
-        <AppAside>
+        <AppAside widthKey="app-layout:aside-width:purchases">
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             <PurchaseDetail
               purchaseId={selectedId}

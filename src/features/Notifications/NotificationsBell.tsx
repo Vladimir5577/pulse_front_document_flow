@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ButtonLink } from '@/components/ButtonLink';
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import {
   BROWSER_NOTIFICATIONS_STORAGE_KEY,
   DEFAULT_FAVICON_HREF,
@@ -328,7 +328,7 @@ export function NotificationsBell() {
       </Dropdown>
       {selectedCardId != null && selectedCardId === openCardId && selectedCardId !== routeTaskId ? (
         isLg ? (
-          <AppAside>
+          <AppAside widthKey={APP_ASIDE_TASKS_WIDTH_KEY} defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}>
             <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
               <TaskView onClose={handleCloseCard} />
             </div>

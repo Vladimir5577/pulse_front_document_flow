@@ -9,7 +9,7 @@ import { fetchProjectBoard } from '@/redux/projects/thunks/boards';
 import { closeTask, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { AppAside } from '@/features/AppSidebar/AppAside';
+import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
@@ -259,7 +259,11 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
       {historyOpen ? (
         <ProjectHistoryAside overlayOnMobile />
       ) : !cardId ? null : isLg ? (
-        <AppAside decorativeResizeHandle>
+        <AppAside
+          decorativeResizeHandle
+          widthKey={APP_ASIDE_TASKS_WIDTH_KEY}
+          defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}
+        >
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
             <TaskView onClose={handleCloseTask} />
           </div>
