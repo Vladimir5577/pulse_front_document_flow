@@ -36,6 +36,7 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
     color: DOCUMENT_STATUS_COMPLETED_ACCENT,
     typeNames: ['Докладная записка', 'Служебная записка'],
   },
+  /*
   {
     id: 'reference',
     title: 'Справочные',
@@ -54,9 +55,10 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
     color: 'var(--surface-foreground)',
     typeNames: ['Отчет'],
   },
+  */
 ] as const;
 
-const OTHER_GROUP = DOCUMENT_TYPE_GROUPS.find((group) => group.id === 'other')!;
+const FALLBACK_TYPE_COLOR = 'var(--surface-foreground)';
 
 const TYPE_NAME_TO_COLOR = new Map<string, string>(
   DOCUMENT_TYPE_GROUPS.flatMap((group) =>
@@ -65,8 +67,8 @@ const TYPE_NAME_TO_COLOR = new Map<string, string>(
 );
 
 export function getDocumentTypeGroupColor(typeName?: string | null): string {
-  if (!typeName) return OTHER_GROUP.color;
-  return TYPE_NAME_TO_COLOR.get(typeName) ?? OTHER_GROUP.color;
+  if (!typeName) return FALLBACK_TYPE_COLOR;
+  return TYPE_NAME_TO_COLOR.get(typeName) ?? FALLBACK_TYPE_COLOR;
 }
 
 export interface GroupedDocumentTypes {
@@ -103,8 +105,7 @@ export function groupDocumentTypes(types: DocumentTypeDto[]): GroupedDocumentTyp
   const otherGroup = grouped.find((item) => item.group.id === 'other');
   if (otherGroup) {
     otherGroup.types.push(...unassignedTypes);
-    return grouped;
   }
 
-  return [...grouped, { group: OTHER_GROUP, types: unassignedTypes }];
+  return grouped;
 }
