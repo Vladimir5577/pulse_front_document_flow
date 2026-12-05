@@ -49,7 +49,7 @@ html.balanced-light body,
 html[data-theme='balanced-light'] body {
   background-color: transparent;
   background-image: url(/dashboard-background.svg),
-    linear-gradient(75deg, #b1d3e6, #697a91);
+  linear-gradient(75deg, #b1d3e6, #89a0bd);
   background-repeat: repeat;
   background-blend-mode: soft-light;
 }
@@ -235,11 +235,23 @@ html[data-theme='balanced-dark'] {
 
 html.balanced-dark body,
 html[data-theme='balanced-dark'] body {
+  position: relative;
+  z-index: 0;
   background-color: transparent;
-  background-image: url(/dashboard-background.svg),
-    linear-gradient(75deg, #1a3348, #0d1824);
+  background-image: linear-gradient(75deg, #1a3348, #0d1824);
+}
+
+html.balanced-dark body::before,
+html[data-theme='balanced-dark'] body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: url(/dashboard-background.svg);
   background-repeat: repeat;
-  background-blend-mode: soft-light;
+  opacity: 0.4;
+  mix-blend-mode: soft-light;
 }
 
 html.balanced-dark .sidebar,

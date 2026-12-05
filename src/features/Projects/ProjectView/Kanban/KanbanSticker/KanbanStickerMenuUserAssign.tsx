@@ -47,6 +47,9 @@ export function KanbanStickerMenuUserAssign({
 }: KanbanStickerMenuUserAssignProps) {
   const members = useAppSelector((state) => state.projects.view.data?.members ?? []);
   const memberRole = useAppSelector((state) => state.projects.view.data?.memberRole);
+  const currentUserId = useAppSelector((state) =>
+    state.auth.user?.id != null ? String(state.auth.user.id) : null,
+  );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,11 +82,13 @@ export function KanbanStickerMenuUserAssign({
 
   const filteredMemberOptions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) {
-      return memberOptions;
-    }
-    return memberOptions.filter((option) => option.label.toLowerCase().includes(query));
-  }, [memberOptions, searchQuery]);
+    const matched = query
+      ? memberOptions.filter((option) => option.label.toLowerCase().includes(query))
+      : memberOptions;
+    const index = currentUserId == null ? -1 : matched.findIndex((option) => option.id === currentUserId);
+    if (index <= 0) return matched;
+    return [matched[index], ...matched.slice(0, index), ...matched.slice(index + 1)];
+  }, [currentUserId, memberOptions, searchQuery]);
 
   const multiple = !isSubtaskMode;
   const dialogTitle = isSubtaskMode ? 'Исполнитель подзадачи' : 'Назначить исполнителей';
