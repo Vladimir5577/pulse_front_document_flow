@@ -33,6 +33,7 @@ import {
 } from '@/features/DocumentsFlow/DocumentDetailBackButton';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
+import { resolveDocumentOfficeTemplate } from '@/features/DocumentsFlow/documentOfficeTemplate';
 import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -625,7 +626,7 @@ export function OutgoingDocumentDetailPanel({
           direction="outgoing"
           documentId={documentId}
           files={data?.files ?? []}
-          officeTemplate={data.document.documentType?.name === 'Приказ' ? 'order' : undefined}
+          officeTemplate={resolveDocumentOfficeTemplate(data.document.documentType?.name)}
         />
       </Tabs.Panel>
     </Tabs>

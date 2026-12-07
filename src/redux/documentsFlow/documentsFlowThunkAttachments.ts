@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import type { DocumentAttachmentDto, DocumentFileEditorOpen } from '@/types/features/documentsFlow';
+import type { DocumentAttachmentDto, DocumentFileEditorOpen, DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 import type { AppDispatch, RootState } from '../store';
 
 type UploadAttachmentsOptions = {
@@ -52,11 +52,11 @@ export const uploadOutgoingDocumentAttachments = (
     return uploaded;
   };
 
-/** Пустой docx, xlsx, pptx или pdf у черновика. `template: order` — бланк приказа. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
+/** Пустой docx, xlsx, pptx или pdf у черновика. `template: order` — бланк приказа, `protocol` — бланк протокола. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
 export const createOutgoingOfficeFile = (
   documentId: number,
   format: 'docx' | 'xlsx' | 'pptx' | 'pdf',
-  template?: 'order',
+  template?: DocumentOfficeTemplate,
 ) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentAttachmentDto> =>
     apiFetch<DocumentAttachmentDto>(documentsFlowUrl(`/outgoing/${documentId}/office-file`), {

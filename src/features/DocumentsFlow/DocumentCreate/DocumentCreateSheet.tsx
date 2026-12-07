@@ -19,6 +19,7 @@ import {
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
+import { resolveDocumentOfficeTemplate } from '@/features/DocumentsFlow/documentOfficeTemplate';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -27,7 +28,11 @@ import {
   uploadOutgoingDocumentAttachments,
 } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
-import type { DocumentTypeDto, DocumentUserBriefDto } from '@/types/features/documentsFlow';
+import type {
+  DocumentOfficeTemplate,
+  DocumentTypeDto,
+  DocumentUserBriefDto,
+} from '@/types/features/documentsFlow';
 import type { OrganizationsListResponse } from '@/types/features/organizations';
 
 import { DocumentCreateAttachments } from './DocumentCreateAttachments';
@@ -285,7 +290,7 @@ export function DocumentCreateSheet({
   const handleSubmit = async (
     mode: 'draft' | 'send' | 'office',
     officeFormat: 'docx' | 'xlsx' | 'pptx' | 'pdf' = 'docx',
-    officeTemplate?: 'order',
+    officeTemplate?: DocumentOfficeTemplate,
   ) => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -559,7 +564,7 @@ export function DocumentCreateSheet({
                 <DocumentCreateAttachments
                   disabled={busy}
                   files={attachmentFiles}
-                  template={documentType?.name === 'Приказ' ? 'order' : undefined}
+                  template={resolveDocumentOfficeTemplate(documentType?.name)}
                   onChange={setAttachmentFiles}
                   onCreateInEditor={(format, template) => void handleSubmit('office', format, template)}
                 />

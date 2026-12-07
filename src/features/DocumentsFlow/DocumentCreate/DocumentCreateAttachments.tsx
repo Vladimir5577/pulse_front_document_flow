@@ -7,15 +7,16 @@ import { useCallback } from 'react';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
+import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
 type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
-  onCreateInEditor: (format: OfficeFileFormat, template?: 'order') => void;
-  /** Для приказа рядом с «Создать» есть кнопка «Из шаблона». */
-  template?: 'order';
+  onCreateInEditor: (format: OfficeFileFormat, template?: DocumentOfficeTemplate) => void;
+  /** Для приказа и протокола рядом с «Создать» есть кнопка «Из шаблона». */
+  template?: DocumentOfficeTemplate;
   disabled?: boolean;
 };
 
@@ -69,36 +70,36 @@ export function DocumentCreateAttachments({
             </Button>
           ) : null}
           <Dropdown>
-          <Button
-            isDisabled={disabled}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <Plus className="size-4" />
-            Создать
-          </Button>
-          <Dropdown.Popover className="min-w-[240px]">
-            <Dropdown.Menu
-              aria-label="Формат файла"
-              onAction={(key) => {
-                if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') onCreateInEditor(key);
-              }}
+            <Button
+              isDisabled={disabled}
+              size="sm"
+              type="button"
+              variant="ghost"
             >
-              <Dropdown.Item id="docx" textValue="Документ Word">
-                <Label>Документ Word (.docx)</Label>
-              </Dropdown.Item>
-              <Dropdown.Item id="xlsx" textValue="Таблица Excel">
-                <Label>Таблица Excel (.xlsx)</Label>
-              </Dropdown.Item>
-              <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
-                <Label>Презентация PowerPoint (.pptx)</Label>
-              </Dropdown.Item>
-              <Dropdown.Item id="pdf" textValue="Документ PDF">
-                <Label>Документ PDF (.pdf)</Label>
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown.Popover>
+              <Plus className="size-4" />
+              Создать
+            </Button>
+            <Dropdown.Popover className="min-w-[240px]">
+              <Dropdown.Menu
+                aria-label="Формат файла"
+                onAction={(key) => {
+                  if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') onCreateInEditor(key);
+                }}
+              >
+                <Dropdown.Item id="docx" textValue="Документ Word">
+                  <Label>Документ Word (.docx)</Label>
+                </Dropdown.Item>
+                <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                  <Label>Таблица Excel (.xlsx)</Label>
+                </Dropdown.Item>
+                <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                  <Label>Презентация PowerPoint (.pptx)</Label>
+                </Dropdown.Item>
+                <Dropdown.Item id="pdf" textValue="Документ PDF">
+                  <Label>Документ PDF (.pdf)</Label>
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown.Popover>
           </Dropdown>
         </div>
       </div>

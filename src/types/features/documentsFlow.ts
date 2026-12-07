@@ -9,6 +9,9 @@ export interface DocumentTypesResponse {
   types: DocumentTypeDto[];
 }
 
+/** Бланк docx, который создаётся кнопкой «Из шаблона». */
+export type DocumentOfficeTemplate = 'order' | 'protocol';
+
 export interface DocumentsFlowPagination {
   current_page: number;
   total_pages: number;

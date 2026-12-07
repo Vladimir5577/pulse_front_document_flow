@@ -56,6 +56,7 @@ import type {
   DocumentAttachmentDto,
   DocumentCommentDto,
   DocumentCommentFileDto,
+  DocumentOfficeTemplate,
 } from '@/types/features/documentsFlow';
 
 import {
@@ -80,8 +81,8 @@ type DocumentFilesSectionProps = {
   canEdit?: boolean;
   /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
-  /** Для приказа рядом с «Создать» есть кнопка «Из шаблона». */
-  officeTemplate?: 'order';
+  /** Для приказа и протокола рядом с «Создать» есть кнопка «Из шаблона». */
+  officeTemplate?: DocumentOfficeTemplate;
   direction?: 'outgoing' | 'incoming';
 };
 
@@ -162,7 +163,7 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf', template?: 'order') => {
+    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf', template?: DocumentOfficeTemplate) => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
@@ -531,37 +532,37 @@ export function DocumentFilesSection({
                   </Button>
                 ) : null}
                 <Dropdown>
-                <Button isDisabled={isBusy} size="sm" variant="ghost">
-                  <Plus className="size-4" />
-                  Создать
-                </Button>
-                <Dropdown.Popover className="min-w-[240px]">
-                  <Dropdown.Menu
-                    aria-label="Формат файла"
-                    onAction={(key) => {
-                      if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
-                        void handleCreateInEditor(key);
-                      }
-                      if (key === 'board') void handleCreateBoard();
-                    }}
-                  >
-                    <Dropdown.Item id="docx" textValue="Документ Word">
-                      <Label>Документ Word (.docx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="xlsx" textValue="Таблица Excel">
-                      <Label>Таблица Excel (.xlsx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
-                      <Label>Презентация PowerPoint (.pptx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="pdf" textValue="Документ PDF">
-                      <Label>Документ PDF (.pdf)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="board" textValue="Схема">
-                      <Label>Схема</Label>
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown.Popover>
+                  <Button isDisabled={isBusy} size="sm" variant="ghost">
+                    <Plus className="size-4" />
+                    Создать
+                  </Button>
+                  <Dropdown.Popover className="min-w-[240px]">
+                    <Dropdown.Menu
+                      aria-label="Формат файла"
+                      onAction={(key) => {
+                        if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
+                          void handleCreateInEditor(key);
+                        }
+                        if (key === 'board') void handleCreateBoard();
+                      }}
+                    >
+                      <Dropdown.Item id="docx" textValue="Документ Word">
+                        <Label>Документ Word (.docx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                        <Label>Таблица Excel (.xlsx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                        <Label>Презентация PowerPoint (.pptx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="pdf" textValue="Документ PDF">
+                        <Label>Документ PDF (.pdf)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="board" textValue="Схема">
+                        <Label>Схема</Label>
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
                 </Dropdown>
               </div>
             ) : null}
