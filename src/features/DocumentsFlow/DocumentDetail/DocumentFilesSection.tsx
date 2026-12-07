@@ -81,7 +81,7 @@ type DocumentFilesSectionProps = {
   canEdit?: boolean;
   /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
-  /** Для приказа и протокола рядом с «Создать» есть кнопка «Из шаблона». */
+  /** Для приказа, протокола, распоряжения и решения рядом с «Создать» есть кнопка «Из шаблона». */
   officeTemplate?: DocumentOfficeTemplate;
   direction?: 'outgoing' | 'incoming';
 };

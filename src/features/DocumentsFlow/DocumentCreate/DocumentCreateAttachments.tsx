@@ -15,7 +15,7 @@ type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
   onCreateInEditor: (format: OfficeFileFormat, template?: DocumentOfficeTemplate) => void;
-  /** Для приказа и протокола рядом с «Создать» есть кнопка «Из шаблона». */
+  /** Для приказа, протокола, распоряжения и решения рядом с «Создать» есть кнопка «Из шаблона». */
   template?: DocumentOfficeTemplate;
   disabled?: boolean;
 };

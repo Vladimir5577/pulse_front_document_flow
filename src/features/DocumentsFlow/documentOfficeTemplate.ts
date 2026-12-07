@@ -6,5 +6,7 @@ export function resolveDocumentOfficeTemplate(
 ): DocumentOfficeTemplate | undefined {
   if (documentTypeName === 'Приказ') return 'order';
   if (documentTypeName === 'Протокол') return 'protocol';
+  if (documentTypeName === 'Распоряжение') return 'directive';
+  if (documentTypeName === 'Решение') return 'decision';
   return undefined;
 }

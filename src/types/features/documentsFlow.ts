@@ -10,7 +10,7 @@ export interface DocumentTypesResponse {
 }
 
 /** Бланк docx, который создаётся кнопкой «Из шаблона». */
-export type DocumentOfficeTemplate = 'order' | 'protocol';
+export type DocumentOfficeTemplate = 'order' | 'protocol' | 'directive' | 'decision';
 
 export interface DocumentsFlowPagination {
   current_page: number;

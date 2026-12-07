@@ -52,7 +52,7 @@ export const uploadOutgoingDocumentAttachments = (
     return uploaded;
   };
 
-/** Пустой docx, xlsx, pptx или pdf у черновика. `template: order` — бланк приказа, `protocol` — бланк протокола. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
+/** Пустой docx, xlsx, pptx или pdf у черновика. `template` — бланк: order, protocol, directive, decision. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
 export const createOutgoingOfficeFile = (
   documentId: number,
   format: 'docx' | 'xlsx' | 'pptx' | 'pdf',
