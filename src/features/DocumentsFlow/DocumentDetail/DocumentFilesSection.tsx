@@ -278,13 +278,19 @@ export function DocumentFilesSection({
 
     setRenamingKey(item.key);
     try {
+      let finalFilename = filename;
       if (item.source === 'document') {
-        await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+        const renamed = await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+        finalFilename = renamed.filename;
       } else {
         await renameDocumentCommentFile(documentId, item.id, filename);
       }
       await refreshFiles();
-      toast.success('Файл переименован');
+      toast.success(
+        finalFilename === filename
+          ? 'Файл переименован'
+          : `Файл переименован в «${finalFilename}»`,
+      );
     } catch {
       // apiFetch показывает toast
     } finally {

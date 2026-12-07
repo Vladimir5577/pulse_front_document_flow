@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api';
 import { store } from '@/redux/store';
 import type {
   DocumentAttachmentDto,
+  DocumentFileNameAvailabilityDto,
   DocumentFileSignatureDto,
 } from '@/types/features/documentsFlow';
 import { documentsFlowUrl } from './documentsFlowApi';
@@ -57,6 +58,23 @@ export function renameOutgoingDocumentAttachment(
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ filename }),
   });
+}
+
+export function checkOutgoingDocumentFileName(
+  documentId: number,
+  attachmentId: number,
+  filename: string,
+): Promise<DocumentFileNameAvailabilityDto> {
+  return apiFetch<DocumentFileNameAvailabilityDto>(
+    documentsFlowUrl(
+      `/outgoing/${documentId}/attachments/${attachmentId}/name`,
+      new URLSearchParams({ filename }),
+    ),
+    {
+      credentials: 'include',
+      headers: authHeaders(),
+    },
+  );
 }
 
 export async function deleteOutgoingDocumentAttachment(

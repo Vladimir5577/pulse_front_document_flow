@@ -109,6 +109,12 @@ export interface DocumentAttachmentDto {
   signers?: string[];
 }
 
+/** GET .../outgoing/{documentId}/attachments/{fileId}/name?filename=... */
+export interface DocumentFileNameAvailabilityDto {
+  available: boolean;
+  suggested: string;
+}
+
 /** Штамп на PDF-вложении: GET/POST/DELETE .../attachments/{id}/signatures */
 export interface DocumentFileSignatureDto {
   id: number;
