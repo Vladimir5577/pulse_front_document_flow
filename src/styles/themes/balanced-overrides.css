@@ -49,7 +49,7 @@ html.balanced-light body,
 html[data-theme='balanced-light'] body {
   background-color: transparent;
   background-image: url(/dashboard-background.svg),
-  linear-gradient(75deg, #b1d3e6, #89a0bd);
+  linear-gradient(75deg, #b1d3e6, #7e93ae);
   background-repeat: repeat;
   background-blend-mode: soft-light;
 }
