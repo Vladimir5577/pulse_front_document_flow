@@ -16,7 +16,6 @@ import {
   Envelope,
   FileArrowLeft,
   FileArrowRightOut,
-  Pencil,
   CircleCheck,
   Handset,
 } from '@gravity-ui/icons';
@@ -59,16 +58,6 @@ export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
     { href: '/document-in', icon: FileArrowRightOut, label: 'Входящие документы' },
     { href: '/document-out', icon: FileArrowLeft, label: 'Исходящие документы' },
     { href: '/acknowledgment', icon: CircleCheck, label: 'К ознакомлению' },
-  ],
-} as const;
-
-/** Инструменты. */
-export const NAV_TOOLS_GROUP: NavGroup = {
-  id: 'tools',
-  label: 'Инструменты',
-  items: [
-    { href: '/file-groups', icon: FileText, label: 'Общие файлы' },
-    { href: '/excalidraw-diagrams', icon: Pencil, label: 'Доска планирования' },
   ],
 } as const;
 
@@ -144,6 +133,11 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
       label: 'Закупки',
     },
     {
+      href: '/file-groups',
+      icon: FileText,
+      label: 'Общие файлы',
+    },
+    {
       href: '/citizen-appeals',
       icon: Envelope,
       label: 'Обращения граждан',
@@ -189,7 +183,6 @@ export const NAV_OTHER_GROUP: NavGroup = {
 /** Секции бокового меню (кроме footer). */
 export const NAV_GROUPS: readonly NavGroup[] = [
   NAV_DOCUMENTFLOW_GROUP,
-  NAV_TOOLS_GROUP,
   NAV_DIRECTORY_GROUP,
   NAV_ANALYTICS_GROUP,
   NAV_INVENTORY_GROUP,
@@ -199,7 +192,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 /** Плоский список для обратной совместимости. */
 export const NAV_ITEMS: readonly NavItem[] = [
   ...NAV_DOCUMENTFLOW_GROUP.items,
-  ...NAV_TOOLS_GROUP.items,
   ...NAV_DIRECTORY_GROUP.items,
   ...NAV_ANALYTICS_GROUP.items,
   ...NAV_INVENTORY_GROUP.items,

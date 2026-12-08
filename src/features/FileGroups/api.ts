@@ -56,6 +56,29 @@ export type FileGroupDetail = {
   members: FileGroupMember[];
 };
 
+export type FileGroupCreatableFormat = 'excalidraw' | 'docx' | 'xlsx' | 'pptx' | 'pdf';
+
+export type FileGroupCreateFileResponse = FileGroupDetail & {
+  createdFileId: number;
+};
+
+export type FileGroupExcalidrawScene = {
+  elements: unknown[];
+  appState?: Record<string, unknown>;
+  files: Record<string, unknown>;
+};
+
+export type FileGroupExcalidrawFile = {
+  id: number;
+  groupId: number;
+  name: string;
+  folderId: number | null;
+  canWrite: boolean;
+  canManage: boolean;
+  me: FileGroupUser;
+  scene: FileGroupExcalidrawScene;
+};
+
 export type FileGroupEditorOpen = {
   mode: 'edit' | 'view';
   token: string;
@@ -246,6 +269,21 @@ export async function uploadFileGroupFile(groupId: number, file: File, folderId?
   });
 }
 
+export async function createFileGroupFile(
+  groupId: number,
+  format: FileGroupCreatableFormat,
+  name: string,
+  folderId?: number,
+): Promise<FileGroupCreateFileResponse> {
+  return apiFetch<FileGroupCreateFileResponse>(groupUrl(groupId, '/files/create'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ format, name, folderId: folderId ?? 0 }),
+  });
+}
+
 export async function deleteFileGroupFile(groupId: number, fileId: number, folderId?: number): Promise<FileGroupDetail> {
   const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
   return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}`, query), {
@@ -326,4 +364,35 @@ export async function fetchFileGroupEditorStatus(
       headers: authHeaders(),
     },
   );
+}
+
+export async function fetchFileGroupExcalidraw(
+  groupId: number,
+  fileId: number,
+): Promise<FileGroupExcalidrawFile> {
+  const data = await apiFetch<{ file: FileGroupExcalidrawFile }>(
+    groupUrl(groupId, `/files/${fileId}/excalidraw`),
+    {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: authHeaders(),
+      isCustomErrorHandler: true,
+    },
+  );
+  return data.file;
+}
+
+export async function saveFileGroupExcalidraw(
+  groupId: number,
+  fileId: number,
+  scene: FileGroupExcalidrawScene,
+): Promise<void> {
+  await apiFetch<void>(groupUrl(groupId, `/files/${fileId}/excalidraw`), {
+    method: 'PUT',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify(scene),
+    isCustomErrorHandler: true,
+  });
 }

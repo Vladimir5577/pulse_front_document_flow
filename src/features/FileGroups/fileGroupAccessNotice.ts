@@ -6,6 +6,7 @@ import type { FileGroupDetail } from './api';
  */
 export type FileGroupAccessEvent =
   | { kind: 'deleted' }
+  | { kind: 'file_deleted'; fileName?: string }
   | { kind: 'catalog' }
   | { kind: 'upload' }
   | { kind: 'edit'; fileNames: string[] };
@@ -87,6 +88,19 @@ export function buildFileGroupAccessNotice(
       message: name
         ? `Каталог «${name}» удалил создатель. Файлы каталога больше недоступны.`
         : 'Создатель удалил каталог. Файлы каталога больше недоступны.',
+      confirmLabel: 'Понятно',
+    };
+  }
+
+  const fileDeleted = events.find(
+    (event): event is Extract<FileGroupAccessEvent, { kind: 'file_deleted' }> =>
+      event.kind === 'file_deleted',
+  );
+  if (fileDeleted) {
+    const fileLabel = fileDeleted.fileName ? `«${fileDeleted.fileName}»` : 'Файл';
+    return {
+      title: 'Файл удалён',
+      message: `${fileLabel} удалили ${groupPrepositional}.`,
       confirmLabel: 'Понятно',
     };
   }

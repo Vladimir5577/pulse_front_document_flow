@@ -30,6 +30,8 @@ import {
   Persons,
   PersonXmark,
   Picture,
+  Plus,
+  Shapes3,
   TrashBin,
 } from '@gravity-ui/icons';
 import type { Selection } from '@heroui/react';
@@ -41,6 +43,7 @@ import {
   Label,
   Modal,
   SearchField,
+  Separator,
   Skeleton,
   Spinner,
   TextField,
@@ -64,6 +67,7 @@ import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
 import {
+  createFileGroupFile,
   createFileGroupFolder,
   deleteFileGroup,
   deleteFileGroupFile,
@@ -74,6 +78,7 @@ import {
   moveFileGroupFolder,
   renameFileGroup,
   uploadFileGroupFile,
+  type FileGroupCreatableFormat,
   type FileGroupDetail,
   type FileGroupFileItem,
 } from './api';
@@ -114,18 +119,19 @@ import {
   folderIdFromKey,
   folderKey,
   foldersLabel,
+  isEditableFile,
   isImageFile,
-  isOfficeFile,
   type FileGroupTreeNode,
   type FileKind,
 } from './fileGroupUtils';
 
 /**
  * Иконка по семейству файла. Цвета те же, что в документообороте:
- * PDF — danger, Word — blue-600, Excel — emerald-600, картинки — accent,
+ * схемы — violet-600, PDF — danger, Word — blue-600, Excel — emerald-600, картинки — accent,
  * архивы — warning, остальное — muted. Семейство узнаётся до чтения имени.
  */
 const FILE_ICONS: Record<FileKind, { Icon: typeof FileText; className: string }> = {
+  diagram: { Icon: Shapes3, className: 'text-violet-600' },
   word: { Icon: FileLetterW, className: 'text-blue-600' },
   excel: { Icon: FileLetterX, className: 'text-emerald-600' },
   slides: { Icon: FileLetterP, className: 'text-orange-500' },
@@ -134,6 +140,32 @@ const FILE_ICONS: Record<FileKind, { Icon: typeof FileText; className: string }>
   image: { Icon: Picture, className: 'text-accent' },
   archive: { Icon: FileZipper, className: 'text-warning' },
   other: { Icon: FileText, className: 'text-muted' },
+};
+
+const CREATE_FILE_PROMPTS: Record<
+  FileGroupCreatableFormat,
+  { title: string; placeholder: string }
+> = {
+  excalidraw: {
+    title: 'Новая схема (.excalidraw)',
+    placeholder: 'Например, «Схема согласования»',
+  },
+  docx: {
+    title: 'Новый документ Word (.docx)',
+    placeholder: 'Например, «Договор»',
+  },
+  xlsx: {
+    title: 'Новая таблица Excel (.xlsx)',
+    placeholder: 'Например, «Смета»',
+  },
+  pptx: {
+    title: 'Новая презентация PowerPoint (.pptx)',
+    placeholder: 'Например, «Отчёт»',
+  },
+  pdf: {
+    title: 'Новый документ PDF (.pdf)',
+    placeholder: 'Например, «Заявление»',
+  },
 };
 
 function FileTypeIcon({ name, className }: { name: string; className?: string }) {
@@ -230,7 +262,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [uploading, setUploading] = useState(0);
-  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [creating, setCreating] = useState(false);
   /** Перенос строки дерева/карточки над правой панелью — оверлей «отпустите». */
   const [moving, setMoving] = useState<ActiveMove | null>(null);
   const [treeQuery, setTreeQuery] = useState('');
@@ -569,21 +601,28 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     router.replace(`/file-groups/${groupId}?${params}`, { scroll: false });
   }, [detail, groupId, panelFolderId, rememberFolder, requestedFileId, router]);
 
-  const openFile = useCallback(
+  const downloadFile = useCallback(
     (file: FileGroupFileItem) => {
       const url = `/spa/api/file-groups/${groupId}/files/${file.id}/content`;
+      void downloadAuthedFile(url, file.name).catch(() => undefined);
+    },
+    [groupId],
+  );
+
+  const openFile = useCallback(
+    (file: FileGroupFileItem) => {
       if (isImageFile(file.name)) {
         setPreviewFile(file);
         return;
       }
-      if (!isOfficeFile(file.name)) {
-        void downloadAuthedFile(url, file.name).catch(() => undefined);
+      if (!isEditableFile(file.name)) {
+        downloadFile(file);
         return;
       }
       const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
       router.push(`/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`);
     },
-    [groupId, panelFolderId, router],
+    [downloadFile, groupId, panelFolderId, router],
   );
 
   const uploadFiles = useCallback(
@@ -748,16 +787,43 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     });
     const name = value?.trim();
     if (!name) return;
-    setCreatingFolder(true);
+    setCreating(true);
     try {
       apply(await createFileGroupFolder(groupId, name, panelFolderId ?? undefined));
       toast.success('Папка создана');
     } catch {
       // apiFetch показывает причину
     } finally {
-      setCreatingFolder(false);
+      setCreating(false);
     }
   }, [apply, groupId, panelFolderId, promptDialog]);
+
+  const handleCreateFile = useCallback(
+    async (format: FileGroupCreatableFormat) => {
+      const spec = CREATE_FILE_PROMPTS[format];
+      const value = await promptDialog({
+        title: spec.title,
+        label: 'Название файла',
+        placeholder: spec.placeholder,
+        required: true,
+        confirmLabel: 'Создать',
+      });
+      const name = value?.trim();
+      if (!name) return;
+      setCreating(true);
+      try {
+        const created = await createFileGroupFile(groupId, format, name, panelFolderId ?? undefined);
+        apply(created);
+        const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+        router.push(`/file-groups/${groupId}/files/${created.createdFileId}/edit${folderQuery}`);
+      } catch {
+        // apiFetch показывает причину
+      } finally {
+        setCreating(false);
+      }
+    },
+    [apply, groupId, panelFolderId, promptDialog, router],
+  );
 
   const handleRenameGroup = useCallback(async () => {
     if (!detail) return;
@@ -1082,7 +1148,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 (file != null && moving.fileIds.includes(file.id))
                 || (typeof nodeFolderId === 'number' && moving.folderIds.includes(nodeFolderId))
               );
-              const canAssignWriters = owner && file != null && isOfficeFile(file.name);
+              const canAssignWriters = owner && file != null && isEditableFile(file.name);
               return (
                 <FileTree.Item
                   className={dimmed ? 'opacity-40' : undefined}
@@ -1387,9 +1453,9 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 </EmptyState.Title>
                 <EmptyState.Description className="max-w-sm text-pretty">
                   {owner
-                    ? 'Загрузите файл или создайте папку. Файлы до 10 МБ: Word, Excel, PowerPoint, PDF, картинки и архивы.'
+                    ? 'Загрузите файл или нажмите «Новый», чтобы создать папку, схему Excalidraw или документ. Файлы до 10 МБ.'
                     : canUpload
-                      ? 'Загрузите файл. Свой файл сможете править сразу, папки создаёт владелец каталога.'
+                      ? 'Загрузите файл или создайте схему и документ через «Новый». Свои файлы сможете править сразу, папки создаёт владелец каталога.'
                       : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
                 </EmptyState.Description>
               </EmptyState.Header>
@@ -1428,6 +1494,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 }}
                 onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
                 onOpenFile={openFile}
+                onDownloadFile={downloadFile}
                 onDeleteFile={(file) => void handleDeleteFile(file)}
                 onWriters={setWritersFor}
                 onFileDragStart={(file, event) => {
@@ -1585,26 +1652,70 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   )}
                 </Button>
               ) : null}
-              {owner ? (
-                <Button
-                  aria-label="Новая папка"
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={creatingFolder || moving !== null}
-                  isPending={creatingFolder}
-                  onPress={() => void handleCreateFolder()}
-                >
-                  {({ isPending }) => (
-                    <>
-                      {isPending ? (
-                        <Spinner color="current" size="sm" />
-                      ) : (
-                        <FolderPlus className="size-4" />
-                      )}
-                      <span className="hidden sm:inline">Новая папка</span>
-                    </>
-                  )}
-                </Button>
+              {canUpload ? (
+                <Dropdown>
+                  <Button
+                    aria-label="Новый элемент"
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={creating || moving !== null}
+                    isPending={creating}
+                  >
+                    {({ isPending }) => (
+                      <>
+                        {isPending ? (
+                          <Spinner color="current" size="sm" />
+                        ) : (
+                          <Plus className="size-4" />
+                        )}
+                        <span className="hidden sm:inline">Новый</span>
+                      </>
+                    )}
+                  </Button>
+                  <Dropdown.Popover placement="bottom end" className="min-w-[260px]">
+                    <Dropdown.Menu
+                      aria-label="Создать в каталоге"
+                      onAction={(key) => {
+                        if (key === 'folder') {
+                          void handleCreateFolder();
+                          return;
+                        }
+                        const id = String(key);
+                        if (Object.hasOwn(CREATE_FILE_PROMPTS, id)) {
+                          void handleCreateFile(id as FileGroupCreatableFormat);
+                        }
+                      }}
+                    >
+                      {owner ? (
+                        <Dropdown.Item id="folder" textValue="Папка">
+                          <FolderPlus className="text-accent size-4 shrink-0" />
+                          <Label>Папка</Label>
+                        </Dropdown.Item>
+                      ) : null}
+                      {owner ? <Separator /> : null}
+                      <Dropdown.Item id="excalidraw" textValue="Схема (.excalidraw)">
+                        <Shapes3 className="size-4 shrink-0 text-violet-600" />
+                        <Label>Схема (.excalidraw)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="docx" textValue="Документ Word (.docx)">
+                        <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                        <Label>Документ Word (.docx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="xlsx" textValue="Таблица Excel (.xlsx)">
+                        <FileLetterX className="size-4 shrink-0 text-emerald-600" />
+                        <Label>Таблица Excel (.xlsx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="pptx" textValue="Презентация PowerPoint (.pptx)">
+                        <FileLetterP className="size-4 shrink-0 text-orange-500" />
+                        <Label>Презентация PowerPoint (.pptx)</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="pdf" textValue="Документ PDF (.pdf)">
+                        <FileText className="text-danger size-4 shrink-0" />
+                        <Label>Документ PDF (.pdf)</Label>
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
+                </Dropdown>
               ) : null}
             </div>
           </div>

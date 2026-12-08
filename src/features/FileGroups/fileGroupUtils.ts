@@ -3,7 +3,7 @@ import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 /** Свой тип переноса внутри каталога. Не `Files`, иначе панель примет его за загрузку с диска. */
 export const FILE_CARD_DRAG = 'application/x-file-group-file';
 
-/** Офисные форматы открываются в OnlyOffice, остальные — только скачиваются. */
+/** Офисные форматы открываются в OnlyOffice, .excalidraw — в Excalidraw, остальные — скачиваются. */
 export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
 export const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
 export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
@@ -12,7 +12,7 @@ export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export const ACCEPTED_EXTENSIONS =
-  '.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
+  '.excalidraw,.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
 
 export function fileExt(name: string): string {
   const dot = name.lastIndexOf('.');
@@ -23,15 +23,24 @@ export function isOfficeFile(name: string): boolean {
   return OFFICE_EXT.has(fileExt(name));
 }
 
+export function isExcalidrawFile(name: string): boolean {
+  return fileExt(name) === 'excalidraw';
+}
+
+export function isEditableFile(name: string): boolean {
+  return isOfficeFile(name) || isExcalidrawFile(name);
+}
+
 export function isImageFile(name: string): boolean {
   return IMAGE_EXT.has(fileExt(name));
 }
 
 /** Семейство файла: по нему выбираются иконка и её цвет. */
-export type FileKind = 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
+export type FileKind = 'diagram' | 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
 
 export function fileKind(name: string): FileKind {
   const ext = fileExt(name);
+  if (ext === 'excalidraw') return 'diagram';
   if (ext === 'doc' || ext === 'docx') return 'word';
   if (ext === 'xls' || ext === 'xlsx') return 'excel';
   if (ext === 'ppt' || ext === 'pptx') return 'slides';
@@ -50,7 +59,7 @@ export function formatFileSize(size: number): string {
 /** Что произойдёт по клику: подпись кнопки в строке файла. */
 export function fileActionLabel(file: FileGroupFileItem): string {
   if (isImageFile(file.name)) return 'Просмотреть';
-  if (!isOfficeFile(file.name)) return 'Скачать';
+  if (!isEditableFile(file.name)) return 'Скачать';
   return file.canWrite ? 'Редактировать' : 'Открыть';
 }
 
@@ -60,9 +69,9 @@ export function fileTypeLabel(name: string): string {
   return ext ? ext.toUpperCase() : 'Файл';
 }
 
-/** Колонка «Доступ». У не-офисных файлов правки нет. */
+/** Колонка «Доступ». У нередактируемых файлов правки нет. */
 export function fileAccessLabel(file: FileGroupFileItem): string {
-  if (!isOfficeFile(file.name)) return '—';
+  if (!isEditableFile(file.name)) return '—';
   return file.canWrite ? 'Можно править' : 'Просмотр';
 }
 
@@ -154,10 +163,10 @@ export function sortFileGroupFiles(
 /** Вторая строка строки файла: размер, права записи, кто может править. */
 export function fileMetaLine(file: FileGroupFileItem): string {
   const parts = [formatFileSize(file.size)];
-  if (isOfficeFile(file.name)) {
+  if (isEditableFile(file.name)) {
     parts.push(file.canWrite ? 'можно править' : 'только просмотр');
   }
-  if (isOfficeFile(file.name) && file.writers.length > 0) {
+  if (isEditableFile(file.name) && file.writers.length > 0) {
     parts.push(`пишут: ${file.writers.map((writer) => writer.fullName).join(', ')}`);
   }
   return parts.join(' · ');

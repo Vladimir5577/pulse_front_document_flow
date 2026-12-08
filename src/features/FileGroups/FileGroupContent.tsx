@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Pencil,
   Picture,
+  Shapes3,
   TrashBin,
 } from '@gravity-ui/icons';
 import { Checkbox, Dropdown, Label } from '@heroui/react';
@@ -36,14 +37,15 @@ import {
   filesLabel,
   foldersLabel,
   formatFileSize,
+  isEditableFile,
   isImageFile,
-  isOfficeFile,
   type FileGroupContentView,
   type FileGroupSort,
   type FileGroupSortKey,
 } from './fileGroupUtils';
 
 const FILE_ICONS = {
+  diagram: { Icon: Shapes3, className: 'text-violet-600' },
   word: { Icon: FileLetterW, className: 'text-blue-600' },
   excel: { Icon: FileLetterX, className: 'text-emerald-600' },
   slides: { Icon: FileLetterP, className: 'text-orange-500' },
@@ -72,6 +74,7 @@ type FileGroupContentProps = {
   onOpenFolder: (folderId: number) => void;
   onDeleteFolder: (folderId: number, name: string) => void;
   onOpenFile: (file: FileGroupFileItem) => void;
+  onDownloadFile: (file: FileGroupFileItem) => void;
   onDeleteFile: (file: FileGroupFileItem) => void;
   onWriters: (file: FileGroupFileItem) => void;
   onFileDragStart: (file: FileGroupFileItem, event: DragEvent<HTMLElement>) => void;
@@ -163,15 +166,18 @@ function FileMenu({
   file,
   owner,
   onOpen,
+  onDownload,
   onWriters,
   onDelete,
 }: {
   file: FileGroupFileItem;
   owner: boolean;
   onOpen: () => void;
+  onDownload: () => void;
   onWriters: () => void;
   onDelete: () => void;
 }) {
+  const hasSeparateOpen = isEditableFile(file.name) || isImageFile(file.name);
   return (
     <div
       className="flex shrink-0 items-center gap-0.5"
@@ -184,9 +190,9 @@ function FileMenu({
         variant="ghost"
         onPress={onOpen}
       >
-        {isOfficeFile(file.name) && file.canWrite ? (
+        {isEditableFile(file.name) && file.canWrite ? (
           <Pencil className="size-3.5" />
-        ) : isOfficeFile(file.name) ? (
+        ) : isEditableFile(file.name) ? (
           <Eye className="size-3.5" />
         ) : isImageFile(file.name) ? (
           <Picture className="size-3.5" />
@@ -194,6 +200,16 @@ function FileMenu({
           <ArrowDownToLine className="size-3.5" />
         )}
       </ButtonIcon>
+      {hasSeparateOpen ? (
+        <ButtonIcon
+          label={`Скачать: ${file.name}`}
+          size="sm"
+          variant="ghost"
+          onPress={onDownload}
+        >
+          <ArrowDownToLine className="size-3.5" />
+        </ButtonIcon>
+      ) : null}
       {owner ? <Dropdown>
         <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
           <EllipsisVertical className="size-4" />
@@ -206,7 +222,7 @@ function FileMenu({
               if (key === 'delete') onDelete();
             }}
           >
-            {isOfficeFile(file.name) ? (
+            {isEditableFile(file.name) ? (
               <Dropdown.Item id="writers" textValue="Права записи">
                 <Pencil className="text-muted size-4 shrink-0" />
                 <Label>Права записи</Label>
@@ -262,6 +278,7 @@ export function FileGroupContent({
   onOpenFolder,
   onDeleteFolder,
   onOpenFile,
+  onDownloadFile,
   onDeleteFile,
   onWriters,
   onFileDragStart,
@@ -341,7 +358,7 @@ export function FileGroupContent({
               <SortHeader label="Тип" active={sort.key === 'type'} dir={sort.dir} onPress={() => onSortKey('type')} />
               <SortHeader label="Размер" active={sort.key === 'size'} dir={sort.dir} onPress={() => onSortKey('size')} />
               <th className="px-2 py-1.5 font-medium">Доступ</th>
-              <th className="w-24 px-2 py-1.5" />
+              <th className="w-32 px-2 py-1.5" />
             </tr>
           </thead>
           <tbody>
@@ -426,6 +443,7 @@ export function FileGroupContent({
                       file={file}
                       owner={owner}
                       onOpen={() => onOpenFile(file)}
+                      onDownload={() => onDownloadFile(file)}
                       onWriters={() => onWriters(file)}
                       onDelete={() => onDeleteFile(file)}
                     />
@@ -505,6 +523,7 @@ export function FileGroupContent({
                   file={file}
                   owner={owner}
                   onOpen={() => onOpenFile(file)}
+                  onDownload={() => onDownloadFile(file)}
                   onWriters={() => onWriters(file)}
                   onDelete={() => onDeleteFile(file)}
                 />
@@ -599,6 +618,7 @@ export function FileGroupContent({
                 file={file}
                 owner={owner}
                 onOpen={() => onOpenFile(file)}
+                onDownload={() => onDownloadFile(file)}
                 onWriters={() => onWriters(file)}
                 onDelete={() => onDeleteFile(file)}
               />

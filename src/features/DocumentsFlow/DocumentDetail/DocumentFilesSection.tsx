@@ -13,7 +13,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm, usePrompt } from '@/components/Dialog';
@@ -23,12 +23,6 @@ import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
-import {
-  createDocumentBoard,
-  deleteDocumentBoard,
-  fetchDocumentBoards,
-  type DocumentBoardSummary,
-} from '@/features/DocumentsFlow/DocumentBoards/boardApi';
 import {
   convertAttachmentToPdf,
   deleteOutgoingDocumentAttachment,
@@ -121,28 +115,8 @@ export function DocumentFilesSection({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
-  const [boards, setBoards] = useState<DocumentBoardSummary[]>([]);
   const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
   const [convertingId, setConvertingId] = useState<number | null>(null);
-
-  const loadBoards = useCallback(async () => {
-    const next = await fetchDocumentBoards(documentId);
-    setBoards(next);
-  }, [documentId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchDocumentBoards(documentId)
-      .then((next) => {
-        if (!cancelled) setBoards(next);
-      })
-      .catch(() => {
-        if (!cancelled) setBoards([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [documentId]);
 
   const groups = useMemo(
     () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
@@ -174,33 +148,6 @@ export function DocumentFilesSection({
       }
     },
     [canEdit, direction, dispatch, documentId, refreshFiles, router],
-  );
-
-  const handleCreateBoard = useCallback(async () => {
-    if (!canEdit || direction !== 'outgoing') return;
-    setIsBusy(true);
-    try {
-      const created = await createDocumentBoard({ documentId, title: 'Схема' });
-      router.push(`/excalidraw-diagrams/${created.id}`);
-    } catch {
-      // apiFetch показывает toast
-    } finally {
-      setIsBusy(false);
-    }
-  }, [canEdit, direction, documentId, router]);
-
-  const handleDeleteBoard = useCallback(
-    async (boardId: number) => {
-      setDeletingId(boardId);
-      try {
-        await deleteDocumentBoard(boardId);
-        await loadBoards();
-        toast.success('Схема удалена');
-      } finally {
-        setDeletingId(null);
-      }
-    },
-    [loadBoards],
   );
 
   const handleAttachmentAdd = useCallback(
@@ -338,33 +285,6 @@ export function DocumentFilesSection({
 
   return (
     <div className="flex flex-col gap-4">
-      {boards.length > 0 ? (
-        <ul className="border-border bg-default flex flex-col rounded-xl border">
-          {boards.map((board) => (
-            <li key={board.id} className="border-border flex items-center gap-2 border-b px-3 py-2 last:border-b-0">
-              <button
-                className="min-w-0 flex-1 truncate text-left text-sm"
-                type="button"
-                onClick={() => router.push(`/excalidraw-diagrams/${board.id}`)}
-              >
-                {board.title}
-              </button>
-              {board.canManage ? (
-                <Button
-                  isIconOnly
-                  aria-label="Удалить схему"
-                  isDisabled={deletingId === board.id}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void handleDeleteBoard(board.id)}
-                >
-                  {deletingId === board.id ? <Spinner size="sm" color="accent" /> : <TrashBin className="size-3.5" />}
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {totalCount > 0 ? (
         <div className="border-border bg-default flex flex-col gap-4 rounded-xl border p-2">
           {groups.map((group) => (
@@ -506,9 +426,9 @@ export function DocumentFilesSection({
             </section>
           ))}
         </div>
-      ) : boards.length === 0 ? (
-        <p className="text-muted text-sm">Файлов и схем пока нет</p>
-      ) : null}
+      ) : (
+        <p className="text-muted text-sm">Файлов пока нет</p>
+      )}
 
       {canEdit ? (
         <div className="border-border bg-default flex flex-col gap-2 rounded-xl border p-3">
@@ -527,7 +447,6 @@ export function DocumentFilesSection({
                       if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
                         void handleCreateInEditor(key);
                       }
-                      if (key === 'board') void handleCreateBoard();
                     }}
                   >
                     <Dropdown.Item id="docx" textValue="Документ Word">
@@ -541,9 +460,6 @@ export function DocumentFilesSection({
                     </Dropdown.Item>
                     <Dropdown.Item id="pdf" textValue="Документ PDF">
                       <Label>Документ PDF (.pdf)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="board" textValue="Схема">
-                      <Label>Схема</Label>
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown.Popover>

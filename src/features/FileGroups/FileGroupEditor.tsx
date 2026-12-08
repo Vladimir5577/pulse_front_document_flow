@@ -4,61 +4,129 @@ import { Button, Spinner } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useAlert } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import {
   fetchFileGroup,
   fetchFileGroupEditorStatus,
   openFileGroupEditor,
   saveFileGroupEditor,
-  type FileGroupDetail,
   type FileGroupEditorOpen,
 } from '@/features/FileGroups/api';
+import { isFileGroupAccessError } from '@/features/FileGroups/fileGroupAccessNotice';
+import { FileGroupExcalidrawEditor } from '@/features/FileGroups/FileGroupExcalidrawEditor';
+import { isExcalidrawFile, isOfficeFile } from '@/features/FileGroups/fileGroupUtils';
 import {
-  buildFileGroupAccessNotice,
-  isFileGroupAccessError,
-  type FileGroupAccessEvent,
-} from '@/features/FileGroups/fileGroupAccessNotice';
-import { subscribeMercure } from '@/lib/mercure';
-import { useAppSelector } from '@/redux/hooks';
+  loadExternalScript,
+  useFileGroupEditorGuard,
+} from '@/features/FileGroups/useFileGroupEditorGuard';
 
 interface DocsEditor {
   destroyEditor: () => void;
   refreshFile?: (config: object) => void;
 }
 
-type FileGroupRealtimeEvent = {
-  type?: string;
-  event?: string;
-  senderId?: number;
-};
-
-/** Только события, которые могут отобрать права; upload/folder/rename не трогаем. */
-const ACCESS_EVENTS = new Set(['member_removed', 'member_upload', 'writers_changed']);
-
-function loadDocsApi(src: string): Promise<void> {
-  if (window.DocsAPI) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('docsapi'));
-    document.body.appendChild(script);
-  });
-}
-
 export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: number }) {
   const router = useRouter();
-  const alertDialog = useAlert();
-  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const folder = useSearchParams().get('folder');
   const backHref = folder && Number(folder) > 0
     ? `/file-groups/${groupId}?folder=${folder}`
     : `/file-groups/${groupId}`;
+
+  const [resolved, setResolved] = useState<{
+    kind: 'office' | 'excalidraw';
+    groupMeta: { name: string; ownerName: string };
+  } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setResolved(null);
+    setFailed(false);
+    void fetchFileGroup(groupId, undefined, { silent: true })
+      .then((detail) => {
+        if (cancelled) return;
+        const file = detail.files.find((item) => item.id === fileId);
+        if (!file) {
+          setFailed(true);
+          return;
+        }
+        const groupMeta = {
+          name: detail.group.name,
+          ownerName: detail.group.owner.fullName,
+        };
+        if (isExcalidrawFile(file.name)) {
+          setResolved({ kind: 'excalidraw', groupMeta });
+          return;
+        }
+        if (isOfficeFile(file.name)) {
+          setResolved({ kind: 'office', groupMeta });
+          return;
+        }
+        setFailed(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileId, groupId]);
+
+  if (failed) {
+    return (
+      <div className="space-y-3 p-4" data-fullscreen-detail="">
+        <p className="text-sm">Редактор недоступен.</p>
+        <Button size="sm" variant="secondary" onPress={() => router.push(backHref)}>
+          К каталогу
+        </Button>
+      </div>
+    );
+  }
+
+  if (!resolved) {
+    return (
+      <div className="flex h-dvh items-center justify-center" data-fullscreen-detail="">
+        <Spinner size="lg" color="accent" />
+      </div>
+    );
+  }
+
+  if (resolved.kind === 'excalidraw') {
+    return (
+      <FileGroupExcalidrawEditor
+        backHref={backHref}
+        fileId={fileId}
+        groupId={groupId}
+        initialGroupMeta={resolved.groupMeta}
+      />
+    );
+  }
+
+  return (
+    <FileGroupOfficeEditor
+      backHref={backHref}
+      fileId={fileId}
+      groupId={groupId}
+      initialGroupMeta={resolved.groupMeta}
+    />
+  );
+}
+
+function FileGroupOfficeEditor({
+  groupId,
+  fileId,
+  backHref,
+  initialGroupMeta,
+}: {
+  groupId: number;
+  fileId: number;
+  backHref: string;
+  initialGroupMeta: { name: string; ownerName: string } | null;
+}) {
+  const router = useRouter();
   const [session, setSession] = useState<FileGroupEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
   const editorRef = useRef<DocsEditor | null>(null);
@@ -68,61 +136,25 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const editModeRef = useRef(false);
-  /** Каталог уже проверен: второй диалог об отзыве прав не открываем. */
-  const accessLostRef = useRef(false);
-  /** Название каталога и создатель — для текста диалога, когда detail уже не отдаётся. */
-  const groupMetaRef = useRef<{ name: string; ownerName: string } | null>(null);
 
   const goBack = useCallback(() => {
     router.push(backHref);
   }, [backHref, router]);
 
-  const leaveWithAccessNotice = useCallback(
-    async (events: FileGroupAccessEvent[], href: string) => {
-      if (accessLostRef.current) return;
-      accessLostRef.current = true;
-      const meta = groupMetaRef.current;
-      await alertDialog(
-        buildFileGroupAccessNotice(events, {
-          groupName: meta?.name,
-          ownerName: meta?.ownerName,
-        }),
-      );
-      allowLeaveRef.current = true;
+  const { leaveWithAccessNotice } = useFileGroupEditorGuard({
+    groupId,
+    fileId,
+    backHref,
+    initialGroupMeta,
+    getFileTitle: () => sessionRef.current?.config.document.title,
+    isEditing: () => editModeRef.current,
+    isDirty: () => dirtyRef.current,
+    allowLeaveRef,
+    destroyEditor: () => {
       editorRef.current?.destroyEditor();
       editorRef.current = null;
-      router.push(href);
     },
-    [alertDialog, router],
-  );
-
-  /** Пинг каталога: права могли снять прямо во время работы в редакторе. */
-  const checkAccess = useCallback(
-    async (deleted: boolean) => {
-      if (accessLostRef.current) return;
-      if (deleted) {
-        await leaveWithAccessNotice([{ kind: 'deleted' }], '/file-groups');
-        return;
-      }
-      try {
-        const detail: FileGroupDetail = await fetchFileGroup(groupId, undefined, { silent: true });
-        groupMetaRef.current = {
-          name: detail.group.name,
-          ownerName: detail.group.owner.fullName,
-        };
-        if (sessionRef.current?.mode !== 'edit') return;
-        const file = detail.files.find((item) => item.id === fileId);
-        if (file && !file.canWrite) {
-          await leaveWithAccessNotice([{ kind: 'edit', fileNames: [file.name] }], backHref);
-        }
-      } catch (error) {
-        if (isFileGroupAccessError(error)) {
-          await leaveWithAccessNotice([{ kind: 'catalog' }], '/file-groups');
-        }
-      }
-    },
-    [backHref, fileId, groupId, leaveWithAccessNotice],
-  );
+  });
 
   useEffect(() => {
     editModeRef.current = session?.mode === 'edit';
@@ -130,18 +162,8 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
 
   useEffect(() => {
     let cancelled = false;
-    void fetchFileGroup(groupId, undefined, { silent: true })
-      .then((detail) => {
-        if (!cancelled) {
-          groupMetaRef.current = {
-            name: detail.group.name,
-            ownerName: detail.group.owner.fullName,
-          };
-        }
-      })
-      .catch(() => {
-        // без метаданных текст диалога будет без названия каталога
-      });
+    setDirty(false);
+    dirtyRef.current = false;
     void (async () => {
       try {
         const opened = await openFileGroupEditor(groupId, fileId);
@@ -158,36 +180,16 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     };
   }, [fileId, groupId]);
 
-  // Отзыв прав виден сразу: бэк уже закрыл сессию OnlyOffice, диалог объясняет почему.
-  useEffect(() => {
-    return subscribeMercure(`/file-groups/${groupId}`, {
-      onMessage: (raw) => {
-        let data: FileGroupRealtimeEvent;
-        try {
-          data = JSON.parse(raw) as FileGroupRealtimeEvent;
-        } catch {
-          return;
-        }
-        if (data.type !== 'catalog_changed' && data.type !== 'group_deleted') return;
-        if (currentUserId != null && data.senderId === currentUserId) return;
-        if (
-          data.type === 'catalog_changed' &&
-          data.event != null &&
-          !ACCESS_EVENTS.has(data.event)
-        ) {
-          return;
-        }
-        void checkAccess(data.type === 'group_deleted');
-      },
-    });
-  }, [checkAccess, currentUserId, groupId]);
-
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
     void (async () => {
       try {
-        await loadDocsApi('/onlyoffice/web-apps/apps/api/documents/api.js');
+        await loadExternalScript(
+          '/onlyoffice/web-apps/apps/api/documents/api.js',
+          () => Boolean(window.DocsAPI),
+          'docsapi',
+        );
         if (cancelled || !window.DocsAPI) return;
         editorRef.current?.destroyEditor();
         editorRef.current = new window.DocsAPI.DocEditor('file-group-editor', {
@@ -198,6 +200,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
               if (event.data && session.mode === 'edit') {
                 dirtyRef.current = true;
                 allowLeaveRef.current = false;
+                setDirty(true);
               }
             },
             onRequestRefreshFile: () => {
@@ -232,34 +235,6 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     };
   }, [fileId, groupId, session]);
 
-  useEffect(() => {
-    const unsaved = () => editModeRef.current && dirtyRef.current && !allowLeaveRef.current;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!unsaved()) return;
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    const onClick = (event: MouseEvent) => {
-      if (!unsaved() || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = (event.target as Element | null)?.closest?.('a');
-      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
-      const href = anchor.getAttribute('href');
-      if (!href || href.startsWith('#')) return;
-      if (window.confirm('Файл не сохранён. Уйти без сохранения?')) {
-        allowLeaveRef.current = true;
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('click', onClick, true);
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      document.removeEventListener('click', onClick, true);
-    };
-  }, []);
-
   const handleClose = useCallback(() => {
     if (editModeRef.current && dirtyRef.current && !window.confirm('Файл не сохранён. Уйти без сохранения?')) return;
     allowLeaveRef.current = true;
@@ -290,6 +265,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
         return;
       }
       dirtyRef.current = false;
+      setDirty(false);
       allowLeaveRef.current = true;
       editorRef.current?.destroyEditor();
       editorRef.current = null;
@@ -350,7 +326,14 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
           )}
         </Button>
         {session.mode === 'edit' ? (
-          <Button size="sm" variant="primary" isDisabled={closing} isPending={saving} onPress={() => void handleSave()}>
+          <Button
+            className={!dirty ? 'text-muted' : undefined}
+            size="sm"
+            variant={dirty ? 'primary' : 'tertiary'}
+            isDisabled={!dirty || closing}
+            isPending={saving}
+            onPress={() => void handleSave()}
+          >
             {({ isPending }) => (
               <>
                 {isPending ? <Spinner color="current" size="sm" /> : null}
