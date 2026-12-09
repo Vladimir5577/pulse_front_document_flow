@@ -1,7 +1,7 @@
 import { toast } from '@/components/Toast';
 import { i18n } from '@/localization';
 import { readPersistedTokens } from '@/redux/middleware/authStorageListener';
-import { clearUser, setRefreshTokenInFlight, setTokens } from '@/redux/auth/authSlice';
+import { clearUser, setRefreshTokenInFlight, setTokens, syncTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
 
@@ -62,7 +62,7 @@ function adoptIfAccessChanged(staleAccessToken: string | null): boolean {
   if (!persisted || persisted.accessToken === staleAccessToken) {
     return false;
   }
-  store.dispatch(setTokens(persisted));
+  store.dispatch(syncTokens(persisted));
   return true;
 }
 
