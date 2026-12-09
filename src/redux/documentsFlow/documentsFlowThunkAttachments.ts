@@ -57,6 +57,7 @@ export const createOutgoingOfficeFile = (
   documentId: number,
   format: 'docx' | 'xlsx' | 'pptx' | 'pdf',
   template?: DocumentOfficeTemplate,
+  autofill?: boolean,
 ) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentAttachmentDto> =>
     apiFetch<DocumentAttachmentDto>(documentsFlowUrl(`/outgoing/${documentId}/office-file`), {
@@ -66,7 +67,7 @@ export const createOutgoingOfficeFile = (
         ...authHeaders(getState().auth.accessToken),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(template ? { format, template } : { format }),
+      body: JSON.stringify(template ? { format, template, autofill: autofill ?? true } : { format }),
     });
 
 const documentFileEditorPath = (documentId: number, fileId: number) =>

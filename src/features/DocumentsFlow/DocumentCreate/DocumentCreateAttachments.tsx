@@ -1,7 +1,7 @@
 'use client';
 
-import { Pencil, Plus, Xmark } from '@gravity-ui/icons';
-import { Button, Dropdown, Label } from '@heroui/react';
+import { FileLetterP, FileLetterW, FileLetterX, FileText, Pencil, Plus, Xmark } from '@gravity-ui/icons';
+import { Button, Checkbox, Dropdown, Label } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
@@ -11,12 +11,27 @@ import { toast } from '@/components/Toast';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
+const TEMPLATE_AUTOFILL_STORAGE_KEY = 'documents-flow:template-autofill';
+
+function readAutofillPreference(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(TEMPLATE_AUTOFILL_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
-  onCreateInEditor: (format: OfficeFileFormat, template?: DocumentOfficeTemplate) => Promise<boolean> | void;
+  onCreateInEditor: (
+    format: OfficeFileFormat,
+    template?: DocumentOfficeTemplate,
+    autofill?: boolean,
+  ) => Promise<boolean> | void;
   /** Для документов с готовым бланком рядом с «Создать» есть кнопка «Создать файл из шаблона». */
   template?: DocumentOfficeTemplate;
   documentTypeName?: string;
@@ -32,6 +47,20 @@ export function DocumentCreateAttachments({
   disabled,
 }: DocumentCreateAttachmentsProps) {
   const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
+  const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
+
+  const handleAutofillChange = useCallback((next: boolean) => {
+    setAutofill(next);
+    try {
+      window.localStorage.setItem(TEMPLATE_AUTOFILL_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const templatePreviewUrl = template
+    ? documentsFlowUrl(`/office-templates/${template}?autofill=${autofill ? '1' : '0'}`)
+    : '';
   const handleAttachmentAdd = useCallback(
     async (newFiles: File[]) => {
       if (newFiles.length === 0) return;
@@ -93,15 +122,19 @@ export function DocumentCreateAttachments({
                 }}
               >
                 <Dropdown.Item id="docx" textValue="Документ Word">
+                  <FileLetterW className="size-4 shrink-0 text-blue-600" />
                   <Label>Документ Word (.docx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                  <FileLetterX className="size-4 shrink-0 text-emerald-600" />
                   <Label>Таблица Excel (.xlsx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                  <FileLetterP className="size-4 shrink-0 text-orange-500" />
                   <Label>Презентация PowerPoint (.pptx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="pdf" textValue="Документ PDF">
+                  <FileText className="text-danger size-4 shrink-0" />
                   <Label>Документ PDF (.pdf)</Label>
                 </Dropdown.Item>
               </Dropdown.Menu>
@@ -146,26 +179,43 @@ export function DocumentCreateAttachments({
       {template ? (
         <DialogDocxPreview
           actions={(
-            <Button
-              isDisabled={disabled}
-              size="sm"
-              type="button"
-              variant="primary"
-              onPress={() => {
-                void Promise.resolve(onCreateInEditor('docx', template)).then((ok) => {
-                  if (ok === false) {
-                    setTemplatePreviewOpen(false);
-                  }
-                });
-              }}
-            >
-              <Pencil className="size-4" />
-              Редактировать
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
+                <Checkbox
+                  aria-label="Заполнить личными данными"
+                  isDisabled={disabled}
+                  isSelected={autofill}
+                  onChange={handleAutofillChange}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                  </Checkbox.Content>
+                </Checkbox>
+                <span>Заполнить личными данными</span>
+              </label>
+              <Button
+                isDisabled={disabled}
+                size="sm"
+                type="button"
+                variant="primary"
+                onPress={() => {
+                  void Promise.resolve(onCreateInEditor('docx', template, autofill)).then((ok) => {
+                    if (ok === false) {
+                      setTemplatePreviewOpen(false);
+                    }
+                  });
+                }}
+              >
+                <Pencil className="size-4" />
+                Редактировать
+              </Button>
+            </div>
           )}
           filename={`${documentTypeName?.trim() || 'Шаблон'}.docx`}
           isOpen={templatePreviewOpen}
-          url={documentsFlowUrl(`/office-templates/${template}`)}
+          url={templatePreviewUrl}
           onOpenChange={setTemplatePreviewOpen}
         />
       ) : null}

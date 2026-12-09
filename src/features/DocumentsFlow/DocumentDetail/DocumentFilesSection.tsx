@@ -5,6 +5,10 @@ import {
   EllipsisVertical,
   Eye,
   FileArrowRight,
+  FileLetterP,
+  FileLetterW,
+  FileLetterX,
+  FileText,
   Pencil,
   Plus,
   SealCheck,
@@ -575,15 +579,19 @@ export function DocumentFilesSection({
                       }}
                     >
                       <Dropdown.Item id="docx" textValue="Документ Word">
+                        <FileLetterW className="size-4 shrink-0 text-blue-600" />
                         <Label>Документ Word (.docx)</Label>
                       </Dropdown.Item>
                       <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                        <FileLetterX className="size-4 shrink-0 text-emerald-600" />
                         <Label>Таблица Excel (.xlsx)</Label>
                       </Dropdown.Item>
                       <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                        <FileLetterP className="size-4 shrink-0 text-orange-500" />
                         <Label>Презентация PowerPoint (.pptx)</Label>
                       </Dropdown.Item>
                       <Dropdown.Item id="pdf" textValue="Документ PDF">
+                        <FileText className="text-danger size-4 shrink-0" />
                         <Label>Документ PDF (.pdf)</Label>
                       </Dropdown.Item>
                       <Dropdown.Item id="board" textValue="Схема">

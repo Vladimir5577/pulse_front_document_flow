@@ -291,6 +291,7 @@ export function DocumentCreateSheet({
     mode: 'draft' | 'send' | 'office',
     officeFormat: 'docx' | 'xlsx' | 'pptx' | 'pdf' = 'docx',
     officeTemplate?: DocumentOfficeTemplate,
+    officeAutofill?: boolean,
   ): Promise<boolean> => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -372,7 +373,7 @@ export function DocumentCreateSheet({
       if (mode === 'office' && document?.id) {
         try {
           const created = await dispatch(
-            createOutgoingOfficeFile(document.id, officeFormat, officeTemplate),
+            createOutgoingOfficeFile(document.id, officeFormat, officeTemplate, officeAutofill),
           );
           leaveForm();
           // Файл создаётся только у черновика. Отправка — по «Сохранить» в редакторе, если получатели уже есть.
@@ -446,7 +447,8 @@ export function DocumentCreateSheet({
                   files={attachmentFiles}
                   template={resolveDocumentOfficeTemplate(documentType?.name)}
                   onChange={setAttachmentFiles}
-                  onCreateInEditor={(format, template) => handleSubmit('office', format, template)}
+                  onCreateInEditor={(format, template, autofill) =>
+                    handleSubmit('office', format, template, autofill)}
                 />
 
                 <div className="flex w-full flex-col gap-1">
