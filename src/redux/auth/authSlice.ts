@@ -40,7 +40,7 @@ const authSlice = createSlice({
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
     },
-    // Синхронизация из localStorage: обновляет только Redux, без обратной записи в LS.
+    // Синхронизация из localStorage: не срабатывает в authStorageMiddleware — обновляет только Redux, без обратной записи в LS.
     syncTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken: string }>) => {
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
