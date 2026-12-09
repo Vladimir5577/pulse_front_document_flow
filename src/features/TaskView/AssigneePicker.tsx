@@ -33,6 +33,9 @@ export function AssigneePicker({
     (state) => state.taskView.context.memberRole ?? state.projects.view.data?.memberRole,
   );
   const memberOptions = useProjectMemberOptions();
+  const currentUserId = useAppSelector((state) =>
+    state.auth.user?.id != null ? String(state.auth.user.id) : null,
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -40,9 +43,12 @@ export function AssigneePicker({
 
   const canEdit = isActionAllowed('card_edit', memberRole);
   const query = searchQuery.trim().toLowerCase();
-  const filtered = query
+  const matched = query
     ? memberOptions.filter((option) => option.label.toLowerCase().includes(query))
     : memberOptions;
+  const selfIndex = currentUserId == null ? -1 : matched.findIndex((option) => option.id === currentUserId);
+  const filtered =
+    selfIndex <= 0 ? matched : [matched[selfIndex], ...matched.slice(0, selfIndex), ...matched.slice(selfIndex + 1)];
 
   const handleOpenChange = (open: boolean) => {
     if (open && !canEdit) {

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -11,7 +11,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { selectUserSlice } from '@/redux/auth/authSelector';
 import { fetchMe } from '@/redux/auth/authThunk';
 import { useAppDispatch } from '@/redux/hooks';
-import { clearUser, setTokens } from '@/redux/auth/authSlice';
+import { clearUser, syncTokens } from '@/redux/auth/authSlice';
 import {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
@@ -57,7 +57,7 @@ export const AuthProvider = ({ children }: Props) => {
 
     if (storedAccessToken && storedRefreshToken) {
       dispatch(
-        setTokens({
+        syncTokens({
           accessToken: storedAccessToken,
           refreshToken: storedRefreshToken,
         })
@@ -88,7 +88,7 @@ export const AuthProvider = ({ children }: Props) => {
       }
 
       if (persisted.accessToken !== accessToken || persisted.refreshToken !== refreshToken) {
-        dispatch(setTokens(persisted));
+        dispatch(syncTokens(persisted));
       }
     };
 

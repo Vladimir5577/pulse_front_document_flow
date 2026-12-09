@@ -7,6 +7,7 @@ import {
   collectFolderKeys,
   dropTargetFolderId,
   fileActionLabel,
+  fileAccessLabel,
   fileExt,
   fileIdFromKey,
   fileKey,
@@ -24,6 +25,8 @@ import {
   sortFileGroupFiles,
   sortFileGroupFolders,
   formatFileSize,
+  isEditableFile,
+  isExcalidrawFile,
   isImageFile,
   isOfficeFile,
   membersLabel,
@@ -47,8 +50,12 @@ describe('fileGroupUtils', () => {
     expect(fileExt('без-точки')).toBe('');
     expect(isOfficeFile('a.docx')).toBe(true);
     expect(isOfficeFile('a.pdf')).toBe(true);
+    expect(isExcalidrawFile('plan.EXCALIDRAW')).toBe(true);
+    expect(isEditableFile('plan.excalidraw')).toBe(true);
+    expect(isEditableFile('a.docx')).toBe(true);
     expect(isImageFile('a.PNG')).toBe(true);
     expect(isOfficeFile('a.zip')).toBe(false);
+    expect(isEditableFile('a.zip')).toBe(false);
   });
 
   it('считает размер и действие', () => {
@@ -57,6 +64,10 @@ describe('fileGroupUtils', () => {
     expect(formatFileSize(3 * 1024 * 1024)).toBe('3.0 МБ');
     expect(fileActionLabel(file({ name: 'a.pdf', canWrite: true }))).toBe('Редактировать');
     expect(fileActionLabel(file({ name: 'a.pptx', canWrite: false }))).toBe('Открыть');
+    expect(fileActionLabel(file({ name: 'a.excalidraw', canWrite: true }))).toBe('Редактировать');
+    expect(fileActionLabel(file({ name: 'a.excalidraw', canWrite: false }))).toBe('Открыть');
+    expect(fileAccessLabel(file({ name: 'a.excalidraw', canWrite: true }))).toBe('Можно править');
+    expect(fileAccessLabel(file({ name: 'a.excalidraw', canWrite: false }))).toBe('Просмотр');
     expect(fileActionLabel(file({ name: 'a.png' }))).toBe('Просмотреть');
     expect(fileActionLabel(file({ name: 'a.zip' }))).toBe('Скачать');
   });
@@ -64,6 +75,9 @@ describe('fileGroupUtils', () => {
   it('не дублирует действие в подписи строки', () => {
     expect(fileMetaLine(file({ size: 4096 }))).toBe('4 КБ · только просмотр');
     expect(fileMetaLine(file({ size: 4096, canWrite: true }))).toBe('4 КБ · можно править');
+    expect(fileMetaLine(file({ name: 'scheme.excalidraw', size: 2048, canWrite: true }))).toBe(
+      '2 КБ · можно править',
+    );
     expect(fileMetaLine(file({ name: 'a.zip', size: 10 }))).toBe('10 Б');
     expect(
       fileMetaLine(file({ canWrite: true, writers: [{ id: 7, fullName: 'Иванов И. И.' }] })),
@@ -86,6 +100,7 @@ describe('fileGroupUtils', () => {
   });
 
   it('определяет семейство файла для иконки', () => {
+    expect(fileKind('Схема.excalidraw')).toBe('diagram');
     expect(fileKind('План.DOCX')).toBe('word');
     expect(fileKind('a.xls')).toBe('excel');
     expect(fileKind('a.pptx')).toBe('slides');

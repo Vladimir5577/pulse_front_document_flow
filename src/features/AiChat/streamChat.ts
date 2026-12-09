@@ -33,17 +33,18 @@ type StreamChatParams = {
   onDelta: (chunk: string) => void;
 };
 
-function authHeaders(): HeadersInit {
+function authHeaders(token = store.getState().auth.accessToken): HeadersInit {
   return {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${store.getState().auth.accessToken}`,
+    Authorization: `Bearer ${token}`,
   };
 }
 
 async function requestChat(messages: ChatRequestMessage[], model: string, signal: AbortSignal): Promise<Response> {
+  const usedToken = store.getState().auth.accessToken;
   const init: RequestInit = {
     method: 'POST',
-    headers: authHeaders(),
+    headers: authHeaders(usedToken),
     body: JSON.stringify({ messages, model, stream: true }),
     signal,
   };
@@ -55,7 +56,7 @@ async function requestChat(messages: ChatRequestMessage[], model: string, signal
 
   // Стриминг не проходит через apiFetch, поэтому обновление токена повторяем
   // здесь: без этого чат молча ломается, как только истечёт access token.
-  if ((await refreshTokenWithLock()) !== 'ok') {
+  if ((await refreshTokenWithLock(usedToken)) !== 'ok') {
     return response;
   }
 

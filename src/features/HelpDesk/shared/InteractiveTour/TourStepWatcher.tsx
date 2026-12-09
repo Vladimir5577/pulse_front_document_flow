@@ -3,10 +3,9 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { helpDeskTourCompleteStep, helpDeskTourStopLesson } from '@/redux/helpDesk/helpDeskTourSlice';
+import { helpDeskTourCompleteStep } from '@/redux/helpDesk/helpDeskTourSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
-import { getTourCatalogForPath } from './tourCatalog';
 import {
   selectHelpDeskActiveStep,
   selectHelpDeskTourActiveLessonId,
@@ -35,16 +34,6 @@ export function TourStepWatcher() {
   const activeLessonId = useAppSelector(selectHelpDeskTourActiveLessonId);
   const domain = useAppSelector(selectHelpDeskTourDomain);
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
-
-  // Список схем и лист — разные страницы одного домена: не оставлять подсветку чужого шага.
-  useEffect(() => {
-    if (!isEnabled || domain !== 'planning' || !activeLessonId) return;
-    const catalog = getTourCatalogForPath(pathname);
-    if (!catalog || catalog.domain !== domain) return;
-    if (!catalog.lessons[activeLessonId]) {
-      dispatch(helpDeskTourStopLesson());
-    }
-  }, [activeLessonId, dispatch, domain, isEnabled, pathname]);
 
   // Docs create-lesson: keep the tour on the creation page
   useEffect(() => {
