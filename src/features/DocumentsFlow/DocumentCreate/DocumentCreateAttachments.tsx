@@ -1,14 +1,20 @@
 'use client';
 
-import { FileLetterP, FileLetterW, FileLetterX, FileText, Pencil, Plus, Xmark } from '@gravity-ui/icons';
-import { Button, Checkbox, Dropdown, Label } from '@heroui/react';
+import { FileLetterP, FileLetterW, FileLetterX, FileText, FolderPlus, Pencil, Plus, Xmark } from '@gravity-ui/icons';
+import { Button, Checkbox, Dropdown, Label, Spinner } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
+import {
+  getAttachmentSourcePath,
+  getOversizedAttachmentFiles,
+  setAttachmentSourcePath,
+} from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { toast } from '@/components/Toast';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
+import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
+import { fetchAuthedBlob } from '@/lib/download';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
 const TEMPLATE_AUTOFILL_STORAGE_KEY = 'documents-flow:template-autofill';
@@ -48,6 +54,7 @@ export function DocumentCreateAttachments({
 }: DocumentCreateAttachmentsProps) {
   const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
   const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
+  const [templateBusy, setTemplateBusy] = useState<'attach' | 'personal' | null>(null);
 
   const handleAutofillChange = useCallback((next: boolean) => {
     setAutofill(next);
@@ -58,6 +65,7 @@ export function DocumentCreateAttachments({
     }
   }, []);
 
+  const templateFilename = `${documentTypeName?.trim() || 'Шаблон'}.docx`;
   const templatePreviewUrl = template
     ? documentsFlowUrl(`/office-templates/${template}?autofill=${autofill ? '1' : '0'}`)
     : '';
@@ -85,6 +93,38 @@ export function DocumentCreateAttachments({
   const handleRemove = (index: number) => {
     onChange(files.filter((_, fileIndex) => fileIndex !== index));
   };
+
+  const handleAttachTemplate = useCallback(async () => {
+    if (!templatePreviewUrl || disabled || templateBusy) return;
+    setTemplateBusy('attach');
+    try {
+      const blob = await fetchAuthedBlob(templatePreviewUrl);
+      const file = setAttachmentSourcePath(
+        new File([blob], templateFilename, {
+          type:
+            blob.type ||
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        }),
+        'Из шаблона',
+      );
+      await handleAttachmentAdd([file]);
+      setTemplatePreviewOpen(false);
+    } catch {
+      // apiFetch показывает причину
+    } finally {
+      setTemplateBusy(null);
+    }
+  }, [disabled, handleAttachmentAdd, templateBusy, templateFilename, templatePreviewUrl]);
+
+  const handleSaveTemplateToPersonal = useCallback(async () => {
+    if (!templatePreviewUrl || disabled || templateBusy) return;
+    setTemplateBusy('personal');
+    try {
+      await saveUrlToPersonalFileGroup(templatePreviewUrl, templateFilename);
+    } finally {
+      setTemplateBusy(null);
+    }
+  }, [disabled, templateBusy, templateFilename, templatePreviewUrl]);
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -145,28 +185,37 @@ export function DocumentCreateAttachments({
 
       {files.length > 0 ? (
         <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
-          {files.map((file, index) => (
-            <li
-              key={`${file.name}-${file.size}-${file.lastModified}`}
-              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
-            >
-              <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
-              <Button
-                isIconOnly
-                aria-label={`Удалить файл ${file.name}`}
-                isDisabled={disabled}
-                size="sm"
-                variant="ghost"
-                onPress={() => handleRemove(index)}
+          {files.map((file, index) => {
+            const sourcePath = getAttachmentSourcePath(file);
+            return (
+              <li
+                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
               >
-                <Xmark className="size-3" />
-              </Button>
-            </li>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <span className="text-foreground block truncate text-sm">{file.name}</span>
+                  <span className="text-muted block truncate text-xs" title={sourcePath}>
+                    {sourcePath}
+                  </span>
+                </div>
+                <Button
+                  isIconOnly
+                  aria-label={`Удалить файл ${file.name}`}
+                  isDisabled={disabled}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => handleRemove(index)}
+                >
+                  <Xmark className="size-3" />
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 
       <AttachmentAddZone
+        allowPortalFiles
         disabled={disabled}
         onAttachmentAdd={handleAttachmentAdd}
       />
@@ -179,11 +228,11 @@ export function DocumentCreateAttachments({
       {template ? (
         <DialogDocxPreview
           actions={(
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="mr-1 flex cursor-pointer items-center gap-2 text-sm select-none">
                 <Checkbox
                   aria-label="Заполнить личными данными"
-                  isDisabled={disabled}
+                  isDisabled={disabled || templateBusy !== null}
                   isSelected={autofill}
                   onChange={handleAutofillChange}
                 >
@@ -196,7 +245,7 @@ export function DocumentCreateAttachments({
                 <span>Заполнить личными данными</span>
               </label>
               <Button
-                isDisabled={disabled}
+                isDisabled={disabled || templateBusy !== null}
                 size="sm"
                 type="button"
                 variant="primary"
@@ -211,9 +260,37 @@ export function DocumentCreateAttachments({
                 <Pencil className="size-4" />
                 Редактировать
               </Button>
+              <Button
+                isDisabled={disabled || templateBusy !== null}
+                size="sm"
+                type="button"
+                variant="outline"
+                onPress={() => void handleAttachTemplate()}
+              >
+                {templateBusy === 'attach' ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                Прикрепить
+              </Button>
+              <Button
+                isDisabled={disabled || templateBusy !== null}
+                size="sm"
+                type="button"
+                variant="outline"
+                onPress={() => void handleSaveTemplateToPersonal()}
+              >
+                {templateBusy === 'personal' ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <FolderPlus className="size-4" />
+                )}
+                В «Мои файлы»
+              </Button>
             </div>
           )}
-          filename={`${documentTypeName?.trim() || 'Шаблон'}.docx`}
+          filename={templateFilename}
           isOpen={templatePreviewOpen}
           url={templatePreviewUrl}
           onOpenChange={setTemplatePreviewOpen}

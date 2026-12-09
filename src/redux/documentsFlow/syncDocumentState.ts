@@ -59,6 +59,9 @@ export function syncOutgoingFromDocument(
         {
           ...currentDetail,
           document: { ...currentDetail.document, ...document },
+          permissions: document.isPublished
+            ? { ...currentDetail.permissions, canPublish: false }
+            : currentDetail.permissions,
         },
         currentDetail,
       ),

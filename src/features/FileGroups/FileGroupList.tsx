@@ -1,6 +1,6 @@
 'use client';
 
-import { EllipsisVertical, Folder, FolderOpen, Pencil, Persons, PersonXmark, Plus, TrashBin } from '@gravity-ui/icons';
+import { EllipsisVertical, Folder, FolderOpen, Lock, Pencil, Persons, PersonXmark, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Dropdown, Input, Label, Modal, Skeleton, TextField } from '@heroui/react';
 import { EmptyState, ItemCard, Widget } from '@heroui-pro/react';
 import Link from 'next/link';
@@ -30,6 +30,7 @@ function groupsCountLabel(count: number): string {
 }
 
 function groupCardMeta(group: FileGroupSummary): string {
+  if (group.personal) return 'Личный каталог · виден только вам';
   const tail = `${membersLabel(group.memberCount)} · ${formatDateHumanized(group.createdAt)}`;
   if (group.isOwner) return tail;
   const ownerName = group.owner?.fullName?.trim();
@@ -184,8 +185,9 @@ export function FileGroupList() {
     return items.filter((group) => group.name.toLowerCase().includes(text));
   }, [items, query]);
 
-  const owned = useMemo(() => visible.filter((group) => group.isOwner), [visible]);
-  const shared = useMemo(() => visible.filter((group) => !group.isOwner), [visible]);
+  const personalGroup = useMemo(() => visible.find((group) => group.personal), [visible]);
+  const owned = useMemo(() => visible.filter((group) => !group.personal && group.isOwner), [visible]);
+  const shared = useMemo(() => visible.filter((group) => !group.personal && !group.isOwner), [visible]);
 
   const showSearch = items.length > 5;
   const hasAny = items.length > 0;
@@ -196,8 +198,8 @@ export function FileGroupList() {
         className="relative min-w-0 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent hover:bg-surface-tertiary"
         variant="secondary"
       >
-        <ItemCard.Icon>
-          <Folder />
+        <ItemCard.Icon className={group.personal ? 'bg-accent/10 text-accent' : undefined}>
+          {group.personal ? <Lock /> : <Folder />}
         </ItemCard.Icon>
         <ItemCard.Content className="min-w-0">
           <ItemCard.Title className="max-w-full">
@@ -213,51 +215,53 @@ export function FileGroupList() {
             <span className="block truncate">{groupCardMeta(group)}</span>
           </ItemCard.Description>
         </ItemCard.Content>
-        <ItemCard.Action className="relative z-10">
-          <Dropdown>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              aria-label={`Действия с каталогом «${group.name}»`}
-            >
-              <EllipsisVertical className="size-4" />
-            </Button>
-            <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
-              <Dropdown.Menu
+        {!group.personal ? (
+          <ItemCard.Action className="relative z-10">
+            <Dropdown>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
                 aria-label={`Действия с каталогом «${group.name}»`}
-                onAction={(key) => {
-                  if (key === 'rename') void handleRename(group);
-                  if (key === 'members') void handleMembers(group);
-                  if (key === 'delete') void handleDelete(group);
-                  if (key === 'leave') void handleLeave(group);
-                }}
               >
-                {group.isOwner ? (
-                  <>
-                    <Dropdown.Item id="rename" textValue="Переименовать">
-                      <Pencil className="text-muted size-4 shrink-0" />
-                      <Label>Переименовать</Label>
+                <EllipsisVertical className="size-4" />
+              </Button>
+              <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+                <Dropdown.Menu
+                  aria-label={`Действия с каталогом «${group.name}»`}
+                  onAction={(key) => {
+                    if (key === 'rename') void handleRename(group);
+                    if (key === 'members') void handleMembers(group);
+                    if (key === 'delete') void handleDelete(group);
+                    if (key === 'leave') void handleLeave(group);
+                  }}
+                >
+                  {group.isOwner ? (
+                    <>
+                      <Dropdown.Item id="rename" textValue="Переименовать">
+                        <Pencil className="text-muted size-4 shrink-0" />
+                        <Label>Переименовать</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="members" textValue="Участники">
+                        <Persons className="text-muted size-4 shrink-0" />
+                        <Label>Участники</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
+                        <TrashBin className="text-danger size-4 shrink-0" />
+                        <Label>Удалить каталог</Label>
+                      </Dropdown.Item>
+                    </>
+                  ) : (
+                    <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
+                      <PersonXmark className="text-danger size-4 shrink-0" />
+                      <Label>Покинуть каталог</Label>
                     </Dropdown.Item>
-                    <Dropdown.Item id="members" textValue="Участники">
-                      <Persons className="text-muted size-4 shrink-0" />
-                      <Label>Участники</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
-                      <TrashBin className="text-danger size-4 shrink-0" />
-                      <Label>Удалить каталог</Label>
-                    </Dropdown.Item>
-                  </>
-                ) : (
-                  <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
-                    <PersonXmark className="text-danger size-4 shrink-0" />
-                    <Label>Покинуть каталог</Label>
-                  </Dropdown.Item>
-                )}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
-        </ItemCard.Action>
+                  )}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </ItemCard.Action>
+        ) : null}
       </ItemCard>
     </li>
   );
@@ -280,9 +284,9 @@ export function FileGroupList() {
       <Widget className="w-full">
         <Widget.Header className="h-auto flex-col items-stretch gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <Widget.Title className="block">Каталоги общих файлов</Widget.Title>
+            <Widget.Title className="block">Файлы</Widget.Title>
             <Widget.Description className="mt-1 block max-w-2xl text-pretty">
-              Приглашённые видят все файлы каталога. Править офисные документы может тот, кому создатель выдал запись.
+              Личный каталог «Мои файлы» виден только вам. Для совместной работы создайте общий каталог и пригласите коллег.
             </Widget.Description>
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:shrink-0">
@@ -344,10 +348,20 @@ export function FileGroupList() {
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-6 px-4 pb-4">
+              {personalGroup ? (
+                <section className="flex flex-col gap-2">
+                  <h2 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
+                    Личное пространство
+                  </h2>
+                  <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    {renderCard(personalGroup)}
+                  </ul>
+                </section>
+              ) : null}
               {renderSection(
-                'Мои каталоги',
+                'Мои общие каталоги',
                 owned,
-                <p className="text-muted px-1 text-sm">Своих каталогов пока нет — создайте первый.</p>,
+                <p className="text-muted px-1 text-sm">Общих каталогов пока нет — создайте первый, чтобы поделиться файлами с коллегами.</p>,
               )}
               {renderSection(
                 'Доступные мне',

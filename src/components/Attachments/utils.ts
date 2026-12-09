@@ -7,6 +7,37 @@ export function getOversizedAttachmentFiles(files: File[]): File[] {
   return files.filter((file) => file.size > MAX_ATTACHMENT_FILE_SIZE_BYTES);
 }
 
+const attachmentSourcePaths = new WeakMap<File, string>();
+
+/** Запоминает источник прикреплённого файла (портальный каталог/папка, шаблон и т.п.). */
+export function setAttachmentSourcePath(file: File, sourcePath: string): File {
+  const trimmed = sourcePath.trim();
+  if (trimmed) {
+    attachmentSourcePaths.set(file, trimmed);
+  }
+  return file;
+}
+
+/**
+ * Возвращает человекочитаемый путь, откуда прикреплён файл.
+ * Для локальных файлов браузер скрывает полный путь на диске, поэтому используется `webkitRelativePath` или «С устройства».
+ */
+export function getAttachmentSourcePath(file: File): string {
+  const recorded = attachmentSourcePaths.get(file);
+  if (recorded) return recorded;
+
+  if (file.webkitRelativePath) {
+    const normalized = file.webkitRelativePath.replace(/\\/g, '/');
+    const suffix = `/${file.name}`;
+    const folder = normalized.endsWith(suffix)
+      ? normalized.slice(0, -suffix.length)
+      : normalized;
+    return folder && folder !== file.name ? `С устройства / ${folder}` : 'С устройства';
+  }
+
+  return 'С устройства';
+}
+
 export function isImageAttachment(att: BoardCardAttachment): boolean {
   if (att.contentType?.startsWith('image/')) return true;
   const ext = att.filename.split('.').pop()?.toLowerCase() ?? '';

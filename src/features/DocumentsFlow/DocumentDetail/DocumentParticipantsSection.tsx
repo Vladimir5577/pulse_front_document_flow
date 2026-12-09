@@ -128,11 +128,11 @@ export function DocumentParticipantsSection({
         createdById === currentUserId ||
         recipients.some((row) => row.user?.id === currentUserId);
       if (stays) {
-        await dispatch(
-          direction === 'incoming'
-            ? fetchIncomingDocument(documentId)
-            : fetchOutgoingDocument(documentId),
-        );
+        if (direction === 'incoming') {
+          await dispatch(fetchIncomingDocument(documentId));
+        } else {
+          await dispatch(fetchOutgoingDocument(documentId));
+        }
       } else {
         onClosed?.();
       }
@@ -149,6 +149,28 @@ export function DocumentParticipantsSection({
         <Widget.Title>Участники документа</Widget.Title>
       </Widget.Header>
       <Widget.Content className="flex flex-col gap-4 !overflow-visible">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-foreground text-sm font-semibold">Пользователи получатели</h3>
+          {recipients.length === 0 ? (
+            <p className="text-muted text-sm">Получатели не назначены</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {recipients.map((row) => (
+                <ParticipantRow
+                  key={row.recipientId}
+                  canLeaveSelf={false}
+                  canViewHistory={canViewHistory}
+                  direction={direction}
+                  documentId={documentId}
+                  leaving={false}
+                  row={row}
+                  onLeave={() => undefined}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+
         <div className="flex flex-col gap-2">
           <h3 className="text-foreground text-sm font-semibold">Пользователи исполнители</h3>
           {executorUsers.length === 0 ? (
@@ -167,28 +189,6 @@ export function DocumentParticipantsSection({
                   leaving={leaving}
                   row={row}
                   onLeave={() => void handleLeave()}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <h3 className="text-foreground text-sm font-semibold">Пользователи получатели</h3>
-          {recipients.length === 0 ? (
-            <p className="text-muted text-sm">Получатели не назначены</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {recipients.map((row) => (
-                <ParticipantRow
-                  key={row.recipientId}
-                  canLeaveSelf={false}
-                  canViewHistory={canViewHistory}
-                  direction={direction}
-                  documentId={documentId}
-                  leaving={false}
-                  row={row}
-                  onLeave={() => undefined}
                 />
               ))}
             </ul>

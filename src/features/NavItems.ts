@@ -129,7 +129,7 @@ export const NAV_INVENTORY_GROUP: NavGroup = {
     {
       href: '/file-groups',
       icon: FileText,
-      label: 'Общие файлы',
+      label: 'Файлы',
     },
     { href: '/inventory', icon: Box, label: 'Имущество' },
     {

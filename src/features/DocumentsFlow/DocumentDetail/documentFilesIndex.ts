@@ -30,6 +30,12 @@ export type DocumentFilesMonthGroup<T = DocumentIndexedFile> = {
   files: T[];
 };
 
+export type DocumentFilesSourceGroup = {
+  key: DocumentFileSource;
+  label: string;
+  files: DocumentIndexedFile[];
+};
+
 type FileKindInput = {
   filename: string;
   contentType?: string | null;
@@ -171,6 +177,24 @@ function monthGroupKey(date: Date): string {
 function monthGroupLabel(date: Date): string {
   const label = date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Делит файлы на «Файлы документа» и «Из обсуждения» (пустые группы пропускаются). */
+export function groupDocumentFilesBySource(
+  files: DocumentIndexedFile[],
+): DocumentFilesSourceGroup[] {
+  const documentFiles = files.filter((file) => file.source === 'document');
+  const commentFiles = files.filter((file) => file.source === 'comment');
+  const groups: DocumentFilesSourceGroup[] = [];
+
+  if (documentFiles.length > 0) {
+    groups.push({ key: 'document', label: 'Файлы документа', files: documentFiles });
+  }
+  if (commentFiles.length > 0) {
+    groups.push({ key: 'comment', label: 'Из обсуждения', files: commentFiles });
+  }
+
+  return groups;
 }
 
 /** Группы по месяцу (новые месяцы первыми). Без даты — «Без даты». */

@@ -1,5 +1,10 @@
+import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
+import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import { store } from '@/redux/store';
+import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
+
+import { MAX_FILE_BYTES } from './fileGroupUtils';
 
 export type FileGroupUser = {
   id: number;
@@ -14,6 +19,7 @@ export type FileGroupSummary = {
   id: number;
   name: string;
   isOwner: boolean;
+  personal?: boolean;
   memberCount: number;
   createdAt: string;
   owner: FileGroupUser;
@@ -49,6 +55,8 @@ export type FileGroupDetail = {
     canUpload: boolean;
     owner: FileGroupUser;
     createdAt: string;
+    /** Личный каталог «Мои файлы»: без участников, переименования и удаления. */
+    personal?: boolean;
   };
   folderId: number | null;
   breadcrumbs: FileGroupFolderItem[];
@@ -326,13 +334,21 @@ export async function createFileGroupFile(
   format: FileGroupCreatableFormat,
   name: string,
   folderId?: number,
+  options?: { template?: DocumentOfficeTemplate; autofill?: boolean },
 ): Promise<FileGroupCreateFileResponse> {
   return apiFetch<FileGroupCreateFileResponse>(groupUrl(groupId, '/files/create'), {
     method: 'POST',
     cache: 'no-store',
     credentials: 'include',
     headers: authHeaders(true),
-    body: JSON.stringify({ format, name, folderId: folderId ?? 0 }),
+    body: JSON.stringify({
+      format,
+      name,
+      folderId: folderId ?? 0,
+      ...(options?.template
+        ? { template: options.template, autofill: options.autofill ?? true }
+        : {}),
+    }),
   });
 }
 
@@ -344,6 +360,83 @@ export async function deleteFileGroupFile(groupId: number, fileId: number, folde
     credentials: 'include',
     headers: authHeaders(),
   });
+}
+
+export function fileGroupFileContentUrl(groupId: number, fileId: number): string {
+  return groupUrl(groupId, `/files/${fileId}/content`);
+}
+
+export async function downloadFileGroupFile(groupId: number, fileId: number, filename: string): Promise<void> {
+  await downloadAuthedFile(fileGroupFileContentUrl(groupId, fileId), filename);
+}
+
+export async function fetchFileGroupItemAsFile(
+  groupId: number,
+  item: Pick<FileGroupFileItem, 'id' | 'name'>,
+): Promise<File> {
+  const blob = await fetchAuthedBlob(fileGroupFileContentUrl(groupId, item.id));
+  return new File([blob], item.name, {
+    type: blob.type || 'application/octet-stream',
+  });
+}
+
+let cachedPersonalGroup: { userId: number; groupId: number } | null = null;
+
+async function resolvePersonalGroupId(): Promise<number | null> {
+  const userId = store.getState().auth.user?.id ?? null;
+  if (userId != null && cachedPersonalGroup?.userId === userId) {
+    return cachedPersonalGroup.groupId;
+  }
+  const groups = await fetchFileGroups();
+  const personal = groups.find((group) => group.personal);
+  if (!personal) return null;
+  if (userId != null) {
+    cachedPersonalGroup = { userId, groupId: personal.id };
+  }
+  return personal.id;
+}
+
+/** Скачивает вложение по защищённому URL и загружает копию в корень личного каталога «Мои файлы». */
+export async function saveUrlToPersonalFileGroup(
+  downloadUrl: string,
+  filename: string,
+  knownSize?: number | null,
+): Promise<boolean> {
+  if (knownSize != null && knownSize > MAX_FILE_BYTES) {
+    toast.error('Файл больше 10 МБ', {
+      description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
+    });
+    return false;
+  }
+  try {
+    const [groupId, blob] = await Promise.all([
+      resolvePersonalGroupId(),
+      fetchAuthedBlob(downloadUrl),
+    ]);
+    if (groupId == null) {
+      toast.error('Личный каталог «Мои файлы» недоступен');
+      return false;
+    }
+    if (blob.size > MAX_FILE_BYTES) {
+      toast.error('Файл больше 10 МБ', {
+        description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
+      });
+      return false;
+    }
+    const file = new File([blob], filename, {
+      type: blob.type || 'application/octet-stream',
+    });
+    const res = await uploadFileGroupFile(groupId, file);
+    if (res.uploadedFileName && res.uploadedFileName !== filename) {
+      toast.success(`Сохранено в «Мои файлы» как «${res.uploadedFileName}»`);
+    } else {
+      toast.success('Сохранено в «Мои файлы»');
+    }
+    return true;
+  } catch {
+    cachedPersonalGroup = null;
+    return false;
+  }
 }
 
 export async function saveFileGroupWriters(

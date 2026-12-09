@@ -6,7 +6,6 @@ import {
   DocumentStatusCell,
 } from './DocumentsFlowDataGridCells';
 import {
-  compareBooleans,
   compareDates,
   compareNumbers,
   compareStrings,
@@ -55,18 +54,17 @@ export const OUTGOING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<DocumentLi
     allowsSorting: true,
     minWidth: 120,
     sortFn: (a, b) => compareStrings(a.statusLabel, b.statusLabel),
-    cell: (row) => <DocumentStatusCell status={row.status} statusLabel={row.statusLabel} />,
-  },
-  {
-    id: 'published',
-    header: 'Опубликован',
-    align: 'center',
-    allowsSorting: true,
-    minWidth: 100,
-    visibility: { sm: true },
-    sortFn: (a, b) => compareBooleans(a.isPublished, b.isPublished),
     cell: (row) => (
-      <span className="text-foreground text-sm">{row.isPublished ? 'Да' : 'Нет'}</span>
+      <DocumentStatusCell
+        status={!row.isPublished ? 'DRAFT' : row.status}
+        statusLabel={
+          !row.isPublished
+            ? row.status === 'DRAFT'
+              ? (row.statusLabel ?? 'Черновик')
+              : 'Не отправлен'
+            : row.statusLabel
+        }
+      />
     ),
   },
   {

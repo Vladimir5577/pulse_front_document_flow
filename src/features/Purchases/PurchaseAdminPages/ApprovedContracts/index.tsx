@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { getAttachmentSourcePath } from '@/components/Attachments/utils';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
@@ -101,20 +102,26 @@ function ChosenFiles({ files, onRemove }: { files: File[]; onRemove: (index: num
 
   return (
     <ul className="flex flex-col gap-1">
-      {files.map((file, index) => (
-        <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm" title={file.name}>{file.name}</span>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label={`Убрать ${file.name}`}
-            onPress={() => onRemove(index)}
-          >
-            <Xmark className="size-3" />
-          </Button>
-        </li>
-      ))}
+      {files.map((file, index) => {
+        const sourcePath = getAttachmentSourcePath(file);
+        return (
+          <li key={`${file.name}-${file.size}-${file.lastModified}-${index}`} className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <span className="block truncate text-sm" title={file.name}>{file.name}</span>
+              <span className="text-muted block truncate text-xs" title={sourcePath}>{sourcePath}</span>
+            </div>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label={`Убрать ${file.name}`}
+              onPress={() => onRemove(index)}
+            >
+              <Xmark className="size-3" />
+            </Button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -2,7 +2,7 @@
 
 import type { Key } from '@heroui/react';
 import { ChevronDown, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Badge,
   Button,
@@ -24,7 +24,7 @@ import { DocumentFilesSection } from '@/features/DocumentsFlow/DocumentDetail/Do
 import { DocumentInfoSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentInfoSection';
 import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDetail/DocumentParticipantsSection';
 import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
-import { DocumentStatusActionsBar } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusActionsBar';
+import { DocumentStatusChip } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusChip';
 import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import {
@@ -60,12 +60,20 @@ type OutgoingDocumentDetailPanelProps = {
   onClosed?: () => void;
 };
 
+type OutgoingDetailTab = 'main' | 'participants' | 'files';
+
 function recipientsToUsers(
   rows: { user: DocumentUserBriefDto | null }[],
 ): DocumentUserBriefDto[] {
   return rows
     .map((row) => row.user)
     .filter((user): user is DocumentUserBriefDto => user !== null);
+}
+
+function sameUserIdSet(users: DocumentUserBriefDto[], savedIds: number[]): boolean {
+  if (users.length !== savedIds.length) return false;
+  const savedSet = new Set(savedIds);
+  return users.every((user) => savedSet.has(user.id));
 }
 
 export function OutgoingDocumentDetailPanel({
@@ -90,10 +98,11 @@ export function OutgoingDocumentDetailPanel({
     [],
   );
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
-  const [status, setStatus] = useState<'DRAFT' | 'NEW'>('NEW');
   const [deadline, setDeadline] = useState('');
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
+  const [activeTab, setActiveTab] = useState<OutgoingDetailTab>('main');
+  const [participantsError, setParticipantsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [expandedPickerKeys, setExpandedPickerKeys] = useState<
@@ -102,13 +111,20 @@ export function OutgoingDocumentDetailPanel({
   const [metaExpanded, setMetaExpanded] = useState(true);
   const [requisitesExpanded, setRequisitesExpanded] = useState(true);
   const [chatExpanded, setChatExpanded] = useState(false);
+  const lastMetaSnapshotRef = useRef<string | null>(null);
+  const lastRecipientsSnapshotRef = useRef<string | null>(null);
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
+  const busy = saving || publishing;
   const { contextOrgId, isAdmin, loadingOrgTree, orgTreeError, orgTreeItems } =
     useDocumentOrgTree(canEdit);
 
   useEffect(() => {
+    setActiveTab('main');
+    setParticipantsError(null);
+    lastMetaSnapshotRef.current = null;
+    lastRecipientsSnapshotRef.current = null;
     const controller = new AbortController();
     void dispatch(fetchOutgoingDocument(documentId, controller.signal));
     return () => {
@@ -126,17 +142,27 @@ export function OutgoingDocumentDetailPanel({
   useEffect(() => {
     if (!data || data.document.id !== documentId) return;
     const doc = data.document;
-    setName(doc.name);
-    setDescription(doc.description ?? '');
-    setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
-    setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
-    setSelectedOrgKey(
-      doc.organization?.id ? String(doc.organization.id) : null,
-    );
-    setStatus((doc.status === 'DRAFT' ? 'DRAFT' : 'NEW') as 'DRAFT' | 'NEW');
-    setDeadline(doc.deadline ?? '');
-    setExecutors(recipientsToUsers(data.executors));
-    setRecipients(recipientsToUsers(data.recipients));
+    const nextMetaSnapshot = `${doc.id}|${doc.name}|${doc.description ?? ''}|${doc.organization?.id ?? ''}|${doc.deadline ?? ''}`;
+    if (lastMetaSnapshotRef.current !== nextMetaSnapshot) {
+      lastMetaSnapshotRef.current = nextMetaSnapshot;
+      setName(doc.name);
+      setDescription(doc.description ?? '');
+      setOrganizationId(doc.organization?.id ? String(doc.organization.id) : '');
+      setSenderOrganizationLabel(doc.organization?.name ?? 'Сторонняя');
+      setSelectedOrgKey(
+        doc.organization?.id ? String(doc.organization.id) : null,
+      );
+      setDeadline(doc.deadline ?? '');
+    }
+
+    const nextExecutors = recipientsToUsers(data.executors);
+    const nextRecipients = recipientsToUsers(data.recipients);
+    const nextRecipientsSnapshot = `${doc.id}|${nextExecutors.map((u) => u.id).join(',')}|${nextRecipients.map((u) => u.id).join(',')}`;
+    if (lastRecipientsSnapshotRef.current !== nextRecipientsSnapshot) {
+      lastRecipientsSnapshotRef.current = nextRecipientsSnapshot;
+      setExecutors(nextExecutors);
+      setRecipients(nextRecipients);
+    }
   }, [data, documentId]);
 
   useEffect(() => {
@@ -188,53 +214,93 @@ export function OutgoingDocumentDetailPanel({
     );
   };
 
-  const handleSaveMeta = async () => {
-    if (!canEdit) return;
+  const savedExecutorIds = useMemo(
+    () => (data ? recipientsToUsers(data.executors).map((u) => u.id) : []),
+    [data],
+  );
+  const savedRecipientIds = useMemo(
+    () => (data ? recipientsToUsers(data.recipients).map((u) => u.id) : []),
+    [data],
+  );
+
+  const hasMetaChanges = useMemo(() => {
+    if (!data || data.document.id !== documentId) return false;
+    const currentDoc = data.document;
+    const savedOrgId = currentDoc.organization?.id ? String(currentDoc.organization.id) : '';
+    return (
+      name !== currentDoc.name ||
+      description !== (currentDoc.description ?? '') ||
+      organizationId !== savedOrgId ||
+      deadline !== (currentDoc.deadline ?? '')
+    );
+  }, [data, deadline, description, documentId, name, organizationId]);
+
+  const hasRecipientsChanges = useMemo(() => {
+    if (!data || data.document.id !== documentId) return false;
+    return (
+      !sameUserIdSet(executors, savedExecutorIds) ||
+      !sameUserIdSet(recipients, savedRecipientIds)
+    );
+  }, [data, documentId, executors, recipients, savedExecutorIds, savedRecipientIds]);
+
+  const hasUnsavedChanges = hasMetaChanges || hasRecipientsChanges;
+
+  const validateMeta = (): number | null => {
+    if (!name.trim()) {
+      setActiveTab('main');
+      setMetaExpanded(true);
+      toast.error('Укажите название документа');
+      return null;
+    }
     const orgId = Number(organizationId);
     if (!Number.isFinite(orgId) || orgId <= 0) {
+      setActiveTab('main');
+      setMetaExpanded(true);
       toast.error('Укажите организацию отправителя');
-      return;
+      return null;
     }
-
-    setSaving(true);
-    try {
-      await dispatch(
-        updateOutgoingDocument(documentId, {
-          name: name.trim(),
-          description: description.trim() || undefined,
-          organizationId: orgId,
-          status,
-          deadline: deadline || null,
-        }),
-      );
-      toast.success('Документ обновлён');
-    } catch {
-      // apiFetch toast
-    } finally {
-      setSaving(false);
-    }
+    return orgId;
   };
 
-  const handleSaveRecipients = async () => {
-    if (!canEdit) return;
-
+  const validateNoDuplicateParticipant = (): boolean => {
     const duplicate = recipients.find((user) => executors.some((item) => item.id === user.id));
     if (duplicate) {
+      setActiveTab('participants');
       toast.error(
         `${duplicate.fullName || `Пользователь #${duplicate.id}`} указан и исполнителем, и получателем — оставьте только одну роль`,
       );
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleSaveAll = async () => {
+    if (!canEdit || !hasUnsavedChanges || busy) return;
+    if (hasRecipientsChanges && !validateNoDuplicateParticipant()) return;
+    const orgId = hasMetaChanges ? validateMeta() : null;
+    if (hasMetaChanges && orgId === null) return;
 
     setSaving(true);
     try {
-      await dispatch(
-        updateOutgoingRecipients(documentId, {
-          executorUserIds: executors.map((u) => u.id),
-          recipientUserIds: recipients.map((u) => u.id),
-        }),
-      );
-      toast.success('Участники обновлены');
+      if (hasRecipientsChanges) {
+        await dispatch(
+          updateOutgoingRecipients(documentId, {
+            executorUserIds: executors.map((u) => u.id),
+            recipientUserIds: recipients.map((u) => u.id),
+          }),
+        );
+      }
+      if (hasMetaChanges && orgId !== null) {
+        await dispatch(
+          updateOutgoingDocument(documentId, {
+            name: name.trim(),
+            description: description.trim() || undefined,
+            organizationId: orgId,
+            deadline: deadline || null,
+          }),
+        );
+      }
+      toast.success('Изменения сохранены');
     } catch {
       // apiFetch toast
     } finally {
@@ -242,12 +308,52 @@ export function OutgoingDocumentDetailPanel({
     }
   };
 
-  const handlePublish = async () => {
-    if (!canPublish) return;
+  const handleSend = async () => {
+    const currentDoc = data?.document;
+    if (!currentDoc || currentDoc.isPublished || (!canPublish && !canEdit) || busy) return;
+
+    if (executors.length + recipients.length === 0) {
+      setActiveTab('participants');
+      setExpandedPickerKeys((prev) => {
+        const next = new Set(prev);
+        next.add('recipients');
+        return next;
+      });
+      setParticipantsError('Добавьте хотя бы одного получателя или исполнителя для отправки');
+      toast.error('Укажите получателей документа');
+      return;
+    }
+
+    if (!validateNoDuplicateParticipant()) return;
+    const orgId = validateMeta();
+    if (orgId === null) return;
+
     setPublishing(true);
     try {
-      await dispatch(publishOutgoingDocument(documentId));
-      toast.success('Документ опубликован');
+      if (hasRecipientsChanges) {
+        await dispatch(
+          updateOutgoingRecipients(documentId, {
+            executorUserIds: executors.map((u) => u.id),
+            recipientUserIds: recipients.map((u) => u.id),
+          }),
+        );
+      }
+      if (currentDoc.status === 'DRAFT' || hasMetaChanges) {
+        await dispatch(
+          updateOutgoingDocument(documentId, {
+            name: name.trim(),
+            description: description.trim() || undefined,
+            organizationId: orgId,
+            status: 'NEW',
+            deadline: deadline || null,
+            isPublished: true,
+          }),
+        );
+      } else {
+        await dispatch(publishOutgoingDocument(documentId));
+      }
+      void dispatch(fetchOutgoingDocument(documentId));
+      toast.success('Документ отправлен');
     } catch {
       // apiFetch toast
     } finally {
@@ -325,80 +431,76 @@ export function OutgoingDocumentDetailPanel({
     data.files ?? [],
     data.comments ?? [],
   ).length;
+  const participantsCount = canEdit
+    ? executors.length + recipients.length
+    : data.executors.length + data.recipients.length;
+  const canSend = !doc.isPublished && (canPublish || canEdit);
+  const showFooter = canSend || (canEdit && (hasUnsavedChanges || saving));
+  const headerStatusValue = !doc.isPublished ? 'DRAFT' : doc.status;
+  const headerStatusLabel = !doc.isPublished
+    ? doc.status === 'DRAFT'
+      ? (doc.statusLabel ?? 'Черновик')
+      : 'Не отправлен'
+    : (doc.statusLabel ?? doc.status ?? '—');
 
   return (
     <Tabs
       id="tour-outgoing-detail"
       className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
-      defaultSelectedKey="main"
+      selectedKey={activeTab}
+      onSelectionChange={(key) => setActiveTab(String(key) as OutgoingDetailTab)}
     >
       <div className="min-w-0 shrink-0 px-4 pt-4">
         <div className="border-border bg-default/90 rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div className="flex min-w-0 flex-1 items-start gap-1">
               <DocumentDetailClose onBack={onBack} detailPanelToggle={detailPanelToggle} />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h1
                   className="text-foreground truncate text-base font-semibold leading-tight sm:text-lg"
                   id="outgoing-document-title"
                 >
                   {doc.name}
                 </h1>
-                <p className="text-muted text-xs leading-snug break-words sm:text-sm">
-                  Статус: {doc.statusLabel ?? doc.status ?? '—'} · Опубликован:{' '}
-                  {doc.isPublished ? 'Да' : 'Нет'}
+                <div className="text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug sm:text-sm">
+                  <DocumentStatusChip status={headerStatusValue} statusLabel={headerStatusLabel} />
                   {doc.organization?.name ? (
-                    <span className="hidden sm:inline">{` · ${doc.organization.name}`}</span>
+                    <span className="hidden truncate sm:inline">{doc.organization.name}</span>
                   ) : null}
-                </p>
+                </div>
               </div>
             </div>
-            {canPublish || canEdit ? (
+            {canEdit ? (
               <div className="flex shrink-0 items-center gap-1">
-                {canPublish ? (
+                <Dropdown>
                   <Button
-                    id="tour-outgoing-publish-btn"
-                    className="shrink-0"
-                    isDisabled={publishing}
+                    isIconOnly
+                    aria-label="Действия с документом"
+                    isDisabled={busy}
                     size="sm"
-                    variant="primary"
-                    onPress={() => void handlePublish()}
+                    variant="ghost"
                   >
-                    {publishing ? <Spinner color="accent" size="sm" /> : null}
-                    Опубликовать
+                    <EllipsisVertical className="size-4" />
                   </Button>
-                ) : null}
-                {canEdit ? (
-                  <Dropdown>
-                    <Button
-                      isIconOnly
+                  <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+                    <Dropdown.Menu
                       aria-label="Действия с документом"
-                      isDisabled={saving}
-                      size="sm"
-                      variant="ghost"
+                      onAction={(key) => {
+                        if (key === 'rename') void handleRename();
+                        if (key === 'delete') void handleDelete();
+                      }}
                     >
-                      <EllipsisVertical className="size-4" />
-                    </Button>
-                    <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
-                      <Dropdown.Menu
-                        aria-label="Действия с документом"
-                        onAction={(key) => {
-                          if (key === 'rename') void handleRename();
-                          if (key === 'delete') void handleDelete();
-                        }}
-                      >
-                        <Dropdown.Item id="rename" textValue="Переименовать">
-                          <Pencil className="text-muted size-4 shrink-0" />
-                          <Label>Переименовать</Label>
-                        </Dropdown.Item>
-                        <Dropdown.Item id="delete" textValue="Удалить документ" variant="danger">
-                          <TrashBin className="text-danger size-4 shrink-0" />
-                          <Label>Удалить документ</Label>
-                        </Dropdown.Item>
-                      </Dropdown.Menu>
-                    </Dropdown.Popover>
-                  </Dropdown>
-                ) : null}
+                      <Dropdown.Item id="rename" textValue="Переименовать">
+                        <Pencil className="text-muted size-4 shrink-0" />
+                        <Label>Переименовать</Label>
+                      </Dropdown.Item>
+                      <Dropdown.Item id="delete" textValue="Удалить документ" variant="danger">
+                        <TrashBin className="text-danger size-4 shrink-0" />
+                        <Label>Удалить документ</Label>
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
+                </Dropdown>
               </div>
             ) : null}
           </div>
@@ -412,14 +514,40 @@ export function OutgoingDocumentDetailPanel({
                 id="main"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                Основное
+                <span className="inline-flex items-center gap-1.5">
+                  Основное
+                  {hasMetaChanges ? (
+                    <span
+                      aria-label="Есть несохранённые изменения"
+                      className="bg-warning size-1.5 shrink-0 rounded-full"
+                    />
+                  ) : null}
+                </span>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
                 id="participants"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                Участники
+                <span className="inline-flex items-center gap-1.5">
+                  Участники
+                  {participantsCount > 0 || !doc.isPublished ? (
+                    <Badge
+                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                      color={participantsCount === 0 && !doc.isPublished ? 'warning' : 'accent'}
+                      size="md"
+                      variant="soft"
+                    >
+                      {participantsCount}
+                    </Badge>
+                  ) : null}
+                  {hasRecipientsChanges ? (
+                    <span
+                      aria-label="Есть несохранённые изменения"
+                      className="bg-warning size-1.5 shrink-0 rounded-full"
+                    />
+                  ) : null}
+                </span>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
@@ -428,16 +556,14 @@ export function OutgoingDocumentDetailPanel({
               >
                 <span className="inline-flex items-center gap-1.5">
                   Файлы
-                  {filesCount > 0 ? (
-                    <Badge
-                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
-                      color="accent"
-                      size="md"
-                      variant="soft"
-                    >
-                      {filesCount}
-                    </Badge>
-                  ) : null}
+                  <Badge
+                    className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                    color={filesCount > 0 ? 'accent' : 'default'}
+                    size="md"
+                    variant="soft"
+                  >
+                    {filesCount}
+                  </Badge>
                 </span>
                 <Tabs.Indicator />
               </Tabs.Tab>
@@ -484,7 +610,7 @@ export function OutgoingDocumentDetailPanel({
                   />
                 </TextField>
                 <DocumentSenderOrganizationField
-                  disabled={saving}
+                  disabled={busy}
                   isAdmin={isAdmin}
                   loading={loadingOrgTree}
                   organizationLabel={senderOrganizationLabel}
@@ -492,19 +618,6 @@ export function OutgoingDocumentDetailPanel({
                   selectedOrgKey={selectedOrgKey}
                   onOrganizationChange={handleOrganizationChange}
                 />
-                {data.allowedDocumentStatuses.length > 0 ? (
-                  <DocumentStatusActionsBar
-                    allowedStatuses={data.allowedDocumentStatuses}
-                    ariaLabel="Статус документа"
-                    currentStatus={status}
-                    disabled={saving}
-                    label="Статус документа"
-                    saving={saving}
-                    onSelectStatus={(nextStatus) =>
-                      setStatus(nextStatus as 'DRAFT' | 'NEW')
-                    }
-                  />
-                ) : null}
                 <TextField className="w-full" name="edit-deadline">
                   <Label>Срок выполнения</Label>
                   <Input
@@ -514,15 +627,6 @@ export function OutgoingDocumentDetailPanel({
                     onChange={(e) => setDeadline(e.target.value)}
                   />
                 </TextField>
-                <div className="flex justify-end">
-                  <Button
-                    isDisabled={saving}
-                    variant="primary"
-                    onPress={() => void handleSaveMeta()}
-                  >
-                    Сохранить
-                  </Button>
-                </div>
               </div>
             ) : null}
           </div>
@@ -564,6 +668,25 @@ export function OutgoingDocumentDetailPanel({
             >
               <DocumentUserPickerSection
                 defaultOrgId={contextOrgId}
+                error={participantsError}
+                excludedHint="Сотрудники, уже выбранные исполнителями, недоступны: один пользователь не может быть и исполнителем, и получателем."
+                excludedUsers={executors}
+                hint="Для отправки нужен хотя бы один исполнитель или получатель"
+                id="recipients"
+                isExpanded={expandedPickerKeys.has('recipients')}
+                label="Получатели"
+                loadingOrgTree={loadingOrgTree}
+                orgTreeError={orgTreeError}
+                orgTreeItems={orgTreeItems}
+                userStatuses={buildParticipantStatusMap(data.recipients)}
+                users={recipients}
+                onChange={(next) => {
+                  setRecipients(next);
+                  if (executors.length + next.length > 0) setParticipantsError(null);
+                }}
+              />
+              <DocumentUserPickerSection
+                defaultOrgId={contextOrgId}
                 excludedHint="Сотрудники, уже выбранные получателями, недоступны: один пользователь не может быть и исполнителем, и получателем."
                 excludedUsers={recipients}
                 hint="Разверните блок, чтобы изменить исполнителей"
@@ -575,33 +698,12 @@ export function OutgoingDocumentDetailPanel({
                 orgTreeItems={orgTreeItems}
                 userStatuses={buildParticipantStatusMap(data.executors)}
                 users={executors}
-                onChange={setExecutors}
-              />
-              <DocumentUserPickerSection
-                defaultOrgId={contextOrgId}
-                excludedHint="Сотрудники, уже выбранные исполнителями, недоступны: один пользователь не может быть и исполнителем, и получателем."
-                excludedUsers={executors}
-                hint="Для публикации нужен хотя бы один исполнитель или получатель"
-                id="recipients"
-                isExpanded={expandedPickerKeys.has('recipients')}
-                label="Получатели"
-                loadingOrgTree={loadingOrgTree}
-                orgTreeError={orgTreeError}
-                orgTreeItems={orgTreeItems}
-                userStatuses={buildParticipantStatusMap(data.recipients)}
-                users={recipients}
-                onChange={setRecipients}
+                onChange={(next) => {
+                  setExecutors(next);
+                  if (next.length + recipients.length > 0) setParticipantsError(null);
+                }}
               />
             </DisclosureGroup>
-            <div className="flex justify-end">
-              <Button
-                isDisabled={saving}
-                variant="primary"
-                onPress={() => void handleSaveRecipients()}
-              >
-                Сохранить
-              </Button>
-            </div>
           </>
         ) : (
           <DocumentParticipantsSection
@@ -629,6 +731,67 @@ export function OutgoingDocumentDetailPanel({
           officeTemplate={resolveDocumentOfficeTemplate(data.document.documentType?.name)}
         />
       </Tabs.Panel>
+
+      {showFooter ? (
+        <div className="border-border bg-default/90 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+          <div className="text-muted flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            {!doc.isPublished && participantsCount === 0 ? (
+              <>
+                <span>
+                  Черновик виден только вам. Добавьте получателя, чтобы отправить документ.
+                </span>
+                {activeTab !== 'participants' ? (
+                  <button
+                    className="text-accent cursor-pointer font-medium hover:underline"
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('participants');
+                      setExpandedPickerKeys((prev) => {
+                        const next = new Set(prev);
+                        next.add('recipients');
+                        return next;
+                      });
+                    }}
+                  >
+                    Выбрать получателя
+                  </button>
+                ) : null}
+              </>
+            ) : hasUnsavedChanges ? (
+              <span className="text-warning-soft-foreground font-medium">
+                Есть несохранённые изменения
+              </span>
+            ) : !doc.isPublished ? (
+              <span>Черновик виден только вам до отправки</span>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {canEdit ? (
+              <Button
+                isDisabled={busy || !hasUnsavedChanges}
+                size="sm"
+                variant="outline"
+                onPress={() => void handleSaveAll()}
+              >
+                {saving ? <Spinner color="current" size="sm" /> : null}
+                Сохранить
+              </Button>
+            ) : null}
+            {canSend ? (
+              <Button
+                id="tour-outgoing-publish-btn"
+                isDisabled={busy}
+                size="sm"
+                variant="primary"
+                onPress={() => void handleSend()}
+              >
+                {publishing ? <Spinner color="current" size="sm" /> : null}
+                Отправить
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </Tabs>
   );
 }

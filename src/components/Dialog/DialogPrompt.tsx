@@ -14,6 +14,7 @@ import {
 } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { getAttachmentSourcePath } from '@/components/Attachments/utils';
 
 import { MODAL_CLOSE_MS, type PromptFileResult, type PromptOptions } from './types';
 
@@ -133,25 +134,33 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                     <span className="text-muted text-xs">Файл (если требуется)</span>
                     {files.length > 0 ? (
                       <ul className="flex flex-col gap-1">
-                        {files.map((file) => (
-                          <li
-                            key={`${file.name}-${file.size}-${file.lastModified}`}
-                            className="flex items-center justify-between gap-2"
-                          >
-                            <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
-                            <Button
-                              isIconOnly
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              aria-label={`Убрать файл ${file.name}`}
-                              onPress={() =>
-                                setFiles((current) => current.filter((item) => item !== file))}
+                        {files.map((file, index) => {
+                          const sourcePath = getAttachmentSourcePath(file);
+                          return (
+                            <li
+                              key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                              className="flex items-center justify-between gap-2"
                             >
-                              <Xmark className="size-3" />
-                            </Button>
-                          </li>
-                        ))}
+                              <div className="min-w-0 flex-1">
+                                <span className="text-foreground block truncate text-sm">{file.name}</span>
+                                <span className="text-muted block truncate text-xs" title={sourcePath}>
+                                  {sourcePath}
+                                </span>
+                              </div>
+                              <Button
+                                isIconOnly
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Убрать файл ${file.name}`}
+                                onPress={() =>
+                                  setFiles((current) => current.filter((item) => item !== file))}
+                              >
+                                <Xmark className="size-3" />
+                              </Button>
+                            </li>
+                          );
+                        })}
                       </ul>
                     ) : null}
                     <AttachmentAddZone

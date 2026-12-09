@@ -35,6 +35,12 @@ export function isImageFile(name: string): boolean {
   return IMAGE_EXT.has(fileExt(name));
 }
 
+/** Быстрое превью в браузере (DialogDocxPreview / DialogXlsxPreview / DialogPdfPreview) без запуска OnlyOffice. */
+export function isPreviewableOfficeFile(name: string): boolean {
+  const kind = fileKind(name);
+  return kind === 'word' || kind === 'excel' || kind === 'pdf';
+}
+
 /** Семейство файла: по нему выбираются иконка и её цвет. */
 export type FileKind = 'diagram' | 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
 
