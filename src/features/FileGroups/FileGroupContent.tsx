@@ -72,9 +72,11 @@ type FileGroupContentProps = {
   movingFolderIds?: number[];
   onSortKey: (key: FileGroupSortKey) => void;
   onOpenFolder: (folderId: number) => void;
+  onRenameFolder: (folderId: number, name: string) => void;
   onDeleteFolder: (folderId: number, name: string) => void;
   onOpenFile: (file: FileGroupFileItem) => void;
   onDownloadFile: (file: FileGroupFileItem) => void;
+  onRenameFile: (file: FileGroupFileItem) => void;
   onDeleteFile: (file: FileGroupFileItem) => void;
   onWriters: (file: FileGroupFileItem) => void;
   onFileDragStart: (file: FileGroupFileItem, event: DragEvent<HTMLElement>) => void;
@@ -129,10 +131,12 @@ function FileGlyph({ name, className }: { name: string; className?: string }) {
 function FolderMenu({
   name,
   onOpen,
+  onRename,
   onDelete,
 }: {
   name: string;
   onOpen: () => void;
+  onRename: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -145,12 +149,17 @@ function FolderMenu({
           aria-label={`Действия с папкой «${name}»`}
           onAction={(key) => {
             if (key === 'open') onOpen();
+            if (key === 'rename') onRename();
             if (key === 'delete') onDelete();
           }}
         >
           <Dropdown.Item id="open" textValue="Открыть">
             <FolderOpen className="text-muted size-4 shrink-0" />
             <Label>Открыть</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="rename" textValue="Переименовать">
+            <Pencil className="text-muted size-4 shrink-0" />
+            <Label>Переименовать</Label>
           </Dropdown.Item>
           <Dropdown.Item id="delete" textValue="Удалить папку" variant="danger">
             <TrashBin className="text-danger size-4 shrink-0" />
@@ -167,6 +176,7 @@ function FileMenu({
   owner,
   onOpen,
   onDownload,
+  onRename,
   onWriters,
   onDelete,
 }: {
@@ -174,10 +184,13 @@ function FileMenu({
   owner: boolean;
   onOpen: () => void;
   onDownload: () => void;
+  onRename: () => void;
   onWriters: () => void;
   onDelete: () => void;
 }) {
   const hasSeparateOpen = isEditableFile(file.name) || isImageFile(file.name);
+  const canRename = owner || file.canRename === true;
+  const hasMenu = owner || canRename;
   return (
     <div
       className="flex shrink-0 items-center gap-0.5"
@@ -210,7 +223,7 @@ function FileMenu({
           <ArrowDownToLine className="size-3.5" />
         </ButtonIcon>
       ) : null}
-      {owner ? <Dropdown>
+      {hasMenu ? <Dropdown>
         <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
           <EllipsisVertical className="size-4" />
         </ButtonIcon>
@@ -218,20 +231,29 @@ function FileMenu({
           <Dropdown.Menu
             aria-label={`Действия с файлом «${file.name}»`}
             onAction={(key) => {
+              if (key === 'rename') onRename();
               if (key === 'writers') onWriters();
               if (key === 'delete') onDelete();
             }}
           >
-            {isEditableFile(file.name) ? (
+            {canRename ? (
+              <Dropdown.Item id="rename" textValue="Переименовать">
+                <Pencil className="text-muted size-4 shrink-0" />
+                <Label>Переименовать</Label>
+              </Dropdown.Item>
+            ) : null}
+            {owner && isEditableFile(file.name) ? (
               <Dropdown.Item id="writers" textValue="Права записи">
                 <Pencil className="text-muted size-4 shrink-0" />
                 <Label>Права записи</Label>
               </Dropdown.Item>
             ) : null}
-            <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
-              <TrashBin className="text-danger size-4 shrink-0" />
-              <Label>Удалить файл</Label>
-            </Dropdown.Item>
+            {owner ? (
+              <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
+                <TrashBin className="text-danger size-4 shrink-0" />
+                <Label>Удалить файл</Label>
+              </Dropdown.Item>
+            ) : null}
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown> : null}
@@ -276,9 +298,11 @@ export function FileGroupContent({
   movingFolderIds = [],
   onSortKey,
   onOpenFolder,
+  onRenameFolder,
   onDeleteFolder,
   onOpenFile,
   onDownloadFile,
+  onRenameFile,
   onDeleteFile,
   onWriters,
   onFileDragStart,
@@ -398,6 +422,7 @@ export function FileGroupContent({
                     <FolderMenu
                       name={folder.name}
                       onOpen={() => onOpenFolder(folder.id)}
+                      onRename={() => onRenameFolder(folder.id, folder.name)}
                       onDelete={() => onDeleteFolder(folder.id, folder.name)}
                     />
                   ) : (
@@ -444,6 +469,7 @@ export function FileGroupContent({
                       owner={owner}
                       onOpen={() => onOpenFile(file)}
                       onDownload={() => onDownloadFile(file)}
+                      onRename={() => onRenameFile(file)}
                       onWriters={() => onWriters(file)}
                       onDelete={() => onDeleteFile(file)}
                     />
@@ -491,6 +517,7 @@ export function FileGroupContent({
                   <FolderMenu
                     name={folder.name}
                     onOpen={() => onOpenFolder(folder.id)}
+                    onRename={() => onRenameFolder(folder.id, folder.name)}
                     onDelete={() => onDeleteFolder(folder.id, folder.name)}
                   />
                 ) : null
@@ -524,6 +551,7 @@ export function FileGroupContent({
                   owner={owner}
                   onOpen={() => onOpenFile(file)}
                   onDownload={() => onDownloadFile(file)}
+                  onRename={() => onRenameFile(file)}
                   onWriters={() => onWriters(file)}
                   onDelete={() => onDeleteFile(file)}
                 />
@@ -575,6 +603,7 @@ export function FileGroupContent({
                 <FolderMenu
                   name={folder.name}
                   onOpen={() => onOpenFolder(folder.id)}
+                  onRename={() => onRenameFolder(folder.id, folder.name)}
                   onDelete={() => onDeleteFolder(folder.id, folder.name)}
                 />
               ) : (
@@ -619,6 +648,7 @@ export function FileGroupContent({
                 owner={owner}
                 onOpen={() => onOpenFile(file)}
                 onDownload={() => onDownloadFile(file)}
+                onRename={() => onRenameFile(file)}
                 onWriters={() => onWriters(file)}
                 onDelete={() => onDeleteFile(file)}
               />

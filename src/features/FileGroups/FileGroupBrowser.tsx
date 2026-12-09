@@ -77,6 +77,8 @@ import {
   moveFileGroupFile,
   moveFileGroupFolder,
   renameFileGroup,
+  renameFileGroupFile,
+  renameFileGroupFolder,
   uploadFileGroupFile,
   type FileGroupCreatableFormat,
   type FileGroupDetail,
@@ -635,12 +637,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       setUploading(accepted.length);
       try {
         let latest: FileGroupDetail | null = null;
+        const renamed: string[] = [];
         for (const file of accepted) {
-          latest = await uploadFileGroupFile(groupId, file, panelFolderId ?? undefined);
+          const res = await uploadFileGroupFile(groupId, file, panelFolderId ?? undefined);
+          latest = res;
+          if (res.uploadedFileName && res.uploadedFileName !== file.name) {
+            renamed.push(res.uploadedFileName);
+          }
           setUploading((current) => current - 1);
         }
         if (latest) apply(latest);
-        toast.success(accepted.length === 1 ? 'Файл загружен' : `Загружено файлов: ${accepted.length}`);
+        if (accepted.length === 1 && renamed.length === 1) {
+          toast.success(`Файл загружен как «${renamed[0]}»`);
+        } else if (renamed.length > 0) {
+          toast.success(`Загружено файлов: ${accepted.length}`, {
+            description: 'Совпадающие имена дополнены (1), чтобы сохранить оба файла.',
+          });
+        } else {
+          toast.success(accepted.length === 1 ? 'Файл загружен' : `Загружено файлов: ${accepted.length}`);
+        }
       } catch {
         // apiFetch показывает причину; список перечитаем, если часть файлов дошла
         await load();
@@ -681,11 +696,34 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       });
       try {
         let latest: FileGroupDetail | null = null;
-        for (const id of foldersToMove) latest = await moveFileGroupFolder(groupId, id, targetFolderId);
-        for (const id of filesToMove) latest = await moveFileGroupFile(groupId, id, targetFolderId);
+        const renamed: string[] = [];
+        for (const id of foldersToMove) {
+          const prevName = detail?.folders.find((folder) => folder.id === id)?.name;
+          const res = await moveFileGroupFolder(groupId, id, targetFolderId);
+          latest = res;
+          if (res.movedFolderName && prevName && res.movedFolderName !== prevName) {
+            renamed.push(res.movedFolderName);
+          }
+        }
+        for (const id of filesToMove) {
+          const prevName = detail?.files.find((file) => file.id === id)?.name;
+          const res = await moveFileGroupFile(groupId, id, targetFolderId);
+          latest = res;
+          if (res.movedFileName && prevName && res.movedFileName !== prevName) {
+            renamed.push(res.movedFileName);
+          }
+        }
         if (latest) apply(latest);
         const count = foldersToMove.length + filesToMove.length;
-        toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
+        if (count === 1 && renamed.length === 1) {
+          toast.success(`Перенесено как «${renamed[0]}»`);
+        } else if (renamed.length > 0) {
+          toast.success(`Перенесено: ${count}`, {
+            description: 'Совпадающие имена в целевой папке дополнены (1).',
+          });
+        } else {
+          toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
+        }
       } catch {
         // apiFetch показывает причину
         await load();
@@ -787,6 +825,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     });
     const name = value?.trim();
     if (!name) return;
+    const duplicate = detail?.folders.some(
+      (folder) => (folder.parentId ?? null) === (panelFolderId ?? null)
+        && folder.name.trim().toLowerCase() === name.toLowerCase(),
+    );
+    if (duplicate) {
+      toast.error('Папка с таким названием уже есть');
+      return;
+    }
     setCreating(true);
     try {
       apply(await createFileGroupFolder(groupId, name, panelFolderId ?? undefined));
@@ -796,7 +842,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     } finally {
       setCreating(false);
     }
-  }, [apply, groupId, panelFolderId, promptDialog]);
+  }, [apply, detail?.folders, groupId, panelFolderId, promptDialog]);
 
   const handleCreateFile = useCallback(
     async (format: FileGroupCreatableFormat) => {
@@ -814,6 +860,10 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       try {
         const created = await createFileGroupFile(groupId, format, name, panelFolderId ?? undefined);
         apply(created);
+        const expected = name.toLowerCase().endsWith(`.${format}`) ? name : `${name}.${format}`;
+        if (created.createdFileName && created.createdFileName !== expected) {
+          toast.success(`Файл создан как «${created.createdFileName}»`);
+        }
         const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
         router.push(`/file-groups/${groupId}/files/${created.createdFileId}/edit${folderQuery}`);
       } catch {
@@ -881,6 +931,38 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     }
   }, [confirmDialog, detail, groupId, router]);
 
+  const handleRenameFolder = useCallback(
+    async (id: number, currentName: string) => {
+      const value = await promptDialog({
+        title: 'Переименовать папку',
+        label: 'Название папки',
+        defaultValue: currentName,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const name = value?.trim();
+      if (!name || name === currentName) return;
+      const targetFolder = detail?.folders.find((folder) => folder.id === id);
+      const parentId = targetFolder?.parentId ?? panelFolderId ?? null;
+      const duplicate = detail?.folders.some(
+        (folder) => folder.id !== id
+          && (folder.parentId ?? null) === parentId
+          && folder.name.trim().toLowerCase() === name.toLowerCase(),
+      );
+      if (duplicate) {
+        toast.error('Папка с таким названием уже есть');
+        return;
+      }
+      try {
+        apply(await renameFileGroupFolder(groupId, id, name));
+        toast.success('Папка переименована');
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [apply, detail?.folders, groupId, panelFolderId, promptDialog],
+  );
+
   const handleDeleteFolder = useCallback(
     async (id: number, name: string) => {
       const ok = await confirmDialog({
@@ -901,6 +983,35 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       }
     },
     [apply, confirmDialog, groupId, navigateFolder, panelFolderId],
+  );
+
+  const handleRenameFile = useCallback(
+    async (file: FileGroupFileItem) => {
+      const dot = file.name.lastIndexOf('.');
+      const ext = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+      const value = await promptDialog({
+        title: ext ? `Переименовать (.${ext})` : 'Переименовать',
+        label: 'Имя файла',
+        defaultValue: file.name,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const name = value?.trim();
+      if (!name || name === file.name) return;
+      try {
+        const next = await renameFileGroupFile(groupId, file.id, name, panelFolderId ?? undefined);
+        apply(next);
+        const finalName = next.renamedFileName ?? name;
+        toast.success(
+          finalName === name
+            ? 'Файл переименован'
+            : `Файл переименован в «${finalName}»`,
+        );
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [apply, groupId, panelFolderId, promptDialog],
   );
 
   const handleDeleteFile = useCallback(
@@ -1492,9 +1603,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   setSelectedFileKey(null);
                   navigateFolder(id);
                 }}
+                onRenameFolder={(id, name) => void handleRenameFolder(id, name)}
                 onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
                 onOpenFile={openFile}
                 onDownloadFile={downloadFile}
+                onRenameFile={(file) => void handleRenameFile(file)}
                 onDeleteFile={(file) => void handleDeleteFile(file)}
                 onWriters={setWritersFor}
                 onFileDragStart={(file, event) => {

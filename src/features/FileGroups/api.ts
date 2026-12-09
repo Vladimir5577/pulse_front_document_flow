@@ -31,6 +31,7 @@ export type FileGroupFileItem = {
   name: string;
   size: number;
   canWrite: boolean;
+  canRename?: boolean;
   /** null — файл лежит в корне каталога. */
   folderId: number | null;
   /** Кто загрузил. У файлов создателя каталога — null. */
@@ -60,6 +61,23 @@ export type FileGroupCreatableFormat = 'excalidraw' | 'docx' | 'xlsx' | 'pptx' |
 
 export type FileGroupCreateFileResponse = FileGroupDetail & {
   createdFileId: number;
+  createdFileName?: string;
+};
+
+export type FileGroupUploadFileResponse = FileGroupDetail & {
+  uploadedFileName?: string;
+};
+
+export type FileGroupMoveFolderResponse = FileGroupDetail & {
+  movedFolderName?: string;
+};
+
+export type FileGroupMoveFileResponse = FileGroupDetail & {
+  movedFileName?: string;
+};
+
+export type FileGroupRenameFileResponse = FileGroupDetail & {
+  renamedFileName?: string;
 };
 
 export type FileGroupExcalidrawScene = {
@@ -215,6 +233,20 @@ export async function createFileGroupFolder(groupId: number, name: string, paren
   });
 }
 
+export async function renameFileGroupFolder(
+  groupId: number,
+  folderId: number,
+  name: string,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+}
+
 export async function deleteFileGroupFolder(groupId: number, folderId: number): Promise<FileGroupDetail> {
   return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
     method: 'DELETE',
@@ -229,8 +261,8 @@ export async function moveFileGroupFolder(
   groupId: number,
   folderId: number,
   parentId: number | null,
-): Promise<FileGroupDetail> {
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}/parent`), {
+): Promise<FileGroupMoveFolderResponse> {
+  return apiFetch<FileGroupMoveFolderResponse>(groupUrl(groupId, `/folders/${folderId}/parent`), {
     method: 'PATCH',
     cache: 'no-store',
     credentials: 'include',
@@ -244,8 +276,8 @@ export async function moveFileGroupFile(
   groupId: number,
   fileId: number,
   folderId: number | null,
-): Promise<FileGroupDetail> {
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}/folder`), {
+): Promise<FileGroupMoveFileResponse> {
+  return apiFetch<FileGroupMoveFileResponse>(groupUrl(groupId, `/files/${fileId}/folder`), {
     method: 'PATCH',
     cache: 'no-store',
     credentials: 'include',
@@ -254,13 +286,33 @@ export async function moveFileGroupFile(
   });
 }
 
-export async function uploadFileGroupFile(groupId: number, file: File, folderId?: number): Promise<FileGroupDetail> {
+export async function renameFileGroupFile(
+  groupId: number,
+  fileId: number,
+  name: string,
+  folderId?: number,
+): Promise<FileGroupRenameFileResponse> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupRenameFileResponse>(groupUrl(groupId, `/files/${fileId}`, query), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function uploadFileGroupFile(
+  groupId: number,
+  file: File,
+  folderId?: number,
+): Promise<FileGroupUploadFileResponse> {
   const body = new FormData();
   body.append('file', file);
   if (folderId) {
     body.append('folderId', String(folderId));
   }
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, '/files'), {
+  return apiFetch<FileGroupUploadFileResponse>(groupUrl(groupId, '/files'), {
     method: 'POST',
     cache: 'no-store',
     credentials: 'include',
