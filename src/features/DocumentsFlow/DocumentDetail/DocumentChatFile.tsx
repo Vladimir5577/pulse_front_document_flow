@@ -58,6 +58,19 @@ export function DocumentChatFile({
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
   const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
+  const previewEditAction = canEdit && isEditableOfficeFile(file.filename) ? (
+    <Button
+      size="sm"
+      variant="primary"
+      onPress={() => {
+        setIsPreviewOpen(false);
+        router.push(documentCommentFileEditPath(documentId, file.id, direction));
+      }}
+    >
+      <Pencil className="size-4" />
+      Редактировать
+    </Button>
+  ) : undefined;
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -133,6 +146,7 @@ export function DocumentChatFile({
 
       {isDocx ? (
         <DialogDocxPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}
@@ -143,6 +157,7 @@ export function DocumentChatFile({
 
       {isPdf ? (
         <DialogPdfPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}
@@ -153,6 +168,7 @@ export function DocumentChatFile({
 
       {isXlsx ? (
         <DialogXlsxPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}

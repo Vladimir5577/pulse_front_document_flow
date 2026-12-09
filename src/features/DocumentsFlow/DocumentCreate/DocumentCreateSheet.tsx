@@ -291,15 +291,17 @@ export function DocumentCreateSheet({
     mode: 'draft' | 'send' | 'office',
     officeFormat: 'docx' | 'xlsx' | 'pptx' | 'pdf' = 'docx',
     officeTemplate?: DocumentOfficeTemplate,
-  ) => {
+  ): Promise<boolean> => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setTitleError('Название документа обязательно для заполнения');
-      return;
+      toast.error('Укажите название документа');
+      requestAnimationFrame(() => document.getElementById('tour-create-title')?.focus());
+      return false;
     }
     if (!documentType?.id) {
       toast.error('Не выбран тип документа');
-      return;
+      return false;
     }
 
     setTitleError(null);
@@ -310,13 +312,13 @@ export function DocumentCreateSheet({
         `${duplicate.fullName || `Пользователь #${duplicate.id}`} указан и исполнителем, и получателем — оставьте только одну роль`,
       );
       setExpandedPickerKeys(new Set(['executors', 'recipients']));
-      return;
+      return false;
     }
 
     if (mode === 'send' && recipients.length === 0) {
       setRecipientsError('Укажите хотя бы одного получателя');
       setExpandedPickerKeys(new Set(['recipients']));
-      return;
+      return false;
     }
     setRecipientsError(null);
 
@@ -380,7 +382,7 @@ export function DocumentCreateSheet({
           leaveForm();
           router.push(`/document-out/${document.id}`);
         }
-        return;
+        return true;
       }
 
       if (attachmentsUploaded) {
@@ -394,8 +396,10 @@ export function DocumentCreateSheet({
       if (document?.id) {
         router.push(`/document-out/${document.id}`);
       }
+      return true;
     } catch {
       // apiFetch shows toast; файлы остаются в форме для повторной отправки
+      return false;
     } finally {
       setWorking(false);
     }
@@ -436,6 +440,15 @@ export function DocumentCreateSheet({
                 className="flex w-full flex-col gap-4"
                 id="tour-create-form-main"
               >
+                <DocumentCreateAttachments
+                  disabled={busy}
+                  documentTypeName={documentType?.name}
+                  files={attachmentFiles}
+                  template={resolveDocumentOfficeTemplate(documentType?.name)}
+                  onChange={setAttachmentFiles}
+                  onCreateInEditor={(format, template) => handleSubmit('office', format, template)}
+                />
+
                 <div className="flex w-full flex-col gap-1">
                   <div className="flex w-full items-end gap-2">
                     <TextField isRequired className="min-w-0 flex-1" name="document-title">
@@ -508,17 +521,6 @@ export function DocumentCreateSheet({
                   ) : null}
                 </div>
 
-                <TextField className="w-full" name="document-description">
-                  <Label>Описание</Label>
-                  <TextArea
-                    placeholder="Введите описание документа"
-                    rows={4}
-                    value={description}
-                    variant="secondary"
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                </TextField>
-
                 <DisclosureGroup
                   id="tour-create-participants"
                   expandedKeys={expandedPickerKeys}
@@ -561,13 +563,16 @@ export function DocumentCreateSheet({
                   />
                 </DisclosureGroup>
 
-                <DocumentCreateAttachments
-                  disabled={busy}
-                  files={attachmentFiles}
-                  template={resolveDocumentOfficeTemplate(documentType?.name)}
-                  onChange={setAttachmentFiles}
-                  onCreateInEditor={(format, template) => void handleSubmit('office', format, template)}
-                />
+                <TextField className="w-full" name="document-description">
+                  <Label>Описание</Label>
+                  <TextArea
+                    placeholder="Введите описание документа"
+                    rows={4}
+                    value={description}
+                    variant="secondary"
+                    onChange={(event) => setDescription(event.target.value)}
+                  />
+                </TextField>
               </form>
             </Sheet.Body>
 

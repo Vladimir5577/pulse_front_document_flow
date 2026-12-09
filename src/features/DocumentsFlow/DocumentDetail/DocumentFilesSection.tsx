@@ -345,6 +345,28 @@ export function DocumentFilesSection({
   const previewOpen = previewFile != null;
   const previewViewUrl = previewFile ? fileViewUrl(documentId, previewFile) : '';
   const previewDownloadUrl = previewFile ? fileDownloadUrl(documentId, previewFile) : '';
+  const previewExt = previewFile ? getFileExtension(previewFile.filename) : '';
+  const canEditPreviewFile =
+    previewFile != null &&
+    (previewExt === 'docx' || previewExt === 'xlsx' || previewExt === 'pptx' || previewExt === 'pdf') &&
+    (previewFile.source === 'comment' ? previewFile.canEdit === true : canEditOffice);
+  const previewEditAction = canEditPreviewFile && previewFile ? (
+    <Button
+      size="sm"
+      variant="primary"
+      onPress={() => {
+        const target =
+          previewFile.source === 'comment'
+            ? documentCommentFileEditPath(documentId, previewFile.id, direction)
+            : `/document-out/${documentId}/files/${previewFile.id}/edit`;
+        setPreviewFile(null);
+        router.push(target);
+      }}
+    >
+      <Pencil className="size-4" />
+      Редактировать
+    </Button>
+  ) : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -614,6 +636,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentDocxFile(previewFile) ? (
         <DialogDocxPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}
@@ -626,6 +649,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentPdfFile(previewFile) ? (
         <DialogPdfPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}
@@ -638,6 +662,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentXlsxFile(previewFile) ? (
         <DialogXlsxPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}

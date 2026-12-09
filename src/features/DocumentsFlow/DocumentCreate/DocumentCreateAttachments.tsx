@@ -1,12 +1,14 @@
 'use client';
 
-import { Plus, Xmark } from '@gravity-ui/icons';
+import { Pencil, Plus, Xmark } from '@gravity-ui/icons';
 import { Button, Dropdown, Label } from '@heroui/react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { toast } from '@/components/Toast';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
 type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx' | 'pdf';
@@ -14,9 +16,10 @@ type OfficeFileFormat = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 type DocumentCreateAttachmentsProps = {
   files: File[];
   onChange: (files: File[]) => void;
-  onCreateInEditor: (format: OfficeFileFormat, template?: DocumentOfficeTemplate) => void;
-  /** Для документов с готовым бланком рядом с «Создать» есть кнопка «Из шаблона». */
+  onCreateInEditor: (format: OfficeFileFormat, template?: DocumentOfficeTemplate) => Promise<boolean> | void;
+  /** Для документов с готовым бланком рядом с «Создать» есть кнопка «Создать файл из шаблона». */
   template?: DocumentOfficeTemplate;
+  documentTypeName?: string;
   disabled?: boolean;
 };
 
@@ -25,8 +28,10 @@ export function DocumentCreateAttachments({
   onChange,
   onCreateInEditor,
   template,
+  documentTypeName,
   disabled,
 }: DocumentCreateAttachmentsProps) {
+  const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
   const handleAttachmentAdd = useCallback(
     async (newFiles: File[]) => {
       if (newFiles.length === 0) return;
@@ -53,31 +58,32 @@ export function DocumentCreateAttachments({
   };
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label>Файлы документа</Label>
-        <div className="flex items-center gap-1">
-          {template ? (
-            <Button
-              isDisabled={disabled}
-              size="sm"
-              type="button"
-              variant="ghost"
-              onPress={() => onCreateInEditor('docx', template)}
-            >
-              <Plus className="size-4" />
-              Из шаблона
-            </Button>
-          ) : null}
+    <div className="flex w-full flex-col gap-3">
+      <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+        {template ? (
+          <Button
+            fullWidth
+            isDisabled={disabled}
+            size="lg"
+            type="button"
+            variant="primary"
+            onPress={() => setTemplatePreviewOpen(true)}
+          >
+            <Plus className="size-4" />
+            Создать файл из шаблона
+          </Button>
+        ) : null}
+        <div className={template ? 'w-full' : 'sm:col-span-2'}>
           <Dropdown>
             <Button
+              fullWidth
               isDisabled={disabled}
-              size="sm"
+              size="lg"
               type="button"
-              variant="ghost"
+              variant="primary"
             >
               <Plus className="size-4" />
-              Создать
+              Создать пустой файл
             </Button>
             <Dropdown.Popover className="min-w-[240px]">
               <Dropdown.Menu
@@ -136,6 +142,33 @@ export function DocumentCreateAttachments({
         Если получатели указаны, документ отправится, когда вы сохраните файл в редакторе.
         При ошибке валидации файлы нужно будет выбрать заново.
       </p>
+
+      {template ? (
+        <DialogDocxPreview
+          actions={(
+            <Button
+              isDisabled={disabled}
+              size="sm"
+              type="button"
+              variant="primary"
+              onPress={() => {
+                void Promise.resolve(onCreateInEditor('docx', template)).then((ok) => {
+                  if (ok === false) {
+                    setTemplatePreviewOpen(false);
+                  }
+                });
+              }}
+            >
+              <Pencil className="size-4" />
+              Редактировать
+            </Button>
+          )}
+          filename={`${documentTypeName?.trim() || 'Шаблон'}.docx`}
+          isOpen={templatePreviewOpen}
+          url={documentsFlowUrl(`/office-templates/${template}`)}
+          onOpenChange={setTemplatePreviewOpen}
+        />
+      ) : null}
     </div>
   );
 }
