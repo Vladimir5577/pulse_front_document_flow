@@ -13,17 +13,22 @@ import {
   type FileGroupExcalidrawFile,
   type FileGroupExcalidrawScene,
 } from '@/features/FileGroups/api';
-import { isFileGroupAccessError } from '@/features/FileGroups/fileGroupAccessNotice';
+import {
+  isFileGroupAccessError,
+  type FileGroupAccessEvent,
+} from '@/features/FileGroups/fileGroupAccessNotice';
 import {
   loadExternalScript,
   useFileGroupEditorGuard,
 } from '@/features/FileGroups/useFileGroupEditorGuard';
+import { refreshTokenWithLock } from '@/lib/api';
 import { isDarkAppTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { store } from '@/redux/store';
 
 type BoardEditor = {
   setTheme: (theme: 'light' | 'dark') => void;
+  setToken?: (token: string) => void;
   save: (requestId: string) => void;
   destroy: () => void;
 };
@@ -103,7 +108,10 @@ export function FileGroupExcalidrawEditor({
   const canWriteRef = useRef(false);
   const dirtyRef = useRef(false);
   const allowLeaveRef = useRef(false);
-  const checkAccessRef = useRef<(deleted: boolean) => Promise<void>>(async () => undefined);
+  const checkAccessRef = useRef<(deleted: boolean) => Promise<boolean>>(async () => false);
+  const leaveWithAccessNoticeRef = useRef<(events: FileGroupAccessEvent[], href: string) => Promise<void>>(
+    async () => undefined,
+  );
   const saveSeqRef = useRef(0);
   const pendingSavesRef = useRef<Map<string, SaveResolver>>(new Map());
 
@@ -116,7 +124,7 @@ export function FileGroupExcalidrawEditor({
     router.push(backHref);
   }, [backHref, router]);
 
-  const { checkAccess } = useFileGroupEditorGuard({
+  const { checkAccess, leaveWithAccessNotice } = useFileGroupEditorGuard({
     groupId,
     fileId,
     backHref,
@@ -134,7 +142,8 @@ export function FileGroupExcalidrawEditor({
 
   useEffect(() => {
     checkAccessRef.current = checkAccess;
-  }, [checkAccess]);
+    leaveWithAccessNoticeRef.current = leaveWithAccessNotice;
+  }, [checkAccess, leaveWithAccessNotice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,12 +169,14 @@ export function FileGroupExcalidrawEditor({
   useEffect(() => {
     const current = fileRef.current;
     const token = store.getState().auth.accessToken;
-    if (!current || !token) return;
+    if (!current || current.id !== fileId || current.groupId !== groupId || !token) return;
     const host = document.getElementById('file-group-excalidraw-editor');
     if (!host) return;
     const pendingSaves = pendingSavesRef.current;
 
     let disposed = false;
+    let currentToken = token;
+    let refreshingToken = false;
 
     const onLive = (event: Event) => {
       setLive((event as CustomEvent<{ live?: boolean }>).detail?.live === true);
@@ -185,14 +196,42 @@ export function FileGroupExcalidrawEditor({
       pendingSaves.delete(requestId);
       resolve(detail);
     };
-    const onRevoked = () => {
-      void checkAccessRef.current(false);
+    const onRevoked = (event: Event) => {
+      const reason = (event as CustomEvent<{ error?: string }>).detail?.error;
+      void (async () => {
+        if (await checkAccessRef.current(false)) return;
+        if (reason !== 'room_closed') return;
+        // dropRoom срабатывает до em->flush() на бэкенде: даём БД зафиксировать удаление.
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        if (disposed) return;
+        if (await checkAccessRef.current(false)) return;
+        await leaveWithAccessNoticeRef.current(
+          [{ kind: 'file_deleted', fileName: fileRef.current?.name }],
+          backHref,
+        );
+      })();
+    };
+    const onTokenExpired = () => {
+      if (refreshingToken) return;
+      refreshingToken = true;
+      void refreshTokenWithLock(currentToken)
+        .then((status) => {
+          if (disposed || status !== 'ok') return;
+          const nextToken = store.getState().auth.accessToken;
+          if (!nextToken) return;
+          currentToken = nextToken;
+          editorRef.current?.setToken?.(nextToken);
+        })
+        .finally(() => {
+          refreshingToken = false;
+        });
     };
 
     host.addEventListener('board-live', onLive);
     host.addEventListener('board-dirty', onDirty);
     host.addEventListener('board-save-result', onSaveResult);
     host.addEventListener('board-revoked', onRevoked);
+    host.addEventListener('board-token-expired', onTokenExpired);
 
     void loadExternalScript('/excalidraw/api.js', () => Boolean(window.BoardAPI), 'board api')
       .then(() => {
@@ -200,7 +239,7 @@ export function FileGroupExcalidrawEditor({
         const editor = new window.BoardAPI.Editor('file-group-excalidraw-editor', {
           groupId,
           fileId,
-          token,
+          token: currentToken,
           canWrite: current.canWrite,
           theme: themeOf(themeRef.current),
           scene: normalizeScene(current.scene),
@@ -227,8 +266,9 @@ export function FileGroupExcalidrawEditor({
       host.removeEventListener('board-dirty', onDirty);
       host.removeEventListener('board-save-result', onSaveResult);
       host.removeEventListener('board-revoked', onRevoked);
+      host.removeEventListener('board-token-expired', onTokenExpired);
     };
-  }, [file?.id, fileId, groupId]);
+  }, [backHref, file?.id, fileId, groupId]);
 
   useEffect(() => {
     themeRef.current = resolvedTheme;
@@ -289,8 +329,7 @@ export function FileGroupExcalidrawEditor({
         return;
       }
       if (relay?.code === 'access_denied' || isFileGroupAccessError(error)) {
-        await checkAccessRef.current(false);
-        return;
+        if (await checkAccessRef.current(false)) return;
       }
       toast.error('Файл не сохранился', {
         description: relay?.fromRelay

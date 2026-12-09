@@ -102,13 +102,13 @@ export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions)
     [alertDialog, allowLeaveRef, router],
   );
 
-  /** Пинг каталога: права могли снять прямо во время работы в редакторе. */
+  /** Пинг каталога: права могли снять прямо во время работы в редакторе. Возвращает true, если доступ потерян. */
   const checkAccess = useCallback(
-    async (deleted: boolean) => {
-      if (accessLostRef.current) return;
+    async (deleted: boolean): Promise<boolean> => {
+      if (accessLostRef.current) return true;
       if (deleted) {
         await leaveWithAccessNotice([{ kind: 'deleted' }], '/file-groups');
-        return;
+        return true;
       }
       try {
         const detail: FileGroupDetail = await fetchFileGroup(groupId, undefined, { silent: true });
@@ -122,16 +122,20 @@ export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions)
             [{ kind: 'file_deleted', fileName: optionsRef.current.getFileTitle() }],
             backHref,
           );
-          return;
+          return true;
         }
-        if (!optionsRef.current.isEditing()) return;
+        if (!optionsRef.current.isEditing()) return false;
         if (!file.canWrite) {
           await leaveWithAccessNotice([{ kind: 'edit', fileNames: [file.name] }], backHref);
+          return true;
         }
+        return false;
       } catch (error) {
         if (isFileGroupAccessError(error)) {
           await leaveWithAccessNotice([{ kind: 'catalog' }], '/file-groups');
+          return true;
         }
+        return false;
       }
     },
     [backHref, fileId, groupId, leaveWithAccessNotice],
