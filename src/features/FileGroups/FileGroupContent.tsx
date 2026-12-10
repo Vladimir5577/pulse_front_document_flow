@@ -212,7 +212,7 @@ function FileMenu({
   const primaryLabel = primaryIsPreview
     ? `Просмотреть: ${file.name}`
     : `${fileActionLabel(file)}: ${file.name}`;
-  const hasSeparateDownload = editable || image;
+  const hasSeparateDownload = editable || image || canPreviewOffice;
 
   const showPreviewInMenu = canPreviewOffice && (compact || !primaryIsPreview);
   const showOpenInMenu = compact && (primaryIsEdit || (!canPreviewOffice && (editable || image)));

@@ -228,8 +228,8 @@ export function OutgoingDocumentDetailPanel({
     const currentDoc = data.document;
     const savedOrgId = currentDoc.organization?.id ? String(currentDoc.organization.id) : '';
     return (
-      name !== currentDoc.name ||
-      description !== (currentDoc.description ?? '') ||
+      name.trim() !== currentDoc.name.trim() ||
+      description.trim() !== (currentDoc.description ?? '').trim() ||
       organizationId !== savedOrgId ||
       deadline !== (currentDoc.deadline ?? '')
     );
@@ -294,7 +294,7 @@ export function OutgoingDocumentDetailPanel({
         await dispatch(
           updateOutgoingDocument(documentId, {
             name: name.trim(),
-            description: description.trim() || undefined,
+            description: description.trim(),
             organizationId: orgId,
             deadline: deadline || null,
           }),
@@ -342,7 +342,7 @@ export function OutgoingDocumentDetailPanel({
         await dispatch(
           updateOutgoingDocument(documentId, {
             name: name.trim(),
-            description: description.trim() || undefined,
+            description: description.trim(),
             organizationId: orgId,
             status: 'NEW',
             deadline: deadline || null,
