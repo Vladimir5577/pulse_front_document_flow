@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getAttachmentSourcePath, getOversizedAttachmentFiles } from '@/components/Attachments/utils';
+import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -66,32 +66,24 @@ function PurchaseFileZone({
       <span className="text-muted text-xs font-medium">{label}</span>
       {files.length > 0 ? (
         <ul className="border-border flex flex-col gap-1 rounded-xl border p-2">
-          {files.map((file, index) => {
-            const sourcePath = getAttachmentSourcePath(file);
-            return (
-              <li
-                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-                className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+          {files.map((file) => (
+            <li
+              key={`${file.name}-${file.size}-${file.lastModified}`}
+              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+            >
+              <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
+              <Button
+                isIconOnly
+                aria-label={`Удалить файл ${file.name}`}
+                isDisabled={disabled}
+                size="sm"
+                variant="ghost"
+                onPress={() => onRemove(file)}
               >
-                <div className="min-w-0 flex-1">
-                  <span className="text-foreground block truncate text-sm">{file.name}</span>
-                  <span className="text-muted block truncate text-xs" title={sourcePath}>
-                    {sourcePath}
-                  </span>
-                </div>
-                <Button
-                  isIconOnly
-                  aria-label={`Удалить файл ${file.name}`}
-                  isDisabled={disabled}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => onRemove(file)}
-                >
-                  <Xmark className="size-3" />
-                </Button>
-              </li>
-            );
-          })}
+                <Xmark className="size-3" />
+              </Button>
+            </li>
+          ))}
         </ul>
       ) : null}
 
