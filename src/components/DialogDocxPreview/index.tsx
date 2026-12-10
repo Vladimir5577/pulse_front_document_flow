@@ -80,6 +80,9 @@ type DialogDocxPreviewProps = {
   onOpenChange: (open: boolean) => void;
   heading?: ReactNode;
   actions?: ReactNode;
+  actionsAlign?: 'start' | 'end';
+  hideDownload?: boolean;
+  hidePrint?: boolean;
 };
 
 export function DialogDocxPreview({
@@ -91,6 +94,9 @@ export function DialogDocxPreview({
   onOpenChange,
   heading,
   actions,
+  actionsAlign = 'end',
+  hideDownload = false,
+  hidePrint = false,
 }: DialogDocxPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [failed, setFailed] = useState(false);
@@ -159,10 +165,13 @@ export function DialogDocxPreview({
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
             <HeaderButtons
               actions={actions}
+              actionsAlign={actionsAlign}
               blob={blob}
               bodyRef={bodyRef}
               downloadUrl={downloadUrl}
               filename={filename}
+              hideDownload={hideDownload}
+              hidePrint={hidePrint}
               ready={ready}
               styleRef={styleRef}
             />

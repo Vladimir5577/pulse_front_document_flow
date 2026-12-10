@@ -13,6 +13,9 @@ type HeaderButtonsProps = {
   bodyRef: RefObject<HTMLDivElement | null>;
   styleRef: RefObject<HTMLDivElement | null>;
   actions?: ReactNode;
+  actionsAlign?: 'start' | 'end';
+  hideDownload?: boolean;
+  hidePrint?: boolean;
 };
 
 export function HeaderButtons({
@@ -23,6 +26,9 @@ export function HeaderButtons({
   bodyRef,
   styleRef,
   actions,
+  actionsAlign = 'end',
+  hideDownload = false,
+  hidePrint = false,
 }: HeaderButtonsProps) {
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -79,16 +85,20 @@ export function HeaderButtons({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1">
+    <div className={`flex flex-wrap items-center gap-1 ${actionsAlign === 'start' ? 'justify-start' : 'justify-end'}`}>
       {actions}
-      <Button isDisabled={isDownloading || (!downloadUrl && !blob)} className={actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handleDownload}>
-        {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
-        Скачать
-      </Button>
-      <Button isDisabled={!ready} className="ml-2" size="sm" variant="outline" onPress={handlePrint}>
-        <Printer className="size-4" />
-        Распечатать
-      </Button>
+      {!hideDownload ? (
+        <Button isDisabled={isDownloading || (!downloadUrl && !blob)} className={actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handleDownload}>
+          {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
+          Скачать
+        </Button>
+      ) : null}
+      {!hidePrint ? (
+        <Button isDisabled={!ready} className={!hideDownload || actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handlePrint}>
+          <Printer className="size-4" />
+          Распечатать
+        </Button>
+      ) : null}
     </div>
   );
 }
