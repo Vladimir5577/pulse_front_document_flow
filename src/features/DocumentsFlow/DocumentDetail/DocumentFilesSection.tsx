@@ -5,6 +5,11 @@ import {
   EllipsisVertical,
   Eye,
   FileArrowRight,
+  FileLetterP,
+  FileLetterW,
+  FileLetterX,
+  FileText,
+  FolderPlus,
   Pencil,
   Plus,
   SealCheck,
@@ -16,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -23,6 +29,7 @@ import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
+import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import {
   convertAttachmentToPdf,
   deleteOutgoingDocumentAttachment,
@@ -50,6 +57,7 @@ import type {
   DocumentAttachmentDto,
   DocumentCommentDto,
   DocumentCommentFileDto,
+  DocumentOfficeTemplate,
 } from '@/types/features/documentsFlow';
 
 import {
@@ -57,7 +65,7 @@ import {
   canPreviewDocumentFile,
   getExtensionBadgeClass,
   getFileExtension,
-  groupDocumentFilesByMonth,
+  groupDocumentFilesBySource,
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
@@ -67,6 +75,9 @@ import {
 import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
+const UPLOAD_FILES_HINT =
+  'PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на вкладке «Основное».';
+
 type DocumentFilesSectionProps = {
   documentId: number;
   files: DocumentAttachmentDto[];
@@ -74,6 +85,8 @@ type DocumentFilesSectionProps = {
   canEdit?: boolean;
   /** Исходящий, который можно править: docx, xlsx, pptx и pdf открываются в редакторе. */
   canEditOffice?: boolean;
+  /** Для документов с готовым бланком рядом с «Создать» есть кнопка «Из шаблона». */
+  officeTemplate?: DocumentOfficeTemplate;
   direction?: 'outgoing' | 'incoming';
 };
 
@@ -81,6 +94,7 @@ function formatFileMeta(file: DocumentIndexedFile): string {
   const parts: string[] = [];
   if (file.size != null) parts.push(formatFileSize(file.size));
   if (file.createdAt) parts.push(formatDateTime(file.createdAt));
+  if (file.source === 'comment' && file.authorName) parts.push(file.authorName);
   return parts.join(' · ');
 }
 
@@ -104,6 +118,7 @@ export function DocumentFilesSection({
   comments = [],
   canEdit = false,
   canEditOffice = false,
+  officeTemplate,
   direction = 'outgoing',
 }: DocumentFilesSectionProps) {
   const dispatch = useAppDispatch();
@@ -113,13 +128,14 @@ export function DocumentFilesSection({
   const [isBusy, setIsBusy] = useState(false);
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [savingPersonalKey, setSavingPersonalKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
   const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
   const [convertingId, setConvertingId] = useState<number | null>(null);
 
   const groups = useMemo(
-    () => groupDocumentFilesByMonth(buildDocumentFilesIndex(files, comments)),
+    () => groupDocumentFilesBySource(buildDocumentFilesIndex(files, comments)),
     [comments, files],
   );
   const totalCount = groups.reduce((sum, group) => sum + group.files.length, 0);
@@ -133,12 +149,12 @@ export function DocumentFilesSection({
   }, [direction, dispatch, documentId]);
 
   const handleCreateInEditor = useCallback(
-    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf') => {
+    async (format: 'docx' | 'xlsx' | 'pptx' | 'pdf', template?: DocumentOfficeTemplate) => {
       if (!canEdit || direction !== 'outgoing') return;
 
       setIsBusy(true);
       try {
-        const created = await dispatch(createOutgoingOfficeFile(documentId, format));
+        const created = await dispatch(createOutgoingOfficeFile(documentId, format, template));
         await refreshFiles();
         router.push(`/document-out/${documentId}/files/${created.id}/edit`);
       } catch {
@@ -207,6 +223,19 @@ export function DocumentFilesSection({
     }
   };
 
+  const handleSaveToPersonal = async (item: DocumentIndexedFile) => {
+    setSavingPersonalKey(item.key);
+    try {
+      await saveUrlToPersonalFileGroup(
+        fileDownloadUrl(documentId, item),
+        item.filename,
+        item.size,
+      );
+    } finally {
+      setSavingPersonalKey(null);
+    }
+  };
+
   const handleRename = async (item: DocumentIndexedFile) => {
     const ext = getFileExtension(item.filename);
     const next = await promptDialog({
@@ -221,13 +250,19 @@ export function DocumentFilesSection({
 
     setRenamingKey(item.key);
     try {
+      let finalFilename = filename;
       if (item.source === 'document') {
-        await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+        const renamed = await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+        finalFilename = renamed.filename;
       } else {
         await renameDocumentCommentFile(documentId, item.id, filename);
       }
       await refreshFiles();
-      toast.success('Файл переименован');
+      toast.success(
+        finalFilename === filename
+          ? 'Файл переименован'
+          : `Файл переименован в «${finalFilename}»`,
+      );
     } catch {
       // apiFetch показывает toast
     } finally {
@@ -279,202 +314,301 @@ export function DocumentFilesSection({
     void handleDownload(item);
   };
 
+  const openFileEditor = (item: DocumentIndexedFile) => {
+    router.push(
+      item.source === 'comment'
+        ? documentCommentFileEditPath(documentId, item.id, direction)
+        : `/document-out/${documentId}/files/${item.id}/edit`,
+    );
+  };
+
   const previewOpen = previewFile != null;
   const previewViewUrl = previewFile ? fileViewUrl(documentId, previewFile) : '';
   const previewDownloadUrl = previewFile ? fileDownloadUrl(documentId, previewFile) : '';
+  const previewExt = previewFile ? getFileExtension(previewFile.filename) : '';
+  const canEditPreviewFile =
+    previewFile != null &&
+    (previewExt === 'docx' || previewExt === 'xlsx' || previewExt === 'pptx' || previewExt === 'pdf') &&
+    (previewFile.source === 'comment' ? previewFile.canEdit === true : canEditOffice);
+  const previewEditAction = canEditPreviewFile && previewFile ? (
+    <Button
+      size="sm"
+      variant="primary"
+      onPress={() => {
+        const target = previewFile;
+        setPreviewFile(null);
+        openFileEditor(target);
+      }}
+    >
+      <Pencil className="size-4" />
+      Редактировать
+    </Button>
+  ) : undefined;
+
+  const canCreateOffice = canEdit && direction === 'outgoing';
 
   return (
-    <div className="flex flex-col gap-4">
-      {totalCount > 0 ? (
-        <div className="border-border bg-default flex flex-col gap-4 rounded-xl border p-2">
-          {groups.map((group) => (
-            <section key={group.key} className="flex flex-col gap-1">
-              <h3 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">
-                {group.label}
-              </h3>
-              <ul className="flex flex-col">
-                {group.files.map((file) => {
-                  const ext = getFileExtension(file.filename) || 'file';
-                  const isDownloading = downloadingKey === file.key;
-                  const isDeleting = deletingId === file.id && file.source === 'document';
-                  const isConverting = convertingId === file.id && file.source === 'document';
-                  const isRenaming = renamingKey === file.key;
-                  const actionsDisabled = isBusy || isDownloading || isDeleting || isConverting || isRenaming;
-                  const meta = formatFileMeta(file);
-                  const canPreview = canPreviewDocumentFile(file);
-                  const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
-                  const canOpenEditor =
-                    isOffice &&
-                    (file.source === 'comment'
-                      ? file.canEdit === true
-                      : canEditOffice);
-
-                  return (
-                    <li key={file.key}>
-                      <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
-                        <Button
-                          className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
-                          isDisabled={actionsDisabled}
-                          variant="ghost"
-                          onPress={() => handleOpenRow(file)}
-                        >
-                          <span
-                            className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
-                          >
-                            {ext.slice(0, 4)}
-                          </span>
-                          <span className="min-w-0 flex-1 text-left">
-                            <span
-                              className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
-                            >
-                              {file.filename}
-                            </span>
-                            <span className="text-muted block truncate text-xs">
-                              {meta || '—'}
-                              {file.source === 'comment'
-                                ? ` · из обсуждения${file.authorName ? ` · ${file.authorName}` : ''}`
-                                : ''}
-                            </span>
-                            {file.signers && file.signers.length > 0 ? (
-                              <span className="text-muted block truncate text-xs">
-                                Подписали: {file.signers.join(', ')}
-                              </span>
-                            ) : null}
-                          </span>
-                        </Button>
-                        <Dropdown>
-                          <Button
-                            isIconOnly
-                            aria-label={`Действия с файлом «${file.filename}»`}
-                            isDisabled={actionsDisabled}
-                            size="sm"
-                            variant="ghost"
-                          >
-                            {isDownloading || isDeleting || isConverting || isRenaming ? (
-                              <Spinner size="sm" color="accent" />
-                            ) : (
-                              <EllipsisVertical className="size-4" />
-                            )}
-                          </Button>
-                          <Dropdown.Popover placement="bottom end" className="min-w-[260px]">
-                            <Dropdown.Menu
-                              aria-label={`Действия с файлом «${file.filename}»`}
-                              onAction={(key) => {
-                                if (key === 'edit') {
-                                  router.push(
-                                    file.source === 'comment'
-                                      ? documentCommentFileEditPath(documentId, file.id, direction)
-                                      : `/document-out/${documentId}/files/${file.id}/edit`,
-                                  );
-                                }
-                                if (key === 'rename') void handleRename(file);
-                                if (key === 'sign') setSignFile(file);
-                                if (key === 'pdf') void handleConvertToPdf(file);
-                                if (key === 'preview') setPreviewFile(file);
-                                if (key === 'download') void handleDownload(file);
-                                if (key === 'delete') void handleDeleteDocumentFile(file);
-                              }}
-                            >
-                              {canOpenEditor ? (
-                                <Dropdown.Item id="edit" textValue="Редактировать">
-                                  <Pencil className="text-muted size-4 shrink-0" />
-                                  <Label>Редактировать</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                              {canOpenEditor ? (
-                                <Dropdown.Item id="rename" textValue="Переименовать">
-                                  <Text className="text-muted size-4 shrink-0" />
-                                  <Label>Переименовать</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                              {file.source === 'document' && ext === 'pdf' ? (
-                                <Dropdown.Item id="sign" textValue="Подписать и скачать с подписями">
-                                  <SealCheck className="text-muted size-4 shrink-0" />
-                                  <Label>Подписать и скачать с подписями</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                              {canEdit && file.source === 'document' && ext === 'docx' ? (
-                                <Dropdown.Item id="pdf" textValue="Конвертировать для подписи в PDF">
-                                  <FileArrowRight className="text-muted size-4 shrink-0" />
-                                  <Label>Конвертировать для подписи в PDF</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                              {canPreview ? (
-                                <Dropdown.Item id="preview" textValue="Просмотреть">
-                                  <Eye className="text-muted size-4 shrink-0" />
-                                  <Label>Просмотреть</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                              <Dropdown.Item id="download" textValue="Скачать">
-                                <ArrowDownToLine className="text-muted size-4 shrink-0" />
-                                <Label>Скачать</Label>
-                              </Dropdown.Item>
-                              {canEdit && file.source === 'document' ? (
-                                <Dropdown.Item id="delete" textValue="Удалить" variant="danger">
-                                  <TrashBin className="text-danger size-4 shrink-0" />
-                                  <Label>Удалить</Label>
-                                </Dropdown.Item>
-                              ) : null}
-                            </Dropdown.Menu>
-                          </Dropdown.Popover>
-                        </Dropdown>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+    <div className="border-border bg-default/50 flex flex-col overflow-hidden rounded-xl border">
+      <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-foreground text-sm font-medium">Файлы</h2>
+          {totalCount > 0 ? (
+            <span className="text-muted text-xs tabular-nums">· {totalCount}</span>
+          ) : null}
         </div>
-      ) : (
-        <p className="text-muted text-sm">Файлов пока нет</p>
-      )}
-
-      {canEdit ? (
-        <div className="border-border bg-default flex flex-col gap-2 rounded-xl border p-3">
-          <div className="flex items-center justify-between gap-2">
-            <Label>Прикрепить к документу</Label>
-            {direction === 'outgoing' ? (
-              <Dropdown>
-                <Button isDisabled={isBusy} size="sm" variant="ghost">
-                  <Plus className="size-4" />
-                  Создать
-                </Button>
-                <Dropdown.Popover className="min-w-[240px]">
-                  <Dropdown.Menu
-                    aria-label="Формат файла"
-                    onAction={(key) => {
-                      if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
-                        void handleCreateInEditor(key);
-                      }
-                    }}
-                  >
-                    <Dropdown.Item id="docx" textValue="Документ Word">
-                      <Label>Документ Word (.docx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="xlsx" textValue="Таблица Excel">
-                      <Label>Таблица Excel (.xlsx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
-                      <Label>Презентация PowerPoint (.pptx)</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item id="pdf" textValue="Документ PDF">
-                      <Label>Документ PDF (.pdf)</Label>
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown.Popover>
-              </Dropdown>
+        {canCreateOffice ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {officeTemplate ? (
+              <Button
+                isDisabled={isBusy}
+                size="sm"
+                variant="secondary"
+                onPress={() => void handleCreateInEditor('docx', officeTemplate)}
+              >
+                <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                Из шаблона
+              </Button>
             ) : null}
+            <Dropdown>
+              <Button isDisabled={isBusy} size="sm" variant="secondary">
+                <Plus className="size-4" />
+                Создать
+              </Button>
+              <Dropdown.Popover placement="bottom end" className="min-w-[240px]">
+                <Dropdown.Menu
+                  aria-label="Формат файла"
+                  onAction={(key) => {
+                    if (key === 'docx' || key === 'xlsx' || key === 'pptx' || key === 'pdf') {
+                      void handleCreateInEditor(key);
+                    }
+                  }}
+                >
+                  <Dropdown.Item id="docx" textValue="Документ Word">
+                    <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                    <Label>Документ Word (.docx)</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="xlsx" textValue="Таблица Excel">
+                    <FileLetterX className="size-4 shrink-0 text-emerald-600" />
+                    <Label>Таблица Excel (.xlsx)</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
+                    <FileLetterP className="size-4 shrink-0 text-orange-500" />
+                    <Label>Презентация PowerPoint (.pptx)</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="pdf" textValue="Документ PDF">
+                    <FileText className="text-danger size-4 shrink-0" />
+                    <Label>Документ PDF (.pdf)</Label>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
           </div>
+        ) : null}
+      </div>
+
+      {totalCount > 0 ? (
+        <div className="flex flex-col gap-3 p-2">
+          {groups.map((group, index) => {
+            const showGroupHeader = groups.length > 1 || group.key === 'comment';
+
+            return (
+              <section
+                key={group.key}
+                className={index > 0 ? 'border-border flex flex-col gap-1 border-t pt-3' : 'flex flex-col gap-1'}
+              >
+                {showGroupHeader ? (
+                  <div className="flex items-center gap-1.5 px-2 pt-0.5">
+                    <h3 className="text-muted text-xs font-medium tracking-wide uppercase">
+                      {group.label}
+                    </h3>
+                    <span className="text-muted text-xs tabular-nums">
+                      · {group.files.length}
+                    </span>
+                  </div>
+                ) : null}
+                <ul className="flex flex-col">
+                  {group.files.map((file) => {
+                    const ext = getFileExtension(file.filename) || 'file';
+                    const isDownloading = downloadingKey === file.key;
+                    const isSavingPersonal = savingPersonalKey === file.key;
+                    const isDeleting = deletingId === file.id && file.source === 'document';
+                    const isConverting = convertingId === file.id && file.source === 'document';
+                    const isRenaming = renamingKey === file.key;
+                    const isMenuBusy = isSavingPersonal || isDeleting || isConverting || isRenaming;
+                    const actionsDisabled = isBusy || isDownloading || isMenuBusy;
+                    const meta = formatFileMeta(file);
+                    const canPreview = canPreviewDocumentFile(file);
+                    const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
+                    const canOpenEditor =
+                      isOffice &&
+                      (file.source === 'comment'
+                        ? file.canEdit === true
+                        : canEditOffice);
+
+                    return (
+                      <li key={file.key}>
+                        <div className="hover:bg-default flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors">
+                          <button
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-0.5 text-left outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
+                            disabled={actionsDisabled}
+                            type="button"
+                            onClick={() => handleOpenRow(file)}
+                          >
+                            <span
+                              className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
+                            >
+                              {ext.slice(0, 4)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
+                              >
+                                {file.filename}
+                              </span>
+                              <span className="text-muted block truncate text-xs">
+                                {meta || '—'}
+                              </span>
+                              {file.signers && file.signers.length > 0 ? (
+                                <span className="text-muted block truncate text-xs">
+                                  Подписали: {file.signers.join(', ')}
+                                </span>
+                              ) : null}
+                            </span>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            {canOpenEditor ? (
+                              <ButtonIcon
+                                isDisabled={actionsDisabled}
+                                label="Редактировать"
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => openFileEditor(file)}
+                              >
+                                <Pencil className="text-muted size-4" />
+                              </ButtonIcon>
+                            ) : null}
+                            <ButtonIcon
+                              isDisabled={actionsDisabled}
+                              label="Скачать"
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleDownload(file)}
+                            >
+                              {isDownloading ? (
+                                <Spinner size="sm" color="accent" />
+                              ) : (
+                                <ArrowDownToLine className="text-muted size-4" />
+                              )}
+                            </ButtonIcon>
+                            <Dropdown>
+                              <Button
+                                isIconOnly
+                                aria-label={`Действия с файлом «${file.filename}»`}
+                                isDisabled={actionsDisabled}
+                                size="sm"
+                                variant="ghost"
+                              >
+                                {isMenuBusy ? (
+                                  <Spinner size="sm" color="accent" />
+                                ) : (
+                                  <EllipsisVertical className="size-4" />
+                                )}
+                              </Button>
+                              <Dropdown.Popover placement="bottom end" className="min-w-[260px]">
+                                <Dropdown.Menu
+                                  aria-label={`Действия с файлом «${file.filename}»`}
+                                  onAction={(key) => {
+                                    if (key === 'edit') openFileEditor(file);
+                                    if (key === 'rename') void handleRename(file);
+                                    if (key === 'sign') setSignFile(file);
+                                    if (key === 'pdf') void handleConvertToPdf(file);
+                                    if (key === 'preview') setPreviewFile(file);
+                                    if (key === 'download') void handleDownload(file);
+                                    if (key === 'save-personal') void handleSaveToPersonal(file);
+                                    if (key === 'delete') void handleDeleteDocumentFile(file);
+                                  }}
+                                >
+                                  {canOpenEditor ? (
+                                    <Dropdown.Item id="edit" textValue="Редактировать">
+                                      <Pencil className="text-muted size-4 shrink-0" />
+                                      <Label>Редактировать</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                  {canOpenEditor ? (
+                                    <Dropdown.Item id="rename" textValue="Переименовать">
+                                      <Text className="text-muted size-4 shrink-0" />
+                                      <Label>Переименовать</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                  {file.source === 'document' && ext === 'pdf' ? (
+                                    <Dropdown.Item id="sign" textValue="Подписать и скачать с подписями">
+                                      <SealCheck className="text-muted size-4 shrink-0" />
+                                      <Label>Подписать и скачать с подписями</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                  {canEdit && file.source === 'document' && ext === 'docx' ? (
+                                    <Dropdown.Item id="pdf" textValue="Конвертировать для подписи в PDF">
+                                      <FileArrowRight className="text-muted size-4 shrink-0" />
+                                      <Label>Конвертировать для подписи в PDF</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                  {canPreview ? (
+                                    <Dropdown.Item id="preview" textValue="Просмотреть">
+                                      <Eye className="text-muted size-4 shrink-0" />
+                                      <Label>Просмотреть</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                  <Dropdown.Item id="download" textValue="Скачать">
+                                    <ArrowDownToLine className="text-muted size-4 shrink-0" />
+                                    <Label>Скачать</Label>
+                                  </Dropdown.Item>
+                                  <Dropdown.Item id="save-personal" textValue="Сохранить в Мои файлы">
+                                    <FolderPlus className="text-muted size-4 shrink-0" />
+                                    <Label>Сохранить в Мои файлы</Label>
+                                  </Dropdown.Item>
+                                  {canEdit && file.source === 'document' ? (
+                                    <Dropdown.Item id="delete" textValue="Удалить" variant="danger">
+                                      <TrashBin className="text-danger size-4 shrink-0" />
+                                      <Label>Удалить</Label>
+                                    </Dropdown.Item>
+                                  ) : null}
+                                </Dropdown.Menu>
+                              </Dropdown.Popover>
+                            </Dropdown>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      ) : canEdit ? (
+        <div className="flex flex-col gap-2.5 p-3">
           <AttachmentAddZone
+            allowPortalFiles
             disabled={isBusy}
             isUploading={isBusy}
             onAttachmentAdd={handleAttachmentAdd}
           />
-          <p className="text-muted text-xs">
-            PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на
-            вкладке «Основное».
-          </p>
+          <p className="text-muted text-xs">{UPLOAD_FILES_HINT}</p>
+        </div>
+      ) : (
+        <p className="text-muted px-3.5 py-6 text-center text-sm">Файлов пока нет</p>
+      )}
+
+      {totalCount > 0 && canEdit ? (
+        <div className="border-border flex flex-col gap-2 border-t p-3">
+          <AttachmentAddZone
+            allowPortalFiles
+            compact
+            disabled={isBusy}
+            isUploading={isBusy}
+            onAttachmentAdd={handleAttachmentAdd}
+          />
+          <p className="text-muted text-xs">{UPLOAD_FILES_HINT}</p>
         </div>
       ) : null}
 
@@ -507,6 +641,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentDocxFile(previewFile) ? (
         <DialogDocxPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}
@@ -519,6 +654,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentPdfFile(previewFile) ? (
         <DialogPdfPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}
@@ -531,6 +667,7 @@ export function DocumentFilesSection({
 
       {previewFile && isDocumentXlsxFile(previewFile) ? (
         <DialogXlsxPreview
+          actions={previewEditAction}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}

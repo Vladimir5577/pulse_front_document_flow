@@ -9,6 +9,17 @@ export interface DocumentTypesResponse {
   types: DocumentTypeDto[];
 }
 
+/** Бланк docx, который создаётся кнопкой «Из шаблона». */
+export type DocumentOfficeTemplate =
+  | 'order'
+  | 'protocol'
+  | 'directive'
+  | 'decision'
+  | 'contract'
+  | 'letter'
+  | 'service-note'
+  | 'report-note';
+
 export interface DocumentsFlowPagination {
   current_page: number;
   total_pages: number;
@@ -96,6 +107,12 @@ export interface DocumentAttachmentDto {
   createdAt?: string | null;
   /** «Фамилия Имя» тех, кто поставил штамп, по времени подписи. */
   signers?: string[];
+}
+
+/** GET .../outgoing/{documentId}/attachments/{fileId}/name?filename=... */
+export interface DocumentFileNameAvailabilityDto {
+  available: boolean;
+  suggested: string;
 }
 
 /** Штамп на PDF-вложении: GET/POST/DELETE .../attachments/{id}/signatures */

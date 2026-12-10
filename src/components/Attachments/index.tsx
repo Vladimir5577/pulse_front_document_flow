@@ -14,12 +14,14 @@ export { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
 import { getOversizedAttachmentFiles, sortAttachmentsNewestFirst } from './utils';
 
 export {
+  getAttachmentSourcePath,
   getOversizedAttachmentFiles,
   isDocxAttachment,
   isImageAttachment,
   isMp3Attachment,
   isPdfAttachment,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
+  setAttachmentSourcePath,
   sortAttachmentsNewestFirst,
 } from './utils';
 

@@ -79,7 +79,7 @@ export function HeaderButtons({
   };
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-1">
       {actions}
       <Button isDisabled={isDownloading || (!downloadUrl && !blob)} className={actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handleDownload}>
         {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}

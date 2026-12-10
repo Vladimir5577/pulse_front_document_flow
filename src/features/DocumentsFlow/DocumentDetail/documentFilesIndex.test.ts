@@ -10,6 +10,7 @@ import {
   getExtensionBadgeClass,
   getFileExtension,
   groupDocumentFilesByMonth,
+  groupDocumentFilesBySource,
 } from './documentFilesIndex';
 
 const attachment = (
@@ -149,5 +150,31 @@ describe('groupDocumentFilesByMonth', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0].key).toBe('unknown');
     expect(groups[0].label).toBe('Без даты');
+  });
+});
+
+describe('groupDocumentFilesBySource', () => {
+  it('splits into document and comment groups, omitting empty ones', () => {
+    const indexed = buildDocumentFilesIndex(
+      [attachment({ id: 1, filename: 'main.docx' })],
+      [
+        comment({
+          id: 5,
+          files: [{ id: 50, filename: 'chat.pdf', size: 120, createdAt: '2026-08-05T12:00:00Z' }],
+        }),
+      ],
+    );
+
+    const groups = groupDocumentFilesBySource(indexed);
+    expect(groups.map((g) => ({ key: g.key, label: g.label, ids: g.files.map((f) => f.id) }))).toEqual([
+      { key: 'document', label: 'Файлы документа', ids: [1] },
+      { key: 'comment', label: 'Из обсуждения', ids: [50] },
+    ]);
+
+    expect(
+      groupDocumentFilesBySource(
+        buildDocumentFilesIndex([attachment({ id: 2, filename: 'only-doc.pdf' })], []),
+      ).map((g) => g.key),
+    ).toEqual(['document']);
   });
 });

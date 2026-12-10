@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import type { DocumentAttachmentDto, DocumentFileEditorOpen } from '@/types/features/documentsFlow';
+import type { DocumentAttachmentDto, DocumentFileEditorOpen, DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 import type { AppDispatch, RootState } from '../store';
 
 type UploadAttachmentsOptions = {
@@ -52,8 +52,13 @@ export const uploadOutgoingDocumentAttachments = (
     return uploaded;
   };
 
-/** Пустой docx, xlsx, pptx или pdf у черновика. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
-export const createOutgoingOfficeFile = (documentId: number, format: 'docx' | 'xlsx' | 'pptx' | 'pdf') =>
+/** Пустой docx, xlsx, pptx или pdf у черновика. `template` — бланк: order, protocol, directive, decision, contract, letter, service-note, report-note. `POST /spa/api/documents-flow/outgoing/{id}/office-file`. */
+export const createOutgoingOfficeFile = (
+  documentId: number,
+  format: 'docx' | 'xlsx' | 'pptx' | 'pdf',
+  template?: DocumentOfficeTemplate,
+  autofill?: boolean,
+) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentAttachmentDto> =>
     apiFetch<DocumentAttachmentDto>(documentsFlowUrl(`/outgoing/${documentId}/office-file`), {
       method: 'POST',
@@ -62,7 +67,7 @@ export const createOutgoingOfficeFile = (documentId: number, format: 'docx' | 'x
         ...authHeaders(getState().auth.accessToken),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ format }),
+      body: JSON.stringify(template ? { format, template, autofill: autofill ?? true } : { format }),
     });
 
 const documentFileEditorPath = (documentId: number, fileId: number) =>

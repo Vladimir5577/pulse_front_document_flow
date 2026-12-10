@@ -1,5 +1,10 @@
+import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
+import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import { store } from '@/redux/store';
+import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
+
+import { MAX_FILE_BYTES } from './fileGroupUtils';
 
 export type FileGroupUser = {
   id: number;
@@ -14,6 +19,7 @@ export type FileGroupSummary = {
   id: number;
   name: string;
   isOwner: boolean;
+  personal?: boolean;
   memberCount: number;
   createdAt: string;
   owner: FileGroupUser;
@@ -31,6 +37,7 @@ export type FileGroupFileItem = {
   name: string;
   size: number;
   canWrite: boolean;
+  canRename?: boolean;
   /** null — файл лежит в корне каталога. */
   folderId: number | null;
   /** Кто загрузил. У файлов создателя каталога — null. */
@@ -48,6 +55,8 @@ export type FileGroupDetail = {
     canUpload: boolean;
     owner: FileGroupUser;
     createdAt: string;
+    /** Личный каталог «Мои файлы»: без участников, переименования и удаления. */
+    personal?: boolean;
   };
   folderId: number | null;
   breadcrumbs: FileGroupFolderItem[];
@@ -60,6 +69,23 @@ export type FileGroupCreatableFormat = 'excalidraw' | 'docx' | 'xlsx' | 'pptx' |
 
 export type FileGroupCreateFileResponse = FileGroupDetail & {
   createdFileId: number;
+  createdFileName?: string;
+};
+
+export type FileGroupUploadFileResponse = FileGroupDetail & {
+  uploadedFileName?: string;
+};
+
+export type FileGroupMoveFolderResponse = FileGroupDetail & {
+  movedFolderName?: string;
+};
+
+export type FileGroupMoveFileResponse = FileGroupDetail & {
+  movedFileName?: string;
+};
+
+export type FileGroupRenameFileResponse = FileGroupDetail & {
+  renamedFileName?: string;
 };
 
 export type FileGroupExcalidrawScene = {
@@ -215,6 +241,20 @@ export async function createFileGroupFolder(groupId: number, name: string, paren
   });
 }
 
+export async function renameFileGroupFolder(
+  groupId: number,
+  folderId: number,
+  name: string,
+): Promise<FileGroupDetail> {
+  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+}
+
 export async function deleteFileGroupFolder(groupId: number, folderId: number): Promise<FileGroupDetail> {
   return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
     method: 'DELETE',
@@ -229,8 +269,8 @@ export async function moveFileGroupFolder(
   groupId: number,
   folderId: number,
   parentId: number | null,
-): Promise<FileGroupDetail> {
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}/parent`), {
+): Promise<FileGroupMoveFolderResponse> {
+  return apiFetch<FileGroupMoveFolderResponse>(groupUrl(groupId, `/folders/${folderId}/parent`), {
     method: 'PATCH',
     cache: 'no-store',
     credentials: 'include',
@@ -244,8 +284,8 @@ export async function moveFileGroupFile(
   groupId: number,
   fileId: number,
   folderId: number | null,
-): Promise<FileGroupDetail> {
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}/folder`), {
+): Promise<FileGroupMoveFileResponse> {
+  return apiFetch<FileGroupMoveFileResponse>(groupUrl(groupId, `/files/${fileId}/folder`), {
     method: 'PATCH',
     cache: 'no-store',
     credentials: 'include',
@@ -254,13 +294,33 @@ export async function moveFileGroupFile(
   });
 }
 
-export async function uploadFileGroupFile(groupId: number, file: File, folderId?: number): Promise<FileGroupDetail> {
+export async function renameFileGroupFile(
+  groupId: number,
+  fileId: number,
+  name: string,
+  folderId?: number,
+): Promise<FileGroupRenameFileResponse> {
+  const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+  return apiFetch<FileGroupRenameFileResponse>(groupUrl(groupId, `/files/${fileId}`, query), {
+    method: 'PATCH',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function uploadFileGroupFile(
+  groupId: number,
+  file: File,
+  folderId?: number,
+): Promise<FileGroupUploadFileResponse> {
   const body = new FormData();
   body.append('file', file);
   if (folderId) {
     body.append('folderId', String(folderId));
   }
-  return apiFetch<FileGroupDetail>(groupUrl(groupId, '/files'), {
+  return apiFetch<FileGroupUploadFileResponse>(groupUrl(groupId, '/files'), {
     method: 'POST',
     cache: 'no-store',
     credentials: 'include',
@@ -274,13 +334,21 @@ export async function createFileGroupFile(
   format: FileGroupCreatableFormat,
   name: string,
   folderId?: number,
+  options?: { template?: DocumentOfficeTemplate; autofill?: boolean },
 ): Promise<FileGroupCreateFileResponse> {
   return apiFetch<FileGroupCreateFileResponse>(groupUrl(groupId, '/files/create'), {
     method: 'POST',
     cache: 'no-store',
     credentials: 'include',
     headers: authHeaders(true),
-    body: JSON.stringify({ format, name, folderId: folderId ?? 0 }),
+    body: JSON.stringify({
+      format,
+      name,
+      folderId: folderId ?? 0,
+      ...(options?.template
+        ? { template: options.template, autofill: options.autofill ?? true }
+        : {}),
+    }),
   });
 }
 
@@ -292,6 +360,83 @@ export async function deleteFileGroupFile(groupId: number, fileId: number, folde
     credentials: 'include',
     headers: authHeaders(),
   });
+}
+
+export function fileGroupFileContentUrl(groupId: number, fileId: number): string {
+  return groupUrl(groupId, `/files/${fileId}/content`);
+}
+
+export async function downloadFileGroupFile(groupId: number, fileId: number, filename: string): Promise<void> {
+  await downloadAuthedFile(fileGroupFileContentUrl(groupId, fileId), filename);
+}
+
+export async function fetchFileGroupItemAsFile(
+  groupId: number,
+  item: Pick<FileGroupFileItem, 'id' | 'name'>,
+): Promise<File> {
+  const blob = await fetchAuthedBlob(fileGroupFileContentUrl(groupId, item.id));
+  return new File([blob], item.name, {
+    type: blob.type || 'application/octet-stream',
+  });
+}
+
+let cachedPersonalGroup: { userId: number; groupId: number } | null = null;
+
+async function resolvePersonalGroupId(): Promise<number | null> {
+  const userId = store.getState().auth.user?.id ?? null;
+  if (userId != null && cachedPersonalGroup?.userId === userId) {
+    return cachedPersonalGroup.groupId;
+  }
+  const groups = await fetchFileGroups();
+  const personal = groups.find((group) => group.personal);
+  if (!personal) return null;
+  if (userId != null) {
+    cachedPersonalGroup = { userId, groupId: personal.id };
+  }
+  return personal.id;
+}
+
+/** Скачивает вложение по защищённому URL и загружает копию в корень личного каталога «Мои файлы». */
+export async function saveUrlToPersonalFileGroup(
+  downloadUrl: string,
+  filename: string,
+  knownSize?: number | null,
+): Promise<boolean> {
+  if (knownSize != null && knownSize > MAX_FILE_BYTES) {
+    toast.error('Файл больше 10 МБ', {
+      description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
+    });
+    return false;
+  }
+  try {
+    const [groupId, blob] = await Promise.all([
+      resolvePersonalGroupId(),
+      fetchAuthedBlob(downloadUrl),
+    ]);
+    if (groupId == null) {
+      toast.error('Личный каталог «Мои файлы» недоступен');
+      return false;
+    }
+    if (blob.size > MAX_FILE_BYTES) {
+      toast.error('Файл больше 10 МБ', {
+        description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
+      });
+      return false;
+    }
+    const file = new File([blob], filename, {
+      type: blob.type || 'application/octet-stream',
+    });
+    const res = await uploadFileGroupFile(groupId, file);
+    if (res.uploadedFileName && res.uploadedFileName !== filename) {
+      toast.success(`Сохранено в «Мои файлы» как «${res.uploadedFileName}»`);
+    } else {
+      toast.success('Сохранено в «Мои файлы»');
+    }
+    return true;
+  } catch {
+    cachedPersonalGroup = null;
+    return false;
+  }
 }
 
 export async function saveFileGroupWriters(

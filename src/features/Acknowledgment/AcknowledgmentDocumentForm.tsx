@@ -7,6 +7,7 @@ import { Segment } from '@heroui-pro/react';
 import { useMemo, useState } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
+import { getAttachmentSourcePath } from '@/components/Attachments/utils';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import {
@@ -229,8 +230,8 @@ export function AcknowledgmentDocumentForm({
                       <span className="text-foreground block truncate text-sm font-medium">
                         {file.name}
                       </span>
-                      <span className="text-muted block truncate text-xs">
-                        {formatFileSize(file.size)}
+                      <span className="text-muted block truncate text-xs" title={getAttachmentSourcePath(file)}>
+                        {formatFileSize(file.size)} · {getAttachmentSourcePath(file)}
                       </span>
                     </span>
                     <Button

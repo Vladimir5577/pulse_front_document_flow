@@ -80,6 +80,10 @@ export function IncomingDocumentDetailPanel({
   const filesCount = data
     ? buildDocumentFilesIndex(data.files ?? [], data.comments ?? []).length
     : 0;
+  const participantsCount = data
+    ? data.executors.filter((row) => row.user).length +
+      data.recipients.filter((row) => row.user).length
+    : 0;
 
   if (!detailMatches && (loading || !error)) {
     return (
@@ -146,7 +150,19 @@ export function IncomingDocumentDetailPanel({
                 id="participants"
                 className="min-w-0 flex-1 px-2 text-xs sm:px-3 sm:text-sm"
               >
-                Участники
+                <span className="inline-flex items-center gap-1.5">
+                  Участники
+                  {participantsCount > 0 ? (
+                    <Badge
+                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                      color="accent"
+                      size="md"
+                      variant="soft"
+                    >
+                      {participantsCount}
+                    </Badge>
+                  ) : null}
+                </span>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
@@ -155,16 +171,14 @@ export function IncomingDocumentDetailPanel({
               >
                 <span className="inline-flex items-center gap-1.5">
                   Файлы
-                  {filesCount > 0 ? (
-                    <Badge
-                      className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
-                      color="accent"
-                      size="md"
-                      variant="soft"
-                    >
-                      {filesCount}
-                    </Badge>
-                  ) : null}
+                  <Badge
+                    className="static aspect-square min-h-7 min-w-7 rounded-full transform-none font-semibold tabular-nums"
+                    color={filesCount > 0 ? 'accent' : 'default'}
+                    size="md"
+                    variant="soft"
+                  >
+                    {filesCount}
+                  </Badge>
                 </span>
                 <Tabs.Indicator />
               </Tabs.Tab>

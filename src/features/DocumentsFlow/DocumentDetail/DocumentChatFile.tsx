@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File as FileIcon, Pencil } from '@gravity-ui/icons';
+import { ArrowDownToLine, Eye, File as FileIcon, FolderPlus, Pencil } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import {
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
+import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
@@ -47,6 +48,7 @@ export function DocumentChatFile({
 }: DocumentChatFileProps) {
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isSavingPersonal, setIsSavingPersonal] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const isImage = isDocumentImageFile(file);
@@ -54,10 +56,23 @@ export function DocumentChatFile({
   const isDocx = isDocumentDocxFile(file);
   const isXlsx = isDocumentXlsxFile(file);
   const canPreview = canPreviewDocumentFile(file);
-  const busy = disabled || isDownloading;
+  const busy = disabled || isDownloading || isSavingPersonal;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
   const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
+  const previewEditAction = canEdit && isEditableOfficeFile(file.filename) ? (
+    <Button
+      size="sm"
+      variant="primary"
+      onPress={() => {
+        setIsPreviewOpen(false);
+        router.push(documentCommentFileEditPath(documentId, file.id, direction));
+      }}
+    >
+      <Pencil className="size-4" />
+      Редактировать
+    </Button>
+  ) : undefined;
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -65,6 +80,15 @@ export function DocumentChatFile({
       await downloadDocumentCommentFile(documentId, file);
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleSaveToPersonal = async () => {
+    setIsSavingPersonal(true);
+    try {
+      await saveUrlToPersonalFileGroup(downloadUrl, file.filename, file.size);
+    } finally {
+      setIsSavingPersonal(false);
     }
   };
 
@@ -118,6 +142,20 @@ export function DocumentChatFile({
             )}
             Сохранить
           </Button>
+          <Button
+            className="h-7 min-h-7 px-2"
+            isDisabled={busy}
+            size="sm"
+            variant="ghost"
+            onPress={() => void handleSaveToPersonal()}
+          >
+            {isSavingPersonal ? (
+              <Spinner size="sm" color="current" />
+            ) : (
+              <FolderPlus className="size-3.5" />
+            )}
+            В «Мои файлы»
+          </Button>
         </div>
       </div>
 
@@ -133,6 +171,7 @@ export function DocumentChatFile({
 
       {isDocx ? (
         <DialogDocxPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}
@@ -143,6 +182,7 @@ export function DocumentChatFile({
 
       {isPdf ? (
         <DialogPdfPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}
@@ -153,6 +193,7 @@ export function DocumentChatFile({
 
       {isXlsx ? (
         <DialogXlsxPreview
+          actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
           isOpen={isPreviewOpen}

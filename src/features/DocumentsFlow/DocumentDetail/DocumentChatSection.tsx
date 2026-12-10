@@ -1,11 +1,14 @@
 'use client';
 
-import { ArrowUp, ChevronDown, File as FileIcon, Paperclip, Xmark } from '@gravity-ui/icons';
+import { ArrowUp, ChevronDown, File as FileIcon, FolderOpen, Paperclip, Xmark } from '@gravity-ui/icons';
 import { Badge, Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { getAttachmentSourcePath } from '@/components/Attachments/utils';
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
 import { getOversizedDocumentCommentFiles } from '@/features/DocumentsFlow/documentCommentUtils';
+import { FileGroupPickerDialog } from '@/features/FileGroups/FileGroupPickerDialog';
 import { formatFileSize, cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -60,6 +63,7 @@ export function DocumentChatSection({
   const [body, setBody] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [portalPickerOpen, setPortalPickerOpen] = useState(false);
 
   const sortedComments = [...comments].sort((a, b) => {
     const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
@@ -92,9 +96,7 @@ export function DocumentChatSection({
     return () => window.clearTimeout(t);
   }, [documentId, expanded, lastCommentId, sortedComments.length, scrollToBottom]);
 
-  const handleSelectFiles = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
+  const addFilesToSelection = useCallback((files: File[]) => {
     if (files.length === 0) return;
 
     const oversized = getOversizedDocumentCommentFiles(files);
@@ -121,6 +123,15 @@ export function DocumentChatSection({
       return next;
     });
   }, []);
+
+  const handleSelectFiles = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files ?? []);
+      event.target.value = '';
+      addFilesToSelection(files);
+    },
+    [addFilesToSelection],
+  );
 
   const handleSubmit = async () => {
     const trimmed = body.trim();
@@ -218,35 +229,46 @@ export function DocumentChatSection({
             >
               {selectedFiles.length > 0 ? (
                 <ul className="flex flex-col gap-1.5 px-0.5">
-                  {selectedFiles.map((file, index) => (
-                    <li
-                      key={`${file.name}-${file.size}-${file.lastModified}`}
-                      className="border-border/50 bg-background/50 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <FileIcon className="text-muted size-3.5 shrink-0" />
-                        <span className="text-foreground truncate text-xs">{file.name}</span>
-                        <span className="text-muted shrink-0 text-xs">
-                          {formatFileSize(file.size)}
-                        </span>
-                      </div>
-                      <Button
-                        isIconOnly
-                        aria-label={`Убрать ${file.name}`}
-                        className="rounded-full"
-                        isDisabled={isSubmitting}
-                        size="sm"
-                        variant="ghost"
-                        onPress={() =>
-                          setSelectedFiles((current) =>
-                            current.filter((_, fileIndex) => fileIndex !== index),
-                          )
-                        }
+                  {selectedFiles.map((file, index) => {
+                    const sourcePath = getAttachmentSourcePath(file);
+                    return (
+                      <li
+                        key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                        className="border-border/50 bg-background/50 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5"
                       >
-                        <Xmark className="size-3" />
-                      </Button>
-                    </li>
-                  ))}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FileIcon className="text-muted size-3.5 shrink-0" />
+                            <span className="text-foreground truncate text-xs">{file.name}</span>
+                            <span className="text-muted shrink-0 text-xs">
+                              {formatFileSize(file.size)}
+                            </span>
+                          </div>
+                          <span
+                            className="text-muted block truncate pl-[22px] text-[11px]"
+                            title={sourcePath}
+                          >
+                            {sourcePath}
+                          </span>
+                        </div>
+                        <Button
+                          isIconOnly
+                          aria-label={`Убрать ${file.name}`}
+                          className="rounded-full"
+                          isDisabled={isSubmitting}
+                          size="sm"
+                          variant="ghost"
+                          onPress={() =>
+                            setSelectedFiles((current) =>
+                              current.filter((_, fileIndex) => fileIndex !== index),
+                            )
+                          }
+                        >
+                          <Xmark className="size-3" />
+                        </Button>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
 
@@ -270,7 +292,7 @@ export function DocumentChatSection({
                     }}
                   />
                 </TextField>
-                <div className="flex shrink-0 flex-col gap-1.5 pb-0.5">
+                <div className="flex shrink-0 flex-col items-end gap-1.5 pb-0.5">
                   <input
                     ref={fileInputRef}
                     multiple
@@ -278,22 +300,32 @@ export function DocumentChatSection({
                     type="file"
                     onChange={handleSelectFiles}
                   />
-                  <Button
-                    isIconOnly
-                    aria-label="Прикрепить файл"
-                    className="rounded-full"
-                    isDisabled={isSubmitting}
-                    variant="outline"
-                    onMouseDown={preventInputBlur}
-                    onPress={() => fileInputRef.current?.click()}
-                  >
-                    <Paperclip className="size-4" />
-                  </Button>
-                  <Button
-                    isIconOnly
-                    aria-label="Отправить"
+                  <div className="flex items-center gap-1">
+                    <ButtonIcon
+                      className="rounded-full"
+                      isDisabled={isSubmitting}
+                      label="Выбрать из Файлов"
+                      variant="outline"
+                      onMouseDown={preventInputBlur}
+                      onPress={() => setPortalPickerOpen(true)}
+                    >
+                      <FolderOpen className="size-4" />
+                    </ButtonIcon>
+                    <ButtonIcon
+                      className="rounded-full"
+                      isDisabled={isSubmitting}
+                      label="Прикрепить файл"
+                      variant="outline"
+                      onMouseDown={preventInputBlur}
+                      onPress={() => fileInputRef.current?.click()}
+                    >
+                      <Paperclip className="size-4" />
+                    </ButtonIcon>
+                  </div>
+                  <ButtonIcon
                     className="rounded-full"
                     isDisabled={!canSubmit}
+                    label="Отправить"
                     variant="primary"
                     onMouseDown={preventInputBlur}
                     onPress={() => void handleSubmit()}
@@ -303,10 +335,15 @@ export function DocumentChatSection({
                     ) : (
                       <ArrowUp className="size-4" />
                     )}
-                  </Button>
+                  </ButtonIcon>
                 </div>
               </div>
               <p className="text-muted px-1 text-[11px]">до 25 МБ на файл · Enter — отправить</p>
+              <FileGroupPickerDialog
+                isOpen={portalPickerOpen}
+                onOpenChange={setPortalPickerOpen}
+                onPick={addFilesToSelection}
+              />
             </div>
           ) : null}
         </>

@@ -38,6 +38,21 @@ function neutralizeUnsafeLinks(root: ParentNode): void {
   });
 }
 
+/**
+ * docx-preview 0.4.x ошибочно превращает w:textDirection="lrTb" (обычный
+ * горизонтальный текст) в writing-mode: vertical-lr. Word и OnlyOffice
+ * трактуют lrTb как горизонтальный текст, поэтому после рендера сбрасываем
+ * такие ячейки обратно. Вертикальные btLr/tbRl не трогаем.
+ */
+function normalizeHorizontalTextDirection(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>('[style*="writing-mode"]').forEach((element) => {
+    if (element.style.writingMode === 'vertical-lr') {
+      element.style.writingMode = 'horizontal-tb';
+      element.style.removeProperty('transform');
+    }
+  });
+}
+
 async function renderDocxSafely(
   data: Blob,
   bodyContainer: HTMLElement,
@@ -50,6 +65,7 @@ async function renderDocxSafely(
     renderAltChunks: false,
   });
   neutralizeUnsafeLinks(bodyContainer);
+  normalizeHorizontalTextDirection(bodyContainer);
 }
 
 type DialogDocxPreviewProps = {

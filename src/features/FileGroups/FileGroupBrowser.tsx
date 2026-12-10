@@ -37,6 +37,7 @@ import {
 import type { Selection } from '@heroui/react';
 import {
   Button,
+  Checkbox,
   Chip,
   Dropdown,
   Input,
@@ -59,12 +60,17 @@ import { useDragAndDrop } from 'react-aria-components/useDragAndDrop';
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAlert, useConfirm, usePrompt } from '@/components/Dialog';
+import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
+import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { downloadAuthedFile } from '@/lib/download';
 import { subscribeMercure } from '@/lib/mercure';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
+import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
 import {
   createFileGroupFile,
@@ -73,10 +79,13 @@ import {
   deleteFileGroupFile,
   deleteFileGroupFolder,
   fetchFileGroup,
+  fileGroupFileContentUrl,
   leaveFileGroup,
   moveFileGroupFile,
   moveFileGroupFolder,
   renameFileGroup,
+  renameFileGroupFile,
+  renameFileGroupFolder,
   uploadFileGroupFile,
   type FileGroupCreatableFormat,
   type FileGroupDetail,
@@ -121,9 +130,43 @@ import {
   foldersLabel,
   isEditableFile,
   isImageFile,
+  isPreviewableOfficeFile,
   type FileGroupTreeNode,
   type FileKind,
 } from './fileGroupUtils';
+
+const TEMPLATE_AUTOFILL_STORAGE_KEY = 'documents-flow:template-autofill';
+
+const OFFICE_TEMPLATES: readonly { id: DocumentOfficeTemplate; label: string }[] = [
+  { id: 'order', label: 'Приказ' },
+  { id: 'protocol', label: 'Протокол' },
+  { id: 'directive', label: 'Распоряжение' },
+  { id: 'decision', label: 'Решение' },
+  { id: 'contract', label: 'Договор' },
+  { id: 'letter', label: 'Письмо' },
+  { id: 'service-note', label: 'Служебная записка' },
+  { id: 'report-note', label: 'Докладная записка' },
+];
+
+const TEMPLATE_LABEL: Record<DocumentOfficeTemplate, string> = {
+  order: 'Приказ',
+  protocol: 'Протокол',
+  directive: 'Распоряжение',
+  decision: 'Решение',
+  contract: 'Договор',
+  letter: 'Письмо',
+  'service-note': 'Служебная записка',
+  'report-note': 'Докладная записка',
+};
+
+function readAutofillPreference(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(TEMPLATE_AUTOFILL_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Иконка по семейству файла. Цвета те же, что в документообороте:
@@ -258,11 +301,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   const [membersOpen, setMembersOpen] = useState(false);
   const [writersFor, setWritersFor] = useState<FileGroupFileItem | null>(null);
   const [previewFile, setPreviewFile] = useState<FileGroupFileItem | null>(null);
+  const [templatePreview, setTemplatePreview] = useState<DocumentOfficeTemplate | null>(null);
+  const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
   const [groupNameOpen, setGroupNameOpen] = useState(false);
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [templateAction, setTemplateAction] = useState<'edit' | 'save' | null>(null);
   /** Перенос строки дерева/карточки над правой панелью — оверлей «отпустите». */
   const [moving, setMoving] = useState<ActiveMove | null>(null);
   const [treeQuery, setTreeQuery] = useState('');
@@ -635,12 +681,25 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       setUploading(accepted.length);
       try {
         let latest: FileGroupDetail | null = null;
+        const renamed: string[] = [];
         for (const file of accepted) {
-          latest = await uploadFileGroupFile(groupId, file, panelFolderId ?? undefined);
+          const res = await uploadFileGroupFile(groupId, file, panelFolderId ?? undefined);
+          latest = res;
+          if (res.uploadedFileName && res.uploadedFileName !== file.name) {
+            renamed.push(res.uploadedFileName);
+          }
           setUploading((current) => current - 1);
         }
         if (latest) apply(latest);
-        toast.success(accepted.length === 1 ? 'Файл загружен' : `Загружено файлов: ${accepted.length}`);
+        if (accepted.length === 1 && renamed.length === 1) {
+          toast.success(`Файл загружен как «${renamed[0]}»`);
+        } else if (renamed.length > 0) {
+          toast.success(`Загружено файлов: ${accepted.length}`, {
+            description: 'Совпадающие имена дополнены (1), чтобы сохранить оба файла.',
+          });
+        } else {
+          toast.success(accepted.length === 1 ? 'Файл загружен' : `Загружено файлов: ${accepted.length}`);
+        }
       } catch {
         // apiFetch показывает причину; список перечитаем, если часть файлов дошла
         await load();
@@ -681,11 +740,34 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       });
       try {
         let latest: FileGroupDetail | null = null;
-        for (const id of foldersToMove) latest = await moveFileGroupFolder(groupId, id, targetFolderId);
-        for (const id of filesToMove) latest = await moveFileGroupFile(groupId, id, targetFolderId);
+        const renamed: string[] = [];
+        for (const id of foldersToMove) {
+          const prevName = detail?.folders.find((folder) => folder.id === id)?.name;
+          const res = await moveFileGroupFolder(groupId, id, targetFolderId);
+          latest = res;
+          if (res.movedFolderName && prevName && res.movedFolderName !== prevName) {
+            renamed.push(res.movedFolderName);
+          }
+        }
+        for (const id of filesToMove) {
+          const prevName = detail?.files.find((file) => file.id === id)?.name;
+          const res = await moveFileGroupFile(groupId, id, targetFolderId);
+          latest = res;
+          if (res.movedFileName && prevName && res.movedFileName !== prevName) {
+            renamed.push(res.movedFileName);
+          }
+        }
         if (latest) apply(latest);
         const count = foldersToMove.length + filesToMove.length;
-        toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
+        if (count === 1 && renamed.length === 1) {
+          toast.success(`Перенесено как «${renamed[0]}»`);
+        } else if (renamed.length > 0) {
+          toast.success(`Перенесено: ${count}`, {
+            description: 'Совпадающие имена в целевой папке дополнены (1).',
+          });
+        } else {
+          toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
+        }
       } catch {
         // apiFetch показывает причину
         await load();
@@ -787,6 +869,14 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     });
     const name = value?.trim();
     if (!name) return;
+    const duplicate = detail?.folders.some(
+      (folder) => (folder.parentId ?? null) === (panelFolderId ?? null)
+        && folder.name.trim().toLowerCase() === name.toLowerCase(),
+    );
+    if (duplicate) {
+      toast.error('Папка с таким названием уже есть');
+      return;
+    }
     setCreating(true);
     try {
       apply(await createFileGroupFolder(groupId, name, panelFolderId ?? undefined));
@@ -796,7 +886,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     } finally {
       setCreating(false);
     }
-  }, [apply, groupId, panelFolderId, promptDialog]);
+  }, [apply, detail?.folders, groupId, panelFolderId, promptDialog]);
 
   const handleCreateFile = useCallback(
     async (format: FileGroupCreatableFormat) => {
@@ -814,6 +904,10 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       try {
         const created = await createFileGroupFile(groupId, format, name, panelFolderId ?? undefined);
         apply(created);
+        const expected = name.toLowerCase().endsWith(`.${format}`) ? name : `${name}.${format}`;
+        if (created.createdFileName && created.createdFileName !== expected) {
+          toast.success(`Файл создан как «${created.createdFileName}»`);
+        }
         const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
         router.push(`/file-groups/${groupId}/files/${created.createdFileId}/edit${folderQuery}`);
       } catch {
@@ -823,6 +917,62 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       }
     },
     [apply, groupId, panelFolderId, promptDialog, router],
+  );
+
+  const handleAutofillChange = useCallback((next: boolean) => {
+    setAutofill(next);
+    try {
+      window.localStorage.setItem(TEMPLATE_AUTOFILL_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const templateTargetName = useMemo(() => {
+    if (panelFolderId !== null) {
+      const folderName = detail?.folders.find((folder) => folder.id === panelFolderId)?.name?.trim();
+      if (folderName) return folderName;
+    }
+    const groupName = detail?.group.name?.trim();
+    return groupName || null;
+  }, [detail, panelFolderId]);
+
+  const handleCreateFromTemplate = useCallback(
+    async (template: DocumentOfficeTemplate, withAutofill: boolean, openEditor = true) => {
+      const baseName = TEMPLATE_LABEL[template];
+      setCreating(true);
+      setTemplateAction(openEditor ? 'edit' : 'save');
+      try {
+        const created = await createFileGroupFile(
+          groupId,
+          'docx',
+          baseName,
+          panelFolderId ?? undefined,
+          { template, autofill: withAutofill },
+        );
+        apply(created);
+        setTemplatePreview(null);
+        const expected = `${baseName}.docx`;
+        if (created.createdFileName && created.createdFileName !== expected) {
+          toast.success(`Файл создан как «${created.createdFileName}»`);
+        } else if (!openEditor) {
+          const targetLabel = templateTargetName ? `«${templateTargetName}»` : 'каталог';
+          toast.success(`Файл «${created.createdFileName ?? expected}» сохранён в ${targetLabel}`);
+        }
+        if (openEditor) {
+          const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+          router.push(`/file-groups/${groupId}/files/${created.createdFileId}/edit${folderQuery}`);
+        } else {
+          setSelectedFileKey(fileKey(created.createdFileId));
+        }
+      } catch {
+        // apiFetch показывает причину
+      } finally {
+        setCreating(false);
+        setTemplateAction(null);
+      }
+    },
+    [apply, groupId, panelFolderId, router, templateTargetName],
   );
 
   const handleRenameGroup = useCallback(async () => {
@@ -881,6 +1031,38 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     }
   }, [confirmDialog, detail, groupId, router]);
 
+  const handleRenameFolder = useCallback(
+    async (id: number, currentName: string) => {
+      const value = await promptDialog({
+        title: 'Переименовать папку',
+        label: 'Название папки',
+        defaultValue: currentName,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const name = value?.trim();
+      if (!name || name === currentName) return;
+      const targetFolder = detail?.folders.find((folder) => folder.id === id);
+      const parentId = targetFolder?.parentId ?? panelFolderId ?? null;
+      const duplicate = detail?.folders.some(
+        (folder) => folder.id !== id
+          && (folder.parentId ?? null) === parentId
+          && folder.name.trim().toLowerCase() === name.toLowerCase(),
+      );
+      if (duplicate) {
+        toast.error('Папка с таким названием уже есть');
+        return;
+      }
+      try {
+        apply(await renameFileGroupFolder(groupId, id, name));
+        toast.success('Папка переименована');
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [apply, detail?.folders, groupId, panelFolderId, promptDialog],
+  );
+
   const handleDeleteFolder = useCallback(
     async (id: number, name: string) => {
       const ok = await confirmDialog({
@@ -901,6 +1083,35 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
       }
     },
     [apply, confirmDialog, groupId, navigateFolder, panelFolderId],
+  );
+
+  const handleRenameFile = useCallback(
+    async (file: FileGroupFileItem) => {
+      const dot = file.name.lastIndexOf('.');
+      const ext = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+      const value = await promptDialog({
+        title: ext ? `Переименовать (.${ext})` : 'Переименовать',
+        label: 'Имя файла',
+        defaultValue: file.name,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const name = value?.trim();
+      if (!name || name === file.name) return;
+      try {
+        const next = await renameFileGroupFile(groupId, file.id, name, panelFolderId ?? undefined);
+        apply(next);
+        const finalName = next.renamedFileName ?? name;
+        toast.success(
+          finalName === name
+            ? 'Файл переименован'
+            : `Файл переименован в «${finalName}»`,
+        );
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [apply, groupId, panelFolderId, promptDialog],
   );
 
   const handleDeleteFile = useCallback(
@@ -1031,6 +1242,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
   };
 
   const owner = detail.group.isOwner;
+  const isPersonal = detail.group.personal === true;
   const canUpload = detail.group.canUpload;
   const isEmpty = panelFolders.length === 0 && panelFiles.length === 0;
   const panelTitle = panelFolderId ? (path.at(-1)?.name ?? detail.group.name) : 'Все файлы';
@@ -1041,7 +1253,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
     .filter(Boolean)
     .join(' · ');
 
-  const groupMenu = (
+  const groupMenu = isPersonal ? null : (
     <Dropdown>
       <ButtonIcon label="Действия с каталогом" size="sm" variant="ghost">
         <EllipsisVertical className="size-4" />
@@ -1148,7 +1360,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 (file != null && moving.fileIds.includes(file.id))
                 || (typeof nodeFolderId === 'number' && moving.folderIds.includes(nodeFolderId))
               );
-              const canAssignWriters = owner && file != null && isEditableFile(file.name);
+              const canAssignWriters = owner && !isPersonal && file != null && isEditableFile(file.name);
               return (
                 <FileTree.Item
                   className={dimmed ? 'opacity-40' : undefined}
@@ -1481,6 +1693,7 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                 files={sortedFiles}
                 folderStats={folderStats}
                 owner={owner}
+                personal={isPersonal}
                 highlightedFileId={highlightedFileId ?? null}
                 multiSelect={multiSelect}
                 pickedKeys={[...pickedKeys]}
@@ -1492,9 +1705,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   setSelectedFileKey(null);
                   navigateFolder(id);
                 }}
+                onRenameFolder={(id, name) => void handleRenameFolder(id, name)}
                 onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
                 onOpenFile={openFile}
+                onPreviewFile={setPreviewFile}
                 onDownloadFile={downloadFile}
+                onRenameFile={(file) => void handleRenameFile(file)}
                 onDeleteFile={(file) => void handleDeleteFile(file)}
                 onWriters={setWritersFor}
                 onFileDragStart={(file, event) => {
@@ -1568,7 +1784,11 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
           <div className="relative flex flex-col gap-3 px-4 py-3 md:gap-4 md:px-5 md:py-4 lg:flex-row lg:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
               <div className="bg-accent/10 text-accent ring-accent/15 grid size-10 shrink-0 place-items-center rounded-xl ring-1 sm:size-12 sm:rounded-2xl">
-                <FolderOpen className="size-5 sm:size-6" />
+                {isPersonal ? (
+                  <Lock className="size-5 sm:size-6" />
+                ) : (
+                  <FolderOpen className="size-5 sm:size-6" />
+                )}
               </div>
               <div className="min-w-0">
                 <Button
@@ -1592,7 +1812,12 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                   ) : null}
                 </div>
                 <div className="text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  {owner ? (
+                  {isPersonal ? (
+                    <span className="text-foreground/80 inline-flex items-center gap-1.5 font-medium">
+                      <Lock className="text-accent size-3.5 shrink-0" />
+                      Личный каталог · виден только вам
+                    </span>
+                  ) : owner ? (
                     <span className="text-foreground/80 inline-flex items-center gap-1.5 font-medium">
                       <CrownDiamond className="text-accent size-3.5 shrink-0" />
                       Вы — создатель
@@ -1618,19 +1843,21 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                aria-label={`Участники: ${detail.members.length}`}
-                className="shrink-0"
-                size="sm"
-                variant="secondary"
-                onPress={() => setMembersOpen(true)}
-              >
-                <Persons className="size-4" />
-                <span className="hidden sm:inline">Участники</span>
-                <Chip color="default" size="sm" variant="soft" className="ms-0.5">
-                  {detail.members.length}
-                </Chip>
-              </Button>
+              {!isPersonal ? (
+                <Button
+                  aria-label={`Участники: ${detail.members.length}`}
+                  className="shrink-0"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setMembersOpen(true)}
+                >
+                  <Persons className="size-4" />
+                  <span className="hidden sm:inline">Участники</span>
+                  <Chip color="default" size="sm" variant="soft" className="ms-0.5">
+                    {detail.members.length}
+                  </Chip>
+                </Button>
+              ) : null}
               {canUpload ? (
                 <Button
                   aria-label="Загрузить файл"
@@ -1651,6 +1878,35 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
                     </>
                   )}
                 </Button>
+              ) : null}
+              {canUpload ? (
+                <Dropdown>
+                  <Button
+                    aria-label="Создать из шаблона"
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={creating || moving !== null}
+                  >
+                    <FileLetterW className="size-4 text-blue-600" />
+                    <span className="hidden sm:inline">Из шаблона</span>
+                  </Button>
+                  <Dropdown.Popover placement="bottom end" className="min-w-[230px]">
+                    <Dropdown.Menu
+                      aria-label="Выбрать шаблон документа"
+                      onAction={(key) => {
+                        const found = OFFICE_TEMPLATES.find((item) => item.id === key);
+                        if (found) setTemplatePreview(found.id);
+                      }}
+                    >
+                      {OFFICE_TEMPLATES.map((item) => (
+                        <Dropdown.Item key={item.id} id={item.id} textValue={item.label}>
+                          <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                          <Label>{item.label}</Label>
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
+                </Dropdown>
               ) : null}
               {canUpload ? (
                 <Dropdown>
@@ -1819,13 +2075,138 @@ export function FileGroupBrowser({ groupId }: { groupId: number }) {
         </Modal.Container>
       </Modal.Backdrop>
 
-      {previewFile ? (
+      {previewFile && isImageFile(previewFile.name) ? (
         <DialogImagePreview
           filename={previewFile.name}
           isOpen
-          url={`/spa/api/file-groups/${groupId}/files/${previewFile.id}/content`}
+          url={fileGroupFileContentUrl(groupId, previewFile.id)}
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
+          }}
+        />
+      ) : null}
+
+      {previewFile && isPreviewableOfficeFile(previewFile.name) ? (() => {
+        const previewUrl = fileGroupFileContentUrl(groupId, previewFile.id);
+        const kind = fileKind(previewFile.name);
+        const previewEditAction = previewFile.canWrite ? (
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={() => {
+              const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+              const target = `/file-groups/${groupId}/files/${previewFile.id}/edit${folderQuery}`;
+              setPreviewFile(null);
+              router.push(target);
+            }}
+          >
+            <Pencil className="size-4" />
+            Редактировать
+          </Button>
+        ) : undefined;
+        const handleClosePreview = (open: boolean) => {
+          if (!open) setPreviewFile(null);
+        };
+        if (kind === 'word') {
+          return (
+            <DialogDocxPreview
+              actions={previewEditAction}
+              downloadUrl={previewUrl}
+              filename={previewFile.name}
+              isOpen
+              url={previewUrl}
+              onOpenChange={handleClosePreview}
+            />
+          );
+        }
+        if (kind === 'excel') {
+          return (
+            <DialogXlsxPreview
+              actions={previewEditAction}
+              downloadUrl={previewUrl}
+              filename={previewFile.name}
+              isOpen
+              url={previewUrl}
+              onOpenChange={handleClosePreview}
+            />
+          );
+        }
+        return (
+          <DialogPdfPreview
+            actions={previewEditAction}
+            downloadUrl={previewUrl}
+            filename={previewFile.name}
+            isOpen
+            url={previewUrl}
+            onOpenChange={handleClosePreview}
+          />
+        );
+      })() : null}
+
+      {templatePreview ? (
+        <DialogDocxPreview
+          actions={(
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="mr-1 flex cursor-pointer items-center gap-2 text-sm select-none">
+                <Checkbox
+                  aria-label="Заполнить личными данными"
+                  isDisabled={creating}
+                  isSelected={autofill}
+                  onChange={handleAutofillChange}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                  </Checkbox.Content>
+                </Checkbox>
+                <span>Заполнить личными данными</span>
+              </label>
+              <Button
+                isDisabled={creating}
+                isPending={templateAction === 'edit'}
+                size="sm"
+                variant="primary"
+                onPress={() => void handleCreateFromTemplate(templatePreview, autofill, true)}
+              >
+                {({ isPending }) => (
+                  <>
+                    {isPending ? <Spinner color="current" size="sm" /> : <Pencil className="size-4" />}
+                    Редактировать
+                  </>
+                )}
+              </Button>
+              <Button
+                className="max-w-56"
+                isDisabled={creating}
+                isPending={templateAction === 'save'}
+                size="sm"
+                variant="outline"
+                onPress={() => void handleCreateFromTemplate(templatePreview, autofill, false)}
+              >
+                {({ isPending }) => (
+                  <>
+                    {isPending ? (
+                      <Spinner className="shrink-0" color="current" size="sm" />
+                    ) : (
+                      <FolderPlus className="size-4 shrink-0" />
+                    )}
+                    <span
+                      className="min-w-0 truncate"
+                      title={templateTargetName ? `В «${templateTargetName}»` : 'В каталог'}
+                    >
+                      {templateTargetName ? `В «${templateTargetName}»` : 'В каталог'}
+                    </span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+          filename={`${TEMPLATE_LABEL[templatePreview]}.docx`}
+          isOpen
+          url={documentsFlowUrl(`/office-templates/${templatePreview}?autofill=${autofill ? '1' : '0'}`)}
+          onOpenChange={(open) => {
+            if (!open) setTemplatePreview(null);
           }}
         />
       ) : null}

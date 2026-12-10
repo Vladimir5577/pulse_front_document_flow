@@ -1,6 +1,7 @@
 'use client';
 
-import { Spinner } from '@heroui/react';
+import { FolderOpen, Plus } from '@gravity-ui/icons';
+import { Button, Spinner } from '@heroui/react';
 import {
   Children,
   useCallback,
@@ -12,6 +13,7 @@ import {
 } from 'react';
 
 import { toast } from '@/components/Toast';
+import { FileGroupPickerDialog } from '@/features/FileGroups/FileGroupPickerDialog';
 
 type AttachmentAddZoneProps = {
   disabled?: boolean;
@@ -21,6 +23,10 @@ type AttachmentAddZoneProps = {
   variant?: 'default' | 'trigger';
   /** Например `.doc,.docx`. И пикер, и перетаскивание пропускают только эти расширения. */
   accept?: string;
+  /** Показывает кнопку «Выбрать из Файлов» для выбора из «Моих файлов» и общих каталогов. */
+  allowPortalFiles?: boolean;
+  /** Компактная однострочная полоса загрузки (например, в подвале списка файлов). */
+  compact?: boolean;
   children?: ReactNode;
 };
 
@@ -37,11 +43,14 @@ export function AttachmentAddZone({
   onAttachmentAdd,
   variant = 'default',
   accept,
+  allowPortalFiles = false,
+  compact = false,
   children,
 }: AttachmentAddZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
+  const [portalPickerOpen, setPortalPickerOpen] = useState(false);
 
   const openFilePicker = useCallback(() => {
     if (disabled) return;
@@ -111,6 +120,71 @@ export function AttachmentAddZone({
     );
   }
 
+  if (compact) {
+    return (
+      <>
+        <input
+          ref={inputRef}
+          multiple
+          accept={accept}
+          className="sr-only"
+          disabled={disabled}
+          type="file"
+          onChange={(event) => handleFiles(event.target.files)}
+        />
+        <div
+          className={`border-border hover:border-accent/60 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 transition-colors ${
+            isDragging ? 'border-accent bg-default/40' : ''
+          } ${disabled ? 'border-muted/60 opacity-60' : ''}`}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+        >
+          <button
+            aria-busy={isUploading}
+            aria-label={isUploading ? 'Загрузка вложений' : 'Загрузить вложения'}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-0.5 text-left text-xs outline-none focus-visible:underline disabled:cursor-not-allowed"
+            disabled={disabled}
+            type="button"
+            onClick={openFilePicker}
+          >
+            {isUploading ? (
+              <Spinner color="accent" size="sm" />
+            ) : (
+              <Plus className="text-muted size-4 shrink-0" />
+            )}
+            <span className="text-muted">
+              Перетащите файлы сюда или{' '}
+              <span className="text-foreground font-medium underline decoration-border underline-offset-2">
+                выберите на устройстве
+              </span>
+            </span>
+          </button>
+          {allowPortalFiles ? (
+            <Button
+              isDisabled={disabled || isUploading}
+              size="sm"
+              type="button"
+              variant="secondary"
+              onPress={() => setPortalPickerOpen(true)}
+            >
+              <FolderOpen className="size-3.5" />
+              Из Файлов
+            </Button>
+          ) : null}
+        </div>
+        {allowPortalFiles ? (
+          <FileGroupPickerDialog
+            accept={accept}
+            isOpen={portalPickerOpen}
+            onOpenChange={setPortalPickerOpen}
+            onPick={onAttachmentAdd}
+          />
+        ) : null}
+      </>
+    );
+  }
+
   return (
     <>
       <input
@@ -148,6 +222,27 @@ export function AttachmentAddZone({
           'Перетащите файлы сюда или нажмите для выбора'
         )}
       </div>
+      {allowPortalFiles ? (
+        <>
+          <Button
+            className="self-start"
+            isDisabled={disabled || isUploading}
+            size="sm"
+            type="button"
+            variant="secondary"
+            onPress={() => setPortalPickerOpen(true)}
+          >
+            <FolderOpen className="size-4" />
+            Выбрать из Файлов
+          </Button>
+          <FileGroupPickerDialog
+            accept={accept}
+            isOpen={portalPickerOpen}
+            onOpenChange={setPortalPickerOpen}
+            onPick={onAttachmentAdd}
+          />
+        </>
+      ) : null}
     </>
   );
 }

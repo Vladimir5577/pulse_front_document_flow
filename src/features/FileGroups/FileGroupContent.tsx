@@ -13,8 +13,10 @@ import {
   Folder,
   FolderOpen,
   Pencil,
+  Persons,
   Picture,
   Shapes3,
+  Text,
   TrashBin,
 } from '@gravity-ui/icons';
 import { Checkbox, Dropdown, Label } from '@heroui/react';
@@ -39,6 +41,7 @@ import {
   formatFileSize,
   isEditableFile,
   isImageFile,
+  isPreviewableOfficeFile,
   type FileGroupContentView,
   type FileGroupSort,
   type FileGroupSortKey,
@@ -64,6 +67,7 @@ type FileGroupContentProps = {
   files: FileGroupFileItem[];
   folderStats: Map<number, FolderStats>;
   owner: boolean;
+  personal?: boolean;
   highlightedFileId: number | null;
   multiSelect?: boolean;
   pickedKeys?: string[];
@@ -72,9 +76,12 @@ type FileGroupContentProps = {
   movingFolderIds?: number[];
   onSortKey: (key: FileGroupSortKey) => void;
   onOpenFolder: (folderId: number) => void;
+  onRenameFolder: (folderId: number, name: string) => void;
   onDeleteFolder: (folderId: number, name: string) => void;
   onOpenFile: (file: FileGroupFileItem) => void;
+  onPreviewFile?: (file: FileGroupFileItem) => void;
   onDownloadFile: (file: FileGroupFileItem) => void;
+  onRenameFile: (file: FileGroupFileItem) => void;
   onDeleteFile: (file: FileGroupFileItem) => void;
   onWriters: (file: FileGroupFileItem) => void;
   onFileDragStart: (file: FileGroupFileItem, event: DragEvent<HTMLElement>) => void;
@@ -129,10 +136,12 @@ function FileGlyph({ name, className }: { name: string; className?: string }) {
 function FolderMenu({
   name,
   onOpen,
+  onRename,
   onDelete,
 }: {
   name: string;
   onOpen: () => void;
+  onRename: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -145,12 +154,17 @@ function FolderMenu({
           aria-label={`Действия с папкой «${name}»`}
           onAction={(key) => {
             if (key === 'open') onOpen();
+            if (key === 'rename') onRename();
             if (key === 'delete') onDelete();
           }}
         >
           <Dropdown.Item id="open" textValue="Открыть">
             <FolderOpen className="text-muted size-4 shrink-0" />
             <Label>Открыть</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="rename" textValue="Переименовать">
+            <Pencil className="text-muted size-4 shrink-0" />
+            <Label>Переименовать</Label>
           </Dropdown.Item>
           <Dropdown.Item id="delete" textValue="Удалить папку" variant="danger">
             <TrashBin className="text-danger size-4 shrink-0" />
@@ -165,76 +179,152 @@ function FolderMenu({
 function FileMenu({
   file,
   owner,
+  personal = false,
+  compact = false,
   onOpen,
+  onPreview,
   onDownload,
+  onRename,
   onWriters,
   onDelete,
 }: {
   file: FileGroupFileItem;
   owner: boolean;
+  personal?: boolean;
+  /** В сетке плиток все действия в одном выпадающем меню, чтобы не перекрывать карточку рядом кнопок. */
+  compact?: boolean;
   onOpen: () => void;
+  onPreview?: () => void;
   onDownload: () => void;
+  onRename: () => void;
   onWriters: () => void;
   onDelete: () => void;
 }) {
-  const hasSeparateOpen = isEditableFile(file.name) || isImageFile(file.name);
+  const editable = isEditableFile(file.name);
+  const image = isImageFile(file.name);
+  const canPreviewOffice = onPreview != null && isPreviewableOfficeFile(file.name);
+  const canRename = owner || file.canRename === true;
+
+  // Основное действие кнопки в строке: правка → просмотр → скачивание (без двух одинаковых глазков).
+  const primaryIsEdit = editable && file.canWrite;
+  const primaryIsPreview = !primaryIsEdit && canPreviewOffice;
+  const handlePrimary = primaryIsPreview ? onPreview : onOpen;
+  const primaryLabel = primaryIsPreview
+    ? `Просмотреть: ${file.name}`
+    : `${fileActionLabel(file)}: ${file.name}`;
+  const hasSeparateDownload = editable || image;
+
+  const showPreviewInMenu = canPreviewOffice && (compact || !primaryIsPreview);
+  const showOpenInMenu = compact && (primaryIsEdit || (!canPreviewOffice && (editable || image)));
+  const showDownloadInMenu = compact;
+  const showWritersInMenu = owner && !personal && editable;
+  const hasMenu =
+    showPreviewInMenu
+    || showOpenInMenu
+    || showDownloadInMenu
+    || canRename
+    || showWritersInMenu
+    || owner;
+
   return (
     <div
       className="flex shrink-0 items-center gap-0.5"
       onClick={(event) => event.stopPropagation()}
       onDragStart={(event) => event.stopPropagation()}
     >
-      <ButtonIcon
-        label={`${fileActionLabel(file)}: ${file.name}`}
-        size="sm"
-        variant="ghost"
-        onPress={onOpen}
-      >
-        {isEditableFile(file.name) && file.canWrite ? (
-          <Pencil className="size-3.5" />
-        ) : isEditableFile(file.name) ? (
-          <Eye className="size-3.5" />
-        ) : isImageFile(file.name) ? (
-          <Picture className="size-3.5" />
-        ) : (
-          <ArrowDownToLine className="size-3.5" />
-        )}
-      </ButtonIcon>
-      {hasSeparateOpen ? (
-        <ButtonIcon
-          label={`Скачать: ${file.name}`}
-          size="sm"
-          variant="ghost"
-          onPress={onDownload}
-        >
-          <ArrowDownToLine className="size-3.5" />
-        </ButtonIcon>
-      ) : null}
-      {owner ? <Dropdown>
-        <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
-          <EllipsisVertical className="size-4" />
-        </ButtonIcon>
-        <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
-          <Dropdown.Menu
-            aria-label={`Действия с файлом «${file.name}»`}
-            onAction={(key) => {
-              if (key === 'writers') onWriters();
-              if (key === 'delete') onDelete();
-            }}
+      {!compact ? (
+        <>
+          <ButtonIcon
+            label={primaryLabel}
+            size="sm"
+            variant="ghost"
+            onPress={handlePrimary}
           >
-            {isEditableFile(file.name) ? (
-              <Dropdown.Item id="writers" textValue="Права записи">
-                <Pencil className="text-muted size-4 shrink-0" />
-                <Label>Права записи</Label>
-              </Dropdown.Item>
-            ) : null}
-            <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
-              <TrashBin className="text-danger size-4 shrink-0" />
-              <Label>Удалить файл</Label>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown> : null}
+            {primaryIsEdit ? (
+              <Pencil className="size-3.5" />
+            ) : primaryIsPreview || editable ? (
+              <Eye className="size-3.5" />
+            ) : image ? (
+              <Picture className="size-3.5" />
+            ) : (
+              <ArrowDownToLine className="size-3.5" />
+            )}
+          </ButtonIcon>
+          {hasSeparateDownload ? (
+            <ButtonIcon
+              label={`Скачать: ${file.name}`}
+              size="sm"
+              variant="ghost"
+              onPress={onDownload}
+            >
+              <ArrowDownToLine className="size-3.5" />
+            </ButtonIcon>
+          ) : null}
+        </>
+      ) : null}
+      {hasMenu ? (
+        <Dropdown>
+          <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
+            <EllipsisVertical className="size-4" />
+          </ButtonIcon>
+          <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+            <Dropdown.Menu
+              aria-label={`Действия с файлом «${file.name}»`}
+              onAction={(key) => {
+                if (key === 'preview') onPreview?.();
+                if (key === 'open') onOpen();
+                if (key === 'download') onDownload();
+                if (key === 'rename') onRename();
+                if (key === 'writers') onWriters();
+                if (key === 'delete') onDelete();
+              }}
+            >
+              {showPreviewInMenu ? (
+                <Dropdown.Item id="preview" textValue="Просмотреть">
+                  <Eye className="text-muted size-4 shrink-0" />
+                  <Label>Просмотреть</Label>
+                </Dropdown.Item>
+              ) : null}
+              {showOpenInMenu ? (
+                <Dropdown.Item id="open" textValue={fileActionLabel(file)}>
+                  {primaryIsEdit ? (
+                    <Pencil className="text-muted size-4 shrink-0" />
+                  ) : image ? (
+                    <Picture className="text-muted size-4 shrink-0" />
+                  ) : (
+                    <Eye className="text-muted size-4 shrink-0" />
+                  )}
+                  <Label>{fileActionLabel(file)}</Label>
+                </Dropdown.Item>
+              ) : null}
+              {showDownloadInMenu ? (
+                <Dropdown.Item id="download" textValue="Скачать">
+                  <ArrowDownToLine className="text-muted size-4 shrink-0" />
+                  <Label>Скачать</Label>
+                </Dropdown.Item>
+              ) : null}
+              {canRename ? (
+                <Dropdown.Item id="rename" textValue="Переименовать">
+                  <Text className="text-muted size-4 shrink-0" />
+                  <Label>Переименовать</Label>
+                </Dropdown.Item>
+              ) : null}
+              {showWritersInMenu ? (
+                <Dropdown.Item id="writers" textValue="Права записи">
+                  <Persons className="text-muted size-4 shrink-0" />
+                  <Label>Права записи</Label>
+                </Dropdown.Item>
+              ) : null}
+              {owner ? (
+                <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
+                  <TrashBin className="text-danger size-4 shrink-0" />
+                  <Label>Удалить файл</Label>
+                </Dropdown.Item>
+              ) : null}
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      ) : null}
     </div>
   );
 }
@@ -268,6 +358,7 @@ export function FileGroupContent({
   files,
   folderStats,
   owner,
+  personal = false,
   highlightedFileId,
   multiSelect = false,
   pickedKeys = [],
@@ -276,9 +367,12 @@ export function FileGroupContent({
   movingFolderIds = [],
   onSortKey,
   onOpenFolder,
+  onRenameFolder,
   onDeleteFolder,
   onOpenFile,
+  onPreviewFile,
   onDownloadFile,
+  onRenameFile,
   onDeleteFile,
   onWriters,
   onFileDragStart,
@@ -305,6 +399,18 @@ export function FileGroupContent({
   const openFile = (file: FileGroupFileItem) => {
     if (multiSelect) {
       onPick?.(fileKey(file.id));
+      return;
+    }
+    onOpenFile(file);
+  };
+
+  const clickFileTitle = (file: FileGroupFileItem) => {
+    if (multiSelect) {
+      onPick?.(fileKey(file.id));
+      return;
+    }
+    if (onPreviewFile && isPreviewableOfficeFile(file.name)) {
+      onPreviewFile(file);
       return;
     }
     onOpenFile(file);
@@ -398,6 +504,7 @@ export function FileGroupContent({
                     <FolderMenu
                       name={folder.name}
                       onOpen={() => onOpenFolder(folder.id)}
+                      onRename={() => onRenameFolder(folder.id, folder.name)}
                       onDelete={() => onDeleteFolder(folder.id, folder.name)}
                     />
                   ) : (
@@ -427,10 +534,15 @@ export function FileGroupContent({
                   </td>
                 ) : null}
                 <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
-                  <span className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button"
+                    className="flex w-full min-w-0 items-center gap-2 text-left"
+                    title={file.name}
+                    onClick={() => clickFileTitle(file)}
+                  >
                     <FilePreview file={file} />
-                    <span className="truncate text-sm font-medium leading-5" title={file.name}>{file.name}</span>
-                  </span>
+                    <span className="truncate text-sm font-medium leading-5 underline-offset-2 hover:underline">{file.name}</span>
+                  </button>
                 </td>
                 <td className="border-separator/40 text-muted border-t px-2 py-1.5">{fileTypeLabel(file.name)}</td>
                 <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
@@ -442,8 +554,11 @@ export function FileGroupContent({
                     <FileMenu
                       file={file}
                       owner={owner}
+                      personal={personal}
                       onOpen={() => onOpenFile(file)}
+                      onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
                       onDownload={() => onDownloadFile(file)}
+                      onRename={() => onRenameFile(file)}
                       onWriters={() => onWriters(file)}
                       onDelete={() => onDeleteFile(file)}
                     />
@@ -491,6 +606,7 @@ export function FileGroupContent({
                   <FolderMenu
                     name={folder.name}
                     onOpen={() => onOpenFolder(folder.id)}
+                    onRename={() => onRenameFolder(folder.id, folder.name)}
                     onDelete={() => onDeleteFolder(folder.id, folder.name)}
                   />
                 ) : null
@@ -513,17 +629,21 @@ export function FileGroupContent({
               large={large}
               highlighted={highlightedFileId === file.id}
               draggable={owner}
-              onOpen={() => openFile(file)}
+              onOpen={() => clickFileTitle(file)}
               mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
               onDragStart={(event) => onFileDragStart(file, event)}
               onDragEnd={onFileDragEnd}
               icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
               menu={
                 <FileMenu
+                  compact
                   file={file}
                   owner={owner}
+                  personal={personal}
                   onOpen={() => onOpenFile(file)}
+                  onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
                   onDownload={() => onDownloadFile(file)}
+                  onRename={() => onRenameFile(file)}
                   onWriters={() => onWriters(file)}
                   onDelete={() => onDeleteFile(file)}
                 />
@@ -575,6 +695,7 @@ export function FileGroupContent({
                 <FolderMenu
                   name={folder.name}
                   onOpen={() => onOpenFolder(folder.id)}
+                  onRename={() => onRenameFolder(folder.id, folder.name)}
                   onDelete={() => onDeleteFolder(folder.id, folder.name)}
                 />
               ) : (
@@ -607,7 +728,18 @@ export function FileGroupContent({
             </ItemCard.Icon>
             <ItemCard.Content className="min-w-0 overflow-hidden">
               <ItemCard.Title className="w-full min-w-0">
-                <span className="block truncate text-sm font-medium leading-5" title={file.name}>{file.name}</span>
+                <button
+                  type="button"
+                  className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 hover:underline"
+                  title={file.name}
+                  onClick={(event) => {
+                    if (multiSelect) return;
+                    event.stopPropagation();
+                    clickFileTitle(file);
+                  }}
+                >
+                  {file.name}
+                </button>
               </ItemCard.Title>
               <ItemCard.Description className="w-full min-w-0">
                 <span className="block truncate">{fileMetaLine(file)}</span>
@@ -617,8 +749,11 @@ export function FileGroupContent({
               <FileMenu
                 file={file}
                 owner={owner}
+                personal={personal}
                 onOpen={() => onOpenFile(file)}
+                onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
                 onDownload={() => onDownloadFile(file)}
+                onRename={() => onRenameFile(file)}
                 onWriters={() => onWriters(file)}
                 onDelete={() => onDeleteFile(file)}
               />

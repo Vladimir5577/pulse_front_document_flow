@@ -4,7 +4,12 @@ import { Button, Spinner } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import {
+  checkOutgoingDocumentFileName,
+  renameOutgoingDocumentAttachment,
+} from '@/features/DocumentsFlow/documentAttachmentUtils';
 import { useAppDispatch } from '@/redux/hooks';
 import { publishDraftOutgoingDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import {
@@ -46,6 +51,7 @@ export function DocumentFileEditor({
   commentDirection,
 }: DocumentFileEditorProps) {
   const dispatch = useAppDispatch();
+  const promptDialog = usePrompt();
   const router = useRouter();
   const isComment = commentDirection !== undefined;
   const publishOnSave = useSearchParams().get('send') === '1' && !isComment;
@@ -224,6 +230,32 @@ export function DocumentFileEditor({
     }
     setSaving(true);
     try {
+      if (!isComment) {
+        let availability: { available: boolean; suggested: string } | null = null;
+        try {
+          availability = await checkOutgoingDocumentFileName(
+            documentId,
+            fileId,
+            current.config.document.title,
+          );
+        } catch {
+          // Проверка имени не должна блокировать сохранение.
+        }
+        if (availability && !availability.available) {
+          const nextName = await promptDialog({
+            title: 'Имя файла уже используется',
+            label: `В документе уже есть файл «${current.config.document.title}». Измените имя или оставьте предложенное.`,
+            defaultValue: availability.suggested,
+            required: true,
+            confirmLabel: 'Сохранить',
+          });
+          if (nextName == null) {
+            return;
+          }
+          const renamed = await renameOutgoingDocumentAttachment(documentId, fileId, nextName);
+          current.config.document.title = renamed.filename;
+        }
+      }
       await settle();
       const save = isComment ? saveDocumentCommentFileEditor : saveDocumentFileEditor;
       const statusOf = isComment ? fetchDocumentCommentFileEditorStatus : fetchDocumentFileEditorStatus;
@@ -253,7 +285,7 @@ export function DocumentFileEditor({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, documentId, fileId, goBack, isComment, publishOnSave, settle]);
+  }, [dispatch, documentId, fileId, goBack, isComment, promptDialog, publishOnSave, settle]);
 
   if (failed) {
     return (
