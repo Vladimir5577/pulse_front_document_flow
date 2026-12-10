@@ -1,0 +1,385 @@
+'use client';
+
+import { FolderOpen, Plus } from '@gravity-ui/icons';
+import { Button, useMediaQuery } from '@heroui/react';
+import { EmptyState } from '@heroui-pro/react';
+import { Resizable } from '@heroui-pro/react/resizable';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { useConfirm, usePrompt } from '@/components/Dialog';
+import { toast } from '@/components/Toast';
+
+import {
+  deleteFileGroup,
+  fetchFileGroup,
+  fetchFileGroups,
+  leaveFileGroup,
+  renameFileGroup,
+  type FileGroupDetail,
+  type FileGroupSummary,
+} from './api';
+import { FileGroupBrowser } from './FileGroupBrowser';
+import {
+  getCachedFileGroups,
+  removeCachedFileGroup,
+  setCachedFileGroupDetail,
+  setCachedFileGroups,
+  updateCachedFileGroupSummary,
+} from './fileGroupCache';
+import { FileGroupCreateDialog } from './FileGroupCreateDialog';
+import { FileGroupMembersDialog } from './FileGroupMembersDialog';
+import { FileGroupSidebar } from './FileGroupSidebar';
+import './fileGroupTree.css';
+import { useFileGroupCatalog } from './useFileGroupCatalog';
+
+const LG_MEDIA = '(min-width: 1024px)';
+const SIDEBAR_PANEL_ID = 'file-groups-spaces';
+const CONTENT_PANEL_ID = 'file-groups-content';
+const RESIZABLE_AUTO_SAVE_ID = 'file-groups:workspace';
+
+type FileGroupsWorkspaceProps = {
+  /** Конкретный каталог из `/file-groups/[id]`. Без него открываются «Мои файлы». */
+  initialGroupId?: number;
+};
+
+export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps) {
+  const router = useRouter();
+  const confirmDialog = useConfirm();
+  const promptDialog = usePrompt();
+  const isLg = useMediaQuery(LG_MEDIA);
+
+  const [groups, setGroups] = useState<FileGroupSummary[]>(() => getCachedFileGroups() ?? []);
+  const [groupsLoading, setGroupsLoading] = useState(() => getCachedFileGroups() === null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [sidebarMembersDetail, setSidebarMembersDetail] = useState<FileGroupDetail | null>(null);
+  const [mobileShowContent, setMobileShowContent] = useState(true);
+
+  const draggingKeysRef = useRef<string[] | null>(null);
+
+  const loadGroups = useCallback(async () => {
+    try {
+      const next = await fetchFileGroups();
+      setCachedFileGroups(next);
+      setGroups(next);
+    } finally {
+      setGroupsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGroups();
+  }, [loadGroups]);
+
+  // Пригласили, пока вкладка была открыта — подтягиваем список общих каталогов при возврате.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void loadGroups();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [loadGroups]);
+
+  const personalGroup = useMemo(
+    () => groups.find((group) => group.personal) ?? null,
+    [groups],
+  );
+
+  const activeGroupId = useMemo(() => {
+    if (initialGroupId != null) return initialGroupId;
+    return personalGroup?.id ?? groups[0]?.id ?? null;
+  }, [groups, initialGroupId, personalGroup]);
+
+  const basePath = initialGroupId != null ? `/file-groups/${initialGroupId}` : '/file-groups';
+
+  const handleGroupRemoved = useCallback((removedId: number) => {
+    setGroups((current) => {
+      const next = current.filter((item) => item.id !== removedId);
+      setCachedFileGroups(next);
+      return next;
+    });
+  }, []);
+
+  const handleGroupDetailSynced = useCallback((detail: FileGroupDetail) => {
+    setGroups((current) => {
+      const exists = current.some((item) => item.id === detail.group.id);
+      if (!exists) return current;
+      const next = current.map((item) =>
+        item.id === detail.group.id
+          ? {
+            ...item,
+            name: detail.group.name,
+            memberCount: detail.members.length,
+          }
+          : item,
+      );
+      setCachedFileGroups(next);
+      return next;
+    });
+  }, []);
+
+  const catalog = useFileGroupCatalog({
+    groupId: activeGroupId,
+    basePath,
+    onGroupRemoved: handleGroupRemoved,
+    onGroupDetailSynced: handleGroupDetailSynced,
+  });
+
+  const handleSelectGroup = useCallback(
+    (group: FileGroupSummary) => {
+      if (group.id === activeGroupId) {
+        catalog.navigateFolder(null);
+        return;
+      }
+      if (group.personal) {
+        router.push('/file-groups');
+        return;
+      }
+      router.push(`/file-groups/${group.id}`);
+    },
+    [activeGroupId, catalog, router],
+  );
+
+  const handleCreatedGroup = useCallback(
+    (created: FileGroupSummary) => {
+      setGroups((current) => {
+        const next = [...current, created];
+        setCachedFileGroups(next);
+        return next;
+      });
+      router.push(`/file-groups/${created.id}`);
+    },
+    [router],
+  );
+
+  const handleSidebarRename = useCallback(
+    async (group: FileGroupSummary) => {
+      const next = await promptDialog({
+        title: 'Переименовать каталог',
+        label: 'Название',
+        defaultValue: group.name,
+        required: true,
+        confirmLabel: 'Сохранить',
+      });
+      const title = next?.trim();
+      if (!title || title === group.name) return;
+      try {
+        if (group.id === activeGroupId) {
+          await catalog.handleRenameGroup(title);
+        } else {
+          await renameFileGroup(group.id, title);
+          toast.success('Каталог переименован');
+        }
+        updateCachedFileGroupSummary(group.id, (item) => ({ ...item, name: title }));
+        setGroups((current) =>
+          current.map((item) => (item.id === group.id ? { ...item, name: title } : item)),
+        );
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [activeGroupId, catalog, promptDialog],
+  );
+
+  const handleSidebarMembers = useCallback(async (group: FileGroupSummary) => {
+    try {
+      const detail = await fetchFileGroup(group.id);
+      setCachedFileGroupDetail(detail);
+      setSidebarMembersDetail(detail);
+    } catch {
+      // apiFetch показывает причину
+    }
+  }, []);
+
+  const handleSidebarMembersChanged = useCallback(
+    (next: FileGroupDetail) => {
+      setSidebarMembersDetail(next);
+      setCachedFileGroupDetail(next);
+      if (next.group.id === activeGroupId) {
+        catalog.apply(next);
+      } else {
+        handleGroupDetailSynced(next);
+      }
+    },
+    [activeGroupId, catalog, handleGroupDetailSynced],
+  );
+
+  const handleSidebarDelete = useCallback(
+    async (group: FileGroupSummary) => {
+      if (group.id === activeGroupId) {
+        await catalog.handleDeleteGroup();
+        return;
+      }
+      const ok = await confirmDialog({
+        title: `Удалить каталог «${group.name}»?`,
+        message: 'Вместе с папками и всеми файлами. Отменить это будет нельзя.',
+        confirmLabel: 'Удалить каталог',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await deleteFileGroup(group.id);
+        removeCachedFileGroup(group.id);
+        handleGroupRemoved(group.id);
+        toast.success('Каталог удалён');
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [activeGroupId, catalog, confirmDialog, handleGroupRemoved],
+  );
+
+  const handleSidebarLeave = useCallback(
+    async (group: FileGroupSummary) => {
+      if (group.id === activeGroupId) {
+        await catalog.handleLeaveGroup();
+        return;
+      }
+      const ok = await confirmDialog({
+        title: `Покинуть каталог «${group.name}»?`,
+        message: 'Доступ к файлам каталога пропадет. Вернуться сможет только создатель.',
+        confirmLabel: 'Покинуть',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await leaveFileGroup(group.id);
+        removeCachedFileGroup(group.id);
+        handleGroupRemoved(group.id);
+        toast.success('Вы покинули каталог');
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [activeGroupId, catalog, confirmDialog, handleGroupRemoved],
+  );
+
+  if (!groupsLoading && groups.length === 0 && initialGroupId == null) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
+        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+          <EmptyState className="py-12">
+            <EmptyState.Header>
+              <EmptyState.Media variant="icon">
+                <FolderOpen className="size-6" />
+              </EmptyState.Media>
+              <EmptyState.Title>Каталогов пока нет</EmptyState.Title>
+              <EmptyState.Description className="max-w-sm text-pretty">
+                Создайте общий каталог, загрузите файлы и пригласите коллег.
+              </EmptyState.Description>
+            </EmptyState.Header>
+            <EmptyState.Content>
+              <Button size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+                <Plus className="size-4" />
+                Создать каталог
+              </Button>
+            </EmptyState.Content>
+          </EmptyState>
+        </div>
+
+        <FileGroupCreateDialog
+          isOpen={createOpen}
+          onCreated={handleCreatedGroup}
+          onOpenChange={setCreateOpen}
+        />
+      </div>
+    );
+  }
+
+  const sidebar = (
+    <FileGroupSidebar
+      activeFolders={catalog.detail?.folders ?? []}
+      activeGroupId={activeGroupId}
+      activeIsOwner={catalog.detail?.group.isOwner ?? false}
+      draggingKeysRef={draggingKeysRef}
+      groups={groups}
+      groupsLoading={groupsLoading}
+      isLg={isLg}
+      isMoving={catalog.moving !== null}
+      movingFolderIds={catalog.moving?.folderIds ?? []}
+      panelFolderId={catalog.panelFolderId}
+      onCreateGroup={() => setCreateOpen(true)}
+      onDeleteGroup={(group) => void handleSidebarDelete(group)}
+      onLeaveGroup={(group) => void handleSidebarLeave(group)}
+      onMembersGroup={(group) => void handleSidebarMembers(group)}
+      onMobileShowContent={() => setMobileShowContent(true)}
+      onMove={(keys, targetId) => void catalog.handleMove(keys, targetId)}
+      onRenameGroup={(group) => void handleSidebarRename(group)}
+      onSelectFolder={(folderId) => catalog.navigateFolder(folderId)}
+      onSelectGroup={handleSelectGroup}
+    />
+  );
+
+  const browser = (
+    <FileGroupBrowser
+      catalog={catalog}
+      draggingKeysRef={draggingKeysRef}
+      isLg={isLg}
+      onBackToSidebar={() => setMobileShowContent(false)}
+      onFallbackToPersonal={() => router.push('/file-groups')}
+    />
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
+      <div className="border-separator/60 bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+        {isLg ? (
+          <Resizable
+            autoSaveId={RESIZABLE_AUTO_SAVE_ID}
+            className="min-h-0 flex-1"
+            orientation="horizontal"
+          >
+            <Resizable.Panel
+              id={SIDEBAR_PANEL_ID}
+              className="flex min-h-0 min-w-0 flex-col"
+              defaultSize={24}
+              maxSize={40}
+              minSize={18}
+            >
+              {sidebar}
+            </Resizable.Panel>
+            <Resizable.Handle
+              aria-label="Изменить ширину панели разделов"
+              type="line"
+              withIndicator
+            />
+            <Resizable.Panel
+              id={CONTENT_PANEL_ID}
+              className="flex min-h-0 min-w-0 flex-col"
+              defaultSize={76}
+              minSize={50}
+            >
+              {browser}
+            </Resizable.Panel>
+          </Resizable>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            {mobileShowContent ? browser : sidebar}
+          </div>
+        )}
+      </div>
+
+      <FileGroupCreateDialog
+        isOpen={createOpen}
+        onCreated={handleCreatedGroup}
+        onOpenChange={setCreateOpen}
+      />
+
+      {sidebarMembersDetail ? (
+        <FileGroupMembersDialog
+          detail={sidebarMembersDetail}
+          groupId={sidebarMembersDetail.group.id}
+          isOpen
+          onChanged={handleSidebarMembersChanged}
+          onOpenChange={(open) => {
+            if (!open) setSidebarMembersDetail(null);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

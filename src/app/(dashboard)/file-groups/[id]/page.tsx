@@ -3,7 +3,7 @@
 import { Spinner } from '@heroui/react';
 import { Suspense, use } from 'react';
 
-import { FileGroupBrowser } from '@/features/FileGroups/FileGroupBrowser';
+import { FileGroupsWorkspace } from '@/features/FileGroups/FileGroupsWorkspace';
 
 export default function FileGroupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -20,7 +20,7 @@ export default function FileGroupPage({ params }: { params: Promise<{ id: string
         </div>
       }
     >
-      <FileGroupBrowser key={groupId} groupId={groupId} />
+      <FileGroupsWorkspace initialGroupId={groupId} />
     </Suspense>
   );
 }

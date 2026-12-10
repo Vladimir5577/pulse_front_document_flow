@@ -66,6 +66,8 @@ type FileGroupContentProps = {
   folders: FileGroupFolderItem[];
   files: FileGroupFileItem[];
   folderStats: Map<number, FolderStats>;
+  /** Путь к папке (`Договоры / 2026`), передаётся при поиске по всему каталогу. */
+  folderPaths?: Map<number, string>;
   owner: boolean;
   personal?: boolean;
   highlightedFileId: number | null;
@@ -357,6 +359,7 @@ export function FileGroupContent({
   folders,
   files,
   folderStats,
+  folderPaths,
   owner,
   personal = false,
   highlightedFileId,
@@ -456,116 +459,158 @@ export function FileGroupContent({
   if (view === 'table') {
     return (
       <div className="min-w-0 overflow-x-auto px-3 pb-2 pt-3 md:px-4">
-        <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
+        <table className="w-full min-w-[540px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-muted text-left text-xs">
               {multiSelect ? <th className="w-10 px-2 py-1.5" /> : null}
-              <SortHeader label="Имя" active={sort.key === 'name'} dir={sort.dir} onPress={() => onSortKey('name')} />
-              <SortHeader label="Тип" active={sort.key === 'type'} dir={sort.dir} onPress={() => onSortKey('type')} />
-              <SortHeader label="Размер" active={sort.key === 'size'} dir={sort.dir} onPress={() => onSortKey('size')} />
-              <th className="px-2 py-1.5 font-medium">Доступ</th>
-              <th className="w-32 px-2 py-1.5" />
+              <SortHeader
+                className="w-full"
+                label="Имя"
+                active={sort.key === 'name'}
+                dir={sort.dir}
+                onPress={() => onSortKey('name')}
+              />
+              <SortHeader
+                className="w-20 whitespace-nowrap"
+                label="Тип"
+                active={sort.key === 'type'}
+                dir={sort.dir}
+                onPress={() => onSortKey('type')}
+              />
+              <SortHeader
+                className="w-28 whitespace-nowrap"
+                label="Размер"
+                active={sort.key === 'size'}
+                dir={sort.dir}
+                onPress={() => onSortKey('size')}
+              />
+              {!personal ? <th className="w-32 px-2 py-1.5 font-medium whitespace-nowrap">Доступ</th> : null}
+              <th className="w-28 px-2 py-1.5" />
             </tr>
           </thead>
           <tbody>
-            {folders.map((folder) => (
-              <tr
-                key={`f-${folder.id}`}
-                className={cn(
-                  'hover:bg-surface-secondary/50 cursor-pointer',
-                  dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
-                  pickedClass(folderKey(folder.id)),
-                  movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
-                )}
-                onClick={() => openFolder(folder.id)}
-                {...folderDrag(folder.id)}
-              >
-                {multiSelect ? (
-                  <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
-                    {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
-                  </td>
-                ) : null}
-                <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
-                  <span className="flex min-w-0 items-center gap-2 text-left" title={folder.name}>
-                    <Folder className="text-accent size-5 shrink-0" />
-                    <span className="truncate text-sm font-medium leading-5">{folder.name}</span>
-                  </span>
-                </td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5">Папка</td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
-                  {folderSubtitle(folderStats.get(folder.id))}
-                </td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5">—</td>
-                <td
-                  className="border-separator/40 border-t px-2 py-1 text-end"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  {owner ? (
-                    <FolderMenu
-                      name={folder.name}
-                      onOpen={() => onOpenFolder(folder.id)}
-                      onRename={() => onRenameFolder(folder.id, folder.name)}
-                      onDelete={() => onDeleteFolder(folder.id, folder.name)}
-                    />
-                  ) : (
-                    <ChevronRight className="text-muted ms-auto size-4" />
+            {folders.map((folder) => {
+              const parentPath = folder.parentId != null ? folderPaths?.get(folder.parentId) : undefined;
+              return (
+                <tr
+                  key={`f-${folder.id}`}
+                  className={cn(
+                    'hover:bg-surface-secondary/50 cursor-pointer',
+                    dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
+                    pickedClass(folderKey(folder.id)),
+                    movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
                   )}
-                </td>
-              </tr>
-            ))}
-            {files.map((file) => (
-              <tr
-                key={`d-${file.id}`}
-                className={cn(
-                  'hover:bg-surface-secondary/40',
-                  owner && 'cursor-grab active:cursor-grabbing',
-                  highlightedFileId === file.id && 'bg-accent/10',
-                  pickedClass(fileKey(file.id)),
-                  movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
-                )}
-                draggable={owner}
-                onClick={multiSelect ? () => openFile(file) : undefined}
-                onDragStart={(event) => onFileDragStart(file, event)}
-                onDragEnd={onFileDragEnd}
-              >
-                {multiSelect ? (
-                  <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
-                    {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
+                  onClick={() => openFolder(folder.id)}
+                  {...folderDrag(folder.id)}
+                >
+                  {multiSelect ? (
+                    <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
+                      {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
+                    </td>
+                  ) : null}
+                  <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
+                    <div className="flex min-w-0 items-center gap-2 text-left" title={folder.name}>
+                      <Folder className="text-accent size-5 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium leading-5">{folder.name}</span>
+                        {parentPath ? (
+                          <span className="text-muted block truncate text-xs">{parentPath}</span>
+                        ) : null}
+                      </div>
+                    </div>
                   </td>
-                ) : null}
-                <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
-                  <button
-                    type="button"
-                    className="flex w-full min-w-0 items-center gap-2 text-left"
-                    title={file.name}
-                    onClick={() => clickFileTitle(file)}
+                  <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">Папка</td>
+                  <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
+                    {folderSubtitle(folderStats.get(folder.id))}
+                  </td>
+                  {!personal ? <td className="border-separator/40 text-muted border-t px-2 py-1.5">—</td> : null}
+                  <td
+                    className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap"
+                    onClick={(event) => event.stopPropagation()}
                   >
-                    <FilePreview file={file} />
-                    <span className="truncate text-sm font-medium leading-5 underline-offset-2 hover:underline">{file.name}</span>
-                  </button>
-                </td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5">{fileTypeLabel(file.name)}</td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
-                  {formatFileSize(file.size)}
-                </td>
-                <td className="border-separator/40 text-muted border-t px-2 py-1.5">{fileAccessLabel(file)}</td>
-                <td className="border-separator/40 border-t px-2 py-1 text-end">
-                  <span className="inline-flex justify-end">
-                    <FileMenu
-                      file={file}
-                      owner={owner}
-                      personal={personal}
-                      onOpen={() => onOpenFile(file)}
-                      onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
-                      onDownload={() => onDownloadFile(file)}
-                      onRename={() => onRenameFile(file)}
-                      onWriters={() => onWriters(file)}
-                      onDelete={() => onDeleteFile(file)}
-                    />
-                  </span>
-                </td>
-              </tr>
-            ))}
+                    {owner ? (
+                      <FolderMenu
+                        name={folder.name}
+                        onOpen={() => onOpenFolder(folder.id)}
+                        onRename={() => onRenameFolder(folder.id, folder.name)}
+                        onDelete={() => onDeleteFolder(folder.id, folder.name)}
+                      />
+                    ) : (
+                      <ChevronRight className="text-muted ms-auto size-4" />
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {files.map((file) => {
+              const fileLocation = file.folderId != null ? folderPaths?.get(file.folderId) : undefined;
+              return (
+                <tr
+                  key={`d-${file.id}`}
+                  className={cn(
+                    'hover:bg-surface-secondary/40',
+                    owner && 'cursor-grab active:cursor-grabbing',
+                    highlightedFileId === file.id && 'bg-accent/10',
+                    pickedClass(fileKey(file.id)),
+                    movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
+                  )}
+                  draggable={owner}
+                  onClick={multiSelect ? () => openFile(file) : undefined}
+                  onDragStart={(event) => onFileDragStart(file, event)}
+                  onDragEnd={onFileDragEnd}
+                >
+                  {multiSelect ? (
+                    <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
+                      {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
+                    </td>
+                  ) : null}
+                  <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
+                    <button
+                      type="button"
+                      className="flex w-full min-w-0 items-center gap-2 text-left"
+                      title={file.name}
+                      onClick={() => clickFileTitle(file)}
+                    >
+                      <FilePreview file={file} />
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium leading-5 underline-offset-2 hover:underline">
+                          {file.name}
+                        </span>
+                        {fileLocation ? (
+                          <span className="text-muted block truncate text-xs">{fileLocation}</span>
+                        ) : null}
+                      </div>
+                    </button>
+                  </td>
+                  <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
+                    {fileTypeLabel(file.name)}
+                  </td>
+                  <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
+                    {formatFileSize(file.size)}
+                  </td>
+                  {!personal ? (
+                    <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
+                      {fileAccessLabel(file)}
+                    </td>
+                  ) : null}
+                  <td className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap">
+                    <span className="inline-flex justify-end">
+                      <FileMenu
+                        file={file}
+                        owner={owner}
+                        personal={personal}
+                        onOpen={() => onOpenFile(file)}
+                        onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
+                        onDownload={() => onDownloadFile(file)}
+                        onRename={() => onRenameFile(file)}
+                        onWriters={() => onWriters(file)}
+                        onDelete={() => onDeleteFile(file)}
+                      />
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -583,60 +628,189 @@ export function FileGroupContent({
             : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6',
         )}
       >
-        {folders.map((folder) => (
+        {folders.map((folder) => {
+          const parentPath = folder.parentId != null ? folderPaths?.get(folder.parentId) : undefined;
+          const baseSubtitle = folderSubtitle(folderStats.get(folder.id));
+          return (
+            <li
+              key={folder.id}
+              className={cn(
+                'min-w-0',
+                pickedClass(folderKey(folder.id)),
+                movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
+              )}
+              {...folderDrag(folder.id)}
+            >
+              <IconTile
+                title={folder.name}
+                subtitle={parentPath ? `${parentPath} · ${baseSubtitle}` : baseSubtitle}
+                large={large}
+                dropTarget={dropFolderId === folder.id}
+                onOpen={() => openFolder(folder.id)}
+                mark={pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
+                icon={<Folder className={cn('text-accent', large ? 'size-10' : 'size-7')} />}
+                menu={
+                  owner ? (
+                    <FolderMenu
+                      name={folder.name}
+                      onOpen={() => onOpenFolder(folder.id)}
+                      onRename={() => onRenameFolder(folder.id, folder.name)}
+                      onDelete={() => onDeleteFolder(folder.id, folder.name)}
+                    />
+                  ) : null
+                }
+              />
+            </li>
+          );
+        })}
+        {files.map((file) => {
+          const fileLocation = file.folderId != null ? folderPaths?.get(file.folderId) : undefined;
+          const baseMeta = fileMetaLine(file, !personal);
+          return (
+            <li
+              key={file.id}
+              className={cn(
+                'min-w-0',
+                pickedClass(fileKey(file.id)),
+                movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
+              )}
+            >
+              <IconTile
+                title={file.name}
+                subtitle={fileLocation ? `${baseMeta} · ${fileLocation}` : baseMeta}
+                large={large}
+                highlighted={highlightedFileId === file.id}
+                draggable={owner}
+                onOpen={() => clickFileTitle(file)}
+                mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
+                onDragStart={(event) => onFileDragStart(file, event)}
+                onDragEnd={onFileDragEnd}
+                icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
+                menu={
+                  <FileMenu
+                    compact
+                    file={file}
+                    owner={owner}
+                    personal={personal}
+                    onOpen={() => onOpenFile(file)}
+                    onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
+                    onDownload={() => onDownloadFile(file)}
+                    onRename={() => onRenameFile(file)}
+                    onWriters={() => onWriters(file)}
+                    onDelete={() => onDeleteFile(file)}
+                  />
+                }
+              />
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  return (
+    <ul className="flex min-w-0 flex-col gap-2 px-3 pt-3 pb-2 md:px-4">
+      {folders.map((folder) => {
+        const parentPath = folder.parentId != null ? folderPaths?.get(folder.parentId) : undefined;
+        const baseSubtitle = folderSubtitle(folderStats.get(folder.id));
+        return (
           <li
             key={folder.id}
             className={cn(
-              'min-w-0',
+              'min-w-0 cursor-pointer rounded-2xl',
+              dropFolderId === folder.id && 'ring-accent ring-2',
               pickedClass(folderKey(folder.id)),
               movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
             )}
+            onClick={() => openFolder(folder.id)}
             {...folderDrag(folder.id)}
           >
-            <IconTile
-              title={folder.name}
-              subtitle={folderSubtitle(folderStats.get(folder.id))}
-              large={large}
-              dropTarget={dropFolderId === folder.id}
-              onOpen={() => openFolder(folder.id)}
-              mark={pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
-              icon={<Folder className={cn('text-accent', large ? 'size-10' : 'size-7')} />}
-              menu={
-                owner ? (
+            <ItemCard
+              className="border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors"
+              variant="transparent"
+            >
+              {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
+              <ItemCard.Icon className="bg-accent/10 text-accent">
+                <Folder className="size-5" />
+              </ItemCard.Icon>
+              <ItemCard.Content className="min-w-0 overflow-hidden">
+                <ItemCard.Title className="w-full min-w-0">
+                  <span className="block w-full truncate text-left text-sm font-medium leading-5" title={folder.name}>
+                    {folder.name}
+                  </span>
+                </ItemCard.Title>
+                <ItemCard.Description className="w-full min-w-0">
+                  <span className="block truncate">
+                    {parentPath ? `${parentPath} · ${baseSubtitle}` : baseSubtitle}
+                  </span>
+                </ItemCard.Description>
+              </ItemCard.Content>
+              <ItemCard.Action
+                className="relative z-10"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {owner ? (
                   <FolderMenu
                     name={folder.name}
                     onOpen={() => onOpenFolder(folder.id)}
                     onRename={() => onRenameFolder(folder.id, folder.name)}
                     onDelete={() => onDeleteFolder(folder.id, folder.name)}
                   />
-                ) : null
-              }
-            />
+                ) : (
+                  <ChevronRight className="text-muted size-4" />
+                )}
+              </ItemCard.Action>
+            </ItemCard>
           </li>
-        ))}
-        {files.map((file) => (
-          <li
-            key={file.id}
-            className={cn(
-              'min-w-0',
-              pickedClass(fileKey(file.id)),
-              movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
-            )}
-          >
-            <IconTile
-              title={file.name}
-              subtitle={fileMetaLine(file)}
-              large={large}
-              highlighted={highlightedFileId === file.id}
+        );
+      })}
+      {files.map((file) => {
+        const fileLocation = file.folderId != null ? folderPaths?.get(file.folderId) : undefined;
+        const baseMeta = fileMetaLine(file, !personal);
+        return (
+          <li key={file.id} className="min-w-0">
+            <ItemCard
+              className={cn(
+                'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
+                owner && 'cursor-grab active:cursor-grabbing',
+                highlightedFileId === file.id && 'ring-accent ring-2',
+                pickedClass(fileKey(file.id)),
+                multiSelect && 'cursor-pointer',
+                movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
+              )}
               draggable={owner}
-              onOpen={() => clickFileTitle(file)}
-              mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
-              onDragStart={(event) => onFileDragStart(file, event)}
+              variant="transparent"
+              onClick={multiSelect ? () => openFile(file) : undefined}
               onDragEnd={onFileDragEnd}
-              icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
-              menu={
+              onDragStart={(event) => onFileDragStart(file, event)}
+            >
+              {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
+              <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
+                <FilePreview file={file} />
+              </ItemCard.Icon>
+              <ItemCard.Content className="min-w-0 overflow-hidden">
+                <ItemCard.Title className="w-full min-w-0">
+                  <button
+                    type="button"
+                    className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 hover:underline"
+                    title={file.name}
+                    onClick={(event) => {
+                      if (multiSelect) return;
+                      event.stopPropagation();
+                      clickFileTitle(file);
+                    }}
+                  >
+                    {file.name}
+                  </button>
+                </ItemCard.Title>
+                <ItemCard.Description className="w-full min-w-0">
+                  <span className="block truncate">
+                    {fileLocation ? `${baseMeta} · ${fileLocation}` : baseMeta}
+                  </span>
+                </ItemCard.Description>
+              </ItemCard.Content>
+              <ItemCard.Action className="flex shrink-0 items-center gap-0.5">
                 <FileMenu
-                  compact
                   file={file}
                   owner={owner}
                   personal={personal}
@@ -647,120 +821,11 @@ export function FileGroupContent({
                   onWriters={() => onWriters(file)}
                   onDelete={() => onDeleteFile(file)}
                 />
-              }
-            />
+              </ItemCard.Action>
+            </ItemCard>
           </li>
-        ))}
-      </ul>
-    );
-  }
-
-  return (
-    <ul className="flex min-w-0 flex-col gap-2 px-3 pt-3 pb-2 md:px-4">
-      {folders.map((folder) => (
-        <li
-          key={folder.id}
-          className={cn(
-            'min-w-0 cursor-pointer rounded-2xl',
-            dropFolderId === folder.id && 'ring-accent ring-2',
-            pickedClass(folderKey(folder.id)),
-            movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
-          )}
-          onClick={() => openFolder(folder.id)}
-          {...folderDrag(folder.id)}
-        >
-          <ItemCard
-            className="border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors"
-            variant="transparent"
-          >
-            {pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
-            <ItemCard.Icon className="bg-accent/10 text-accent">
-              <Folder className="size-5" />
-            </ItemCard.Icon>
-            <ItemCard.Content className="min-w-0 overflow-hidden">
-              <ItemCard.Title className="w-full min-w-0">
-                <span className="block w-full truncate text-left text-sm font-medium leading-5" title={folder.name}>
-                  {folder.name}
-                </span>
-              </ItemCard.Title>
-              <ItemCard.Description className="w-full min-w-0">
-                <span className="block truncate">{folderSubtitle(folderStats.get(folder.id))}</span>
-              </ItemCard.Description>
-            </ItemCard.Content>
-            <ItemCard.Action
-              className="relative z-10"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {owner ? (
-                <FolderMenu
-                  name={folder.name}
-                  onOpen={() => onOpenFolder(folder.id)}
-                  onRename={() => onRenameFolder(folder.id, folder.name)}
-                  onDelete={() => onDeleteFolder(folder.id, folder.name)}
-                />
-              ) : (
-                <ChevronRight className="text-muted size-4" />
-              )}
-            </ItemCard.Action>
-          </ItemCard>
-        </li>
-      ))}
-      {files.map((file) => (
-        <li key={file.id} className="min-w-0">
-          <ItemCard
-            className={cn(
-              'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
-              owner && 'cursor-grab active:cursor-grabbing',
-              highlightedFileId === file.id && 'ring-accent ring-2',
-              pickedClass(fileKey(file.id)),
-              multiSelect && 'cursor-pointer',
-              movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
-            )}
-            draggable={owner}
-            variant="transparent"
-            onClick={multiSelect ? () => openFile(file) : undefined}
-            onDragEnd={onFileDragEnd}
-            onDragStart={(event) => onFileDragStart(file, event)}
-          >
-            {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
-            <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
-              <FilePreview file={file} />
-            </ItemCard.Icon>
-            <ItemCard.Content className="min-w-0 overflow-hidden">
-              <ItemCard.Title className="w-full min-w-0">
-                <button
-                  type="button"
-                  className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 hover:underline"
-                  title={file.name}
-                  onClick={(event) => {
-                    if (multiSelect) return;
-                    event.stopPropagation();
-                    clickFileTitle(file);
-                  }}
-                >
-                  {file.name}
-                </button>
-              </ItemCard.Title>
-              <ItemCard.Description className="w-full min-w-0">
-                <span className="block truncate">{fileMetaLine(file)}</span>
-              </ItemCard.Description>
-            </ItemCard.Content>
-            <ItemCard.Action className="flex shrink-0 items-center gap-0.5">
-              <FileMenu
-                file={file}
-                owner={owner}
-                personal={personal}
-                onOpen={() => onOpenFile(file)}
-                onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
-                onDownload={() => onDownloadFile(file)}
-                onRename={() => onRenameFile(file)}
-                onWriters={() => onWriters(file)}
-                onDelete={() => onDeleteFile(file)}
-              />
-            </ItemCard.Action>
-          </ItemCard>
-        </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -769,15 +834,17 @@ function SortHeader({
   label,
   active,
   dir,
+  className,
   onPress,
 }: {
   label: string;
   active: boolean;
   dir: FileGroupSort['dir'];
+  className?: string;
   onPress: () => void;
 }) {
   return (
-    <th className="px-2 py-1.5 font-medium">
+    <th className={cn('px-2 py-1.5 font-medium', className)}>
       <button className={cn('hover:text-foreground inline-flex items-center gap-1', active && 'text-foreground')} type="button" onClick={onPress}>
         {label}
         {active ? <span aria-hidden>{dir === 'asc' ? '↑' : '↓'}</span> : null}

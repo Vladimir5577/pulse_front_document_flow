@@ -166,13 +166,13 @@ export function sortFileGroupFiles(
   );
 }
 
-/** Вторая строка строки файла: размер, права записи, кто может править. */
-export function fileMetaLine(file: FileGroupFileItem): string {
+/** Вторая строка строки файла: размер, права записи (в общих каталогах), кто может править. */
+export function fileMetaLine(file: FileGroupFileItem, showAccess = true): string {
   const parts = [formatFileSize(file.size)];
-  if (isEditableFile(file.name)) {
+  if (showAccess && isEditableFile(file.name)) {
     parts.push(file.canWrite ? 'можно править' : 'только просмотр');
   }
-  if (isEditableFile(file.name) && file.writers.length > 0) {
+  if (showAccess && isEditableFile(file.name) && file.writers.length > 0) {
     parts.push(`пишут: ${file.writers.map((writer) => writer.fullName).join(', ')}`);
   }
   return parts.join(' · ');
@@ -288,6 +288,82 @@ export function buildGroupTree(
   };
 
   return { id: GROUP_ROOT_KEY, name: groupName, kind: 'root', parentId: null, children: build(null) };
+}
+
+/** Дерево только из папок (без файлов) для навигационной боковой панели. */
+export function buildFolderTree(folders: FileGroupFolderItem[]): FileGroupTreeNode[] {
+  const foldersByParent = new Map<number | null, FileGroupFolderItem[]>();
+  for (const folder of folders) {
+    const list = foldersByParent.get(folder.parentId);
+    if (list) list.push(folder);
+    else foldersByParent.set(folder.parentId, [folder]);
+  }
+
+  const seen = new Set<number>();
+  const build = (parentId: number | null): FileGroupTreeNode[] =>
+    (foldersByParent.get(parentId) ?? []).flatMap((folder) => {
+      if (seen.has(folder.id)) return [];
+      seen.add(folder.id);
+      return [
+        {
+          id: folderKey(folder.id),
+          name: folder.name,
+          kind: 'folder' as const,
+          parentId,
+          children: build(folder.id),
+        },
+      ];
+    });
+
+  return build(null);
+}
+
+/** Текстовый путь к каждой папке (`Договоры / 2026`) для отображения в результатах поиска. */
+export function buildFolderPathMap(folders: readonly FileGroupFolderItem[]): Map<number, string> {
+  const byId = new Map<number, FileGroupFolderItem>();
+  for (const folder of folders) byId.set(folder.id, folder);
+
+  const paths = new Map<number, string>();
+  for (const folder of folders) {
+    const parts: string[] = [];
+    const seen = new Set<number>();
+    let current: number | null = folder.id;
+    while (current != null && !seen.has(current)) {
+      seen.add(current);
+      const node = byId.get(current);
+      if (!node) break;
+      parts.unshift(node.name);
+      current = node.parentId;
+    }
+    paths.set(folder.id, parts.join(' / '));
+  }
+  return paths;
+}
+
+/** Все потомки папки (включая её саму) — чтобы не переместить папку внутрь себя. */
+export function collectDescendantFolderIds(
+  folders: readonly FileGroupFolderItem[],
+  rootFolderId: number,
+): Set<number> {
+  const childrenByParent = new Map<number | null, number[]>();
+  for (const folder of folders) {
+    const list = childrenByParent.get(folder.parentId);
+    if (list) list.push(folder.id);
+    else childrenByParent.set(folder.parentId, [folder.id]);
+  }
+
+  const result = new Set<number>([rootFolderId]);
+  const queue = [rootFolderId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const childId of childrenByParent.get(current) ?? []) {
+      if (!result.has(childId)) {
+        result.add(childId);
+        queue.push(childId);
+      }
+    }
+  }
+  return result;
 }
 
 /** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { FileGroupFileItem } from './api';
 import {
   GROUP_ROOT_KEY,
+  buildFolderPathMap,
+  buildFolderTree,
   buildGroupTree,
+  collectDescendantFolderIds,
   collectFolderKeys,
   dropTargetFolderId,
   fileActionLabel,
@@ -237,5 +240,31 @@ describe('fileGroupUtils', () => {
     expect(readFileGroupContentView('tiles')).toBe('list');
     expect(readFileGroupSort('size:desc')).toEqual({ key: 'size', dir: 'desc' });
     expect(readFileGroupSort('nope')).toEqual({ key: 'name', dir: 'asc' });
+  });
+
+  it('скрывает подпись доступа в личном каталоге и строит дерево только из папок', () => {
+    expect(
+      fileMetaLine(
+        file({ size: 4096, canWrite: true, writers: [{ id: 1, fullName: 'Иванов И. И.' }] }),
+        false,
+      ),
+    ).toBe('4 КБ');
+
+    const folders = [
+      { id: 1, name: 'Договоры', parentId: null },
+      { id: 2, name: '2026', parentId: 1 },
+      { id: 3, name: 'Архив', parentId: 2 },
+    ];
+    const folderTree = buildFolderTree(folders);
+    expect(folderTree.map((node) => node.id)).toEqual([folderKey(1)]);
+    expect(folderTree[0].children?.[0].id).toBe(folderKey(2));
+    expect(folderTree[0].children?.[0].children?.[0].id).toBe(folderKey(3));
+
+    const paths = buildFolderPathMap(folders);
+    expect(paths.get(1)).toBe('Договоры');
+    expect(paths.get(3)).toBe('Договоры / 2026 / Архив');
+
+    const descendants = collectDescendantFolderIds(folders, 1);
+    expect([...descendants].sort((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 });
