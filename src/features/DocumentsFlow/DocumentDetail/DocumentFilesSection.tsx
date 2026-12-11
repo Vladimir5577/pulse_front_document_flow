@@ -18,7 +18,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -43,7 +43,8 @@ import {
   downloadDocumentCommentFile,
   renameDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import { formatFileSize } from '@/lib/utils';
+import { DocumentRowContextMenu } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import { cn, formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   createOutgoingOfficeFile,
@@ -72,6 +73,7 @@ import {
   isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
+import { buildDocumentFileContextMenuActions } from './buildDocumentFileContextMenu';
 import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
@@ -133,12 +135,28 @@ export function DocumentFilesSection({
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
   const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
   const [convertingId, setConvertingId] = useState<number | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    fileKey: string;
+    position: { x: number; y: number };
+  } | null>(null);
 
-  const groups = useMemo(
-    () => groupDocumentFilesBySource(buildDocumentFilesIndex(files, comments)),
+  const indexedFiles = useMemo(
+    () => buildDocumentFilesIndex(files, comments),
     [comments, files],
   );
-  const totalCount = groups.reduce((sum, group) => sum + group.files.length, 0);
+  const groups = useMemo(() => groupDocumentFilesBySource(indexedFiles), [indexedFiles]);
+  const totalCount = indexedFiles.length;
+  const hasOpenModal = previewFile != null || signFile != null;
+
+  useEffect(() => {
+    if (hasOpenModal) {
+      setContextMenu(null);
+    }
+  }, [hasOpenModal]);
+
+  useEffect(() => {
+    setContextMenu(null);
+  }, [documentId]);
 
   const refreshFiles = useCallback(async () => {
     if (direction === 'incoming') {
@@ -314,13 +332,70 @@ export function DocumentFilesSection({
     void handleDownload(item);
   };
 
+  const fileEditorPath = (item: DocumentIndexedFile) =>
+    item.source === 'comment'
+      ? documentCommentFileEditPath(documentId, item.id, direction)
+      : `/document-out/${documentId}/files/${item.id}/edit`;
+
   const openFileEditor = (item: DocumentIndexedFile) => {
-    router.push(
-      item.source === 'comment'
-        ? documentCommentFileEditPath(documentId, item.id, direction)
-        : `/document-out/${documentId}/files/${item.id}/edit`,
-    );
+    router.push(fileEditorPath(item));
   };
+
+  const handleFileContextMenu = (item: DocumentIndexedFile, event: MouseEvent<HTMLElement>) => {
+    if (hasOpenModal) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({
+      fileKey: item.key,
+      position: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenu(null);
+  }, []);
+
+  const contextTargetFile = contextMenu
+    ? (indexedFiles.find((item) => item.key === contextMenu.fileKey) ?? null)
+    : null;
+
+  const contextMenuActions = (() => {
+    if (!contextTargetFile) return [];
+    const ext = getFileExtension(contextTargetFile.filename) || 'file';
+    const isDownloading = downloadingKey === contextTargetFile.key;
+    const isSavingPersonal = savingPersonalKey === contextTargetFile.key;
+    const isDeleting = deletingId === contextTargetFile.id && contextTargetFile.source === 'document';
+    const isConverting =
+      convertingId === contextTargetFile.id && contextTargetFile.source === 'document';
+    const isRenaming = renamingKey === contextTargetFile.key;
+    const disabled = isBusy || isDownloading || isSavingPersonal || isDeleting || isConverting || isRenaming;
+    const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
+    const canOpenEditor =
+      isOffice &&
+      (contextTargetFile.source === 'comment'
+        ? contextTargetFile.canEdit === true
+        : canEditOffice);
+
+    return buildDocumentFileContextMenuActions({
+      filename: contextTargetFile.filename,
+      canPreview: canPreviewDocumentFile(contextTargetFile),
+      canOpenEditor,
+      editorUrl: canOpenEditor ? fileEditorPath(contextTargetFile) : null,
+      canRename: canOpenEditor,
+      canSignPdf: contextTargetFile.source === 'document' && ext === 'pdf',
+      canConvertToPdf: canEdit && contextTargetFile.source === 'document' && ext === 'docx',
+      canDelete: canEdit && contextTargetFile.source === 'document',
+      disabled,
+      onPreview: () => setPreviewFile(contextTargetFile),
+      onEdit: () => openFileEditor(contextTargetFile),
+      onDownload: () => void handleDownload(contextTargetFile),
+      onSaveToPersonal: () => void handleSaveToPersonal(contextTargetFile),
+      onSignPdf: () => setSignFile(contextTargetFile),
+      onConvertToPdf: () => void handleConvertToPdf(contextTargetFile),
+      onRename: () => void handleRename(contextTargetFile),
+      onDelete: () => void handleDeleteDocumentFile(contextTargetFile),
+    });
+  })();
 
   const previewOpen = previewFile != null;
   const previewViewUrl = previewFile ? fileViewUrl(documentId, previewFile) : '';
@@ -447,7 +522,14 @@ export function DocumentFilesSection({
 
                     return (
                       <li key={file.key}>
-                        <div className="hover:bg-default flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors">
+                        <div
+                          className={cn(
+                            'hover:bg-default flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors',
+                            contextMenu?.fileKey === file.key &&
+                              'bg-accent/10 ring-accent/50 ring-1 ring-inset',
+                          )}
+                          onContextMenu={(event) => handleFileContextMenu(file, event)}
+                        >
                           <button
                             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-0.5 text-left outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
                             disabled={actionsDisabled}
@@ -677,6 +759,14 @@ export function DocumentFilesSection({
           }}
         />
       ) : null}
+
+      <DocumentRowContextMenu
+        actions={contextMenuActions}
+        isOpen={contextMenu !== null && contextTargetFile !== null}
+        position={contextMenu?.position ?? null}
+        title={contextTargetFile?.filename}
+        onClose={closeContextMenu}
+      />
     </div>
   );
 }

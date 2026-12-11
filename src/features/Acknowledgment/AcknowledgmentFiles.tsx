@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, Eye, TrashBin } from '@gravity-ui/icons';
 import { Button, Label, Spinner } from '@heroui/react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { useConfirm } from '@/components/Dialog';
@@ -10,6 +10,7 @@ import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { buildDocumentFileContextMenuActions } from '@/features/DocumentsFlow/DocumentDetail/buildDocumentFileContextMenu';
 import {
   canPreviewDocumentFile,
   getExtensionBadgeClass,
@@ -20,8 +21,10 @@ import {
   isDocumentPdfFile,
   isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { DocumentRowContextMenu } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { downloadAuthedFile } from '@/lib/download';
-import { formatDateTime, formatFileSize } from '@/lib/utils';
+import { cn, formatDateTime, formatFileSize } from '@/lib/utils';
 import type { AckFile } from '@/types/features/acknowledgment';
 
 import { ACK_FILES_HINT } from './constants';
@@ -64,8 +67,23 @@ export function AcknowledgmentFiles({
 }: AcknowledgmentFilesProps) {
   const confirmDialog = useConfirm();
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [savingPersonalId, setSavingPersonalId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [preview, setPreview] = useState<{ file: AckFile; kind: PreviewKind } | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    fileId: number;
+    position: { x: number; y: number };
+  } | null>(null);
+
+  useEffect(() => {
+    if (preview != null) {
+      setContextMenu(null);
+    }
+  }, [preview]);
+
+  useEffect(() => {
+    setContextMenu(null);
+  }, [documentId]);
 
   const groups = useMemo(() => {
     const sorted = [...files].sort((a, b) => {
@@ -85,6 +103,19 @@ export function AcknowledgmentFiles({
       await downloadAuthedFile(ackFileDownloadPath(documentId, file.id), file.name);
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleSaveToPersonal = async (file: AckFile) => {
+    setSavingPersonalId(file.id);
+    try {
+      await saveUrlToPersonalFileGroup(
+        ackFileDownloadPath(documentId, file.id),
+        file.name,
+        file.size,
+      );
+    } finally {
+      setSavingPersonalId(null);
     }
   };
 
@@ -114,6 +145,45 @@ export function AcknowledgmentFiles({
     void handleDownload(file);
   };
 
+  const handleFileContextMenu = (file: AckFile, event: MouseEvent<HTMLElement>) => {
+    if (preview != null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({
+      fileId: file.id,
+      position: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenu(null);
+  }, []);
+
+  const contextTargetFile = contextMenu
+    ? (files.find((item) => item.id === contextMenu.fileId) ?? null)
+    : null;
+
+  const contextMenuActions = (() => {
+    if (!contextTargetFile) return [];
+    const kind = previewKind(contextTargetFile);
+    const disabled =
+      isUploading ||
+      downloadingId === contextTargetFile.id ||
+      deletingId === contextTargetFile.id ||
+      savingPersonalId === contextTargetFile.id;
+
+    return buildDocumentFileContextMenuActions({
+      filename: contextTargetFile.name,
+      canPreview: kind !== null,
+      canDelete: Boolean(onDelete),
+      disabled,
+      onPreview: kind ? () => setPreview({ file: contextTargetFile, kind }) : undefined,
+      onDownload: () => void handleDownload(contextTargetFile),
+      onSaveToPersonal: () => void handleSaveToPersonal(contextTargetFile),
+      onDelete: onDelete ? () => void handleDelete(contextTargetFile) : undefined,
+    });
+  })();
+
   const previewOpen = preview != null;
 
   return (
@@ -135,14 +205,23 @@ export function AcknowledgmentFiles({
                   const ext = getFileExtension(file.name) || 'file';
                   const kind = previewKind(file);
                   const isDownloading = downloadingId === file.id;
+                  const isSavingPersonal = savingPersonalId === file.id;
                   const isDeleting = deletingId === file.id;
-                  const actionsDisabled = isUploading || isDownloading || isDeleting;
+                  const actionsDisabled =
+                    isUploading || isDownloading || isDeleting || isSavingPersonal;
                   const meta = formatAckFileMeta(file);
                   const canPreview = canPreviewDocumentFile({ filename: file.name });
 
                   return (
                     <li key={file.id}>
-                      <div className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors">
+                      <div
+                        className={cn(
+                          'hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors',
+                          contextMenu?.fileId === file.id &&
+                            'bg-accent/10 ring-accent/50 ring-1 ring-inset',
+                        )}
+                        onContextMenu={(event) => handleFileContextMenu(file, event)}
+                      >
                         <Button
                           className="h-auto min-h-0 min-w-0 flex-1 justify-start gap-3 px-1 py-0"
                           isDisabled={actionsDisabled}
@@ -277,6 +356,14 @@ export function AcknowledgmentFiles({
           }}
         />
       ) : null}
+
+      <DocumentRowContextMenu
+        actions={contextMenuActions}
+        isOpen={contextMenu !== null && contextTargetFile !== null}
+        position={contextMenu?.position ?? null}
+        title={contextTargetFile?.name}
+        onClose={closeContextMenu}
+      />
     </div>
   );
 }

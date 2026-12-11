@@ -3,7 +3,7 @@
 import { ArrowDownToLine, Eye, File as FileIcon, FolderPlus, Pencil } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
@@ -14,10 +14,12 @@ import {
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
+import { DocumentRowContextMenu } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
-import { formatFileSize } from '@/lib/utils';
+import { cn, formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
+import { buildDocumentFileContextMenuActions } from './buildDocumentFileContextMenu';
 import {
   canPreviewDocumentFile,
   isDocumentDocxFile,
@@ -50,23 +52,46 @@ export function DocumentChatFile({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number } | null>(
+    null,
+  );
 
   const isImage = isDocumentImageFile(file);
   const isPdf = isDocumentPdfFile(file);
   const isDocx = isDocumentDocxFile(file);
   const isXlsx = isDocumentXlsxFile(file);
   const canPreview = canPreviewDocumentFile(file);
+  const canOpenEditor = canEdit && isEditableOfficeFile(file.filename);
   const busy = disabled || isDownloading || isSavingPersonal;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
   const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
-  const previewEditAction = canEdit && isEditableOfficeFile(file.filename) ? (
+  const editUrl = documentCommentFileEditPath(documentId, file.id, direction);
+
+  useEffect(() => {
+    if (isPreviewOpen) {
+      setContextMenuPosition(null);
+    }
+  }, [isPreviewOpen]);
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenuPosition(null);
+  }, []);
+
+  const handleContextMenu = (event: MouseEvent<HTMLElement>) => {
+    if (isPreviewOpen) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenuPosition({ x: event.clientX, y: event.clientY });
+  };
+
+  const previewEditAction = canOpenEditor ? (
     <Button
       size="sm"
       variant="primary"
       onPress={() => {
         setIsPreviewOpen(false);
-        router.push(documentCommentFileEditPath(documentId, file.id, direction));
+        router.push(editUrl);
       }}
     >
       <Pencil className="size-4" />
@@ -92,9 +117,29 @@ export function DocumentChatFile({
     }
   };
 
+  const contextMenuActions = contextMenuPosition
+    ? buildDocumentFileContextMenuActions({
+      filename: file.filename,
+      canPreview,
+      canOpenEditor,
+      editorUrl: canOpenEditor ? editUrl : null,
+      disabled: busy,
+      onPreview: () => setIsPreviewOpen(true),
+      onEdit: () => router.push(editUrl),
+      onDownload: () => void handleDownload(),
+      onSaveToPersonal: () => void handleSaveToPersonal(),
+    })
+    : [];
+
   return (
     <>
-      <div className="border-border/50 bg-background/55 flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 shadow-sm">
+      <div
+        className={cn(
+          'border-border/50 bg-background/55 flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 shadow-sm transition-colors',
+          contextMenuPosition !== null && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
+        )}
+        onContextMenu={handleContextMenu}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <FileIcon className="text-muted size-3.5 shrink-0" />
           <span className="text-foreground min-w-0 flex-1 truncate text-sm">{file.filename}</span>
@@ -201,6 +246,14 @@ export function DocumentChatFile({
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}
+
+      <DocumentRowContextMenu
+        actions={contextMenuActions}
+        isOpen={contextMenuPosition !== null}
+        position={contextMenuPosition}
+        title={file.filename}
+        onClose={closeContextMenu}
+      />
     </>
   );
 }
