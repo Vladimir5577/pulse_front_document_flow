@@ -1,45 +1,91 @@
 'use client';
 
-import { ArrowRotateRight, FileText, Funnel, Plus, Xmark } from '@gravity-ui/icons';
+import {
+  Archive,
+  ArrowRotateRight,
+  ArrowUpRightFromSquare,
+  Copy,
+  Eye,
+  FileText,
+  Funnel,
+  LayoutSideContent,
+  Link,
+  PaperPlane,
+  Plus,
+  TrashBin,
+  Xmark,
+} from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Chip, ListBox, Select, Spinner, Switch } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
+import {
+  buildAckAdminPreviewData,
+  copyTextToClipboard,
+  DocumentQuickPreviewModal,
+  DocumentRowContextMenu,
+  DocumentRowHoverPreview,
+  fetchAckPreviewSummary,
+  getCachedAckPreview,
+  invalidateDocumentPreviewCache,
+  PrototypeVariantSwitcher,
+  useDocumentsFlowPrototypeVariant,
+  useTableRowInteractions,
+  type DocumentContextMenuAction,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
+  archiveAckDocument,
   createAckDocument,
+  deleteAckDocument,
   fetchAckAdminDocuments,
+  fetchAckAdminReport,
   fetchAckCategories,
+  publishAckDocument,
   uploadAckDocumentFile,
 } from '@/redux/acknowledgment/acknowledgmentThunk';
-import type { AckAssignee, AckAudience } from '@/types/features/acknowledgment';
+import type { AckAssignee, AckAudience, AckDocument } from '@/types/features/acknowledgment';
 
-import { ACK_ADMIN_GRID_COLUMNS } from './acknowledgmentAdminGridColumns';
+import { buildAckAdminGridColumns } from './acknowledgmentAdminGridColumns';
 import { AcknowledgmentGroupedDocumentsGrid } from './AcknowledgmentGroupedDocumentsGrid';
 import { AcknowledgmentDocumentForm, buildAckDocumentPayload } from './AcknowledgmentDocumentForm';
 import { AcknowledgmentNav } from './AcknowledgmentNav';
 import { ACK_ADMIN_PAGE_SIZE } from './constants';
+import { ackLifecycle } from './utils';
 
 type AcknowledgmentAdminListProps = {
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
+  onClearSelection?: () => void;
 };
 
 export function AcknowledgmentAdminList({
   selectedDocumentId,
   onSelectDocument,
+  onClearSelection,
 }: AcknowledgmentAdminListProps) {
   const dispatch = useAppDispatch();
-  const { adminItems, adminTotal, adminPage, adminLoading, adminError, categories, actionLoading } =
-    useAppSelector((state) => state.acknowledgment);
+  const confirmDialog = useConfirm();
+  const {
+    adminItems,
+    adminTotal,
+    adminPage,
+    adminLoading,
+    adminError,
+    adminDocument: storeDocument,
+    categories,
+    actionLoading,
+  } = useAppSelector((state) => state.acknowledgment);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [nameDraft, setNameDraft] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -55,6 +101,12 @@ export function AcknowledgmentAdminList({
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [creating, setCreating] = useState(false);
 
+  const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
+  const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
+  const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
+
+  const { variant } = useDocumentsFlowPrototypeVariant();
+
   useEffect(() => {
     void dispatch(fetchAckCategories());
   }, [dispatch]);
@@ -68,6 +120,283 @@ export function AcknowledgmentAdminList({
     if (!query) return adminItems;
     return adminItems.filter((item) => item.title.toLowerCase().includes(query));
   }, [adminItems, nameDraft]);
+
+  const {
+    hoveredRow,
+    contextMenuRow,
+    handleRowPointerEnter,
+    handleRowPointerLeave,
+    handleHoverCardPointerEnter,
+    handleHoverCardPointerLeave,
+    handleRowContextMenu,
+    closeContextMenu,
+    dismissHoverPreview,
+  } = useTableRowInteractions<AckDocument>({
+    data: visibleItems,
+    isModalOpen: quickPreviewDoc !== null || createOpen,
+  });
+
+  const activePreviewDocId = quickPreviewDoc?.id ?? hoveredRow?.item.id ?? null;
+
+  useEffect(() => {
+    if (activePreviewDocId == null) {
+      setLoadingPreviewId(null);
+      return;
+    }
+    if (storeDocument?.id === activePreviewDocId || getCachedAckPreview(activePreviewDocId)) {
+      setLoadingPreviewId(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingPreviewId(activePreviewDocId);
+
+    void fetchAckPreviewSummary(activePreviewDocId, accessToken, controller.signal)
+      .then((detail) => {
+        if (controller.signal.aborted) return;
+        if (detail) {
+          setPreviewDetails((prev) => ({ ...prev, [activePreviewDocId]: detail }));
+        }
+      })
+      .catch(() => {
+        // Ошибка игнорируется: используется fallback из строки списка
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingPreviewId((prev) => (prev === activePreviewDocId ? null : prev));
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [accessToken, activePreviewDocId, storeDocument?.id]);
+
+  const resolveDetail = useCallback(
+    (docId: number): AckDocument | null => {
+      if (storeDocument?.id === docId) return storeDocument;
+      return getCachedAckPreview(docId) ?? previewDetails[docId] ?? null;
+    },
+    [previewDetails, storeDocument],
+  );
+
+  const clearCachedPreviewDetail = useCallback((docId: number) => {
+    invalidateDocumentPreviewCache('ack', docId);
+    setPreviewDetails((prev) => {
+      if (!(docId in prev)) return prev;
+      const next = { ...prev };
+      delete next[docId];
+      return next;
+    });
+  }, []);
+
+  const hoverPreviewData = useMemo(() => {
+    if (!hoveredRow) return null;
+    const doc = hoveredRow.item;
+    return buildAckAdminPreviewData(doc, resolveDetail(doc.id), loadingPreviewId === doc.id);
+  }, [hoveredRow, loadingPreviewId, resolveDetail]);
+
+  const quickPreviewData = useMemo(() => {
+    if (!quickPreviewDoc) return null;
+    const latestRow = visibleItems.find((item) => item.id === quickPreviewDoc.id) ?? quickPreviewDoc;
+    return buildAckAdminPreviewData(
+      latestRow,
+      resolveDetail(latestRow.id),
+      loadingPreviewId === latestRow.id,
+    );
+  }, [loadingPreviewId, quickPreviewDoc, resolveDetail, visibleItems]);
+
+  const handleSelectRow = useCallback(
+    (documentId: number) => {
+      dismissHoverPreview();
+      if (variant === 'B') {
+        const target = visibleItems.find((item) => item.id === documentId);
+        if (target) {
+          setQuickPreviewDoc(target);
+          return;
+        }
+      }
+      onSelectDocument(documentId);
+    },
+    [dismissHoverPreview, onSelectDocument, variant, visibleItems],
+  );
+
+  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+    if (!contextMenuRow) return [];
+    const doc = contextMenuRow.item;
+    const life = ackLifecycle(doc);
+    const cachedDetail = resolveDetail(doc.id);
+    const knownFilesCount = Math.max(
+      doc.filesCount ?? 0,
+      doc.files?.length ?? 0,
+      cachedDetail?.filesCount ?? 0,
+      cachedDetail?.files?.length ?? 0,
+    );
+
+    const actions: DocumentContextMenuAction[] = [
+      {
+        id: 'open-panel',
+        label: 'Открыть в правой панели',
+        icon: LayoutSideContent,
+        section: 'primary',
+        onSelect: () => onSelectDocument(doc.id),
+      },
+      {
+        id: 'quick-preview',
+        label: 'Быстрый просмотр карточки',
+        icon: Eye,
+        section: 'primary',
+        onSelect: () => setQuickPreviewDoc(doc),
+      },
+      {
+        id: 'open-tab',
+        label: 'Открыть в новой вкладке',
+        icon: ArrowUpRightFromSquare,
+        section: 'primary',
+        onSelect: () => {
+          window.open(`/acknowledgment/admin/${doc.id}`, '_blank', 'noopener,noreferrer');
+        },
+      },
+    ];
+
+    if (life.key === 'draft') {
+      actions.push({
+        id: 'publish-draft',
+        label: 'Опубликовать',
+        icon: PaperPlane,
+        section: 'domain',
+        disabled: actionLoading,
+        onSelect: async () => {
+          let filesCount = knownFilesCount;
+          if (filesCount === 0 && !cachedDetail) {
+            const fetched = await fetchAckPreviewSummary(doc.id, accessToken).catch(() => null);
+            if (fetched) {
+              setPreviewDetails((prev) => ({ ...prev, [doc.id]: fetched }));
+              filesCount = Math.max(fetched.filesCount ?? 0, fetched.files?.length ?? 0);
+            }
+          }
+          if (filesCount === 0) {
+            toast.error('Нужен файл', {
+              description: 'Ознакомление без документа публиковать нельзя. Приложите файл в карточке.',
+            });
+            onSelectDocument(doc.id);
+            return;
+          }
+
+          const ok = await confirmDialog({
+            title: 'Опубликовать документ?',
+            message:
+              'Он появится у сотрудников, счётчик неотмеченных вырастет. Файлы и аудиторию после этого не сменить.',
+            confirmLabel: 'Опубликовать',
+          });
+          if (!ok) return;
+          try {
+            await dispatch(publishAckDocument(doc.id));
+            clearCachedPreviewDetail(doc.id);
+            if (doc.id === selectedDocumentId) {
+              void dispatch(fetchAckAdminReport(doc.id, { page: 1 }));
+            }
+            toast.success('Документ опубликован');
+          } catch {
+            // apiFetch
+          }
+        },
+      });
+    }
+
+    actions.push(
+      {
+        id: 'copy-link',
+        label: 'Копировать ссылку на документ',
+        icon: Link,
+        section: 'secondary',
+        onSelect: () => {
+          const url =
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/acknowledgment/admin/${doc.id}`
+              : `/acknowledgment/admin/${doc.id}`;
+          void copyTextToClipboard(url, 'Ссылка на документ скопирована');
+        },
+      },
+      {
+        id: 'copy-title',
+        label: 'Копировать № и название',
+        icon: Copy,
+        section: 'secondary',
+        onSelect: () => {
+          void copyTextToClipboard(`#${doc.id} — ${doc.title}`, 'Номер и название скопированы');
+        },
+      },
+    );
+
+    if (life.key === 'draft') {
+      actions.push({
+        id: 'delete-draft',
+        label: 'Удалить черновик',
+        icon: TrashBin,
+        variant: 'danger',
+        section: 'danger',
+        disabled: actionLoading,
+        onSelect: async () => {
+          const ok = await confirmDialog({
+            title: 'Удалить черновик?',
+            message: `«${doc.title}» будет удалён. Опубликованный документ удалить нельзя — только архив.`,
+            confirmLabel: 'Удалить',
+            danger: true,
+          });
+          if (!ok) return;
+          try {
+            await dispatch(deleteAckDocument(doc.id));
+            clearCachedPreviewDetail(doc.id);
+            if (doc.id === selectedDocumentId) {
+              onClearSelection?.();
+            }
+            toast.success('Черновик удалён');
+          } catch {
+            // apiFetch
+          }
+        },
+      });
+    } else if (life.key === 'published') {
+      actions.push({
+        id: 'archive-document',
+        label: 'Отправить в архив',
+        icon: Archive,
+        variant: 'danger',
+        section: 'danger',
+        disabled: actionLoading,
+        onSelect: async () => {
+          const ok = await confirmDialog({
+            title: 'Отправить в архив?',
+            message: 'Документ утратит силу: пропадёт из списков сотрудников. Разархивирования нет.',
+            confirmLabel: 'В архив',
+            danger: true,
+          });
+          if (!ok) return;
+          try {
+            await dispatch(archiveAckDocument(doc.id));
+            clearCachedPreviewDetail(doc.id);
+            toast.success('Документ в архиве');
+          } catch {
+            // apiFetch
+          }
+        },
+      });
+    }
+
+    return actions;
+  }, [
+    accessToken,
+    actionLoading,
+    clearCachedPreviewDetail,
+    confirmDialog,
+    contextMenuRow,
+    dispatch,
+    onClearSelection,
+    onSelectDocument,
+    resolveDetail,
+    selectedDocumentId,
+  ]);
 
   const handleRefresh = () => {
     void dispatch(fetchAckAdminDocuments({ page: adminPage, categoryId, includeArchived }));
@@ -130,7 +459,8 @@ export function AcknowledgmentAdminList({
   };
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const columns = useVisibleDocumentsFlowColumns(ACK_ADMIN_GRID_COLUMNS, breakpoints);
+  const baseColumns = useMemo(() => buildAckAdminGridColumns(variant), [variant]);
+  const columns = useVisibleDocumentsFlowColumns(baseColumns, breakpoints);
   const totalPages = Math.max(1, Math.ceil(adminTotal / ACK_ADMIN_PAGE_SIZE));
   const advancedCount = (categoryId ? 1 : 0) + (includeArchived ? 1 : 0);
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -305,7 +635,10 @@ export function AcknowledgmentAdminList({
               columns={columns}
               documents={visibleItems}
               selectedDocumentId={selectedDocumentId}
-              onSelectDocument={onSelectDocument}
+              onRowContextMenu={handleRowContextMenu}
+              onRowPointerEnter={handleRowPointerEnter}
+              onRowPointerLeave={handleRowPointerLeave}
+              onSelectDocument={handleSelectRow}
             />
           ) : null}
         </div>
@@ -353,6 +686,67 @@ export function AcknowledgmentAdminList({
           onPendingFilesChange={setPendingFiles}
         />
       </InventorySheet>
+
+      <DocumentRowHoverPreview
+        data={hoverPreviewData}
+        anchorRect={hoveredRow?.anchorRect ?? null}
+        pointer={hoveredRow?.pointer ?? null}
+        variant={variant}
+        onPointerEnter={handleHoverCardPointerEnter}
+        onPointerLeave={handleHoverCardPointerLeave}
+        onOpenQuickPreview={() => {
+          if (!hoveredRow) return;
+          const doc = hoveredRow.item;
+          dismissHoverPreview();
+          setQuickPreviewDoc(doc);
+        }}
+        onOpenPanel={() => {
+          if (!hoveredRow) return;
+          const doc = hoveredRow.item;
+          dismissHoverPreview();
+          onSelectDocument(doc.id);
+        }}
+        onCopyId={() => {
+          if (!hoveredRow) return;
+          const doc = hoveredRow.item;
+          void copyTextToClipboard(`#${doc.id} — ${doc.title}`, 'Номер и название скопированы');
+        }}
+      />
+
+      <DocumentRowContextMenu
+        isOpen={contextMenuRow !== null}
+        position={contextMenuRow?.position ?? null}
+        title={contextMenuRow ? `#${contextMenuRow.item.id} · ${contextMenuRow.item.title}` : undefined}
+        actions={contextMenuActions}
+        onClose={closeContextMenu}
+      />
+
+      <DocumentQuickPreviewModal
+        isOpen={quickPreviewDoc !== null}
+        data={quickPreviewData}
+        onOpenChange={(open) => {
+          if (!open) setQuickPreviewDoc(null);
+        }}
+        onOpenPanel={
+          quickPreviewDoc
+            ? () => {
+              onSelectDocument(quickPreviewDoc.id);
+            }
+            : undefined
+        }
+        onCopyTitle={
+          quickPreviewDoc
+            ? () => {
+              void copyTextToClipboard(
+                `#${quickPreviewDoc.id} — ${quickPreviewDoc.title}`,
+                'Номер и название скопированы',
+              );
+            }
+            : undefined
+        }
+      />
+
+      <PrototypeVariantSwitcher />
     </div>
   );
 }

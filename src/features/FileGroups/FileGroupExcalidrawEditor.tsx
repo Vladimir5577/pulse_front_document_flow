@@ -1,12 +1,13 @@
 'use client';
 
-import { ArrowRotateRight, Shapes3, TriangleExclamation } from '@gravity-ui/icons';
+import { ArrowRotateRight, TriangleExclamation } from '@gravity-ui/icons';
 import { Button, Chip, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
+import { DiagramIcon } from '@/features/FileGroups/DiagramIcon';
 import {
   fetchFileGroupExcalidraw,
   saveFileGroupExcalidraw,
@@ -376,7 +377,7 @@ export function FileGroupExcalidrawEditor({
       data-fullscreen-detail=""
     >
       <div className="bg-background flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
-        <Shapes3 aria-hidden className="size-4 shrink-0 text-violet-600" />
+        <DiagramIcon aria-hidden className="size-4 shrink-0 text-violet-600" />
         <span className="min-w-0 truncate text-sm" title={file.name}>
           {file.name}
         </span>

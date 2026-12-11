@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FileGroupFileItem } from './api';
+import type { FileGroupFileItem, FileGroupSummary } from './api';
 import {
   GROUP_ROOT_KEY,
   buildFolderPathMap,
   buildFolderTree,
   buildGroupTree,
+  canDropKeysOnFolder,
+  canDropKeysOnGroup,
+  canGroupUpload,
+  collectAncestorFolderIds,
   collectDescendantFolderIds,
   collectFolderKeys,
   dropTargetFolderId,
+  eligibleTransferGroups,
   fileActionLabel,
   fileAccessLabel,
   fileExt,
@@ -25,8 +30,10 @@ import {
   foldersLabel,
   readFileGroupContentView,
   readFileGroupSort,
+  prepareTransferIds,
   sortFileGroupFiles,
   sortFileGroupFolders,
+  sortTransferTargetGroups,
   formatFileSize,
   isEditableFile,
   isExcalidrawFile,
@@ -44,6 +51,18 @@ const file = (partial: Partial<FileGroupFileItem>): FileGroupFileItem => ({
   authorId: null,
   writers: [],
   previewUrl: null,
+  ...partial,
+});
+
+const groupSummary = (partial: Partial<FileGroupSummary>): FileGroupSummary => ({
+  id: 1,
+  name: 'Каталог',
+  isOwner: false,
+  canUpload: false,
+  personal: false,
+  memberCount: 1,
+  createdAt: '2026-01-01T00:00:00Z',
+  owner: { id: 100, fullName: 'Владелец' },
   ...partial,
 });
 
@@ -266,5 +285,206 @@ describe('fileGroupUtils', () => {
 
     const descendants = collectDescendantFolderIds(folders, 1);
     expect([...descendants].sort((a, b) => a - b)).toEqual([1, 2, 3]);
+
+    expect(collectAncestorFolderIds(folders, 1)).toEqual([]);
+    expect(collectAncestorFolderIds(folders, 2)).toEqual([1]);
+    expect(collectAncestorFolderIds(folders, 3)).toEqual([2, 1]);
+  });
+
+  it('не зацикливается при сборе предков на битом parentId', () => {
+    const folders = [
+      { id: 1, name: 'A', parentId: 2 },
+      { id: 2, name: 'B', parentId: 1 },
+    ];
+    expect(collectAncestorFolderIds(folders, 1)).toEqual([2]);
+  });
+
+  it('определяет право загрузки в каталог (canGroupUpload)', () => {
+    expect(canGroupUpload(groupSummary({ id: 1, personal: true, isOwner: false, canUpload: false }))).toBe(true);
+    expect(canGroupUpload(groupSummary({ id: 2, personal: false, isOwner: true, canUpload: false }))).toBe(true);
+    expect(canGroupUpload(groupSummary({ id: 3, personal: false, isOwner: false, canUpload: true }))).toBe(true);
+    expect(canGroupUpload(groupSummary({ id: 4, personal: false, isOwner: false, canUpload: false }))).toBe(false);
+    expect(canGroupUpload(groupSummary({ id: 5, personal: undefined, isOwner: false, canUpload: undefined }))).toBe(false);
+  });
+
+  it('сортирует каталоги назначения: личный, свои общие, доступные для загрузки, остальные', () => {
+    const readOnly = groupSummary({ id: 1, name: 'Только чтение', isOwner: false, canUpload: false });
+    const sharedUploadA = groupSummary({ id: 2, name: 'Общий загрузка А', isOwner: false, canUpload: true });
+    const ownedA = groupSummary({ id: 3, name: 'Мой общий А', isOwner: true, canUpload: false });
+    const sharedUploadB = groupSummary({ id: 4, name: 'Общий загрузка Б', isOwner: false, canUpload: true });
+    const personal = groupSummary({ id: 5, name: 'Мои файлы', personal: true, isOwner: true, canUpload: true });
+    const ownedB = groupSummary({ id: 6, name: 'Мой общий Б', isOwner: true, canUpload: true });
+
+    const input = [readOnly, sharedUploadA, ownedA, sharedUploadB, personal, ownedB];
+    const sorted = sortTransferTargetGroups(input);
+
+    expect(sorted.map((g) => g.id)).toEqual([5, 3, 6, 2, 4, 1]);
+    // не мутирует исходный массив и сохраняет порядок внутри каждого уровня
+    expect(input.map((g) => g.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('фильтрует допустимые каталоги переноса (eligibleTransferGroups)', () => {
+    const personal = groupSummary({ id: 10, name: 'Мои файлы', personal: true, isOwner: true, canUpload: true });
+    const owned = groupSummary({ id: 20, name: 'Мой каталог', isOwner: true, canUpload: true });
+    const uploadable = groupSummary({ id: 30, name: 'Можно грузить', isOwner: false, canUpload: true });
+    const readOnly = groupSummary({ id: 40, name: 'Только просмотр', isOwner: false, canUpload: false });
+    const readOnlyMissingFlag = groupSummary({ id: 50, name: 'Без флага', isOwner: false, canUpload: undefined });
+
+    const groups = [readOnly, uploadable, owned, readOnlyMissingFlag, personal];
+
+    expect(
+      eligibleTransferGroups(groups, { mode: 'copy', hasFolders: false }).map((g) => g.id),
+    ).toEqual([10, 20, 30]);
+    expect(
+      eligibleTransferGroups(groups, { mode: 'move', hasFolders: false }).map((g) => g.id),
+    ).toEqual([10, 20, 30]);
+
+    // перенос/копирование папок требует personal || isOwner; общий каталог с canUpload исключается
+    expect(
+      eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).map((g) => g.id),
+    ).toEqual([10, 20]);
+    expect(
+      eligibleTransferGroups(groups, { mode: 'move', hasFolders: true }).map((g) => g.id),
+    ).toEqual([10, 20]);
+  });
+
+  it('проверяет возможность сброса ключей на каталог в боковой панели (canDropKeysOnGroup)', () => {
+    const personal = groupSummary({ id: 1, personal: true, isOwner: true, canUpload: true });
+    const owned = groupSummary({ id: 2, isOwner: true, canUpload: true });
+    const uploadable = groupSummary({ id: 3, isOwner: false, canUpload: true });
+    const readOnly = groupSummary({ id: 4, isOwner: false, canUpload: false });
+
+    // Сброс в корень текущего каталога зависит только от activeIsOwner
+    expect(canDropKeysOnGroup(uploadable, [fileKey(10)], 3, true)).toBe(true);
+    expect(canDropKeysOnGroup(uploadable, [fileKey(10)], 3, false)).toBe(false);
+    expect(canDropKeysOnGroup(personal, [folderKey(5)], 1, false)).toBe(false);
+    expect(canDropKeysOnGroup(personal, [], 1, true)).toBe(true);
+
+    // Межкаталожный сброс только файлов: требуется canGroupUpload
+    expect(canDropKeysOnGroup(personal, [fileKey(10)], 2, false)).toBe(true);
+    expect(canDropKeysOnGroup(owned, [fileKey(10)], 1, true)).toBe(true);
+    expect(canDropKeysOnGroup(uploadable, [fileKey(10)], 1, true)).toBe(true);
+    expect(canDropKeysOnGroup(readOnly, [fileKey(10)], 1, true)).toBe(false);
+
+    // Межкаталожный сброс папок (или смешанного выбора папка + файл): требуется personal || isOwner
+    expect(canDropKeysOnGroup(personal, [folderKey(5)], 2, true)).toBe(true);
+    expect(canDropKeysOnGroup(owned, [folderKey(5), fileKey(10)], 1, true)).toBe(true);
+    expect(canDropKeysOnGroup(uploadable, [folderKey(5)], 1, true)).toBe(false);
+    expect(canDropKeysOnGroup(uploadable, [fileKey(10), folderKey(5)], 1, true)).toBe(false);
+    expect(canDropKeysOnGroup(readOnly, [folderKey(5)], 1, true)).toBe(false);
+
+    // Пустой список ключей: папок нет, поэтому в другой каталог проверяется canGroupUpload
+    expect(canDropKeysOnGroup(uploadable, [], 1, true)).toBe(true);
+    expect(canDropKeysOnGroup(readOnly, [], 1, true)).toBe(false);
+    expect(canDropKeysOnGroup(personal, [], null, false)).toBe(true);
+  });
+
+  it('запрещает сброс папки внутрь себя и своих потомков в активном каталоге (canDropKeysOnFolder)', () => {
+    const owned = groupSummary({ id: 1, isOwner: true, canUpload: true });
+    const otherOwned = groupSummary({ id: 2, isOwner: true, canUpload: true });
+    const folders = [
+      { id: 10, name: 'Корень', parentId: null },
+      { id: 11, name: 'Дочерняя', parentId: 10 },
+      { id: 12, name: 'Внучка', parentId: 11 },
+      { id: 20, name: 'Соседняя', parentId: null },
+    ];
+
+    expect(canDropKeysOnFolder(owned, 10, [folderKey(10)], 1, true, folders)).toBe(false);
+    expect(canDropKeysOnFolder(owned, 11, [folderKey(10)], 1, true, folders)).toBe(false);
+    expect(canDropKeysOnFolder(owned, 12, [folderKey(10)], 1, true, folders)).toBe(false);
+    expect(canDropKeysOnFolder(owned, 20, [folderKey(10)], 1, true, folders)).toBe(true);
+    expect(canDropKeysOnFolder(owned, 12, [fileKey(99)], 1, true, folders)).toBe(true);
+    // В другой каталог с тем же folderId ограничение по предкам активного каталога не применяется
+    expect(canDropKeysOnFolder(otherOwned, 10, [folderKey(10)], 1, true, folders)).toBe(true);
+  });
+
+  it('prepareTransferIds: при move внутри каталога дедуплицирует детей до фильтрации no-op и не вытаскивает вложенные элементы из родителя', () => {
+    const folders = [
+      { id: 101, name: 'Корень-папка', parentId: null },
+      { id: 102, name: 'Подпапка', parentId: 101 },
+      { id: 103, name: 'Внутри-102', parentId: 102 },
+    ];
+    const files = [
+      file({ id: 201, name: 'nested.docx', folderId: 101 }),
+      file({ id: 202, name: 'deep.docx', folderId: 102 }),
+    ];
+
+    // Родитель f101 уже в корне (null); выбраны f101 + вложенный d201 (и подпапка f102) -> полный no-op
+    expect(
+      prepareTransferIds({
+        mode: 'move',
+        keys: [folderKey(101), fileKey(201)],
+        sameGroup: true,
+        targetFolderId: null,
+        folders,
+        files,
+      }),
+    ).toEqual({ folderIds: [], fileIds: [] });
+
+    expect(
+      prepareTransferIds({
+        mode: 'move',
+        keys: [folderKey(101), folderKey(102), fileKey(202)],
+        sameGroup: true,
+        targetFolderId: null,
+        folders,
+        files,
+      }),
+    ).toEqual({ folderIds: [], fileIds: [] });
+  });
+
+  it('prepareTransferIds: в режиме copy сохраняет верхнеуровневые элементы даже в той же папке и убирает вложенных детей', () => {
+    const folders = [
+      { id: 101, name: 'Папка', parentId: null },
+      { id: 102, name: 'Подпапка', parentId: 101 },
+    ];
+    const files = [
+      file({ id: 201, name: 'inside.docx', folderId: 101 }),
+      file({ id: 202, name: 'root.docx', folderId: null }),
+    ];
+
+    expect(
+      prepareTransferIds({
+        mode: 'copy',
+        keys: [folderKey(101), folderKey(102), fileKey(201), fileKey(202)],
+        sameGroup: true,
+        targetFolderId: null,
+        folders,
+        files,
+      }),
+    ).toEqual({ folderIds: [101], fileIds: [202] });
+  });
+
+  it('prepareTransferIds: при смешанном выборе no-op и переносимых элементов возвращает только переносимые верхнего уровня', () => {
+    const folders = [
+      { id: 101, name: 'Уже в корне', parentId: null },
+      { id: 105, name: 'Невыбранный источник', parentId: null },
+      { id: 104, name: 'Переносимая папка', parentId: 105 },
+    ];
+    const files = [
+      file({ id: 201, name: 'внутри-101.docx', folderId: 101 }),
+      file({ id: 202, name: 'уже-в-корне.docx', folderId: null }),
+      file({ id: 203, name: 'из-104.docx', folderId: 104 }),
+      file({ id: 204, name: 'из-105.docx', folderId: 105 }),
+    ];
+
+    // f101 + d201(в 101) + d202(в корне) = no-op; f104(в 105) + d203(в 104) -> переносится только f104; d204(в 105) -> переносится в корень
+    expect(
+      prepareTransferIds({
+        mode: 'move',
+        keys: [
+          folderKey(101),
+          fileKey(201),
+          fileKey(202),
+          folderKey(104),
+          fileKey(203),
+          fileKey(204),
+        ],
+        sameGroup: true,
+        targetFolderId: null,
+        folders,
+        files,
+      }),
+    ).toEqual({ folderIds: [104], fileIds: [204] });
   });
 });

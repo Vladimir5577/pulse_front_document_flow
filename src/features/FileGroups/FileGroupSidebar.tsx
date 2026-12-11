@@ -12,22 +12,37 @@ import {
   Plus,
   TrashBin,
 } from '@gravity-ui/icons';
-import type { Selection } from '@heroui/react';
-import { Button, Dropdown, Label, SearchField, Skeleton } from '@heroui/react';
-import { FileTree } from '@heroui-pro/react';
-import { useMemo, useState, type DragEvent, type MutableRefObject } from 'react';
-import { Collection } from 'react-aria-components/Collection';
-import { useDragAndDrop } from 'react-aria-components/useDragAndDrop';
+import { Button, Dropdown, Label, SearchField, Skeleton, Spinner } from '@heroui/react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type MutableRefObject,
+} from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFolderItem, FileGroupSummary } from './api';
 import {
+  getCachedExpandedFolderIds,
+  getCachedExpandedGroupIds,
+  getCachedFileGroupFolders,
+  loadFileGroupFolders,
+  setCachedExpandedFolderIds,
+  setCachedExpandedGroupIds,
+  subscribeFileGroupDetailCache,
+} from './fileGroupCache';
+import {
   FILE_CARD_DRAG,
   buildFolderTree,
-  dropTargetFolderId,
-  findTreeNode,
+  canDropKeysOnFolder,
+  canDropKeysOnGroup,
+  collectAncestorFolderIds,
+  eligibleTransferGroups,
   folderIdFromKey,
   folderKey,
   membersLabel,
@@ -38,7 +53,7 @@ type FileGroupSidebarProps = {
   groups: readonly FileGroupSummary[];
   groupsLoading: boolean;
   activeGroupId: number | null;
-  activeFolders: readonly FileGroupFolderItem[];
+  activeFolders: readonly FileGroupFolderItem[] | null;
   activeIsOwner: boolean;
   panelFolderId: number | null;
   isLg: boolean;
@@ -46,9 +61,16 @@ type FileGroupSidebarProps = {
   isMoving: boolean;
   draggingKeysRef: MutableRefObject<string[] | null>;
   onSelectGroup: (group: FileGroupSummary) => void;
+  onSelectGroupFolder: (group: FileGroupSummary, folderId: number) => void;
   onSelectFolder: (folderId: number | null) => void;
   onMove: (keys: string[], targetFolderId: number | null) => void;
+  onDropOnGroup: (
+    keys: string[],
+    targetGroup: FileGroupSummary,
+    targetFolderId: number | null,
+  ) => void;
   onCreateGroup: () => void;
+  onCreatePersonalFolder: (group: FileGroupSummary) => void;
   onRenameGroup: (group: FileGroupSummary) => void;
   onMembersGroup: (group: FileGroupSummary) => void;
   onDeleteGroup: (group: FileGroupSummary) => void;
@@ -56,12 +78,19 @@ type FileGroupSidebarProps = {
   onMobileShowContent: () => void;
 };
 
-function folderNodeIcon({ isExpanded }: { isExpanded: boolean }) {
-  return isExpanded ? (
-    <FolderOpen className="text-accent size-4 shrink-0" />
-  ) : (
-    <Folder className="text-accent size-4 shrink-0" />
-  );
+function readDraggedKeys(
+  event: DragEvent<HTMLElement>,
+  fallbackRef: MutableRefObject<string[] | null>,
+): string[] {
+  const raw =
+    event.dataTransfer.getData(FILE_CARD_DRAG) || event.dataTransfer.getData('text/plain');
+  const keys = raw
+    .split('\n')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const resolved = keys.length > 0 ? keys : (fallbackRef.current ?? []);
+  fallbackRef.current = null;
+  return resolved;
 }
 
 export function FileGroupSidebar({
@@ -76,9 +105,12 @@ export function FileGroupSidebar({
   isMoving,
   draggingKeysRef,
   onSelectGroup,
+  onSelectGroupFolder,
   onSelectFolder,
   onMove,
+  onDropOnGroup,
   onCreateGroup,
+  onCreatePersonalFolder,
   onRenameGroup,
   onMembersGroup,
   onDeleteGroup,
@@ -86,8 +118,180 @@ export function FileGroupSidebar({
   onMobileShowContent,
 }: FileGroupSidebarProps) {
   const [groupQuery, setGroupQuery] = useState('');
-  const [expandedKeys, setExpandedKeys] = useState<Selection>(() => new Set());
-  const [rootDropGroupId, setRootDropGroupId] = useState<number | null>(null);
+  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<number>>(() => {
+    const next = getCachedExpandedGroupIds();
+    if (activeGroupId != null) next.add(activeGroupId);
+    return next;
+  });
+  const [expandedFolderIds, setExpandedFolderIds] = useState<Set<number>>(() =>
+    getCachedExpandedFolderIds(),
+  );
+  const [foldersByGroup, setFoldersByGroup] = useState<Record<number, FileGroupFolderItem[]>>(
+    () => {
+      const initial: Record<number, FileGroupFolderItem[]> = {};
+      for (const id of getCachedExpandedGroupIds()) {
+        const cached = getCachedFileGroupFolders(id);
+        if (cached) initial[id] = cached;
+      }
+      return initial;
+    },
+  );
+  const [loadingGroupIds, setLoadingGroupIds] = useState<Set<number>>(() => new Set());
+  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
+
+  const expandedGroupsRef = useRef<Set<number>>(expandedGroupIds);
+  const lastAutoExpandedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    expandedGroupsRef.current = expandedGroupIds;
+    setCachedExpandedGroupIds(expandedGroupIds);
+  }, [expandedGroupIds]);
+
+  useEffect(() => {
+    setCachedExpandedFolderIds(expandedFolderIds);
+  }, [expandedFolderIds]);
+
+  useEffect(() => {
+    const onGlobalDragEnd = () => {
+      setDropTargetKey(null);
+    };
+    window.addEventListener('dragend', onGlobalDragEnd);
+    return () => {
+      window.removeEventListener('dragend', onGlobalDragEnd);
+    };
+  }, []);
+
+  // Автоматически раскрываем активный каталог при переключении.
+  useEffect(() => {
+    if (activeGroupId == null) return;
+    setExpandedGroupIds((prev) => {
+      if (prev.has(activeGroupId)) return prev;
+      const next = new Set(prev);
+      next.add(activeGroupId);
+      return next;
+    });
+  }, [activeGroupId]);
+
+  // Автоматически раскрываем каталог и всех предков текущей открытой папки.
+  useEffect(() => {
+    if (activeGroupId == null || panelFolderId == null || !activeFolders) {
+      lastAutoExpandedRef.current = null;
+      return;
+    }
+    if (!activeFolders.some((folder) => folder.id === panelFolderId)) return;
+
+    const ancestorIds = collectAncestorFolderIds(activeFolders, panelFolderId);
+    const key = `${activeGroupId}:${panelFolderId}:${ancestorIds.join(',')}`;
+    if (lastAutoExpandedRef.current === key) return;
+    lastAutoExpandedRef.current = key;
+
+    setExpandedGroupIds((prev) => {
+      if (prev.has(activeGroupId)) return prev;
+      const next = new Set(prev);
+      next.add(activeGroupId);
+      return next;
+    });
+
+    if (ancestorIds.length === 0) return;
+    setExpandedFolderIds((prev) => {
+      if (ancestorIds.every((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      for (const id of ancestorIds) next.add(id);
+      return next;
+    });
+  }, [activeFolders, activeGroupId, panelFolderId]);
+
+  const ensureGroupFoldersLoaded = useCallback(
+    (groupId: number, force = false) => {
+      if (groupId === activeGroupId) return;
+      if (!force) {
+        const cached = getCachedFileGroupFolders(groupId);
+        if (cached) {
+          setFoldersByGroup((prev) =>
+            prev[groupId] === cached ? prev : { ...prev, [groupId]: cached },
+          );
+          return;
+        }
+      }
+      setLoadingGroupIds((prev) => {
+        if (prev.has(groupId)) return prev;
+        const next = new Set(prev);
+        next.add(groupId);
+        return next;
+      });
+      void loadFileGroupFolders(groupId, { force })
+        .then((folders) => {
+          setFoldersByGroup((prev) => ({ ...prev, [groupId]: folders }));
+        })
+        .catch(() => {
+          // Если каталог недоступен, оставим список папок пустым.
+        })
+        .finally(() => {
+          setLoadingGroupIds((prev) => {
+            if (!prev.has(groupId)) return prev;
+            const next = new Set(prev);
+            next.delete(groupId);
+            return next;
+          });
+        });
+    },
+    [activeGroupId],
+  );
+
+  // Догружаем папки для всех ранее раскрытых неактивных каталогов (например, после перехода со страницы на страницу).
+  useEffect(() => {
+    for (const groupId of expandedGroupIds) {
+      if (groupId === activeGroupId) continue;
+      if (foldersByGroup[groupId] !== undefined) continue;
+      ensureGroupFoldersLoaded(groupId);
+    }
+  }, [activeGroupId, ensureGroupFoldersLoaded, expandedGroupIds, foldersByGroup]);
+
+  // Держим раскрытые неактивные каталоги в актуальном состоянии при обновлении/инвалидации кэша.
+  useEffect(() => {
+    return subscribeFileGroupDetailCache((changedGroupId) => {
+      if (changedGroupId === activeGroupId) return;
+      const cached = getCachedFileGroupFolders(changedGroupId);
+      if (cached) {
+        setFoldersByGroup((prev) => ({ ...prev, [changedGroupId]: cached }));
+      } else {
+        setFoldersByGroup((prev) => {
+          if (!(changedGroupId in prev)) return prev;
+          const next = { ...prev };
+          delete next[changedGroupId];
+          return next;
+        });
+        if (expandedGroupsRef.current.has(changedGroupId)) {
+          ensureGroupFoldersLoaded(changedGroupId, true);
+        }
+      }
+    });
+  }, [activeGroupId, ensureGroupFoldersLoaded]);
+
+  const toggleGroupExpanded = useCallback(
+    (groupId: number) => {
+      setExpandedGroupIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(groupId)) {
+          next.delete(groupId);
+        } else {
+          next.add(groupId);
+          ensureGroupFoldersLoaded(groupId);
+        }
+        return next;
+      });
+    },
+    [ensureGroupFoldersLoaded],
+  );
+
+  const toggleFolderExpanded = useCallback((folderId: number) => {
+    setExpandedFolderIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  }, []);
 
   const personalGroup = useMemo(() => groups.find((group) => group.personal) ?? null, [groups]);
   const sharedGroupsAll = useMemo(() => groups.filter((group) => !group.personal), [groups]);
@@ -107,165 +311,313 @@ export function FileGroupSidebar({
     [filteredShared],
   );
 
-  const folderTree = useMemo(
-    () => buildFolderTree([...activeFolders]),
-    [activeFolders],
+  const canCopyFolders = useMemo(
+    () =>
+      eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).some(
+        (group) => group.id !== activeGroupId,
+      ),
+    [activeGroupId, groups],
   );
 
-  const virtualRootNode = useMemo<FileGroupTreeNode>(
-    () => ({
-      id: 'root',
-      name: '',
-      kind: 'root',
-      parentId: null,
-      children: folderTree,
-    }),
-    [folderTree],
-  );
-
-  const selectedTreeKeys = useMemo<Selection>(
-    () => (panelFolderId != null ? new Set([folderKey(panelFolderId)]) : new Set()),
-    [panelFolderId],
-  );
-
-  const { dragAndDropHooks } = useDragAndDrop<string>({
-    isDisabled: !activeIsOwner || isMoving,
-    getItems: (keys) =>
-      [...keys].map((key) => ({
-        'text/plain': String(key),
-        [FILE_CARD_DRAG]: String(key),
-      })),
-    getDropOperation: (target) =>
-      target.type === 'item' &&
-      dropTargetFolderId(findTreeNode(virtualRootNode, String(target.key)), target.dropPosition) !== undefined
-        ? 'move'
-        : 'cancel',
-    onDrop: (event) => {
-      if (event.target.type !== 'item') return;
-      const targetFolderId = dropTargetFolderId(
-        findTreeNode(virtualRootNode, String(event.target.key)),
-        event.target.dropPosition,
-      );
-      if (targetFolderId === undefined) return;
-      const cardKeys = draggingKeysRef.current;
-      void Promise.all(
-        event.items.map(async (item) => {
-          if (item.kind !== 'text') return '';
-          const plain = await item.getText('text/plain').catch(() => '');
-          if (plain) return plain;
-          return item.getText(FILE_CARD_DRAG).catch(() => '');
-        }),
-      ).then((keys) => {
-        const resolved = keys
-          .flatMap((value) => value.split('\n'))
-          .map((value) => value.trim())
-          .filter(Boolean);
-        const finalKeys = resolved.length > 0 ? resolved : (cardKeys ?? []);
-        draggingKeysRef.current = null;
-        if (finalKeys.length === 0) return;
-        onMove(finalKeys, targetFolderId);
-      });
+  const handleGroupRootDragEnter = useCallback(
+    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      const currentKeys = draggingKeysRef.current ?? [];
+      if (!canDropKeysOnGroup(group, currentKeys, activeGroupId, activeIsOwner)) return;
+      event.preventDefault();
+      setDropTargetKey(`g:${group.id}`);
     },
-  });
+    [activeGroupId, activeIsOwner, isMoving, draggingKeysRef],
+  );
 
-  const handleTreeSelection = (keys: Selection) => {
-    if (keys === 'all') return;
-    const key = [...keys][0];
-    if (key == null) return;
-    const targetFolderId = folderIdFromKey(String(key));
-    if (targetFolderId !== undefined) {
-      onSelectFolder(targetFolderId);
-      onMobileShowContent();
-    }
-  };
+  const handleGroupRootDragOver = useCallback(
+    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      const currentKeys = draggingKeysRef.current ?? [];
+      if (!canDropKeysOnGroup(group, currentKeys, activeGroupId, activeIsOwner)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect =
+        group.id === activeGroupId || activeIsOwner ? 'move' : 'copy';
+      setDropTargetKey(`g:${group.id}`);
+    },
+    [activeGroupId, activeIsOwner, isMoving, draggingKeysRef],
+  );
 
-  const rootDropProps = (group: FileGroupSummary) => {
-    const canDropToRoot = group.id === activeGroupId && activeIsOwner && !isMoving;
-    if (!canDropToRoot) return {};
-    return {
-      onDragEnter: (event: DragEvent<HTMLElement>) => {
-        if (!event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-        event.preventDefault();
-        setRootDropGroupId(group.id);
-      },
-      onDragOver: (event: DragEvent<HTMLElement>) => {
-        if (!event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        setRootDropGroupId(group.id);
-      },
-      onDragLeave: (event: DragEvent<HTMLElement>) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && event.currentTarget.contains(next)) return;
-        setRootDropGroupId((current) => (current === group.id ? null : current));
-      },
-      onDrop: (event: DragEvent<HTMLElement>) => {
-        if (!event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-        event.preventDefault();
-        setRootDropGroupId(null);
-        const raw =
-          event.dataTransfer.getData(FILE_CARD_DRAG) ||
-          event.dataTransfer.getData('text/plain');
-        const keys = raw
-          .split('\n')
-          .map((value) => value.trim())
-          .filter(Boolean);
-        const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
-        draggingKeysRef.current = null;
-        if (resolved.length > 0) onMove(resolved, null);
-      },
-    };
-  };
+  const handleGroupRootDragLeave = useCallback((groupId: number, event: DragEvent<HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    const targetKey = `g:${groupId}`;
+    setDropTargetKey((current) => (current === targetKey ? null : current));
+  }, []);
 
-  const renderFolderTree = (groupId: number) => {
-    if (groupId !== activeGroupId || folderTree.length === 0) return null;
+  const handleGroupRootDrop = useCallback(
+    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      setDropTargetKey(null);
+      const resolved = readDraggedKeys(event, draggingKeysRef);
+      if (
+        resolved.length === 0 ||
+        !canDropKeysOnGroup(group, resolved, activeGroupId, activeIsOwner)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (group.id === activeGroupId) {
+        onMove(resolved, null);
+      } else {
+        onDropOnGroup(resolved, group, null);
+      }
+    },
+    [activeGroupId, activeIsOwner, draggingKeysRef, isMoving, onDropOnGroup, onMove],
+  );
+
+  const handleFolderDragStart = useCallback(
+    (folderId: number, event: DragEvent<HTMLElement>) => {
+      const key = folderKey(folderId);
+      draggingKeysRef.current = [key];
+      event.dataTransfer.setData('text/plain', key);
+      event.dataTransfer.setData(FILE_CARD_DRAG, key);
+      event.dataTransfer.effectAllowed = activeIsOwner ? 'copyMove' : 'copy';
+    },
+    [activeIsOwner, draggingKeysRef],
+  );
+
+  const handleFolderDragEnd = useCallback(() => {
+    setDropTargetKey(null);
+    requestAnimationFrame(() => {
+      draggingKeysRef.current = null;
+    });
+  }, [draggingKeysRef]);
+
+  const handleFolderDragEnter = useCallback(
+    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      const currentKeys = draggingKeysRef.current ?? [];
+      if (
+        !canDropKeysOnFolder(
+          group,
+          folderId,
+          currentKeys,
+          activeGroupId,
+          activeIsOwner,
+          activeFolders ?? [],
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      setDropTargetKey(`f:${group.id}:${folderId}`);
+    },
+    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving],
+  );
+
+  const handleFolderDragOver = useCallback(
+    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      const currentKeys = draggingKeysRef.current ?? [];
+      if (
+        !canDropKeysOnFolder(
+          group,
+          folderId,
+          currentKeys,
+          activeGroupId,
+          activeIsOwner,
+          activeFolders ?? [],
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      event.dataTransfer.dropEffect =
+        group.id === activeGroupId || activeIsOwner ? 'move' : 'copy';
+      setDropTargetKey(`f:${group.id}:${folderId}`);
+    },
+    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving],
+  );
+
+  const handleFolderDragLeave = useCallback(
+    (groupId: number, folderId: number, event: DragEvent<HTMLElement>) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && event.currentTarget.contains(next)) return;
+      const targetKey = `f:${groupId}:${folderId}`;
+      setDropTargetKey((current) => (current === targetKey ? null : current));
+    },
+    [],
+  );
+
+  const handleFolderDrop = useCallback(
+    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
+      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      setDropTargetKey(null);
+      const resolved = readDraggedKeys(event, draggingKeysRef);
+      if (
+        resolved.length === 0 ||
+        !canDropKeysOnFolder(
+          group,
+          folderId,
+          resolved,
+          activeGroupId,
+          activeIsOwner,
+          activeFolders ?? [],
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (group.id === activeGroupId) {
+        onMove(resolved, folderId);
+      } else {
+        onDropOnGroup(resolved, group, folderId);
+      }
+    },
+    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving, onDropOnGroup, onMove],
+  );
+
+  const renderFolderNodes = (
+    group: FileGroupSummary,
+    nodes: readonly FileGroupTreeNode[],
+    depth: number,
+  ) => {
+    const isActiveGroup = group.id === activeGroupId;
+    const canDragFolder = isActiveGroup && !isMoving && (activeIsOwner || canCopyFolders);
+
     return (
-      <div className="mt-1 pl-3">
-        <FileTree
-          aria-label="Папки каталога"
-          className="file-groups-tree w-full min-w-0 overflow-x-hidden"
-          dragAndDropHooks={dragAndDropHooks}
-          expandedKeys={expandedKeys}
-          items={folderTree}
-          selectedKeys={selectedTreeKeys}
-          selectionBehavior="replace"
-          selectionMode="single"
-          showGuideLines="hover"
-          size="sm"
-          onExpandedChange={setExpandedKeys}
-          onSelectionChange={handleTreeSelection}
-        >
-          {function renderItem(node: FileGroupTreeNode) {
-            const nodeFolderId = folderIdFromKey(node.id);
-            const dimmed =
-              typeof nodeFolderId === 'number' && movingFolderIds.includes(nodeFolderId);
-            return (
-              <FileTree.Item
-                className={dimmed ? 'opacity-40' : undefined}
-                icon={folderNodeIcon}
-                id={node.id}
-                textValue={node.name}
-                title={
-                  <span className="block min-w-0 truncate" title={node.name}>
+      <ul className="flex flex-col gap-0.5">
+        {nodes.map((node) => {
+          const nodeFolderId = folderIdFromKey(node.id);
+          if (typeof nodeFolderId !== 'number') return null;
+          const children = node.children ?? [];
+          const hasChildren = children.length > 0;
+          const isExpanded = expandedFolderIds.has(nodeFolderId);
+          const isSelected = isActiveGroup && panelFolderId === nodeFolderId;
+          const isDimmed = isActiveGroup && movingFolderIds.includes(nodeFolderId);
+          const isDropTarget = dropTargetKey === `f:${group.id}:${nodeFolderId}`;
+
+          return (
+            <li key={node.id} className="min-w-0">
+              <div
+                className={cn(
+                  'flex min-w-0 items-center gap-1 rounded-lg py-1 pr-2 text-sm transition-colors',
+                  isSelected
+                    ? 'bg-accent/12 text-foreground'
+                    : 'hover:bg-surface-secondary text-foreground/90',
+                  isDropTarget && 'bg-accent/15 ring-accent ring-2',
+                  isDimmed && 'pointer-events-none opacity-40',
+                )}
+                draggable={canDragFolder}
+                style={{ paddingLeft: `${0.25 + depth * 0.875}rem` }}
+                onDragEnd={canDragFolder ? handleFolderDragEnd : undefined}
+                onDragEnter={(event) => handleFolderDragEnter(group, nodeFolderId, event)}
+                onDragLeave={(event) => handleFolderDragLeave(group.id, nodeFolderId, event)}
+                onDragOver={(event) => handleFolderDragOver(group, nodeFolderId, event)}
+                onDragStart={
+                  canDragFolder ? (event) => handleFolderDragStart(nodeFolderId, event) : undefined
+                }
+                onDrop={(event) => handleFolderDrop(group, nodeFolderId, event)}
+              >
+                {hasChildren ? (
+                  <button
+                    aria-expanded={isExpanded}
+                    aria-label={
+                      isExpanded
+                        ? `Свернуть папку «${node.name}»`
+                        : `Раскрыть папку «${node.name}»`
+                    }
+                    className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded transition-colors"
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleFolderExpanded(nodeFolderId);
+                    }}
+                  >
+                    <ChevronRight
+                      className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
+                    />
+                  </button>
+                ) : (
+                  <span aria-hidden className="size-5 shrink-0" />
+                )}
+                <button
+                  aria-current={isSelected ? 'location' : undefined}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                  title={node.name}
+                  type="button"
+                  onClick={() => {
+                    if (isActiveGroup) {
+                      onSelectFolder(nodeFolderId);
+                    } else {
+                      onSelectGroupFolder(group, nodeFolderId);
+                    }
+                    onMobileShowContent();
+                  }}
+                >
+                  {isExpanded ? (
+                    <FolderOpen className="text-accent size-4 shrink-0" />
+                  ) : (
+                    <Folder className="text-accent size-4 shrink-0" />
+                  )}
+                  <span
+                    className={cn(
+                      'min-w-0 truncate text-sm leading-5',
+                      isSelected ? 'text-foreground font-semibold' : 'text-foreground/90 font-medium',
+                    )}
+                  >
                     {node.name}
                   </span>
-                }
-              >
-                {node.children && node.children.length > 0 ? (
-                  <Collection items={node.children}>{renderItem}</Collection>
-                ) : null}
-              </FileTree.Item>
-            );
-          }}
-        </FileTree>
-      </div>
+                </button>
+              </div>
+              {hasChildren && isExpanded ? renderFolderNodes(group, children, depth + 1) : null}
+            </li>
+          );
+        })}
+      </ul>
     );
+  };
+
+  const renderFolderTree = (group: FileGroupSummary) => {
+    if (!expandedGroupIds.has(group.id)) return null;
+
+    const isActive = group.id === activeGroupId;
+    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const folders = isActive
+      ? (activeFolders ?? undefined)
+      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+
+    if (!folders) {
+      if (isLoadingFolders) {
+        return (
+          <div className="text-muted flex items-center gap-1.5 py-1.5 pl-8 text-xs">
+            <Spinner color="accent" size="sm" />
+            <span>Загрузка папок…</span>
+          </div>
+        );
+      }
+      return null;
+    }
+
+    const treeNodes = buildFolderTree([...folders]);
+    if (treeNodes.length === 0) {
+      if (isActive) return null;
+      return <p className="text-muted/80 py-1 pl-8 text-[11px]">Папок нет</p>;
+    }
+
+    return <div className="mt-1 pl-3">{renderFolderNodes(group, treeNodes, 0)}</div>;
   };
 
   const renderCatalogRow = (group: FileGroupSummary) => {
     const isActive = group.id === activeGroupId;
     const isRootSelected = isActive && panelFolderId === null;
-    const isDropTarget = rootDropGroupId === group.id;
+    const isExpanded = expandedGroupIds.has(group.id);
+    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const isDropTarget = dropTargetKey === `g:${group.id}`;
+    const folders = isActive
+      ? (activeFolders ?? undefined)
+      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+    const knownFolderCount = folders?.length ?? group.folderCount;
+    const showChevron = knownFolderCount === undefined || knownFolderCount > 0;
     const subtitle = group.personal
       ? null
       : group.isOwner
@@ -278,7 +630,7 @@ export function FileGroupSidebar({
       <div key={group.id} className="min-w-0">
         <div
           className={cn(
-            'group relative flex min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 transition-colors',
+            'group relative flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-2 transition-colors',
             isRootSelected
               ? 'bg-accent/12 text-foreground'
               : isActive
@@ -286,10 +638,36 @@ export function FileGroupSidebar({
                 : 'hover:bg-surface-secondary text-foreground/90',
             isDropTarget && 'bg-accent/15 ring-accent ring-2',
           )}
-          {...rootDropProps(group)}
+          onDragEnter={(event) => handleGroupRootDragEnter(group, event)}
+          onDragLeave={(event) => handleGroupRootDragLeave(group.id, event)}
+          onDragOver={(event) => handleGroupRootDragOver(group, event)}
+          onDrop={(event) => handleGroupRootDrop(group, event)}
         >
+          {showChevron ? (
+            <button
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? `Свернуть папки «${group.name}»` : `Показать папки «${group.name}»`}
+              className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded transition-colors"
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleGroupExpanded(group.id);
+              }}
+            >
+              {isLoadingFolders ? (
+                <Spinner color="current" size="sm" />
+              ) : (
+                <ChevronRight
+                  className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
+                />
+              )}
+            </button>
+          ) : (
+            <span aria-hidden className="size-5 shrink-0" />
+          )}
+
           <button
-            className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
             type="button"
             onClick={() => {
               if (isActive) {
@@ -332,7 +710,19 @@ export function FileGroupSidebar({
             </span>
           </button>
 
-          {!group.personal ? (
+          {group.personal ? (
+            <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
+              <ButtonIcon
+                className="size-6 min-h-6 min-w-6"
+                label="Создать папку в «Мои файлы»"
+                size="sm"
+                variant="ghost"
+                onPress={() => onCreatePersonalFolder(group)}
+              >
+                <Plus className="size-3.5" />
+              </ButtonIcon>
+            </div>
+          ) : (
             <div
               className={cn(
                 'shrink-0 transition-opacity',
@@ -384,9 +774,9 @@ export function FileGroupSidebar({
                 </Dropdown.Popover>
               </Dropdown>
             </div>
-          ) : null}
+          )}
         </div>
-        {renderFolderTree(group.id)}
+        {renderFolderTree(group)}
       </div>
     );
   };

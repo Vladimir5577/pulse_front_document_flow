@@ -1,3 +1,4 @@
+import type { DocumentsFlowPrototypeVariant } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import type { IncomingDocumentListItemDto } from '@/types/features/documentsFlow';
 
 import {
@@ -14,8 +15,34 @@ import {
 } from './documentsFlowGridUtils';
 import type { DocumentsFlowGridColumn } from './documentsFlowGridTypes';
 
-export const INCOMING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<IncomingDocumentListItemDto>[] =
-  [
+function IncomingCompactMeta({ row }: { row: IncomingDocumentListItemDto }) {
+  const doc = row.document;
+  if (!doc) return null;
+
+  const roleLabel = row.role === 'executor' ? 'Исполнитель' : 'Получатель';
+  const author = doc.createdBy?.fullName;
+  const organization = doc.organization?.name ?? doc.organization?.path;
+  const description = doc.description?.trim();
+  const metaParts = [roleLabel, author, organization].filter(Boolean);
+
+  return (
+    <div className="text-muted mt-0.5 flex min-w-0 flex-col gap-0.5 pl-6 text-xs">
+      {metaParts.length > 0 ? (
+        <span className="truncate">{metaParts.join(' · ')}</span>
+      ) : null}
+      {description ? (
+        <span className="line-clamp-1 break-words opacity-85">{description}</span>
+      ) : null}
+    </div>
+  );
+}
+
+export function buildIncomingDocumentsGridColumns(
+  variant: DocumentsFlowPrototypeVariant = 'A',
+): DocumentsFlowGridColumn<IncomingDocumentListItemDto>[] {
+  const showInlineMeta = variant === 'C';
+
+  return [
     {
       id: 'id',
       header: 'ID',
@@ -33,13 +60,16 @@ export const INCOMING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<IncomingDo
       isRowHeader: true,
       align: 'start',
       allowsSorting: true,
-      minWidth: 180,
+      minWidth: showInlineMeta ? 240 : 180,
       sortFn: (a, b) => compareStrings(a.document?.name, b.document?.name),
       cell: (row) => (
-        <DocumentNameCell
-          name={row.document?.name}
-          typeName={row.document?.documentType?.name}
-        />
+        <div className="flex min-w-0 flex-col">
+          <DocumentNameCell
+            name={row.document?.name}
+            typeName={row.document?.documentType?.name}
+          />
+          {showInlineMeta ? <IncomingCompactMeta row={row} /> : null}
+        </div>
       ),
     },
     {
@@ -114,3 +144,7 @@ export const INCOMING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<IncomingDo
       cell: (row) => formatDocumentDate(row.document?.createdAt),
     },
   ];
+}
+
+export const INCOMING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<IncomingDocumentListItemDto>[] =
+  buildIncomingDocumentsGridColumns('A');

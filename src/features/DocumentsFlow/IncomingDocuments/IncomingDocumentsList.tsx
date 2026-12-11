@@ -1,23 +1,59 @@
 'use client';
 
-import { ArrowRotateRight, File, Funnel, Xmark } from '@gravity-ui/icons';
+import {
+  ArrowRotateRight,
+  ArrowUpRightFromSquare,
+  Check,
+  ClockArrowRotateLeft,
+  Copy,
+  Eye,
+  File,
+  Funnel,
+  LayoutSideContentRight,
+  Link,
+  PersonXmark,
+  Xmark,
+} from '@gravity-ui/icons';
 import { Chip, Label, Spinner } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
+import { toast } from '@/components/Toast';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
-import { fetchIncomingDocuments } from '@/redux/documentsFlow/documentsFlowThunk';
-import type { IncomingDocumentsFilters } from '@/types/features/documentsFlow';
+import {
+  fetchIncomingDocument,
+  fetchIncomingDocuments,
+  leaveDocumentExecutor,
+  updateIncomingRecipientStatus,
+} from '@/redux/documentsFlow/documentsFlowThunk';
+import type {
+  IncomingDocumentListItemDto,
+  IncomingDocumentsFilters,
+} from '@/types/features/documentsFlow';
 
+import { buildDocumentHistoryUrl } from '../DocumentHistory/documentHistoryUtils';
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
-import { INCOMING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/incomingDocumentsGridColumns';
+import { buildIncomingDocumentsGridColumns } from '../DocumentsFlowDataGrid/incomingDocumentsGridColumns';
 import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowDateFilter } from '../DocumentsFlowDateFilter';
+import {
+  buildIncomingPreviewData,
+  copyTextToClipboard,
+  type DocumentContextMenuAction,
+  DocumentQuickPreviewModal,
+  DocumentRowContextMenu,
+  DocumentRowHoverPreview,
+  PrototypeVariantSwitcher,
+  useDocumentsFlowPrototypeVariant,
+  useTableRowInteractions,
+} from '../DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
 import {
   type IncomingAdvancedFilterKey,
@@ -27,6 +63,7 @@ import {
 type IncomingDocumentsListProps = {
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
+  onClearSelection?: () => void;
 };
 
 type FilterChip = {
@@ -59,11 +96,22 @@ function buildAdvancedFilterChips(filters: IncomingDocumentsFilters): FilterChip
 export function IncomingDocumentsList({
   selectedDocumentId,
   onSelectDocument,
+  onClearSelection,
 }: IncomingDocumentsListProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const confirmDialog = useConfirm();
+
   const { items, pagination, loading, error, page } = useAppSelector(
     (state) => state.documentsFlow.inDocuments,
   );
+  const incomingDetailData = useAppSelector(
+    (state) => state.documentsFlow.incomingDetail.data,
+  );
+  const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
+
+  const { variant } = useDocumentsFlowPrototypeVariant();
+  const [quickPreviewRow, setQuickPreviewRow] = useState<IncomingDocumentListItemDto | null>(null);
 
   const {
     filters,
@@ -84,6 +132,27 @@ export function IncomingDocumentsList({
 
   const filterChips = useMemo(() => buildAdvancedFilterChips(filters), [filters]);
   const advancedCount = filterChips.length;
+
+  const isRowInteractive = useCallback(
+    (row: IncomingDocumentListItemDto) => row.document != null,
+    [],
+  );
+
+  const {
+    hoveredRow,
+    contextMenuRow,
+    handleRowPointerEnter,
+    handleRowPointerLeave,
+    handleHoverCardPointerEnter,
+    handleHoverCardPointerLeave,
+    handleRowContextMenu,
+    closeContextMenu,
+    dismissHoverPreview,
+  } = useTableRowInteractions<IncomingDocumentListItemDto>({
+    data: items,
+    isInteractive: isRowInteractive,
+    isModalOpen: quickPreviewRow !== null,
+  });
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -106,15 +175,205 @@ export function IncomingDocumentsList({
 
   const handleRowSelect = useCallback(
     (key: string | number) => {
+      dismissHoverPreview();
       const row = items.find((item) => String(item.recipientId) === String(key));
       const docId = row?.document?.id;
-      if (docId != null) onSelectDocument(docId);
+      if (docId == null || !row) return;
+      if (variant === 'B') {
+        setQuickPreviewRow(row);
+        return;
+      }
+      onSelectDocument(docId);
     },
-    [items, onSelectDocument],
+    [dismissHoverPreview, items, onSelectDocument, variant],
   );
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const columns = useVisibleDocumentsFlowColumns(INCOMING_DOCUMENTS_GRID_COLUMNS, breakpoints);
+  const gridColumns = useMemo(
+    () => buildIncomingDocumentsGridColumns(variant),
+    [variant],
+  );
+  const columns = useVisibleDocumentsFlowColumns(gridColumns, breakpoints);
+
+  const activeQuickPreviewRow = useMemo(() => {
+    if (!quickPreviewRow) return null;
+    return (
+      items.find((item) => item.recipientId === quickPreviewRow.recipientId) ?? quickPreviewRow
+    );
+  }, [items, quickPreviewRow]);
+
+  const hoverPreviewData = useMemo(() => {
+    if (!hoveredRow) return null;
+    const docId = hoveredRow.item.document?.id;
+    const matchedDetail =
+      docId != null && incomingDetailData?.document.id === docId ? incomingDetailData : null;
+    return buildIncomingPreviewData(hoveredRow.item, matchedDetail);
+  }, [hoveredRow, incomingDetailData]);
+
+  const quickPreviewData = useMemo(() => {
+    if (!activeQuickPreviewRow) return null;
+    const docId = activeQuickPreviewRow.document?.id;
+    const matchedDetail =
+      docId != null && incomingDetailData?.document.id === docId ? incomingDetailData : null;
+    return buildIncomingPreviewData(activeQuickPreviewRow, matchedDetail);
+  }, [activeQuickPreviewRow, incomingDetailData]);
+
+  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+    const contextRow = contextMenuRow?.item ?? null;
+    const contextDoc = contextRow?.document ?? null;
+    if (!contextRow || !contextDoc) return [];
+
+    const docId = contextDoc.id;
+    const actions: DocumentContextMenuAction[] = [
+      {
+        id: 'open-panel',
+        label: 'Открыть в правой панели',
+        icon: LayoutSideContentRight,
+        section: 'primary',
+        onSelect: () => onSelectDocument(docId),
+      },
+      {
+        id: 'quick-preview',
+        label: 'Быстрый просмотр карточки',
+        description: 'Без отметки «Просмотрен»',
+        icon: Eye,
+        section: 'primary',
+        onSelect: () => setQuickPreviewRow(contextRow),
+      },
+      {
+        id: 'open-new-tab',
+        label: 'Открыть в новой вкладке',
+        icon: ArrowUpRightFromSquare,
+        section: 'primary',
+        onSelect: () => {
+          window.open(`/document-in/${docId}`, '_blank', 'noopener,noreferrer');
+        },
+      },
+    ];
+
+    const matchedDetail =
+      incomingDetailData?.document.id === docId ? incomingDetailData : null;
+    if (
+      matchedDetail?.permissions?.canChangeRecipientStatus &&
+      matchedDetail.allowedRecipientStatuses.length > 0
+    ) {
+      const currentStatus =
+        matchedDetail.userRecipient?.status ?? contextRow.recipientStatus ?? null;
+      for (const choice of matchedDetail.allowedRecipientStatuses) {
+        const isCurrent = choice.value === currentStatus;
+        actions.push({
+          id: `status-${choice.value}`,
+          label: `Статус: ${choice.label}`,
+          description: isCurrent ? 'Текущий статус' : undefined,
+          icon: Check,
+          disabled: isCurrent,
+          section: 'domain',
+          onSelect: async () => {
+            try {
+              await dispatch(
+                updateIncomingRecipientStatus(docId, { status: choice.value }),
+              );
+              toast.success('Статус обновлён');
+            } catch {
+              // apiFetch toast
+            }
+          },
+        });
+      }
+    }
+
+    if (currentUserId) {
+      actions.push({
+        id: 'history',
+        label: 'История моих статусов',
+        icon: ClockArrowRotateLeft,
+        section: 'domain',
+        onSelect: () => {
+          router.push(buildDocumentHistoryUrl('incoming', docId, currentUserId));
+        },
+      });
+    }
+
+    actions.push(
+      {
+        id: 'copy-link',
+        label: 'Копировать ссылку на документ',
+        icon: Link,
+        section: 'secondary',
+        onSelect: () => {
+          const url = `${window.location.origin}/document-in/${docId}`;
+          void copyTextToClipboard(url, 'Ссылка на документ скопирована');
+        },
+      },
+      {
+        id: 'copy-title',
+        label: 'Копировать № и название',
+        icon: Copy,
+        section: 'secondary',
+        onSelect: () => {
+          void copyTextToClipboard(`#${docId} — ${contextDoc.name}`, 'Номер и название скопированы');
+        },
+      },
+    );
+
+    if (contextRow.role === 'executor') {
+      actions.push({
+        id: 'leave-executor',
+        label: 'Убрать себя из исполнителей',
+        icon: PersonXmark,
+        variant: 'danger',
+        section: 'danger',
+        onSelect: async () => {
+          const ok = await confirmDialog({
+            title: 'Удалить себя из исполнителей?',
+            message:
+              'Вы перестанете быть исполнителем. Если вы не получатель, документ пропадёт из входящих.',
+            confirmLabel: 'Удалить себя',
+            danger: true,
+          });
+          if (!ok) return;
+
+          const detailSnapshot =
+            incomingDetailData?.document.id === docId ? incomingDetailData : null;
+          const hasOtherIncomingRow = items.some(
+            (item) => item.document?.id === docId && item.recipientId !== contextRow.recipientId,
+          );
+
+          try {
+            await dispatch(leaveDocumentExecutor(docId));
+            toast.success('Вы удалены из исполнителей');
+            if (docId === selectedDocumentId) {
+              const stays = detailSnapshot
+                ? detailSnapshot.permissions.canEdit ||
+                  detailSnapshot.document.createdBy?.id === currentUserId ||
+                  detailSnapshot.recipients.some((row) => row.user?.id === currentUserId)
+                : hasOtherIncomingRow;
+              if (stays) {
+                void dispatch(fetchIncomingDocument(docId));
+              } else {
+                onClearSelection?.();
+              }
+            }
+          } catch {
+            // apiFetch toast
+          }
+        },
+      });
+    }
+
+    return actions;
+  }, [
+    confirmDialog,
+    contextMenuRow,
+    currentUserId,
+    dispatch,
+    incomingDetailData,
+    items,
+    onClearSelection,
+    onSelectDocument,
+    router,
+    selectedDocumentId,
+  ]);
 
   const totalPages = pagination?.total_pages ?? 1;
   const currentPage = pagination?.current_page ?? page;
@@ -260,7 +519,11 @@ export function IncomingDocumentsList({
               data={items}
               disabledKeys={disabledKeys}
               getRowId={(row) => row.recipientId}
+              isRowInteractive={isRowInteractive}
               selectedRowKeys={selectedRowKeys}
+              onRowContextMenu={handleRowContextMenu}
+              onRowPointerEnter={handleRowPointerEnter}
+              onRowPointerLeave={handleRowPointerLeave}
               onRowSelect={handleRowSelect}
             />
           ) : null}
@@ -277,6 +540,69 @@ export function IncomingDocumentsList({
           />
         ) : null}
       </Widget>
+
+      <DocumentRowHoverPreview
+        anchorRect={hoveredRow?.anchorRect ?? null}
+        data={hoverPreviewData}
+        pointer={hoveredRow?.pointer ?? null}
+        variant={variant}
+        onCopyId={() => {
+          const doc = hoveredRow?.item.document;
+          if (!doc) return;
+          void copyTextToClipboard(`#${doc.id} — ${doc.name}`, 'Номер и название скопированы');
+        }}
+        onOpenPanel={() => {
+          const docId = hoveredRow?.item.document?.id;
+          dismissHoverPreview();
+          if (docId != null) onSelectDocument(docId);
+        }}
+        onOpenQuickPreview={() => {
+          if (!hoveredRow) return;
+          const row = hoveredRow.item;
+          dismissHoverPreview();
+          setQuickPreviewRow(row);
+        }}
+        onPointerEnter={handleHoverCardPointerEnter}
+        onPointerLeave={handleHoverCardPointerLeave}
+      />
+
+      <DocumentRowContextMenu
+        actions={contextMenuActions}
+        isOpen={contextMenuRow !== null}
+        position={contextMenuRow?.position ?? null}
+        title={
+          contextMenuRow?.item.document
+            ? `#${contextMenuRow.item.document.id} ${contextMenuRow.item.document.name}`
+            : undefined
+        }
+        onClose={closeContextMenu}
+      />
+
+      <DocumentQuickPreviewModal
+        data={quickPreviewData}
+        isOpen={activeQuickPreviewRow !== null}
+        onCopyTitle={
+          activeQuickPreviewRow?.document
+            ? () => {
+              const doc = activeQuickPreviewRow.document!;
+              void copyTextToClipboard(
+                `#${doc.id} — ${doc.name}`,
+                'Номер и название скопированы',
+              );
+            }
+            : undefined
+        }
+        onOpenChange={(open) => {
+          if (!open) setQuickPreviewRow(null);
+        }}
+        onOpenPanel={
+          activeQuickPreviewRow?.document
+            ? () => onSelectDocument(activeQuickPreviewRow.document!.id)
+            : undefined
+        }
+      />
+
+      <PrototypeVariantSwitcher />
     </div>
   );
 }

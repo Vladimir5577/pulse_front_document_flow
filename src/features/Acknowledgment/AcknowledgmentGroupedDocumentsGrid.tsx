@@ -2,7 +2,7 @@
 
 import { ChevronDown } from '@gravity-ui/icons';
 import type { DataGridColumn, DataGridSortDescriptor } from '@heroui-pro/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type MouseEvent } from 'react';
 
 import { DocumentsFlowDocumentsGrid } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { cn } from '@/lib/utils';
@@ -94,6 +94,14 @@ type AcknowledgmentGroupedDocumentsGridProps = {
   columns: DataGridColumn<AckDocument>[];
   documents: AckDocument[];
   selectedDocumentId: number | null;
+  isRowInteractive?: (document: AckDocument) => boolean;
+  onRowContextMenu?: (document: AckDocument, event: MouseEvent<HTMLElement>) => void;
+  onRowPointerEnter?: (
+    document: AckDocument,
+    rowElement: HTMLElement,
+    pointer: { x: number; y: number },
+  ) => void;
+  onRowPointerLeave?: () => void;
   onSelectDocument: (documentId: number) => void;
 };
 
@@ -102,6 +110,10 @@ export function AcknowledgmentGroupedDocumentsGrid({
   columns,
   documents,
   selectedDocumentId,
+  isRowInteractive,
+  onRowContextMenu,
+  onRowPointerEnter,
+  onRowPointerLeave,
   onSelectDocument,
 }: AcknowledgmentGroupedDocumentsGridProps) {
   const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
@@ -164,14 +176,48 @@ export function AcknowledgmentGroupedDocumentsGrid({
     return new Set([selectedDocumentId]);
   }, [selectedDocumentId]);
 
+  const handleIsRowInteractive = useCallback(
+    (row: AckGroupedGridRow) => {
+      if (isAckGroupHeader(row)) return false;
+      return isRowInteractive ? isRowInteractive(row) : true;
+    },
+    [isRowInteractive],
+  );
+
+  const handleRowContextMenu = useMemo(
+    () =>
+      onRowContextMenu
+        ? (row: AckGroupedGridRow, event: MouseEvent<HTMLElement>) => {
+          if (isAckGroupHeader(row)) return;
+          onRowContextMenu(row, event);
+        }
+        : undefined,
+    [onRowContextMenu],
+  );
+
+  const handleRowPointerEnter = useMemo(
+    () =>
+      onRowPointerEnter
+        ? (row: AckGroupedGridRow, rowElement: HTMLElement, pointer: { x: number; y: number }) => {
+          if (isAckGroupHeader(row)) return;
+          onRowPointerEnter(row, rowElement, pointer);
+        }
+        : undefined,
+    [onRowPointerEnter],
+  );
+
   return (
     <DocumentsFlowDocumentsGrid
       ariaLabel={ariaLabel}
       columns={groupedColumns}
       data={rows}
       getRowId={(row) => row.id}
+      isRowInteractive={handleIsRowInteractive}
       selectedRowKeys={selectedRowKeys}
       sortDescriptor={sortDescriptor}
+      onRowContextMenu={handleRowContextMenu}
+      onRowPointerEnter={handleRowPointerEnter}
+      onRowPointerLeave={onRowPointerLeave}
       onSortChange={setSortDescriptor}
       onRowSelect={(key) => {
         const id = String(key);

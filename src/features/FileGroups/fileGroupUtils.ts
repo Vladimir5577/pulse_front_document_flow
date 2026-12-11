@@ -1,4 +1,4 @@
-import type { FileGroupFileItem, FileGroupFolderItem } from './api';
+import type { FileGroupFileItem, FileGroupFolderItem, FileGroupSummary } from './api';
 
 /** Свой тип переноса внутри каталога. Не `Files`, иначе панель примет его за загрузку с диска. */
 export const FILE_CARD_DRAG = 'application/x-file-group-file';
@@ -318,6 +318,34 @@ export function buildFolderTree(folders: FileGroupFolderItem[]): FileGroupTreeNo
   return build(null);
 }
 
+export type FlatFolderNode = {
+  id: number;
+  name: string;
+  depth: number;
+};
+
+/** Плоский список папок с глубиной вложенности для списков выбора папки назначения. */
+export function flattenFolderList(folders: readonly FileGroupFolderItem[]): FlatFolderNode[] {
+  const byParent = new Map<number | null, FileGroupFolderItem[]>();
+  for (const folder of folders) {
+    const list = byParent.get(folder.parentId);
+    if (list) list.push(folder);
+    else byParent.set(folder.parentId, [folder]);
+  }
+  const result: FlatFolderNode[] = [];
+  const seen = new Set<number>();
+  const walk = (parentId: number | null, depth: number) => {
+    for (const folder of byParent.get(parentId) ?? []) {
+      if (seen.has(folder.id)) continue;
+      seen.add(folder.id);
+      result.push({ id: folder.id, name: folder.name, depth });
+      walk(folder.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return result;
+}
+
 /** Текстовый путь к каждой папке (`Договоры / 2026`) для отображения в результатах поиска. */
 export function buildFolderPathMap(folders: readonly FileGroupFolderItem[]): Map<number, string> {
   const byId = new Map<number, FileGroupFolderItem>();
@@ -364,6 +392,27 @@ export function collectDescendantFolderIds(
     }
   }
   return result;
+}
+
+/** Все предки папки от ближайшего родителя к корню (без самой папки). */
+export function collectAncestorFolderIds(
+  folders: readonly FileGroupFolderItem[],
+  folderId: number,
+): number[] {
+  const byId = new Map<number, FileGroupFolderItem>();
+  for (const folder of folders) byId.set(folder.id, folder);
+
+  const ancestors: number[] = [];
+  const seen = new Set<number>([folderId]);
+  let current = byId.get(folderId)?.parentId ?? null;
+  while (current != null && !seen.has(current)) {
+    seen.add(current);
+    const parent = byId.get(current);
+    if (!parent) break;
+    ancestors.push(parent.id);
+    current = parent.parentId;
+  }
+  return ancestors;
 }
 
 /** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */
@@ -429,6 +478,138 @@ export function dropTargetFolderId(
   if (!node) return undefined;
   if (node.kind === 'file') return node.parentId;
   return folderIdFromKey(node.id);
+}
+
+export function canGroupUpload(group: FileGroupSummary): boolean {
+  return Boolean(group.personal || group.isOwner || group.canUpload);
+}
+
+function transferGroupTier(group: FileGroupSummary): number {
+  if (group.personal) return 0;
+  if (group.isOwner) return 1;
+  if (group.canUpload) return 2;
+  return 3;
+}
+
+export function sortTransferTargetGroups(
+  groups: readonly FileGroupSummary[],
+): FileGroupSummary[] {
+  return [...groups].sort((a, b) => transferGroupTier(a) - transferGroupTier(b));
+}
+
+export function eligibleTransferGroups(
+  groups: readonly FileGroupSummary[],
+  options: { mode: 'copy' | 'move'; hasFolders: boolean },
+): FileGroupSummary[] {
+  return sortTransferTargetGroups(groups).filter((group) =>
+    options.hasFolders ? Boolean(group.personal || group.isOwner) : canGroupUpload(group),
+  );
+}
+
+export function canDropKeysOnGroup(
+  targetGroup: FileGroupSummary,
+  keys: readonly string[],
+  activeGroupId: number | null,
+  activeIsOwner: boolean,
+): boolean {
+  if (targetGroup.id === activeGroupId) {
+    return activeIsOwner;
+  }
+  const hasFolders = keys.some((key) => folderIdFromKey(key) != null);
+  return hasFolders
+    ? Boolean(targetGroup.personal || targetGroup.isOwner)
+    : canGroupUpload(targetGroup);
+}
+
+export function canDropKeysOnFolder(
+  targetGroup: FileGroupSummary,
+  targetFolderId: number,
+  keys: readonly string[],
+  activeGroupId: number | null,
+  activeIsOwner: boolean,
+  activeFolders: readonly FileGroupFolderItem[],
+): boolean {
+  if (!canDropKeysOnGroup(targetGroup, keys, activeGroupId, activeIsOwner)) {
+    return false;
+  }
+  if (targetGroup.id !== activeGroupId) {
+    return true;
+  }
+  for (const key of keys) {
+    const draggedFolderId = folderIdFromKey(key);
+    if (draggedFolderId == null) continue;
+    if (collectDescendantFolderIds(activeFolders, draggedFolderId).has(targetFolderId)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function prepareTransferIds({
+  mode,
+  keys,
+  sameGroup,
+  targetFolderId,
+  folders,
+  files,
+}: {
+  mode: 'copy' | 'move';
+  keys: readonly string[];
+  sameGroup: boolean;
+  targetFolderId: number | null;
+  folders: readonly FileGroupFolderItem[];
+  files: readonly FileGroupFileItem[];
+}): { folderIds: number[]; fileIds: number[] } {
+  const rawFolderIds = [...new Set(
+    keys
+      .map(folderIdFromKey)
+      .filter((id): id is number => typeof id === 'number'),
+  )];
+  const rawFileIds = [...new Set(
+    keys
+      .map(fileIdFromKey)
+      .filter((id): id is number => typeof id === 'number'),
+  )];
+
+  const folderById = new Map(folders.map((folder) => [folder.id, folder]));
+  const rawFolderSet = new Set(rawFolderIds);
+  let topFolders = rawFolderIds.filter((id) => {
+    const seen = new Set<number>([id]);
+    let parentId = folderById.get(id)?.parentId ?? null;
+    while (parentId !== null && !seen.has(parentId)) {
+      if (rawFolderSet.has(parentId)) return false;
+      seen.add(parentId);
+      parentId = folderById.get(parentId)?.parentId ?? null;
+    }
+    return true;
+  });
+
+  const subtreeFolderIds = new Set<number>();
+  for (const id of topFolders) {
+    for (const descendantId of collectDescendantFolderIds(folders, id)) {
+      subtreeFolderIds.add(descendantId);
+    }
+  }
+
+  const fileById = new Map(files.map((file) => [file.id, file]));
+  let topFiles = rawFileIds.filter((id) => {
+    const file = fileById.get(id);
+    return !file || file.folderId === null || !subtreeFolderIds.has(file.folderId);
+  });
+
+  if (mode === 'move' && sameGroup) {
+    topFolders = topFolders.filter((id) => {
+      if (id === targetFolderId) return false;
+      const current = folderById.get(id);
+      return !current || (current.parentId ?? null) !== targetFolderId;
+    });
+    topFiles = topFiles.filter((id) => {
+      const current = fileById.get(id);
+      return !current || (current.folderId ?? null) !== targetFolderId;
+    });
+  }
+
+  return { folderIds: topFolders, fileIds: topFiles };
 }
 
 

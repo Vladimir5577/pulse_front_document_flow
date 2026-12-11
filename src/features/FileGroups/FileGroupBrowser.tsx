@@ -9,6 +9,7 @@ import {
   BarsDescendingAlignLeft,
   ChevronRight,
   CloudArrowUpIn,
+  Copy,
   CrownDiamond,
   EllipsisVertical,
   FileLetterP,
@@ -29,7 +30,6 @@ import {
   Persons,
   PersonXmark,
   Plus,
-  Shapes3,
   SquareCheck,
   TrashBin,
 } from '@gravity-ui/icons';
@@ -73,7 +73,10 @@ import {
   fileGroupFileContentUrl,
   type FileGroupCreatableFormat,
   type FileGroupFileItem,
+  type FileGroupSummary,
+  type FileGroupTransferMode,
 } from './api';
+import { DiagramIcon } from './DiagramIcon';
 import { FileGroupContent } from './FileGroupContent';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupMoveDialog } from './FileGroupMoveDialog';
@@ -81,6 +84,7 @@ import {
   ACCEPTED_EXTENSIONS,
   FILE_CARD_DRAG,
   buildFolderPathMap,
+  eligibleTransferGroups,
   fileIdFromKey,
   fileKey,
   fileKind,
@@ -104,7 +108,7 @@ import { FileGroupWritersDialog } from './FileGroupWritersDialog';
 import {
   CREATE_FILE_PROMPTS,
   TEMPLATE_LABEL,
-  type ActiveMove,
+  type ActiveTransfer,
   type useFileGroupCatalog,
 } from './useFileGroupCatalog';
 
@@ -146,11 +150,11 @@ function readAutofillPreference(): boolean {
   }
 }
 
-function moveSubject(move: ActiveMove): string {
-  if (move.names.length <= 1) return move.names[0] ?? 'файл';
+function transferSubject(transfer: ActiveTransfer): string {
+  if (transfer.names.length <= 1) return transfer.names[0] ?? 'файл';
   const parts: string[] = [];
-  if (move.folderIds.length > 0) parts.push(foldersLabel(move.folderIds.length));
-  if (move.fileIds.length > 0) parts.push(filesLabel(move.fileIds.length));
+  if (transfer.folderIds.length > 0) parts.push(foldersLabel(transfer.folderIds.length));
+  if (transfer.fileIds.length > 0) parts.push(filesLabel(transfer.fileIds.length));
   return parts.join(' и ');
 }
 
@@ -165,6 +169,7 @@ function selectionSubject(keys: readonly string[]): string {
 
 type FileGroupBrowserProps = {
   catalog: ReturnType<typeof useFileGroupCatalog>;
+  groups: readonly FileGroupSummary[];
   isLg: boolean;
   draggingKeysRef: MutableRefObject<string[] | null>;
   onBackToSidebar: () => void;
@@ -173,6 +178,7 @@ type FileGroupBrowserProps = {
 
 export function FileGroupBrowser({
   catalog,
+  groups,
   isLg,
   draggingKeysRef,
   onBackToSidebar,
@@ -186,7 +192,7 @@ export function FileGroupBrowser({
     uploading,
     creating,
     templateAction,
-    moving,
+    transferring,
     panelFolderId,
     parentFolderId,
     path,
@@ -202,6 +208,7 @@ export function FileGroupBrowser({
     goHistory,
     downloadFile,
     uploadFiles,
+    handleTransfer,
     handleMove,
     handleCreateFolder,
     handleCreateFile,
@@ -226,7 +233,12 @@ export function FileGroupBrowser({
   const [groupNameOpen, setGroupNameOpen] = useState(false);
   const [groupNameDraft, setGroupNameDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
-  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [transferDialog, setTransferDialog] = useState<{
+    mode: FileGroupTransferMode;
+    keys: string[];
+    subjectLabel: string;
+    fromMultiSelect: boolean;
+  } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [contentView, setContentView] = useState<FileGroupContentView>('list');
@@ -307,6 +319,27 @@ export function FileGroupBrowser({
     return detail.files.filter((file) => file.folderId === panelFolderId);
   }, [detail, isSearching, panelFolderId, trimmedQuery]);
 
+  useEffect(() => {
+    if (!detail) return;
+    const validKeys = new Set<string>([
+      ...visibleFoldersRaw.map((folder) => folderKey(folder.id)),
+      ...visibleFilesRaw.map((file) => fileKey(file.id)),
+    ]);
+    setPickedKeys((prev) => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      for (const key of prev) {
+        if (validKeys.has(key)) {
+          next.add(key);
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [detail, visibleFilesRaw, visibleFoldersRaw]);
+
   const sortedFolders = useMemo(
     () =>
       sortFileGroupFolders(visibleFoldersRaw, contentSort, (id) => {
@@ -320,6 +353,43 @@ export function FileGroupBrowser({
     () => sortFileGroupFiles(visibleFilesRaw, contentSort),
     [contentSort, visibleFilesRaw],
   );
+
+  const personalGroup = useMemo(
+    () => groups.find((group) => group.personal) ?? null,
+    [groups],
+  );
+
+  const canCopyFiles = useMemo(
+    () => eligibleTransferGroups(groups, { mode: 'copy', hasFolders: false }).length > 0,
+    [groups],
+  );
+
+  const canCopyFolders = useMemo(
+    () => eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).length > 0,
+    [groups],
+  );
+
+  const effectiveCurrentFolderId = useMemo<number | null | undefined>(() => {
+    if (!transferDialog || !detail) return panelFolderId;
+    const locations = new Set<number | null>();
+    for (const key of transferDialog.keys) {
+      const fId = folderIdFromKey(key);
+      if (typeof fId === 'number') {
+        const folder = detail.folders.find((item) => item.id === fId);
+        if (folder) locations.add(folder.parentId ?? null);
+        continue;
+      }
+      const dId = fileIdFromKey(key);
+      if (typeof dId === 'number') {
+        const file = detail.files.find((item) => item.id === dId);
+        if (file) locations.add(file.folderId ?? null);
+      }
+    }
+    if (locations.size === 1) {
+      return [...locations][0];
+    }
+    return undefined;
+  }, [detail, panelFolderId, transferDialog]);
 
   const togglePicked = useCallback((key: string) => {
     setPickedKeys((prev) => {
@@ -434,7 +504,7 @@ export function FileGroupBrowser({
   );
 
   const crumbDropProps = (targetFolderId: number | null, crumbKey: string) => {
-    if (!detail?.group.isOwner || moving !== null) return {};
+    if (!detail?.group.isOwner || transferring !== null) return {};
     return {
       onDragEnter: (event: DragEvent<HTMLElement>) => {
         if (!isInternalDrag(event)) return;
@@ -517,13 +587,14 @@ export function FileGroupBrowser({
   const owner = detail.group.isOwner;
   const isPersonal = detail.group.personal === true;
   const canUpload = detail.group.canUpload;
+  const personalGroupAvailable = personalGroup !== null && !isPersonal;
+  const canCopyAny = canCopyFiles || canCopyFolders;
   const isEmpty = sortedFolders.length === 0 && sortedFiles.length === 0;
   const currentTitle = panelFolderId ? (path.at(-1)?.name ?? detail.group.name) : detail.group.name;
   const hasAnyInCatalog = detail.folders.length > 0 || detail.files.length > 0;
   const pickedArray = [...pickedKeys];
-  const movingFolderIdsForDialog = pickedArray
-    .map(folderIdFromKey)
-    .filter((id): id is number => typeof id === 'number');
+  const pickedHasFolders = pickedArray.some((key) => folderIdFromKey(key) != null);
+  const canCopySelection = pickedHasFolders ? canCopyFolders : canCopyFiles;
 
   const panelContentsLabel = isSearching
     ? `Найдено: ${sortedFolders.length + sortedFiles.length}`
@@ -703,7 +774,7 @@ export function FileGroupBrowser({
               aria-label="Загрузить файл"
               size="sm"
               variant="primary"
-              isDisabled={uploading > 0 || moving !== null}
+              isDisabled={uploading > 0 || transferring !== null}
               isPending={uploading > 0}
               onPress={() => fileInputRef.current?.click()}
             >
@@ -725,7 +796,7 @@ export function FileGroupBrowser({
                 aria-label="Создать из шаблона"
                 size="sm"
                 variant="secondary"
-                isDisabled={creating || moving !== null}
+                isDisabled={creating || transferring !== null}
               >
                 <FileLetterW className="size-4 text-blue-600" />
                 <span className="hidden sm:inline">Из шаблона</span>
@@ -754,7 +825,7 @@ export function FileGroupBrowser({
                 aria-label="Создать элемент"
                 size="sm"
                 variant="secondary"
-                isDisabled={creating || moving !== null}
+                isDisabled={creating || transferring !== null}
                 isPending={creating}
               >
                 {({ isPending }) => (
@@ -790,7 +861,7 @@ export function FileGroupBrowser({
                   ) : null}
                   {owner ? <Separator /> : null}
                   <Dropdown.Item id="excalidraw" textValue="Схема (.excalidraw)">
-                    <Shapes3 className="size-4 shrink-0 text-violet-600" />
+                    <DiagramIcon className="size-4 shrink-0 text-violet-600" />
                     <Label>Схема (.excalidraw)</Label>
                   </Dropdown.Item>
                   <Dropdown.Item id="docx" textValue="Документ Word (.docx)">
@@ -851,7 +922,7 @@ export function FileGroupBrowser({
               label="Обновить"
               size="sm"
               variant="ghost"
-              isDisabled={refreshing || moving !== null}
+              isDisabled={refreshing || transferring !== null}
               isPending={refreshing}
               onPress={() => void refresh()}
             >
@@ -946,7 +1017,7 @@ export function FileGroupBrowser({
             </div>
           ) : null}
 
-          {owner && !isEmpty ? (
+          {!isEmpty && (owner || canCopyAny) ? (
             <ButtonIcon
               label={multiSelect ? 'Выключить выбор нескольких' : 'Выбрать несколько'}
               size="sm"
@@ -1030,12 +1101,37 @@ export function FileGroupBrowser({
       {multiSelect && pickedKeys.size > 0 ? (
         <div className="border-accent/20 bg-accent/8 flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs md:px-4">
           <span className="text-foreground font-medium">Выбрано: {pickedKeys.size}</span>
-          {owner && detail.folders.length > 0 ? (
+          {canCopySelection ? (
             <Button
               size="sm"
               variant="secondary"
-              isDisabled={moving !== null}
-              onPress={() => setMoveDialogOpen(true)}
+              isDisabled={transferring !== null}
+              onPress={() =>
+                setTransferDialog({
+                  mode: 'copy',
+                  keys: pickedArray,
+                  subjectLabel: selectionSubject(pickedArray),
+                  fromMultiSelect: true,
+                })
+              }
+            >
+              <Copy className="size-3.5" />
+              Копировать…
+            </Button>
+          ) : null}
+          {owner ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={transferring !== null}
+              onPress={() =>
+                setTransferDialog({
+                  mode: 'move',
+                  keys: pickedArray,
+                  subjectLabel: selectionSubject(pickedArray),
+                  fromMultiSelect: true,
+                })
+              }
             >
               <FolderArrowRight className="size-3.5" />
               Переместить…
@@ -1045,7 +1141,7 @@ export function FileGroupBrowser({
             <Button
               size="sm"
               variant="danger-soft"
-              isDisabled={moving !== null}
+              isDisabled={transferring !== null}
               onPress={() => {
                 void handleDeletePicked(pickedArray).then((done) => {
                   if (done) {
@@ -1081,16 +1177,18 @@ export function FileGroupBrowser({
             <span className="text-sm">Загружаем файлов: {uploading}</span>
           </div>
         ) : null}
-        {moving ? (
+        {transferring ? (
           <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex min-w-0 shrink-0 items-start gap-2 rounded-xl border px-3 py-2 sm:items-center md:mx-4">
             <Spinner className="mt-0.5 shrink-0 sm:mt-0" color="accent" size="sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-x-1.5">
-              <p className="min-w-0 truncate text-sm" title={moving.names.join(', ')}>
-                <span className="text-muted">Перемещаем </span>
-                <span className="font-medium">{moveSubject(moving)}</span>
+              <p className="min-w-0 truncate text-sm" title={transferring.names.join(', ')}>
+                <span className="text-muted">
+                  {transferring.mode === 'copy' ? 'Копируем ' : 'Перемещаем '}
+                </span>
+                <span className="font-medium">{transferSubject(transferring)}</span>
               </p>
-              <p className="text-muted min-w-0 truncate text-xs sm:text-sm" title={moving.targetName}>
-                в <span className="text-foreground font-medium">{moving.targetName}</span>
+              <p className="text-muted min-w-0 truncate text-xs sm:text-sm" title={transferring.targetName}>
+                в <span className="text-foreground font-medium">{transferring.targetName}</span>
               </p>
             </div>
           </div>
@@ -1151,22 +1249,77 @@ export function FileGroupBrowser({
               folderPaths={folderPaths}
               owner={owner}
               personal={isPersonal}
+              personalGroupAvailable={personalGroupAvailable}
+              canCopyFiles={canCopyFiles}
+              canCopyFolders={canCopyFolders}
               highlightedFileId={selectedFileId}
               multiSelect={multiSelect}
               pickedKeys={pickedArray}
               onPick={togglePicked}
-              movingFileIds={moving?.fileIds ?? []}
-              movingFolderIds={moving?.folderIds ?? []}
+              movingFileIds={transferring?.mode === 'move' ? transferring.fileIds : []}
+              movingFolderIds={transferring?.mode === 'move' ? transferring.folderIds : []}
               onSortKey={chooseSortKey}
               onOpenFolder={(id) => {
                 setSearchQuery('');
                 navigateFolder(id);
               }}
+              onToPersonalFolder={(folder) => {
+                if (!personalGroup) return;
+                void handleTransfer(
+                  'copy',
+                  [folderKey(folder.id)],
+                  personalGroup.id,
+                  null,
+                  personalGroup.name,
+                );
+              }}
+              onCopyFolder={(folder) =>
+                setTransferDialog({
+                  mode: 'copy',
+                  keys: [folderKey(folder.id)],
+                  subjectLabel: `папку «${folder.name}»`,
+                  fromMultiSelect: false,
+                })
+              }
+              onMoveFolder={(folder) =>
+                setTransferDialog({
+                  mode: 'move',
+                  keys: [folderKey(folder.id)],
+                  subjectLabel: `папку «${folder.name}»`,
+                  fromMultiSelect: false,
+                })
+              }
               onRenameFolder={(id, name) => void handleRenameFolder(id, name)}
               onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
               onOpenFile={openFile}
               onPreviewFile={setPreviewFile}
               onDownloadFile={downloadFile}
+              onToPersonalFile={(file) => {
+                if (!personalGroup) return;
+                void handleTransfer(
+                  'copy',
+                  [fileKey(file.id)],
+                  personalGroup.id,
+                  null,
+                  personalGroup.name,
+                );
+              }}
+              onCopyFile={(file) =>
+                setTransferDialog({
+                  mode: 'copy',
+                  keys: [fileKey(file.id)],
+                  subjectLabel: `«${file.name}»`,
+                  fromMultiSelect: false,
+                })
+              }
+              onMoveFile={(file) =>
+                setTransferDialog({
+                  mode: 'move',
+                  keys: [fileKey(file.id)],
+                  subjectLabel: `«${file.name}»`,
+                  fromMultiSelect: false,
+                })
+              }
               onRenameFile={(file) => void handleRenameFile(file)}
               onDeleteFile={(file) => void handleDeleteFile(file)}
               onWriters={setWritersFor}
@@ -1177,7 +1330,16 @@ export function FileGroupBrowser({
                 const payload = keys.join('\n');
                 event.dataTransfer.setData('text/plain', payload);
                 event.dataTransfer.setData(FILE_CARD_DRAG, payload);
-                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.effectAllowed = owner ? 'copyMove' : 'copy';
+              }}
+              onFolderDragStart={(folder, event) => {
+                const key = folderKey(folder.id);
+                const keys = multiSelect && pickedKeys.has(key) ? [...pickedKeys] : [key];
+                draggingKeysRef.current = keys;
+                const payload = keys.join('\n');
+                event.dataTransfer.setData('text/plain', payload);
+                event.dataTransfer.setData(FILE_CARD_DRAG, payload);
+                event.dataTransfer.effectAllowed = owner ? 'copyMove' : 'copy';
               }}
               onFileDragEnd={() => {
                 requestAnimationFrame(() => {
@@ -1222,19 +1384,36 @@ export function FileGroupBrowser({
       />
 
       <FileGroupMoveDialog
-        currentFolderId={panelFolderId}
-        folders={detail.folders}
-        groupName={detail.group.name}
-        isOpen={moveDialogOpen}
-        movingFolderIds={movingFolderIdsForDialog}
-        subjectLabel={selectionSubject(pickedArray)}
-        onConfirm={(targetId) => {
-          void handleMove(pickedArray, targetId).then(() => {
-            setPickedKeys(new Set());
-            setMultiSelect(false);
+        activeDetail={detail}
+        currentFolderId={effectiveCurrentFolderId}
+        groups={groups}
+        hasFiles={transferDialog?.keys.some((key) => fileIdFromKey(key) != null) ?? false}
+        isOpen={transferDialog !== null}
+        mode={transferDialog?.mode ?? 'move'}
+        movingFolderIds={(transferDialog?.keys ?? [])
+          .map(folderIdFromKey)
+          .filter((id): id is number => typeof id === 'number')}
+        sourceGroupId={groupId}
+        subjectLabel={transferDialog?.subjectLabel ?? ''}
+        onConfirm={(targetGroupId, targetFolderId, targetGroupName) => {
+          if (!transferDialog) return;
+          const { mode, keys, fromMultiSelect } = transferDialog;
+          void handleTransfer(
+            mode,
+            keys,
+            targetGroupId,
+            targetFolderId,
+            targetGroupName,
+          ).then((ok) => {
+            if (ok && fromMultiSelect) {
+              setPickedKeys(new Set());
+              setMultiSelect(false);
+            }
           });
         }}
-        onOpenChange={setMoveDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setTransferDialog(null);
+        }}
       />
 
       <Modal.Backdrop isOpen={groupNameOpen} onOpenChange={setGroupNameOpen}>

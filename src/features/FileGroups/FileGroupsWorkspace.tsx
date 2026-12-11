@@ -11,6 +11,7 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 
 import {
+  createFileGroupFolder,
   deleteFileGroup,
   fetchFileGroup,
   fetchFileGroups,
@@ -21,6 +22,7 @@ import {
 } from './api';
 import { FileGroupBrowser } from './FileGroupBrowser';
 import {
+  getCachedFileGroupFolders,
   getCachedFileGroups,
   removeCachedFileGroup,
   setCachedFileGroupDetail,
@@ -28,9 +30,16 @@ import {
   updateCachedFileGroupSummary,
 } from './fileGroupCache';
 import { FileGroupCreateDialog } from './FileGroupCreateDialog';
+import { FileGroupDropDialog } from './FileGroupDropDialog';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupSidebar } from './FileGroupSidebar';
-import './fileGroupTree.css';
+import {
+  canDropKeysOnGroup,
+  fileIdFromKey,
+  filesLabel,
+  folderIdFromKey,
+  foldersLabel,
+} from './fileGroupUtils';
 import { useFileGroupCatalog } from './useFileGroupCatalog';
 
 const LG_MEDIA = '(min-width: 1024px)';
@@ -54,6 +63,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   const [createOpen, setCreateOpen] = useState(false);
   const [sidebarMembersDetail, setSidebarMembersDetail] = useState<FileGroupDetail | null>(null);
   const [mobileShowContent, setMobileShowContent] = useState(true);
+  const [dropChoice, setDropChoice] = useState<{
+    keys: string[];
+    targetGroup: FileGroupSummary;
+    targetFolderId: number | null;
+    subjectLabel: string;
+    canMove: boolean;
+  } | null>(null);
 
   const draggingKeysRef = useRef<string[] | null>(null);
 
@@ -114,6 +130,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
             ...item,
             name: detail.group.name,
             memberCount: detail.members.length,
+            folderCount: detail.folders.length,
           }
           : item,
       );
@@ -140,6 +157,21 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         return;
       }
       router.push(`/file-groups/${group.id}`);
+    },
+    [activeGroupId, catalog, router],
+  );
+
+  const handleSelectGroupFolder = useCallback(
+    (group: FileGroupSummary, folderId: number) => {
+      if (group.id === activeGroupId) {
+        catalog.navigateFolder(folderId);
+        return;
+      }
+      if (group.personal) {
+        router.push(`/file-groups?folder=${folderId}`);
+        return;
+      }
+      router.push(`/file-groups/${group.id}?folder=${folderId}`);
     },
     [activeGroupId, catalog, router],
   );
@@ -258,6 +290,87 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
     [activeGroupId, catalog, confirmDialog, handleGroupRemoved],
   );
 
+  const handleCreatePersonalFolder = useCallback(
+    async (group: FileGroupSummary) => {
+      if (group.id === activeGroupId) {
+        await catalog.handleCreateFolder(null);
+        return;
+      }
+      const value = await promptDialog({
+        title: 'Новая папка',
+        label: 'Название папки',
+        placeholder: 'Например, «Договоры»',
+        required: true,
+        confirmLabel: 'Создать',
+      });
+      const name = value?.trim();
+      if (!name) return;
+      try {
+        const next = await createFileGroupFolder(group.id, name);
+        setCachedFileGroupDetail(next);
+        toast.success('Папка создана');
+        router.push('/file-groups');
+      } catch {
+        // apiFetch показывает причину
+      }
+    },
+    [activeGroupId, catalog, promptDialog, router],
+  );
+
+  const handleDropOnSidebarGroup = useCallback(
+    (keys: string[], targetGroup: FileGroupSummary, targetFolderId: number | null) => {
+      const activeIsOwner = catalog.detail?.group.isOwner ?? false;
+      if (!canDropKeysOnGroup(targetGroup, keys, activeGroupId, activeIsOwner)) {
+        return;
+      }
+      if (!activeIsOwner && targetFolderId !== null) {
+        void catalog.handleTransfer(
+          'copy',
+          keys,
+          targetGroup.id,
+          targetFolderId,
+          targetGroup.name,
+        );
+        return;
+      }
+      const folderCount = keys.filter((key) => folderIdFromKey(key) != null).length;
+      const fileCount = keys.filter((key) => fileIdFromKey(key) != null).length;
+      let subjectLabel = 'выбранными элементами';
+      if (folderCount + fileCount === 1) {
+        if (folderCount === 1) {
+          const fid = folderIdFromKey(keys[0]);
+          const folderName = catalog.detail?.folders.find((folder) => folder.id === fid)?.name;
+          subjectLabel = folderName ? `папкой «${folderName}»` : 'папкой';
+        } else {
+          const did = fileIdFromKey(keys[0]);
+          const fileName = catalog.detail?.files.find((file) => file.id === did)?.name;
+          subjectLabel = fileName ? `файлом «${fileName}»` : 'файлом';
+        }
+      } else {
+        const parts: string[] = [];
+        if (folderCount > 0) parts.push(foldersLabel(folderCount));
+        if (fileCount > 0) parts.push(filesLabel(fileCount));
+        if (parts.length > 0) subjectLabel = parts.join(' и ');
+      }
+      setDropChoice({
+        keys,
+        targetGroup,
+        targetFolderId,
+        subjectLabel,
+        canMove: activeIsOwner,
+      });
+    },
+    [activeGroupId, catalog],
+  );
+
+  const activeFolders = useMemo(
+    () =>
+      catalog.detail?.folders ??
+      (activeGroupId != null ? getCachedFileGroupFolders(activeGroupId) : null) ??
+      null,
+    [activeGroupId, catalog.detail?.folders],
+  );
+
   if (!groupsLoading && groups.length === 0 && initialGroupId == null) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
@@ -292,18 +405,22 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
 
   const sidebar = (
     <FileGroupSidebar
-      activeFolders={catalog.detail?.folders ?? []}
+      activeFolders={activeFolders}
       activeGroupId={activeGroupId}
       activeIsOwner={catalog.detail?.group.isOwner ?? false}
       draggingKeysRef={draggingKeysRef}
       groups={groups}
       groupsLoading={groupsLoading}
       isLg={isLg}
-      isMoving={catalog.moving !== null}
-      movingFolderIds={catalog.moving?.folderIds ?? []}
+      isMoving={catalog.transferring !== null}
+      movingFolderIds={
+        catalog.transferring?.mode === 'move' ? catalog.transferring.folderIds : []
+      }
       panelFolderId={catalog.panelFolderId}
       onCreateGroup={() => setCreateOpen(true)}
+      onCreatePersonalFolder={(group) => void handleCreatePersonalFolder(group)}
       onDeleteGroup={(group) => void handleSidebarDelete(group)}
+      onDropOnGroup={handleDropOnSidebarGroup}
       onLeaveGroup={(group) => void handleSidebarLeave(group)}
       onMembersGroup={(group) => void handleSidebarMembers(group)}
       onMobileShowContent={() => setMobileShowContent(true)}
@@ -311,6 +428,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       onRenameGroup={(group) => void handleSidebarRename(group)}
       onSelectFolder={(folderId) => catalog.navigateFolder(folderId)}
       onSelectGroup={handleSelectGroup}
+      onSelectGroupFolder={handleSelectGroupFolder}
     />
   );
 
@@ -318,6 +436,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
     <FileGroupBrowser
       catalog={catalog}
       draggingKeysRef={draggingKeysRef}
+      groups={groups}
       isLg={isLg}
       onBackToSidebar={() => setMobileShowContent(false)}
       onFallbackToPersonal={() => router.push('/file-groups')}
@@ -380,6 +499,29 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
           }}
         />
       ) : null}
+
+      <FileGroupDropDialog
+        canMove={dropChoice?.canMove ?? false}
+        initialFolderId={dropChoice?.targetFolderId ?? null}
+        isOpen={dropChoice !== null}
+        subjectLabel={dropChoice?.subjectLabel ?? 'выбранными элементами'}
+        targetGroup={dropChoice?.targetGroup ?? null}
+        onConfirm={(mode, targetFolderId) => {
+          if (!dropChoice) return;
+          const { keys, targetGroup } = dropChoice;
+          setDropChoice(null);
+          void catalog.handleTransfer(
+            mode,
+            keys,
+            targetGroup.id,
+            targetFolderId,
+            targetGroup.name,
+          );
+        }}
+        onOpenChange={(open) => {
+          if (!open) setDropChoice(null);
+        }}
+      />
     </div>
   );
 }

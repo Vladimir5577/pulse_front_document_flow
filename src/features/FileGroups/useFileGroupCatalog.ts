@@ -18,15 +18,15 @@ import {
   deleteFileGroupFolder,
   fetchFileGroup,
   leaveFileGroup,
-  moveFileGroupFile,
-  moveFileGroupFolder,
   renameFileGroup,
   renameFileGroupFile,
   renameFileGroupFolder,
+  transferFileGroupItems,
   uploadFileGroupFile,
   type FileGroupCreatableFormat,
   type FileGroupDetail,
   type FileGroupFileItem,
+  type FileGroupTransferMode,
 } from './api';
 import {
   buildFileGroupAccessNotice,
@@ -36,6 +36,8 @@ import {
 } from './fileGroupAccessNotice';
 import {
   getCachedFileGroupDetail,
+  getCachedFileGroupFolders,
+  invalidateCachedFileGroupDetail,
   removeCachedFileGroup,
   setCachedFileGroupDetail,
 } from './fileGroupCache';
@@ -48,6 +50,7 @@ import {
   findTreePath,
   folderIdFromKey,
   foldersLabel,
+  prepareTransferIds,
 } from './fileGroupUtils';
 
 const FOLDER_HISTORY_LIMIT = 50;
@@ -89,7 +92,8 @@ export const CREATE_FILE_PROMPTS: Record<
   },
 };
 
-export type ActiveMove = {
+export type ActiveTransfer = {
+  mode: FileGroupTransferMode;
   names: string[];
   targetName: string;
   fileIds: number[];
@@ -143,7 +147,7 @@ export function useFileGroupCatalog({
   const [uploading, setUploading] = useState(0);
   const [creating, setCreating] = useState(false);
   const [templateAction, setTemplateAction] = useState<'edit' | 'save' | null>(null);
-  const [moving, setMoving] = useState<ActiveMove | null>(null);
+  const [transferring, setTransferring] = useState<ActiveTransfer | null>(null);
   const [selectedFileId, setSelectedFileId] = useState<number | null>(null);
 
   const detailRef = useRef<FileGroupDetail | null>(detail);
@@ -446,104 +450,184 @@ export function useFileGroupCatalog({
     [commit, groupId, load, panelFolderId],
   );
 
-  const handleMove = useCallback(
-    async (keys: string[], targetFolderId: number | null) => {
-      if (groupId == null) return;
-      const foldersToMove = keys
-        .map(folderIdFromKey)
-        .filter((id): id is number => typeof id === 'number' && id !== targetFolderId);
-      const filesToMove = keys
-        .map(fileIdFromKey)
-        .filter((id): id is number => {
-          if (typeof id !== 'number') return false;
-          const current = detail?.files.find((item) => item.id === id);
-          return !current || current.folderId !== targetFolderId;
-        });
-      if (foldersToMove.length === 0 && filesToMove.length === 0) return;
+  const handleTransfer = useCallback(
+    async (
+      mode: FileGroupTransferMode,
+      keys: string[],
+      targetGroupId: number,
+      targetFolderId: number | null,
+      targetGroupName?: string,
+    ): Promise<boolean> => {
+      if (groupId == null) return false;
+      const { folderIds, fileIds } = prepareTransferIds({
+        mode,
+        keys,
+        sameGroup: targetGroupId === groupId,
+        targetFolderId,
+        folders: detail?.folders ?? [],
+        files: detail?.files ?? [],
+      });
+
+      if (folderIds.length === 0 && fileIds.length === 0) return true;
 
       const names = [
-        ...foldersToMove.map((id) => detail?.folders.find((folder) => folder.id === id)?.name ?? 'Папка'),
-        ...filesToMove.map((id) => detail?.files.find((file) => file.id === id)?.name ?? 'Файл'),
+        ...folderIds.map((id) => detail?.folders.find((folder) => folder.id === id)?.name ?? 'Папка'),
+        ...fileIds.map((id) => detail?.files.find((file) => file.id === id)?.name ?? 'Файл'),
       ];
-      const targetName =
-        targetFolderId === null
-          ? `корень «${detail?.group.name ?? 'каталога'}»`
-          : `«${detail?.folders.find((folder) => folder.id === targetFolderId)?.name ?? 'папку'}»`;
-      setMoving({
+
+      const isSameGroup = targetGroupId === groupId;
+      const resolvedTargetGroupName =
+        targetGroupName ?? (isSameGroup ? detail?.group.name : undefined) ?? 'каталог';
+      let targetName: string;
+      let targetLabel: string;
+      if (isSameGroup) {
+        if (targetFolderId === null) {
+          targetName = `корень «${resolvedTargetGroupName}»`;
+          targetLabel = resolvedTargetGroupName;
+        } else {
+          const folderName =
+            detail?.folders.find((folder) => folder.id === targetFolderId)?.name ?? 'папку';
+          targetName = `«${folderName}»`;
+          targetLabel = folderName;
+        }
+      } else if (targetFolderId === null) {
+        targetName = `«${resolvedTargetGroupName}»`;
+        targetLabel = resolvedTargetGroupName;
+      } else {
+        const cachedFolders = getCachedFileGroupFolders(targetGroupId);
+        const folderName = cachedFolders?.find((folder) => folder.id === targetFolderId)?.name;
+        targetName = folderName ? `«${resolvedTargetGroupName}» / «${folderName}»` : `«${resolvedTargetGroupName}»`;
+        targetLabel = folderName ? `${resolvedTargetGroupName} / ${folderName}` : resolvedTargetGroupName;
+      }
+
+      setTransferring({
+        mode,
         names,
         targetName,
-        fileIds: filesToMove,
-        folderIds: foldersToMove,
+        fileIds,
+        folderIds,
       });
+
       try {
-        let latest: FileGroupDetail | null = null;
-        const renamed: string[] = [];
-        for (const id of foldersToMove) {
-          const prevName = detail?.folders.find((folder) => folder.id === id)?.name;
-          const res = await moveFileGroupFolder(groupId, id, targetFolderId);
-          latest = res;
-          if (res.movedFolderName && prevName && res.movedFolderName !== prevName) {
-            renamed.push(res.movedFolderName);
-          }
+        const res = await transferFileGroupItems(groupId, {
+          mode,
+          fileIds,
+          folderIds,
+          targetGroupId,
+          targetFolderId,
+          sourceFolderId: panelFolderId ?? 0,
+        });
+        commit(res);
+
+        if (
+          mode === 'move' &&
+          targetGroupId !== groupId &&
+          panelFolderId != null &&
+          !res.folders.some((f) => f.id === panelFolderId)
+        ) {
+          navigateFolder(res.folderId ?? null, { replace: true });
         }
-        for (const id of filesToMove) {
-          const prevName = detail?.files.find((file) => file.id === id)?.name;
-          const res = await moveFileGroupFile(groupId, id, targetFolderId);
-          latest = res;
-          if (res.movedFileName && prevName && res.movedFileName !== prevName) {
-            renamed.push(res.movedFileName);
-          }
+
+        if (targetGroupId !== groupId) {
+          invalidateCachedFileGroupDetail(targetGroupId);
         }
-        if (latest) commit(latest);
-        const count = foldersToMove.length + filesToMove.length;
+
+        if (
+          mode === 'move' &&
+          targetGroupId !== groupId &&
+          selectedFileId != null &&
+          (fileIds.includes(selectedFileId) || !res.files.some((f) => f.id === selectedFileId))
+        ) {
+          setSelectedFileId(null);
+        }
+
+        if (res.transferredCount === 0) {
+          return true;
+        }
+
+        const renamed = res.renamed ?? [];
+        const count = res.transferredCount;
         if (count === 1 && renamed.length === 1) {
-          toast.success(`Перенесено как «${renamed[0]}»`);
+          toast.success(
+            mode === 'copy'
+              ? `Скопировано как «${renamed[0]}»`
+              : `Перенесено как «${renamed[0]}»`,
+          );
+        } else if (count === 1) {
+          toast.success(
+            mode === 'copy'
+              ? `Скопировано в «${targetLabel}»`
+              : `Перемещено в «${targetLabel}»`,
+          );
         } else if (renamed.length > 0) {
-          toast.success(`Перенесено: ${count}`, {
-            description: 'Совпадающие имена в целевой папке дополнены (1).',
-          });
+          toast.success(
+            mode === 'copy'
+              ? `Скопировано объектов: ${count}`
+              : `Перенесено объектов: ${count}`,
+            {
+              description: 'Совпадающие имена в целевой папке дополнены (1).',
+            },
+          );
         } else {
-          toast.success(count > 1 ? `Перенесено: ${count}` : 'Перемещено');
+          toast.success(
+            mode === 'copy'
+              ? `Скопировано объектов: ${count}`
+              : `Перенесено объектов: ${count}`,
+          );
         }
+        return true;
       } catch {
         await load();
+        return false;
       } finally {
-        setMoving(null);
+        setTransferring(null);
       }
     },
-    [commit, detail, groupId, load],
+    [commit, detail, groupId, load, navigateFolder, panelFolderId, selectedFileId],
   );
 
-  const handleCreateFolder = useCallback(async () => {
-    if (groupId == null) return;
-    const value = await promptDialog({
-      title: 'Новая папка',
-      label: 'Название папки',
-      placeholder: 'Например, «Договоры»',
-      required: true,
-      confirmLabel: 'Создать',
-    });
-    const name = value?.trim();
-    if (!name) return;
-    const duplicate = detail?.folders.some(
-      (folder) =>
-        (folder.parentId ?? null) === (panelFolderId ?? null) &&
-        folder.name.trim().toLowerCase() === name.toLowerCase(),
-    );
-    if (duplicate) {
-      toast.error('Папка с таким названием уже есть');
-      return;
-    }
-    setCreating(true);
-    try {
-      commit(await createFileGroupFolder(groupId, name, panelFolderId ?? undefined));
-      toast.success('Папка создана');
-    } catch {
-      // apiFetch показывает причину
-    } finally {
-      setCreating(false);
-    }
-  }, [commit, detail?.folders, groupId, panelFolderId, promptDialog]);
+  const handleMove = useCallback(
+    (keys: string[], targetFolderId: number | null) => {
+      if (groupId == null) return Promise.resolve(false);
+      return handleTransfer('move', keys, groupId, targetFolderId);
+    },
+    [groupId, handleTransfer],
+  );
+
+  const handleCreateFolder = useCallback(
+    async (targetParentId?: number | null) => {
+      if (groupId == null) return;
+      const parentId = targetParentId === undefined ? panelFolderId : targetParentId;
+      const value = await promptDialog({
+        title: 'Новая папка',
+        label: 'Название папки',
+        placeholder: 'Например, «Договоры»',
+        required: true,
+        confirmLabel: 'Создать',
+      });
+      const name = value?.trim();
+      if (!name) return;
+      const duplicate = detail?.folders.some(
+        (folder) =>
+          (folder.parentId ?? null) === (parentId ?? null) &&
+          folder.name.trim().toLowerCase() === name.toLowerCase(),
+      );
+      if (duplicate) {
+        toast.error('Папка с таким названием уже есть');
+        return;
+      }
+      setCreating(true);
+      try {
+        commit(await createFileGroupFolder(groupId, name, parentId ?? undefined));
+        toast.success('Папка создана');
+      } catch {
+        // apiFetch показывает причину
+      } finally {
+        setCreating(false);
+      }
+    },
+    [commit, detail?.folders, groupId, panelFolderId, promptDialog],
+  );
 
   const handleCreateFile = useCallback(
     async (format: FileGroupCreatableFormat) => {
@@ -844,7 +928,7 @@ export function useFileGroupCatalog({
     uploading,
     creating,
     templateAction,
-    moving,
+    transferring,
     panelFolderId,
     parentFolderId,
     path,
@@ -861,6 +945,7 @@ export function useFileGroupCatalog({
     goHistory,
     downloadFile,
     uploadFiles,
+    handleTransfer,
     handleMove,
     handleCreateFolder,
     handleCreateFile,

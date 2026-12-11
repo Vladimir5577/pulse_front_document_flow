@@ -9,6 +9,7 @@ import '@/features/DocumentsFlow/documentsFlowResizable.css';
 type AcknowledgmentListProps = {
   selectedDocumentId: number | null;
   onSelectDocument: (documentId: number) => void;
+  onClearSelection?: () => void;
 };
 
 type AcknowledgmentSplitViewProps = {
@@ -58,7 +59,11 @@ export function AcknowledgmentSplitView({
 
   return (
     <>
-      <List selectedDocumentId={selectedDocumentId} onSelectDocument={onSelectDocument} />
+      <List
+        selectedDocumentId={selectedDocumentId}
+        onSelectDocument={onSelectDocument}
+        onClearSelection={onBack}
+      />
       {isLg && selectedDocumentId ? (
         <AppAside widthKey={APP_ASIDE_DOCUMENTS_WIDTH_KEY}>
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">

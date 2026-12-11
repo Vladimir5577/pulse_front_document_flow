@@ -121,6 +121,7 @@ export default function IncomingDocuments() {
     <>
       <IncomingDocumentsList
         selectedDocumentId={selectedDocumentId}
+        onClearSelection={handleBackToList}
         onSelectDocument={handleSelectDocument}
       />
       {isLg && selectedDocumentId ? (

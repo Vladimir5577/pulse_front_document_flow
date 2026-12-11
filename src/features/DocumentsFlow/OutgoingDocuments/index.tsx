@@ -107,6 +107,7 @@ export default function OutgoingDocuments() {
     <>
       <OutgoingDocumentsList
         selectedDocumentId={selectedDocumentId}
+        onClearSelection={handleBackToList}
         onSelectDocument={handleSelectDocument}
       />
       {isLg && selectedDocumentId ? (
