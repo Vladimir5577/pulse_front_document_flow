@@ -23,7 +23,7 @@ import {
 } from '@gravity-ui/icons';
 import { Checkbox, Dropdown, Label } from '@heroui/react';
 import { ItemCard } from '@heroui-pro/react';
-import { useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
@@ -77,6 +77,7 @@ type FileGroupContentProps = {
   canCopyFiles?: boolean;
   canCopyFolders?: boolean;
   highlightedFileId: number | null;
+  contextTargetKey?: string | null;
   multiSelect?: boolean;
   pickedKeys?: string[];
   onPick?: (key: string) => void;
@@ -84,12 +85,14 @@ type FileGroupContentProps = {
   movingFolderIds?: number[];
   onSortKey: (key: FileGroupSortKey) => void;
   onOpenFolder: (folderId: number) => void;
+  onFolderContextMenu?: (folder: FileGroupFolderItem, event: MouseEvent<HTMLElement>) => void;
   onToPersonalFolder?: (folder: FileGroupFolderItem) => void;
   onCopyFolder?: (folder: FileGroupFolderItem) => void;
   onMoveFolder?: (folder: FileGroupFolderItem) => void;
   onRenameFolder: (folderId: number, name: string) => void;
   onDeleteFolder: (folderId: number, name: string) => void;
   onOpenFile: (file: FileGroupFileItem) => void;
+  onFileContextMenu?: (file: FileGroupFileItem, event: MouseEvent<HTMLElement>) => void;
   onPreviewFile?: (file: FileGroupFileItem) => void;
   onDownloadFile: (file: FileGroupFileItem) => void;
   onToPersonalFile?: (file: FileGroupFileItem) => void;
@@ -465,6 +468,7 @@ export function FileGroupContent({
   canCopyFiles = false,
   canCopyFolders = false,
   highlightedFileId,
+  contextTargetKey = null,
   multiSelect = false,
   pickedKeys = [],
   onPick,
@@ -472,12 +476,14 @@ export function FileGroupContent({
   movingFolderIds = [],
   onSortKey,
   onOpenFolder,
+  onFolderContextMenu,
   onToPersonalFolder,
   onCopyFolder,
   onMoveFolder,
   onRenameFolder,
   onDeleteFolder,
   onOpenFile,
+  onFileContextMenu,
   onPreviewFile,
   onDownloadFile,
   onToPersonalFile,
@@ -611,10 +617,16 @@ export function FileGroupContent({
                     folderDraggable && 'cursor-grab active:cursor-grabbing',
                     dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
                     pickedClass(folderKey(folder.id)),
+                    contextTargetKey === folderKey(folder.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                     movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
                   )}
                   draggable={folderDraggable}
                   onClick={() => openFolder(folder.id)}
+                  onContextMenu={
+                    onFolderContextMenu
+                      ? (event) => onFolderContextMenu(folder, event)
+                      : undefined
+                  }
                   onDragEnd={folderDraggable ? onFileDragEnd : undefined}
                   onDragStart={
                     folderDraggable && onFolderDragStart
@@ -681,10 +693,16 @@ export function FileGroupContent({
                     fileDraggable && 'cursor-grab active:cursor-grabbing',
                     highlightedFileId === file.id && 'bg-accent/10',
                     pickedClass(fileKey(file.id)),
+                    contextTargetKey === fileKey(file.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                     movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
                   )}
                   draggable={fileDraggable}
                   onClick={multiSelect ? () => openFile(file) : undefined}
+                  onContextMenu={
+                    onFileContextMenu
+                      ? (event) => onFileContextMenu(file, event)
+                      : undefined
+                  }
                   onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
                   onDragEnd={fileDraggable ? onFileDragEnd : undefined}
                 >
@@ -779,8 +797,14 @@ export function FileGroupContent({
                 title={folder.name}
                 subtitle={parentPath ? `${parentPath} · ${baseSubtitle}` : baseSubtitle}
                 large={large}
+                contextActive={contextTargetKey === folderKey(folder.id)}
                 draggable={folderDraggable}
                 dropTarget={dropFolderId === folder.id}
+                onContextMenu={
+                  onFolderContextMenu
+                    ? (event) => onFolderContextMenu(folder, event)
+                    : undefined
+                }
                 onDragEnd={folderDraggable ? onFileDragEnd : undefined}
                 onDragStart={
                   folderDraggable && onFolderDragStart
@@ -830,7 +854,13 @@ export function FileGroupContent({
                 subtitle={fileLocation ? `${baseMeta} · ${fileLocation}` : baseMeta}
                 large={large}
                 highlighted={highlightedFileId === file.id}
+                contextActive={contextTargetKey === fileKey(file.id)}
                 draggable={fileDraggable}
+                onContextMenu={
+                  onFileContextMenu
+                    ? (event) => onFileContextMenu(file, event)
+                    : undefined
+                }
                 onOpen={() => clickFileTitle(file)}
                 mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
                 onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
@@ -878,12 +908,18 @@ export function FileGroupContent({
               movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
             )}
             onClick={() => openFolder(folder.id)}
+            onContextMenu={
+              onFolderContextMenu
+                ? (event) => onFolderContextMenu(folder, event)
+                : undefined
+            }
             {...folderDrag(folder.id)}
           >
             <ItemCard
               className={cn(
                 'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors',
                 folderDraggable && 'cursor-grab active:cursor-grabbing',
+                contextTargetKey === folderKey(folder.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
               )}
               draggable={folderDraggable}
               variant="transparent"
@@ -942,13 +978,22 @@ export function FileGroupContent({
         const fileLocation = file.folderId != null ? folderPaths?.get(file.folderId) : undefined;
         const baseMeta = fileMetaLine(file, !personal);
         return (
-          <li key={file.id} className="min-w-0">
+          <li
+            key={file.id}
+            className="min-w-0"
+            onContextMenu={
+              onFileContextMenu
+                ? (event) => onFileContextMenu(file, event)
+                : undefined
+            }
+          >
             <ItemCard
               className={cn(
                 'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
                 fileDraggable && 'cursor-grab active:cursor-grabbing',
                 highlightedFileId === file.id && 'ring-accent ring-2',
                 pickedClass(fileKey(file.id)),
+                contextTargetKey === fileKey(file.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
                 multiSelect && 'cursor-pointer',
                 movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
               )}
@@ -1040,9 +1085,11 @@ function IconTile({
   mark,
   large,
   highlighted,
+  contextActive,
   dropTarget,
   draggable,
   onOpen,
+  onContextMenu,
   onDragStart,
   onDragEnd,
 }: {
@@ -1053,9 +1100,11 @@ function IconTile({
   mark?: ReactNode;
   large: boolean;
   highlighted?: boolean;
+  contextActive?: boolean;
   dropTarget?: boolean;
   draggable?: boolean;
   onOpen: () => void;
+  onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
   onDragStart?: (event: DragEvent<HTMLElement>) => void;
   onDragEnd?: () => void;
 }) {
@@ -1065,9 +1114,11 @@ function IconTile({
         'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 group relative flex min-w-0 flex-col items-center rounded-2xl border px-2 py-3 text-center transition-colors',
         draggable && 'cursor-grab active:cursor-grabbing',
         highlighted && 'ring-accent ring-2',
+        contextActive && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
         dropTarget && 'border-accent bg-accent/15 ring-accent ring-2',
       )}
       draggable={draggable}
+      onContextMenu={onContextMenu}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >

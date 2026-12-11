@@ -22,7 +22,6 @@ import {
   setCachedFileGroupDetail,
 } from './fileGroupCache';
 import {
-  canGroupUpload,
   collectDescendantFolderIds,
   eligibleTransferGroups,
   flattenFolderList,
@@ -71,13 +70,6 @@ export function FileGroupMoveDialog({
   const targets = useMemo(
     () => eligibleTransferGroups(groups, { mode, hasFolders }),
     [groups, hasFolders, mode],
-  );
-
-  const hasFilteredSharedUploadGroup = useMemo(
-    () =>
-      hasFolders &&
-      groups.some((group) => !group.personal && !group.isOwner && canGroupUpload(group)),
-    [groups, hasFolders],
   );
 
   const defaultGroupId = useMemo(() => {
@@ -378,12 +370,6 @@ export function FileGroupMoveDialog({
                     </>
                   )}
                 </div>
-
-                {hasFilteredSharedUploadGroup ? (
-                  <p className="text-muted text-xs">
-                    Папки можно переносить только в каталоги, где вы владелец.
-                  </p>
-                ) : null}
               </>
             )}
           </Modal.Body>

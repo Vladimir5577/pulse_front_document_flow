@@ -499,26 +499,21 @@ export function sortTransferTargetGroups(
 
 export function eligibleTransferGroups(
   groups: readonly FileGroupSummary[],
-  options: { mode: 'copy' | 'move'; hasFolders: boolean },
+  _options?: { mode: 'copy' | 'move'; hasFolders: boolean },
 ): FileGroupSummary[] {
-  return sortTransferTargetGroups(groups).filter((group) =>
-    options.hasFolders ? Boolean(group.personal || group.isOwner) : canGroupUpload(group),
-  );
+  return sortTransferTargetGroups(groups).filter(canGroupUpload);
 }
 
 export function canDropKeysOnGroup(
   targetGroup: FileGroupSummary,
-  keys: readonly string[],
+  _keys: readonly string[],
   activeGroupId: number | null,
   activeIsOwner: boolean,
 ): boolean {
   if (targetGroup.id === activeGroupId) {
     return activeIsOwner;
   }
-  const hasFolders = keys.some((key) => folderIdFromKey(key) != null);
-  return hasFolders
-    ? Boolean(targetGroup.personal || targetGroup.isOwner)
-    : canGroupUpload(targetGroup);
+  return canGroupUpload(targetGroup);
 }
 
 export function canDropKeysOnFolder(

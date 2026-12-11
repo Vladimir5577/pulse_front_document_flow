@@ -143,6 +143,7 @@ export function useFileGroupCatalog({
   const [loading, setLoading] = useState(() =>
     groupId != null ? getCachedFileGroupDetail(groupId) === null : false,
   );
+  const [failedGroupId, setFailedGroupId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -209,10 +210,12 @@ export function useFileGroupCatalog({
     if (groupId == null) return;
     const hasCache = detailRef.current !== null && detailRef.current.group.id === groupId;
     if (!hasCache) setLoading(true);
+    setFailedGroupId(null);
     try {
       const next = await fetchFileGroup(groupId, undefined, { silent: true });
       const previous = detailRef.current;
       commit(next);
+      setFailedGroupId(null);
       void announceAccess(diffFileGroupAccess(previous, next), {
         groupName: next.group.name,
         ownerName: next.group.owner.fullName,
@@ -223,6 +226,7 @@ export function useFileGroupCatalog({
       } else {
         detailRef.current = null;
         setDetail(null);
+        setFailedGroupId(groupId);
         if (!isFileGroupAccessError(error)) {
           toast.error('Каталог не загрузился', {
             description: 'Проверьте соединение и попробуйте ещё раз.',
@@ -238,12 +242,14 @@ export function useFileGroupCatalog({
     if (groupId == null) {
       detailRef.current = null;
       setDetail(null);
+      setFailedGroupId(null);
       setLoading(false);
       return;
     }
     const cached = getCachedFileGroupDetail(groupId);
     detailRef.current = cached;
     setDetail(cached);
+    setFailedGroupId(null);
     setLoading(cached === null);
     accessNoticeRef.current = false;
     accessLeaveRef.current = false;
@@ -921,9 +927,12 @@ export function useFileGroupCatalog({
     [commit, confirmDialog, detail, groupId, load, selectedFileId],
   );
 
+  const effectiveLoading =
+    loading || (groupId != null && detail?.group.id !== groupId && failedGroupId !== groupId);
+
   return {
     detail,
-    loading,
+    loading: effectiveLoading,
     refreshing,
     uploading,
     creating,

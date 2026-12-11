@@ -20,13 +20,23 @@ import {
   useRef,
   useState,
   type DragEvent,
+  type MouseEvent,
   type MutableRefObject,
 } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import {
+  DocumentRowContextMenu,
+  type DocumentContextMenuAction,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFolderItem, FileGroupSummary } from './api';
+import {
+  buildSidebarEmptyContextMenuActions,
+  buildSidebarFolderContextMenuActions,
+  buildSidebarGroupContextMenuActions,
+} from './buildFileGroupContextMenu';
 import {
   getCachedExpandedFolderIds,
   getCachedExpandedGroupIds,
@@ -49,6 +59,17 @@ import {
   type FileGroupTreeNode,
 } from './fileGroupUtils';
 
+type SidebarContextTarget =
+  | { kind: 'group'; group: FileGroupSummary; showChevron: boolean }
+  | {
+      kind: 'folder';
+      group: FileGroupSummary;
+      folderId: number;
+      name: string;
+      hasChildren: boolean;
+    }
+  | { kind: 'sidebar' };
+
 type FileGroupSidebarProps = {
   groups: readonly FileGroupSummary[];
   groupsLoading: boolean;
@@ -57,6 +78,7 @@ type FileGroupSidebarProps = {
   activeIsOwner: boolean;
   panelFolderId: number | null;
   isLg: boolean;
+  isModalOpen?: boolean;
   movingFolderIds: readonly number[];
   isMoving: boolean;
   draggingKeysRef: MutableRefObject<string[] | null>;
@@ -70,10 +92,13 @@ type FileGroupSidebarProps = {
     targetFolderId: number | null,
   ) => void;
   onCreateGroup: () => void;
+  onCreateGroupFolder: (group: FileGroupSummary, parentId: number | null) => void;
   onCreatePersonalFolder: (group: FileGroupSummary) => void;
   onRenameGroup: (group: FileGroupSummary) => void;
+  onRenameGroupFolder: (group: FileGroupSummary, folderId: number, currentName: string) => void;
   onMembersGroup: (group: FileGroupSummary) => void;
   onDeleteGroup: (group: FileGroupSummary) => void;
+  onDeleteGroupFolder: (group: FileGroupSummary, folderId: number, name: string) => void;
   onLeaveGroup: (group: FileGroupSummary) => void;
   onMobileShowContent: () => void;
 };
@@ -101,6 +126,7 @@ export function FileGroupSidebar({
   activeIsOwner,
   panelFolderId,
   isLg,
+  isModalOpen = false,
   movingFolderIds,
   isMoving,
   draggingKeysRef,
@@ -110,10 +136,13 @@ export function FileGroupSidebar({
   onMove,
   onDropOnGroup,
   onCreateGroup,
+  onCreateGroupFolder,
   onCreatePersonalFolder,
   onRenameGroup,
+  onRenameGroupFolder,
   onMembersGroup,
   onDeleteGroup,
+  onDeleteGroupFolder,
   onLeaveGroup,
   onMobileShowContent,
 }: FileGroupSidebarProps) {
@@ -138,9 +167,21 @@ export function FileGroupSidebar({
   );
   const [loadingGroupIds, setLoadingGroupIds] = useState<Set<number>>(() => new Set());
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    target: SidebarContextTarget;
+    position: { x: number; y: number };
+  } | null>(null);
 
   const expandedGroupsRef = useRef<Set<number>>(expandedGroupIds);
   const lastAutoExpandedRef = useRef<string | null>(null);
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenu(null);
+  }, []);
+
+  useEffect(() => {
+    if (isModalOpen) setContextMenu(null);
+  }, [isModalOpen]);
 
   useEffect(() => {
     expandedGroupsRef.current = expandedGroupIds;
@@ -292,6 +333,172 @@ export function FileGroupSidebar({
       return next;
     });
   }, []);
+
+  const expandGroupAndFolder = useCallback(
+    (groupId: number, folderId: number | null) => {
+      setExpandedGroupIds((prev) => {
+        if (prev.has(groupId)) return prev;
+        const next = new Set(prev);
+        next.add(groupId);
+        return next;
+      });
+      ensureGroupFoldersLoaded(groupId);
+      if (folderId != null) {
+        setExpandedFolderIds((prev) => {
+          if (prev.has(folderId)) return prev;
+          const next = new Set(prev);
+          next.add(folderId);
+          return next;
+        });
+      }
+    },
+    [ensureGroupFoldersLoaded],
+  );
+
+  const handleGroupContextMenu = useCallback(
+    (group: FileGroupSummary, showChevron: boolean, event: MouseEvent<HTMLElement>) => {
+      if (isModalOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setContextMenu({
+        target: { kind: 'group', group, showChevron },
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [isModalOpen],
+  );
+
+  const handleSidebarFolderContextMenu = useCallback(
+    (
+      group: FileGroupSummary,
+      folderId: number,
+      name: string,
+      hasChildren: boolean,
+      event: MouseEvent<HTMLElement>,
+    ) => {
+      if (isModalOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setContextMenu({
+        target: { kind: 'folder', group, folderId, name, hasChildren },
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [isModalOpen],
+  );
+
+  const handleSidebarEmptyContextMenu = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (isModalOpen) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setContextMenu({
+        target: { kind: 'sidebar' },
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [isModalOpen],
+  );
+
+  const contextMenuModel = useMemo<{
+    title: string;
+    actions: DocumentContextMenuAction[];
+    targetKey: string | null;
+  } | null>(() => {
+    if (!contextMenu) return null;
+    const { target } = contextMenu;
+
+    if (target.kind === 'group') {
+      const group = groups.find((item) => item.id === target.group.id) ?? target.group;
+      const isActive = group.id === activeGroupId;
+      return {
+        title: group.name,
+        targetKey: `g:${group.id}`,
+        actions: buildSidebarGroupContextMenuActions({
+          group,
+          showChevron: target.showChevron,
+          isExpanded: expandedGroupIds.has(group.id),
+          onOpen: () => {
+            if (isActive) onSelectFolder(null);
+            else onSelectGroup(group);
+            onMobileShowContent();
+          },
+          onToggleExpand: () => toggleGroupExpanded(group.id),
+          onCreateFolder: () => {
+            expandGroupAndFolder(group.id, null);
+            onCreateGroupFolder(group, null);
+          },
+          onRename: () => onRenameGroup(group),
+          onMembers: () => onMembersGroup(group),
+          onDelete: () => onDeleteGroup(group),
+          onLeave: () => onLeaveGroup(group),
+        }),
+      };
+    }
+
+    if (target.kind === 'folder') {
+      const group = groups.find((item) => item.id === target.group.id) ?? target.group;
+      const isActive = group.id === activeGroupId;
+      return {
+        title: target.name,
+        targetKey: `f:${group.id}:${target.folderId}`,
+        actions: buildSidebarFolderContextMenuActions({
+          group,
+          folderId: target.folderId,
+          name: target.name,
+          hasChildren: target.hasChildren,
+          isExpanded: expandedFolderIds.has(target.folderId),
+          onOpen: () => {
+            if (isActive) onSelectFolder(target.folderId);
+            else onSelectGroupFolder(group, target.folderId);
+            onMobileShowContent();
+          },
+          onToggleExpand: () => toggleFolderExpanded(target.folderId),
+          onCreateSubfolder: () => {
+            expandGroupAndFolder(group.id, target.folderId);
+            onCreateGroupFolder(group, target.folderId);
+          },
+          onRename: () => onRenameGroupFolder(group, target.folderId, target.name),
+          onDelete: () => onDeleteGroupFolder(group, target.folderId, target.name),
+        }),
+      };
+    }
+
+    return {
+      title: 'Разделы файлов',
+      targetKey: null,
+      actions: buildSidebarEmptyContextMenuActions({
+        onCreateGroup,
+      }),
+    };
+  }, [
+    activeGroupId,
+    contextMenu,
+    expandGroupAndFolder,
+    expandedFolderIds,
+    expandedGroupIds,
+    groups,
+    onCreateGroup,
+    onCreateGroupFolder,
+    onDeleteGroup,
+    onDeleteGroupFolder,
+    onLeaveGroup,
+    onMembersGroup,
+    onMobileShowContent,
+    onRenameGroup,
+    onRenameGroupFolder,
+    onSelectFolder,
+    onSelectGroup,
+    onSelectGroupFolder,
+    toggleFolderExpanded,
+    toggleGroupExpanded,
+  ]);
 
   const personalGroup = useMemo(() => groups.find((group) => group.personal) ?? null, [groups]);
   const sharedGroupsAll = useMemo(() => groups.filter((group) => !group.personal), [groups]);
@@ -495,6 +702,8 @@ export function FileGroupSidebar({
           const isSelected = isActiveGroup && panelFolderId === nodeFolderId;
           const isDimmed = isActiveGroup && movingFolderIds.includes(nodeFolderId);
           const isDropTarget = dropTargetKey === `f:${group.id}:${nodeFolderId}`;
+          const isContextActive =
+            contextMenuModel?.targetKey === `f:${group.id}:${nodeFolderId}`;
 
           return (
             <li key={node.id} className="min-w-0">
@@ -504,11 +713,15 @@ export function FileGroupSidebar({
                   isSelected
                     ? 'bg-accent/12 text-foreground'
                     : 'hover:bg-surface-secondary text-foreground/90',
+                  isContextActive && 'bg-accent/10 ring-accent/50 ring-1',
                   isDropTarget && 'bg-accent/15 ring-accent ring-2',
                   isDimmed && 'pointer-events-none opacity-40',
                 )}
                 draggable={canDragFolder}
                 style={{ paddingLeft: `${0.25 + depth * 0.875}rem` }}
+                onContextMenu={(event) =>
+                  handleSidebarFolderContextMenu(group, nodeFolderId, node.name, hasChildren, event)
+                }
                 onDragEnd={canDragFolder ? handleFolderDragEnd : undefined}
                 onDragEnter={(event) => handleFolderDragEnter(group, nodeFolderId, event)}
                 onDragLeave={(event) => handleFolderDragLeave(group.id, nodeFolderId, event)}
@@ -613,6 +826,7 @@ export function FileGroupSidebar({
     const isExpanded = expandedGroupIds.has(group.id);
     const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
     const isDropTarget = dropTargetKey === `g:${group.id}`;
+    const isContextActive = contextMenuModel?.targetKey === `g:${group.id}`;
     const folders = isActive
       ? (activeFolders ?? undefined)
       : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
@@ -636,8 +850,10 @@ export function FileGroupSidebar({
               : isActive
                 ? 'bg-surface text-foreground ring-1 ring-separator/60'
                 : 'hover:bg-surface-secondary text-foreground/90',
+            isContextActive && 'bg-accent/10 ring-accent/50 ring-1',
             isDropTarget && 'bg-accent/15 ring-accent ring-2',
           )}
+          onContextMenu={(event) => handleGroupContextMenu(group, showChevron, event)}
           onDragEnter={(event) => handleGroupRootDragEnter(group, event)}
           onDragLeave={(event) => handleGroupRootDragLeave(group.id, event)}
           onDragOver={(event) => handleGroupRootDragOver(group, event)}
@@ -795,7 +1011,10 @@ export function FileGroupSidebar({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3"
+        onContextMenu={handleSidebarEmptyContextMenu}
+      >
         {groupsLoading && groups.length === 0 ? (
           <div className="flex flex-col gap-2 px-1">
             <Skeleton className="h-11 rounded-xl" />
@@ -887,6 +1106,14 @@ export function FileGroupSidebar({
           </div>
         )}
       </div>
+
+      <DocumentRowContextMenu
+        actions={contextMenuModel?.actions ?? []}
+        isOpen={contextMenu !== null && contextMenuModel !== null}
+        position={contextMenu?.position ?? null}
+        title={contextMenuModel?.title}
+        onClose={closeContextMenu}
+      />
     </aside>
   );
 }

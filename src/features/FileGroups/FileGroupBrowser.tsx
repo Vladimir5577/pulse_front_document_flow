@@ -52,10 +52,12 @@ import { useRouter } from 'next/navigation';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type DragEvent,
+  type MouseEvent,
   type MutableRefObject,
 } from 'react';
 
@@ -66,6 +68,10 @@ import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
+import {
+  DocumentRowContextMenu,
+  type DocumentContextMenuAction,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { cn } from '@/lib/utils';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
@@ -73,9 +79,16 @@ import {
   fileGroupFileContentUrl,
   type FileGroupCreatableFormat,
   type FileGroupFileItem,
+  type FileGroupFolderItem,
   type FileGroupSummary,
   type FileGroupTransferMode,
 } from './api';
+import {
+  buildCanvasContextMenuActions,
+  buildFileContextMenuActions,
+  buildFolderContextMenuActions,
+  buildSelectionContextMenuActions,
+} from './buildFileGroupContextMenu';
 import { DiagramIcon } from './DiagramIcon';
 import { FileGroupContent } from './FileGroupContent';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
@@ -167,9 +180,16 @@ function selectionSubject(keys: readonly string[]): string {
   return parts.join(' и ') || 'элементы';
 }
 
+type BrowserContextTarget =
+  | { kind: 'file'; fileId: number }
+  | { kind: 'folder'; folderId: number }
+  | { kind: 'selection' }
+  | { kind: 'canvas' };
+
 type FileGroupBrowserProps = {
   catalog: ReturnType<typeof useFileGroupCatalog>;
   groups: readonly FileGroupSummary[];
+  groupsLoading?: boolean;
   isLg: boolean;
   draggingKeysRef: MutableRefObject<string[] | null>;
   onBackToSidebar: () => void;
@@ -179,6 +199,7 @@ type FileGroupBrowserProps = {
 export function FileGroupBrowser({
   catalog,
   groups,
+  groupsLoading = false,
   isLg,
   draggingKeysRef,
   onBackToSidebar,
@@ -247,9 +268,30 @@ export function FileGroupBrowser({
   const [pickedKeys, setPickedKeys] = useState<Set<string>>(() => new Set());
   const [dropCrumbKey, setDropCrumbKey] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    target: BrowserContextTarget;
+    position: { x: number; y: number };
+  } | null>(null);
 
+  const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenu(null);
+  }, []);
+
+  const hasOpenModal =
+    membersOpen ||
+    writersFor !== null ||
+    previewFile !== null ||
+    templatePreview !== null ||
+    groupNameOpen ||
+    transferDialog !== null;
+
+  useEffect(() => {
+    if (hasOpenModal) setContextMenu(null);
+  }, [hasOpenModal]);
 
   useEffect(() => {
     setContentView(readFileGroupContentView(localStorage.getItem(CONTENT_VIEW_KEY)));
@@ -260,10 +302,12 @@ export function FileGroupBrowser({
     setSearchQuery('');
     setMultiSelect(false);
     setPickedKeys(new Set());
+    setContextMenu(null);
   }, [groupId]);
 
   useEffect(() => {
     setPickedKeys(new Set());
+    setContextMenu(null);
   }, [panelFolderId]);
 
   const changeContentView = useCallback((view: FileGroupContentView) => {
@@ -400,6 +444,45 @@ export function FileGroupBrowser({
     });
   }, []);
 
+  const togglePickFromContextMenu = useCallback(
+    (key: string) => {
+      const next = new Set(pickedKeys);
+      if (next.has(key)) {
+        next.delete(key);
+        setPickedKeys(next);
+        if (next.size === 0) setMultiSelect(false);
+      } else {
+        next.add(key);
+        setMultiSelect(true);
+        setPickedKeys(next);
+      }
+    },
+    [pickedKeys],
+  );
+
+  const allVisibleKeys = useMemo(
+    () => [
+      ...sortedFolders.map((folder) => folderKey(folder.id)),
+      ...sortedFiles.map((file) => fileKey(file.id)),
+    ],
+    [sortedFiles, sortedFolders],
+  );
+
+  const allVisibleSelected = useMemo(
+    () => allVisibleKeys.length > 0 && allVisibleKeys.every((key) => pickedKeys.has(key)),
+    [allVisibleKeys, pickedKeys],
+  );
+
+  const toggleSelectAllVisible = useCallback(() => {
+    if (allVisibleSelected) {
+      setPickedKeys(new Set());
+      setMultiSelect(false);
+      return;
+    }
+    setMultiSelect(true);
+    setPickedKeys(new Set(allVisibleKeys));
+  }, [allVisibleKeys, allVisibleSelected]);
+
   const openFile = useCallback(
     (file: FileGroupFileItem) => {
       if (groupId == null) return;
@@ -416,6 +499,286 @@ export function FileGroupBrowser({
     },
     [downloadFile, groupId, panelFolderId, router],
   );
+
+  const handleFileContextMenu = useCallback(
+    (file: FileGroupFileItem, event: MouseEvent<HTMLElement>) => {
+      if (hasOpenModal) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const key = fileKey(file.id);
+      const target: BrowserContextTarget =
+        multiSelect && pickedKeys.size > 1 && pickedKeys.has(key)
+          ? { kind: 'selection' }
+          : { kind: 'file', fileId: file.id };
+      setContextMenu({
+        target,
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [hasOpenModal, multiSelect, pickedKeys],
+  );
+
+  const handleFolderContextMenu = useCallback(
+    (folder: FileGroupFolderItem, event: MouseEvent<HTMLElement>) => {
+      if (hasOpenModal) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const key = folderKey(folder.id);
+      const target: BrowserContextTarget =
+        multiSelect && pickedKeys.size > 1 && pickedKeys.has(key)
+          ? { kind: 'selection' }
+          : { kind: 'folder', folderId: folder.id };
+      setContextMenu({
+        target,
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [hasOpenModal, multiSelect, pickedKeys],
+  );
+
+  const handleCanvasContextMenu = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (hasOpenModal) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setContextMenu({
+        target: { kind: 'canvas' },
+        position: { x: event.clientX, y: event.clientY },
+      });
+    },
+    [hasOpenModal],
+  );
+
+  const contextMenuModel = useMemo<{
+    title: string;
+    actions: DocumentContextMenuAction[];
+    targetKey: string | null;
+  } | null>(() => {
+    if (!contextMenu || !detail) return null;
+
+    const group = detail.group;
+    const isOwner = group.isOwner;
+    const isPersonalGroup = group.personal === true;
+    const canUploadInGroup = group.canUpload;
+    const hasPersonalGroup = personalGroup !== null && !isPersonalGroup;
+    const canPick = isOwner || canCopyFiles || canCopyFolders;
+    const isTransferring = transferring !== null;
+    const { target } = contextMenu;
+
+    if (target.kind === 'file') {
+      const file = detail.files.find((item) => item.id === target.fileId);
+      if (!file) return null;
+      const key = fileKey(file.id);
+      return {
+        title: file.name,
+        targetKey: key,
+        actions: buildFileContextMenuActions({
+          group,
+          file,
+          owner: isOwner,
+          personal: isPersonalGroup,
+          personalGroupAvailable: hasPersonalGroup,
+          canCopyFiles,
+          canPick,
+          isPicked: multiSelect && pickedKeys.has(key),
+          isTransferring,
+          onPreview: () => setPreviewFile(file),
+          onOpen: () => openFile(file),
+          onDownload: () => downloadFile(file),
+          onToPersonal: personalGroup
+            ? () =>
+              void handleTransfer(
+                'copy',
+                [key],
+                personalGroup.id,
+                null,
+                personalGroup.name,
+              )
+            : undefined,
+          onCopy: () =>
+            setTransferDialog({
+              mode: 'copy',
+              keys: [key],
+              subjectLabel: `«${file.name}»`,
+              fromMultiSelect: false,
+            }),
+          onMove: () =>
+            setTransferDialog({
+              mode: 'move',
+              keys: [key],
+              subjectLabel: `«${file.name}»`,
+              fromMultiSelect: false,
+            }),
+          onRename: () => void handleRenameFile(file),
+          onWriters: () => setWritersFor(file),
+          onTogglePick: () => togglePickFromContextMenu(key),
+          onDelete: () => void handleDeleteFile(file),
+        }),
+      };
+    }
+
+    if (target.kind === 'folder') {
+      const folder = detail.folders.find((item) => item.id === target.folderId);
+      if (!folder) return null;
+      const key = folderKey(folder.id);
+      return {
+        title: folder.name,
+        targetKey: key,
+        actions: buildFolderContextMenuActions({
+          group,
+          folder,
+          owner: isOwner,
+          personal: isPersonalGroup,
+          personalGroupAvailable: hasPersonalGroup,
+          canCopyFolders,
+          canPick,
+          isPicked: multiSelect && pickedKeys.has(key),
+          isCreating: creating,
+          isTransferring,
+          onOpen: () => {
+            setSearchQuery('');
+            navigateFolder(folder.id);
+          },
+          onCreateSubfolder: () => void handleCreateFolder(folder.id),
+          onToPersonal: personalGroup
+            ? () =>
+              void handleTransfer(
+                'copy',
+                [key],
+                personalGroup.id,
+                null,
+                personalGroup.name,
+              )
+            : undefined,
+          onCopy: () =>
+            setTransferDialog({
+              mode: 'copy',
+              keys: [key],
+              subjectLabel: `папку «${folder.name}»`,
+              fromMultiSelect: false,
+            }),
+          onMove: () =>
+            setTransferDialog({
+              mode: 'move',
+              keys: [key],
+              subjectLabel: `папку «${folder.name}»`,
+              fromMultiSelect: false,
+            }),
+          onRename: () => void handleRenameFolder(folder.id, folder.name),
+          onTogglePick: () => togglePickFromContextMenu(key),
+          onDelete: () => void handleDeleteFolder(folder.id, folder.name),
+        }),
+      };
+    }
+
+    if (target.kind === 'selection') {
+      const selectedKeys = [...pickedKeys];
+      if (selectedKeys.length === 0) return null;
+      const hasFolders = selectedKeys.some((key) => folderIdFromKey(key) != null);
+      const subject = selectionSubject(selectedKeys);
+      return {
+        title: `Выбрано: ${subject}`,
+        targetKey: null,
+        actions: buildSelectionContextMenuActions({
+          owner: isOwner,
+          canCopySelection: hasFolders ? canCopyFolders : canCopyFiles,
+          isTransferring,
+          onCopy: () =>
+            setTransferDialog({
+              mode: 'copy',
+              keys: selectedKeys,
+              subjectLabel: subject,
+              fromMultiSelect: true,
+            }),
+          onMove: () =>
+            setTransferDialog({
+              mode: 'move',
+              keys: selectedKeys,
+              subjectLabel: subject,
+              fromMultiSelect: true,
+            }),
+          onClearSelection: () => {
+            setPickedKeys(new Set());
+            setMultiSelect(false);
+          },
+          onDelete: () => {
+            void handleDeletePicked(selectedKeys).then((done) => {
+              if (done) {
+                setPickedKeys(new Set());
+                setMultiSelect(false);
+              }
+            });
+          },
+        }),
+      };
+    }
+
+    const folderTitle = panelFolderId ? (path.at(-1)?.name ?? group.name) : group.name;
+    return {
+      title: folderTitle,
+      targetKey: null,
+      actions: buildCanvasContextMenuActions({
+        group,
+        panelFolderId,
+        owner: isOwner,
+        canUpload: canUploadInGroup,
+        canGoUp,
+        canSelectAll: allVisibleKeys.length > 0 && canPick,
+        allSelected: allVisibleSelected,
+        isUploading: uploading > 0,
+        isCreating: creating,
+        isRefreshing: refreshing,
+        isTransferring,
+        onUpload: () => {
+          document.getElementById(fileInputId)?.click();
+        },
+        onCreateFolder: () => void handleCreateFolder(),
+        onCreateFile: (format) => void handleCreateFile(format),
+        onGoUp: () => navigateFolder(parentFolderId),
+        onRefresh: () => void refresh(),
+        onToggleSelectAll: toggleSelectAllVisible,
+      }),
+    };
+  }, [
+    allVisibleKeys.length,
+    allVisibleSelected,
+    canCopyFiles,
+    canCopyFolders,
+    canGoUp,
+    contextMenu,
+    creating,
+    detail,
+    downloadFile,
+    fileInputId,
+    handleCreateFile,
+    handleCreateFolder,
+    handleDeleteFile,
+    handleDeleteFolder,
+    handleDeletePicked,
+    handleRenameFile,
+    handleRenameFolder,
+    handleTransfer,
+    multiSelect,
+    navigateFolder,
+    openFile,
+    panelFolderId,
+    parentFolderId,
+    path,
+    personalGroup,
+    pickedKeys,
+    refresh,
+    refreshing,
+    togglePickFromContextMenu,
+    toggleSelectAllVisible,
+    transferring,
+    uploading,
+  ]);
 
   const handleAutofillChange = useCallback((next: boolean) => {
     setAutofill(next);
@@ -528,7 +891,10 @@ export function FileGroupBrowser({
     };
   };
 
-  if (loading && !detail) {
+  if (
+    (loading || groupsLoading) &&
+    (!detail || (groupId != null && detail.group.id !== groupId))
+  ) {
     return (
       <div className="bg-surface flex h-full min-h-0 flex-col">
         <div className="border-separator/50 flex items-center gap-3 border-b px-4 py-3.5 md:px-5">
@@ -680,6 +1046,7 @@ export function FileGroupBrowser({
       onDrop={onDrop}
     >
       <input
+        id={fileInputId}
         ref={fileInputRef}
         accept={ACCEPTED_EXTENSIONS}
         className="sr-only"
@@ -1170,7 +1537,11 @@ export function FileGroupBrowser({
       ) : null}
 
       {/* Содержимое */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto" onClick={clearMultiSelectOnEmpty}>
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
+        onClick={clearMultiSelectOnEmpty}
+        onContextMenu={handleCanvasContextMenu}
+      >
         {uploading > 0 ? (
           <div className="border-border bg-surface-secondary/60 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 md:mx-4">
             <Spinner color="accent" size="sm" />
@@ -1253,6 +1624,7 @@ export function FileGroupBrowser({
               canCopyFiles={canCopyFiles}
               canCopyFolders={canCopyFolders}
               highlightedFileId={selectedFileId}
+              contextTargetKey={contextMenuModel?.targetKey ?? null}
               multiSelect={multiSelect}
               pickedKeys={pickedArray}
               onPick={togglePicked}
@@ -1263,6 +1635,7 @@ export function FileGroupBrowser({
                 setSearchQuery('');
                 navigateFolder(id);
               }}
+              onFolderContextMenu={handleFolderContextMenu}
               onToPersonalFolder={(folder) => {
                 if (!personalGroup) return;
                 void handleTransfer(
@@ -1292,6 +1665,7 @@ export function FileGroupBrowser({
               onRenameFolder={(id, name) => void handleRenameFolder(id, name)}
               onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
               onOpenFile={openFile}
+              onFileContextMenu={handleFileContextMenu}
               onPreviewFile={setPreviewFile}
               onDownloadFile={downloadFile}
               onToPersonalFile={(file) => {
@@ -1603,6 +1977,14 @@ export function FileGroupBrowser({
           }}
         />
       ) : null}
+
+      <DocumentRowContextMenu
+        actions={contextMenuModel?.actions ?? []}
+        isOpen={contextMenu !== null && contextMenuModel !== null}
+        position={contextMenu?.position ?? null}
+        title={contextMenuModel?.title}
+        onClose={closeContextMenu}
+      />
     </div>
   );
 }

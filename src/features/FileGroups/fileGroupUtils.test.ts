@@ -339,13 +339,13 @@ describe('fileGroupUtils', () => {
       eligibleTransferGroups(groups, { mode: 'move', hasFolders: false }).map((g) => g.id),
     ).toEqual([10, 20, 30]);
 
-    // перенос/копирование папок требует personal || isOwner; общий каталог с canUpload исключается
+    // перенос/копирование папок доступен во все каталоги с правом загрузки (включая «Доступные мне» с canUpload)
     expect(
       eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).map((g) => g.id),
-    ).toEqual([10, 20]);
+    ).toEqual([10, 20, 30]);
     expect(
       eligibleTransferGroups(groups, { mode: 'move', hasFolders: true }).map((g) => g.id),
-    ).toEqual([10, 20]);
+    ).toEqual([10, 20, 30]);
   });
 
   it('проверяет возможность сброса ключей на каталог в боковой панели (canDropKeysOnGroup)', () => {
@@ -366,11 +366,11 @@ describe('fileGroupUtils', () => {
     expect(canDropKeysOnGroup(uploadable, [fileKey(10)], 1, true)).toBe(true);
     expect(canDropKeysOnGroup(readOnly, [fileKey(10)], 1, true)).toBe(false);
 
-    // Межкаталожный сброс папок (или смешанного выбора папка + файл): требуется personal || isOwner
+    // Межкаталожный сброс папок (или смешанного выбора папка + файл): требуется canGroupUpload
     expect(canDropKeysOnGroup(personal, [folderKey(5)], 2, true)).toBe(true);
     expect(canDropKeysOnGroup(owned, [folderKey(5), fileKey(10)], 1, true)).toBe(true);
-    expect(canDropKeysOnGroup(uploadable, [folderKey(5)], 1, true)).toBe(false);
-    expect(canDropKeysOnGroup(uploadable, [fileKey(10), folderKey(5)], 1, true)).toBe(false);
+    expect(canDropKeysOnGroup(uploadable, [folderKey(5)], 1, true)).toBe(true);
+    expect(canDropKeysOnGroup(uploadable, [fileKey(10), folderKey(5)], 1, true)).toBe(true);
     expect(canDropKeysOnGroup(readOnly, [folderKey(5)], 1, true)).toBe(false);
 
     // Пустой список ключей: папок нет, поэтому в другой каталог проверяется canGroupUpload
