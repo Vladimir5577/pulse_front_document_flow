@@ -1,6 +1,6 @@
 'use client';
 
-import { FileLetterP, FileLetterW, FileLetterX, FileText, FolderPlus, Pencil, Plus, Xmark } from '@gravity-ui/icons';
+import { FileLetterP, FileLetterW, FileLetterX, FileText, Pencil, Plus, Xmark } from '@gravity-ui/icons';
 import { Button, Checkbox, Dropdown, Label, Spinner } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
@@ -13,7 +13,6 @@ import {
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { toast } from '@/components/Toast';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { fetchAuthedBlob } from '@/lib/download';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
@@ -54,7 +53,7 @@ export function DocumentCreateAttachments({
 }: DocumentCreateAttachmentsProps) {
   const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
   const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
-  const [templateBusy, setTemplateBusy] = useState<'attach' | 'personal' | null>(null);
+  const [attachingTemplate, setAttachingTemplate] = useState(false);
 
   const handleAutofillChange = useCallback((next: boolean) => {
     setAutofill(next);
@@ -95,8 +94,8 @@ export function DocumentCreateAttachments({
   };
 
   const handleAttachTemplate = useCallback(async () => {
-    if (!templatePreviewUrl || disabled || templateBusy) return;
-    setTemplateBusy('attach');
+    if (!templatePreviewUrl || disabled || attachingTemplate) return;
+    setAttachingTemplate(true);
     try {
       const blob = await fetchAuthedBlob(templatePreviewUrl);
       const file = setAttachmentSourcePath(
@@ -112,19 +111,9 @@ export function DocumentCreateAttachments({
     } catch {
       // apiFetch показывает причину
     } finally {
-      setTemplateBusy(null);
+      setAttachingTemplate(false);
     }
-  }, [disabled, handleAttachmentAdd, templateBusy, templateFilename, templatePreviewUrl]);
-
-  const handleSaveTemplateToPersonal = useCallback(async () => {
-    if (!templatePreviewUrl || disabled || templateBusy) return;
-    setTemplateBusy('personal');
-    try {
-      await saveUrlToPersonalFileGroup(templatePreviewUrl, templateFilename);
-    } finally {
-      setTemplateBusy(null);
-    }
-  }, [disabled, templateBusy, templateFilename, templatePreviewUrl]);
+  }, [attachingTemplate, disabled, handleAttachmentAdd, templateFilename, templatePreviewUrl]);
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -229,23 +218,8 @@ export function DocumentCreateAttachments({
         <DialogDocxPreview
           actions={(
             <div className="flex flex-wrap items-center gap-2">
-              <label className="mr-1 flex cursor-pointer items-center gap-2 text-sm select-none">
-                <Checkbox
-                  aria-label="Заполнить личными данными"
-                  isDisabled={disabled || templateBusy !== null}
-                  isSelected={autofill}
-                  onChange={handleAutofillChange}
-                >
-                  <Checkbox.Content>
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
-                  </Checkbox.Content>
-                </Checkbox>
-                <span>Заполнить личными данными</span>
-              </label>
               <Button
-                isDisabled={disabled || templateBusy !== null}
+                isDisabled={disabled || attachingTemplate}
                 size="sm"
                 type="button"
                 variant="primary"
@@ -258,39 +232,41 @@ export function DocumentCreateAttachments({
                 }}
               >
                 <Pencil className="size-4" />
-                Редактировать
+                Редактировать и прикрепить
               </Button>
               <Button
-                isDisabled={disabled || templateBusy !== null}
+                isDisabled={disabled || attachingTemplate}
                 size="sm"
                 type="button"
                 variant="outline"
                 onPress={() => void handleAttachTemplate()}
               >
-                {templateBusy === 'attach' ? (
+                {attachingTemplate ? (
                   <Spinner color="current" size="sm" />
                 ) : (
                   <Plus className="size-4" />
                 )}
                 Прикрепить
               </Button>
-              <Button
-                isDisabled={disabled || templateBusy !== null}
-                size="sm"
-                type="button"
-                variant="outline"
-                onPress={() => void handleSaveTemplateToPersonal()}
+              <Checkbox
+                className="ml-1"
+                isDisabled={disabled || attachingTemplate}
+                isSelected={autofill}
+                onChange={handleAutofillChange}
               >
-                {templateBusy === 'personal' ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <FolderPlus className="size-4" />
-                )}
-                В «Мои файлы»
-              </Button>
+                <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <span className="text-sm select-none">Заполнить личными данными</span>
+                </Checkbox.Content>
+              </Checkbox>
             </div>
           )}
+          actionsAlign="start"
           filename={templateFilename}
+          hideDownload
+          hidePrint
           isOpen={templatePreviewOpen}
           url={templatePreviewUrl}
           onOpenChange={setTemplatePreviewOpen}

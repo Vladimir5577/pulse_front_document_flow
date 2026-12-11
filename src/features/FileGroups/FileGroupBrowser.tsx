@@ -1847,7 +1847,7 @@ export function FileGroupBrowser({
         ? (() => {
           const previewUrl = fileGroupFileContentUrl(groupId, previewFile.id);
           const kind = fileKind(previewFile.name);
-          const previewEditAction = previewFile.canWrite ? (
+          const previewEditAction = previewFile.canWrite && isEditableFile(previewFile.name) ? (
             <Button
               size="sm"
               variant="primary"

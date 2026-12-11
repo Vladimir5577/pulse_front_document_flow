@@ -2,7 +2,6 @@ import { TrashBin } from '@gravity-ui/icons';
 import { Button } from '@heroui/react';
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
-import { getAttachmentSourcePath } from '@/components/Attachments/utils';
 import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { PURCHASE_CONTRACT_FILE_ACCEPT } from '@/features/Purchases/constants';
 import { fileKind } from '@/features/Purchases/PurchaseDetail/FilePreview';
@@ -104,32 +103,24 @@ export function ContractFileStep({
               ) : null}
             </li>
           ))}
-          {pendingFiles.map((file, index) => {
-            const sourcePath = getAttachmentSourcePath(file);
-            return (
-              <li
-                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-                className="flex items-center justify-between gap-2"
+          {pendingFiles.map((file) => (
+            <li
+              key={`${file.name}-${file.size}-${file.lastModified}`}
+              className="flex items-center justify-between gap-2"
+            >
+              <span className="text-foreground min-w-0 truncate text-sm">{file.name}</span>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                aria-label={`Убрать файл ${file.name}`}
+                isDisabled={isSaving}
+                onPress={() => onRemovePending(file)}
               >
-                <div className="min-w-0 flex-1">
-                  <span className="text-foreground block truncate text-sm">{file.name}</span>
-                  <span className="text-muted block truncate text-xs" title={sourcePath}>
-                    {sourcePath}
-                  </span>
-                </div>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Убрать файл ${file.name}`}
-                  isDisabled={isSaving}
-                  onPress={() => onRemovePending(file)}
-                >
-                  <TrashBin className="size-3" />
-                </Button>
-              </li>
-            );
-          })}
+                <TrashBin className="size-3" />
+              </Button>
+            </li>
+          ))}
         </ul>
       ) : null}
       {isContractStep ? (

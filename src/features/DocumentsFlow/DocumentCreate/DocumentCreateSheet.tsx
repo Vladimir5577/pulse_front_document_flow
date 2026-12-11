@@ -20,9 +20,11 @@ import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { resolveDocumentOfficeTemplate } from '@/features/DocumentsFlow/documentOfficeTemplate';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
 import {
   createOutgoingOfficeFile,
   uploadOutgoingDocumentAttachments,
@@ -57,7 +59,7 @@ const RECIPIENTS_EXCLUDED_HINT =
 
 function getDefaultDueDate(): string {
   const date = new Date();
-  date.setDate(date.getDate() + 7);
+  date.setDate(date.getDate() + 3);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -92,6 +94,8 @@ export function DocumentCreateSheet({
   const [working, setWorking] = useState(false);
   const busy = submitting || working;
   const restoredFromDraftRef = useRef(false);
+  const defaultTitleRef = useRef('');
+  const titleEditedRef = useRef(false);
   const dueDateInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
@@ -180,9 +184,13 @@ export function DocumentCreateSheet({
     if (userId == null || !documentTypeId) return;
 
     const draft = buildDraftSnapshot();
-    if (!draft || isDocumentCreateDraftEmpty(draft)) {
+    const effectiveDraft =
+      draft && !titleEditedRef.current && draft.title.trim() === defaultTitleRef.current.trim()
+        ? { ...draft, title: '' }
+        : draft;
+    if (!effectiveDraft || isDocumentCreateDraftEmpty(effectiveDraft)) {
       clearDocumentCreateDraft(userId, documentTypeId);
-    } else {
+    } else if (draft) {
       saveDocumentCreateDraft(userId, draft);
     }
 
@@ -203,6 +211,8 @@ export function DocumentCreateSheet({
     }
     resetForm();
     restoredFromDraftRef.current = false;
+    defaultTitleRef.current = '';
+    titleEditedRef.current = false;
     onOpenChange(false);
   }, [documentType?.id, onDraftChange, onOpenChange, resetForm, userId]);
 
@@ -210,23 +220,53 @@ export function DocumentCreateSheet({
     if (!isOpen || !documentType?.id) return;
 
     restoredFromDraftRef.current = false;
+    defaultTitleRef.current = '';
+    titleEditedRef.current = false;
 
-    if (userId == null) {
-      resetForm();
-      return;
-    }
-
-    const draft = loadDocumentCreateDraft(userId, documentType.id);
-    if (draft && !isDocumentCreateDraftEmpty(draft)) {
-      applyDraft(draft);
-      restoredFromDraftRef.current = true;
-      toast.info('Восстановлен черновик', {
-        description: `Сохранён ${formatDateTimeHumanized(draft.savedAt)}. Вложения нужно добавить заново.`,
-      });
-      return;
+    if (userId != null) {
+      const draft = loadDocumentCreateDraft(userId, documentType.id);
+      if (draft && !isDocumentCreateDraftEmpty(draft)) {
+        applyDraft(draft);
+        restoredFromDraftRef.current = true;
+        toast.info('Восстановлен черновик', {
+          description: `Сохранён ${formatDateTimeHumanized(draft.savedAt)}. Вложения нужно добавить заново.`,
+        });
+        return;
+      }
     }
 
     resetForm();
+
+    let cancelled = false;
+    const typeId = documentType.id;
+
+    const token = store.getState().auth.accessToken;
+
+    void apiFetch<{ name: string; nextNumber: number }>(
+      documentsFlowUrl(`/types/${typeId}/default-name`),
+      {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        isCustomErrorHandler: true,
+      },
+    )
+      .then((response) => {
+        if (cancelled || restoredFromDraftRef.current || titleEditedRef.current) return;
+        const suggested = response.name?.trim();
+        if (!suggested) return;
+        defaultTitleRef.current = suggested;
+        setTitle(suggested);
+        setTitleError(null);
+      })
+      .catch(() => {
+        // Не блокируем создание документа, если подсказка имени не загрузилась.
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [applyDraft, documentType?.id, isOpen, resetForm, userId]);
 
   useEffect(() => {
@@ -461,6 +501,7 @@ export function DocumentCreateSheet({
                         value={title}
                         variant="secondary"
                         onChange={(event) => {
+                          titleEditedRef.current = true;
                           setTitle(event.target.value);
                           if (titleError) setTitleError(null);
                         }}
