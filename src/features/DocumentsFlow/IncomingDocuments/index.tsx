@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AppAside, APP_ASIDE_DOCUMENTS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -36,6 +36,11 @@ export default function IncomingDocuments() {
   );
   const [isLg, setIsLg] = useState(false);
   const [isReady, setReady] = useState(false);
+  const selectedDocumentIdRef = useRef(selectedDocumentId);
+
+  useEffect(() => {
+    selectedDocumentIdRef.current = selectedDocumentId;
+  }, [selectedDocumentId]);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -48,14 +53,16 @@ export default function IncomingDocuments() {
 
   const syncUrl = useCallback(
     (documentId: number | null) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const currentSearch =
+        typeof window !== 'undefined' ? window.location.search : searchParams.toString();
+      const params = new URLSearchParams(currentSearch);
       if (documentId) {
         params.set('doc', String(documentId));
       } else {
         params.delete('doc');
       }
       const query = params.toString();
-      if (query === searchParams.toString()) return;
+      if (query === currentSearch.replace(/^\?/, '')) return;
       // pushState: без RSC-запроса, только query; «назад» и useSearchParams работают.
       window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
@@ -64,6 +71,7 @@ export default function IncomingDocuments() {
 
   const handleSelectDocument = useCallback(
     (documentId: number) => {
+      selectedDocumentIdRef.current = documentId;
       dispatch(setIncomingSelectedDocument(documentId));
       syncUrl(documentId);
     },
@@ -71,8 +79,11 @@ export default function IncomingDocuments() {
   );
 
   const handleBackToList = useCallback(() => {
+    selectedDocumentIdRef.current = null;
+    dispatch(setIncomingSelectedDocument(null));
+    dispatch(resetIncomingDetail());
     syncUrl(null);
-  }, [syncUrl]);
+  }, [dispatch, syncUrl]);
 
   useEffect(() => {
     if (closedDocumentId == null) return;
@@ -83,21 +94,23 @@ export default function IncomingDocuments() {
     dispatch(clearIncomingDocumentMissing());
   }, [closedDocumentId, dispatch, searchParams, syncUrl]);
 
+  // Источник истины для внешней навигации (?doc=, «назад»/«вперёд») — URL;
+  // не подписываем эффект на selectedDocumentId, чтобы pushState не откатывался до обновления searchParams.
   useEffect(() => {
     const docFromUrl = parseDocumentId(searchParams.get('doc'));
     if (closedDocumentId != null && docFromUrl === closedDocumentId) return;
-    if (docFromUrl === selectedDocumentId) return;
+    if (docFromUrl === selectedDocumentIdRef.current) return;
 
     if (docFromUrl) {
       dispatch(setIncomingSelectedDocument(docFromUrl));
       return;
     }
 
-    if (selectedDocumentId != null) {
+    if (selectedDocumentIdRef.current != null) {
       dispatch(setIncomingSelectedDocument(null));
       dispatch(resetIncomingDetail());
     }
-  }, [closedDocumentId, dispatch, searchParams, selectedDocumentId]);
+  }, [closedDocumentId, dispatch, searchParams]);
 
   if (!isReady) {
     return null;

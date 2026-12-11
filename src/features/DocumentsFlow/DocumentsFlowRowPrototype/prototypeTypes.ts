@@ -2,45 +2,12 @@ import type { ComponentType } from 'react';
 
 import type { StatusChipColor } from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
 
-export type DocumentsFlowPrototypeVariant = 'A' | 'B' | 'C';
-
 export type DocumentTableKind =
   | 'incoming'
   | 'outgoing'
   | 'acknowledgment-inbox'
   | 'acknowledgment-admin'
   | 'acknowledgment-categories';
-
-export type DocumentPrototypeVariantMeta = {
-  id: DocumentsFlowPrototypeVariant;
-  shortLabel: string;
-  label: string;
-  description: string;
-};
-
-export const DOCUMENTS_FLOW_PROTOTYPE_VARIANTS: readonly DocumentPrototypeVariantMeta[] = [
-  {
-    id: 'A',
-    shortLabel: 'Карточка при наведении + ПКМ',
-    label: 'A (Карточка при наведении + ПКМ)',
-    description:
-      'Классический клик открывает правую панель; наведение на строку показывает общие реквизиты, ПКМ — быстрые действия.',
-  },
-  {
-    id: 'B',
-    shortLabel: 'Триаж без правой панели',
-    label: 'B (Триаж без правой панели)',
-    description:
-      'Клик по строке открывает лёгкий быстрый просмотр без смещения таблицы и без отметки «Просмотрен»; правая панель открывается явно.',
-  },
-  {
-    id: 'C',
-    shortLabel: 'Строчный контекст + ПКМ',
-    label: 'C (Строчный контекст + ПКМ)',
-    description:
-      'Ключевые реквизиты выведены прямо в строке таблицы; наведение показывает компактное дополнение с описанием и сводкой.',
-  },
-] as const;
 
 export type DocumentPreviewBadge = {
   id: string;
@@ -118,4 +85,19 @@ export type DocumentContextMenuAction = {
   disabled?: boolean;
   section?: DocumentContextMenuSection;
   onSelect: () => void | Promise<void>;
+};
+
+export type DocumentContextMenuChip = {
+  id: string;
+  label: string;
+  color: StatusChipColor;
+  isActive?: boolean;
+  disabled?: boolean;
+  onSelect: () => void | Promise<void>;
+};
+
+export type DocumentContextMenuChipGroup = {
+  id: string;
+  label: string;
+  items: DocumentContextMenuChip[];
 };

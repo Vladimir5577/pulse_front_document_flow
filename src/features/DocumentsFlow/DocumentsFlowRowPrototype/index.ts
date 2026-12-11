@@ -1,5 +1,7 @@
 export type {
   DocumentContextMenuAction,
+  DocumentContextMenuChip,
+  DocumentContextMenuChipGroup,
   DocumentContextMenuSection,
   DocumentPreviewBadge,
   DocumentPreviewCoverage,
@@ -8,14 +10,8 @@ export type {
   DocumentPreviewFieldTone,
   DocumentPreviewFile,
   DocumentPreviewParticipant,
-  DocumentPrototypeVariantMeta,
-  DocumentsFlowPrototypeVariant,
   DocumentTableKind,
 } from './prototypeTypes';
-export { DOCUMENTS_FLOW_PROTOTYPE_VARIANTS } from './prototypeTypes';
-
-export { useDocumentsFlowPrototypeVariant } from './useDocumentsFlowPrototypeVariant';
-export { PrototypeVariantSwitcher } from './PrototypeVariantSwitcher';
 
 export {
   fetchAckPreviewSummary,

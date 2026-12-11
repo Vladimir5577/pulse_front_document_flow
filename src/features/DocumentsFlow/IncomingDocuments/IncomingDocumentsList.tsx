@@ -3,7 +3,6 @@
 import {
   ArrowRotateRight,
   ArrowUpRightFromSquare,
-  Check,
   ClockArrowRotateLeft,
   Copy,
   Eye,
@@ -33,13 +32,15 @@ import {
   updateIncomingRecipientStatus,
 } from '@/redux/documentsFlow/documentsFlowThunk';
 import type {
+  DocumentStatusChoiceDto,
   IncomingDocumentListItemDto,
   IncomingDocumentsFilters,
 } from '@/types/features/documentsFlow';
 
+import { resolveDocumentStatusChipColor } from '../DocumentDetail/documentStatusColors';
 import { buildDocumentHistoryUrl } from '../DocumentHistory/documentHistoryUtils';
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
-import { buildIncomingDocumentsGridColumns } from '../DocumentsFlowDataGrid/incomingDocumentsGridColumns';
+import { INCOMING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/incomingDocumentsGridColumns';
 import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import { DocumentsFlowDateFilter } from '../DocumentsFlowDateFilter';
@@ -47,11 +48,10 @@ import {
   buildIncomingPreviewData,
   copyTextToClipboard,
   type DocumentContextMenuAction,
+  type DocumentContextMenuChipGroup,
   DocumentQuickPreviewModal,
   DocumentRowContextMenu,
   DocumentRowHoverPreview,
-  PrototypeVariantSwitcher,
-  useDocumentsFlowPrototypeVariant,
   useTableRowInteractions,
 } from '../DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
@@ -70,6 +70,14 @@ type FilterChip = {
   key: IncomingAdvancedFilterKey;
   label: string;
 };
+
+const DEFAULT_ALLOWED_RECIPIENT_STATUSES: readonly DocumentStatusChoiceDto[] = [
+  { value: 'IN_PROGRESS', label: 'В работе' },
+  { value: 'IN_REVIEW', label: 'На рассмотрении' },
+  { value: 'APPROVED', label: 'Утвержден' },
+  { value: 'REJECTED', label: 'Отклонен' },
+  { value: 'DONE', label: 'Выполнен' },
+];
 
 function buildAdvancedFilterChips(filters: IncomingDocumentsFilters): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -110,7 +118,6 @@ export function IncomingDocumentsList({
   );
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
 
-  const { variant } = useDocumentsFlowPrototypeVariant();
   const [quickPreviewRow, setQuickPreviewRow] = useState<IncomingDocumentListItemDto | null>(null);
 
   const {
@@ -178,22 +185,14 @@ export function IncomingDocumentsList({
       dismissHoverPreview();
       const row = items.find((item) => String(item.recipientId) === String(key));
       const docId = row?.document?.id;
-      if (docId == null || !row) return;
-      if (variant === 'B') {
-        setQuickPreviewRow(row);
-        return;
-      }
+      if (docId == null) return;
       onSelectDocument(docId);
     },
-    [dismissHoverPreview, items, onSelectDocument, variant],
+    [dismissHoverPreview, items, onSelectDocument],
   );
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const gridColumns = useMemo(
-    () => buildIncomingDocumentsGridColumns(variant),
-    [variant],
-  );
-  const columns = useVisibleDocumentsFlowColumns(gridColumns, breakpoints);
+  const columns = useVisibleDocumentsFlowColumns(INCOMING_DOCUMENTS_GRID_COLUMNS, breakpoints);
 
   const activeQuickPreviewRow = useMemo(() => {
     if (!quickPreviewRow) return null;
@@ -217,6 +216,46 @@ export function IncomingDocumentsList({
       docId != null && incomingDetailData?.document.id === docId ? incomingDetailData : null;
     return buildIncomingPreviewData(activeQuickPreviewRow, matchedDetail);
   }, [activeQuickPreviewRow, incomingDetailData]);
+
+  const contextMenuChipGroup = useMemo<DocumentContextMenuChipGroup | null>(() => {
+    const contextRow = contextMenuRow?.item ?? null;
+    const docId = contextRow?.document?.id ?? null;
+    if (!contextRow || docId == null) return null;
+
+    const matchedDetail =
+      incomingDetailData?.document.id === docId ? incomingDetailData : null;
+    if (matchedDetail && !matchedDetail.permissions?.canChangeRecipientStatus) {
+      return null;
+    }
+
+    const allowedStatuses =
+      matchedDetail && matchedDetail.allowedRecipientStatuses.length > 0
+        ? matchedDetail.allowedRecipientStatuses
+        : DEFAULT_ALLOWED_RECIPIENT_STATUSES;
+    const currentStatus =
+      matchedDetail?.userRecipient?.status ?? contextRow.recipientStatus ?? null;
+
+    return {
+      id: 'status',
+      label: 'Статус',
+      items: allowedStatuses.map((choice) => ({
+        id: `status-${choice.value}`,
+        label: choice.label,
+        color: resolveDocumentStatusChipColor(choice.value, choice.label),
+        isActive: choice.value === currentStatus,
+        onSelect: async () => {
+          try {
+            await dispatch(
+              updateIncomingRecipientStatus(docId, { status: choice.value }),
+            );
+            toast.success('Статус обновлён');
+          } catch {
+            // apiFetch toast
+          }
+        },
+      })),
+    };
+  }, [contextMenuRow, dispatch, incomingDetailData]);
 
   const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
     const contextRow = contextMenuRow?.item ?? null;
@@ -250,37 +289,6 @@ export function IncomingDocumentsList({
         },
       },
     ];
-
-    const matchedDetail =
-      incomingDetailData?.document.id === docId ? incomingDetailData : null;
-    if (
-      matchedDetail?.permissions?.canChangeRecipientStatus &&
-      matchedDetail.allowedRecipientStatuses.length > 0
-    ) {
-      const currentStatus =
-        matchedDetail.userRecipient?.status ?? contextRow.recipientStatus ?? null;
-      for (const choice of matchedDetail.allowedRecipientStatuses) {
-        const isCurrent = choice.value === currentStatus;
-        actions.push({
-          id: `status-${choice.value}`,
-          label: `Статус: ${choice.label}`,
-          description: isCurrent ? 'Текущий статус' : undefined,
-          icon: Check,
-          disabled: isCurrent,
-          section: 'domain',
-          onSelect: async () => {
-            try {
-              await dispatch(
-                updateIncomingRecipientStatus(docId, { status: choice.value }),
-              );
-              toast.success('Статус обновлён');
-            } catch {
-              // apiFetch toast
-            }
-          },
-        });
-      }
-    }
 
     if (currentUserId) {
       actions.push({
@@ -545,29 +553,13 @@ export function IncomingDocumentsList({
         anchorRect={hoveredRow?.anchorRect ?? null}
         data={hoverPreviewData}
         pointer={hoveredRow?.pointer ?? null}
-        variant={variant}
-        onCopyId={() => {
-          const doc = hoveredRow?.item.document;
-          if (!doc) return;
-          void copyTextToClipboard(`#${doc.id} — ${doc.name}`, 'Номер и название скопированы');
-        }}
-        onOpenPanel={() => {
-          const docId = hoveredRow?.item.document?.id;
-          dismissHoverPreview();
-          if (docId != null) onSelectDocument(docId);
-        }}
-        onOpenQuickPreview={() => {
-          if (!hoveredRow) return;
-          const row = hoveredRow.item;
-          dismissHoverPreview();
-          setQuickPreviewRow(row);
-        }}
         onPointerEnter={handleHoverCardPointerEnter}
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
       <DocumentRowContextMenu
         actions={contextMenuActions}
+        chipGroup={contextMenuChipGroup}
         isOpen={contextMenuRow !== null}
         position={contextMenuRow?.position ?? null}
         title={
@@ -601,8 +593,6 @@ export function IncomingDocumentsList({
             : undefined
         }
       />
-
-      <PrototypeVariantSwitcher />
     </div>
   );
 }

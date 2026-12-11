@@ -1,7 +1,6 @@
 'use client';
 
-import { ArrowUpRightFromSquare, Copy, Eye } from '@gravity-ui/icons';
-import { Button, Chip, Separator, Spinner, Surface } from '@heroui/react';
+import { Chip, Separator, Spinner, Surface } from '@heroui/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -16,7 +15,6 @@ import { cn, formatDateTimeHumanized, formatFileSize } from '@/lib/utils';
 import type {
   DocumentPreviewData,
   DocumentPreviewFieldTone,
-  DocumentsFlowPrototypeVariant,
 } from './prototypeTypes';
 
 const VIEWPORT_PADDING = 12;
@@ -26,12 +24,8 @@ type DocumentRowHoverPreviewProps = {
   data: DocumentPreviewData | null;
   anchorRect: DOMRect | null;
   pointer: { x: number; y: number } | null;
-  variant: DocumentsFlowPrototypeVariant;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
-  onOpenQuickPreview?: () => void;
-  onOpenPanel?: () => void;
-  onCopyId?: () => void;
 };
 
 function fieldToneClass(tone?: DocumentPreviewFieldTone): string {
@@ -53,12 +47,8 @@ export function DocumentRowHoverPreview({
   data,
   anchorRect,
   pointer,
-  variant,
   onPointerEnter,
   onPointerLeave,
-  onOpenQuickPreview,
-  onOpenPanel,
-  onCopyId,
 }: DocumentRowHoverPreviewProps) {
   const [mounted, setMounted] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -73,37 +63,61 @@ export function DocumentRowHoverPreview({
   }, []);
 
   useLayoutEffect(() => {
-    if (!data || !anchorRect || !cardRef.current) {
+    const el = cardRef.current;
+    if (!data || !anchorRect || !el) {
       setCoords((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
 
-    const rect = cardRef.current.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const updatePosition = () => {
+      const rect = el.getBoundingClientRect();
+      const vw = Math.min(
+        window.innerWidth,
+        document.documentElement.clientWidth || window.innerWidth,
+      );
+      const vh = Math.min(
+        window.innerHeight,
+        document.documentElement.clientHeight || window.innerHeight,
+      );
 
-    const preferredX = pointer ? pointer.x - Math.min(rect.width * 0.25, 100) : anchorRect.left + 24;
-    const maxLeft = Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
-    const left = Math.min(Math.max(VIEWPORT_PADDING, preferredX), maxLeft);
+      const preferredX = pointer ? pointer.x - Math.min(rect.width * 0.25, 100) : anchorRect.left + 24;
+      const maxLeft = Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
+      const nextLeft = Math.round(Math.min(Math.max(VIEWPORT_PADDING, preferredX), maxLeft));
 
-    const belowTop = anchorRect.bottom + ANCHOR_GAP;
-    const aboveTop = anchorRect.top - rect.height - ANCHOR_GAP;
-    let top = belowTop;
-    if (belowTop + rect.height > vh - VIEWPORT_PADDING && aboveTop >= VIEWPORT_PADDING) {
-      top = aboveTop;
-    } else if (belowTop + rect.height > vh - VIEWPORT_PADDING) {
-      top = Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
-    }
+      const belowTop = anchorRect.bottom + ANCHOR_GAP;
+      const aboveTop = anchorRect.top - rect.height - ANCHOR_GAP;
+      let rawTop = belowTop;
+      if (belowTop + rect.height > vh - VIEWPORT_PADDING && aboveTop >= VIEWPORT_PADDING) {
+        rawTop = aboveTop;
+      } else if (belowTop + rect.height > vh - VIEWPORT_PADDING) {
+        rawTop = Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
+      }
+      const nextTop = Math.round(rawTop);
 
-    setCoords({ left: Math.round(left), top: Math.round(top), ready: true });
-  }, [anchorRect, data, pointer, variant]);
+      setCoords((prev) =>
+        prev.ready && prev.left === nextLeft && prev.top === nextTop
+          ? prev
+          : { left: nextLeft, top: nextTop, ready: true },
+      );
+    };
+
+    updatePosition();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePosition) : null;
+    resizeObserver?.observe(el);
+    window.addEventListener('resize', updatePosition);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [anchorRect, data, pointer]);
 
   if (!mounted || !data || !anchorRect) {
     return null;
   }
 
-  const isCompact = variant === 'C';
-  const isTriage = variant === 'B';
   const visibleParticipants = data.participants?.slice(0, 4) ?? [];
   const hiddenParticipantsCount = Math.max(0, (data.participants?.length ?? 0) - visibleParticipants.length);
   const visibleFiles = data.files?.slice(0, 3) ?? [];
@@ -115,8 +129,7 @@ export function DocumentRowHoverPreview({
       role="region"
       aria-label={`Предпросмотр документа #${data.id}`}
       className={cn(
-        'pointer-events-auto fixed z-[35] transition-opacity duration-150',
-        isCompact ? 'w-[min(25rem,calc(100vw-24px))]' : 'w-[min(30rem,calc(100vw-24px))]',
+        'pointer-events-auto fixed z-[35] w-[min(30rem,calc(100vw-24px))] transition-opacity duration-150',
         coords.ready ? 'opacity-100' : 'opacity-0',
       )}
       style={{
@@ -167,7 +180,7 @@ export function DocumentRowHoverPreview({
             </div>
           ) : null}
 
-          {!isCompact && data.fields.length > 0 ? (
+          {data.fields.length > 0 ? (
             <dl className="bg-default/35 grid grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl p-2.5 text-xs sm:grid-cols-2">
               {data.fields.map((field) => (
                 <div key={field.label} className="min-w-0">
@@ -183,12 +196,7 @@ export function DocumentRowHoverPreview({
           {data.description ? (
             <div className="flex flex-col gap-0.5">
               <span className="text-muted text-[11px] font-medium">Описание</span>
-              <p
-                className={cn(
-                  'text-foreground whitespace-pre-wrap break-words text-xs leading-relaxed',
-                  isCompact ? 'line-clamp-3' : 'line-clamp-4',
-                )}
-              >
+              <p className="text-foreground line-clamp-4 whitespace-pre-wrap break-words text-xs leading-relaxed">
                 {data.description}
               </p>
             </div>
@@ -305,33 +313,6 @@ export function DocumentRowHoverPreview({
 
         <div className="bg-default/20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
           <span className="text-muted text-[11px]">ПКМ по строке — контекстное меню</span>
-          {isTriage ? (
-            <div className="flex flex-wrap items-center gap-1">
-              {onOpenQuickPreview ? (
-                <Button size="sm" variant="secondary" className="h-7 px-2 text-xs" onPress={onOpenQuickPreview}>
-                  <Eye className="size-3.5" />
-                  Карточка
-                </Button>
-              ) : null}
-              {onOpenPanel ? (
-                <Button size="sm" variant="primary" className="h-7 px-2 text-xs" onPress={onOpenPanel}>
-                  <ArrowUpRightFromSquare className="size-3.5" />
-                  Панель
-                </Button>
-              ) : null}
-              {onCopyId ? (
-                <Button
-                  aria-label="Копировать номер и название"
-                  size="sm"
-                  variant="ghost"
-                  className="size-7 min-w-7 p-0"
-                  onPress={onCopyId}
-                >
-                  <Copy className="size-3.5" />
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
         </div>
       </Surface>
     </div>,

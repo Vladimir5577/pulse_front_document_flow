@@ -1,12 +1,22 @@
 'use client';
 
-import { Label, Menu, Separator, Surface } from '@heroui/react';
+import { Check } from '@gravity-ui/icons';
+import { Chip, Label, Menu, Separator, Surface } from '@heroui/react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import {
+  getDocumentStatusChipClassName,
+  toHeroUiChipColor,
+} from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
+import '@/features/DocumentsFlow/DocumentDetail/documentStatusColors.css';
 import { cn } from '@/lib/utils';
 
-import type { DocumentContextMenuAction, DocumentContextMenuSection } from './prototypeTypes';
+import type {
+  DocumentContextMenuAction,
+  DocumentContextMenuChipGroup,
+  DocumentContextMenuSection,
+} from './prototypeTypes';
 
 const VIEWPORT_PADDING = 12;
 const SECTION_ORDER: readonly DocumentContextMenuSection[] = [
@@ -16,11 +26,17 @@ const SECTION_ORDER: readonly DocumentContextMenuSection[] = [
   'danger',
 ];
 
+type GroupedMenuSection = {
+  key: DocumentContextMenuSection;
+  items: DocumentContextMenuAction[];
+};
+
 type DocumentRowContextMenuProps = {
   isOpen: boolean;
   position: { x: number; y: number } | null;
   title?: string;
   actions: DocumentContextMenuAction[];
+  chipGroup?: DocumentContextMenuChipGroup | null;
   onClose: () => void;
 };
 
@@ -29,6 +45,7 @@ export function DocumentRowContextMenu({
   position,
   title,
   actions,
+  chipGroup,
   onClose,
 }: DocumentRowContextMenuProps) {
   const [mounted, setMounted] = useState(false);
@@ -43,7 +60,7 @@ export function DocumentRowContextMenu({
     setMounted(true);
   }, []);
 
-  const sections = useMemo(() => {
+  const sections = useMemo<GroupedMenuSection[]>(() => {
     const grouped = new Map<DocumentContextMenuSection, DocumentContextMenuAction[]>();
     for (const action of actions) {
       const section = action.section ?? 'primary';
@@ -70,27 +87,64 @@ export function DocumentRowContextMenu({
     [actions],
   );
 
+  const chipItemsCount = chipGroup?.items.length ?? 0;
+
   useLayoutEffect(() => {
-    if (!isOpen || !position || !menuWrapperRef.current) {
+    const el = menuWrapperRef.current;
+    if (!isOpen || !position || !el) {
       setCoords((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
 
-    const rect = menuWrapperRef.current.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const updatePosition = () => {
+      const rect = el.getBoundingClientRect();
+      const vw = Math.min(
+        window.innerWidth,
+        document.documentElement.clientWidth || window.innerWidth,
+      );
+      const vh = Math.min(
+        window.innerHeight,
+        document.documentElement.clientHeight || window.innerHeight,
+      );
 
-    const left = Math.min(
-      Math.max(VIEWPORT_PADDING, position.x),
-      Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING),
-    );
-    const top = Math.min(
-      Math.max(VIEWPORT_PADDING, position.y),
-      Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING),
-    );
+      const fitsRight = position.x + rect.width <= vw - VIEWPORT_PADDING;
+      const fitsLeft = position.x - rect.width >= VIEWPORT_PADDING;
+      const rawLeft = fitsRight
+        ? Math.max(VIEWPORT_PADDING, position.x)
+        : fitsLeft
+          ? position.x - rect.width
+          : Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
 
-    setCoords({ left: Math.round(left), top: Math.round(top), ready: true });
-  }, [actions.length, isOpen, position]);
+      const fitsBelow = position.y + rect.height <= vh - VIEWPORT_PADDING;
+      const fitsAbove = position.y - rect.height >= VIEWPORT_PADDING;
+      const rawTop = fitsBelow
+        ? Math.max(VIEWPORT_PADDING, position.y)
+        : fitsAbove
+          ? position.y - rect.height
+          : Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
+
+      const nextLeft = Math.round(rawLeft);
+      const nextTop = Math.round(rawTop);
+
+      setCoords((prev) =>
+        prev.ready && prev.left === nextLeft && prev.top === nextTop
+          ? prev
+          : { left: nextLeft, top: nextTop, ready: true },
+      );
+    };
+
+    updatePosition();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePosition) : null;
+    resizeObserver?.observe(el);
+    window.addEventListener('resize', updatePosition);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [actions.length, chipItemsCount, isOpen, position]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -136,16 +190,66 @@ export function DocumentRowContextMenu({
     };
   }, [isOpen, onClose]);
 
-  if (!mounted || !isOpen || !position || actions.length === 0) {
+  if (!mounted || !isOpen || !position || (actions.length === 0 && chipItemsCount === 0)) {
     return null;
   }
+
+  const hasChips = chipItemsCount > 0;
+  const topSections = hasChips ? sections.filter((section) => section.key === 'primary') : sections;
+  const bottomSections = hasChips ? sections.filter((section) => section.key !== 'primary') : [];
+
+  const renderMenu = (menuSections: GroupedMenuSection[], autoFocusFirst: boolean) => (
+    <Menu
+      aria-label={title ?? 'Контекстное меню документа'}
+      autoFocus={autoFocusFirst ? 'first' : undefined}
+      disabledKeys={disabledKeys}
+      onClose={onClose}
+      onAction={(key) => {
+        const action = actionById.get(String(key));
+        onClose();
+        if (action && !action.disabled) {
+          void action.onSelect();
+        }
+      }}
+    >
+      {menuSections.map((section, sectionIndex) => (
+        <Fragment key={section.key}>
+          {sectionIndex > 0 ? <Separator className="my-1" /> : null}
+          <Menu.Section id={section.key}>
+            {section.items.map((action) => {
+              const Icon = action.icon;
+              return (
+                <Menu.Item
+                  key={action.id}
+                  id={action.id}
+                  isDisabled={action.disabled}
+                  textValue={action.label}
+                  variant={action.variant === 'danger' ? 'danger' : 'default'}
+                >
+                  {Icon ? <Icon className="size-4 shrink-0" /> : null}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Label className="truncate">{action.label}</Label>
+                    {action.description ? (
+                      <span className="text-muted truncate text-[11px]">
+                        {action.description}
+                      </span>
+                    ) : null}
+                  </div>
+                </Menu.Item>
+              );
+            })}
+          </Menu.Section>
+        </Fragment>
+      ))}
+    </Menu>
+  );
 
   return createPortal(
     <div
       ref={menuWrapperRef}
       data-documents-flow-context-menu="true"
       className={cn(
-        'fixed z-40 w-[min(19rem,calc(100vw-24px))] transition-opacity duration-100',
+        'fixed z-40 w-[min(21rem,calc(100vw-24px))] transition-opacity duration-100',
         coords.ready ? 'opacity-100' : 'opacity-0',
       )}
       style={{
@@ -159,55 +263,69 @@ export function DocumentRowContextMenu({
         className="border-border bg-surface/98 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
       >
         {title ? (
-          <div className="border-border border-b px-3 py-2">
+          <div className="border-border border-b px-3 py-1.5">
             <p className="text-muted truncate text-xs font-medium">{title}</p>
           </div>
         ) : null}
 
-        <div className="max-h-[min(75vh,28rem)] overflow-y-auto p-1">
-          <Menu
-            aria-label={title ?? 'Контекстное меню документа'}
-            autoFocus="first"
-            disabledKeys={disabledKeys}
-            onClose={onClose}
-            onAction={(key) => {
-              const action = actionById.get(String(key));
-              onClose();
-              if (action && !action.disabled) {
-                void action.onSelect();
-              }
-            }}
-          >
-            {sections.map((section, sectionIndex) => (
-              <Fragment key={section.key}>
-                {sectionIndex > 0 ? <Separator className="my-1" /> : null}
-                <Menu.Section id={section.key}>
-                  {section.items.map((action) => {
-                    const Icon = action.icon;
+        <div className="max-h-[calc(100dvh-24px)] overflow-y-auto p-1">
+          {topSections.length > 0 ? renderMenu(topSections, true) : null}
+
+          {hasChips && chipGroup ? (
+            <>
+              {topSections.length > 0 ? <Separator className="my-1" /> : null}
+              <div className="px-2 py-1.5" role="group" aria-label={chipGroup.label}>
+                <p className="text-muted mb-1.5 text-[11px] font-medium">{chipGroup.label}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {chipGroup.items.map((chip) => {
+                    const isInactiveDisabled = Boolean(chip.disabled && !chip.isActive);
                     return (
-                      <Menu.Item
-                        key={action.id}
-                        id={action.id}
-                        isDisabled={action.disabled}
-                        textValue={action.label}
-                        variant={action.variant === 'danger' ? 'danger' : 'default'}
+                      <button
+                        key={chip.id}
+                        type="button"
+                        disabled={chip.isActive || chip.disabled}
+                        aria-pressed={chip.isActive}
+                        className={cn(
+                          'inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent',
+                          chip.isActive
+                            ? 'cursor-default'
+                            : isInactiveDisabled
+                              ? 'cursor-not-allowed opacity-50'
+                              : 'cursor-pointer transition hover:brightness-95 active:scale-[0.97]',
+                        )}
+                        onClick={() => {
+                          onClose();
+                          if (!chip.isActive && !chip.disabled) {
+                            void chip.onSelect();
+                          }
+                        }}
                       >
-                        {Icon ? <Icon className="size-4 shrink-0" /> : null}
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <Label className="truncate">{action.label}</Label>
-                          {action.description ? (
-                            <span className="text-muted truncate text-[11px]">
-                              {action.description}
-                            </span>
-                          ) : null}
-                        </div>
-                      </Menu.Item>
+                        <Chip
+                          className={cn(
+                            getDocumentStatusChipClassName(chip.color),
+                            chip.isActive && 'ring-1 ring-current/45 font-semibold',
+                          )}
+                          color={toHeroUiChipColor(chip.color)}
+                          size="sm"
+                          variant="soft"
+                        >
+                          {chip.isActive ? <Check className="size-3 shrink-0" /> : null}
+                          <Chip.Label>{chip.label}</Chip.Label>
+                        </Chip>
+                      </button>
                     );
                   })}
-                </Menu.Section>
-              </Fragment>
-            ))}
-          </Menu>
+                </div>
+              </div>
+            </>
+          ) : null}
+
+          {bottomSections.length > 0 ? (
+            <>
+              {topSections.length > 0 || hasChips ? <Separator className="my-1" /> : null}
+              {renderMenu(bottomSections, topSections.length === 0 && !hasChips)}
+            </>
+          ) : null}
         </div>
       </Surface>
     </div>,

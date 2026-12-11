@@ -35,8 +35,6 @@ import {
   fetchAckPreviewSummary,
   getCachedAckPreview,
   invalidateDocumentPreviewCache,
-  PrototypeVariantSwitcher,
-  useDocumentsFlowPrototypeVariant,
   useTableRowInteractions,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
@@ -55,7 +53,7 @@ import {
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckAssignee, AckAudience, AckDocument } from '@/types/features/acknowledgment';
 
-import { buildAckAdminGridColumns } from './acknowledgmentAdminGridColumns';
+import { ACK_ADMIN_GRID_COLUMNS } from './acknowledgmentAdminGridColumns';
 import { AcknowledgmentGroupedDocumentsGrid } from './AcknowledgmentGroupedDocumentsGrid';
 import { AcknowledgmentDocumentForm, buildAckDocumentPayload } from './AcknowledgmentDocumentForm';
 import { AcknowledgmentNav } from './AcknowledgmentNav';
@@ -104,8 +102,6 @@ export function AcknowledgmentAdminList({
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
   const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
   const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
-
-  const { variant } = useDocumentsFlowPrototypeVariant();
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -209,16 +205,9 @@ export function AcknowledgmentAdminList({
   const handleSelectRow = useCallback(
     (documentId: number) => {
       dismissHoverPreview();
-      if (variant === 'B') {
-        const target = visibleItems.find((item) => item.id === documentId);
-        if (target) {
-          setQuickPreviewDoc(target);
-          return;
-        }
-      }
       onSelectDocument(documentId);
     },
-    [dismissHoverPreview, onSelectDocument, variant, visibleItems],
+    [dismissHoverPreview, onSelectDocument],
   );
 
   const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
@@ -459,8 +448,7 @@ export function AcknowledgmentAdminList({
   };
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const baseColumns = useMemo(() => buildAckAdminGridColumns(variant), [variant]);
-  const columns = useVisibleDocumentsFlowColumns(baseColumns, breakpoints);
+  const columns = useVisibleDocumentsFlowColumns(ACK_ADMIN_GRID_COLUMNS, breakpoints);
   const totalPages = Math.max(1, Math.ceil(adminTotal / ACK_ADMIN_PAGE_SIZE));
   const advancedCount = (categoryId ? 1 : 0) + (includeArchived ? 1 : 0);
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -691,26 +679,8 @@ export function AcknowledgmentAdminList({
         data={hoverPreviewData}
         anchorRect={hoveredRow?.anchorRect ?? null}
         pointer={hoveredRow?.pointer ?? null}
-        variant={variant}
         onPointerEnter={handleHoverCardPointerEnter}
         onPointerLeave={handleHoverCardPointerLeave}
-        onOpenQuickPreview={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          dismissHoverPreview();
-          setQuickPreviewDoc(doc);
-        }}
-        onOpenPanel={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          dismissHoverPreview();
-          onSelectDocument(doc.id);
-        }}
-        onCopyId={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          void copyTextToClipboard(`#${doc.id} — ${doc.title}`, 'Номер и название скопированы');
-        }}
       />
 
       <DocumentRowContextMenu
@@ -745,8 +715,6 @@ export function AcknowledgmentAdminList({
             : undefined
         }
       />
-
-      <PrototypeVariantSwitcher />
     </div>
   );
 }

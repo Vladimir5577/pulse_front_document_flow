@@ -42,8 +42,6 @@ import {
   fetchAckPreviewSummary,
   getCachedAckPreview,
   invalidateDocumentPreviewCache,
-  PrototypeVariantSwitcher,
-  useDocumentsFlowPrototypeVariant,
   useTableRowInteractions,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
@@ -56,7 +54,7 @@ import {
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckDocument } from '@/types/features/acknowledgment';
 
-import { buildAckInboxGridColumns } from './acknowledgmentInboxGridColumns';
+import { ACK_INBOX_GRID_COLUMNS } from './acknowledgmentInboxGridColumns';
 import { AcknowledgmentGroupedDocumentsGrid } from './AcknowledgmentGroupedDocumentsGrid';
 import { AcknowledgmentNav } from './AcknowledgmentNav';
 import { ACK_MY_HISTORY_PAGE_SIZE } from './constants';
@@ -97,8 +95,6 @@ export function AcknowledgmentInboxList({
   const [disagreeComment, setDisagreeComment] = useState('');
   const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
   const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
-
-  const { variant } = useDocumentsFlowPrototypeVariant();
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -205,16 +201,9 @@ export function AcknowledgmentInboxList({
   const handleSelectRow = useCallback(
     (documentId: number) => {
       dismissHoverPreview();
-      if (variant === 'B') {
-        const target = visibleItems.find((item) => item.id === documentId);
-        if (target) {
-          setQuickPreviewDoc(target);
-          return;
-        }
-      }
       onSelectDocument(documentId);
     },
-    [dismissHoverPreview, onSelectDocument, variant, visibleItems],
+    [dismissHoverPreview, onSelectDocument],
   );
 
   const handleSetQuickStatus = useCallback(
@@ -357,8 +346,7 @@ export function AcknowledgmentInboxList({
   };
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const baseColumns = useMemo(() => buildAckInboxGridColumns(variant), [variant]);
-  const columns = useVisibleDocumentsFlowColumns(baseColumns, breakpoints);
+  const columns = useVisibleDocumentsFlowColumns(ACK_INBOX_GRID_COLUMNS, breakpoints);
   const totalPages = Math.max(1, Math.ceil(myTotal / ACK_MY_HISTORY_PAGE_SIZE));
   const advancedCount = (nameDraft.trim() ? 1 : 0) + (categoryId ? 1 : 0);
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -535,26 +523,8 @@ export function AcknowledgmentInboxList({
         data={hoverPreviewData}
         anchorRect={hoveredRow?.anchorRect ?? null}
         pointer={hoveredRow?.pointer ?? null}
-        variant={variant}
         onPointerEnter={handleHoverCardPointerEnter}
         onPointerLeave={handleHoverCardPointerLeave}
-        onOpenQuickPreview={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          dismissHoverPreview();
-          setQuickPreviewDoc(doc);
-        }}
-        onOpenPanel={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          dismissHoverPreview();
-          onSelectDocument(doc.id);
-        }}
-        onCopyId={() => {
-          if (!hoveredRow) return;
-          const doc = hoveredRow.item;
-          void copyTextToClipboard(`#${doc.id} — ${doc.title}`, 'Номер и название скопированы');
-        }}
       />
 
       <DocumentRowContextMenu
@@ -654,8 +624,6 @@ export function AcknowledgmentInboxList({
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
-
-      <PrototypeVariantSwitcher />
     </div>
   );
 }

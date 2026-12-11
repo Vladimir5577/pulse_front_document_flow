@@ -77,7 +77,9 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
   }, [data]);
 
   const resolveInteractiveRow = useCallback(
-    (target: EventTarget | null): { key: string; item: T; rowElement: HTMLElement } | null => {
+    (
+      target: EventTarget | null,
+    ): { key: string; item: T; rowElement: HTMLElement; element: Element } | null => {
       const element =
         target instanceof Element
           ? target
@@ -100,7 +102,7 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
       if (!item) return null;
       if (isRowInteractive && !isRowInteractive(item)) return null;
 
-      return { key, item, rowElement };
+      return { key, item, rowElement, element };
     },
     [disabledKeySet, isRowInteractive, rowMap],
   );
@@ -109,7 +111,10 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
     (event: MouseEvent<HTMLDivElement>) => {
       if (!onRowPointerEnter && !onRowPointerLeave) return;
       const resolved = resolveInteractiveRow(event.target);
-      if (!resolved) {
+      const hoverTriggerCell = resolved
+        ? resolved.element.closest('.documents-flow-hover-preview-cell, [role="rowheader"]')
+        : null;
+      if (!resolved || !hoverTriggerCell || !resolved.rowElement.contains(hoverTriggerCell)) {
         if (activeRowKeyRef.current !== null) {
           activeRowKeyRef.current = null;
           onRowPointerLeave?.();

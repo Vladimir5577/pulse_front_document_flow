@@ -34,7 +34,7 @@ import type {
 } from '@/types/features/documentsFlow';
 
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
-import { buildOutgoingDocumentsGridColumns } from '../DocumentsFlowDataGrid/outgoingDocumentsGridColumns';
+import { OUTGOING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/outgoingDocumentsGridColumns';
 import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import {
@@ -47,8 +47,6 @@ import {
   fetchOutgoingPreviewSummary,
   getCachedOutgoingPreview,
   invalidateDocumentPreviewCache,
-  PrototypeVariantSwitcher,
-  useDocumentsFlowPrototypeVariant,
   useTableRowInteractions,
 } from '../DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
@@ -81,7 +79,6 @@ export function OutgoingDocumentsList({
   );
   const accessToken = useAppSelector((state) => state.auth.accessToken);
 
-  const { variant } = useDocumentsFlowPrototypeVariant();
   const [quickPreviewRow, setQuickPreviewRow] = useState<DocumentListItemDto | null>(null);
   const [cachedDetails, setCachedDetails] = useState<
     Record<number, OutgoingDocumentDetailResponse>
@@ -123,22 +120,13 @@ export function OutgoingDocumentsList({
       dismissHoverPreview();
       const docId = Number(key);
       if (!Number.isFinite(docId)) return;
-      if (variant === 'B') {
-        const row = items.find((item) => item.id === docId);
-        if (row) setQuickPreviewRow(row);
-        return;
-      }
       onSelectDocument(docId);
     },
-    [dismissHoverPreview, items, onSelectDocument, variant],
+    [dismissHoverPreview, onSelectDocument],
   );
 
   const breakpoints = useDocumentsFlowBreakpoints();
-  const gridColumns = useMemo(
-    () => buildOutgoingDocumentsGridColumns(variant),
-    [variant],
-  );
-  const columns = useVisibleDocumentsFlowColumns(gridColumns, breakpoints);
+  const columns = useVisibleDocumentsFlowColumns(OUTGOING_DOCUMENTS_GRID_COLUMNS, breakpoints);
 
   const activeQuickPreviewRow = useMemo(() => {
     if (!quickPreviewRow) return null;
@@ -480,23 +468,6 @@ export function OutgoingDocumentsList({
         anchorRect={hoveredRow?.anchorRect ?? null}
         data={hoverPreviewData}
         pointer={hoveredRow?.pointer ?? null}
-        variant={variant}
-        onCopyId={() => {
-          if (!hoveredRow) return;
-          const row = hoveredRow.item;
-          void copyTextToClipboard(`#${row.id} — ${row.name}`, 'Номер и название скопированы');
-        }}
-        onOpenPanel={() => {
-          const docId = hoveredRow?.item.id;
-          dismissHoverPreview();
-          if (docId != null) onSelectDocument(docId);
-        }}
-        onOpenQuickPreview={() => {
-          if (!hoveredRow) return;
-          const row = hoveredRow.item;
-          dismissHoverPreview();
-          setQuickPreviewRow(row);
-        }}
         onPointerEnter={handleHoverCardPointerEnter}
         onPointerLeave={handleHoverCardPointerLeave}
       />
@@ -533,8 +504,6 @@ export function OutgoingDocumentsList({
             : undefined
         }
       />
-
-      <PrototypeVariantSwitcher />
     </div>
   );
 }
