@@ -98,9 +98,9 @@ export default function DocumentCreatePage() {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6">
         {loading ? (
-          <div className="flex min-h-40 items-center justify-center">
+          <div className="flex min-h-40 flex-1 items-center justify-center">
             <Spinner size="lg" color="accent" />
           </div>
         ) : null}

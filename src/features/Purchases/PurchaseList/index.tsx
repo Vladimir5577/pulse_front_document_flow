@@ -15,7 +15,7 @@ export default function PurchaseList() {
 
   if (!isLoaded) {
     return (
-      <div className="flex justify-center py-16">
+      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
         <Spinner size="lg" color="accent" />
       </div>
     );

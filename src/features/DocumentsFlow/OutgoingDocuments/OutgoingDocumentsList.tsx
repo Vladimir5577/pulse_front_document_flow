@@ -413,10 +413,10 @@ export function OutgoingDocumentsList({
 
         <div
           id="tour-outgoing-table"
-          className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+          className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         >
           {loading ? (
-            <div className="flex h-full min-h-48 items-center justify-center">
+            <div className="flex min-h-48 flex-1 items-center justify-center">
               <Spinner color="accent" size="lg" />
             </div>
           ) : null}

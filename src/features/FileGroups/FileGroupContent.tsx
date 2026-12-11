@@ -2,6 +2,7 @@
 
 import {
   ArrowDownToLine,
+  ArrowUpRightFromSquare,
   ChevronRight,
   Copy,
   EllipsisVertical,
@@ -14,6 +15,7 @@ import {
   Folder,
   FolderArrowRight,
   FolderOpen,
+  Link,
   Lock,
   Pencil,
   Persons,
@@ -21,14 +23,16 @@ import {
   Text,
   TrashBin,
 } from '@gravity-ui/icons';
-import { Checkbox, Dropdown, Label } from '@heroui/react';
+import { Checkbox, Dropdown, Label, Separator } from '@heroui/react';
 import { ItemCard } from '@heroui-pro/react';
 import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { copyTextToClipboard } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFileItem, FileGroupFolderItem } from './api';
+import { fileGroupFileLinkUrl, fileGroupFolderUrl } from './buildFileGroupContextMenu';
 import { DiagramIcon } from './DiagramIcon';
 import {
   FILE_CARD_DRAG,
@@ -64,6 +68,7 @@ const FILE_ICONS = {
 type FolderStats = { folders: number; files: number };
 
 type FileGroupContentProps = {
+  groupId: number;
   view: FileGroupContentView;
   sort: FileGroupSort;
   folders: FileGroupFolderItem[];
@@ -152,6 +157,8 @@ function FileGlyph({ name, className }: { name: string; className?: string }) {
 }
 
 function FolderMenu({
+  groupId,
+  folderId,
   name,
   owner,
   personal = false,
@@ -164,6 +171,8 @@ function FolderMenu({
   onRename,
   onDelete,
 }: {
+  groupId: number;
+  folderId: number;
   name: string;
   owner: boolean;
   personal?: boolean;
@@ -179,6 +188,9 @@ function FolderMenu({
   const showToPersonal = !personal && personalGroupAvailable && onToPersonal != null;
   const showCopy = canCopy && onCopy != null;
   const showMove = owner && onMove != null;
+  const showCopyLink = !personal;
+  const hasDomainSection = showToPersonal || showCopy || showMove || owner;
+  const folderUrl = fileGroupFolderUrl({ id: groupId, personal }, folderId);
 
   return (
     <div
@@ -190,15 +202,24 @@ function FolderMenu({
         <ButtonIcon label={`Действия с папкой «${name}»`} size="sm" variant="ghost">
           <EllipsisVertical className="size-4" />
         </ButtonIcon>
-        <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+        <Dropdown.Popover placement="bottom end" className="min-w-[220px]">
           <Dropdown.Menu
             aria-label={`Действия с папкой «${name}»`}
             onAction={(key) => {
               if (key === 'open') onOpen();
+              if (key === 'open-new-tab') {
+                window.open(folderUrl, '_blank', 'noopener,noreferrer');
+              }
               if (key === 'to-personal') onToPersonal?.();
               if (key === 'copy-to') onCopy?.();
               if (key === 'move-to') onMove?.();
               if (key === 'rename') onRename();
+              if (key === 'copy-link') {
+                void copyTextToClipboard(
+                  `${window.location.origin}${folderUrl}`,
+                  'Ссылка на папку скопирована',
+                );
+              }
               if (key === 'delete') onDelete();
             }}
           >
@@ -206,6 +227,11 @@ function FolderMenu({
               <FolderOpen className="text-muted size-4 shrink-0" />
               <Label>Открыть</Label>
             </Dropdown.Item>
+            <Dropdown.Item id="open-new-tab" textValue="Открыть в новой вкладке">
+              <ArrowUpRightFromSquare className="text-muted size-4 shrink-0" />
+              <Label>Открыть в новой вкладке</Label>
+            </Dropdown.Item>
+            {hasDomainSection ? <Separator /> : null}
             {showToPersonal ? (
               <Dropdown.Item id="to-personal" textValue="В «Мои файлы»">
                 <Lock className="text-muted size-4 shrink-0" />
@@ -230,6 +256,14 @@ function FolderMenu({
                 <Label>Переименовать</Label>
               </Dropdown.Item>
             ) : null}
+            {showCopyLink ? <Separator /> : null}
+            {showCopyLink ? (
+              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                <Link className="text-muted size-4 shrink-0" />
+                <Label>Копировать ссылку</Label>
+              </Dropdown.Item>
+            ) : null}
+            {owner ? <Separator /> : null}
             {owner ? (
               <Dropdown.Item id="delete" textValue="Удалить папку" variant="danger">
                 <TrashBin className="text-danger size-4 shrink-0" />
@@ -244,6 +278,7 @@ function FolderMenu({
 }
 
 function FileMenu({
+  groupId,
   file,
   owner,
   personal = false,
@@ -260,6 +295,7 @@ function FileMenu({
   onWriters,
   onDelete,
 }: {
+  groupId: number;
   file: FileGroupFileItem;
   owner: boolean;
   personal?: boolean;
@@ -282,32 +318,38 @@ function FileMenu({
   const canPreviewOffice = onPreview != null && isPreviewableOfficeFile(file.name);
   const canRename = owner || file.canRename === true;
 
-  // Основное действие кнопки в строке: правка → просмотр → скачивание (без двух одинаковых глазков).
+  // Основное действие: просмотр (для офисных/PDF без редактирования или отдельно глазком), правка, скачивание.
   const primaryIsEdit = editable && file.canWrite;
   const primaryIsPreview = !primaryIsEdit && canPreviewOffice;
+  const showSeparatePreviewButton = primaryIsEdit && canPreviewOffice;
   const handlePrimary = primaryIsPreview ? onPreview : onOpen;
   const primaryLabel = primaryIsPreview
     ? `Просмотреть: ${file.name}`
     : `${fileActionLabel(file)}: ${file.name}`;
   const hasSeparateDownload = editable || image || canPreviewOffice;
 
-  const showPreviewInMenu = canPreviewOffice && (compact || !primaryIsPreview);
+  const showPreviewInMenu = canPreviewOffice && compact;
   const showOpenInMenu = compact && (primaryIsEdit || (!canPreviewOffice && (editable || image)));
+  const showOpenNewTabInMenu = editable;
   const showDownloadInMenu = compact;
   const showToPersonalInMenu = !personal && personalGroupAvailable && onToPersonal != null;
   const showCopyInMenu = canCopy && onCopy != null;
   const showMoveInMenu = owner && onMove != null;
   const showWritersInMenu = owner && !personal && editable;
-  const hasMenu =
-    showPreviewInMenu
-    || showOpenInMenu
-    || showDownloadInMenu
-    || showToPersonalInMenu
-    || showCopyInMenu
-    || showMoveInMenu
-    || canRename
-    || showWritersInMenu
-    || owner;
+  const showCopyLinkInMenu = !personal;
+
+  const hasPrimarySection =
+    showPreviewInMenu || showOpenInMenu || showOpenNewTabInMenu || showDownloadInMenu;
+  const hasDomainSection =
+    showToPersonalInMenu || showCopyInMenu || showMoveInMenu || canRename || showWritersInMenu;
+  const hasAboveCopyLink = hasPrimarySection || hasDomainSection;
+  const hasAboveDelete = hasAboveCopyLink || showCopyLinkInMenu;
+
+  const hasMenu = hasAboveDelete || owner;
+
+  const folderQuery = file.folderId != null ? `?folder=${file.folderId}` : '';
+  const editorUrl = `/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`;
+  const fileUrl = fileGroupFileLinkUrl({ id: groupId, personal }, file);
 
   return (
     <div
@@ -317,6 +359,16 @@ function FileMenu({
     >
       {!compact ? (
         <>
+          {showSeparatePreviewButton ? (
+            <ButtonIcon
+              label={`Просмотреть: ${file.name}`}
+              size="sm"
+              variant="ghost"
+              onPress={onPreview}
+            >
+              <Eye className="size-3.5" />
+            </ButtonIcon>
+          ) : null}
           <ButtonIcon
             label={primaryLabel}
             size="sm"
@@ -350,18 +402,27 @@ function FileMenu({
           <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
             <EllipsisVertical className="size-4" />
           </ButtonIcon>
-          <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+          <Dropdown.Popover placement="bottom end" className="min-w-[220px]">
             <Dropdown.Menu
               aria-label={`Действия с файлом «${file.name}»`}
               onAction={(key) => {
                 if (key === 'preview') onPreview?.();
                 if (key === 'open') onOpen();
+                if (key === 'open-new-tab') {
+                  window.open(editorUrl, '_blank', 'noopener,noreferrer');
+                }
                 if (key === 'download') onDownload();
                 if (key === 'to-personal') onToPersonal?.();
                 if (key === 'copy-to') onCopy?.();
                 if (key === 'move-to') onMove?.();
                 if (key === 'rename') onRename();
                 if (key === 'writers') onWriters();
+                if (key === 'copy-link') {
+                  void copyTextToClipboard(
+                    `${window.location.origin}${fileUrl}`,
+                    'Ссылка на файл скопирована',
+                  );
+                }
                 if (key === 'delete') onDelete();
               }}
             >
@@ -383,12 +444,19 @@ function FileMenu({
                   <Label>{fileActionLabel(file)}</Label>
                 </Dropdown.Item>
               ) : null}
+              {showOpenNewTabInMenu ? (
+                <Dropdown.Item id="open-new-tab" textValue="Открыть в новой вкладке">
+                  <ArrowUpRightFromSquare className="text-muted size-4 shrink-0" />
+                  <Label>Открыть в новой вкладке</Label>
+                </Dropdown.Item>
+              ) : null}
               {showDownloadInMenu ? (
                 <Dropdown.Item id="download" textValue="Скачать">
                   <ArrowDownToLine className="text-muted size-4 shrink-0" />
                   <Label>Скачать</Label>
                 </Dropdown.Item>
               ) : null}
+              {hasPrimarySection && hasDomainSection ? <Separator /> : null}
               {showToPersonalInMenu ? (
                 <Dropdown.Item id="to-personal" textValue="В «Мои файлы»">
                   <Lock className="text-muted size-4 shrink-0" />
@@ -419,6 +487,14 @@ function FileMenu({
                   <Label>Права записи</Label>
                 </Dropdown.Item>
               ) : null}
+              {showCopyLinkInMenu && hasAboveCopyLink ? <Separator /> : null}
+              {showCopyLinkInMenu ? (
+                <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                  <Link className="text-muted size-4 shrink-0" />
+                  <Label>Копировать ссылку</Label>
+                </Dropdown.Item>
+              ) : null}
+              {owner && hasAboveDelete ? <Separator /> : null}
               {owner ? (
                 <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
                   <TrashBin className="text-danger size-4 shrink-0" />
@@ -456,6 +532,7 @@ function FilePreview({ file, tile }: { file: FileGroupFileItem; tile?: 'md' | 'l
 }
 
 export function FileGroupContent({
+  groupId,
   view,
   sort,
   folders,
@@ -503,7 +580,7 @@ export function FileGroupContent({
   const picked = new Set(pickedKeys);
   const folderDraggable = owner || canCopyFolders;
   const fileDraggable = owner || canCopyFiles;
-  const showFolderMenu = owner || (!personal && personalGroupAvailable) || canCopyFolders;
+  const showFolderMenu = owner || !personal || canCopyFolders;
 
   const openFolder = (folderId: number) => {
     if (droppedOnFolder.current) {
@@ -515,14 +592,6 @@ export function FileGroupContent({
       return;
     }
     onOpenFolder(folderId);
-  };
-
-  const openFile = (file: FileGroupFileItem) => {
-    if (multiSelect) {
-      onPick?.(fileKey(file.id));
-      return;
-    }
-    onOpenFile(file);
   };
 
   const clickFileTitle = (file: FileGroupFileItem) => {
@@ -613,8 +682,8 @@ export function FileGroupContent({
                 <tr
                   key={`f-${folder.id}`}
                   className={cn(
-                    'hover:bg-surface-secondary/50 cursor-pointer',
-                    folderDraggable && 'cursor-grab active:cursor-grabbing',
+                    'hover:bg-surface-secondary/50 group cursor-pointer',
+                    folderDraggable && 'active:cursor-grabbing',
                     dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
                     pickedClass(folderKey(folder.id)),
                     contextTargetKey === folderKey(folder.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
@@ -644,7 +713,9 @@ export function FileGroupContent({
                     <div className="flex min-w-0 items-center gap-2 text-left" title={folder.name}>
                       <Folder className="text-accent size-5 shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium leading-5">{folder.name}</span>
+                        <span className="block truncate text-sm font-medium leading-5 underline-offset-2 group-hover:underline">
+                          {folder.name}
+                        </span>
                         {parentPath ? (
                           <span className="text-muted block truncate text-xs">{parentPath}</span>
                         ) : null}
@@ -663,6 +734,8 @@ export function FileGroupContent({
                     {showFolderMenu ? (
                       <FolderMenu
                         canCopy={canCopyFolders}
+                        folderId={folder.id}
+                        groupId={groupId}
                         name={folder.name}
                         owner={owner}
                         personal={personal}
@@ -689,15 +762,15 @@ export function FileGroupContent({
                 <tr
                   key={`d-${file.id}`}
                   className={cn(
-                    'hover:bg-surface-secondary/40',
-                    fileDraggable && 'cursor-grab active:cursor-grabbing',
+                    'hover:bg-surface-secondary/40 group cursor-pointer',
+                    fileDraggable && 'active:cursor-grabbing',
                     highlightedFileId === file.id && 'bg-accent/10',
                     pickedClass(fileKey(file.id)),
                     contextTargetKey === fileKey(file.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                     movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
                   )}
                   draggable={fileDraggable}
-                  onClick={multiSelect ? () => openFile(file) : undefined}
+                  onClick={() => clickFileTitle(file)}
                   onContextMenu={
                     onFileContextMenu
                       ? (event) => onFileContextMenu(file, event)
@@ -712,22 +785,20 @@ export function FileGroupContent({
                     </td>
                   ) : null}
                   <td className="border-separator/40 max-w-0 border-t px-2 py-1.5">
-                    <button
-                      type="button"
+                    <div
                       className="flex w-full min-w-0 items-center gap-2 text-left"
                       title={file.name}
-                      onClick={() => clickFileTitle(file)}
                     >
                       <FilePreview file={file} />
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium leading-5 underline-offset-2 hover:underline">
+                        <span className="block truncate text-sm font-medium leading-5 underline-offset-2 group-hover:underline">
                           {file.name}
                         </span>
                         {fileLocation ? (
                           <span className="text-muted block truncate text-xs">{fileLocation}</span>
                         ) : null}
                       </div>
-                    </button>
+                    </div>
                   </td>
                   <td className="border-separator/40 text-muted border-t px-2 py-1.5 whitespace-nowrap">
                     {fileTypeLabel(file.name)}
@@ -740,11 +811,15 @@ export function FileGroupContent({
                       {fileAccessLabel(file)}
                     </td>
                   ) : null}
-                  <td className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap">
+                  <td
+                    className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <span className="inline-flex justify-end">
                       <FileMenu
                         canCopy={canCopyFiles}
                         file={file}
+                        groupId={groupId}
                         owner={owner}
                         personal={personal}
                         personalGroupAvailable={personalGroupAvailable}
@@ -818,6 +893,8 @@ export function FileGroupContent({
                   showFolderMenu ? (
                     <FolderMenu
                       canCopy={canCopyFolders}
+                      folderId={folder.id}
+                      groupId={groupId}
                       name={folder.name}
                       owner={owner}
                       personal={personal}
@@ -871,6 +948,7 @@ export function FileGroupContent({
                     compact
                     canCopy={canCopyFiles}
                     file={file}
+                    groupId={groupId}
                     owner={owner}
                     personal={personal}
                     personalGroupAvailable={personalGroupAvailable}
@@ -917,8 +995,8 @@ export function FileGroupContent({
           >
             <ItemCard
               className={cn(
-                'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 relative w-full min-w-0 overflow-hidden border transition-colors',
-                folderDraggable && 'cursor-grab active:cursor-grabbing',
+                'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 group relative w-full min-w-0 cursor-pointer overflow-hidden border transition-colors',
+                folderDraggable && 'active:cursor-grabbing',
                 contextTargetKey === folderKey(folder.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
               )}
               draggable={folderDraggable}
@@ -936,7 +1014,7 @@ export function FileGroupContent({
               </ItemCard.Icon>
               <ItemCard.Content className="min-w-0 overflow-hidden">
                 <ItemCard.Title className="w-full min-w-0">
-                  <span className="block w-full truncate text-left text-sm font-medium leading-5" title={folder.name}>
+                  <span className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 group-hover:underline" title={folder.name}>
                     {folder.name}
                   </span>
                 </ItemCard.Title>
@@ -953,6 +1031,8 @@ export function FileGroupContent({
                 {showFolderMenu ? (
                   <FolderMenu
                     canCopy={canCopyFolders}
+                    folderId={folder.id}
+                    groupId={groupId}
                     name={folder.name}
                     owner={owner}
                     personal={personal}
@@ -989,17 +1069,16 @@ export function FileGroupContent({
           >
             <ItemCard
               className={cn(
-                'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 w-full min-w-0 overflow-hidden border transition-colors',
-                fileDraggable && 'cursor-grab active:cursor-grabbing',
+                'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 group w-full min-w-0 cursor-pointer overflow-hidden border transition-colors',
+                fileDraggable && 'active:cursor-grabbing',
                 highlightedFileId === file.id && 'ring-accent ring-2',
                 pickedClass(fileKey(file.id)),
                 contextTargetKey === fileKey(file.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
-                multiSelect && 'cursor-pointer',
                 movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
               )}
               draggable={fileDraggable}
               variant="transparent"
-              onClick={multiSelect ? () => openFile(file) : undefined}
+              onClick={() => clickFileTitle(file)}
               onDragEnd={fileDraggable ? onFileDragEnd : undefined}
               onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
             >
@@ -1009,18 +1088,12 @@ export function FileGroupContent({
               </ItemCard.Icon>
               <ItemCard.Content className="min-w-0 overflow-hidden">
                 <ItemCard.Title className="w-full min-w-0">
-                  <button
-                    type="button"
-                    className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 hover:underline"
+                  <span
+                    className="block w-full truncate text-left text-sm font-medium leading-5 underline-offset-2 group-hover:underline"
                     title={file.name}
-                    onClick={(event) => {
-                      if (multiSelect) return;
-                      event.stopPropagation();
-                      clickFileTitle(file);
-                    }}
                   >
                     {file.name}
-                  </button>
+                  </span>
                 </ItemCard.Title>
                 <ItemCard.Description className="w-full min-w-0">
                   <span className="block truncate">
@@ -1028,10 +1101,14 @@ export function FileGroupContent({
                   </span>
                 </ItemCard.Description>
               </ItemCard.Content>
-              <ItemCard.Action className="flex shrink-0 items-center gap-0.5">
+              <ItemCard.Action
+                className="flex shrink-0 items-center gap-0.5"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <FileMenu
                   canCopy={canCopyFiles}
                   file={file}
+                  groupId={groupId}
                   owner={owner}
                   personal={personal}
                   personalGroupAvailable={personalGroupAvailable}
@@ -1111,8 +1188,8 @@ function IconTile({
   return (
     <div
       className={cn(
-        'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 group relative flex min-w-0 flex-col items-center rounded-2xl border px-2 py-3 text-center transition-colors',
-        draggable && 'cursor-grab active:cursor-grabbing',
+        'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 group relative flex min-w-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-3 text-center transition-colors',
+        draggable && 'active:cursor-grabbing',
         highlighted && 'ring-accent ring-2',
         contextActive && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
         dropTarget && 'border-accent bg-accent/15 ring-accent ring-2',
@@ -1122,9 +1199,9 @@ function IconTile({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      <button className="flex w-full min-w-0 flex-col items-center gap-2" type="button" title={title} onClick={onOpen}>
+      <button className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-2" type="button" title={title} onClick={onOpen}>
         <span className={cn('flex items-center justify-center', large ? 'h-14' : 'h-10')}>{icon}</span>
-        <span className="line-clamp-2 w-full text-base font-medium leading-5">{title}</span>
+        <span className="line-clamp-2 w-full text-base font-medium leading-5 underline-offset-2 group-hover:underline">{title}</span>
         <span className="text-muted line-clamp-2 w-full text-xs">{subtitle}</span>
       </button>
       {mark ? <span className="absolute top-1.5 start-1.5 z-10">{mark}</span> : null}

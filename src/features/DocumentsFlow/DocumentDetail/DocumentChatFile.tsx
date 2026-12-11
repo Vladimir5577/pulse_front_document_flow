@@ -1,30 +1,41 @@
 'use client';
 
-import { ArrowDownToLine, Eye, File as FileIcon, FolderPlus, Pencil } from '@gravity-ui/icons';
+import { ArrowDownToLine, EllipsisVertical, Pencil } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
   documentCommentFileDownloadPath,
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import { DocumentRowContextMenu } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import {
+  DocumentRowContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { cn, formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 
-import { buildDocumentFileContextMenuActions } from './buildDocumentFileContextMenu';
+import {
+  buildDocumentFileContextMenuActions,
+  readTriggerAnchorRect,
+} from './buildDocumentFileContextMenu';
 import {
   canPreviewDocumentFile,
+  getExtensionBadgeClass,
+  getFileExtension,
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentPptxFile,
   isDocumentXlsxFile,
 } from './documentFilesIndex';
 
@@ -41,6 +52,10 @@ function isEditableOfficeFile(filename: string): boolean {
   return ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
 }
 
+type ActiveChatFileMenu =
+  | { source: 'context'; position: { x: number; y: number } }
+  | { source: 'button'; anchorRect: ContextMenuAnchorRect };
+
 export function DocumentChatFile({
   documentId,
   file,
@@ -52,37 +67,66 @@ export function DocumentChatFile({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  const [activeMenu, setActiveMenu] = useState<ActiveChatFileMenu | null>(null);
 
+  const ext = getFileExtension(file.filename) || 'file';
   const isImage = isDocumentImageFile(file);
   const isPdf = isDocumentPdfFile(file);
   const isDocx = isDocumentDocxFile(file);
   const isXlsx = isDocumentXlsxFile(file);
+  const isPptx = isDocumentPptxFile(file);
   const canPreview = canPreviewDocumentFile(file);
   const canOpenEditor = canEdit && isEditableOfficeFile(file.filename);
   const busy = disabled || isDownloading || isSavingPersonal;
+  const isMenuOpen = activeMenu !== null;
+  const keepQuickActionsVisible = isMenuOpen || isDownloading;
 
   const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
   const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
   const editUrl = documentCommentFileEditPath(documentId, file.id, direction);
 
+  const metaParts: string[] = [];
+  if (file.size != null) metaParts.push(formatFileSize(file.size));
+  if (file.editedAt) metaParts.push('ред.');
+  const meta = metaParts.join(' · ');
+  const menuSubtitle = [
+    file.size != null ? formatFileSize(file.size) : null,
+    'Из обсуждения',
+    file.editedAt ? 'ред.' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   useEffect(() => {
     if (isPreviewOpen) {
-      setContextMenuPosition(null);
+      setActiveMenu(null);
     }
   }, [isPreviewOpen]);
 
-  const closeContextMenu = useCallback(() => {
-    setContextMenuPosition(null);
+  const closeActiveMenu = useCallback(() => {
+    setActiveMenu(null);
   }, []);
 
   const handleContextMenu = (event: MouseEvent<HTMLElement>) => {
     if (isPreviewOpen) return;
     event.preventDefault();
     event.stopPropagation();
-    setContextMenuPosition({ x: event.clientX, y: event.clientY });
+    setActiveMenu({
+      source: 'context',
+      position: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  const handleMenuButtonPress = (target: Element) => {
+    if (isPreviewOpen) return;
+    setActiveMenu((prev) =>
+      prev?.source === 'button'
+        ? null
+        : {
+          source: 'button',
+          anchorRect: readTriggerAnchorRect(target),
+        },
+    );
   };
 
   const previewEditAction = canOpenEditor ? (
@@ -117,7 +161,15 @@ export function DocumentChatFile({
     }
   };
 
-  const contextMenuActions = contextMenuPosition
+  const handleOpenRow = () => {
+    if (canPreview) {
+      setIsPreviewOpen(true);
+      return;
+    }
+    void handleDownload();
+  };
+
+  const activeMenuActions = activeMenu
     ? buildDocumentFileContextMenuActions({
       filename: file.filename,
       canPreview,
@@ -135,72 +187,93 @@ export function DocumentChatFile({
     <>
       <div
         className={cn(
-          'border-border/50 bg-background/55 flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 shadow-sm transition-colors',
-          contextMenuPosition !== null && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
+          'group border-border/50 bg-background/55 hover:bg-background/80 flex items-center gap-2 rounded-xl border px-2 py-1.5 shadow-sm transition-colors',
+          isMenuOpen && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
         )}
         onContextMenu={handleContextMenu}
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <FileIcon className="text-muted size-3.5 shrink-0" />
-          <span className="text-foreground min-w-0 flex-1 truncate text-sm">{file.filename}</span>
-          {file.size != null ? (
-            <span className="text-muted shrink-0 text-xs">{formatFileSize(file.size)}</span>
-          ) : null}
-          {file.editedAt ? <span className="text-muted shrink-0 text-xs italic">(ред.)</span> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          {canEdit && isEditableOfficeFile(file.filename) ? (
-            <Button
-              className="h-7 min-h-7 px-2"
-              isDisabled={busy}
-              size="sm"
-              variant="ghost"
-              onPress={() => router.push(documentCommentFileEditPath(documentId, file.id, direction))}
-            >
-              <Pencil className="size-3.5" />
-              Редактировать
-            </Button>
-          ) : null}
-          {canPreview ? (
-            <Button
-              className="h-7 min-h-7 px-2"
-              isDisabled={busy}
-              size="sm"
-              variant="ghost"
-              onPress={() => setIsPreviewOpen(true)}
-            >
-              <Eye className="size-3.5" />
-              Просмотр
-            </Button>
-          ) : null}
-          <Button
-            className="h-7 min-h-7 px-2"
-            isDisabled={busy}
-            size="sm"
-            variant="ghost"
-            onPress={() => void handleDownload()}
+        <button
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={busy}
+          type="button"
+          onClick={handleOpenRow}
+        >
+          <span
+            className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
           >
-            {isDownloading ? (
-              <Spinner size="sm" color="current" />
-            ) : (
-              <ArrowDownToLine className="size-3.5" />
+            {ext.slice(0, 4)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span
+              className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
+            >
+              {file.filename}
+            </span>
+            {meta ? <span className="text-muted block truncate text-xs">{meta}</span> : null}
+          </span>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          <div
+            className={cn(
+              'flex items-center gap-0.5 transition-opacity duration-150',
+              keepQuickActionsVisible
+                ? 'opacity-100'
+                : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100',
             )}
-            Сохранить
-          </Button>
-          <Button
-            className="h-7 min-h-7 px-2"
+          >
+            {canOpenEditor ? (
+              <ButtonIcon
+                className="text-muted hover:text-foreground"
+                isDisabled={busy}
+                label="Редактировать"
+                size="sm"
+                variant="ghost"
+                onPress={() => router.push(editUrl)}
+              >
+                <Pencil className="size-3.5" />
+              </ButtonIcon>
+            ) : null}
+            <ButtonIcon
+              className="text-muted hover:text-foreground"
+              isDisabled={busy}
+              label="Скачать"
+              size="sm"
+              variant="ghost"
+              onPress={() => void handleDownload()}
+            >
+              {isDownloading ? (
+                <Spinner size="sm" color="accent" />
+              ) : (
+                <ArrowDownToLine className="size-3.5" />
+              )}
+            </ButtonIcon>
+          </div>
+          <ButtonIcon
+            aria-expanded={isMenuOpen}
+            aria-haspopup="menu"
+            className={cn(
+              'transition-opacity duration-150',
+              isMenuOpen
+                ? 'bg-accent/15 text-foreground opacity-100'
+                : isSavingPersonal
+                  ? 'opacity-100'
+                  : 'text-muted hover:text-foreground opacity-65 group-hover:opacity-100 group-focus-within:opacity-100',
+            )}
+            data-context-menu-trigger="true"
             isDisabled={busy}
+            label={`Действия с файлом «${file.filename}»`}
             size="sm"
+            tooltip="Ещё"
             variant="ghost"
-            onPress={() => void handleSaveToPersonal()}
+            onPress={(event) => handleMenuButtonPress(event.target)}
           >
             {isSavingPersonal ? (
-              <Spinner size="sm" color="current" />
+              <Spinner size="sm" color="accent" />
             ) : (
-              <FolderPlus className="size-3.5" />
+              <EllipsisVertical className="size-3.5" />
             )}
-            В «Мои файлы»
-          </Button>
+          </ButtonIcon>
         </div>
       </div>
 
@@ -211,6 +284,7 @@ export function DocumentChatFile({
           isOpen={isPreviewOpen}
           url={viewUrl}
           onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
         />
       ) : null}
 
@@ -222,6 +296,7 @@ export function DocumentChatFile({
           isOpen={isPreviewOpen}
           url={viewUrl}
           onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
         />
       ) : null}
 
@@ -233,6 +308,7 @@ export function DocumentChatFile({
           isOpen={isPreviewOpen}
           url={viewUrl}
           onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
         />
       ) : null}
 
@@ -244,15 +320,30 @@ export function DocumentChatFile({
           isOpen={isPreviewOpen}
           url={viewUrl}
           onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
+        />
+      ) : null}
+
+      {isPptx ? (
+        <DialogPptxPreview
+          actions={previewEditAction}
+          downloadUrl={downloadUrl}
+          filename={file.filename}
+          isOpen={isPreviewOpen}
+          url={viewUrl}
+          onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
         />
       ) : null}
 
       <DocumentRowContextMenu
-        actions={contextMenuActions}
-        isOpen={contextMenuPosition !== null}
-        position={contextMenuPosition}
+        actions={activeMenuActions}
+        anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
+        isOpen={isMenuOpen}
+        position={activeMenu?.source === 'context' ? activeMenu.position : null}
+        subtitle={menuSubtitle}
         title={file.filename}
-        onClose={closeContextMenu}
+        onClose={closeActiveMenu}
       />
     </>
   );

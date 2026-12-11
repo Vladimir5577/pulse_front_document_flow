@@ -203,8 +203,8 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-8">
-            <Spinner size="sm" />
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner color="accent" size="lg" />
           </div>
         ) : null}
 

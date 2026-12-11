@@ -268,7 +268,7 @@ export function PurchaseResponsibleList() {
   const tableBody = useMemo(() => {
     if (loading && items.length === 0) {
       return (
-        <div className="flex justify-center py-16">
+        <div className="flex min-h-48 flex-1 items-center justify-center">
           <Spinner size="lg" color="accent" />
         </div>
       );
@@ -477,7 +477,7 @@ export function PurchaseResponsibleList() {
           <p className="text-danger shrink-0 text-sm" role="alert">{error}</p>
         ) : null}
 
-        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {tableBody}
         </div>
 

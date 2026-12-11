@@ -36,6 +36,7 @@ import { FileGroupDropDialog } from './FileGroupDropDialog';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupSidebar } from './FileGroupSidebar';
 import {
+  buildNewFolderPromptOptions,
   canDropKeysOnGroup,
   fileIdFromKey,
   filesLabel,
@@ -298,13 +299,9 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         await catalog.handleCreateFolder(null);
         return;
       }
-      const value = await promptDialog({
-        title: 'Новая папка',
-        label: 'Название папки',
-        placeholder: 'Например, «Договоры»',
-        required: true,
-        confirmLabel: 'Создать',
-      });
+      const value = await promptDialog(
+        buildNewFolderPromptOptions(getCachedFileGroupFolders(group.id), null),
+      );
       const name = value?.trim();
       if (!name) return;
       try {
@@ -326,16 +323,12 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         await catalog.handleCreateFolder(parentId);
         return;
       }
-      const value = await promptDialog({
-        title: 'Новая папка',
-        label: 'Название папки',
-        placeholder: 'Например, «Договоры»',
-        required: true,
-        confirmLabel: 'Создать',
-      });
+      const cachedFolders = getCachedFileGroupFolders(group.id);
+      const value = await promptDialog(
+        buildNewFolderPromptOptions(cachedFolders, parentId),
+      );
       const name = value?.trim();
       if (!name) return;
-      const cachedFolders = getCachedFileGroupFolders(group.id);
       const duplicate = cachedFolders?.some(
         (folder) =>
           (folder.parentId ?? null) === (parentId ?? null) &&

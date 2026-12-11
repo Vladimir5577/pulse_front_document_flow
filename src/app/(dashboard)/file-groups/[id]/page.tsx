@@ -15,8 +15,8 @@ export default function FileGroupPage({ params }: { params: Promise<{ id: string
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center py-16">
-          <Spinner color="accent" />
+        <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
+          <Spinner color="accent" size="lg" />
         </div>
       }
     >

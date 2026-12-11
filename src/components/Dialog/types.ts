@@ -17,6 +17,8 @@ export interface PromptOptions {
   title: string;
   label?: string;
   defaultValue?: string;
+  fallbackValue?: string;
+  selectOnOpen?: boolean;
   placeholder?: string;
   confirmLabel?: string;
   required?: boolean;

@@ -13,11 +13,22 @@ import {
 
 import {
   copyTextToClipboard,
+  type ContextMenuAnchorRect,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 
 function openInNewTab(path: string) {
   window.open(path, '_blank', 'noopener,noreferrer');
+}
+
+export function readTriggerAnchorRect(target: Element): ContextMenuAnchorRect {
+  const rect = (target.closest('button') ?? target).getBoundingClientRect();
+  return {
+    left: rect.left,
+    right: rect.right,
+    top: rect.top,
+    bottom: rect.bottom,
+  };
 }
 
 export type BuildDocumentFileContextMenuParams = {
@@ -103,17 +114,6 @@ export function buildDocumentFileContextMenuActions({
     onSelect: onDownload,
   });
 
-  if (onSaveToPersonal) {
-    actions.push({
-      id: 'save-personal',
-      label: 'Сохранить в Мои файлы',
-      icon: FolderPlus,
-      section: 'domain',
-      disabled,
-      onSelect: onSaveToPersonal,
-    });
-  }
-
   if (canSignPdf && onSignPdf) {
     actions.push({
       id: 'sign',
@@ -133,6 +133,17 @@ export function buildDocumentFileContextMenuActions({
       section: 'domain',
       disabled,
       onSelect: onConvertToPdf,
+    });
+  }
+
+  if (onSaveToPersonal) {
+    actions.push({
+      id: 'save-personal',
+      label: 'Сохранить в Мои файлы',
+      icon: FolderPlus,
+      section: 'domain',
+      disabled,
+      onSelect: onSaveToPersonal,
     });
   }
 

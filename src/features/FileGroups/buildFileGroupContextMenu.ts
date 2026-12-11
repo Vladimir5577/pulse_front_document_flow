@@ -240,8 +240,8 @@ export function buildFileContextMenuActions(params: {
     });
   }
 
-  actions.push(
-    {
+  if (!personal) {
+    actions.push({
       id: 'copy-link',
       label: 'Копировать ссылку',
       icon: Link,
@@ -249,17 +249,8 @@ export function buildFileContextMenuActions(params: {
       onSelect: () => {
         void copyTextToClipboard(absoluteUrl(fileUrl), 'Ссылка на файл скопирована');
       },
-    },
-    {
-      id: 'copy-name',
-      label: 'Копировать название',
-      icon: Copy,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(file.name, 'Название файла скопировано');
-      },
-    },
-  );
+    });
+  }
 
   if (owner) {
     actions.push({
@@ -401,8 +392,8 @@ export function buildFolderContextMenuActions(params: {
     });
   }
 
-  actions.push(
-    {
+  if (!personal) {
+    actions.push({
       id: 'copy-link',
       label: 'Копировать ссылку',
       icon: Link,
@@ -410,17 +401,8 @@ export function buildFolderContextMenuActions(params: {
       onSelect: () => {
         void copyTextToClipboard(absoluteUrl(folderUrl), 'Ссылка на папку скопирована');
       },
-    },
-    {
-      id: 'copy-name',
-      label: 'Копировать название',
-      icon: Copy,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(folder.name, 'Название папки скопировано');
-      },
-    },
-  );
+    });
+  }
 
   if (owner) {
     actions.push({
@@ -642,18 +624,20 @@ export function buildCanvasContextMenuActions(params: {
     });
   }
 
-  actions.push({
-    id: 'copy-current-link',
-    label: panelFolderId != null ? 'Копировать ссылку на папку' : 'Копировать ссылку на каталог',
-    icon: Link,
-    section: 'secondary',
-    onSelect: () => {
-      void copyTextToClipboard(
-        absoluteUrl(currentUrl),
-        panelFolderId != null ? 'Ссылка на папку скопирована' : 'Ссылка на каталог скопирована',
-      );
-    },
-  });
+  if (!group.personal) {
+    actions.push({
+      id: 'copy-current-link',
+      label: panelFolderId != null ? 'Копировать ссылку на папку' : 'Копировать ссылку на каталог',
+      icon: Link,
+      section: 'secondary',
+      onSelect: () => {
+        void copyTextToClipboard(
+          absoluteUrl(currentUrl),
+          panelFolderId != null ? 'Ссылка на папку скопирована' : 'Ссылка на каталог скопирована',
+        );
+      },
+    });
+  }
 
   return actions;
 }
@@ -740,8 +724,8 @@ export function buildSidebarGroupContextMenuActions(params: {
     );
   }
 
-  actions.push(
-    {
+  if (!group.personal) {
+    actions.push({
       id: 'copy-link',
       label: 'Копировать ссылку',
       icon: Link,
@@ -749,17 +733,8 @@ export function buildSidebarGroupContextMenuActions(params: {
       onSelect: () => {
         void copyTextToClipboard(absoluteUrl(path), 'Ссылка на каталог скопирована');
       },
-    },
-    {
-      id: 'copy-name',
-      label: 'Копировать название',
-      icon: Copy,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(group.name, 'Название каталога скопировано');
-      },
-    },
-  );
+    });
+  }
 
   if (!group.personal && group.isOwner) {
     actions.push({
@@ -858,8 +833,8 @@ export function buildSidebarFolderContextMenuActions(params: {
     );
   }
 
-  actions.push(
-    {
+  if (!group.personal) {
+    actions.push({
       id: 'copy-link',
       label: 'Копировать ссылку',
       icon: Link,
@@ -867,17 +842,8 @@ export function buildSidebarFolderContextMenuActions(params: {
       onSelect: () => {
         void copyTextToClipboard(absoluteUrl(folderUrl), 'Ссылка на папку скопирована');
       },
-    },
-    {
-      id: 'copy-name',
-      label: 'Копировать название',
-      icon: Copy,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(name, 'Название папки скопировано');
-      },
-    },
-  );
+    });
+  }
 
   if (canManage) {
     actions.push({

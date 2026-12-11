@@ -3,18 +3,13 @@
 import {
   ArrowDownToLine,
   EllipsisVertical,
-  Eye,
-  FileArrowRight,
   FileLetterP,
   FileLetterW,
   FileLetterX,
   FileText,
-  FolderPlus,
   Pencil,
   Plus,
   SealCheck,
-  Text,
-  TrashBin,
 } from '@gravity-ui/icons';
 import { Button, Dropdown, Label, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
@@ -27,6 +22,7 @@ import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
@@ -43,7 +39,10 @@ import {
   downloadDocumentCommentFile,
   renameDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import { DocumentRowContextMenu } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import {
+  DocumentRowContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { cn, formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import {
@@ -70,10 +69,14 @@ import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentPptxFile,
   isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
-import { buildDocumentFileContextMenuActions } from './buildDocumentFileContextMenu';
+import {
+  buildDocumentFileContextMenuActions,
+  readTriggerAnchorRect,
+} from './buildDocumentFileContextMenu';
 import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
@@ -99,6 +102,18 @@ function formatFileMeta(file: DocumentIndexedFile): string {
   if (file.source === 'comment' && file.authorName) parts.push(file.authorName);
   return parts.join(' · ');
 }
+
+function formatFileMenuSubtitle(file: DocumentIndexedFile): string {
+  const parts: string[] = [];
+  if (file.size != null) parts.push(formatFileSize(file.size));
+  parts.push(file.source === 'comment' ? 'Из обсуждения' : 'Файл документа');
+  if (file.source === 'comment' && file.authorName) parts.push(file.authorName);
+  return parts.join(' · ');
+}
+
+type ActiveFileMenu =
+  | { source: 'context'; fileKey: string; position: { x: number; y: number } }
+  | { source: 'button'; fileKey: string; anchorRect: ContextMenuAnchorRect };
 
 function fileViewUrl(documentId: number, file: DocumentIndexedFile): string {
   if (file.source === 'document') {
@@ -135,10 +150,7 @@ export function DocumentFilesSection({
   const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
   const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
   const [convertingId, setConvertingId] = useState<number | null>(null);
-  const [contextMenu, setContextMenu] = useState<{
-    fileKey: string;
-    position: { x: number; y: number };
-  } | null>(null);
+  const [activeMenu, setActiveMenu] = useState<ActiveFileMenu | null>(null);
 
   const indexedFiles = useMemo(
     () => buildDocumentFilesIndex(files, comments),
@@ -150,12 +162,12 @@ export function DocumentFilesSection({
 
   useEffect(() => {
     if (hasOpenModal) {
-      setContextMenu(null);
+      setActiveMenu(null);
     }
   }, [hasOpenModal]);
 
   useEffect(() => {
-    setContextMenu(null);
+    setActiveMenu(null);
   }, [documentId]);
 
   const refreshFiles = useCallback(async () => {
@@ -345,55 +357,69 @@ export function DocumentFilesSection({
     if (hasOpenModal) return;
     event.preventDefault();
     event.stopPropagation();
-    setContextMenu({
+    setActiveMenu({
+      source: 'context',
       fileKey: item.key,
       position: { x: event.clientX, y: event.clientY },
     });
   };
 
-  const closeContextMenu = useCallback(() => {
-    setContextMenu(null);
+  const handleMenuButtonPress = (item: DocumentIndexedFile, target: Element) => {
+    if (hasOpenModal) return;
+    setActiveMenu((prev) =>
+      prev?.source === 'button' && prev.fileKey === item.key
+        ? null
+        : {
+          source: 'button',
+          fileKey: item.key,
+          anchorRect: readTriggerAnchorRect(target),
+        },
+    );
+  };
+
+  const closeActiveMenu = useCallback(() => {
+    setActiveMenu(null);
   }, []);
 
-  const contextTargetFile = contextMenu
-    ? (indexedFiles.find((item) => item.key === contextMenu.fileKey) ?? null)
+  const activeMenuFile = activeMenu
+    ? (indexedFiles.find((item) => item.key === activeMenu.fileKey) ?? null)
     : null;
 
-  const contextMenuActions = (() => {
-    if (!contextTargetFile) return [];
-    const ext = getFileExtension(contextTargetFile.filename) || 'file';
-    const isDownloading = downloadingKey === contextTargetFile.key;
-    const isSavingPersonal = savingPersonalKey === contextTargetFile.key;
-    const isDeleting = deletingId === contextTargetFile.id && contextTargetFile.source === 'document';
+  const activeMenuActions = (() => {
+    if (!activeMenuFile) return [];
+    const ext = getFileExtension(activeMenuFile.filename) || 'file';
+    const isDownloading = downloadingKey === activeMenuFile.key;
+    const isSavingPersonal = savingPersonalKey === activeMenuFile.key;
+    const isDeleting = deletingId === activeMenuFile.id && activeMenuFile.source === 'document';
     const isConverting =
-      convertingId === contextTargetFile.id && contextTargetFile.source === 'document';
-    const isRenaming = renamingKey === contextTargetFile.key;
+      convertingId === activeMenuFile.id && activeMenuFile.source === 'document';
+    const isRenaming = renamingKey === activeMenuFile.key;
     const disabled = isBusy || isDownloading || isSavingPersonal || isDeleting || isConverting || isRenaming;
     const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
     const canOpenEditor =
       isOffice &&
-      (contextTargetFile.source === 'comment'
-        ? contextTargetFile.canEdit === true
+      (activeMenuFile.source === 'comment'
+        ? activeMenuFile.canEdit === true
         : canEditOffice);
 
     return buildDocumentFileContextMenuActions({
-      filename: contextTargetFile.filename,
-      canPreview: canPreviewDocumentFile(contextTargetFile),
+      filename: activeMenuFile.filename,
+      canPreview: canPreviewDocumentFile(activeMenuFile),
       canOpenEditor,
-      editorUrl: canOpenEditor ? fileEditorPath(contextTargetFile) : null,
+      editorUrl: canOpenEditor ? fileEditorPath(activeMenuFile) : null,
       canRename: canOpenEditor,
-      canSignPdf: contextTargetFile.source === 'document' && ext === 'pdf',
-      canConvertToPdf: canEdit && contextTargetFile.source === 'document' && ext === 'docx',
-      canDelete: canEdit && contextTargetFile.source === 'document',
+      canSignPdf: activeMenuFile.source === 'document' && ext === 'pdf',
+      canConvertToPdf: canEdit && activeMenuFile.source === 'document' && ext === 'docx',
+      canDelete: canEdit && activeMenuFile.source === 'document',
       disabled,
-      onPreview: () => setPreviewFile(contextTargetFile),
-      onEdit: () => openFileEditor(contextTargetFile),
-      onDownload: () => void handleDownload(contextTargetFile),
-      onSaveToPersonal: () => void handleSaveToPersonal(contextTargetFile),
-      onSignPdf: () => setSignFile(contextTargetFile),
-      onConvertToPdf: () => void handleConvertToPdf(contextTargetFile),
-      onRename: () => void handleRename(contextTargetFile),
-      onDelete: () => void handleDeleteDocumentFile(contextTargetFile),
+      onPreview: () => setPreviewFile(activeMenuFile),
+      onEdit: () => openFileEditor(activeMenuFile),
+      onDownload: () => void handleDownload(activeMenuFile),
+      onSaveToPersonal: () => void handleSaveToPersonal(activeMenuFile),
+      onSignPdf: () => setSignFile(activeMenuFile),
+      onConvertToPdf: () => void handleConvertToPdf(activeMenuFile),
+      onRename: () => void handleRename(activeMenuFile),
+      onDelete: () => void handleDeleteDocumentFile(activeMenuFile),
     });
   })();
 
@@ -419,6 +445,29 @@ export function DocumentFilesSection({
       Редактировать
     </Button>
   ) : undefined;
+  const canSignPreviewPdf =
+    previewFile != null && previewFile.source === 'document' && previewExt === 'pdf';
+  const previewSignAction = canSignPreviewPdf && previewFile ? (
+    <Button
+      size="sm"
+      variant={canEditPreviewFile ? 'secondary' : 'primary'}
+      onPress={() => {
+        const target = previewFile;
+        setPreviewFile(null);
+        setSignFile(target);
+      }}
+    >
+      <SealCheck className="size-4" />
+      Подписать
+    </Button>
+  ) : undefined;
+  const previewPdfActions =
+    previewEditAction || previewSignAction ? (
+      <>
+        {previewEditAction}
+        {previewSignAction}
+      </>
+    ) : undefined;
 
   const canCreateOffice = canEdit && direction === 'outgoing';
 
@@ -520,13 +569,15 @@ export function DocumentFilesSection({
                         ? file.canEdit === true
                         : canEditOffice);
 
+                    const isRowMenuOpen = activeMenu?.fileKey === file.key;
+                    const keepQuickActionsVisible = isRowMenuOpen || isDownloading;
+
                     return (
                       <li key={file.key}>
                         <div
                           className={cn(
-                            'hover:bg-default flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors',
-                            contextMenu?.fileKey === file.key &&
-                              'bg-accent/10 ring-accent/50 ring-1 ring-inset',
+                            'group hover:bg-default flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors',
+                            isRowMenuOpen && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                           )}
                           onContextMenu={(event) => handleFileContextMenu(file, event)}
                         >
@@ -558,105 +609,66 @@ export function DocumentFilesSection({
                             </span>
                           </button>
                           <div className="flex shrink-0 items-center gap-0.5">
-                            {canOpenEditor ? (
-                              <ButtonIcon
-                                isDisabled={actionsDisabled}
-                                label="Редактировать"
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => openFileEditor(file)}
-                              >
-                                <Pencil className="text-muted size-4" />
-                              </ButtonIcon>
-                            ) : null}
-                            <ButtonIcon
-                              isDisabled={actionsDisabled}
-                              label="Скачать"
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => void handleDownload(file)}
-                            >
-                              {isDownloading ? (
-                                <Spinner size="sm" color="accent" />
-                              ) : (
-                                <ArrowDownToLine className="text-muted size-4" />
+                            <div
+                              className={cn(
+                                'flex items-center gap-0.5 transition-opacity duration-150',
+                                keepQuickActionsVisible
+                                  ? 'opacity-100'
+                                  : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100',
                               )}
-                            </ButtonIcon>
-                            <Dropdown>
-                              <Button
-                                isIconOnly
-                                aria-label={`Действия с файлом «${file.filename}»`}
+                            >
+                              {canOpenEditor ? (
+                                <ButtonIcon
+                                  className="text-muted hover:text-foreground"
+                                  isDisabled={actionsDisabled}
+                                  label="Редактировать"
+                                  size="sm"
+                                  variant="ghost"
+                                  onPress={() => openFileEditor(file)}
+                                >
+                                  <Pencil className="size-4" />
+                                </ButtonIcon>
+                              ) : null}
+                              <ButtonIcon
+                                className="text-muted hover:text-foreground"
                                 isDisabled={actionsDisabled}
+                                label="Скачать"
                                 size="sm"
                                 variant="ghost"
+                                onPress={() => void handleDownload(file)}
                               >
-                                {isMenuBusy ? (
+                                {isDownloading ? (
                                   <Spinner size="sm" color="accent" />
                                 ) : (
-                                  <EllipsisVertical className="size-4" />
+                                  <ArrowDownToLine className="size-4" />
                                 )}
-                              </Button>
-                              <Dropdown.Popover placement="bottom end" className="min-w-[260px]">
-                                <Dropdown.Menu
-                                  aria-label={`Действия с файлом «${file.filename}»`}
-                                  onAction={(key) => {
-                                    if (key === 'edit') openFileEditor(file);
-                                    if (key === 'rename') void handleRename(file);
-                                    if (key === 'sign') setSignFile(file);
-                                    if (key === 'pdf') void handleConvertToPdf(file);
-                                    if (key === 'preview') setPreviewFile(file);
-                                    if (key === 'download') void handleDownload(file);
-                                    if (key === 'save-personal') void handleSaveToPersonal(file);
-                                    if (key === 'delete') void handleDeleteDocumentFile(file);
-                                  }}
-                                >
-                                  {canOpenEditor ? (
-                                    <Dropdown.Item id="edit" textValue="Редактировать">
-                                      <Pencil className="text-muted size-4 shrink-0" />
-                                      <Label>Редактировать</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                  {canOpenEditor ? (
-                                    <Dropdown.Item id="rename" textValue="Переименовать">
-                                      <Text className="text-muted size-4 shrink-0" />
-                                      <Label>Переименовать</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                  {file.source === 'document' && ext === 'pdf' ? (
-                                    <Dropdown.Item id="sign" textValue="Подписать и скачать с подписями">
-                                      <SealCheck className="text-muted size-4 shrink-0" />
-                                      <Label>Подписать и скачать с подписями</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                  {canEdit && file.source === 'document' && ext === 'docx' ? (
-                                    <Dropdown.Item id="pdf" textValue="Конвертировать для подписи в PDF">
-                                      <FileArrowRight className="text-muted size-4 shrink-0" />
-                                      <Label>Конвертировать для подписи в PDF</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                  {canPreview ? (
-                                    <Dropdown.Item id="preview" textValue="Просмотреть">
-                                      <Eye className="text-muted size-4 shrink-0" />
-                                      <Label>Просмотреть</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                  <Dropdown.Item id="download" textValue="Скачать">
-                                    <ArrowDownToLine className="text-muted size-4 shrink-0" />
-                                    <Label>Скачать</Label>
-                                  </Dropdown.Item>
-                                  <Dropdown.Item id="save-personal" textValue="Сохранить в Мои файлы">
-                                    <FolderPlus className="text-muted size-4 shrink-0" />
-                                    <Label>Сохранить в Мои файлы</Label>
-                                  </Dropdown.Item>
-                                  {canEdit && file.source === 'document' ? (
-                                    <Dropdown.Item id="delete" textValue="Удалить" variant="danger">
-                                      <TrashBin className="text-danger size-4 shrink-0" />
-                                      <Label>Удалить</Label>
-                                    </Dropdown.Item>
-                                  ) : null}
-                                </Dropdown.Menu>
-                              </Dropdown.Popover>
-                            </Dropdown>
+                              </ButtonIcon>
+                            </div>
+                            <ButtonIcon
+                              aria-expanded={isRowMenuOpen}
+                              aria-haspopup="menu"
+                              className={cn(
+                                'transition-opacity duration-150',
+                                isRowMenuOpen
+                                  ? 'bg-accent/15 text-foreground opacity-100'
+                                  : isMenuBusy
+                                    ? 'opacity-100'
+                                    : 'text-muted hover:text-foreground opacity-65 group-hover:opacity-100 group-focus-within:opacity-100',
+                              )}
+                              data-context-menu-trigger="true"
+                              isDisabled={actionsDisabled}
+                              label={`Действия с файлом «${file.filename}»`}
+                              size="sm"
+                              tooltip="Ещё"
+                              variant="ghost"
+                              onPress={(event) => handleMenuButtonPress(file, event.target)}
+                            >
+                              {isMenuBusy ? (
+                                <Spinner size="sm" color="accent" />
+                              ) : (
+                                <EllipsisVertical className="size-4" />
+                              )}
+                            </ButtonIcon>
                           </div>
                         </div>
                       </li>
@@ -718,6 +730,7 @@ export function DocumentFilesSection({
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
+          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
         />
       ) : null}
 
@@ -731,12 +744,13 @@ export function DocumentFilesSection({
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
+          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
         />
       ) : null}
 
       {previewFile && isDocumentPdfFile(previewFile) ? (
         <DialogPdfPreview
-          actions={previewEditAction}
+          actions={previewPdfActions}
           downloadUrl={previewDownloadUrl}
           filename={previewFile.filename}
           isOpen={previewOpen}
@@ -744,6 +758,7 @@ export function DocumentFilesSection({
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
+          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
         />
       ) : null}
 
@@ -757,15 +772,32 @@ export function DocumentFilesSection({
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
+          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
+        />
+      ) : null}
+
+      {previewFile && isDocumentPptxFile(previewFile) ? (
+        <DialogPptxPreview
+          actions={previewEditAction}
+          downloadUrl={previewDownloadUrl}
+          filename={previewFile.filename}
+          isOpen={previewOpen}
+          url={previewViewUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
         />
       ) : null}
 
       <DocumentRowContextMenu
-        actions={contextMenuActions}
-        isOpen={contextMenu !== null && contextTargetFile !== null}
-        position={contextMenu?.position ?? null}
-        title={contextTargetFile?.filename}
-        onClose={closeContextMenu}
+        actions={activeMenuActions}
+        anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
+        isOpen={activeMenu !== null && activeMenuFile !== null}
+        position={activeMenu?.source === 'context' ? activeMenu.position : null}
+        subtitle={activeMenuFile ? formatFileMenuSubtitle(activeMenuFile) : undefined}
+        title={activeMenuFile?.filename}
+        onClose={closeActiveMenu}
       />
     </div>
   );

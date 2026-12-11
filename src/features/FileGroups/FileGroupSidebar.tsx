@@ -5,6 +5,7 @@ import {
   EllipsisVertical,
   Folder,
   FolderOpen,
+  Link,
   Lock,
   Pencil,
   Persons,
@@ -12,7 +13,7 @@ import {
   Plus,
   TrashBin,
 } from '@gravity-ui/icons';
-import { Button, Dropdown, Label, SearchField, Skeleton, Spinner } from '@heroui/react';
+import { Button, Dropdown, Label, SearchField, Separator, Skeleton, Spinner } from '@heroui/react';
 import {
   useCallback,
   useEffect,
@@ -26,6 +27,7 @@ import {
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import {
+  copyTextToClipboard,
   DocumentRowContextMenu,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
@@ -36,6 +38,7 @@ import {
   buildSidebarEmptyContextMenuActions,
   buildSidebarFolderContextMenuActions,
   buildSidebarGroupContextMenuActions,
+  fileGroupBasePath,
 } from './buildFileGroupContextMenu';
 import {
   getCachedExpandedFolderIds,
@@ -955,12 +958,18 @@ export function FileGroupSidebar({
                 >
                   <EllipsisVertical className="size-3.5" />
                 </ButtonIcon>
-                <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+                <Dropdown.Popover placement="bottom end" className="min-w-[210px]">
                   <Dropdown.Menu
                     aria-label={`Действия с каталогом «${group.name}»`}
                     onAction={(key) => {
                       if (key === 'rename') onRenameGroup(group);
                       if (key === 'members') onMembersGroup(group);
+                      if (key === 'copy-link') {
+                        void copyTextToClipboard(
+                          `${window.location.origin}${fileGroupBasePath(group)}`,
+                          'Ссылка на каталог скопирована',
+                        );
+                      }
                       if (key === 'delete') onDeleteGroup(group);
                       if (key === 'leave') onLeaveGroup(group);
                     }}
@@ -975,16 +984,29 @@ export function FileGroupSidebar({
                           <Persons className="text-muted size-4 shrink-0" />
                           <Label>Участники</Label>
                         </Dropdown.Item>
+                        <Separator />
+                        <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                          <Link className="text-muted size-4 shrink-0" />
+                          <Label>Копировать ссылку</Label>
+                        </Dropdown.Item>
+                        <Separator />
                         <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
                           <TrashBin className="text-danger size-4 shrink-0" />
                           <Label>Удалить каталог</Label>
                         </Dropdown.Item>
                       </>
                     ) : (
-                      <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
-                        <PersonXmark className="text-danger size-4 shrink-0" />
-                        <Label>Покинуть каталог</Label>
-                      </Dropdown.Item>
+                      <>
+                        <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                          <Link className="text-muted size-4 shrink-0" />
+                          <Label>Копировать ссылку</Label>
+                        </Dropdown.Item>
+                        <Separator />
+                        <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
+                          <PersonXmark className="text-danger size-4 shrink-0" />
+                          <Label>Покинуть каталог</Label>
+                        </Dropdown.Item>
+                      </>
                     )}
                   </Dropdown.Menu>
                 </Dropdown.Popover>

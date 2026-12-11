@@ -301,7 +301,7 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
 
   if (isEdit && detailLoading && (!detail || detail.id !== purchaseId)) {
     return (
-      <div className="flex justify-center py-16">
+      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
         <Spinner size="lg" color="accent" />
       </div>
     );

@@ -590,9 +590,9 @@ export function AcknowledgmentAdminList({
           </div>
         ) : null}
 
-        <div className="w-full min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {adminLoading && adminItems.length === 0 ? (
-            <div className="flex h-full min-h-48 items-center justify-center">
+            <div className="flex min-h-48 flex-1 items-center justify-center">
               <Spinner color="accent" size="lg" />
             </div>
           ) : null}

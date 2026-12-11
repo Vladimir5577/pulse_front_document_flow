@@ -25,6 +25,7 @@ import {
   LayoutCellsLarge,
   LayoutHeaderCells,
   LayoutList,
+  Link,
   Lock,
   Pencil,
   Persons,
@@ -66,9 +67,11 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import {
+  copyTextToClipboard,
   DocumentRowContextMenu,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
@@ -88,6 +91,7 @@ import {
   buildFileContextMenuActions,
   buildFolderContextMenuActions,
   buildSelectionContextMenuActions,
+  fileGroupBasePath,
 } from './buildFileGroupContextMenu';
 import { DiagramIcon } from './DiagramIcon';
 import { FileGroupContent } from './FileGroupContent';
@@ -1000,6 +1004,12 @@ export function FileGroupBrowser({
               setGroupNameDraft(detail.group.name);
               setGroupNameOpen(true);
             }
+            if (key === 'copy-link') {
+              void copyTextToClipboard(
+                `${window.location.origin}${fileGroupBasePath(detail.group)}`,
+                'Ссылка на каталог скопирована',
+              );
+            }
             if (key === 'delete') void handleDeleteGroup();
             if (key === 'leave') void handleLeaveGroup();
           }}
@@ -1014,16 +1024,29 @@ export function FileGroupBrowser({
                 <Persons className="text-muted size-4 shrink-0" />
                 <Label>Участники</Label>
               </Dropdown.Item>
+              <Separator />
+              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                <Link className="text-muted size-4 shrink-0" />
+                <Label>Копировать ссылку</Label>
+              </Dropdown.Item>
+              <Separator />
               <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
                 <TrashBin className="text-danger size-4 shrink-0" />
                 <Label>Удалить каталог</Label>
               </Dropdown.Item>
             </>
           ) : (
-            <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
-              <PersonXmark className="text-danger size-4 shrink-0" />
-              <Label>Покинуть каталог</Label>
-            </Dropdown.Item>
+            <>
+              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
+                <Link className="text-muted size-4 shrink-0" />
+                <Label>Копировать ссылку</Label>
+              </Dropdown.Item>
+              <Separator />
+              <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
+                <PersonXmark className="text-danger size-4 shrink-0" />
+                <Label>Покинуть каталог</Label>
+              </Dropdown.Item>
+            </>
           )}
         </Dropdown.Menu>
       </Dropdown.Popover>
@@ -1612,6 +1635,7 @@ export function FileGroupBrowser({
         ) : (
           <div className="flex min-w-0 flex-col pb-4">
             <FileGroupContent
+              groupId={groupId}
               view={contentView}
               sort={contentSort}
               folders={sortedFolders}
@@ -1840,6 +1864,18 @@ export function FileGroupBrowser({
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
+          onSaveToPersonal={
+            personalGroupAvailable && personalGroup
+              ? () =>
+                handleTransfer(
+                  'copy',
+                  [fileKey(previewFile.id)],
+                  personalGroup.id,
+                  null,
+                  personalGroup.name,
+                )
+              : undefined
+          }
         />
       ) : null}
 
@@ -1847,6 +1883,17 @@ export function FileGroupBrowser({
         ? (() => {
           const previewUrl = fileGroupFileContentUrl(groupId, previewFile.id);
           const kind = fileKind(previewFile.name);
+          const previewSaveToPersonal =
+            personalGroupAvailable && personalGroup
+              ? () =>
+                handleTransfer(
+                  'copy',
+                  [fileKey(previewFile.id)],
+                  personalGroup.id,
+                  null,
+                  personalGroup.name,
+                )
+              : undefined;
           const previewEditAction = previewFile.canWrite && isEditableFile(previewFile.name) ? (
             <Button
               size="sm"
@@ -1874,6 +1921,7 @@ export function FileGroupBrowser({
                 isOpen
                 url={previewUrl}
                 onOpenChange={handleClosePreview}
+                onSaveToPersonal={previewSaveToPersonal}
               />
             );
           }
@@ -1886,6 +1934,20 @@ export function FileGroupBrowser({
                 isOpen
                 url={previewUrl}
                 onOpenChange={handleClosePreview}
+                onSaveToPersonal={previewSaveToPersonal}
+              />
+            );
+          }
+          if (kind === 'slides') {
+            return (
+              <DialogPptxPreview
+                actions={previewEditAction}
+                downloadUrl={previewUrl}
+                filename={previewFile.name}
+                isOpen
+                url={previewUrl}
+                onOpenChange={handleClosePreview}
+                onSaveToPersonal={previewSaveToPersonal}
               />
             );
           }
@@ -1897,6 +1959,7 @@ export function FileGroupBrowser({
               isOpen
               url={previewUrl}
               onOpenChange={handleClosePreview}
+              onSaveToPersonal={previewSaveToPersonal}
             />
           );
         })()

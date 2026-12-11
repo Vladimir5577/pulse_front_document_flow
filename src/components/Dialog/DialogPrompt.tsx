@@ -32,6 +32,7 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
   const [files, setFiles] = useState<File[]>([]);
   const resolveRef = useRef<((result: never) => void) | null>(null);
   const closingRef = useRef(false);
+  const selectedOnOpenRef = useRef(false);
   const filesRef = useRef<File[]>([]);
   const contentRef = useRef<PromptOptions | null>(null);
   const formId = useId();
@@ -65,6 +66,7 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
     return new Promise((resolve) => {
       resolveRef.current = resolve as (result: never) => void;
       closingRef.current = false;
+      selectedOnOpenRef.current = false;
       setValue(options.defaultValue ?? '');
       setFiles([]);
       setContent(options);
@@ -73,7 +75,8 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
   }, []) as PromptFn;
 
   const trimmedValue = value.trim();
-  const canSubmit = !content?.required || trimmedValue.length > 0;
+  const submitValue = trimmedValue.length > 0 ? trimmedValue : (content?.fallbackValue?.trim() ?? '');
+  const canSubmit = !content?.required || submitValue.length > 0;
 
   return (
     <PromptContext.Provider value={prompt}>
@@ -97,7 +100,7 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                 className="flex flex-col gap-4 p-1"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (canSubmit) dismiss(trimmedValue);
+                  if (canSubmit) dismiss(submitValue);
                 }}
               >
                 <TextField isRequired={content?.required} className="w-full">
@@ -119,11 +122,18 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                       maxLength={255}
                       placeholder={content?.placeholder}
                       value={value}
+                      onFocus={(event) => {
+                        if (content?.selectOnOpen && !selectedOnOpenRef.current) {
+                          selectedOnOpenRef.current = true;
+                          const input = event.currentTarget;
+                          window.requestAnimationFrame(() => input.select());
+                        }
+                      }}
                       onChange={(event) => setValue(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') {
                           event.preventDefault();
-                          if (canSubmit) dismiss(trimmedValue);
+                          if (canSubmit) dismiss(submitValue);
                         }
                       }}
                     />
@@ -185,7 +195,7 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                 variant="primary"
                 isDisabled={!canSubmit}
                 onPress={() => {
-                  if (canSubmit) dismiss(trimmedValue);
+                  if (canSubmit) dismiss(submitValue);
                 }}
               >
                 {content?.confirmLabel ?? 'OK'}

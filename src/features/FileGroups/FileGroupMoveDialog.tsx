@@ -22,6 +22,7 @@ import {
   setCachedFileGroupDetail,
 } from './fileGroupCache';
 import {
+  buildNewFolderPromptOptions,
   collectDescendantFolderIds,
   eligibleTransferGroups,
   flattenFolderList,
@@ -177,13 +178,9 @@ export function FileGroupMoveDialog({
 
   const handleCreateTargetFolder = useCallback(async () => {
     if (!selectedGroup || !selectedGroup.isOwner || creatingFolder) return;
-    const value = await promptDialog({
-      title: 'Новая папка',
-      label: 'Название папки',
-      placeholder: 'Например, «Договоры»',
-      required: true,
-      confirmLabel: 'Создать',
-    });
+    const value = await promptDialog(
+      buildNewFolderPromptOptions(folders, targetId),
+    );
     const name = value?.trim();
     if (!name) return;
 

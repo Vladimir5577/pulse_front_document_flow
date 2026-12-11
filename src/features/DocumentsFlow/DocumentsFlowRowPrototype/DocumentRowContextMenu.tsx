@@ -19,12 +19,20 @@ import type {
 } from './prototypeTypes';
 
 const VIEWPORT_PADDING = 12;
+const ANCHOR_GAP = 6;
 const SECTION_ORDER: readonly DocumentContextMenuSection[] = [
   'primary',
   'domain',
   'secondary',
   'danger',
 ];
+
+export type ContextMenuAnchorRect = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
 
 type GroupedMenuSection = {
   key: DocumentContextMenuSection;
@@ -33,8 +41,10 @@ type GroupedMenuSection = {
 
 type DocumentRowContextMenuProps = {
   isOpen: boolean;
-  position: { x: number; y: number } | null;
+  position?: { x: number; y: number } | null;
+  anchorRect?: ContextMenuAnchorRect | null;
   title?: string;
+  subtitle?: string;
   actions: DocumentContextMenuAction[];
   chipGroup?: DocumentContextMenuChipGroup | null;
   onClose: () => void;
@@ -42,8 +52,10 @@ type DocumentRowContextMenuProps = {
 
 export function DocumentRowContextMenu({
   isOpen,
-  position,
+  position = null,
+  anchorRect = null,
   title,
+  subtitle,
   actions,
   chipGroup,
   onClose,
@@ -91,7 +103,7 @@ export function DocumentRowContextMenu({
 
   useLayoutEffect(() => {
     const el = menuWrapperRef.current;
-    if (!isOpen || !position || !el) {
+    if (!isOpen || (!position && !anchorRect) || !el) {
       setCoords((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
@@ -107,21 +119,51 @@ export function DocumentRowContextMenu({
         document.documentElement.clientHeight || window.innerHeight,
       );
 
-      const fitsRight = position.x + rect.width <= vw - VIEWPORT_PADDING;
-      const fitsLeft = position.x - rect.width >= VIEWPORT_PADDING;
-      const rawLeft = fitsRight
-        ? Math.max(VIEWPORT_PADDING, position.x)
-        : fitsLeft
-          ? position.x - rect.width
-          : Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
+      let rawLeft: number;
+      let rawTop: number;
 
-      const fitsBelow = position.y + rect.height <= vh - VIEWPORT_PADDING;
-      const fitsAbove = position.y - rect.height >= VIEWPORT_PADDING;
-      const rawTop = fitsBelow
-        ? Math.max(VIEWPORT_PADDING, position.y)
-        : fitsAbove
-          ? position.y - rect.height
-          : Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
+      if (anchorRect) {
+        const alignedEnd = anchorRect.right - rect.width;
+        const alignedStart = anchorRect.left;
+        if (alignedEnd >= VIEWPORT_PADDING && alignedEnd + rect.width <= vw - VIEWPORT_PADDING) {
+          rawLeft = alignedEnd;
+        } else if (
+          alignedStart >= VIEWPORT_PADDING &&
+          alignedStart + rect.width <= vw - VIEWPORT_PADDING
+        ) {
+          rawLeft = alignedStart;
+        } else {
+          rawLeft = Math.max(VIEWPORT_PADDING, Math.min(alignedEnd, vw - rect.width - VIEWPORT_PADDING));
+        }
+
+        const belowTop = anchorRect.bottom + ANCHOR_GAP;
+        const aboveTop = anchorRect.top - ANCHOR_GAP - rect.height;
+        if (belowTop + rect.height <= vh - VIEWPORT_PADDING) {
+          rawTop = Math.max(VIEWPORT_PADDING, belowTop);
+        } else if (aboveTop >= VIEWPORT_PADDING) {
+          rawTop = aboveTop;
+        } else {
+          rawTop = Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
+        }
+      } else if (position) {
+        const fitsRight = position.x + rect.width <= vw - VIEWPORT_PADDING;
+        const fitsLeft = position.x - rect.width >= VIEWPORT_PADDING;
+        rawLeft = fitsRight
+          ? Math.max(VIEWPORT_PADDING, position.x)
+          : fitsLeft
+            ? position.x - rect.width
+            : Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
+
+        const fitsBelow = position.y + rect.height <= vh - VIEWPORT_PADDING;
+        const fitsAbove = position.y - rect.height >= VIEWPORT_PADDING;
+        rawTop = fitsBelow
+          ? Math.max(VIEWPORT_PADDING, position.y)
+          : fitsAbove
+            ? position.y - rect.height
+            : Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
+      } else {
+        return;
+      }
 
       const nextLeft = Math.round(rawLeft);
       const nextTop = Math.round(rawTop);
@@ -144,7 +186,7 @@ export function DocumentRowContextMenu({
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updatePosition);
     };
-  }, [actions.length, chipItemsCount, isOpen, position]);
+  }, [actions.length, anchorRect, chipItemsCount, isOpen, position]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -160,6 +202,13 @@ export function DocumentRowContextMenu({
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && menuWrapperRef.current?.contains(target)) {
+        return;
+      }
+      if (
+        event.button === 0 &&
+        target instanceof Element &&
+        target.closest('[data-context-menu-trigger="true"]')
+      ) {
         return;
       }
       onClose();
@@ -190,7 +239,12 @@ export function DocumentRowContextMenu({
     };
   }, [isOpen, onClose]);
 
-  if (!mounted || !isOpen || !position || (actions.length === 0 && chipItemsCount === 0)) {
+  if (
+    !mounted ||
+    !isOpen ||
+    (!position && !anchorRect) ||
+    (actions.length === 0 && chipItemsCount === 0)
+  ) {
     return null;
   }
 
@@ -249,7 +303,7 @@ export function DocumentRowContextMenu({
       ref={menuWrapperRef}
       data-documents-flow-context-menu="true"
       className={cn(
-        'fixed z-40 w-[min(21rem,calc(100vw-24px))] transition-opacity duration-100',
+        'fixed z-40 w-max min-w-[15rem] max-w-[min(21rem,calc(100vw-24px))] transition-opacity duration-100',
         coords.ready ? 'opacity-100' : 'opacity-0',
       )}
       style={{
@@ -263,8 +317,11 @@ export function DocumentRowContextMenu({
         className="border-border bg-surface/98 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
       >
         {title ? (
-          <div className="border-border border-b px-3 py-1.5">
-            <p className="text-muted truncate text-xs font-medium">{title}</p>
+          <div className="border-border border-b px-3 py-2">
+            <p className="text-foreground truncate text-xs font-medium">{title}</p>
+            {subtitle ? (
+              <p className="text-muted mt-0.5 truncate text-[11px]">{subtitle}</p>
+            ) : null}
           </div>
         ) : null}
 

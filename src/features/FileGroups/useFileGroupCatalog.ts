@@ -44,6 +44,7 @@ import {
 import {
   MAX_FILE_BYTES,
   buildGroupTree,
+  buildNewFolderPromptOptions,
   fileIdFromKey,
   fileKey,
   filesLabel,
@@ -68,26 +69,31 @@ export const TEMPLATE_LABEL: Record<DocumentOfficeTemplate, string> = {
 
 export const CREATE_FILE_PROMPTS: Record<
   FileGroupCreatableFormat,
-  { title: string; placeholder: string }
+  { title: string; defaultName: string; placeholder: string }
 > = {
   excalidraw: {
     title: 'Новая схема (.excalidraw)',
+    defaultName: 'Новая схема',
     placeholder: 'Например, «Схема согласования»',
   },
   docx: {
     title: 'Новый документ Word (.docx)',
+    defaultName: 'Новый документ Word',
     placeholder: 'Например, «Договор»',
   },
   xlsx: {
     title: 'Новая таблица Excel (.xlsx)',
+    defaultName: 'Новая таблица Excel',
     placeholder: 'Например, «Смета»',
   },
   pptx: {
     title: 'Новая презентация PowerPoint (.pptx)',
+    defaultName: 'Новая презентация PowerPoint',
     placeholder: 'Например, «Отчёт»',
   },
   pdf: {
     title: 'Новый документ PDF (.pdf)',
+    defaultName: 'Новый документ PDF',
     placeholder: 'Например, «Заявление»',
   },
 };
@@ -604,13 +610,9 @@ export function useFileGroupCatalog({
     async (targetParentId?: number | null) => {
       if (groupId == null) return;
       const parentId = targetParentId === undefined ? panelFolderId : targetParentId;
-      const value = await promptDialog({
-        title: 'Новая папка',
-        label: 'Название папки',
-        placeholder: 'Например, «Договоры»',
-        required: true,
-        confirmLabel: 'Создать',
-      });
+      const value = await promptDialog(
+        buildNewFolderPromptOptions(detail?.folders, parentId ?? null),
+      );
       const name = value?.trim();
       if (!name) return;
       const duplicate = detail?.folders.some(
@@ -642,6 +644,9 @@ export function useFileGroupCatalog({
       const value = await promptDialog({
         title: spec.title,
         label: 'Название файла',
+        defaultValue: spec.defaultName,
+        fallbackValue: spec.defaultName,
+        selectOnOpen: true,
         placeholder: spec.placeholder,
         required: true,
         confirmLabel: 'Создать',

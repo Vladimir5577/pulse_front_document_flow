@@ -29,7 +29,10 @@ export {
 } from './buildDocumentPreviewData';
 
 export { DocumentRowHoverPreview } from './DocumentRowHoverPreview';
-export { DocumentRowContextMenu } from './DocumentRowContextMenu';
+export {
+  DocumentRowContextMenu,
+  type ContextMenuAnchorRect,
+} from './DocumentRowContextMenu';
 export { DocumentQuickPreviewModal } from './DocumentQuickPreviewModal';
 
 export {

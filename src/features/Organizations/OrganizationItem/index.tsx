@@ -33,7 +33,7 @@ export default function OrganizationItem({ id }: OrganizationItemProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center p-6">
+      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center p-6">
         <Spinner size="lg" color="accent" />
       </div>
     );

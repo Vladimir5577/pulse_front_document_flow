@@ -19,7 +19,7 @@ import {
   loadFileGroupFolders,
   setCachedFileGroupDetail,
 } from './fileGroupCache';
-import { flattenFolderList } from './fileGroupUtils';
+import { buildNewFolderPromptOptions, flattenFolderList } from './fileGroupUtils';
 
 type FileGroupDropDialogProps = {
   isOpen: boolean;
@@ -94,13 +94,9 @@ export function FileGroupDropDialog({
 
   const handleCreateFolder = useCallback(async () => {
     if (!targetGroup || !targetGroup.isOwner || creatingFolder) return;
-    const value = await promptDialog({
-      title: 'Новая папка',
-      label: 'Название папки',
-      placeholder: 'Например, «Договоры»',
-      required: true,
-      confirmLabel: 'Создать',
-    });
+    const value = await promptDialog(
+      buildNewFolderPromptOptions(folders, selectedFolderId),
+    );
     const name = value?.trim();
     if (!name) return;
 

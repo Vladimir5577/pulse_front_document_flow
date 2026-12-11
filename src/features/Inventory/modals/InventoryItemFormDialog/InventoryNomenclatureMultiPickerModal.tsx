@@ -216,9 +216,9 @@ export function InventoryNomenclatureMultiPickerModal({
               </div>
             ) : null}
 
-            <div className="border-border min-h-0 flex-1 overflow-y-auto rounded-xl border p-1">
+            <div className="border-border flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border p-1">
               {nomenclatureOptionsLoading && nomenclatureOptions.length === 0 ? (
-                <div className="flex justify-center py-8">
+                <div className="flex flex-1 items-center justify-center">
                   <Spinner size="lg" color="accent" />
                 </div>
               ) : nomenclatureOptions.length === 0 ? (

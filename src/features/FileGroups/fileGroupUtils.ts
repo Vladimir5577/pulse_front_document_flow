@@ -1,3 +1,5 @@
+import type { PromptOptions } from '@/components/Dialog/types';
+
 import type { FileGroupFileItem, FileGroupFolderItem, FileGroupSummary } from './api';
 
 /** Свой тип переноса внутри каталога. Не `Files`, иначе панель примет его за загрузку с диска. */
@@ -35,10 +37,10 @@ export function isImageFile(name: string): boolean {
   return IMAGE_EXT.has(fileExt(name));
 }
 
-/** Быстрое превью в браузере (DialogDocxPreview / DialogXlsxPreview / DialogPdfPreview) без запуска OnlyOffice. */
+/** Быстрое превью в браузере (DialogDocxPreview / DialogXlsxPreview / DialogPdfPreview / DialogPptxPreview) без запуска OnlyOffice. */
 export function isPreviewableOfficeFile(name: string): boolean {
   const kind = fileKind(name);
-  return kind === 'word' || kind === 'excel' || kind === 'pdf';
+  return kind === 'word' || kind === 'excel' || kind === 'pdf' || fileExt(name) === 'pptx';
 }
 
 /** Семейство файла: по нему выбираются иконка и её цвет. */
@@ -605,6 +607,49 @@ export function prepareTransferIds({
   }
 
   return { folderIds: topFolders, fileIds: topFiles };
+}
+
+/** Предлагает свободное имя папки («Новая папка», «Новая папка (2)», ...). */
+export function suggestNewFolderName(
+  folders?: readonly FileGroupFolderItem[] | null,
+  parentId: number | null = null,
+): string {
+  const baseName = 'Новая папка';
+  if (!folders || folders.length === 0) return baseName;
+
+  const siblingNames = new Set(
+    folders
+      .filter((folder) => (folder.parentId ?? null) === parentId)
+      .map((folder) => folder.name.trim().toLowerCase()),
+  );
+
+  if (!siblingNames.has(baseName.toLowerCase())) {
+    return baseName;
+  }
+
+  let index = 2;
+  while (siblingNames.has(`${baseName} (${index})`.toLowerCase())) {
+    index += 1;
+  }
+  return `${baseName} (${index})`;
+}
+
+/** Параметры диалога создания папки с автоподстановкой имени по умолчанию. */
+export function buildNewFolderPromptOptions(
+  folders?: readonly FileGroupFolderItem[] | null,
+  parentId: number | null = null,
+): PromptOptions {
+  const defaultName = suggestNewFolderName(folders, parentId);
+  return {
+    title: 'Новая папка',
+    label: 'Название папки',
+    defaultValue: defaultName,
+    fallbackValue: defaultName,
+    selectOnOpen: true,
+    placeholder: 'Например, «Договоры»',
+    required: true,
+    confirmLabel: 'Создать',
+  };
 }
 
 
