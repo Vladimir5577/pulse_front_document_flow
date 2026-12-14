@@ -133,7 +133,7 @@ export function OutgoingDocumentsList({
     return items.find((item) => item.id === quickPreviewRow.id) ?? quickPreviewRow;
   }, [items, quickPreviewRow]);
 
-  const activePreviewId = activeQuickPreviewRow?.id ?? hoveredRow?.item.id ?? null;
+  const activePreviewId = activeQuickPreviewRow?.id ?? null;
 
   useEffect(() => {
     if (activePreviewId == null) {
@@ -193,14 +193,8 @@ export function OutgoingDocumentsList({
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
-    const row = hoveredRow.item;
-    const detail = resolveOutgoingDetail(row.id);
-    return buildOutgoingPreviewData(
-      row,
-      detail,
-      loadingPreviewId === row.id && detail === null,
-    );
-  }, [hoveredRow, loadingPreviewId, resolveOutgoingDetail]);
+    return buildOutgoingPreviewData(hoveredRow.item);
+  }, [hoveredRow]);
 
   const quickPreviewData = useMemo(() => {
     if (!activeQuickPreviewRow) return null;

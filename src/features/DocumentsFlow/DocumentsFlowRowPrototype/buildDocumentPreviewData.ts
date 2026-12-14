@@ -144,9 +144,6 @@ export function buildIncomingPreviewData(
       : undefined,
     filesCount: matchedDetail ? indexedFiles.length : undefined,
     commentsCount: matchedDetail ? (matchedDetail.comments?.length ?? 0) : undefined,
-    warningNote: matchedDetail
-      ? null
-      : 'Участники и файлы не подгружаются при наведении, чтобы не отметить документ «Просмотрен».',
   };
 }
 

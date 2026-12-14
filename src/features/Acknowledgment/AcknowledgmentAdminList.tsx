@@ -132,7 +132,7 @@ export function AcknowledgmentAdminList({
     isModalOpen: quickPreviewDoc !== null || createOpen,
   });
 
-  const activePreviewDocId = quickPreviewDoc?.id ?? hoveredRow?.item.id ?? null;
+  const activePreviewDocId = quickPreviewDoc?.id ?? null;
 
   useEffect(() => {
     if (activePreviewDocId == null) {
@@ -188,9 +188,8 @@ export function AcknowledgmentAdminList({
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
-    const doc = hoveredRow.item;
-    return buildAckAdminPreviewData(doc, resolveDetail(doc.id), loadingPreviewId === doc.id);
-  }, [hoveredRow, loadingPreviewId, resolveDetail]);
+    return buildAckAdminPreviewData(hoveredRow.item);
+  }, [hoveredRow]);
 
   const quickPreviewData = useMemo(() => {
     if (!quickPreviewDoc) return null;
