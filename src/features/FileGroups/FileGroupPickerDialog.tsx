@@ -10,7 +10,6 @@ import {
   Folder,
   Lock,
   Picture,
-  Shapes3,
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
@@ -37,10 +36,11 @@ import {
   type FileGroupFolderItem,
   type FileGroupSummary,
 } from './api';
+import { DiagramIcon } from './DiagramIcon';
 import { fileKind, filesLabel, formatFileSize } from './fileGroupUtils';
 
 const FILE_ICONS = {
-  diagram: { Icon: Shapes3, className: 'text-violet-600' },
+  diagram: { Icon: DiagramIcon, className: 'text-violet-600' },
   word: { Icon: FileLetterW, className: 'text-blue-600' },
   excel: { Icon: FileLetterX, className: 'text-emerald-600' },
   slides: { Icon: FileLetterP, className: 'text-orange-500' },

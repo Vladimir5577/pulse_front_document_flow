@@ -3,11 +3,15 @@
 import { Pencil, Tag, TrashBin } from '@gravity-ui/icons';
 import { Button, Input, Label, Skeleton, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import {
+  DocumentRowContextMenu,
+  type DocumentContextMenuAction,
+} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -33,10 +37,18 @@ export default function AcknowledgmentCategories() {
   const [name, setName] = useState('');
   const [sort, setSort] = useState('10');
   const [submitting, setSubmitting] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    category: AckCategory;
+    position: { x: number; y: number };
+  } | null>(null);
 
   useEffect(() => {
     if (canManage) void dispatch(fetchAckCategories());
   }, [canManage, dispatch]);
+
+  useEffect(() => {
+    if (isOpen) setContextMenu(null);
+  }, [isOpen]);
 
   const openCreate = () => {
     setEditing(null);
@@ -45,12 +57,12 @@ export default function AcknowledgmentCategories() {
     setOpen(true);
   };
 
-  const openEdit = (category: AckCategory) => {
+  const openEdit = useCallback((category: AckCategory) => {
     setEditing(category);
     setName(category.name);
     setSort(String(category.sort));
     setOpen(true);
-  };
+  }, []);
 
   const handleSubmit = async () => {
     const trimmed = name.trim();
@@ -73,7 +85,7 @@ export default function AcknowledgmentCategories() {
     }
   };
 
-  const handleDelete = async (category: AckCategory) => {
+  const handleDelete = useCallback(async (category: AckCategory) => {
     const ok = await confirmDialog({
       title: 'Удалить категорию?',
       message: `«${category.name}» можно удалить только если в ней нет документов.`,
@@ -87,7 +99,29 @@ export default function AcknowledgmentCategories() {
     } catch {
       // apiFetch: ack_category_has_documents
     }
-  };
+  }, [confirmDialog, dispatch]);
+
+  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+    if (!contextMenu) return [];
+    const { category } = contextMenu;
+    return [
+      {
+        id: 'edit-category',
+        label: 'Изменить категорию',
+        icon: Pencil,
+        section: 'primary',
+        onSelect: () => openEdit(category),
+      },
+      {
+        id: 'delete-category',
+        label: 'Удалить категорию',
+        icon: TrashBin,
+        variant: 'danger',
+        section: 'danger',
+        onSelect: () => void handleDelete(category),
+      },
+    ];
+  }, [contextMenu, handleDelete, openEdit]);
 
   if (!canManage) {
     return <div className="p-4 text-sm text-danger">Категориями распоряжается делопроизводство.</div>;
@@ -148,7 +182,18 @@ export default function AcknowledgmentCategories() {
                 </Table.Header>
                 <Table.Body>
                   {categories.map((category) => (
-                    <Table.Row key={category.id} id={String(category.id)}>
+                    <Table.Row
+                      key={category.id}
+                      id={String(category.id)}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setContextMenu({
+                          category,
+                          position: { x: event.clientX, y: event.clientY },
+                        });
+                      }}
+                    >
                       <Table.Cell className="font-medium">{category.name}</Table.Cell>
                       <Table.Cell className="tabular-nums">{category.sort}</Table.Cell>
                       <Table.Cell>
@@ -210,6 +255,14 @@ export default function AcknowledgmentCategories() {
           </TextField>
         </div>
       </InventorySheet>
+
+      <DocumentRowContextMenu
+        isOpen={contextMenu !== null}
+        position={contextMenu?.position ?? null}
+        title={contextMenu ? `Категория: ${contextMenu.category.name}` : undefined}
+        actions={contextMenuActions}
+        onClose={() => setContextMenu(null)}
+      />
     </div>
   );
 }

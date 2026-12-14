@@ -74,12 +74,23 @@ export function isDocumentXlsxFile(file: FileKindInput): boolean {
   return ['xls', 'xlsx'].includes(getFileExtension(file.filename));
 }
 
+export function isDocumentPptxFile(file: FileKindInput): boolean {
+  if (
+    file.contentType ===
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ) {
+    return true;
+  }
+  return getFileExtension(file.filename) === 'pptx';
+}
+
 export function canPreviewDocumentFile(file: FileKindInput): boolean {
   return (
     isDocumentImageFile(file) ||
     isDocumentPdfFile(file) ||
     isDocumentDocxFile(file) ||
-    isDocumentXlsxFile(file)
+    isDocumentXlsxFile(file) ||
+    isDocumentPptxFile(file)
   );
 }
 

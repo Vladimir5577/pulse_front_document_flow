@@ -273,7 +273,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 p-0">
+        <div className="flex flex-1 flex-col gap-4 p-0">
           <ArchiveFilters
             title={titleDraft}
             description={descriptionDraft}
@@ -294,7 +294,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : null}
 
           {loading && cards.length === 0 ? (
-            <div className="flex justify-center py-16">
+            <div className="flex flex-1 items-center justify-center">
               <Spinner size="lg" color="accent" />
             </div>
           ) : cards.length === 0 ? (

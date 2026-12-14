@@ -19,8 +19,10 @@ export type FileGroupSummary = {
   id: number;
   name: string;
   isOwner: boolean;
+  canUpload?: boolean;
   personal?: boolean;
   memberCount: number;
+  folderCount?: number;
   createdAt: string;
   owner: FileGroupUser;
 };
@@ -86,6 +88,25 @@ export type FileGroupMoveFileResponse = FileGroupDetail & {
 
 export type FileGroupRenameFileResponse = FileGroupDetail & {
   renamedFileName?: string;
+};
+
+export type FileGroupTransferMode = 'copy' | 'move';
+
+export type FileGroupTransferPayload = {
+  mode: FileGroupTransferMode;
+  fileIds?: number[];
+  folderIds?: number[];
+  targetGroupId: number;
+  targetFolderId: number | null;
+  sourceFolderId?: number;
+};
+
+export type FileGroupTransferResponse = FileGroupDetail & {
+  mode: FileGroupTransferMode;
+  targetGroupId: number;
+  targetFolderId: number | null;
+  transferredCount: number;
+  renamed?: string[];
 };
 
 export type FileGroupExcalidrawScene = {
@@ -161,6 +182,19 @@ export async function fetchFileGroup(
     headers: authHeaders(),
     ...(options?.silent ? { isCustomErrorHandler: true } : {}),
   });
+}
+
+export async function fetchFileGroupFolders(
+  groupId: number,
+  options?: { silent?: boolean },
+): Promise<FileGroupFolderItem[]> {
+  const data = await apiFetch<{ folders: FileGroupFolderItem[] }>(groupUrl(groupId, '/folders'), {
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(),
+    ...(options?.silent ? { isCustomErrorHandler: true } : {}),
+  });
+  return data.folders;
 }
 
 export async function renameFileGroup(groupId: number, name: string): Promise<void> {
@@ -291,6 +325,19 @@ export async function moveFileGroupFile(
     credentials: 'include',
     headers: authHeaders(true),
     body: JSON.stringify({ folderId: folderId ?? 0 }),
+  });
+}
+
+export async function transferFileGroupItems(
+  groupId: number,
+  payload: FileGroupTransferPayload,
+): Promise<FileGroupTransferResponse> {
+  return apiFetch<FileGroupTransferResponse>(groupUrl(groupId, '/transfer'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(true),
+    body: JSON.stringify(payload),
   });
 }
 

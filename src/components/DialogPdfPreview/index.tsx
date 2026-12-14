@@ -18,6 +18,7 @@ type DialogPdfPreviewProps = {
   onOpenChange: (open: boolean) => void;
   heading?: ReactNode;
   actions?: ReactNode;
+  onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
 export function DialogPdfPreview({
@@ -29,6 +30,7 @@ export function DialogPdfPreview({
   onOpenChange,
   heading,
   actions,
+  onSaveToPersonal,
 }: DialogPdfPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -95,13 +97,18 @@ export function DialogPdfPreview({
               downloadUrl={downloadUrl}
               filename={filename}
               iframeRef={iframeRef}
+              onSaveToPersonal={onSaveToPersonal}
             />
           </Modal.Header>
           <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch !overflow-hidden">
             {loading ? (
-              <Spinner color="accent" size="lg" />
+              <div className="flex flex-1 items-center justify-center">
+                <Spinner color="accent" size="lg" />
+              </div>
             ) : failed ? (
-              <p className="text-muted text-sm">Не удалось загрузить PDF</p>
+              <div className="flex flex-1 items-center justify-center">
+                <p className="text-muted text-sm">Не удалось загрузить PDF</p>
+              </div>
             ) : blobUrl ? (
               <iframe
                 ref={iframeRef}

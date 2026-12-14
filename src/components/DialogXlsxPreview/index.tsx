@@ -33,6 +33,7 @@ type DialogXlsxPreviewProps = {
   onOpenChange: (open: boolean) => void;
   heading?: ReactNode;
   actions?: ReactNode;
+  onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
 export function DialogXlsxPreview({
@@ -44,6 +45,7 @@ export function DialogXlsxPreview({
   onOpenChange,
   heading,
   actions,
+  onSaveToPersonal,
 }: DialogXlsxPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [failed, setFailed] = useState(false);
@@ -115,6 +117,7 @@ export function DialogXlsxPreview({
               filename={filename}
               ready={sheet != null}
               tableRef={tableRef}
+              onSaveToPersonal={onSaveToPersonal}
             />
           </Modal.Header>
           <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch gap-2 !overflow-hidden">

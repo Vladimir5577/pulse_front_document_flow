@@ -623,6 +623,9 @@ export const updateIncomingRecipientStatus = (
   payload: UpdateIncomingRecipientStatusRequest,
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const prevState = getState().documentsFlow;
+    const prevStatus =
+      prevState.inDocuments.items.find((item) => item.document?.id === id)?.recipientStatus ?? null;
     const accessToken = getState().auth.accessToken;
     const data = await apiFetch<IncomingDocumentDetailResponse>(
       documentsFlowUrl(`/incoming/${id}/recipient-status`),
@@ -633,6 +636,10 @@ export const updateIncomingRecipientStatus = (
         body: JSON.stringify(payload),
       },
     );
-    syncIncomingFromDetailResponse(dispatch, data);
+    const isSelected = getState().documentsFlow.inDocuments.selectedDocumentId === id;
+    syncIncomingFromDetailResponse(dispatch, data, { syncDetail: isSelected });
+    if (prevStatus === 'NEW' && data.userRecipient?.status !== 'NEW') {
+      void dispatch(fetchNewIncomingCount());
+    }
     return data;
   };

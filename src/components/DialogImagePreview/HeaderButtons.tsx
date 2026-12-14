@@ -1,9 +1,8 @@
 'use client';
 
-import { ArrowDownToLine, Printer } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
-import { useState, type ReactNode } from 'react';
-import { downloadAuthedFile, triggerBrowserDownload } from '@/lib/download';
+import type { ReactNode } from 'react';
+
+import { PreviewHeaderActions } from '@/components/PreviewHeaderActions';
 
 type HeaderButtonsProps = {
   filename: string;
@@ -11,11 +10,17 @@ type HeaderButtonsProps = {
   blob?: Blob;
   blobUrl: string | null;
   actions?: ReactNode;
+  onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
-export function HeaderButtons({ filename, downloadUrl, blob, blobUrl, actions }: HeaderButtonsProps) {
-  const [isDownloading, setIsDownloading] = useState(false);
-
+export function HeaderButtons({
+  filename,
+  downloadUrl,
+  blob,
+  blobUrl,
+  actions,
+  onSaveToPersonal,
+}: HeaderButtonsProps) {
   const handlePrint = () => {
     if (!blobUrl) return;
 
@@ -37,30 +42,15 @@ export function HeaderButtons({ filename, downloadUrl, blob, blobUrl, actions }:
     win.document.body.appendChild(img);
   };
 
-  const handleDownload = async () => {
-    if (!downloadUrl) {
-      if (blob) triggerBrowserDownload(blob, filename);
-      return;
-    }
-    setIsDownloading(true);
-    try {
-      await downloadAuthedFile(downloadUrl, filename);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   return (
-    <div className="flex items-center gap-1">
-      {actions}
-      <Button isDisabled={isDownloading || (!downloadUrl && !blob)} className={actions ? 'ml-2' : undefined} size="sm" variant="outline" onPress={handleDownload}>
-        {isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />}
-        Скачать
-      </Button>
-      <Button isDisabled={!blobUrl} className="ml-2" size="sm" variant="outline" onPress={handlePrint}>
-        <Printer className="size-4" />
-        Распечатать
-      </Button>
-    </div>
+    <PreviewHeaderActions
+      actions={actions}
+      blob={blob}
+      downloadUrl={downloadUrl}
+      filename={filename}
+      isPrintDisabled={!blobUrl}
+      onPrint={handlePrint}
+      onSaveToPersonal={onSaveToPersonal}
+    />
   );
 }

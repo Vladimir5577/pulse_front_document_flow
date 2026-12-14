@@ -81,7 +81,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
           {error ? (
             <p className="text-danger text-sm">{error}</p>
           ) : loading || cardId == null ? (
-            <div className="flex justify-center py-8">
+            <div className="flex flex-1 items-center justify-center">
               <Spinner color="accent" size="lg" />
             </div>
           ) : (

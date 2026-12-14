@@ -2,7 +2,15 @@
 
 import { ArrowDownToLine } from '@gravity-ui/icons';
 import { Button, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
-import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 
 import {
   confirmAttachmentSignPassword,
@@ -23,6 +31,28 @@ type DocumentFileSignDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+// Пропорции штампа совпадают с DocumentFileSignatureService (STAMP_WIDTH_SHARE / STAMP_RATIO).
+const STAMP_WIDTH_SHARE = 0.36;
+const STAMP_RATIO = 0.36;
+const STAMP_RADIUS_PER_WIDTH = 2.5 / 76;
+
+function stampBoxOnCanvas(canvas: HTMLCanvasElement, clientX: number, clientY: number) {
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.min(rect.width, rect.height) * STAMP_WIDTH_SHARE;
+  const height = width * STAMP_RATIO;
+  const left = Math.max(0, Math.min(clientX - rect.left - width / 2, rect.width - width));
+  const top = Math.max(0, Math.min(clientY - rect.top - height / 2, rect.height - height));
+  return {
+    rect,
+    left,
+    top,
+    width,
+    height,
+    x: rect.width > 0 ? (left + width / 2) / rect.width : 0.5,
+    y: rect.height > 0 ? (top + height / 2) / rect.height : 0.5,
+  };
+}
+
 /**
  * Подпись PDF штампом: клик по странице ставит (или переносит) свой штамп.
  * Страницы — PDF со штампами с бэка, поэтому после каждой подписи он перерисовывается.
@@ -35,6 +65,8 @@ export function DocumentFileSignDialog({
   onOpenChange,
 }: DocumentFileSignDialogProps) {
   const [pagesEl, setPagesEl] = useState<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
   const [signatures, setSignatures] = useState<DocumentFileSignatureDto[]>([]);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -150,15 +182,50 @@ export function DocumentFileSignDialog({
     }
   };
 
+  const hidePreview = useCallback(() => {
+    const el = previewRef.current;
+    if (el) el.style.display = 'none';
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !passwordOk || busy || loading) hidePreview();
+  }, [busy, hidePreview, isOpen, loading, passwordOk]);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || busy || loading || !passwordOk) {
+      hidePreview();
+      return;
+    }
+    const canvas = (event.target as HTMLElement).closest('canvas');
+    const stage = stageRef.current;
+    const preview = previewRef.current;
+    if (!canvas || !stage || !preview) {
+      hidePreview();
+      return;
+    }
+    const stageRect = stage.getBoundingClientRect();
+    const box = stampBoxOnCanvas(canvas, event.clientX, event.clientY);
+    const x = box.rect.left - stageRect.left + box.left;
+    const y = box.rect.top - stageRect.top + box.top;
+
+    preview.style.display = 'flex';
+    preview.style.width = `${box.width}px`;
+    preview.style.height = `${box.height}px`;
+    preview.style.borderRadius = `${box.width * STAMP_RADIUS_PER_WIDTH}px`;
+    preview.style.fontSize = `${Math.max(10, box.width * 0.052)}px`;
+    preview.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  };
+
   const handlePageClick = (event: MouseEvent<HTMLDivElement>) => {
     const canvas = (event.target as HTMLElement).closest('canvas');
     if (!canvas || busy || loading || !passwordOk) return;
-    const rect = canvas.getBoundingClientRect();
+    hidePreview();
+    const { x, y } = stampBoxOnCanvas(canvas, event.clientX, event.clientY);
     void run(() =>
       signAttachment(documentId, fileId, {
         page: Number(canvas.dataset.page),
-        x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
-        y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+        x,
+        y,
         password,
       }),
     );
@@ -238,12 +305,28 @@ export function DocumentFileSignDialog({
                 </div>
                 {failed ? <p className="text-muted text-sm">Не удалось загрузить PDF</p> : null}
                 <div className="relative min-h-0 flex-1">
-                  <div className="absolute inset-0 overflow-auto bg-[#808080]">
-                    <div
-                      className="flex flex-col items-center gap-8 px-8 py-8"
-                      ref={setPagesEl}
-                      onClick={handlePageClick}
-                    />
+                  <div
+                    className="absolute inset-0 overflow-auto bg-[#808080]"
+                    onPointerLeave={hidePreview}
+                    onPointerMove={handlePointerMove}
+                    onScroll={hidePreview}
+                  >
+                    <div className="relative" ref={stageRef}>
+                      <div
+                        className="flex flex-col items-center gap-8 px-8 py-8"
+                        ref={setPagesEl}
+                        onClick={handlePageClick}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-0 hidden items-center justify-center border-2 border-dashed border-[#1543A0]/75 bg-[#1543A0]/5 select-none"
+                        ref={previewRef}
+                      >
+                        <span className="font-bold tracking-wide text-[#1543A0]/40 uppercase">
+                          ПОДПИСАНО
+                        </span>
+                      </div>
+                    </div>
                   </div>
                   {loading || busy ? (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/20">

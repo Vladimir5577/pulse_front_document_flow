@@ -32,6 +32,7 @@ export const OUTGOING_DOCUMENTS_GRID_COLUMNS: DocumentsFlowGridColumn<DocumentLi
     align: 'start',
     allowsSorting: true,
     minWidth: 180,
+    cellClassName: 'documents-flow-hover-preview-cell',
     sortFn: (a, b) => compareStrings(a.name, b.name),
     cell: (row) => (
       <DocumentNameCell emphasized name={row.name} typeName={row.documentType?.name} />

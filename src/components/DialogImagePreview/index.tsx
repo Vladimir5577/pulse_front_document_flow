@@ -24,6 +24,7 @@ type DialogImagePreviewProps = {
   /** Заголовок вместо имени файла. */
   heading?: ReactNode;
   actions?: ReactNode;
+  onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
 export function DialogImagePreview({
@@ -35,6 +36,7 @@ export function DialogImagePreview({
   onOpenChange,
   heading,
   actions,
+  onSaveToPersonal,
 }: DialogImagePreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -207,7 +209,14 @@ export function DialogImagePreview({
           <Modal.CloseTrigger />
           <Modal.Header className="gap-2 pe-10">
             <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
-            <HeaderButtons actions={actions} blob={blob} blobUrl={blobUrl} downloadUrl={downloadUrl} filename={filename} />
+            <HeaderButtons
+              actions={actions}
+              blob={blob}
+              blobUrl={blobUrl}
+              downloadUrl={downloadUrl}
+              filename={filename}
+              onSaveToPersonal={onSaveToPersonal}
+            />
           </Modal.Header>
           <Modal.Body className="flex min-h-0 flex-1 flex-col items-center justify-center">
             {loading ? (

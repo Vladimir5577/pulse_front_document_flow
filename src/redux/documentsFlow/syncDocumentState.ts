@@ -18,8 +18,11 @@ import {
 export function syncIncomingFromDetailResponse(
   dispatch: AppDispatch,
   response: IncomingDocumentDetailResponse,
+  options: { syncDetail?: boolean } = {},
 ) {
-  dispatch(incomingDetailFetched(response));
+  if (options.syncDetail !== false) {
+    dispatch(incomingDetailFetched(response));
+  }
 
   const userRecipient = response.userRecipient;
   if (!userRecipient) return;

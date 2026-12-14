@@ -83,6 +83,7 @@ type DialogDocxPreviewProps = {
   actionsAlign?: 'start' | 'end';
   hideDownload?: boolean;
   hidePrint?: boolean;
+  onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
 export function DialogDocxPreview({
@@ -97,6 +98,7 @@ export function DialogDocxPreview({
   actionsAlign = 'end',
   hideDownload = false,
   hidePrint = false,
+  onSaveToPersonal,
 }: DialogDocxPreviewProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [failed, setFailed] = useState(false);
@@ -174,6 +176,7 @@ export function DialogDocxPreview({
               hidePrint={hidePrint}
               ready={ready}
               styleRef={styleRef}
+              onSaveToPersonal={onSaveToPersonal}
             />
           </Modal.Header>
           <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch !overflow-hidden">

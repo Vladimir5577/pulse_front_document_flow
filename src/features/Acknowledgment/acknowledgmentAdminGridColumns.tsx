@@ -57,6 +57,7 @@ export const ACK_ADMIN_GRID_COLUMNS: DocumentsFlowGridColumn<AckDocument>[] = [
     align: 'start',
     allowsSorting: true,
     minWidth: 180,
+    cellClassName: 'documents-flow-hover-preview-cell',
     sortFn: (a, b) => compareStrings(a.title, b.title),
     cell: (row) => (
       <div className="min-w-0">

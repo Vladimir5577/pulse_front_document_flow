@@ -327,7 +327,7 @@ export default function PurchaseRoutes() {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-6 md:px-6">
+    <div className="flex min-h-[calc(100dvh-4rem)] w-full min-w-0 flex-col px-2 pt-3 pb-6 md:px-6">
       <Button
         size="sm"
         variant="ghost"
@@ -339,7 +339,7 @@ export default function PurchaseRoutes() {
       </Button>
 
       {isLoading ? (
-        <div className="flex justify-center py-10">
+        <div className="flex flex-1 items-center justify-center">
           <Spinner size="lg" color="accent" />
         </div>
       ) : (

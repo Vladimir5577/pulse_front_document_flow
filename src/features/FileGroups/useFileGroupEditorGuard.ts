@@ -26,6 +26,7 @@ const ACCESS_EVENTS = new Set([
   'writers_changed',
   'file_deleted',
   'folder_deleted',
+  'items_moved',
 ]);
 
 export function loadExternalScript(

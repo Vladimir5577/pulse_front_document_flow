@@ -239,7 +239,7 @@ export function OrganizationAssignDialog({
           <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
             {description ? <p className="text-muted shrink-0 text-sm">{description}</p> : null}
 
-            <div className="border-border relative min-h-0 flex-1 overflow-y-auto rounded-xl border p-1">
+            <div className="border-border relative flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border p-1">
               {allowEmpty ? (
                 <button
                   type="button"
@@ -252,10 +252,10 @@ export function OrganizationAssignDialog({
               ) : null}
 
               {loading ? (
-                <p className="text-muted flex items-center gap-2 px-2 py-4 text-sm">
+                <div className="text-muted flex flex-1 items-center justify-center gap-2 px-2 py-4 text-sm">
                   <Spinner size="sm" color="accent" />
                   Загрузка организаций…
-                </p>
+                </div>
               ) : null}
 
               {!loading && loadError ? (
