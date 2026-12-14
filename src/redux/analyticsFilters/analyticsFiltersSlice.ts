@@ -8,7 +8,7 @@ export interface AnalyticsFiltersState {
 }
 
 const initialState: AnalyticsFiltersState = {
-  limit: 3,
+  limit: 4,
   offset: 0,
   reportType: null,
 };

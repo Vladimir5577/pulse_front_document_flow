@@ -13,6 +13,8 @@ type Props = {
   min?: number;
   max?: number;
   step?: number;
+  maxSpan?: number;
+  maxSpanHint?: string;
   labelsMap?: RangeSliderLabelMapItem[];
   value?: [number, number];
   defaultRange?: [number, number];
@@ -89,6 +91,8 @@ export default function RangeSlider({
   min = 0,
   max = 100,
   step = 1,
+  maxSpan,
+  maxSpanHint,
   labelsMap,
   value,
   defaultRange = [20, 60],
@@ -108,10 +112,30 @@ export default function RangeSlider({
 
   const resolvedMin = sortedLabels.length > 0 ? sortedLabels[0]!.value : min;
   const resolvedMax = sortedLabels.length > 0 ? sortedLabels[sortedLabels.length - 1]!.value : max;
-  const resolvedDefaultRange = useMemo(
-    () => (sortedLabels.length > 0 ? snapRangeToLabels(defaultRange, sortedLabels) : defaultRange),
-    [defaultRange, sortedLabels],
-  );
+  const resolvedDefaultRange = useMemo((): [number, number] => {
+    const snapped: [number, number] =
+      sortedLabels.length > 0 ? snapRangeToLabels(defaultRange, sortedLabels) : defaultRange;
+
+    if (maxSpan === undefined || maxSpan <= 0) {
+      return snapped;
+    }
+
+    if (sortedLabels.length > 1) {
+      const startIndex = sortedLabels.findIndex((item) => item.value === snapped[0]);
+      const endIndex = sortedLabels.findIndex((item) => item.value === snapped[1]);
+      if (startIndex >= 0 && endIndex >= 0 && endIndex - startIndex > maxSpan) {
+        const clampedStartIndex = Math.max(0, endIndex - maxSpan);
+        return [sortedLabels[clampedStartIndex]!.value, snapped[1]];
+      }
+      return snapped;
+    }
+
+    if (snapped[1] - snapped[0] > maxSpan) {
+      return [Math.max(resolvedMin, snapped[1] - maxSpan), snapped[1]];
+    }
+
+    return snapped;
+  }, [defaultRange, maxSpan, resolvedMin, sortedLabels]);
 
   const formatValue = (numericValue: number) => {
     const iso = isoByValue.get(numericValue);
@@ -219,6 +243,46 @@ export default function RangeSlider({
     return sortedLabels.length > 0 ? snapValueToLabel(bounded, sortedLabels) : bounded;
   };
 
+  const clampStartForMaxSpan = (startVal: number, endVal: number): number => {
+    if (maxSpan === undefined || maxSpan <= 0) {
+      return startVal;
+    }
+
+    if (sortedLabels.length > 1) {
+      const startIndex = sortedLabels.findIndex((item) => item.value === startVal);
+      const endIndex = sortedLabels.findIndex((item) => item.value === endVal);
+      if (startIndex >= 0 && endIndex >= 0) {
+        const minAllowedIndex = Math.max(0, endIndex - maxSpan);
+        if (startIndex < minAllowedIndex) {
+          return sortedLabels[minAllowedIndex]!.value;
+        }
+      }
+      return startVal;
+    }
+
+    return endVal - startVal > maxSpan ? clamp(endVal - maxSpan) : startVal;
+  };
+
+  const clampEndForMaxSpan = (startVal: number, endVal: number): number => {
+    if (maxSpan === undefined || maxSpan <= 0) {
+      return endVal;
+    }
+
+    if (sortedLabels.length > 1) {
+      const startIndex = sortedLabels.findIndex((item) => item.value === startVal);
+      const endIndex = sortedLabels.findIndex((item) => item.value === endVal);
+      if (startIndex >= 0 && endIndex >= 0) {
+        const maxAllowedIndex = Math.min(sortedLabels.length - 1, startIndex + maxSpan);
+        if (endIndex > maxAllowedIndex) {
+          return sortedLabels[maxAllowedIndex]!.value;
+        }
+      }
+      return endVal;
+    }
+
+    return endVal - startVal > maxSpan ? clamp(startVal + maxSpan) : endVal;
+  };
+
   const getAdjacentValue = (current: number, direction: 'prev' | 'next') => {
     if (sortedLabels.length > 1) {
       const snappedCurrent = snapValueToLabel(current, sortedLabels);
@@ -253,12 +317,18 @@ export default function RangeSlider({
     const [start, end] = values;
 
     if (clickedValue < start) {
-      commitChange([clickedValue, end]);
+      const nextStart = clampStartForMaxSpan(clickedValue, end);
+      if (nextStart < end) {
+        commitChange([nextStart, end]);
+      }
       return;
     }
 
     if (clickedValue > end) {
-      commitChange([start, clickedValue]);
+      const nextEnd = clampEndForMaxSpan(start, clickedValue);
+      if (nextEnd > start) {
+        commitChange([start, nextEnd]);
+      }
       return;
     }
 
@@ -339,6 +409,7 @@ export default function RangeSlider({
             start = clamp(end - step);
           }
         }
+        start = clampStartForMaxSpan(start, end);
       }
 
       if (dragging === 'right') {
@@ -351,6 +422,7 @@ export default function RangeSlider({
             end = clamp(start + step);
           }
         }
+        end = clampEndForMaxSpan(start, end);
       }
 
       applyVisualValues([start, end]);
@@ -377,7 +449,7 @@ export default function RangeSlider({
       window.removeEventListener('pointercancel', handleUp);
     };
     // eslint-disable-next-line
-  }, [dragging, range, resolvedMax, resolvedMin, sortedLabels, step]);
+  }, [dragging, maxSpan, range, resolvedMax, resolvedMin, sortedLabels, step]);
 
   const startDrag = (type: 'left' | 'right' | 'middle', e: React.PointerEvent) => {
     e.preventDefault();
@@ -440,6 +512,7 @@ export default function RangeSlider({
 
       <div className="flex justify-between text-xs text-muted">
         <span>{formatValue(resolvedMin)}</span>
+        {maxSpanHint ? <span>{maxSpanHint}</span> : null}
         <span>{formatEndValue(resolvedMax)}</span>
       </div>
     </Surface>

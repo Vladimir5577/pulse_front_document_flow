@@ -10,6 +10,9 @@ import {
   AnalyticsReportType,
   type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
+const TKO_SUMMARY_MAX_LIMIT = 12;
+const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT - 1;
+
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
 ): AnalyticsReportTypeValue | null {
@@ -65,7 +68,7 @@ export function rangeToAnalyticsFilters(
 ): { offset: number; limit: number; reportType: AnalyticsReportTypeValue } {
   return {
     offset: labelsMapLength - range[1] - 1,
-    limit: range[1] - range[0],
+    limit: range[1] - range[0] + 1,
     reportType,
   };
 }
@@ -191,12 +194,18 @@ export function HeaderPeriodsRange() {
     return null;
   }
 
+  const maxSpan = reportTypeFromPath === AnalyticsReportType.Tko ? TKO_MAX_SLIDER_SPAN : undefined;
+  const maxSpanHint =
+    maxSpan !== undefined && availableWeeks.length > maxSpan ? `макс. ${maxSpan} нед.` : undefined;
+
   if (labelsMap.length > 0 && defaultRange) {
     return (
       <RangeSlider
         key={`${reportTypeFromPath}-${labelsMap.map((item) => item.value).join('-')}`}
         labelsMap={labelsMap}
         defaultRange={defaultRange}
+        maxSpan={maxSpan}
+        maxSpanHint={maxSpanHint}
         onChange={(range) => {
           if (!reportTypeFromPath) {
             return;

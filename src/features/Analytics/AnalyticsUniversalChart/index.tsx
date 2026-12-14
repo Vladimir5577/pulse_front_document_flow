@@ -56,7 +56,10 @@ export default function AnalyticsUniversalChart({
   }, [getChartLineType]);
 
   const chartLabels = useMemo(
-    () => periods.map((week) => formatWeekChartLabel(week.startDate, week.endDate)),
+    () =>
+      periods.map((week, index) =>
+        formatWeekChartLabel(week.startDate, week.endDate, index === periods.length - 1),
+      ),
     [periods],
   );
 

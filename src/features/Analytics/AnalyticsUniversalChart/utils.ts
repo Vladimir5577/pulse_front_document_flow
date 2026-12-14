@@ -14,9 +14,21 @@ import type {
 
 const chartColors = [...analyticsChartColors];
 
-export function formatWeekChartLabel(startDate: string, endDate: string): string {
+export function formatWeekChartLabel(
+  startDate: string,
+  endDate: string,
+  isLast = false,
+): string {
   void startDate;
-  return formatDayMonthHumanized(endDate);
+  if (isLast) {
+    return formatDayMonthHumanized(endDate);
+  }
+  const date = new Date(endDate);
+  if (Number.isNaN(date.getTime())) {
+    return formatDayMonthHumanized(endDate);
+  }
+  date.setDate(date.getDate() + 1);
+  return formatDayMonthHumanized(date.toISOString());
 }
 
 export function findMetricByKey(
@@ -129,7 +141,9 @@ export function findChildrenSumMismatches(
 
     if (Math.abs(parentValue - childrenSum) > epsilon) {
       mismatches.push({
-        periodLabel: chartLabels[index] ?? formatWeekChartLabel(week.startDate, week.endDate),
+        periodLabel:
+          chartLabels[index] ??
+          formatWeekChartLabel(week.startDate, week.endDate, index === periods.length - 1),
         parentValue,
         childrenSum,
       });
