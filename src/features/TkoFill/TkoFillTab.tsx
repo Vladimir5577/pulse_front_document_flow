@@ -11,7 +11,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Chip, Skeleton, Tooltip } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ClipboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -30,6 +30,7 @@ import { TkoPolygonSidebar } from './TkoPolygonSidebar';
 import {
   buildTkoExportFilename,
   buildTkoExportUrl,
+  parseClipboardGrid,
   parseTkoNumber,
 } from './utils';
 
@@ -179,6 +180,69 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
       prev && prev.date === date && prev.metric === metricKey ? null : prev,
     );
   }, []);
+
+  const handleCellPaste = useCallback(
+    (
+      event: ClipboardEvent<HTMLInputElement>,
+      startMetricIndex: number,
+      startDayIndex: number,
+    ) => {
+      if (!fillData) return;
+      const text = event.clipboardData.getData('text/plain');
+      const grid = parseClipboardGrid(text);
+      if (!grid) return;
+
+      event.preventDefault();
+
+      const updates: Array<{ date: string; metricKey: string; value: string }> = [];
+      let skippedCount = 0;
+
+      for (let r = 0; r < grid.length; r++) {
+        const targetMetric = fillData.metrics[startMetricIndex + r];
+        const rowValues = grid[r];
+
+        for (let c = 0; c < rowValues.length; c++) {
+          const targetDay = fillData.days[startDayIndex + c];
+          if (!targetMetric || !targetDay) {
+            skippedCount++;
+            continue;
+          }
+          updates.push({
+            date: targetDay.date,
+            metricKey: targetMetric.key,
+            value: rowValues[c],
+          });
+        }
+      }
+
+      if (updates.length === 0) return;
+
+      const updatedKeys = new Set(updates.map((u) => cellKey(u.date, u.metricKey)));
+
+      setDraft((prev) => {
+        const next: DraftGrid = { ...prev };
+        for (const { date, metricKey, value } of updates) {
+          if (next[date] === prev[date]) {
+            next[date] = { ...(prev[date] ?? {}) };
+          }
+          next[date][metricKey] = value;
+        }
+        return next;
+      });
+
+      setErrorCell((prev) =>
+        prev && updatedKeys.has(cellKey(prev.date, prev.metric)) ? null : prev,
+      );
+
+      toast.success(`Вставлено ячеек: ${updates.length}`, {
+        description:
+          skippedCount > 0
+            ? `Не поместилось в границы таблицы: ${skippedCount}`
+            : undefined,
+      });
+    },
+    [fillData],
+  );
 
   const focusCell = useCallback((date: string, metricKey: string) => {
     const el = inputRefs.current.get(cellKey(date, metricKey));
@@ -466,6 +530,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onChange={(e) =>
                                     handleCellChange(day.date, metric.key, e.target.value)
                                   }
+                                  onPaste={(e) => handleCellPaste(e, metricIndex, dayIndex)}
                                 />
                               ) : isMachinery ? (
                                 <div className="flex min-w-[180px] items-center gap-1">
@@ -479,6 +544,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                     onChange={(e) =>
                                       handleCellChange(day.date, metric.key, e.target.value)
                                     }
+                                    onPaste={(e) => handleCellPaste(e, metricIndex, dayIndex)}
                                   />
                                   <button
                                     aria-label={`Конструктор «Работа техники» (${day.dow} ${day.short})`}
@@ -509,6 +575,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                     onChange={(e) =>
                                       handleCellChange(day.date, metric.key, e.target.value)
                                     }
+                                    onPaste={(e) => handleCellPaste(e, metricIndex, dayIndex)}
                                   />
                                   <button
                                     aria-label={`Конструктор интервалов «${metric.label}» (${day.dow} ${day.short})`}
@@ -540,6 +607,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onChange={(e) =>
                                     handleCellChange(day.date, metric.key, e.target.value)
                                   }
+                                  onPaste={(e) => handleCellPaste(e, metricIndex, dayIndex)}
                                 />
                               )}
                             </td>

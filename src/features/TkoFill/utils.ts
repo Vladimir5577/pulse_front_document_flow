@@ -238,3 +238,60 @@ export function buildTkoExportFilename(level: TkoExportLevel, period: string): s
   if (level === 'month') return `tko_mesyacy_${period.slice(0, 4)}.xlsx`;
   return `tko_svodka_${period}.xlsx`;
 }
+
+/**
+ * Разбирает текст из буфера обмена (формат TSV из Excel/Google Sheets) в 2D-матрицу ячеек.
+ * Возвращает `null`, если в буфере одиночное значение (1×1) — тогда срабатывает обычная вставка.
+ */
+export function parseClipboardGrid(rawText: string): string[][] | null {
+  if (!rawText) return null;
+
+  const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentCell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (normalized[i + 1] === '"') {
+          currentCell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        currentCell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"' && currentCell === '') {
+      inQuotes = true;
+    } else if (ch === '\t') {
+      currentRow.push(currentCell.trim());
+      currentCell = '';
+    } else if (ch === '\n') {
+      currentRow.push(currentCell.trim());
+      rows.push(currentRow);
+      currentRow = [];
+      currentCell = '';
+    } else {
+      currentCell += ch;
+    }
+  }
+
+  // Последняя строка (игнорируем пустой хвост после завершающего перевода строки из Excel)
+  if (currentRow.length > 0 || currentCell !== '') {
+    currentRow.push(currentCell.trim());
+    rows.push(currentRow);
+  }
+
+  if (rows.length === 0) return null;
+  if (rows.length === 1 && rows[0].length <= 1) return null;
+
+  return rows;
+}
