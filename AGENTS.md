@@ -155,6 +155,7 @@ src/types/features/{feature}.ts
 | `npm run dev` | Запускает Next.js для разработки на порту 3000. |
 | `npm run build` | Собирает приложение для публикации. |
 | `npm run start` | Запускает сервер собранного приложения. |
+| `npm run test:e2e` | Запускает Playwright E2E-тесты из `e2e/`. |
 | `npm run lint` | Проверяет код с помощью ESLint. |
 | `npm run lintfix` | Исправляет ошибки с помощью ESLint (`--fix`). |
 
@@ -178,11 +179,16 @@ docker exec -u www-data php_container php bin/console cache:warmup
 
 `doctrine:migrations:migrate` от root безопасен — в `var/cache` он не пишет.
 
-## Автотесты (для агентов)
+## Автотесты (Playwright и агенты)
 
-Проверяй интерфейс по сценариям [канбана](e2e/kanban.md) и [закупок](e2e/purchases.md). Записывай результат в [`e2e.txt`](e2e.txt). Эти сценарии выполняются без Jest и Playwright.
+E2E-сценарии и Playwright-тесты разложены по разделам в `e2e/`:
+- **Канбан**: [`e2e/kanban/kanban.md`](e2e/kanban/kanban.md) + [`e2e/kanban/kanban.spec.ts`](e2e/kanban/kanban.spec.ts)
+- **Закупки**: [`e2e/purchases/purchases.md`](e2e/purchases/purchases.md) + [`e2e/purchases/purchases.spec.ts`](e2e/purchases/purchases.spec.ts)
+- **ТКО**: [`e2e/tko/tko.md`](e2e/tko/tko.md) + [`e2e/tko/*.spec.ts`](e2e/tko/)
 
-Адрес стенда и учётные данные хранятся в [`.env.tests`](.env.tests). Для канбана используй `E2E_KANBAN_*`, для закупок — `E2E_PURCHASE_*`. Перечень ключей указан в соответствующем сценарии. Если файла нет или ключи пусты, попроси пользователя заполнить файл до начала проверки. Не сохраняй значения ключей в Git или `e2e.txt`.
+Запуск Playwright: `npm run test:e2e` (базовый URL — `E2E_BASE_URL`, по умолчанию `http://localhost:3001`). При ручном/MCP-прогоне по `.md` записывай результат в [`e2e.txt`](e2e.txt).
+
+Адрес стенда и учётные данные хранятся в [`.env.tests`](.env.tests). Для канбана используй `E2E_KANBAN_*`, для закупок — `E2E_PURCHASE_*`, для ТКО — `E2E_TKO_*` (с fallback на `E2E_PURCHASE_*` / `E2E_KANBAN_*`). Перечень ключей указан в соответствующем сценарии. Если файла нет или ключи пусты, попроси пользователя заполнить файл до начала проверки. Не сохраняй значения ключей в Git или `e2e.txt`.
 
 **Канбан**
 
@@ -229,7 +235,7 @@ Path alias: `@/*` → `src/*` (см. `tsconfig.json`).
 - Не подключать **shadcn/ui**; проект на **HeroUI**.
 - Не использовать Tailwind v3-синтаксис / `@heroui/react` v2 patterns.
 - Не создавать README/доки без явного запроса пользователя.
-- Не создавать тесты без явного запроса пользователя (исключение: прогон [`e2e/kanban.md`](e2e/kanban.md) / [`e2e/purchases.md`](e2e/purchases.md)).
+- Не создавать тесты без явного запроса пользователя (исключение: прогон [`e2e/kanban/kanban.md`](e2e/kanban/kanban.md) / [`e2e/purchases/purchases.md`](e2e/purchases/purchases.md) / [`e2e/tko/tko.md`](e2e/tko/tko.md)).
 - Не создавать папки фич/компонентов в camelCase.
 
 ## Связанные репозитории
