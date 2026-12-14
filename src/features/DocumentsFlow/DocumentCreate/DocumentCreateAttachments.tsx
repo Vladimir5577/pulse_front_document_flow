@@ -54,6 +54,7 @@ export function DocumentCreateAttachments({
   const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
   const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
   const [attachingTemplate, setAttachingTemplate] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(false);
 
   const handleAutofillChange = useCallback((next: boolean) => {
     setAutofill(next);
@@ -94,7 +95,7 @@ export function DocumentCreateAttachments({
   };
 
   const handleAttachTemplate = useCallback(async () => {
-    if (!templatePreviewUrl || disabled || attachingTemplate) return;
+    if (!templatePreviewUrl || disabled || attachingTemplate || editingTemplate) return;
     setAttachingTemplate(true);
     try {
       const blob = await fetchAuthedBlob(templatePreviewUrl);
@@ -113,7 +114,27 @@ export function DocumentCreateAttachments({
     } finally {
       setAttachingTemplate(false);
     }
-  }, [attachingTemplate, disabled, handleAttachmentAdd, templateFilename, templatePreviewUrl]);
+  }, [
+    attachingTemplate,
+    disabled,
+    editingTemplate,
+    handleAttachmentAdd,
+    templateFilename,
+    templatePreviewUrl,
+  ]);
+
+  const handleEditAndAttachTemplate = useCallback(async () => {
+    if (!template || disabled || attachingTemplate || editingTemplate) return;
+    setEditingTemplate(true);
+    try {
+      const ok = await onCreateInEditor('docx', template, autofill);
+      if (ok === false) {
+        setTemplatePreviewOpen(false);
+      }
+    } finally {
+      setEditingTemplate(false);
+    }
+  }, [attachingTemplate, autofill, disabled, editingTemplate, onCreateInEditor, template]);
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -219,23 +240,21 @@ export function DocumentCreateAttachments({
           actions={(
             <div className="flex flex-wrap items-center gap-2">
               <Button
-                isDisabled={disabled || attachingTemplate}
+                isDisabled={disabled || attachingTemplate || editingTemplate}
                 size="sm"
                 type="button"
                 variant="primary"
-                onPress={() => {
-                  void Promise.resolve(onCreateInEditor('docx', template, autofill)).then((ok) => {
-                    if (ok === false) {
-                      setTemplatePreviewOpen(false);
-                    }
-                  });
-                }}
+                onPress={() => void handleEditAndAttachTemplate()}
               >
-                <Pencil className="size-4" />
+                {editingTemplate ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <Pencil className="size-4" />
+                )}
                 Редактировать и прикрепить
               </Button>
               <Button
-                isDisabled={disabled || attachingTemplate}
+                isDisabled={disabled || attachingTemplate || editingTemplate}
                 size="sm"
                 type="button"
                 variant="outline"
@@ -250,7 +269,7 @@ export function DocumentCreateAttachments({
               </Button>
               <Checkbox
                 className="ml-1"
-                isDisabled={disabled || attachingTemplate}
+                isDisabled={disabled || attachingTemplate || editingTemplate}
                 isSelected={autofill}
                 onChange={handleAutofillChange}
               >
