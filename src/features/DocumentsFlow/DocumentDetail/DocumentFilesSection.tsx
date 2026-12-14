@@ -490,13 +490,13 @@ export function DocumentFilesSection({
                 onPress={() => void handleCreateInEditor('docx', officeTemplate)}
               >
                 <FileLetterW className="size-4 shrink-0 text-blue-600" />
-                Из шаблона
+                Создать из шаблона
               </Button>
             ) : null}
             <Dropdown>
               <Button isDisabled={isBusy} size="sm" variant="secondary">
                 <Plus className="size-4" />
-                Создать
+                Создать файл
               </Button>
               <Dropdown.Popover placement="bottom end" className="min-w-[240px]">
                 <Dropdown.Menu
