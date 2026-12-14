@@ -24,6 +24,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   deleteOutgoingDocument,
+  fetchOutgoingDocument,
   fetchOutgoingDocuments,
   publishOutgoingDocument,
   updateOutgoingDocument,
@@ -193,7 +194,7 @@ export function OutgoingDocumentsList({
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
-    return buildOutgoingPreviewData(hoveredRow.item);
+    return buildOutgoingPreviewData(hoveredRow.item, null, false, 'hover');
   }, [hoveredRow]);
 
   const quickPreviewData = useMemo(() => {
@@ -251,32 +252,48 @@ export function OutgoingDocumentsList({
               setCachedDetails((prev) => ({ ...prev, [row.id]: detail! }));
             }
           }
+          const doc = detail?.document ?? row;
           const participantsCount =
             (detail?.executors.length ?? 0) + (detail?.recipients.length ?? 0);
+          const organizationId = doc.organization?.id ?? 0;
 
-          if (row.status !== 'DRAFT' && participantsCount > 0) {
-            const ok = await confirmDialog({
-              title: `Отправить документ «${row.name}»?`,
-              message: `Документ будет опубликован и станет доступен участникам (${participantsCount}).`,
-              confirmLabel: 'Отправить',
-            });
-            if (!ok) return;
-            try {
-              await dispatch(publishOutgoingDocument(row.id));
-              invalidateOutgoingCache(row.id);
-              toast.success('Документ отправлен');
-            } catch {
-              // apiFetch toast
-            }
+          if (participantsCount === 0 || doc.name.trim() === '' || organizationId <= 0) {
+            onSelectDocument(row.id);
+            toast.info(
+              participantsCount === 0
+                ? 'Добавьте хотя бы одного получателя или исполнителя в правой панели перед отправкой'
+                : 'Укажите название и организацию отправителя в правой панели перед отправкой',
+            );
             return;
           }
 
-          onSelectDocument(row.id);
-          toast.info(
-            row.status === 'DRAFT'
-              ? 'Проверьте реквизиты и получателей черновика в правой панели перед отправкой'
-              : 'Добавьте хотя бы одного получателя или исполнителя в правой панели перед отправкой',
-          );
+          const ok = await confirmDialog({
+            title: `Отправить документ «${doc.name}»?`,
+            message: `Документ будет опубликован и станет доступен участникам (${participantsCount}).`,
+            confirmLabel: 'Отправить',
+          });
+          if (!ok) return;
+          try {
+            if (doc.status === 'DRAFT') {
+              await dispatch(
+                updateOutgoingDocument(row.id, {
+                  name: doc.name,
+                  organizationId,
+                  status: 'NEW',
+                  isPublished: true,
+                }),
+              );
+            } else {
+              await dispatch(publishOutgoingDocument(row.id));
+            }
+            invalidateOutgoingCache(row.id);
+            if (row.id === selectedDocumentId) {
+              void dispatch(fetchOutgoingDocument(row.id));
+            }
+            toast.success('Документ отправлен');
+          } catch {
+            // apiFetch toast
+          }
         },
       });
     }

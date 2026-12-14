@@ -72,9 +72,12 @@ function mapParticipants(
   ];
 }
 
+export type DocumentPreviewMode = 'hover' | 'modal';
+
 export function buildIncomingPreviewData(
   row: IncomingDocumentListItemDto,
   detail?: IncomingDocumentDetailResponse | null,
+  mode: DocumentPreviewMode = 'modal',
 ): DocumentPreviewData {
   const matchedDetail =
     detail && row.document?.id != null && detail.document.id === row.document.id ? detail : null;
@@ -82,7 +85,7 @@ export function buildIncomingPreviewData(
   const docId = doc?.id ?? row.recipientId;
 
   const badges: DocumentPreviewBadge[] = [];
-  if (row.recipientStatusLabel || row.recipientStatus) {
+  if (mode === 'modal' && (row.recipientStatusLabel || row.recipientStatus)) {
     badges.push({
       id: 'recipient-status',
       label: row.recipientStatusLabel ?? row.recipientStatus ?? '—',
@@ -90,46 +93,42 @@ export function buildIncomingPreviewData(
       color: resolveDocumentStatusChipColor(row.recipientStatus, row.recipientStatusLabel),
     });
   }
-  if (
-    doc?.statusLabel &&
-    doc.statusLabel.toLowerCase() !== (row.recipientStatusLabel ?? '').toLowerCase()
-  ) {
+  if (row.role === 'executor') {
     badges.push({
-      id: 'doc-status',
-      label: `Документ: ${doc.statusLabel}`,
-      status: doc.status,
-      color: resolveDocumentStatusChipColor(doc.status, doc.statusLabel),
+      id: 'role',
+      label: 'Исполнитель',
+      color: 'accent',
     });
   }
-  badges.push({
-    id: 'role',
-    label: row.role === 'executor' ? 'Вы: Исполнитель' : 'Вы: Получатель',
-    color: row.role === 'executor' ? 'accent' : 'default',
-  });
 
   const indexedFiles = matchedDetail
     ? buildDocumentFilesIndex(matchedDetail.files ?? [], matchedDetail.comments ?? [])
     : [];
+
+  const fields: DocumentPreviewData['fields'] = [
+    { label: 'Автор', value: formatAuthor(doc?.createdBy) },
+    { label: 'Организация', value: doc?.organization?.path ?? doc?.organization?.name ?? '—' },
+  ];
+  if (mode === 'modal' || doc?.deadline) {
+    fields.push({
+      label: 'Срок выполнения',
+      value: formatDocumentDeadline(doc?.deadline),
+      tone: deadlineFieldTone(doc?.deadline, row.recipientStatus ?? doc?.status),
+    });
+  }
+  if (mode === 'modal') {
+    fields.push({ label: 'Создан', value: formatDateTime(doc?.createdAt), tone: 'muted' });
+  }
+  fields.push({ label: 'Обновлён', value: formatDateTime(doc?.updatedAt), tone: 'muted' });
 
   return {
     id: docId,
     kind: 'incoming',
     title: doc?.name ?? 'Документ недоступен',
     typeName: doc?.documentType?.name,
-    subtitle: doc?.documentType?.name ? `Входящий · ${doc.documentType.name}` : 'Входящий документ',
+    subtitle: doc?.documentType?.name ?? null,
     badges,
-    fields: [
-      { label: 'Автор', value: formatAuthor(doc?.createdBy) },
-      { label: 'Организация', value: doc?.organization?.path ?? doc?.organization?.name ?? '—' },
-      { label: 'Тип документа', value: doc?.documentType?.name ?? '—' },
-      {
-        label: 'Срок выполнения',
-        value: formatDocumentDeadline(doc?.deadline),
-        tone: deadlineFieldTone(doc?.deadline, row.recipientStatus ?? doc?.status),
-      },
-      { label: 'Создан', value: formatDateTime(doc?.createdAt), tone: 'muted' },
-      { label: 'Обновлён', value: formatDateTime(doc?.updatedAt), tone: 'muted' },
-    ],
+    fields,
     description: doc?.description ?? null,
     participants: matchedDetail
       ? mapParticipants(matchedDetail.executors ?? [], matchedDetail.recipients ?? [])
@@ -151,6 +150,7 @@ export function buildOutgoingPreviewData(
   row: DocumentListItemDto,
   detail?: OutgoingDocumentDetailResponse | null,
   isLoadingDetails = false,
+  mode: DocumentPreviewMode = 'modal',
 ): DocumentPreviewData {
   const matchedDetail = detail && detail.document.id === row.id ? detail : null;
   const doc = matchedDetail?.document ?? row;
@@ -162,14 +162,15 @@ export function buildOutgoingPreviewData(
       : 'Не отправлен'
     : (doc.statusLabel ?? '—');
 
-  const badges: DocumentPreviewBadge[] = [
-    {
+  const badges: DocumentPreviewBadge[] = [];
+  if (mode === 'modal') {
+    badges.push({
       id: 'status',
       label: statusLabel,
       status: statusValue,
       color: resolveDocumentStatusChipColor(statusValue, statusLabel),
-    },
-  ];
+    });
+  }
   if (!doc.isPublished) {
     badges.push({
       id: 'visibility',
@@ -182,25 +183,29 @@ export function buildOutgoingPreviewData(
     ? buildDocumentFilesIndex(matchedDetail.files ?? [], matchedDetail.comments ?? [])
     : [];
 
+  const fields: DocumentPreviewData['fields'] = [
+    { label: 'Организация', value: doc.organization?.path ?? doc.organization?.name ?? '—' },
+  ];
+  if (mode === 'modal' || doc.deadline) {
+    fields.push({
+      label: 'Срок выполнения',
+      value: formatDocumentDeadline(doc.deadline),
+      tone: deadlineFieldTone(doc.deadline, doc.status),
+    });
+  }
+  if (mode === 'modal') {
+    fields.push({ label: 'Создан', value: formatDateTime(doc.createdAt), tone: 'muted' });
+  }
+  fields.push({ label: 'Обновлён', value: formatDateTime(doc.updatedAt), tone: 'muted' });
+
   return {
     id: doc.id,
     kind: 'outgoing',
     title: doc.name,
     typeName: doc.documentType?.name,
-    subtitle: doc.documentType?.name ? `Исходящий · ${doc.documentType.name}` : 'Исходящий документ',
+    subtitle: doc.documentType?.name ?? null,
     badges,
-    fields: [
-      { label: 'Организация', value: doc.organization?.path ?? doc.organization?.name ?? '—' },
-      { label: 'Автор', value: formatAuthor(doc.createdBy) },
-      { label: 'Тип документа', value: doc.documentType?.name ?? '—' },
-      {
-        label: 'Срок выполнения',
-        value: formatDocumentDeadline(doc.deadline),
-        tone: deadlineFieldTone(doc.deadline, doc.status),
-      },
-      { label: 'Создан', value: formatDateTime(doc.createdAt), tone: 'muted' },
-      { label: 'Обновлён', value: formatDateTime(doc.updatedAt), tone: 'muted' },
-    ],
+    fields,
     description: doc.description ?? null,
     participants: matchedDetail
       ? mapParticipants(matchedDetail.executors ?? [], matchedDetail.recipients ?? [])

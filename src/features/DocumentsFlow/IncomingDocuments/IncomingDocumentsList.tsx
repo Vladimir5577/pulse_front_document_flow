@@ -203,11 +203,8 @@ export function IncomingDocumentsList({
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
-    const docId = hoveredRow.item.document?.id;
-    const matchedDetail =
-      docId != null && incomingDetailData?.document.id === docId ? incomingDetailData : null;
-    return buildIncomingPreviewData(hoveredRow.item, matchedDetail);
-  }, [hoveredRow, incomingDetailData]);
+    return buildIncomingPreviewData(hoveredRow.item, null, 'hover');
+  }, [hoveredRow]);
 
   const quickPreviewData = useMemo(() => {
     if (!activeQuickPreviewRow) return null;

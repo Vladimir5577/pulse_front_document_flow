@@ -1,7 +1,7 @@
 'use client';
 
 import type { Key } from '@heroui/react';
-import { ChevronDown, EllipsisVertical, Pencil, TrashBin } from '@gravity-ui/icons';
+import { Calendar, ChevronDown, EllipsisVertical, Pencil, TrashBin, Xmark } from '@gravity-ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Badge,
@@ -26,6 +26,7 @@ import { DocumentParticipantsSection } from '@/features/DocumentsFlow/DocumentDe
 import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDetail/ParticipantUserChip';
 import { DocumentStatusChip } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusChip';
 import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { formatDocumentDeadline } from '@/features/DocumentsFlow/DocumentDetail/documentDetailUtils';
 import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
 import {
   DocumentDetailClose,
@@ -113,6 +114,18 @@ export function OutgoingDocumentDetailPanel({
   const [chatExpanded, setChatExpanded] = useState(false);
   const lastMetaSnapshotRef = useRef<string | null>(null);
   const lastRecipientsSnapshotRef = useRef<string | null>(null);
+  const deadlineInputRef = useRef<HTMLInputElement>(null);
+
+  const openDeadlinePicker = () => {
+    const input = deadlineInputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+      input.click();
+    }
+  };
 
   const canEdit = data?.permissions?.canEdit ?? false;
   const canPublish = data?.permissions?.canPublish ?? false;
@@ -620,12 +633,49 @@ export function OutgoingDocumentDetailPanel({
                 />
                 <TextField className="w-full" name="edit-deadline">
                   <Label>Срок выполнения</Label>
-                  <Input
-                    type="date"
-                    value={deadline}
-                    variant="secondary"
-                    onChange={(e) => setDeadline(e.target.value)}
-                  />
+                  <div className="relative flex w-full items-center">
+                    <Input
+                      readOnly
+                      className="w-full cursor-pointer pe-16 tabular-nums"
+                      placeholder="Не указан"
+                      value={deadline ? formatDocumentDeadline(deadline) : ''}
+                      variant="secondary"
+                      onClick={openDeadlinePicker}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openDeadlinePicker();
+                        } else if ((e.key === 'Backspace' || e.key === 'Delete') && deadline) {
+                          setDeadline('');
+                        }
+                      }}
+                    />
+                    <div className="pointer-events-none absolute right-2 flex items-center gap-0.5">
+                      {deadline ? (
+                        <Button
+                          isIconOnly
+                          aria-label="Очистить срок выполнения"
+                          className="pointer-events-auto size-7 min-w-7"
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => setDeadline('')}
+                        >
+                          <Xmark className="size-3.5" />
+                        </Button>
+                      ) : null}
+                      <Calendar className="text-muted me-1 size-4 shrink-0" />
+                    </div>
+                    {/* ponytail: opacity>0 — иначе Chrome отклоняет showPicker */}
+                    <input
+                      ref={deadlineInputRef}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 left-0 h-px w-px border-0 p-0 opacity-[0.01]"
+                      tabIndex={-1}
+                      type="date"
+                      value={deadline}
+                      onChange={(e) => setDeadline(e.target.value)}
+                    />
+                  </div>
                 </TextField>
               </div>
             ) : null}

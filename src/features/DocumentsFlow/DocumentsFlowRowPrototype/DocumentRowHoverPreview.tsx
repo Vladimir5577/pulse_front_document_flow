@@ -129,7 +129,7 @@ export function DocumentRowHoverPreview({
       role="region"
       aria-label={`Предпросмотр документа #${data.id}`}
       className={cn(
-        'pointer-events-auto fixed z-[35] w-[min(30rem,calc(100vw-24px))] transition-opacity duration-150',
+        'pointer-events-auto fixed z-[35] w-[min(26rem,calc(100vw-24px))] transition-opacity duration-150',
         coords.ready ? 'opacity-100' : 'opacity-0',
       )}
       style={{
@@ -155,7 +155,7 @@ export function DocumentRowHoverPreview({
                   <span className="text-muted truncate text-xs">· {data.subtitle}</span>
                 ) : null}
               </div>
-              <h4 className="text-foreground mt-0.5 line-clamp-2 text-sm font-semibold leading-snug break-words">
+              <h4 className="text-foreground mt-0.5 line-clamp-3 text-sm font-semibold leading-snug break-words">
                 {data.title}
               </h4>
             </div>
@@ -181,11 +181,11 @@ export function DocumentRowHoverPreview({
           ) : null}
 
           {data.fields.length > 0 ? (
-            <dl className="bg-default/35 grid grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl p-2.5 text-xs sm:grid-cols-2">
+            <dl className="bg-default/35 flex flex-col gap-2 rounded-xl p-2.5 text-xs">
               {data.fields.map((field) => (
                 <div key={field.label} className="min-w-0">
                   <dt className="text-muted text-[11px]">{field.label}</dt>
-                  <dd className={cn('truncate', fieldToneClass(field.tone))} title={field.value}>
+                  <dd className={cn('break-words', fieldToneClass(field.tone))}>
                     {field.value}
                   </dd>
                 </div>
