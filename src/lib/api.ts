@@ -13,15 +13,21 @@ interface ApiFetchOptions extends RequestInit {
   responseType?: 'json' | 'blob';
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   message: string;
+  data?: Record<string, unknown>;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, data?: Record<string, unknown>) {
     super(`Request failed with status ${status}`);
     this.status = status;
     this.message = message;
+    this.data = data;
   }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
 }
 
 const API_BASE_URL = '';
@@ -185,13 +191,19 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
       }
 
       let message = '';
+      let errorData: Record<string, unknown> | undefined;
       try {
-        const errorData = (await response.json()) as { error?: string };
-        message = errorData?.error || '';
+        const parsed = (await response.json()) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          errorData = parsed as Record<string, unknown>;
+          if (typeof errorData.error === 'string') {
+            message = errorData.error;
+          }
+        }
       } catch {
         message = '';
       }
-      throw new ApiError(response.status, message);
+      throw new ApiError(response.status, message, errorData);
     }
 
     if (response.status === 204 || response.status === 205) {

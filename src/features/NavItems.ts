@@ -10,6 +10,7 @@ import {
   FileText,
   Gear,
   ListCheck,
+  PencilToSquare,
   Person,
   Persons,
   Shield,
@@ -17,6 +18,7 @@ import {
   FileArrowLeft,
   FileArrowRightOut,
   CircleCheck,
+  GeoPolygons,
   Handset,
 } from '@gravity-ui/icons';
 
@@ -98,10 +100,6 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
       requiredRoles: ['ROLE_CITIZEN_APPEAL', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-tko', icon: CopyTransparent, label: 'Аналитика ТКО',
-      requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
-    },
-    {
       href: '/analytics-transport', icon: CopyTransparent, label: 'Аналитика транспорта',
       requiredRoles: ['ROLE_MECHANIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
@@ -112,6 +110,20 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     {
       href: '/analytics-reports', icon: CopyTransparent, label: 'Отчеты',
       requiredRoles: ['ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-tko', icon: CopyTransparent, label: 'Аналитика ТКО',
+      requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/tko-fill', icon: PencilToSquare, label: 'Заполнение ТКО',
+      requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/polygons',
+      icon: GeoPolygons,
+      label: 'Полигоны с весами',
+      requiredRoles: ['ROLE_ADMIN'],
     },
   ],
 } as const;

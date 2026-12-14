@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -18,15 +19,36 @@ export function DialogConfirmProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<ConfirmOptions | null>(null);
   const resolveRef = useRef<((value: boolean) => void) | null>(null);
   const closingRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+  const flushPendingRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+      flushPendingRef.current?.();
+    };
+  }, []);
 
   const dismiss = useCallback((result: boolean) => {
     if (closingRef.current) return;
     closingRef.current = true;
     setIsOpen(false);
 
-    window.setTimeout(() => {
-      resolveRef.current?.(result);
-      resolveRef.current = null;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    const pendingResolve = resolveRef.current;
+    resolveRef.current = null;
+    const flush = () => {
+      flushPendingRef.current = null;
+      pendingResolve?.(result);
+    };
+    flushPendingRef.current = flush;
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      flush();
       setContent(null);
       closingRef.current = false;
     }, MODAL_CLOSE_MS);
@@ -35,6 +57,12 @@ export function DialogConfirmProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback(
     (options: ConfirmOptions) =>
       new Promise<boolean>((resolve) => {
+        if (timerRef.current !== null) {
+          window.clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        flushPendingRef.current?.();
+        resolveRef.current?.(false);
         resolveRef.current = resolve;
         closingRef.current = false;
         setContent(options);

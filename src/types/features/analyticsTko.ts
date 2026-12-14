@@ -78,13 +78,13 @@ export const TKO_KPI_DEFINITIONS: {
   { metricKey: TkoRootMetricKey.FireCondition, title: 'Возгорания' },
 ];
 
-/** Ответ `GET /spa/api/analytics/tko/summary`. */
+/** Ответ `GET /spa/api/tko/analytics/summary`. */
 export type AnalyticsTkoSummaryApiResponse = {
   availableWeeks: { startDate: string; endDate: string }[];
   weeks: AnalyticsTkoSummaryWeek[];
 };
 
-/** Ответ `GET /spa/api/analytics/tko`. */
+/** Ответ `GET /spa/api/tko/analytics`. */
 export type AnalyticsTkoWeekApiResponse = {
   polygons: AnalyticsTkoPolygon[];
   selectedPolygonId: number | null;
@@ -119,7 +119,7 @@ export type AnalyticsTkoWeekRange = {
   next: string;
 };
 
-/** Ответ `GET /spa/api/analytics/tko/week`. */
+/** Ответ `GET /spa/api/tko/analytics/week`. */
 export type AnalyticsTkoWeekPolygonsApiResponse = {
   week: AnalyticsTkoWeekRange;
   metrics: AnalyticsTkoWeekMetric[];
@@ -127,7 +127,7 @@ export type AnalyticsTkoWeekPolygonsApiResponse = {
   totals: Record<string, number | null>;
 };
 
-/** Ответ `GET /spa/api/analytics/tko-custom-period`. */
+/** Ответ `GET /spa/api/tko/analytics/custom-period`. */
 export type AnalyticsTkoCustomPeriodApiResponse = {
   polygons: AnalyticsTkoPolygon[];
   selectedPolygonId: number | null;

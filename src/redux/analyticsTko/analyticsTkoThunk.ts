@@ -35,7 +35,7 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
 
       const qs = query.toString();
       const responseData = await apiFetch<AnalyticsTkoSummaryApiResponse>(
-        `/spa/api/analytics/tko/summary${qs ? `?${qs}` : ''}`,
+        `/spa/api/tko/analytics/summary${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -77,7 +77,7 @@ export const fetchTkoWeekData = (params: FetchTkoWeekParams = {}) =>
 
       const qs = query.toString();
       const responseData = await apiFetch<AnalyticsTkoWeekApiResponse>(
-        `/spa/api/analytics/tko${qs ? `?${qs}` : ''}`,
+        `/spa/api/tko/analytics${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -115,7 +115,7 @@ export const fetchTkoWeekPolygonsData = (params: FetchTkoWeekPolygonsParams = {}
 
       const qs = query.toString();
       const responseData = await apiFetch<AnalyticsTkoWeekPolygonsApiResponse>(
-        `/spa/api/analytics/tko/week${qs ? `?${qs}` : ''}`,
+        `/spa/api/tko/analytics/week${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -158,7 +158,7 @@ export const fetchTkoCustomPeriodData = (params: FetchTkoCustomPeriodParams) =>
 
       const qs = query.toString();
       const responseData = await apiFetch<AnalyticsTkoCustomPeriodApiResponse>(
-        `/spa/api/analytics/tko-custom-period${qs ? `?${qs}` : ''}`,
+        `/spa/api/tko/analytics/custom-period${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',
