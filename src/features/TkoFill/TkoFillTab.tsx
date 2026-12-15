@@ -456,7 +456,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                 void handleSave();
               }}
             >
-              <table className="w-full min-w-[980px] border-collapse text-sm">
+              <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
                   <tr className="bg-surface-secondary border-separator border-b text-xs font-medium">
                     <th className="bg-surface-secondary border-separator text-foreground sticky top-0 left-0 z-20 min-w-[210px] border-r px-3 py-2.5 text-left">
@@ -465,7 +465,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                     {days.map((day) => (
                       <th
                         key={day.date}
-                        className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[115px] px-2 py-2 text-center"
+                        className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[58px] px-2 py-2 text-center"
                       >
                         <div className="font-semibold">{day.dow}</div>
                         <div className="text-muted font-mono text-[11px] font-normal">
@@ -522,7 +522,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   ref={setRef}
                                   aria-invalid={isInvalid}
                                   aria-label={`${metric.label} — ${day.dow} ${day.short}`}
-                                  className={cn(baseInputClass, 'min-w-[92px] text-right font-mono tabular-nums')}
+                                  className={cn(baseInputClass, 'min-w-[46px] text-right font-mono tabular-nums')}
                                   inputMode="decimal"
                                   tabIndex={tabIndex}
                                   type="text"
@@ -533,7 +533,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onPaste={(e) => handleCellPaste(e, metricIndex, dayIndex)}
                                 />
                               ) : isMachinery ? (
-                                <div className="flex min-w-[180px] items-center gap-1">
+                                <div className="flex min-w-[90px] items-center gap-1">
                                   <input
                                     ref={setRef}
                                     aria-label={`${metric.label} — ${day.dow} ${day.short}`}
@@ -564,7 +564,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   </button>
                                 </div>
                               ) : isTimed ? (
-                                <div className="flex min-w-[180px] items-center gap-1">
+                                <div className="flex min-w-[90px] items-center gap-1">
                                   <input
                                     ref={setRef}
                                     aria-label={`${metric.label} — ${day.dow} ${day.short}`}
@@ -600,7 +600,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                 <input
                                   ref={setRef}
                                   aria-label={`${metric.label} — ${day.dow} ${day.short}`}
-                                  className={cn(baseInputClass, 'min-w-[140px]')}
+                                  className={cn(baseInputClass, 'min-w-[70px]')}
                                   tabIndex={tabIndex}
                                   type="text"
                                   value={value}

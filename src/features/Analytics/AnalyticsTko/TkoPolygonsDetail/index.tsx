@@ -69,9 +69,10 @@ export default function TkoPolygonDetail() {
       return;
     }
 
+    const startIndex = Math.max(0, lastIndex - (offset + limit - 1));
     const period = {
       endDate: dashboardData?.availableWeeks[lastIndex - offset]?.endDate,
-      startDate: dashboardData?.availableWeeks[lastIndex - (offset + limit - 1)]?.startDate,
+      startDate: dashboardData?.availableWeeks[startIndex]?.startDate,
     };
 
     if (!period.startDate || !period.endDate) {
