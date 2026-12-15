@@ -25,9 +25,10 @@ import {
   readTriggerAnchorRect,
 } from './buildDocumentFileContextMenu';
 import {
-  getDocumentFilePreviewKind,
   getExtensionBadgeClass,
   getFileExtension,
+  isEditableDocumentOfficeFile,
+  resolveDocumentFilePreviewKind,
 } from './documentFilesIndex';
 
 type DocumentChatFileProps = {
@@ -36,12 +37,9 @@ type DocumentChatFileProps = {
   direction: 'incoming' | 'outgoing';
   canEdit?: boolean;
   disabled?: boolean;
+  /** Если передан, открывает общую карусель файлов обсуждения в родителе. */
+  onPreview?: () => void;
 };
-
-function isEditableOfficeFile(filename: string): boolean {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  return ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
-}
 
 type ActiveChatFileMenu =
   | { source: 'context'; position: { x: number; y: number } }
@@ -53,6 +51,7 @@ export function DocumentChatFile({
   direction,
   canEdit = false,
   disabled = false,
+  onPreview,
 }: DocumentChatFileProps) {
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -61,9 +60,8 @@ export function DocumentChatFile({
   const [activeMenu, setActiveMenu] = useState<ActiveChatFileMenu | null>(null);
 
   const ext = getFileExtension(file.filename) || 'file';
-  const previewKind = getDocumentFilePreviewKind(file);
-  const canPreview = previewKind !== null;
-  const canOpenEditor = canEdit && isEditableOfficeFile(file.filename);
+  const previewKind = resolveDocumentFilePreviewKind(file);
+  const canOpenEditor = canEdit && isEditableDocumentOfficeFile(file.filename);
   const busy = disabled || isDownloading || isSavingPersonal;
   const isMenuOpen = activeMenu !== null;
   const keepQuickActionsVisible = isMenuOpen || isDownloading;
@@ -148,22 +146,23 @@ export function DocumentChatFile({
     }
   };
 
-  const handleOpenRow = () => {
-    if (canPreview) {
-      setIsPreviewOpen(true);
+  const openPreview = () => {
+    setActiveMenu(null);
+    if (onPreview) {
+      onPreview();
       return;
     }
-    void handleDownload();
+    setIsPreviewOpen(true);
   };
 
   const activeMenuActions = activeMenu
     ? buildDocumentFileContextMenuActions({
       filename: file.filename,
-      canPreview,
+      canPreview: true,
       canOpenEditor,
       editorUrl: canOpenEditor ? editUrl : null,
       disabled: busy,
-      onPreview: () => setIsPreviewOpen(true),
+      onPreview: openPreview,
       onEdit: () => router.push(editUrl),
       onDownload: () => void handleDownload(),
       onSaveToPersonal: () => void handleSaveToPersonal(),
@@ -183,7 +182,7 @@ export function DocumentChatFile({
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
           disabled={busy}
           type="button"
-          onClick={handleOpenRow}
+          onClick={openPreview}
         >
           <span
             className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
@@ -191,9 +190,7 @@ export function DocumentChatFile({
             {ext.slice(0, 4)}
           </span>
           <span className="min-w-0 flex-1">
-            <span
-              className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
-            >
+            <span className="text-foreground block truncate text-sm font-medium underline-offset-2 hover:underline">
               {file.filename}
             </span>
             {meta ? <span className="text-muted block truncate text-xs">{meta}</span> : null}
@@ -264,16 +261,18 @@ export function DocumentChatFile({
         </div>
       </div>
 
-      <DialogFilesPreviewer
-        actions={previewKind === 'image' ? undefined : previewEditAction}
-        downloadUrl={downloadUrl}
-        filename={file.filename}
-        isOpen={isPreviewOpen}
-        kind={previewKind}
-        url={viewUrl}
-        onOpenChange={setIsPreviewOpen}
-        onSaveToPersonal={handleSaveToPersonal}
-      />
+      {!onPreview && isPreviewOpen ? (
+        <DialogFilesPreviewer
+          actions={previewEditAction}
+          downloadUrl={downloadUrl}
+          filename={file.filename}
+          isOpen
+          kind={previewKind}
+          url={viewUrl}
+          onOpenChange={setIsPreviewOpen}
+          onSaveToPersonal={handleSaveToPersonal}
+        />
+      ) : null}
 
       <ContextMenu
         actions={activeMenuActions}

@@ -1,9 +1,10 @@
 'use client';
 
 import { ArrowDownToLine, FolderPlus, Printer } from '@gravity-ui/icons';
-import { Button, Spinner, Tooltip } from '@heroui/react';
+import { Spinner } from '@heroui/react';
 import { useState, type ReactNode } from 'react';
 
+import { ButtonIcon } from '@/components/ButtonIcon';
 import { downloadAuthedFile, triggerBrowserDownload } from '@/lib/download';
 import { cn } from '@/lib/utils';
 
@@ -23,9 +24,6 @@ type PreviewHeaderActionsProps = {
 type HeaderButtonSpec = {
   key: string;
   label: string;
-  shortLabel: string;
-  buttonClass: string;
-  labelClass: string;
   icon: ReactNode;
   isDisabled: boolean;
   onPress: () => void;
@@ -36,7 +34,7 @@ export function PreviewHeaderActions({
   downloadUrl,
   blob,
   actions,
-  actionsAlign = 'end',
+  actionsAlign = 'start',
   hideDownload = false,
   hidePrint = false,
   isPrintDisabled,
@@ -79,10 +77,11 @@ export function PreviewHeaderActions({
     buttons.push({
       key: 'download',
       label: 'Скачать',
-      shortLabel: 'Скачать',
-      buttonClass: 'max-sm:px-2',
-      labelClass: 'hidden sm:inline',
-      icon: isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />,
+      icon: isDownloading ? (
+        <Spinner color="current" size="sm" />
+      ) : (
+        <ArrowDownToLine className="size-4" />
+      ),
       isDisabled: isDownloading || (!downloadUrl && !blob),
       onPress: () => void handleDownload(),
     });
@@ -91,10 +90,11 @@ export function PreviewHeaderActions({
     buttons.push({
       key: 'save-personal',
       label: 'Сохранить в Мои файлы',
-      shortLabel: 'В Мои файлы',
-      buttonClass: 'max-md:px-2',
-      labelClass: 'hidden md:inline',
-      icon: isSavingPersonal ? <Spinner color="current" size="sm" /> : <FolderPlus className="size-4" />,
+      icon: isSavingPersonal ? (
+        <Spinner color="current" size="sm" />
+      ) : (
+        <FolderPlus className="size-4" />
+      ),
       isDisabled: isSavingPersonal,
       onPress: () => void handleSaveToPersonal(),
     });
@@ -103,9 +103,6 @@ export function PreviewHeaderActions({
     buttons.push({
       key: 'print',
       label: 'Распечатать',
-      shortLabel: 'Распечатать',
-      buttonClass: 'max-lg:px-2',
-      labelClass: 'hidden lg:inline',
       icon: <Printer className="size-4" />,
       isDisabled: isPrintDisabled,
       onPress: onPrint,
@@ -121,20 +118,17 @@ export function PreviewHeaderActions({
     >
       {actions}
       {buttons.map((item) => (
-        <Tooltip key={item.key} delay={400}>
-          <Button
-            aria-label={item.label}
-            className={item.buttonClass}
-            isDisabled={item.isDisabled}
-            size="sm"
-            variant="outline"
-            onPress={item.onPress}
-          >
-            {item.icon}
-            <span className={item.labelClass}>{item.shortLabel}</span>
-          </Button>
-          <Tooltip.Content>{item.label}</Tooltip.Content>
-        </Tooltip>
+        <ButtonIcon
+          key={item.key}
+          className="rounded-full"
+          isDisabled={item.isDisabled}
+          label={item.label}
+          size="sm"
+          variant="outline"
+          onPress={item.onPress}
+        >
+          {item.icon}
+        </ButtonIcon>
       ))}
     </div>
   );

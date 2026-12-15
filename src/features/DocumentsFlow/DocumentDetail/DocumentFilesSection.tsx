@@ -23,7 +23,7 @@ import {
 } from '@/components/ContextMenu';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
-import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
+import { DialogFilesPreviewer, type PreviewFileItem } from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import {
@@ -58,11 +58,11 @@ import type {
 
 import {
   buildDocumentFilesIndex,
-  canPreviewDocumentFile,
-  getDocumentFilePreviewKind,
   getExtensionBadgeClass,
   getFileExtension,
   groupDocumentFilesBySource,
+  isEditableDocumentOfficeFile,
+  resolveDocumentFilePreviewKind,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
 import {
@@ -139,7 +139,7 @@ export function DocumentFilesSection({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [savingPersonalKey, setSavingPersonalKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [previewFile, setPreviewFile] = useState<DocumentIndexedFile | null>(null);
+  const [previewFileKey, setPreviewFileKey] = useState<string | null>(null);
   const [signFile, setSignFile] = useState<DocumentIndexedFile | null>(null);
   const [convertingId, setConvertingId] = useState<number | null>(null);
   const [activeMenu, setActiveMenu] = useState<ActiveFileMenu | null>(null);
@@ -149,7 +149,15 @@ export function DocumentFilesSection({
     [comments, files],
   );
   const groups = useMemo(() => groupDocumentFilesBySource(indexedFiles), [indexedFiles]);
+  const orderedFiles = useMemo(
+    () => groups.flatMap((group) => group.files),
+    [groups],
+  );
   const totalCount = indexedFiles.length;
+  const activePreviewIndex = previewFileKey
+    ? orderedFiles.findIndex((item) => item.key === previewFileKey)
+    : -1;
+  const previewFile = activePreviewIndex >= 0 ? orderedFiles[activePreviewIndex] : null;
   const hasOpenModal = previewFile != null || signFile != null;
 
   useEffect(() => {
@@ -160,6 +168,8 @@ export function DocumentFilesSection({
 
   useEffect(() => {
     setActiveMenu(null);
+    setPreviewFileKey(null);
+    setSignFile(null);
   }, [documentId]);
 
   const refreshFiles = useCallback(async () => {
@@ -331,11 +341,7 @@ export function DocumentFilesSection({
   };
 
   const handleOpenRow = (item: DocumentIndexedFile) => {
-    if (canPreviewDocumentFile(item)) {
-      setPreviewFile(item);
-      return;
-    }
-    void handleDownload(item);
+    setPreviewFileKey(item.key);
   };
 
   const fileEditorPath = (item: DocumentIndexedFile) =>
@@ -389,7 +395,7 @@ export function DocumentFilesSection({
       convertingId === activeMenuFile.id && activeMenuFile.source === 'document';
     const isRenaming = renamingKey === activeMenuFile.key;
     const disabled = isBusy || isDownloading || isSavingPersonal || isDeleting || isConverting || isRenaming;
-    const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
+    const isOffice = isEditableDocumentOfficeFile(activeMenuFile.filename);
     const canOpenEditor =
       isOffice &&
       (activeMenuFile.source === 'comment'
@@ -398,7 +404,7 @@ export function DocumentFilesSection({
 
     return buildDocumentFileContextMenuActions({
       filename: activeMenuFile.filename,
-      canPreview: canPreviewDocumentFile(activeMenuFile),
+      canPreview: true,
       canOpenEditor,
       editorUrl: canOpenEditor ? fileEditorPath(activeMenuFile) : null,
       canRename: canOpenEditor,
@@ -406,7 +412,7 @@ export function DocumentFilesSection({
       canConvertToPdf: canEdit && activeMenuFile.source === 'document' && ext === 'docx',
       canDelete: canEdit && activeMenuFile.source === 'document',
       disabled,
-      onPreview: () => setPreviewFile(activeMenuFile),
+      onPreview: () => setPreviewFileKey(activeMenuFile.key),
       onEdit: () => openFileEditor(activeMenuFile),
       onDownload: () => void handleDownload(activeMenuFile),
       onSaveToPersonal: () => void handleSaveToPersonal(activeMenuFile),
@@ -417,13 +423,10 @@ export function DocumentFilesSection({
     });
   })();
 
-  const previewOpen = previewFile != null;
-  const previewViewUrl = previewFile ? fileViewUrl(documentId, previewFile) : '';
-  const previewDownloadUrl = previewFile ? fileDownloadUrl(documentId, previewFile) : '';
   const previewExt = previewFile ? getFileExtension(previewFile.filename) : '';
   const canEditPreviewFile =
     previewFile != null &&
-    (previewExt === 'docx' || previewExt === 'xlsx' || previewExt === 'pptx' || previewExt === 'pdf') &&
+    isEditableDocumentOfficeFile(previewFile.filename) &&
     (previewFile.source === 'comment' ? previewFile.canEdit === true : canEditOffice);
   const previewEditAction = canEditPreviewFile && previewFile ? (
     <Button
@@ -431,7 +434,7 @@ export function DocumentFilesSection({
       variant="primary"
       onPress={() => {
         const target = previewFile;
-        setPreviewFile(null);
+        setPreviewFileKey(null);
         openFileEditor(target);
       }}
     >
@@ -447,7 +450,7 @@ export function DocumentFilesSection({
       variant={canEditPreviewFile ? 'secondary' : 'primary'}
       onPress={() => {
         const target = previewFile;
-        setPreviewFile(null);
+        setPreviewFileKey(null);
         setSignFile(target);
       }}
     >
@@ -462,6 +465,26 @@ export function DocumentFilesSection({
         {previewSignAction}
       </>
     ) : undefined;
+
+  const previewItems: PreviewFileItem[] = previewFile
+    ? orderedFiles.map((item) => {
+      const kind = resolveDocumentFilePreviewKind(item);
+      const isActive = item.key === previewFile.key;
+      return {
+        id: item.key,
+        kind,
+        filename: item.filename,
+        url: fileViewUrl(documentId, item),
+        downloadUrl: fileDownloadUrl(documentId, item),
+        actions: isActive
+          ? kind === 'pdf'
+            ? previewPdfActions
+            : previewEditAction
+          : undefined,
+        onSaveToPersonal: () => handleSaveToPersonal(item),
+      };
+    })
+    : [];
 
   const canCreateOffice = canEdit && direction === 'outgoing';
 
@@ -555,8 +578,7 @@ export function DocumentFilesSection({
                     const isMenuBusy = isSavingPersonal || isDeleting || isConverting || isRenaming;
                     const actionsDisabled = isBusy || isDownloading || isMenuBusy;
                     const meta = formatFileMeta(file);
-                    const canPreview = canPreviewDocumentFile(file);
-                    const isOffice = ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
+                    const isOffice = isEditableDocumentOfficeFile(file.filename);
                     const canOpenEditor =
                       isOffice &&
                       (file.source === 'comment'
@@ -587,9 +609,7 @@ export function DocumentFilesSection({
                               {ext.slice(0, 4)}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span
-                                className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
-                              >
+                              <span className="text-foreground block truncate text-sm font-medium underline-offset-2 hover:underline">
                                 {file.filename}
                               </span>
                               <span className="text-muted block truncate text-xs">
@@ -715,29 +735,20 @@ export function DocumentFilesSection({
         />
       ) : null}
 
-      {previewFile ? (() => {
-        const previewDialogKind = getDocumentFilePreviewKind(previewFile);
-        return (
-          <DialogFilesPreviewer
-            actions={
-              previewDialogKind === 'pdf'
-                ? previewPdfActions
-                : previewDialogKind === 'image'
-                  ? undefined
-                  : previewEditAction
-            }
-            downloadUrl={previewDownloadUrl}
-            filename={previewFile.filename}
-            isOpen={previewOpen}
-            kind={previewDialogKind}
-            url={previewViewUrl}
-            onOpenChange={(open) => {
-              if (!open) setPreviewFile(null);
-            }}
-            onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-          />
-        );
-      })() : null}
+      {previewFile ? (
+        <DialogFilesPreviewer
+          activeIndex={activePreviewIndex}
+          files={previewItems}
+          isOpen
+          onActiveIndexChange={(nextIndex) => {
+            const next = orderedFiles[nextIndex];
+            if (next) setPreviewFileKey(next.key);
+          }}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFileKey(null);
+          }}
+        />
+      ) : null}
 
       <ContextMenu
         actions={activeMenuActions}

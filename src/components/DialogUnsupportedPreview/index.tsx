@@ -19,7 +19,7 @@ export function UnsupportedPreviewBody({ filename, onPrintReady }: PreviewBodyPr
         <File className="size-7" />
       </div>
       <p className="text-foreground max-w-full text-sm font-medium break-all">{filename}</p>
-      <p className="text-muted text-sm">Формат не поддерживается</p>
+      <p className="text-muted text-sm">Предварительный просмотр файла не поддерживается</p>
     </div>
   );
 }

@@ -236,7 +236,7 @@ export function DialogDocxPreview({
   onOpenChange,
   heading,
   actions,
-  actionsAlign = 'end',
+  actionsAlign = 'start',
   hideDownload = false,
   hidePrint = false,
   onSaveToPersonal,

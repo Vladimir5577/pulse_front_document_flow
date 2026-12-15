@@ -99,17 +99,19 @@ export function PreviewModalShell({
             : 'sm:max-w-[min(96vw,1200px)]'),
       )}
     >
-      <Modal.CloseTrigger />
-      <Modal.Header className="gap-2 pe-10">
-        <div className="flex min-w-0 items-center gap-2">
+      <Modal.Header className="gap-2">
+        <div className="flex min-w-0 items-center gap-3">
           <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>
             {heading ?? filename}
           </Modal.Heading>
-          {counterText ? (
-            <span className="text-muted bg-default/60 hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums sm:inline-flex">
-              {counterText}
-            </span>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {counterText ? (
+              <span className="text-muted bg-default/60 hidden h-6 shrink-0 items-center rounded-full px-2.5 text-sm font-medium tabular-nums sm:inline-flex">
+                {counterText}
+              </span>
+            ) : null}
+            <Modal.CloseTrigger className="static inset-auto shrink-0" />
+          </div>
         </div>
         <PreviewHeaderActions
           key={headerActionsKey}
@@ -138,7 +140,7 @@ export function PreviewModalShell({
             <ChevronLeft className="size-4" />
             Назад
           </Button>
-          <span className="text-muted text-xs font-medium tabular-nums">{counterText}</span>
+          <span className="text-muted text-sm font-medium tabular-nums">{counterText}</span>
           <Button
             aria-label="Следующий файл"
             isDisabled={!canNext}
