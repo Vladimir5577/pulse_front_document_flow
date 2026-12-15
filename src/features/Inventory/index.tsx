@@ -119,7 +119,6 @@ export default function Inventory() {
         <div className="documents-flow-detail-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-none">
           <InventoryDetailPanel
             itemId={selectedItemId}
-            flushTop
             onBack={handleCloseDetail}
             onEdit={handleEdit}
             onDeleted={handleCloseDetail}
@@ -142,7 +141,6 @@ export default function Inventory() {
           <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
             <InventoryDetailPanel
               itemId={selectedItemId}
-              flushTop
               detailPanelToggle={<InventoryDetailPanelToggle onClose={handleCloseDetail} />}
               onEdit={handleEdit}
               onDeleted={handleCloseDetail}
