@@ -77,5 +77,4 @@ export interface VacanciesFeedbackState {
   detailLoading: boolean;
   detailError: string | null;
   updateLoading: boolean;
-  updateError: string | null;
 }

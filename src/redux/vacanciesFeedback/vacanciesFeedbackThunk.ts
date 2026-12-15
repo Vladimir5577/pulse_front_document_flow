@@ -134,11 +134,7 @@ export const updateVacancyFeedback = (
       dispatch(vacancyFeedbackUpdated(responseData.data));
       return responseData.data;
     } catch (e: unknown) {
-      dispatch(
-        vacancyFeedbackUpdateError(
-          e instanceof Error ? e.message : 'An unknown error occurred',
-        ),
-      );
+      dispatch(vacancyFeedbackUpdateError());
       throw e;
     }
   };

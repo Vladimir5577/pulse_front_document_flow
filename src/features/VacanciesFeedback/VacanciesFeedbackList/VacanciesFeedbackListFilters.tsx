@@ -26,15 +26,6 @@ const EMPTY_FILTERS: VacancyFeedbackFilters = {
   dateTo: '',
 };
 
-const ADVANCED_EMPTY: Pick<
-  VacancyFeedbackFilters,
-  'vacancyId' | 'dateFrom' | 'dateTo'
-> = {
-  vacancyId: '',
-  dateFrom: '',
-  dateTo: '',
-};
-
 const STATUS_ALL_KEY = 'all';
 
 const STATUS_TABS = [
@@ -46,7 +37,7 @@ const STATUS_TABS = [
 ] as const;
 
 type FilterChip = {
-  key: keyof typeof ADVANCED_EMPTY;
+  key: 'vacancyId' | 'dateFrom' | 'dateTo';
   label: string;
 };
 

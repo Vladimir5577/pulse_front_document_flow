@@ -13,12 +13,11 @@ import { Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
 import {
-  isDocumentDocxFile,
-  isDocumentPdfFile,
+  canPreviewDocumentFile,
+  getDocumentFilePreviewKind,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import { cn, formatDateTimeHumanized } from '@/lib/utils';
@@ -44,7 +43,6 @@ const ACTIVE_STATUS_BUTTON_CLASS = {
 
 type VacancyFeedbackDetailPanelProps = {
   feedbackId: number;
-  flushTop?: boolean;
   onBack?: () => void;
   detailPanelToggle?: ReactNode;
 };
@@ -76,14 +74,8 @@ function resumeKind(file: VacancyFeedbackResume) {
   return { filename: file.originalName, contentType: file.mimeType };
 }
 
-function canPreviewResume(file: VacancyFeedbackResume): boolean {
-  const kind = resumeKind(file);
-  return isDocumentPdfFile(kind) || isDocumentDocxFile(kind);
-}
-
 export function VacancyFeedbackDetailPanel({
   feedbackId,
-  flushTop = false,
   onBack,
   detailPanelToggle,
 }: VacancyFeedbackDetailPanelProps) {
@@ -140,7 +132,9 @@ export function VacancyFeedbackDetailPanel({
   }, [adminComment, dispatch, feedbackId]);
 
   const handleOpenResume = useCallback(() => {
-    if (detail?.resume && canPreviewResume(detail.resume)) setPreviewResume(true);
+    if (detail?.resume && canPreviewDocumentFile(resumeKind(detail.resume))) {
+      setPreviewResume(true);
+    }
   }, [detail]);
 
   const handleDownloadResume = useCallback(async () => {
@@ -162,7 +156,7 @@ export function VacancyFeedbackDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-6">
         {onBack ? (
           <div className="absolute left-4 top-4">
             <BackButton onBack={onBack} />
@@ -176,7 +170,7 @@ export function VacancyFeedbackDetailPanel({
   if (!detailMatches && detailError) {
     return (
       <div className="flex flex-col items-start gap-3 px-2 py-6 md:px-6">
-        {onBack ? <BackButton onBack={onBack} /> : null}
+        {onBack ? <BackButton onBack={onBack} /> : detailPanelToggle}
         <p className="text-danger text-sm" role="alert">
           {detailError}
         </p>
@@ -188,14 +182,13 @@ export function VacancyFeedbackDetailPanel({
     return null;
   }
 
+  const resumePreviewKind = detail.resume
+    ? getDocumentFilePreviewKind(resumeKind(detail.resume))
+    : null;
+
   return (
-    <div
-      className={cn(
-        'flex min-h-0 w-full flex-1 flex-col overflow-hidden',
-        flushTop && 'pt-0',
-      )}
-    >
-      <div className="sticky top-0 z-10 min-w-0 px-2 pt-4 pb-3 md:px-6">
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="min-w-0 shrink-0 px-2 pt-4 pb-3 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-1">
             {onBack ? <BackButton onBack={onBack} /> : null}
@@ -319,7 +312,7 @@ export function VacancyFeedbackDetailPanel({
                   <p className="text-muted text-xs">{detail.resume.sizeLabel}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {canPreviewResume(detail.resume) ? (
+                  {resumePreviewKind ? (
                     <Button
                       size="sm"
                       variant="tertiary"
@@ -397,23 +390,12 @@ export function VacancyFeedbackDetailPanel({
         </Widget>
       </div>
 
-      {detail.resume && previewResume && isDocumentPdfFile(resumeKind(detail.resume)) ? (
-        <DialogPdfPreview
+      {detail.resume && previewResume && resumePreviewKind ? (
+        <DialogFilesPreviewer
           downloadUrl={`${detail.resume.url}?download=1`}
           filename={detail.resume.originalName}
           isOpen
-          url={detail.resume.url}
-          onOpenChange={(open) => {
-            if (!open) setPreviewResume(false);
-          }}
-        />
-      ) : null}
-
-      {detail.resume && previewResume && isDocumentDocxFile(resumeKind(detail.resume)) ? (
-        <DialogDocxPreview
-          downloadUrl={`${detail.resume.url}?download=1`}
-          filename={detail.resume.originalName}
-          isOpen
+          kind={resumePreviewKind}
           url={detail.resume.url}
           onOpenChange={(open) => {
             if (!open) setPreviewResume(false);

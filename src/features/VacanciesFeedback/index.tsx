@@ -1,26 +1,16 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { AppAside } from '@/features/AppSidebar/AppAside';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedFeedback } from '@/redux/vacanciesFeedback/vacanciesFeedbackSlice';
-import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
 import { VacancyFeedbackDetailPanel } from './VacancyFeedbackDetailPanel';
 import { VacancyFeedbackDetailPanelToggle } from './components/VacancyFeedbackDetailPanelToggle';
-import {
-  VACANCY_FEEDBACK_DETAIL_MIN_SIZE,
-  VACANCY_FEEDBACK_DETAIL_PANEL_ID,
-  VACANCY_FEEDBACK_LIST_PANEL_ID,
-  VACANCY_FEEDBACK_RESIZABLE_AUTO_SAVE_ID,
-} from './constants';
-import { useVacancyFeedbackLayout } from './hooks/useVacancyFeedbackLayout';
 import { VacanciesFeedbackList } from './VacanciesFeedbackList';
-
-const PANEL_LAYOUT_STORAGE_KEY = `react-resizable-panels:${VACANCY_FEEDBACK_RESIZABLE_AUTO_SAVE_ID}`;
 
 function parseFeedbackId(value: string | null): number | null {
   if (!value) return null;
@@ -31,7 +21,6 @@ function parseFeedbackId(value: string | null): number | null {
 
 export default function VacanciesFeedback() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedFeedbackId = useAppSelector(
@@ -41,31 +30,17 @@ export default function VacanciesFeedback() {
   const canView =
     userRoles.includes('ROLE_HR') || userRoles.includes('ROLE_ADMIN');
 
-  const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
-    useVacancyFeedbackLayout();
-  const [getPanelLayout, setPanelLayout] = useLocalStorage<Record<string, number>>(
-    PANEL_LAYOUT_STORAGE_KEY,
-  );
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
-  const panelStorage = useMemo(
-    () => ({
-      getItem() {
-        const layout = getPanelLayout();
-        return layout == null ? null : JSON.stringify(layout);
-      },
-      setItem(_name: string, value: string) {
-        try {
-          const parsed = JSON.parse(value) as Record<string, unknown>;
-          if (Object.values(parsed).every((entry) => typeof entry === 'number')) {
-            setPanelLayout(parsed as Record<string, number>);
-          }
-        } catch {
-          // ignore malformed layout
-        }
-      },
-    }),
-    [getPanelLayout, setPanelLayout],
-  );
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   const syncUrl = useCallback(
     (feedbackId: number | null) => {
@@ -76,9 +51,10 @@ export default function VacanciesFeedback() {
         params.delete('feedback');
       }
       const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const handleSelectFeedback = useCallback(
@@ -118,81 +94,37 @@ export default function VacanciesFeedback() {
     return null;
   }
 
-  if (!isLg) {
-    if (selectedFeedbackId) {
-      return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
-            <VacancyFeedbackDetailPanel
-              feedbackId={selectedFeedbackId}
-              flushTop
-              onBack={handleCloseDetail}
-            />
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <VacanciesFeedbackList
-        selectedFeedbackId={selectedFeedbackId}
-        onSelectFeedback={handleSelectFeedback}
-      />
-    );
-  }
-
-  if (!selectedFeedbackId) {
+  if (!isLg && selectedFeedbackId) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <VacanciesFeedbackList
-          selectedFeedbackId={selectedFeedbackId}
-          onSelectFeedback={handleSelectFeedback}
-        />
+        <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+          <VacancyFeedbackDetailPanel
+            feedbackId={selectedFeedbackId}
+            onBack={handleCloseDetail}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={VACANCY_FEEDBACK_RESIZABLE_AUTO_SAVE_ID}
-        storage={panelStorage}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={VACANCY_FEEDBACK_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
-          minSize={100 - detailMaxSize}
-        >
-          <VacanciesFeedbackList
-            selectedFeedbackId={selectedFeedbackId}
-            onSelectFeedback={handleSelectFeedback}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели отклика"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={VACANCY_FEEDBACK_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={detailDefaultSize}
-          maxSize={detailMaxSize}
-          minSize={VACANCY_FEEDBACK_DETAIL_MIN_SIZE}
-        >
-          <VacancyFeedbackDetailPanel
-            feedbackId={selectedFeedbackId}
-            flushTop
-            detailPanelToggle={
-              <VacancyFeedbackDetailPanelToggle onClose={handleCloseDetail} />
-            }
-          />
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      <VacanciesFeedbackList
+        selectedFeedbackId={selectedFeedbackId}
+        onSelectFeedback={handleSelectFeedback}
+      />
+      {isLg && selectedFeedbackId ? (
+        <AppAside widthKey="app-layout:aside-width:vacancies-feedback">
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <VacancyFeedbackDetailPanel
+              feedbackId={selectedFeedbackId}
+              detailPanelToggle={
+                <VacancyFeedbackDetailPanelToggle onClose={handleCloseDetail} />
+              }
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }
