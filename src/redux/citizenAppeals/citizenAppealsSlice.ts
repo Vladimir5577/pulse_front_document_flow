@@ -35,7 +35,6 @@ const initialState: CitizenAppealsState = {
   detailLoading: false,
   detailError: null,
   updateLoading: false,
-  updateError: null,
 };
 
 const citizenAppealsSlice = createSlice({
@@ -112,7 +111,6 @@ const citizenAppealsSlice = createSlice({
     },
     citizenAppealUpdate: (state) => {
       state.updateLoading = true;
-      state.updateError = null;
     },
     citizenAppealUpdated: (state, action: PayloadAction<CitizenAppealDetail>) => {
       state.updateLoading = false;
@@ -137,9 +135,8 @@ const citizenAppealsSlice = createSlice({
           : item,
       );
     },
-    citizenAppealUpdateError: (state, action: PayloadAction<string>) => {
+    citizenAppealUpdateError: (state) => {
       state.updateLoading = false;
-      state.updateError = action.payload;
     },
   },
 });
@@ -161,5 +158,4 @@ export const {
   citizenAppealUpdateError,
 } = citizenAppealsSlice.actions;
 
-export const { actions: citizenAppealsActions, reducer: citizenAppealsReducer } = citizenAppealsSlice;
-export default citizenAppealsReducer;
+export default citizenAppealsSlice.reducer;

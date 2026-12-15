@@ -5,12 +5,12 @@ import { Chip, Label } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { formatDate } from '@/lib/utils';
 import type { CitizenAppealFilters } from '@/types/features/citizenAppeals';
 
-import { CitizenAppealDateFilter } from '../components/CitizenAppealDateFilter';
 import { CitizenAppealFilterSelect } from '../components/CitizenAppealFilterSelect';
-import { CitizenAppealTextFilter } from '../components/CitizenAppealTextFilter';
 import {
   CITIZEN_APPEAL_CITY_CHOICES,
   CITIZEN_APPEAL_TYPE_CHOICES,
@@ -105,7 +105,7 @@ export function Filters({
         className="flex shrink-0 flex-wrap items-center gap-2"
       >
         <div className="w-full min-w-0 sm:w-64">
-          <CitizenAppealTextFilter
+          <DocumentsFlowTextFilter
             aria-label="Поиск по обращениям"
             placeholder="ФИО или адрес"
             value={searchDraft}
@@ -162,7 +162,7 @@ export function Filters({
             />
             <div className="flex flex-col gap-1.5">
               <Label>Дата от</Label>
-              <CitizenAppealDateFilter
+              <DocumentsFlowDateFilter
                 aria-label="Дата от"
                 value={filters.dateFrom}
                 onChange={(dateFrom) => onFilterPatch({ dateFrom })}
@@ -170,7 +170,7 @@ export function Filters({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Дата до</Label>
-              <CitizenAppealDateFilter
+              <DocumentsFlowDateFilter
                 aria-label="Дата до"
                 value={filters.dateTo}
                 onChange={(dateTo) => onFilterPatch({ dateTo })}
