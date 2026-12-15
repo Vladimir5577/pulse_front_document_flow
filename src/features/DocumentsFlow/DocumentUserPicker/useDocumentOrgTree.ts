@@ -13,7 +13,7 @@ export function useDocumentOrgTree(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    void dispatch(loadDocumentsFlowPickerData());
+    void dispatch(loadDocumentsFlowPickerData()).catch(() => {});
   }, [dispatch, enabled]);
 
   const orgTreeItems = useMemo(
@@ -25,7 +25,7 @@ export function useDocumentOrgTree(enabled: boolean) {
     context: picker.context,
     contextOrgId: picker.context?.organization?.id ?? null,
     isAdmin: picker.context?.isAdmin ?? false,
-    loadingOrgTree: enabled && (picker.loading || !picker.loaded),
+    loadingOrgTree: enabled && (picker.loading || (!picker.loaded && !picker.error)),
     orgTreeError: picker.error,
     orgTreeItems,
   };

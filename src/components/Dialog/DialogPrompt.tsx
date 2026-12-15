@@ -32,6 +32,8 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
   const [files, setFiles] = useState<File[]>([]);
   const resolveRef = useRef<((result: never) => void) | null>(null);
   const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const pendingDismissResolveRef = useRef<(() => void) | null>(null);
   const selectedOnOpenRef = useRef(false);
   const filesRef = useRef<File[]>([]);
   const contentRef = useRef<PromptOptions | null>(null);
@@ -41,20 +43,42 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
     contentRef.current = content;
   }, [files, content]);
 
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
   const dismiss = useCallback((text: string | null) => {
     if (closingRef.current) return;
     closingRef.current = true;
     setIsOpen(false);
 
-    window.setTimeout(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    const pendingResolve = resolveRef.current;
+    const pendingFiles = filesRef.current;
+    const pendingContent = contentRef.current;
+    resolveRef.current = null;
+
+    const finalizePrevious = () => {
+      pendingDismissResolveRef.current = null;
       if (text === null) {
-        resolveRef.current?.(null as never);
-      } else if (contentRef.current?.attachFile) {
-        resolveRef.current?.({ value: text, files: filesRef.current } as never);
+        pendingResolve?.(null as never);
+      } else if (pendingContent?.attachFile) {
+        pendingResolve?.({ value: text, files: pendingFiles } as never);
       } else {
-        resolveRef.current?.(text as never);
+        pendingResolve?.(text as never);
       }
-      resolveRef.current = null;
+    };
+    pendingDismissResolveRef.current = finalizePrevious;
+
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      finalizePrevious();
       setContent(null);
       setValue('');
       setFiles([]);
@@ -64,6 +88,11 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
 
   const prompt = useCallback((options: PromptOptions) => {
     return new Promise((resolve) => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+        pendingDismissResolveRef.current?.();
+      }
       resolveRef.current = resolve as (result: never) => void;
       closingRef.current = false;
       selectedOnOpenRef.current = false;
@@ -75,8 +104,10 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
   }, []) as PromptFn;
 
   const trimmedValue = value.trim();
-  const submitValue = trimmedValue.length > 0 ? trimmedValue : (content?.fallbackValue?.trim() ?? '');
+  const fallbackTrimmed = content?.fallbackValue?.trim() ?? '';
+  const submitValue = trimmedValue.length > 0 ? trimmedValue : fallbackTrimmed;
   const canSubmit = !content?.required || submitValue.length > 0;
+  const isNativeRequired = Boolean(content?.required && !fallbackTrimmed);
 
   return (
     <PromptContext.Provider value={prompt}>
@@ -97,13 +128,14 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
             <Modal.Body>
               <form
                 id={formId}
+                noValidate
                 className="flex flex-col gap-4 p-1"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (canSubmit) dismiss(submitValue);
                 }}
               >
-                <TextField isRequired={content?.required} className="w-full">
+                <TextField isRequired={isNativeRequired} className="w-full">
                   {content?.label ? <Label>{content.label}</Label> : null}
                   {content?.multiline ? (
                     <TextArea
@@ -113,6 +145,13 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                       maxLength={255}
                       placeholder={content?.placeholder}
                       value={value}
+                      onFocus={(event) => {
+                        if (content?.selectOnOpen && !selectedOnOpenRef.current) {
+                          selectedOnOpenRef.current = true;
+                          const textarea = event.currentTarget;
+                          window.requestAnimationFrame(() => textarea.select());
+                        }
+                      }}
                       onChange={(event) => setValue(event.target.value)}
                     />
                   ) : (
@@ -190,8 +229,7 @@ export function DialogPromptProvider({ children }: { children: ReactNode }) {
                 Отмена
               </Button>
               <Button
-                type="submit"
-                form={formId}
+                type="button"
                 variant="primary"
                 isDisabled={!canSubmit}
                 onPress={() => {

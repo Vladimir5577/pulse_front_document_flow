@@ -222,7 +222,7 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
           </ul>
         ) : null}
 
-        {hasMore ? (
+        {!loading && hasMore ? (
           <Button
             className="self-center"
             isDisabled={loadingMore}

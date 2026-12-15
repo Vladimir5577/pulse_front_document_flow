@@ -144,7 +144,11 @@ async function confirmDangerDialog(page: Page, confirmLabel: string): Promise<vo
   await dialog.getByRole('button', { name: confirmLabel, exact: true }).click();
 }
 
-async function createSharedCatalogViaUi(page: Page, name: string): Promise<number> {
+async function createSharedCatalogViaUi(
+  page: Page,
+  name: string,
+  createdGroupIds?: Set<number>,
+): Promise<number> {
   await page.getByRole('button', { name: 'Создать общий каталог' }).click();
   const dialog = page.locator('[data-slot="modal-dialog"]');
   await expect(dialog).toBeVisible();
@@ -160,6 +164,7 @@ async function createSharedCatalogViaUi(page: Page, name: string): Promise<numbe
 
   const body = (await res.json()) as { group: FileGroupSummaryDto };
   expect(body.group.id).toBeGreaterThan(0);
+  createdGroupIds?.add(body.group.id);
   await expect(page).toHaveURL(new RegExp(`/file-groups/${body.group.id}(?:\\?|$)`));
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
   return body.group.id;
@@ -316,8 +321,7 @@ test.describe.serial('Файлы (FileGroups): каталоги, папки, ф�
   }) => {
     await openCatalogPage(page, ownerTokens, '/file-groups');
 
-    mainGroupId = await createSharedCatalogViaUi(page, mainNameInitial);
-    createdGroupIds.add(mainGroupId);
+    mainGroupId = await createSharedCatalogViaUi(page, mainNameInitial, createdGroupIds);
 
     // Переименование через меню в шапке
     await page.getByRole('button', { name: 'Действия с каталогом', exact: true }).click();
@@ -349,8 +353,7 @@ test.describe.serial('Файлы (FileGroups): каталоги, папки, ф�
     await expect(page.locator('aside').getByText(mainNameRenamed)).toBeVisible();
 
     // Второй каталог для проверки межкаталожного переноса/копирования
-    targetGroupId = await createSharedCatalogViaUi(page, targetName);
-    createdGroupIds.add(targetGroupId);
+    targetGroupId = await createSharedCatalogViaUi(page, targetName, createdGroupIds);
   });
 
   test('FG3. Папки: создание, вложенность, навигация и переименование корневой папки из подпапки', async ({
@@ -427,31 +430,34 @@ test.describe.serial('Файлы (FileGroups): каталоги, папки, ф�
     const fileInput = page.locator('input[type="file"]');
 
     // Загрузка двух файлов (txt + png)
-    const uploadResponses: Promise<unknown>[] = [
-      page.waitForResponse(
-        (res) =>
-          res.url().endsWith(`/spa/api/file-groups/${gid}/files`) &&
-          res.request().method() === 'POST',
-      ),
-      page.waitForResponse(
-        (res) =>
-          res.url().endsWith(`/spa/api/file-groups/${gid}/files`) &&
-          res.request().method() === 'POST',
-      ),
-    ];
-    await fileInput.setInputFiles([
-      {
-        name: 'e2e-note.txt',
-        mimeType: 'text/plain',
-        buffer: Buffer.from('hello file groups e2e', 'utf8'),
-      },
-      {
-        name: 'e2e-pic.png',
-        mimeType: 'image/png',
-        buffer: ONE_PIXEL_PNG,
-      },
-    ]);
-    await Promise.all(uploadResponses);
+    const uploadedOk: boolean[] = [];
+    const onUploadResponse = (res: { url: () => string; request: () => { method: () => string }; ok: () => boolean }) => {
+      if (
+        res.url().endsWith(`/spa/api/file-groups/${gid}/files`) &&
+        res.request().method() === 'POST'
+      ) {
+        uploadedOk.push(res.ok());
+      }
+    };
+    page.on('response', onUploadResponse);
+    try {
+      await fileInput.setInputFiles([
+        {
+          name: 'e2e-note.txt',
+          mimeType: 'text/plain',
+          buffer: Buffer.from('hello file groups e2e', 'utf8'),
+        },
+        {
+          name: 'e2e-pic.png',
+          mimeType: 'image/png',
+          buffer: ONE_PIXEL_PNG,
+        },
+      ]);
+      await expect.poll(() => uploadedOk.length).toBe(2);
+      expect(uploadedOk.every(Boolean)).toBeTruthy();
+    } finally {
+      page.off('response', onUploadResponse);
+    }
 
     await expect(page.getByText('e2e-note.txt', { exact: true })).toBeVisible();
     await expect(page.getByText('e2e-pic.png', { exact: true })).toBeVisible();
@@ -716,21 +722,29 @@ test.describe.serial('Файлы (FileGroups): каталоги, папки, ф�
     const membersDialog = page.locator('[data-slot="modal-dialog"]');
     await expect(membersDialog).toBeVisible();
 
-    const searchQuery = memberMe!.lastname?.trim() || memberMe!.login;
-    await membersDialog.getByPlaceholder('Фамилия, имя или логин').fill(searchQuery);
+    const inviteMember = async (member: MeInfo) => {
+      const searchQuery = member.login.trim().length >= 2 ? member.login.trim() : (member.lastname?.trim() || member.login);
+      const expectedLabel =
+        [member.lastname?.trim(), member.firstname?.trim()].filter(Boolean).join(' ') ||
+        member.lastname?.trim() ||
+        member.login;
+      await membersDialog.getByPlaceholder('Фамилия, имя или логин').fill(searchQuery);
 
-    const addMemberPromise = page.waitForResponse(
-      (res) =>
-        res.url().endsWith(`/spa/api/file-groups/${gid}/members`) &&
-        res.request().method() === 'POST',
-    );
-    const candidateBtn = membersDialog
-      .locator('ul button')
-      .filter({ hasText: memberMe!.lastname || memberMe!.login })
-      .first();
-    await expect(candidateBtn).toBeVisible();
-    await candidateBtn.click();
-    expect((await addMemberPromise).ok()).toBeTruthy();
+      const addMemberPromise = page.waitForResponse(
+        (res) =>
+          res.url().endsWith(`/spa/api/file-groups/${gid}/members`) &&
+          res.request().method() === 'POST',
+      );
+      const candidateBtn = membersDialog
+        .locator('ul button')
+        .filter({ hasText: expectedLabel })
+        .first();
+      await expect(candidateBtn).toBeVisible();
+      await candidateBtn.click();
+      expect((await addMemberPromise).ok()).toBeTruthy();
+    };
+
+    await inviteMember(memberMe!);
 
     // Включаем «Может загружать» первому участнику
     const uploadTogglePromise = page.waitForResponse(
@@ -743,20 +757,7 @@ test.describe.serial('Файлы (FileGroups): каталоги, папки, ф�
 
     // Если задан второй участник — тоже добавляем (для проверки прав записи после выхода первого участника)
     if (member2Me) {
-      const searchQuery2 = member2Me.lastname?.trim() || member2Me.login;
-      await membersDialog.getByPlaceholder('Фамилия, имя или логин').fill(searchQuery2);
-      const addMember2Promise = page.waitForResponse(
-        (res) =>
-          res.url().endsWith(`/spa/api/file-groups/${gid}/members`) &&
-          res.request().method() === 'POST',
-      );
-      const candidate2Btn = membersDialog
-        .locator('ul button')
-        .filter({ hasText: member2Me.lastname || member2Me.login })
-        .first();
-      await expect(candidate2Btn).toBeVisible();
-      await candidate2Btn.click();
-      expect((await addMember2Promise).ok()).toBeTruthy();
+      await inviteMember(member2Me);
     }
 
     await membersDialog.getByRole('button', { name: 'Готово', exact: true }).click();

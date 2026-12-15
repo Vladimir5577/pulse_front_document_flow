@@ -1157,7 +1157,7 @@ export function FileGroupBrowser({
       <header className="border-separator/50 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b px-3 py-3 md:px-4">
         <div
           className={cn(
-            'flex min-w-0 flex-1 items-center gap-2.5',
+            'flex min-w-full flex-1 items-center gap-2.5',
             owner ? 'sm:min-w-56' : 'sm:min-w-80',
           )}
         >

@@ -525,8 +525,9 @@ export function AcknowledgmentInboxList({
         onCopyTitle={
           quickPreviewDoc
             ? () => {
+              const title = quickPreviewData?.title ?? quickPreviewDoc.title;
               void copyTextToClipboard(
-                `#${quickPreviewDoc.id} — ${quickPreviewDoc.title}`,
+                `#${quickPreviewDoc.id} — ${title}`,
                 'Номер и название скопированы',
               );
             }

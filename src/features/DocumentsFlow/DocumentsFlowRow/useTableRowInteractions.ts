@@ -65,6 +65,23 @@ export function useTableRowInteractions<T>({
     }
   }, [dismissHoverPreview, isModalOpen]);
 
+  useEffect(() => {
+    if (!hoveredRow) return;
+
+    const handleScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-hover-preview-card="true"]')) {
+        return;
+      }
+      dismissHoverPreview();
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [dismissHoverPreview, hoveredRow]);
+
   const handleRowPointerEnter = useCallback(
     (item: T, rowElement: HTMLElement, pointer: { x: number; y: number }) => {
       if (isModalOpen || contextMenuRow !== null) return;
@@ -74,12 +91,20 @@ export function useTableRowInteractions<T>({
       }
 
       clearTimers();
-      const rect = rowElement.getBoundingClientRect();
+      const initialRect = rowElement.getBoundingClientRect();
       openTimerRef.current = window.setTimeout(() => {
         openTimerRef.current = null;
+        if (!rowElement.isConnected) return;
+        const liveRect = rowElement.getBoundingClientRect();
+        if (
+          Math.abs(liveRect.top - initialRect.top) > 4 ||
+          Math.abs(liveRect.left - initialRect.left) > 4
+        ) {
+          return;
+        }
         setHoveredRow({
           item,
-          anchorRect: rect,
+          anchorRect: liveRect,
           pointer,
         });
       }, hoverOpenDelayMs);

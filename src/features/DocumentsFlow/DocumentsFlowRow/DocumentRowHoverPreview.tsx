@@ -112,7 +112,7 @@ export function DocumentRowHoverPreview({
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updatePosition);
     };
-  }, [anchorRect, data, pointer]);
+  }, [anchorRect, data, mounted, pointer]);
 
   if (!mounted || !data || !anchorRect) {
     return null;
@@ -124,6 +124,7 @@ export function DocumentRowHoverPreview({
   return createPortal(
     <div
       ref={cardRef}
+      data-hover-preview-card="true"
       role="region"
       aria-label={`Предпросмотр документа #${data.id}`}
       className={cn(

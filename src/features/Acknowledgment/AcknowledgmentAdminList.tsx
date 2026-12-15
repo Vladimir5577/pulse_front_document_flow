@@ -192,12 +192,9 @@ export function AcknowledgmentAdminList({
     const doc = contextMenuRow.item;
     const life = ackLifecycle(doc);
     const openDetail = storeDocument?.id === doc.id ? storeDocument : null;
-    const knownFilesCount = Math.max(
-      doc.filesCount ?? 0,
-      doc.files?.length ?? 0,
-      openDetail?.filesCount ?? 0,
-      openDetail?.files?.length ?? 0,
-    );
+    const knownFilesCount = openDetail
+      ? (openDetail.files?.length ?? openDetail.filesCount ?? 0)
+      : Math.max(doc.filesCount ?? 0, doc.files?.length ?? 0);
 
     const actions: ContextMenuAction[] = [
       {
@@ -681,8 +678,9 @@ export function AcknowledgmentAdminList({
         onCopyTitle={
           quickPreviewDoc
             ? () => {
+              const title = quickPreviewData?.title ?? quickPreviewDoc.title;
               void copyTextToClipboard(
-                `#${quickPreviewDoc.id} — ${quickPreviewDoc.title}`,
+                `#${quickPreviewDoc.id} — ${title}`,
                 'Номер и название скопированы',
               );
             }

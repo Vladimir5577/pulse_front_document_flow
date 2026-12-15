@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Folder, Globe } from '@gravity-ui/icons';
 import type { Selection } from '@heroui/react';
@@ -239,11 +239,11 @@ export function OrganizationAssignDialog({
           <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
             {description ? <p className="text-muted shrink-0 text-sm">{description}</p> : null}
 
-            <div className="border-border relative flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border p-1">
+            <div className="border-border relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border p-1">
               {allowEmpty ? (
                 <button
                   type="button"
-                  className="hover:bg-default w-full rounded-md px-2 py-1.5 text-left text-sm"
+                  className="hover:bg-default w-full shrink-0 rounded-md px-2 py-1.5 text-left text-sm"
                   disabled={isAssigning}
                   onClick={() => void handleSelect(null)}
                 >
@@ -271,7 +271,7 @@ export function OrganizationAssignDialog({
               {!loading && !loadError && items.length > 0 ? (
                 <FileTree
                   aria-label="Организации"
-                  className="w-full"
+                  className="min-h-0 w-full flex-1"
                   expandedKeys={expandedKeys}
                   items={items}
                   selectedKeys={selectedKeys}

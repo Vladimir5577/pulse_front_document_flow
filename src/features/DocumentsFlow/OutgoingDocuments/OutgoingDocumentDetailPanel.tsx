@@ -86,6 +86,9 @@ export function OutgoingDocumentDetailPanel({
   const organizations = useAppSelector(
     (state) => state.documentsFlow.senderOrganizations.items,
   );
+  const senderOrganizationsLoading = useAppSelector(
+    (state) => state.documentsFlow.senderOrganizations.loading,
+  );
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -590,7 +593,7 @@ export function OutgoingDocumentDetailPanel({
                 <DocumentSenderOrganizationField
                   disabled={busy}
                   isAdmin={isAdmin}
-                  loading={loadingOrgTree}
+                  loading={loadingOrgTree || senderOrganizationsLoading}
                   organizationLabel={senderOrganizationLabel}
                   organizations={organizations}
                   selectedOrgKey={selectedOrgKey}

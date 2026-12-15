@@ -36,6 +36,7 @@ export function PreviewHeaderActions({
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
 
   const handleDownload = async () => {
+    if (isDownloading) return;
     if (!downloadUrl) {
       if (blob) triggerBrowserDownload(blob, filename);
       return;
@@ -43,6 +44,8 @@ export function PreviewHeaderActions({
     setIsDownloading(true);
     try {
       await downloadAuthedFile(downloadUrl, filename);
+    } catch {
+      // apiFetch показывает тост ошибки
     } finally {
       setIsDownloading(false);
     }
@@ -53,6 +56,8 @@ export function PreviewHeaderActions({
     setIsSavingPersonal(true);
     try {
       await onSaveToPersonal();
+    } catch {
+      // ошибка обрабатывается вызывающей стороной / apiFetch
     } finally {
       setIsSavingPersonal(false);
     }
@@ -120,23 +125,19 @@ export function PreviewHeaderActions({
       {actions}
       {!hideDownload ? (
         <Tooltip delay={400}>
-          {downloadDisabled ? <span className="inline-flex">{downloadButton}</span> : downloadButton}
+          {downloadButton}
           <Tooltip.Content>Скачать</Tooltip.Content>
         </Tooltip>
       ) : null}
       {onSaveToPersonal ? (
         <Tooltip delay={400}>
-          {isSavingPersonal ? (
-            <span className="inline-flex">{savePersonalButton}</span>
-          ) : (
-            savePersonalButton
-          )}
+          {savePersonalButton}
           <Tooltip.Content>Сохранить в Мои файлы</Tooltip.Content>
         </Tooltip>
       ) : null}
       {!hidePrint ? (
         <Tooltip delay={400}>
-          {isPrintDisabled ? <span className="inline-flex">{printButton}</span> : printButton}
+          {printButton}
           <Tooltip.Content>Распечатать</Tooltip.Content>
         </Tooltip>
       ) : null}

@@ -121,7 +121,9 @@ const acknowledgmentSlice = createSlice({
 
     ackStatusSet: (state, action: PayloadAction<AckDocument>) => {
       const doc = action.payload;
-      state.document = doc;
+      if (state.document?.id === doc.id || state.documentRequestedId === doc.id) {
+        state.document = doc;
+      }
       state.actionLoading = false;
       const isFinal = doc.myStatus === 'ACKNOWLEDGED' || doc.myStatus === 'DISAGREED';
       if (isFinal) {
@@ -231,20 +233,28 @@ const acknowledgmentSlice = createSlice({
     ackAdminFileAdded: (state, action: PayloadAction<AckFile>) => {
       if (!state.adminDocument) return;
       const files = [...(state.adminDocument.files ?? []), action.payload];
+      const updatedId = state.adminDocument.id;
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
+      state.adminItems = state.adminItems.map((row) =>
+        row.id === updatedId ? { ...row, filesCount: files.length } : row,
+      );
     },
     ackAdminFileRemoved: (state, action: PayloadAction<number>) => {
       if (!state.adminDocument) return;
       const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload);
+      const updatedId = state.adminDocument.id;
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
+      state.adminItems = state.adminItems.map((row) =>
+        row.id === updatedId ? { ...row, filesCount: files.length } : row,
+      );
     },
 
     ackReportFetch: (state) => {

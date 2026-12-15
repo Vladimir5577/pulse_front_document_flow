@@ -8,12 +8,14 @@ import { useConfirm } from '@/components/Dialog';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
+import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import {
   isDocumentDocxFile,
   isDocumentImageFile,
   isDocumentPdfFile,
+  isDocumentPptxFile,
   isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { useAppDispatch } from '@/redux/hooks';
@@ -147,5 +149,6 @@ export function FilePreview({
   if (isDocumentDocxFile(kind)) return <DialogDocxPreview {...props} />;
   if (isDocumentPdfFile(kind)) return <DialogPdfPreview {...props} />;
   if (isDocumentXlsxFile(kind)) return <DialogXlsxPreview {...props} />;
+  if (isDocumentPptxFile(kind)) return <DialogPptxPreview {...props} />;
   return null;
 }

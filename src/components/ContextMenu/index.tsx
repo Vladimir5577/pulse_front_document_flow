@@ -107,10 +107,15 @@ export function ContextMenu({
   );
 
   const chipItemsCount = chipGroup?.items.length ?? 0;
+  const canRender =
+    mounted &&
+    isOpen &&
+    Boolean(position || anchorRect) &&
+    (actions.length > 0 || chipItemsCount > 0);
 
   useLayoutEffect(() => {
     const el = menuWrapperRef.current;
-    if (!isOpen || (!position && !anchorRect) || !el) {
+    if (!canRender || !el) {
       setCoords((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
@@ -193,10 +198,10 @@ export function ContextMenu({
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updatePosition);
     };
-  }, [actions.length, anchorRect, chipItemsCount, isOpen, position]);
+  }, [actions.length, anchorRect, canRender, chipItemsCount, position]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!canRender) return;
 
     const myId = Symbol('ContextMenu');
     const closeSelf = () => onCloseRef.current();
@@ -255,14 +260,9 @@ export function ContextMenu({
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [isOpen]);
+  }, [canRender]);
 
-  if (
-    !mounted ||
-    !isOpen ||
-    (!position && !anchorRect) ||
-    (actions.length === 0 && chipItemsCount === 0)
-  ) {
+  if (!canRender) {
     return null;
   }
 
