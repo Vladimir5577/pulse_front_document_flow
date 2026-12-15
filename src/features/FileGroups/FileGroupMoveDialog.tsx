@@ -13,6 +13,7 @@ import {
   fetchFileGroupFoldersThunk,
 } from '@/redux/fileGroups/fileGroupsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
 import type {
   FileGroupDetail,
   FileGroupFolderItem,
@@ -128,20 +129,14 @@ export function FileGroupMoveDialog({
   useEffect(() => {
     if (!isOpen || !syncedForOpen || selectedGroupId == null) return;
     if (selectedGroupId === sourceGroupId) return;
-    if (storedTargetFolders !== undefined) return;
-    if (foldersLoadingByGroup[selectedGroupId] || foldersErrorByGroup[selectedGroupId]) return;
+    const fg = store.getState().fileGroups;
+    const cached = fg.foldersByGroup[selectedGroupId] ?? fg.detailsById[selectedGroupId]?.folders;
+    if (cached !== undefined || fg.foldersLoadingByGroup[selectedGroupId]) return;
 
-    void dispatch(fetchFileGroupFoldersThunk(selectedGroupId)).catch(() => undefined);
-  }, [
-    dispatch,
-    foldersErrorByGroup,
-    foldersLoadingByGroup,
-    isOpen,
-    selectedGroupId,
-    sourceGroupId,
-    storedTargetFolders,
-    syncedForOpen,
-  ]);
+    void dispatch(fetchFileGroupFoldersThunk(selectedGroupId, { force: true })).catch(
+      () => undefined,
+    );
+  }, [dispatch, isOpen, selectedGroupId, sourceGroupId, syncedForOpen]);
 
   const selectedGroup = useMemo(
     () => targets.find((group) => group.id === selectedGroupId) ?? null,
@@ -212,7 +207,6 @@ export function FileGroupMoveDialog({
   const isSameSourceNoOpCheck =
     mode === 'move' &&
     selectedGroupId === sourceGroupId &&
-    movingFolderIds.length === 0 &&
     currentFolderId !== undefined;
 
   const rootDisabled = isSameSourceNoOpCheck && currentFolderId === null;

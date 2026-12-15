@@ -25,7 +25,6 @@ type FileGroupMembersDialogProps = {
   folderId?: number;
   detail: FileGroupDetail;
   onOpenChange: (open: boolean) => void;
-  onChanged?: (next: FileGroupDetail) => void;
 };
 
 /** Участники каталога: приглашение по поиску сотрудников и исключение из каталога. */
@@ -35,7 +34,6 @@ export function FileGroupMembersDialog({
   folderId,
   detail,
   onOpenChange,
-  onChanged,
 }: FileGroupMembersDialogProps) {
   const dispatch = useAppDispatch();
   // Приглашать и исключать может только создатель (бэк: manageable → canManage).
@@ -81,8 +79,7 @@ export function FileGroupMembersDialog({
   const handleAdd = async (user: FileGroupUser) => {
     setBusyId(user.id);
     try {
-      const next = await dispatch(addFileGroupMemberThunk(groupId, user.id, folderId));
-      onChanged?.(next);
+      await dispatch(addFileGroupMemberThunk(groupId, user.id, folderId));
       setQuery('');
       setFound([]);
       toast.success(`${user.fullName} добавлен в каталог`);
@@ -97,10 +94,7 @@ export function FileGroupMembersDialog({
     if (member.canUpload === canUpload) return;
     setBusyId(member.id);
     try {
-      const next = await dispatch(
-        setFileGroupMemberUploadThunk(groupId, member.id, canUpload, folderId),
-      );
-      onChanged?.(next);
+      await dispatch(setFileGroupMemberUploadThunk(groupId, member.id, canUpload, folderId));
     } catch {
       // apiFetch показывает причину
     } finally {
@@ -111,8 +105,7 @@ export function FileGroupMembersDialog({
   const handleRemove = async (member: FileGroupUser) => {
     setBusyId(member.id);
     try {
-      const next = await dispatch(removeFileGroupMemberThunk(groupId, member.id, folderId));
-      onChanged?.(next);
+      await dispatch(removeFileGroupMemberThunk(groupId, member.id, folderId));
       toast.success(`${member.fullName} удалён из каталога`);
     } catch {
       // apiFetch показывает причину

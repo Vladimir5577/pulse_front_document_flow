@@ -14,7 +14,6 @@ type FileGroupWritersDialogProps = {
   folderId?: number;
   detail: FileGroupDetail;
   onOpenChange: (open: boolean) => void;
-  onSaved?: (next: FileGroupDetail) => void;
 };
 
 /** Кто из участников каталога может править офисный файл. */
@@ -24,25 +23,28 @@ export function FileGroupWritersDialog({
   folderId,
   detail,
   onOpenChange,
-  onSaved,
 }: FileGroupWritersDialogProps) {
   const dispatch = useAppDispatch();
   const [picked, setPicked] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const ids = file?.writers.map((writer) => writer.id) ?? [];
-    if (file?.authorId != null && !ids.includes(file.authorId)) ids.push(file.authorId);
+    const memberIds = new Set(detail.members.map((member) => member.id));
+    const ids = (file?.writers.map((writer) => writer.id) ?? []).filter((id) => memberIds.has(id));
+    if (file?.authorId != null && memberIds.has(file.authorId) && !ids.includes(file.authorId)) {
+      ids.push(file.authorId);
+    }
     setPicked(ids);
     setSaving(false);
-  }, [file]);
+  }, [detail.members, file]);
 
   const handleSave = async () => {
     if (!file) return;
+    const memberIds = new Set(detail.members.map((member) => member.id));
+    const validUserIds = picked.filter((id) => memberIds.has(id));
     setSaving(true);
     try {
-      const next = await dispatch(saveFileGroupWritersThunk(groupId, file.id, picked, folderId));
-      onSaved?.(next);
+      await dispatch(saveFileGroupWritersThunk(groupId, file.id, validUserIds, folderId));
       toast.success('Права записи обновлены');
       onOpenChange(false);
     } catch {

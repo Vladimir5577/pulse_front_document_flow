@@ -10,6 +10,7 @@ import {
   type FileGroupAccessEvent,
 } from '@/features/FileGroups/fileGroupAccessNotice';
 import { subscribeMercure } from '@/lib/mercure';
+import { fileGroupRemoved } from '@/redux/fileGroups/fileGroupsSlice';
 import { fetchFileGroupDetail } from '@/redux/fileGroups/fileGroupsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { FileGroupDetail } from '@/types/features/fileGroups';
@@ -100,9 +101,12 @@ export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions)
         allowLeaveRef.current = true;
         optionsRef.current.destroyEditor();
       }
+      if (events.some((event) => event.kind === 'deleted' || event.kind === 'catalog')) {
+        dispatch(fileGroupRemoved(groupId));
+      }
       router.push(href);
     },
-    [alertDialog, allowLeaveRef, router],
+    [alertDialog, allowLeaveRef, dispatch, groupId, router],
   );
 
   /** Пинг каталога: права могли снять прямо во время работы в редакторе. Возвращает true, если доступ потерян. */

@@ -813,6 +813,7 @@ export function FileGroupBrowser({
   }, []);
 
   const submitRenameGroup = useCallback(async () => {
+    if (renaming || groupNameDraft.trim() === '') return;
     setRenaming(true);
     try {
       const closed = await handleRenameGroup(groupNameDraft);
@@ -822,7 +823,7 @@ export function FileGroupBrowser({
     } finally {
       setRenaming(false);
     }
-  }, [groupNameDraft, handleRenameGroup]);
+  }, [groupNameDraft, handleRenameGroup, renaming]);
 
   const isInternalDrag = (event: DragEvent<HTMLElement>) =>
     event.dataTransfer.types.includes(FILE_CARD_DRAG);
@@ -863,7 +864,7 @@ export function FileGroupBrowser({
       event.preventDefault();
       return;
     }
-    if (!detail?.group.canUpload) return;
+    if (!detail?.group.canUpload || uploading > 0) return;
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     dragDepth.current += 1;
@@ -884,7 +885,7 @@ export function FileGroupBrowser({
     setIsDragging(false);
 
     if (event.dataTransfer.types.includes('Files')) {
-      if (!detail?.group.canUpload) return;
+      if (!detail?.group.canUpload || uploading > 0) return;
       event.preventDefault();
       void uploadFiles(Array.from(event.dataTransfer.files));
       return;
@@ -1038,7 +1039,7 @@ export function FileGroupBrowser({
     if (!(target instanceof Element)) return;
     if (
       target.closest(
-        'button, a, input, label, [role="checkbox"], [role="row"], [data-slot="item-card"], li',
+        'button, a, input, label, [role="checkbox"], [role="row"], [data-slot="item-card"], li, tr',
       )
     ) {
       return;
@@ -1122,7 +1123,9 @@ export function FileGroupBrowser({
           event.dataTransfer.dropEffect = 'move';
           return;
         }
-        if (canUpload && event.dataTransfer.types.includes('Files')) event.preventDefault();
+        if (canUpload && uploading === 0 && event.dataTransfer.types.includes('Files')) {
+          event.preventDefault();
+        }
       }}
       onDrop={onDrop}
     >
@@ -1151,8 +1154,13 @@ export function FileGroupBrowser({
       ) : null}
 
       {/* Шапка активного пространства */}
-      <header className="border-separator/50 flex shrink-0 flex-col gap-2.5 border-b px-3 py-3 sm:flex-row sm:items-center sm:justify-between md:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="border-separator/50 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b px-3 py-3 md:px-4">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2.5',
+            owner ? 'sm:min-w-56' : 'sm:min-w-80',
+          )}
+        >
           {!isLg ? (
             <ButtonIcon
               className="-ml-1 shrink-0"
@@ -1167,7 +1175,7 @@ export function FileGroupBrowser({
           <div className="bg-accent/10 text-accent ring-accent/15 grid size-9 shrink-0 place-items-center rounded-xl ring-1">
             {isPersonal ? <Lock className="size-4" /> : <FolderOpen className="size-4" />}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
               <h1
                 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg"

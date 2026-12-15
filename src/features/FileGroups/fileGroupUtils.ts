@@ -417,28 +417,6 @@ export function collectAncestorFolderIds(
   return ancestors;
 }
 
-/** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */
-export function filterGroupTree(nodes: FileGroupTreeNode[], query: string): FileGroupTreeNode[] {
-  const text = query.trim().toLowerCase();
-  if (!text) return nodes;
-  const walk = (node: FileGroupTreeNode): FileGroupTreeNode | null => {
-    const children = node.children ? filterGroupTree(node.children, text) : undefined;
-    const selfMatches = node.name.toLowerCase().includes(text);
-    if (!selfMatches && (!children || children.length === 0)) return null;
-    return children ? { ...node, children } : node;
-  };
-  return nodes.flatMap((node) => {
-    const filtered = walk(node);
-    return filtered ? [filtered] : [];
-  });
-}
-
-export function collectFolderKeys(nodes: FileGroupTreeNode[]): string[] {
-  return nodes.flatMap((node) =>
-    node.kind === 'file' ? [] : [node.id, ...collectFolderKeys(node.children ?? [])],
-  );
-}
-
 /** Путь от корня каталога до папки включительно; для `null` — только корень. */
 export function findTreePath(
   root: FileGroupTreeNode,
@@ -455,31 +433,6 @@ export function findTreePath(
     return null;
   };
   return walk(root, []) ?? [root];
-}
-
-export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTreeNode | undefined {
-  if (root.id === key) return root;
-  for (const child of root.children ?? []) {
-    const found = findTreeNode(child, key);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-/**
- * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень каталога,
- * `undefined` — строка не из этого дерева.
- *
- * Порядок внутри папки задаёт сервер по имени, поэтому «на строку» и «между строками»
- * — одно и то же: папка принимает в себя, файл — в свою папку.
- */
-export function dropTargetFolderId(
-  node: FileGroupTreeNode | undefined,
-  _dropPosition: 'on' | 'before' | 'after',
-): number | null | undefined {
-  if (!node) return undefined;
-  if (node.kind === 'file') return node.parentId;
-  return folderIdFromKey(node.id);
 }
 
 export function canGroupUpload(group: FileGroupSummary): boolean {

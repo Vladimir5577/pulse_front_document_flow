@@ -96,7 +96,7 @@ export const createFileGroupThunk = (name: string) =>
 export const fetchFileGroupDetail = (
   groupId: number,
   folderId?: number,
-  options?: { silent?: boolean; commit?: boolean },
+  options?: { silent?: boolean },
 ) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
     const startedUserId = getState().auth.user?.id ?? null;
@@ -107,7 +107,7 @@ export const fetchFileGroupDetail = (
       headers: authHeaders(getState().auth.accessToken),
       ...(options?.silent ? { isCustomErrorHandler: true } : {}),
     });
-    if (options?.commit !== false && isSameSession(getState, startedUserId)) {
+    if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupDetailUpdated(detail));
     }
     return detail;
@@ -129,7 +129,7 @@ export const fetchFileGroupFoldersThunk = (
     const startedUserId = getState().auth.user?.id ?? null;
     const key = `${startedUserId ?? 'anon'}:${groupId}`;
     const pending = inFlightFolders.get(key);
-    if (pending) {
+    if (!options?.force && pending) {
       return pending;
     }
 
@@ -142,13 +142,13 @@ export const fetchFileGroupFoldersThunk = (
       ...(options?.silent !== false ? { isCustomErrorHandler: true } : {}),
     })
       .then((data) => {
-        if (isSameSession(getState, startedUserId)) {
+        if (inFlightFolders.get(key) === promise && isSameSession(getState, startedUserId)) {
           dispatch(fileGroupFoldersFetched({ groupId, folders: data.folders }));
         }
         return data.folders;
       })
       .catch((error: unknown) => {
-        if (isSameSession(getState, startedUserId)) {
+        if (inFlightFolders.get(key) === promise && isSameSession(getState, startedUserId)) {
           dispatch(fileGroupFoldersFetchError(groupId));
         }
         throw error;

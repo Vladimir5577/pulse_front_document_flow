@@ -1,5 +1,5 @@
 import { toast } from '@/components/Toast';
-import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
+import { fetchAuthedBlob } from '@/lib/download';
 import {
   fetchFileGroupsList,
   uploadFileGroupFileThunk,
@@ -33,14 +33,6 @@ const API = '/spa/api/file-groups';
 
 export function fileGroupFileContentUrl(groupId: number, fileId: number): string {
   return `${API}/${groupId}/files/${fileId}/content`;
-}
-
-export async function downloadFileGroupFile(
-  groupId: number,
-  fileId: number,
-  filename: string,
-): Promise<void> {
-  await downloadAuthedFile(fileGroupFileContentUrl(groupId, fileId), filename);
 }
 
 export async function fetchFileGroupItemAsFile(

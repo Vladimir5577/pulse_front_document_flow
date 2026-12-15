@@ -38,10 +38,39 @@ const fileGroupsSlice = createSlice({
 
       const validIds = new Set(action.payload.map((group) => group.id));
       state.expandedGroupIds = state.expandedGroupIds.filter((id) => validIds.has(id));
+
+      const staleIds = new Set<number>();
+      for (const key of Object.keys(state.detailsById)) {
+        const id = Number(key);
+        if (!validIds.has(id)) staleIds.add(id);
+      }
+      for (const key of Object.keys(state.foldersByGroup)) {
+        const id = Number(key);
+        if (!validIds.has(id)) staleIds.add(id);
+      }
+      for (const key of Object.keys(state.foldersLoadingByGroup)) {
+        const id = Number(key);
+        if (!validIds.has(id)) staleIds.add(id);
+      }
       for (const key of Object.keys(state.foldersErrorByGroup)) {
         const id = Number(key);
-        if (!validIds.has(id)) {
+        if (!validIds.has(id)) staleIds.add(id);
+      }
+
+      if (staleIds.size > 0) {
+        const staleFolderIds = new Set<number>();
+        for (const id of staleIds) {
+          const folders = state.foldersByGroup[id] ?? state.detailsById[id]?.folders;
+          if (folders) {
+            for (const folder of folders) staleFolderIds.add(folder.id);
+          }
+          delete state.detailsById[id];
+          delete state.foldersByGroup[id];
+          delete state.foldersLoadingByGroup[id];
           delete state.foldersErrorByGroup[id];
+        }
+        if (staleFolderIds.size > 0) {
+          state.expandedFolderIds = state.expandedFolderIds.filter((id) => !staleFolderIds.has(id));
         }
       }
     },
@@ -51,7 +80,6 @@ const fileGroupsSlice = createSlice({
     },
 
     fileGroupCreated: (state, action: PayloadAction<FileGroupSummary>) => {
-      state.groupsLoaded = true;
       if (!state.groups.some((group) => group.id === action.payload.id)) {
         state.groups.push(action.payload);
       }
@@ -78,6 +106,7 @@ const fileGroupsSlice = createSlice({
       const summary = state.groups.find((group) => group.id === groupId);
       if (summary) {
         summary.name = detail.group.name;
+        summary.canUpload = detail.group.canUpload;
         summary.memberCount = detail.members.length;
         summary.folderCount = detail.folders.length;
       }

@@ -418,7 +418,17 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   const sidebarMembersDetail =
     sidebarMembersGroupId != null ? (detailsById[sidebarMembersGroupId] ?? null) : null;
 
-  const isInitialGroupsLoading = !groupsLoaded && groupsLoading;
+  useEffect(() => {
+    if (sidebarMembersGroupId != null && !detailsById[sidebarMembersGroupId]) {
+      setSidebarMembersGroupId(null);
+    }
+  }, [detailsById, sidebarMembersGroupId]);
+
+  useEffect(() => {
+    setSidebarMembersGroupId(null);
+  }, [initialGroupId]);
+
+  const isInitialGroupsLoading = !groupsLoaded && (groupsLoading || groupsError === null);
 
   if (!isInitialGroupsLoading && !groupsLoaded && groupsError && groups.length === 0 && initialGroupId == null) {
     return (
@@ -485,6 +495,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       activeIsOwner={catalog.detail?.group.isOwner ?? false}
       draggingKeysRef={draggingKeysRef}
       groups={groups}
+      groupsError={!groupsLoaded && Boolean(groupsError)}
       groupsLoading={isInitialGroupsLoading}
       isLg={isLg}
       isModalOpen={createOpen || sidebarMembersDetail !== null || dropChoice !== null}
@@ -494,6 +505,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       }
       panelFolderId={catalog.panelFolderId}
       onCreateGroup={() => setCreateOpen(true)}
+      onRetryGroups={() => void loadGroups()}
       onCreateGroupFolder={(group, parentId) => void handleSidebarCreateFolder(group, parentId)}
       onCreatePersonalFolder={(group) => void handleCreatePersonalFolder(group)}
       onDeleteGroup={(group) => void handleSidebarDelete(group)}

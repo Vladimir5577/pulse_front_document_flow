@@ -7,10 +7,7 @@ import { useAlert, useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
 import { subscribeMercure } from '@/lib/mercure';
-import {
-  fileGroupDetailUpdated,
-  fileGroupRemoved,
-} from '@/redux/fileGroups/fileGroupsSlice';
+import { fileGroupRemoved } from '@/redux/fileGroups/fileGroupsSlice';
 import {
   createFileGroupFileThunk,
   createFileGroupFolderThunk,
@@ -46,7 +43,6 @@ import {
   MAX_FILE_BYTES,
   buildGroupTree,
   buildNewFolderPromptOptions,
-  fileKey,
   filesLabel,
   findTreePath,
   folderIdFromKey,
@@ -152,6 +148,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
   const detailRef = useRef<FileGroupDetail | null>(detail);
   const groupIdRef = useRef<number | null>(groupId);
   const transferringRef = useRef(false);
+  const deletingSelfRef = useRef(false);
   const accessNoticeRef = useRef(false);
   const accessLeaveRef = useRef(false);
   const appliedFileLinkRef = useRef<number | null>(null);
@@ -160,14 +157,6 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     detailRef.current = detail;
     groupIdRef.current = groupId;
   });
-
-  const commit = useCallback(
-    (next: FileGroupDetail) => {
-      detailRef.current = next;
-      dispatch(fileGroupDetailUpdated(next));
-    },
-    [dispatch],
-  );
 
   const announceAccess = useCallback(
     async (
@@ -249,6 +238,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     const cached = store.getState().fileGroups.detailsById[groupId] ?? null;
     setFailedGroupId(null);
     setLoading(cached === null);
+    deletingSelfRef.current = false;
     accessNoticeRef.current = false;
     accessLeaveRef.current = false;
     appliedFileLinkRef.current = null;
@@ -297,13 +287,16 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
         }
         if (data.type === 'group_deleted') {
           const previous = detailRef.current;
-          dispatch(fileGroupRemoved(groupId));
           if (currentUserId != null && data.senderId === currentUserId) {
-            toast.success('Каталог удалён');
+            dispatch(fileGroupRemoved(groupId));
+            if (!deletingSelfRef.current) {
+              toast.success('Каталог удалён');
+            }
             router.push('/file-groups');
             return;
           }
           if (!previous) {
+            dispatch(fileGroupRemoved(groupId));
             router.push('/file-groups');
             return;
           }
@@ -426,7 +419,8 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
         toast.error('Файл больше 10 МБ', { description: 'Такие файлы каталог не примет.' });
       }
       if (accepted.length === 0) return;
-      setUploading(accepted.length);
+      let remaining = accepted.length;
+      setUploading((current) => current + remaining);
       try {
         const renamed: string[] = [];
         for (const file of accepted) {
@@ -436,7 +430,8 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
           if (res.uploadedFileName && res.uploadedFileName !== file.name) {
             renamed.push(res.uploadedFileName);
           }
-          setUploading((current) => current - 1);
+          remaining -= 1;
+          setUploading((current) => Math.max(0, current - 1));
         }
         if (accepted.length === 1 && renamed.length === 1) {
           toast.success(`Файл загружен как «${renamed[0]}»`);
@@ -450,7 +445,9 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       } catch {
         await load();
       } finally {
-        setUploading(0);
+        if (remaining > 0) {
+          setUploading((current) => Math.max(0, current - remaining));
+        }
       }
     },
     [dispatch, groupId, load, panelFolderId],
@@ -742,11 +739,13 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       danger: true,
     });
     if (!ok) return;
+    deletingSelfRef.current = true;
     try {
       await dispatch(deleteFileGroupThunk(groupId));
       toast.success('Каталог удалён');
       router.push('/file-groups');
     } catch {
+      deletingSelfRef.current = false;
       // apiFetch показывает причину
     }
   }, [confirmDialog, detail, dispatch, groupId, router]);
@@ -782,7 +781,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       const name = value?.trim();
       if (!name || name === currentName) return;
       const targetFolder = detail?.folders.find((folder) => folder.id === id);
-      const parentId = targetFolder?.parentId ?? panelFolderId ?? null;
+      const parentId = targetFolder ? targetFolder.parentId : (panelFolderId ?? null);
       const duplicate = detail?.folders.some(
         (folder) =>
           folder.id !== id &&
@@ -958,11 +957,9 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     canGoBack,
     canGoForward,
     canGoUp,
-    requestedFileId,
     selectedFileId,
     setSelectedFileId,
     templateTargetName,
-    apply: commit,
     refresh,
     navigateFolder,
     goHistory,
@@ -981,6 +978,5 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     handleRenameFile,
     handleDeleteFile,
     handleDeletePicked,
-    fileKeySelected: selectedFileId != null ? fileKey(selectedFileId) : null,
   };
 }

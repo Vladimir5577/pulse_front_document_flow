@@ -12,6 +12,7 @@ import {
   fetchFileGroupFoldersThunk,
 } from '@/redux/fileGroups/fileGroupsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
 import type {
   FileGroupFolderItem,
   FileGroupSummary,
@@ -77,18 +78,14 @@ export function FileGroupDropDialog({
 
   useEffect(() => {
     if (!isOpen || targetGroupId == null) return;
-    if (storedFolders !== undefined) return;
-    if (foldersLoadingByGroup[targetGroupId] || foldersErrorByGroup[targetGroupId]) return;
+    const fg = store.getState().fileGroups;
+    const cached = fg.foldersByGroup[targetGroupId] ?? fg.detailsById[targetGroupId]?.folders;
+    if (cached !== undefined || fg.foldersLoadingByGroup[targetGroupId]) return;
 
-    void dispatch(fetchFileGroupFoldersThunk(targetGroupId)).catch(() => undefined);
-  }, [
-    dispatch,
-    foldersErrorByGroup,
-    foldersLoadingByGroup,
-    isOpen,
-    storedFolders,
-    targetGroupId,
-  ]);
+    void dispatch(fetchFileGroupFoldersThunk(targetGroupId, { force: true })).catch(
+      () => undefined,
+    );
+  }, [dispatch, isOpen, targetGroupId]);
 
   const folders = storedFolders ?? EMPTY_FOLDERS;
   const flatFolders = useMemo(() => flattenFolderList(folders), [folders]);

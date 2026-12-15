@@ -72,6 +72,7 @@ type SidebarContextTarget =
 type FileGroupSidebarProps = {
   groups: readonly FileGroupSummary[];
   groupsLoading: boolean;
+  groupsError?: boolean;
   activeGroupId: number | null;
   activeFolders: readonly FileGroupFolderItem[] | null;
   activeIsOwner: boolean;
@@ -100,6 +101,7 @@ type FileGroupSidebarProps = {
   onDeleteGroupFolder: (group: FileGroupSummary, folderId: number, name: string) => void;
   onLeaveGroup: (group: FileGroupSummary) => void;
   onMobileShowContent: () => void;
+  onRetryGroups?: () => void;
 };
 
 function readDraggedKeys(
@@ -120,6 +122,7 @@ function readDraggedKeys(
 export function FileGroupSidebar({
   groups,
   groupsLoading,
+  groupsError = false,
   activeGroupId,
   activeFolders,
   activeIsOwner,
@@ -144,6 +147,7 @@ export function FileGroupSidebar({
   onDeleteGroupFolder,
   onLeaveGroup,
   onMobileShowContent,
+  onRetryGroups,
 }: FileGroupSidebarProps) {
   const dispatch = useAppDispatch();
   const {
@@ -727,6 +731,24 @@ export function FileGroupSidebar({
           </div>
         );
       }
+      if (!isActive && foldersErrorByGroup[group.id]) {
+        return (
+          <div className="flex items-center gap-2 py-1 pl-8 text-xs">
+            <span className="text-danger">Не удалось загрузить</span>
+            <button
+              className="text-accent hover:underline"
+              type="button"
+              onClick={() =>
+                void dispatch(fetchFileGroupFoldersThunk(group.id, { force: true })).catch(
+                  () => undefined,
+                )
+              }
+            >
+              Повторить
+            </button>
+          </div>
+        );
+      }
       return null;
     }
 
@@ -959,6 +981,15 @@ export function FileGroupSidebar({
             <Skeleton className="mt-3 h-4 w-28 rounded-full" />
             <Skeleton className="h-12 rounded-xl" />
             <Skeleton className="h-12 rounded-xl" />
+          </div>
+        ) : groupsError && groups.length === 0 ? (
+          <div className="border-separator/60 mx-1 flex flex-col items-start gap-2 rounded-xl border border-dashed px-3 py-3 text-xs">
+            <p className="text-danger">Не удалось загрузить список каталогов.</p>
+            {onRetryGroups ? (
+              <Button size="sm" variant="secondary" onPress={onRetryGroups}>
+                Повторить
+              </Button>
+            ) : null}
           </div>
         ) : (
           <div className="flex flex-col gap-5">
