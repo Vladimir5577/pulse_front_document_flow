@@ -18,7 +18,6 @@ const initialState: VoicemailState = {
   selectedId: null,
   selected: null,
   playedByUsers: [],
-  playsMessageId: null,
   playsLoading: false,
   playsError: null,
 };
@@ -87,19 +86,17 @@ const voicemailSlice = createSlice({
       state.items = state.items.map((row) => (row.id === action.payload ? bump(row) : row));
       if (state.selected?.id === action.payload) state.selected = bump(state.selected);
     },
-    voicemailPlaysFetch: (state, action: PayloadAction<number>) => {
+    voicemailPlaysFetch: (state) => {
       state.playsLoading = true;
       state.playsError = null;
-      state.playsMessageId = action.payload;
       state.playedByUsers = [];
     },
     voicemailPlaysFetched: (
       state,
-      action: PayloadAction<{ messageId: number; items: VoicemailPlay[] }>,
+      action: PayloadAction<VoicemailPlay[]>,
     ) => {
       state.playsLoading = false;
-      state.playsMessageId = action.payload.messageId;
-      state.playedByUsers = action.payload.items;
+      state.playedByUsers = action.payload;
     },
     voicemailPlaysFetchError: (state, action: PayloadAction<string>) => {
       state.playsLoading = false;

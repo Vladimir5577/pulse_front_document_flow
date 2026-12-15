@@ -1,9 +1,9 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
 import type { Key } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import {
   DOCUMENTS_FILTER_DEBOUNCE_MS,
@@ -19,18 +19,11 @@ import {
   ALL_VOICEMAIL_MAILBOXES,
   ALL_VOICEMAIL_STATUSES,
 } from './constants';
-import { useVoicemailLayout } from './hooks/useVoicemailLayout';
 import {
   EMPTY_VOICEMAIL_FILTERS,
   useVoicemailPageUrl,
   type VoicemailListFilters,
 } from './hooks/useVoicemailPageUrl';
-import {
-  VOICEMAIL_DETAIL_MIN_SIZE,
-  VOICEMAIL_DETAIL_PANEL_ID,
-  VOICEMAIL_LIST_PANEL_ID,
-  VOICEMAIL_RESIZABLE_AUTO_SAVE_ID,
-} from './utils';
 import { VoicemailDetailPanel } from './VoicemailDetailPanel';
 import { VoicemailList } from './VoicemailList';
 
@@ -40,8 +33,17 @@ export default function Voicemail() {
     (state) => state.voicemail,
   );
 
-  const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
-    useVoicemailLayout();
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   const {
     pageFromUrl,
     filtersFromUrl,
@@ -136,6 +138,11 @@ export default function Voicemail() {
     setListUrl(EMPTY_VOICEMAIL_FILTERS, 1);
   }, [setListUrl]);
 
+  const clearAdvancedFilters = useCallback(() => {
+    setSearchDraft('');
+    applyFilters({ search: '', dateFrom: '', dateTo: '' });
+  }, [applyFilters]);
+
   const handleStatusChange = useCallback(
     (key: Key) => {
       const next = String(key);
@@ -191,69 +198,39 @@ export default function Voicemail() {
       onStatusChange={handleStatusChange}
       onRefresh={() => void loadList()}
       onResetFilters={resetFilters}
+      onClearAdvancedFilters={clearAdvancedFilters}
       onPageChange={setPageInUrl}
     />
   );
 
-  const detail = selected ? (
-    <VoicemailDetailPanel
-      key={selected.id}
-      row={selected}
-      onClose={handleCloseDetail}
-    />
-  ) : null;
-
-  if (!isLg) {
-    if (selected) {
-      return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
-            {detail}
-          </div>
-        </div>
-      );
-    }
-    return list;
-  }
-
-  if (!selected) {
+  if (!isLg && selected) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        {list}
+        <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+          <VoicemailDetailPanel
+            key={selected.id}
+            row={selected}
+            onBack={handleCloseDetail}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={VOICEMAIL_RESIZABLE_AUTO_SAVE_ID}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={VOICEMAIL_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
-          minSize={100 - detailMaxSize}
-        >
-          {list}
-        </Resizable.Panel>
-        <Resizable.Handle
-          aria-label="Изменить ширину панели обращения"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={VOICEMAIL_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel app-scrollbar rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={detailDefaultSize}
-          maxSize={detailMaxSize}
-          minSize={VOICEMAIL_DETAIL_MIN_SIZE}
-        >
-          {detail}
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      {list}
+      {isLg && selected ? (
+        <AppAside widthKey="app-layout:aside-width:voicemail">
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <VoicemailDetailPanel
+              key={selected.id}
+              row={selected}
+              onClose={handleCloseDetail}
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

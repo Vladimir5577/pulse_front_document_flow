@@ -146,7 +146,7 @@ export const patchVoicemailMessage = (id: number, payload: VoicemailPatchPayload
 export const fetchVoicemailPlayedByUsers = (messageId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
-      dispatch(voicemailPlaysFetch(messageId));
+      dispatch(voicemailPlaysFetch());
       const pack = await apiFetch<VoicemailPlaysResponse>(
         `${VOICEMAIL_PREFIX}/messages/${messageId}/plays`,
         {
@@ -155,7 +155,7 @@ export const fetchVoicemailPlayedByUsers = (messageId: number) =>
           headers: authHeaders(getState().auth.accessToken),
         },
       );
-      dispatch(voicemailPlaysFetched({ messageId, items: pack.items }));
+      dispatch(voicemailPlaysFetched(pack.items));
     } catch (e: unknown) {
       dispatch(
         voicemailPlaysFetchError(

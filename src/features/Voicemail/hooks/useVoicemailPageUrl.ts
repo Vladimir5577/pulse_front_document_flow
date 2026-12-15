@@ -33,14 +33,14 @@ export const EMPTY_VOICEMAIL_FILTERS: VoicemailListFilters = {
   dateTo: '',
 };
 
-export function parseVoicemailPage(value: string | null): number {
+function parseVoicemailPage(value: string | null): number {
   if (!value) return 1;
   const page = Number.parseInt(value, 10);
   if (!Number.isFinite(page) || page < 1) return 1;
   return page;
 }
 
-export function parseVoicemailMessageId(value: string | null): number | null {
+function parseVoicemailMessageId(value: string | null): number | null {
   if (!value) return null;
   const id = Number.parseInt(value, 10);
   if (!Number.isFinite(id) || id <= 0) return null;
@@ -62,7 +62,7 @@ function parseMailbox(value: string | null): string {
   return value;
 }
 
-export function parseVoicemailFiltersFromUrl(
+function parseVoicemailFiltersFromUrl(
   params: URLSearchParams,
 ): VoicemailListFilters {
   return {
@@ -143,7 +143,6 @@ export function useVoicemailPageUrl() {
       if (
         filtersEqual(parseVoicemailFiltersFromUrl(searchParams), filters)
         && parseVoicemailPage(searchParams.get('page')) === page
-        && searchParams.get('message') === messageId
       ) {
         return;
       }

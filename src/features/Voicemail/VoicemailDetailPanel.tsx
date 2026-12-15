@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, CircleCheck, CircleXmark, Clock, Pause, Play, Plus } from '@gravity-ui/icons';
+import { ArrowDownToLine, ArrowLeft, CircleCheck, CircleXmark, Clock, Pause, Play, Plus } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Button, IconChevronRight, Slider, TextArea, TextField } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
@@ -69,11 +69,15 @@ const STATUS_SEGMENT_CLASS = {
 
 type VoicemailDetailPanelProps = {
   row: VoicemailRow;
-  onClose: () => void;
+  /** Узкий экран: карточка вместо списка, кнопка возвращает к нему. */
+  onBack?: () => void;
+  /** Широкий экран: шеврон закрывает правую панель. */
+  onClose?: () => void;
 };
 
 export function VoicemailDetailPanel({
   row,
+  onBack,
   onClose,
 }: VoicemailDetailPanelProps) {
   const dispatch = useAppDispatch();
@@ -126,18 +130,24 @@ export function VoicemailDetailPanel({
   };
 
   return (
-    <div className="documents-flow-detail-tabs documents-flow-detail-tabs--flush flex min-h-0 w-full flex-1 flex-col">
-      <div className="app-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-4">
+    <>
+      <div className="app-scrollbar flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-4">
         <div className="flex shrink-0 items-start gap-2">
-          <ButtonIcon
-            className="shrink-0"
-            label="Скрыть панель обращения"
-            size="sm"
-            variant="tertiary"
-            onPress={onClose}
-          >
-            <IconChevronRight className="size-4 max-xl:rotate-180" />
-          </ButtonIcon>
+          {onBack ? (
+            <ButtonIcon label="Вернуться к списку" size="sm" variant="ghost" onPress={onBack}>
+              <ArrowLeft className="size-5" />
+            </ButtonIcon>
+          ) : onClose ? (
+            <ButtonIcon
+              className="shrink-0"
+              label="Скрыть панель обращения"
+              size="sm"
+              variant="tertiary"
+              onPress={onClose}
+            >
+              <IconChevronRight className="size-4" />
+            </ButtonIcon>
+          ) : null}
           <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
             <ButtonCopy
               className="shrink-0"
@@ -328,7 +338,7 @@ export function VoicemailDetailPanel({
           onOpenChange={setPlaysOpen}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

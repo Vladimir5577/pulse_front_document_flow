@@ -2,14 +2,15 @@
 
 import { ArrowRotateRight, Funnel, FunnelXmark, Xmark } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Chip, Label, ListBox, SearchField, Select } from '@heroui/react';
+import { Chip, Label, ListBox, Select } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { Pagination } from '@/components/Pagination';
 import { DocumentsFlowDateFilter } from '@/features/DocumentsFlow/DocumentsFlowDateFilter';
-import { cn, formatDate } from '@/lib/utils';
+import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { formatDate } from '@/lib/utils';
 import type { VoicemailMailbox, VoicemailRow } from '@/types/features/voicemail';
 
 import {
@@ -52,6 +53,7 @@ type VoicemailListProps = {
   onStatusChange: (key: Key) => void;
   onRefresh: () => void;
   onResetFilters: () => void;
+  onClearAdvancedFilters: () => void;
   onPageChange: (page: number) => void;
 };
 
@@ -79,6 +81,7 @@ export function VoicemailList({
   onStatusChange,
   onRefresh,
   onResetFilters,
+  onClearAdvancedFilters,
   onPageChange,
 }: VoicemailListProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -98,18 +101,8 @@ export function VoicemailList({
       return;
     }
     setFiltersOpen(false);
-    if (searchDraft) onSearchDraftChange('');
-    if (dateFrom) onDateFromChange('');
-    if (dateTo) onDateToChange('');
-  }, [
-    dateFrom,
-    dateTo,
-    onDateFromChange,
-    onDateToChange,
-    onSearchDraftChange,
-    panelOpen,
-    searchDraft,
-  ]);
+    if (advancedCount > 0) onClearAdvancedFilters();
+  }, [advancedCount, onClearAdvancedFilters, panelOpen]);
 
   const clearChip = useCallback(
     (key: 'search' | 'dateFrom' | 'dateTo') => {
@@ -121,18 +114,8 @@ export function VoicemailList({
   );
 
   return (
-    <div
-      className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-        selectedId != null ? 'pr-0' : 'md:pr-6',
-      )}
-    >
-      <Widget
-        className={cn(
-          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          selectedId != null && 'rounded-e-none',
-        )}
-      >
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <div className="w-full min-w-0 sm:w-64">
             <Select
@@ -210,19 +193,12 @@ export function VoicemailList({
             <div className="border-border bg-default/30 grid grid-cols-1 gap-3 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-3">
               <div className="flex flex-col gap-1.5">
                 <Label>Номер телефона</Label>
-                <SearchField
+                <DocumentsFlowTextFilter
                   aria-label="Номер телефона"
-                  variant="primary"
-                  className="w-full"
+                  placeholder="Номер телефона"
                   value={searchDraft}
                   onChange={onSearchDraftChange}
-                >
-                  <SearchField.Group className="w-full">
-                    <SearchField.SearchIcon />
-                    <SearchField.Input className="w-full" placeholder="Номер телефона" />
-                    <SearchField.ClearButton />
-                  </SearchField.Group>
-                </SearchField>
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Дата от</Label>
