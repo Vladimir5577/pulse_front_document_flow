@@ -351,6 +351,7 @@ export type DocumentsFlowState = {
   outDocuments: DocumentsFlowOutDocumentsState;
   incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;
   outgoingDetail: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
+  outgoingQuickPreview: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
   documentHistory: DocumentsFlowDetailState<DocumentRecipientHistoryResponse>;
 };
 

@@ -39,17 +39,16 @@ import {
   DocumentQuickPreviewModal,
   DocumentRowContextMenu,
   DocumentRowHoverPreview,
-  fetchAckPreviewSummary,
-  getCachedAckPreview,
-  invalidateDocumentPreviewCache,
   useTableRowInteractions,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ackPreviewDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
   fetchAckCategories,
   fetchAckMyDocuments,
+  fetchAckPreviewDocument,
   setAckDocumentStatus,
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckDocument } from '@/types/features/acknowledgment';
@@ -81,9 +80,11 @@ export function AcknowledgmentInboxList({
     myError,
     categories,
     document: storeDocument,
+    previewDocument,
+    previewDocumentRequestedId,
+    previewDocumentLoading,
     actionLoading,
   } = useAppSelector((state) => state.acknowledgment);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [tab, setTab] = useState<InboxTab>('pending');
   const [nameDraft, setNameDraft] = useState('');
@@ -93,8 +94,6 @@ export function AcknowledgmentInboxList({
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
   const [disagreeTarget, setDisagreeTarget] = useState<AckDocument | null>(null);
   const [disagreeComment, setDisagreeComment] = useState('');
-  const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
-  const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -132,55 +131,21 @@ export function AcknowledgmentInboxList({
 
   useEffect(() => {
     if (activePreviewDocId == null) {
-      setLoadingPreviewId(null);
+      dispatch(ackPreviewDocumentCleared());
       return;
     }
-    if (storeDocument?.id === activePreviewDocId || getCachedAckPreview(activePreviewDocId)) {
-      setLoadingPreviewId(null);
+    if (storeDocument?.id === activePreviewDocId) {
       return;
     }
 
     const controller = new AbortController();
-    setLoadingPreviewId(activePreviewDocId);
-
-    void fetchAckPreviewSummary(activePreviewDocId, accessToken, controller.signal)
-      .then((detail) => {
-        if (controller.signal.aborted) return;
-        if (detail) {
-          setPreviewDetails((prev) => ({ ...prev, [activePreviewDocId]: detail }));
-        }
-      })
-      .catch(() => {
-        // Ошибка игнорируется: используется fallback из строки списка
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoadingPreviewId((prev) => (prev === activePreviewDocId ? null : prev));
-        }
-      });
+    void dispatch(fetchAckPreviewDocument(activePreviewDocId, controller.signal));
 
     return () => {
       controller.abort();
+      dispatch(ackPreviewDocumentCleared());
     };
-  }, [accessToken, activePreviewDocId, storeDocument?.id]);
-
-  const resolveDetail = useCallback(
-    (docId: number): AckDocument | null => {
-      if (storeDocument?.id === docId) return storeDocument;
-      return getCachedAckPreview(docId) ?? previewDetails[docId] ?? null;
-    },
-    [previewDetails, storeDocument],
-  );
-
-  const clearCachedPreviewDetail = useCallback((docId: number) => {
-    invalidateDocumentPreviewCache('ack', docId);
-    setPreviewDetails((prev) => {
-      if (!(docId in prev)) return prev;
-      const next = { ...prev };
-      delete next[docId];
-      return next;
-    });
-  }, []);
+  }, [activePreviewDocId, dispatch, storeDocument?.id]);
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
@@ -190,12 +155,25 @@ export function AcknowledgmentInboxList({
   const quickPreviewData = useMemo(() => {
     if (!quickPreviewDoc) return null;
     const latestRow = visibleItems.find((item) => item.id === quickPreviewDoc.id) ?? quickPreviewDoc;
+    const detail =
+      storeDocument?.id === latestRow.id
+        ? storeDocument
+        : previewDocument?.id === latestRow.id
+          ? previewDocument
+          : null;
     return buildAckInboxPreviewData(
       latestRow,
-      resolveDetail(latestRow.id),
-      loadingPreviewId === latestRow.id,
+      detail,
+      detail === null && previewDocumentLoading && previewDocumentRequestedId === latestRow.id,
     );
-  }, [loadingPreviewId, quickPreviewDoc, resolveDetail, visibleItems]);
+  }, [
+    previewDocument,
+    previewDocumentLoading,
+    previewDocumentRequestedId,
+    quickPreviewDoc,
+    storeDocument,
+    visibleItems,
+  ]);
 
   const handleSelectRow = useCallback(
     (documentId: number) => {
@@ -209,7 +187,6 @@ export function AcknowledgmentInboxList({
     async (doc: AckDocument, status: 'ACKNOWLEDGED' | 'LATER') => {
       try {
         await dispatch(setAckDocumentStatus(doc.id, status));
-        clearCachedPreviewDetail(doc.id);
         toast.success('Отметка сохранена', {
           description:
             status === 'LATER'
@@ -220,7 +197,7 @@ export function AcknowledgmentInboxList({
         // apiFetch показал тост
       }
     },
-    [clearCachedPreviewDetail, dispatch],
+    [dispatch],
   );
 
   const handleDisagreeSubmit = async () => {
@@ -235,7 +212,6 @@ export function AcknowledgmentInboxList({
 
     try {
       await dispatch(setAckDocumentStatus(disagreeTarget.id, 'DISAGREED', trimmed));
-      clearCachedPreviewDetail(disagreeTarget.id);
       setDisagreeTarget(null);
       setDisagreeComment('');
       toast.success('Отметка сохранена', {

@@ -120,6 +120,11 @@ export interface AcknowledgmentState {
   adminDocumentLoading: boolean;
   adminDocumentError: string | null;
 
+  /** Отдельный слот для модалки «Быстрый просмотр карточки», чтобы не затирать правую панель. */
+  previewDocument: AckDocument | null;
+  previewDocumentRequestedId: number | null;
+  previewDocumentLoading: boolean;
+
   reportItems: AckReportRow[];
   reportTotal: number;
   reportPage: number;

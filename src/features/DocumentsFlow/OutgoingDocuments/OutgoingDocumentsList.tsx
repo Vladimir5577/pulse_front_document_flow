@@ -21,18 +21,20 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setOutgoingPage } from '@/redux/documentsFlow/documentsFlowSlice';
+import {
+  resetOutgoingQuickPreview,
+  setOutgoingPage,
+} from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   deleteOutgoingDocument,
   fetchOutgoingDocument,
+  fetchOutgoingDocumentSnapshot,
   fetchOutgoingDocuments,
+  fetchOutgoingQuickPreview,
   publishOutgoingDocument,
   updateOutgoingDocument,
 } from '@/redux/documentsFlow/documentsFlowThunk';
-import type {
-  DocumentListItemDto,
-  OutgoingDocumentDetailResponse,
-} from '@/types/features/documentsFlow';
+import type { DocumentListItemDto } from '@/types/features/documentsFlow';
 
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { OUTGOING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/outgoingDocumentsGridColumns';
@@ -45,9 +47,6 @@ import {
   DocumentQuickPreviewModal,
   DocumentRowContextMenu,
   DocumentRowHoverPreview,
-  fetchOutgoingPreviewSummary,
-  getCachedOutgoingPreview,
-  invalidateDocumentPreviewCache,
   useTableRowInteractions,
 } from '../DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
@@ -74,17 +73,15 @@ export function OutgoingDocumentsList({
   const outgoingDetailData = useAppSelector(
     (state) => state.documentsFlow.outgoingDetail.data,
   );
+  const outgoingQuickPreview = useAppSelector(
+    (state) => state.documentsFlow.outgoingQuickPreview,
+  );
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const isAdmin = useAppSelector(
     (state) => state.auth.user?.roles.includes('ROLE_ADMIN') ?? false,
   );
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [quickPreviewRow, setQuickPreviewRow] = useState<DocumentListItemDto | null>(null);
-  const [cachedDetails, setCachedDetails] = useState<
-    Record<number, OutgoingDocumentDetailResponse>
-  >({});
-  const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
 
   const { nameDraft, setNameDraft, handleRefresh } = useOutgoingDocumentsAutoFilter();
 
@@ -138,59 +135,21 @@ export function OutgoingDocumentsList({
 
   useEffect(() => {
     if (activePreviewId == null) {
-      setLoadingPreviewId(null);
+      dispatch(resetOutgoingQuickPreview());
       return;
     }
     if (outgoingDetailData?.document.id === activePreviewId) {
-      setLoadingPreviewId(null);
-      return;
-    }
-    const existing = getCachedOutgoingPreview(activePreviewId);
-    if (existing) {
-      setCachedDetails((prev) =>
-        prev[activePreviewId] === existing ? prev : { ...prev, [activePreviewId]: existing },
-      );
-      setLoadingPreviewId(null);
       return;
     }
 
     const controller = new AbortController();
-    setLoadingPreviewId(activePreviewId);
-    void fetchOutgoingPreviewSummary(activePreviewId, accessToken, controller.signal)
-      .then((detail) => {
-        if (controller.signal.aborted) return;
-        if (detail) {
-          setCachedDetails((prev) => ({ ...prev, [activePreviewId]: detail }));
-        }
-        setLoadingPreviewId((prev) => (prev === activePreviewId ? null : prev));
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setLoadingPreviewId((prev) => (prev === activePreviewId ? null : prev));
-      });
+    void dispatch(fetchOutgoingQuickPreview(activePreviewId, controller.signal));
 
     return () => {
       controller.abort();
+      dispatch(resetOutgoingQuickPreview());
     };
-  }, [accessToken, activePreviewId, outgoingDetailData?.document.id]);
-
-  const resolveOutgoingDetail = useCallback(
-    (id: number): OutgoingDocumentDetailResponse | null => {
-      if (outgoingDetailData?.document.id === id) return outgoingDetailData;
-      return cachedDetails[id] ?? getCachedOutgoingPreview(id);
-    },
-    [cachedDetails, outgoingDetailData],
-  );
-
-  const invalidateOutgoingCache = useCallback((id: number) => {
-    invalidateDocumentPreviewCache('outgoing', id);
-    setCachedDetails((prev) => {
-      if (!(id in prev)) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  }, []);
+  }, [activePreviewId, dispatch, outgoingDetailData?.document.id]);
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
@@ -199,13 +158,23 @@ export function OutgoingDocumentsList({
 
   const quickPreviewData = useMemo(() => {
     if (!activeQuickPreviewRow) return null;
-    const detail = resolveOutgoingDetail(activeQuickPreviewRow.id);
+    const detail =
+      outgoingDetailData?.document.id === activeQuickPreviewRow.id
+        ? outgoingDetailData
+        : outgoingQuickPreview.data?.document.id === activeQuickPreviewRow.id
+          ? outgoingQuickPreview.data
+          : null;
     return buildOutgoingPreviewData(
       activeQuickPreviewRow,
       detail,
-      loadingPreviewId === activeQuickPreviewRow.id && detail === null,
+      outgoingQuickPreview.loading && detail === null,
     );
-  }, [activeQuickPreviewRow, loadingPreviewId, resolveOutgoingDetail]);
+  }, [
+    activeQuickPreviewRow,
+    outgoingDetailData,
+    outgoingQuickPreview.data,
+    outgoingQuickPreview.loading,
+  ]);
 
   const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
     const row = contextMenuRow?.item ?? null;
@@ -245,16 +214,18 @@ export function OutgoingDocumentsList({
         icon: PaperPlane,
         section: 'domain',
         onSelect: async () => {
-          let detail = resolveOutgoingDetail(row.id);
+          let detail =
+            outgoingDetailData?.document.id === row.id ? outgoingDetailData : null;
           if (!detail) {
-            detail = await fetchOutgoingPreviewSummary(row.id, accessToken);
-            if (detail) {
-              setCachedDetails((prev) => ({ ...prev, [row.id]: detail! }));
+            try {
+              detail = await dispatch(fetchOutgoingDocumentSnapshot(row.id));
+            } catch {
+              // apiFetch показал ошибку сети/сервера — не путаем с отсутствием получателей
+              return;
             }
           }
-          const doc = detail?.document ?? row;
-          const participantsCount =
-            (detail?.executors.length ?? 0) + (detail?.recipients.length ?? 0);
+          const doc = detail.document;
+          const participantsCount = detail.executors.length + detail.recipients.length;
           const organizationId = doc.organization?.id ?? 0;
 
           if (participantsCount === 0 || doc.name.trim() === '' || organizationId <= 0) {
@@ -286,7 +257,6 @@ export function OutgoingDocumentsList({
             } else {
               await dispatch(publishOutgoingDocument(row.id));
             }
-            invalidateOutgoingCache(row.id);
             if (row.id === selectedDocumentId) {
               void dispatch(fetchOutgoingDocument(row.id));
             }
@@ -316,7 +286,6 @@ export function OutgoingDocumentsList({
           if (!nextName || nextName === row.name) return;
           try {
             await dispatch(updateOutgoingDocument(row.id, { name: nextName }));
-            invalidateOutgoingCache(row.id);
             toast.success('Документ переименован');
           } catch {
             // apiFetch toast
@@ -365,7 +334,6 @@ export function OutgoingDocumentsList({
           if (!ok) return;
           try {
             await dispatch(deleteOutgoingDocument(row.id));
-            invalidateOutgoingCache(row.id);
             toast.success('Документ удалён');
             if (row.id === selectedDocumentId) {
               onClearSelection?.();
@@ -379,17 +347,15 @@ export function OutgoingDocumentsList({
 
     return actions;
   }, [
-    accessToken,
     confirmDialog,
     contextMenuRow,
     currentUserId,
     dispatch,
-    invalidateOutgoingCache,
     isAdmin,
     onClearSelection,
     onSelectDocument,
+    outgoingDetailData,
     promptDialog,
-    resolveOutgoingDetail,
     selectedDocumentId,
   ]);
 

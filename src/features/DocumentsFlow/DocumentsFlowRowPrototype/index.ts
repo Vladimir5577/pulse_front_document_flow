@@ -14,14 +14,6 @@ export type {
 } from './prototypeTypes';
 
 export {
-  fetchAckPreviewSummary,
-  fetchOutgoingPreviewSummary,
-  getCachedAckPreview,
-  getCachedOutgoingPreview,
-  invalidateDocumentPreviewCache,
-} from './documentPreviewCache';
-
-export {
   buildAckAdminPreviewData,
   buildAckInboxPreviewData,
   buildIncomingPreviewData,

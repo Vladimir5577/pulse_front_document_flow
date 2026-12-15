@@ -32,15 +32,13 @@ import {
   DocumentQuickPreviewModal,
   DocumentRowContextMenu,
   DocumentRowHoverPreview,
-  fetchAckPreviewSummary,
-  getCachedAckPreview,
-  invalidateDocumentPreviewCache,
   useTableRowInteractions,
   type DocumentContextMenuAction,
 } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ackPreviewDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
   archiveAckDocument,
   createAckDocument,
@@ -48,6 +46,8 @@ import {
   fetchAckAdminDocuments,
   fetchAckAdminReport,
   fetchAckCategories,
+  fetchAckDocumentSnapshot,
+  fetchAckPreviewDocument,
   publishAckDocument,
   uploadAckDocumentFile,
 } from '@/redux/acknowledgment/acknowledgmentThunk';
@@ -80,10 +80,12 @@ export function AcknowledgmentAdminList({
     adminLoading,
     adminError,
     adminDocument: storeDocument,
+    previewDocument,
+    previewDocumentRequestedId,
+    previewDocumentLoading,
     categories,
     actionLoading,
   } = useAppSelector((state) => state.acknowledgment);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [nameDraft, setNameDraft] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -100,8 +102,6 @@ export function AcknowledgmentAdminList({
   const [creating, setCreating] = useState(false);
 
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
-  const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
-  const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -136,55 +136,21 @@ export function AcknowledgmentAdminList({
 
   useEffect(() => {
     if (activePreviewDocId == null) {
-      setLoadingPreviewId(null);
+      dispatch(ackPreviewDocumentCleared());
       return;
     }
-    if (storeDocument?.id === activePreviewDocId || getCachedAckPreview(activePreviewDocId)) {
-      setLoadingPreviewId(null);
+    if (storeDocument?.id === activePreviewDocId) {
       return;
     }
 
     const controller = new AbortController();
-    setLoadingPreviewId(activePreviewDocId);
-
-    void fetchAckPreviewSummary(activePreviewDocId, accessToken, controller.signal)
-      .then((detail) => {
-        if (controller.signal.aborted) return;
-        if (detail) {
-          setPreviewDetails((prev) => ({ ...prev, [activePreviewDocId]: detail }));
-        }
-      })
-      .catch(() => {
-        // Ошибка игнорируется: используется fallback из строки списка
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoadingPreviewId((prev) => (prev === activePreviewDocId ? null : prev));
-        }
-      });
+    void dispatch(fetchAckPreviewDocument(activePreviewDocId, controller.signal));
 
     return () => {
       controller.abort();
+      dispatch(ackPreviewDocumentCleared());
     };
-  }, [accessToken, activePreviewDocId, storeDocument?.id]);
-
-  const resolveDetail = useCallback(
-    (docId: number): AckDocument | null => {
-      if (storeDocument?.id === docId) return storeDocument;
-      return getCachedAckPreview(docId) ?? previewDetails[docId] ?? null;
-    },
-    [previewDetails, storeDocument],
-  );
-
-  const clearCachedPreviewDetail = useCallback((docId: number) => {
-    invalidateDocumentPreviewCache('ack', docId);
-    setPreviewDetails((prev) => {
-      if (!(docId in prev)) return prev;
-      const next = { ...prev };
-      delete next[docId];
-      return next;
-    });
-  }, []);
+  }, [activePreviewDocId, dispatch, storeDocument?.id]);
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
@@ -194,12 +160,25 @@ export function AcknowledgmentAdminList({
   const quickPreviewData = useMemo(() => {
     if (!quickPreviewDoc) return null;
     const latestRow = visibleItems.find((item) => item.id === quickPreviewDoc.id) ?? quickPreviewDoc;
+    const detail =
+      storeDocument?.id === latestRow.id
+        ? storeDocument
+        : previewDocument?.id === latestRow.id
+          ? previewDocument
+          : null;
     return buildAckAdminPreviewData(
       latestRow,
-      resolveDetail(latestRow.id),
-      loadingPreviewId === latestRow.id,
+      detail,
+      detail === null && previewDocumentLoading && previewDocumentRequestedId === latestRow.id,
     );
-  }, [loadingPreviewId, quickPreviewDoc, resolveDetail, visibleItems]);
+  }, [
+    previewDocument,
+    previewDocumentLoading,
+    previewDocumentRequestedId,
+    quickPreviewDoc,
+    storeDocument,
+    visibleItems,
+  ]);
 
   const handleSelectRow = useCallback(
     (documentId: number) => {
@@ -213,12 +192,12 @@ export function AcknowledgmentAdminList({
     if (!contextMenuRow) return [];
     const doc = contextMenuRow.item;
     const life = ackLifecycle(doc);
-    const cachedDetail = resolveDetail(doc.id);
+    const openDetail = storeDocument?.id === doc.id ? storeDocument : null;
     const knownFilesCount = Math.max(
       doc.filesCount ?? 0,
       doc.files?.length ?? 0,
-      cachedDetail?.filesCount ?? 0,
-      cachedDetail?.files?.length ?? 0,
+      openDetail?.filesCount ?? 0,
+      openDetail?.files?.length ?? 0,
     );
 
     const actions: DocumentContextMenuAction[] = [
@@ -256,11 +235,13 @@ export function AcknowledgmentAdminList({
         disabled: actionLoading,
         onSelect: async () => {
           let filesCount = knownFilesCount;
-          if (filesCount === 0 && !cachedDetail) {
-            const fetched = await fetchAckPreviewSummary(doc.id, accessToken).catch(() => null);
-            if (fetched) {
-              setPreviewDetails((prev) => ({ ...prev, [doc.id]: fetched }));
+          if (filesCount === 0 && !openDetail) {
+            try {
+              const fetched = await dispatch(fetchAckDocumentSnapshot(doc.id));
               filesCount = Math.max(fetched.filesCount ?? 0, fetched.files?.length ?? 0);
+            } catch {
+              // apiFetch показал ошибку сети/сервера — не путаем с отсутствием файла
+              return;
             }
           }
           if (filesCount === 0) {
@@ -280,7 +261,6 @@ export function AcknowledgmentAdminList({
           if (!ok) return;
           try {
             await dispatch(publishAckDocument(doc.id));
-            clearCachedPreviewDetail(doc.id);
             if (doc.id === selectedDocumentId) {
               void dispatch(fetchAckAdminReport(doc.id, { page: 1 }));
             }
@@ -335,7 +315,6 @@ export function AcknowledgmentAdminList({
           if (!ok) return;
           try {
             await dispatch(deleteAckDocument(doc.id));
-            clearCachedPreviewDetail(doc.id);
             if (doc.id === selectedDocumentId) {
               onClearSelection?.();
             }
@@ -363,7 +342,6 @@ export function AcknowledgmentAdminList({
           if (!ok) return;
           try {
             await dispatch(archiveAckDocument(doc.id));
-            clearCachedPreviewDetail(doc.id);
             toast.success('Документ в архиве');
           } catch {
             // apiFetch
@@ -374,16 +352,14 @@ export function AcknowledgmentAdminList({
 
     return actions;
   }, [
-    accessToken,
     actionLoading,
-    clearCachedPreviewDetail,
     confirmDialog,
     contextMenuRow,
     dispatch,
     onClearSelection,
     onSelectDocument,
-    resolveDetail,
     selectedDocumentId,
+    storeDocument,
   ]);
 
   const handleRefresh = () => {

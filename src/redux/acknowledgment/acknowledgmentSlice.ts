@@ -42,6 +42,10 @@ const initialState: AcknowledgmentState = {
   adminDocumentLoading: false,
   adminDocumentError: null,
 
+  previewDocument: null,
+  previewDocumentRequestedId: null,
+  previewDocumentLoading: false,
+
   reportItems: [],
   reportTotal: 0,
   reportPage: 1,
@@ -188,6 +192,27 @@ const acknowledgmentSlice = createSlice({
       state.reportItems = [];
       state.reportTotal = 0;
     },
+    ackPreviewDocumentFetch: (state, action: PayloadAction<number>) => {
+      state.previewDocumentLoading = true;
+      state.previewDocumentRequestedId = action.payload;
+      if (state.previewDocument && state.previewDocument.id !== action.payload) {
+        state.previewDocument = null;
+      }
+    },
+    ackPreviewDocumentFetched: (state, action: PayloadAction<AckDocument>) => {
+      if (state.previewDocumentRequestedId !== action.payload.id) return;
+      state.previewDocumentLoading = false;
+      state.previewDocument = action.payload;
+    },
+    ackPreviewDocumentFetchError: (state, action: PayloadAction<number>) => {
+      if (state.previewDocumentRequestedId !== action.payload) return;
+      state.previewDocumentLoading = false;
+    },
+    ackPreviewDocumentCleared: (state) => {
+      state.previewDocument = null;
+      state.previewDocumentRequestedId = null;
+      state.previewDocumentLoading = false;
+    },
     ackAdminDocumentReplaced: (state, action: PayloadAction<AckDocument>) => {
       replaceAdminItem(state, action.payload);
       state.actionLoading = false;
@@ -279,6 +304,10 @@ export const {
   ackAdminDocumentFetched,
   ackAdminDocumentFetchError,
   ackAdminDocumentCleared,
+  ackPreviewDocumentFetch,
+  ackPreviewDocumentFetched,
+  ackPreviewDocumentFetchError,
+  ackPreviewDocumentCleared,
   ackAdminDocumentReplaced,
   ackAdminDocumentRemoved,
   ackAdminFileAdded,

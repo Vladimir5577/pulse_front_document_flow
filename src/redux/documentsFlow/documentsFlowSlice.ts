@@ -81,6 +81,11 @@ const initialState: DocumentsFlowState = {
     error: null,
     data: null,
   },
+  outgoingQuickPreview: {
+    loading: false,
+    error: null,
+    data: null,
+  },
   documentHistory: {
     loading: false,
     error: null,
@@ -309,6 +314,27 @@ const documentsFlowSlice = createSlice({
       state.outgoingDetail.error = null;
       state.outgoingDetail.data = null;
     },
+    outgoingQuickPreviewFetch: (state) => {
+      state.outgoingQuickPreview.loading = true;
+      state.outgoingQuickPreview.error = null;
+      state.outgoingQuickPreview.data = null;
+    },
+    outgoingQuickPreviewFetched: (
+      state,
+      action: PayloadAction<OutgoingDocumentDetailResponse>,
+    ) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.data = action.payload;
+    },
+    outgoingQuickPreviewFetchError: (state, action: PayloadAction<string>) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.error = action.payload;
+    },
+    resetOutgoingQuickPreview: (state) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.error = null;
+      state.outgoingQuickPreview.data = null;
+    },
     documentHistoryFetch: (state) => {
       state.documentHistory.loading = true;
       state.documentHistory.error = null;
@@ -367,6 +393,10 @@ export const {
   outgoingDetailFetched,
   outgoingDetailFetchError,
   resetOutgoingDetail,
+  outgoingQuickPreviewFetch,
+  outgoingQuickPreviewFetched,
+  outgoingQuickPreviewFetchError,
+  resetOutgoingQuickPreview,
   documentHistoryFetch,
   documentHistoryFetched,
   documentHistoryFetchError,

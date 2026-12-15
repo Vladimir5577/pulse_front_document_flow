@@ -46,13 +46,19 @@ import {
   outgoingListFetchError,
   outgoingDetailFetch,
   outgoingDetailFetchError,
+  outgoingQuickPreviewFetch,
+  outgoingQuickPreviewFetched,
+  outgoingQuickPreviewFetchError,
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
   removeIncomingExecutorRow,
   removeOutgoingListDocument,
 } from './documentsFlowSlice';
-import type { OutgoingDocumentDetailRaw } from './normalizeOutgoingDetail';
+import {
+  prepareOutgoingDetailResponse,
+  type OutgoingDocumentDetailRaw,
+} from './normalizeOutgoingDetail';
 import {
   syncIncomingFromDetailResponse,
   syncOutgoingFromDetailResponse,
@@ -478,6 +484,41 @@ export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(outgoingDetailFetchError(message));
       throw e;
+    }
+  };
+
+/** Read-only снимок исходящего без перезаписи однослотового `outgoingDetail` правой панели. */
+export const fetchOutgoingDocumentSnapshot = (
+  id: number,
+  options: { signal?: AbortSignal; silent?: boolean } = {},
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<OutgoingDocumentDetailResponse> => {
+    const raw = await apiFetch<OutgoingDocumentDetailRaw>(documentsFlowUrl(`/outgoing/${id}`), {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+      signal: options.signal,
+      isCustomErrorHandler: options.silent === true,
+    });
+    return prepareOutgoingDetailResponse(raw, null);
+  };
+
+/** Быстрый просмотр исходящего в модалке: отдельный слот `outgoingQuickPreview`, без влияния на правую панель. */
+export const fetchOutgoingQuickPreview = (id: number, signal?: AbortSignal) =>
+  async (dispatch: AppDispatch) => {
+    dispatch(outgoingQuickPreviewFetch());
+    try {
+      const normalized = await dispatch(
+        fetchOutgoingDocumentSnapshot(id, { signal, silent: true }),
+      );
+      if (signal?.aborted) return null;
+      dispatch(outgoingQuickPreviewFetched(normalized));
+      return normalized;
+    } catch (e: unknown) {
+      if (signal?.aborted || (e instanceof DOMException && e.name === 'AbortError')) return null;
+      const message = e instanceof Error ? e.message : 'An unknown error occurred';
+      dispatch(outgoingQuickPreviewFetchError(message));
+      return null;
     }
   };
 
