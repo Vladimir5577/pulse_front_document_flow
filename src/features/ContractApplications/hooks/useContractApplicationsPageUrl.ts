@@ -33,7 +33,7 @@ export const EMPTY_CONTRACT_APPLICATION_FILTERS: ContractApplicationFilters = {
   dateTo: '',
 };
 
-export function parseContractApplicationsPage(value: string | null): number {
+function parseContractApplicationsPage(value: string | null): number {
   if (!value) return 1;
   const page = Number.parseInt(value, 10);
   if (!Number.isFinite(page) || page < 1) return 1;
@@ -50,7 +50,7 @@ function parseDate(value: string | null): string {
   return value;
 }
 
-export function parseContractApplicationFiltersFromUrl(
+function parseContractApplicationFiltersFromUrl(
   params: URLSearchParams,
 ): ContractApplicationFilters {
   return {
@@ -129,7 +129,6 @@ export function useContractApplicationsPageUrl() {
       if (
         filtersEqual(parseContractApplicationFiltersFromUrl(searchParams), filters)
         && parseContractApplicationsPage(searchParams.get('page')) === page
-        && searchParams.get('application') === applicationId
       ) {
         return;
       }

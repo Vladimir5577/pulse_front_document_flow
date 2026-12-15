@@ -29,7 +29,6 @@ const initialState: ContractApplicationsState = {
   detailLoading: false,
   detailError: null,
   updateLoading: false,
-  updateError: null,
 };
 
 const contractApplicationsSlice = createSlice({
@@ -112,7 +111,6 @@ const contractApplicationsSlice = createSlice({
     },
     contractApplicationUpdate: (state) => {
       state.updateLoading = true;
-      state.updateError = null;
     },
     contractApplicationUpdated: (
       state,
@@ -129,9 +127,8 @@ const contractApplicationsSlice = createSlice({
           } : item,
       );
     },
-    contractApplicationUpdateError: (state, action: PayloadAction<string>) => {
+    contractApplicationUpdateError: (state) => {
       state.updateLoading = false;
-      state.updateError = action.payload;
     },
   },
 });
@@ -152,8 +149,4 @@ export const {
   contractApplicationUpdateError,
 } = contractApplicationsSlice.actions;
 
-export const {
-  actions: contractApplicationsActions,
-  reducer: contractApplicationsReducer,
-} = contractApplicationsSlice;
-export default contractApplicationsReducer;
+export default contractApplicationsSlice.reducer;

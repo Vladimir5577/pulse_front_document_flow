@@ -142,11 +142,7 @@ export const updateContractApplication = (
       dispatch(contractApplicationUpdated(responseData.data));
       return responseData.data;
     } catch (e: unknown) {
-      dispatch(
-        contractApplicationUpdateError(
-          e instanceof Error ? e.message : 'An unknown error occurred',
-        ),
-      );
+      dispatch(contractApplicationUpdateError());
       throw e;
     }
   };
