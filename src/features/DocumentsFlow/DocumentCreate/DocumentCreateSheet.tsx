@@ -1,7 +1,6 @@
 'use client';
 
 import { Calendar, Xmark } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,25 +16,25 @@ import {
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';
-import { apiFetch } from '@/lib/api';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { resolveDocumentOfficeTemplate } from '@/features/DocumentsFlow/documentOfficeTemplate';
-import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { store } from '@/redux/store';
 import {
   createOutgoingOfficeFile,
   uploadOutgoingDocumentAttachments,
 } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
-import { submitCreateDocument } from '@/redux/documentsFlow/documentsFlowThunk';
+import {
+  fetchDocumentsFlowOrganizations,
+  fetchDocumentTypeDefaultName,
+  submitCreateDocument,
+} from '@/redux/documentsFlow/documentsFlowThunk';
 import type {
   DocumentOfficeTemplate,
   DocumentTypeDto,
   DocumentUserBriefDto,
 } from '@/types/features/documentsFlow';
-import type { OrganizationsListResponse } from '@/types/features/organizations';
 
 import { DocumentCreateAttachments } from './DocumentCreateAttachments';
 import {
@@ -48,7 +47,6 @@ import {
 
 const SHEET_CONTENT_CLASS =
   'h-full w-screen max-w-none lg:w-[70vw] lg:max-w-[70vw]';
-const ORGANIZATIONS_PAGE_SIZE = 100;
 
 const PICKER_INSTRUCTION =
   'Выберите подразделение в дереве и отметьте сотрудников. Поиск по фамилии работает по всем пользователям (от 2 символов).';
@@ -88,9 +86,11 @@ export function DocumentCreateSheet({
 }: DocumentCreateSheetProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const userId = useAppSelector((state) => state.auth.user?.id);
   const submitting = useAppSelector((state) => state.documentsFlow.create.submitting);
+  const senderOrganizations = useAppSelector(
+    (state) => state.documentsFlow.senderOrganizations.items,
+  );
   const [working, setWorking] = useState(false);
   const busy = submitting || working;
   const restoredFromDraftRef = useRef(false);
@@ -101,8 +101,6 @@ export function DocumentCreateSheet({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [organizationId, setOrganizationId] = useState('');
-  const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
-  const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
   const [dueDate, setDueDate] = useState(getDefaultDueDate);
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
   const [recipients, setRecipients] = useState<DocumentUserBriefDto[]>([]);
@@ -123,8 +121,6 @@ export function DocumentCreateSheet({
     setTitle('');
     setDescription('');
     setOrganizationId('');
-    setSenderOrganizationLabel('');
-    setSelectedOrgKey(null);
     setDueDate(getDefaultDueDate());
     setExecutors([]);
     setRecipients([]);
@@ -138,8 +134,6 @@ export function DocumentCreateSheet({
     setTitle(draft.title);
     setDescription(draft.description);
     setOrganizationId(draft.organizationId);
-    setSenderOrganizationLabel(draft.senderOrganizationLabel);
-    setSelectedOrgKey(draft.selectedOrgKey);
     setDueDate(draft.dueDate || getDefaultDueDate());
     setExecutors(draft.executors);
     setRecipients(draft.recipients);
@@ -159,8 +153,6 @@ export function DocumentCreateSheet({
       title,
       description,
       organizationId,
-      senderOrganizationLabel,
-      selectedOrgKey: selectedOrgKey == null ? null : String(selectedOrgKey),
       dueDate,
       executors,
       recipients,
@@ -174,8 +166,6 @@ export function DocumentCreateSheet({
     expandedPickerKeys,
     organizationId,
     recipients,
-    selectedOrgKey,
-    senderOrganizationLabel,
     title,
   ]);
 
@@ -240,18 +230,7 @@ export function DocumentCreateSheet({
     let cancelled = false;
     const typeId = documentType.id;
 
-    const token = store.getState().auth.accessToken;
-
-    void apiFetch<{ name: string; nextNumber: number }>(
-      documentsFlowUrl(`/types/${typeId}/default-name`),
-      {
-        method: 'GET',
-        cache: 'no-store',
-        credentials: 'include',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        isCustomErrorHandler: true,
-      },
-    )
+    void dispatch(fetchDocumentTypeDefaultName(typeId))
       .then((response) => {
         if (cancelled || restoredFromDraftRef.current || titleEditedRef.current) return;
         const suggested = response.name?.trim();
@@ -267,7 +246,7 @@ export function DocumentCreateSheet({
     return () => {
       cancelled = true;
     };
-  }, [applyDraft, documentType?.id, isOpen, resetForm, userId]);
+  }, [applyDraft, dispatch, documentType?.id, isOpen, resetForm, userId]);
 
   useEffect(() => {
     if (!isOpen || !context || restoredFromDraftRef.current) return;
@@ -275,55 +254,32 @@ export function DocumentCreateSheet({
     const org = context.organization;
     if (org) {
       setOrganizationId(String(org.id));
-      setSenderOrganizationLabel(org.name);
-      setSelectedOrgKey(String(org.id));
       return;
     }
 
     setOrganizationId('');
-    setSenderOrganizationLabel('Сторонняя');
-    setSelectedOrgKey(null);
   }, [context, isOpen]);
 
   useEffect(() => {
     if (!isOpen || !isAdmin) return;
+    void dispatch(fetchDocumentsFlowOrganizations()).catch(() => {
+      // список организаций нужен только для автоподстановки у админа
+    });
+  }, [dispatch, isAdmin, isOpen]);
 
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const data = await apiFetch<OrganizationsListResponse>(
-          `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
-          {
-            method: 'GET',
-            credentials: 'include',
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-
-        if (cancelled) return;
-
-        if (
-          !restoredFromDraftRef.current &&
-          !context?.organization &&
-          data.organizations.length > 0
-        ) {
-          const firstOrg = data.organizations[0];
-          setSelectedOrgKey(String(firstOrg.id));
-          setOrganizationId(String(firstOrg.id));
-          setSenderOrganizationLabel(firstOrg.name);
-        }
-      } catch {
-        // список организаций нужен только для автоподстановки у админа
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, context?.organization, isAdmin, isOpen]);
+  useEffect(() => {
+    if (
+      !isOpen ||
+      !isAdmin ||
+      restoredFromDraftRef.current ||
+      context?.organization ||
+      senderOrganizations.length === 0
+    ) {
+      return;
+    }
+    const firstOrg = senderOrganizations[0];
+    setOrganizationId(String(firstOrg.id));
+  }, [context?.organization, documentType?.id, isAdmin, isOpen, senderOrganizations]);
 
   const sheetTitle = documentType?.name ? `Форма: ${documentType.name}` : 'Форма';
 

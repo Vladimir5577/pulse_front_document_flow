@@ -1,8 +1,4 @@
 export type {
-  DocumentContextMenuAction,
-  DocumentContextMenuChip,
-  DocumentContextMenuChipGroup,
-  DocumentContextMenuSection,
   DocumentPreviewBadge,
   DocumentPreviewCoverage,
   DocumentPreviewData,
@@ -11,7 +7,7 @@ export type {
   DocumentPreviewFile,
   DocumentPreviewParticipant,
   DocumentTableKind,
-} from './prototypeTypes';
+} from './types';
 
 export {
   buildAckAdminPreviewData,
@@ -21,14 +17,9 @@ export {
 } from './buildDocumentPreviewData';
 
 export { DocumentRowHoverPreview } from './DocumentRowHoverPreview';
-export {
-  DocumentRowContextMenu,
-  type ContextMenuAnchorRect,
-} from './DocumentRowContextMenu';
 export { DocumentQuickPreviewModal } from './DocumentQuickPreviewModal';
 
 export {
-  copyTextToClipboard,
   useTableRowInteractions,
   type ContextMenuRowState,
   type HoveredRowState,

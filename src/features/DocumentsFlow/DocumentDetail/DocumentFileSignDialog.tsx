@@ -12,13 +12,14 @@ import {
   type PointerEvent,
 } from 'react';
 
+import { signedAttachmentPath } from '@/features/DocumentsFlow/documentAttachmentUtils';
+import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
 import {
   confirmAttachmentSignPassword,
   fetchAttachmentSignatures,
   signAttachment,
-  signedAttachmentPath,
-} from '@/features/DocumentsFlow/documentAttachmentUtils';
-import { downloadAuthedFile, fetchAuthedBlob } from '@/lib/download';
+} from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import { useAppDispatch } from '@/redux/hooks';
 import type { DocumentFileSignatureDto } from '@/types/features/documentsFlow';
 
 import { formatDateTime } from './documentDetailUtils';
@@ -64,6 +65,7 @@ export function DocumentFileSignDialog({
   isOpen,
   onOpenChange,
 }: DocumentFileSignDialogProps) {
+  const dispatch = useAppDispatch();
   const [pagesEl, setPagesEl] = useState<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
@@ -85,11 +87,11 @@ export function DocumentFileSignDialog({
 
   useEffect(() => {
     if (!isOpen || !passwordOk) return;
-    void fetchAttachmentSignatures(documentId, fileId).then(
+    void dispatch(fetchAttachmentSignatures(documentId, fileId)).then(
       setSignatures,
       () => undefined,
     );
-  }, [documentId, fileId, isOpen, passwordOk]);
+  }, [dispatch, documentId, fileId, isOpen, passwordOk]);
 
   useEffect(() => {
     if (!isOpen || !passwordOk || !pagesEl) return;
@@ -173,7 +175,7 @@ export function DocumentFileSignDialog({
     if (!password || checking) return;
     setChecking(true);
     try {
-      await confirmAttachmentSignPassword(documentId, fileId, password);
+      await dispatch(confirmAttachmentSignPassword(documentId, fileId, password));
       setPasswordOk(true);
     } catch {
       // apiFetch показывает toast
@@ -222,12 +224,14 @@ export function DocumentFileSignDialog({
     hidePreview();
     const { x, y } = stampBoxOnCanvas(canvas, event.clientX, event.clientY);
     void run(() =>
-      signAttachment(documentId, fileId, {
-        page: Number(canvas.dataset.page),
-        x,
-        y,
-        password,
-      }),
+      dispatch(
+        signAttachment(documentId, fileId, {
+          page: Number(canvas.dataset.page),
+          x,
+          y,
+          password,
+        }),
+      ),
     );
   };
 

@@ -29,20 +29,19 @@ import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import {
   buildAckInboxPreviewData,
-  copyTextToClipboard,
   DocumentQuickPreviewModal,
-  DocumentRowContextMenu,
   DocumentRowHoverPreview,
   useTableRowInteractions,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+} from '@/features/DocumentsFlow/DocumentsFlowRow';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ackPreviewDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
@@ -222,10 +221,10 @@ export function AcknowledgmentInboxList({
     }
   };
 
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     if (!contextMenuRow) return [];
     const doc = contextMenuRow.item;
-    const actions: DocumentContextMenuAction[] = [
+    const actions: ContextMenuAction[] = [
       {
         id: 'open-panel',
         label: 'Открыть в правой панели',
@@ -502,7 +501,7 @@ export function AcknowledgmentInboxList({
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
-      <DocumentRowContextMenu
+      <ContextMenu
         isOpen={contextMenuRow !== null}
         position={contextMenuRow?.position ?? null}
         title={contextMenuRow ? `#${contextMenuRow.item.id} · ${contextMenuRow.item.title}` : undefined}

@@ -1,13 +1,10 @@
-import type { ComponentType } from 'react';
-
 import type { StatusChipColor } from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
 
 export type DocumentTableKind =
   | 'incoming'
   | 'outgoing'
   | 'acknowledgment-inbox'
-  | 'acknowledgment-admin'
-  | 'acknowledgment-categories';
+  | 'acknowledgment-admin';
 
 export type DocumentPreviewBadge = {
   id: string;
@@ -48,7 +45,6 @@ export type DocumentPreviewCoverage = {
   disagreed: number;
   later: number;
   pending: number;
-  audience?: string | null;
 };
 
 export type DocumentPreviewData = {
@@ -68,36 +64,6 @@ export type DocumentPreviewData = {
   participants?: DocumentPreviewParticipant[];
   files?: DocumentPreviewFile[];
   filesCount?: number;
-  commentsCount?: number;
   coverage?: DocumentPreviewCoverage | null;
   isLoadingDetails?: boolean;
-  warningNote?: string | null;
-};
-
-export type DocumentContextMenuSection = 'primary' | 'domain' | 'secondary' | 'danger';
-
-export type DocumentContextMenuAction = {
-  id: string;
-  label: string;
-  description?: string;
-  icon?: ComponentType<{ className?: string }>;
-  variant?: 'default' | 'danger';
-  disabled?: boolean;
-  section?: DocumentContextMenuSection;
-  onSelect: () => void | Promise<void>;
-};
-
-export type DocumentContextMenuChip = {
-  id: string;
-  label: string;
-  color: StatusChipColor;
-  isActive?: boolean;
-  disabled?: boolean;
-  onSelect: () => void | Promise<void>;
-};
-
-export type DocumentContextMenuChipGroup = {
-  id: string;
-  label: string;
-  items: DocumentContextMenuChip[];
 };

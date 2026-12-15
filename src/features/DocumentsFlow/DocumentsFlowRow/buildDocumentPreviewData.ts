@@ -29,7 +29,7 @@ import type {
   DocumentPreviewData,
   DocumentPreviewFieldTone,
   DocumentPreviewParticipant,
-} from './prototypeTypes';
+} from './types';
 
 function formatAuthor(user: DocumentUserBriefDto | null | undefined): string {
   if (!user?.fullName) return '—';
@@ -142,7 +142,6 @@ export function buildIncomingPreviewData(
       }))
       : undefined,
     filesCount: matchedDetail ? indexedFiles.length : undefined,
-    commentsCount: matchedDetail ? (matchedDetail.comments?.length ?? 0) : undefined,
   };
 }
 
@@ -219,7 +218,6 @@ export function buildOutgoingPreviewData(
       }))
       : undefined,
     filesCount: matchedDetail ? indexedFiles.length : undefined,
-    commentsCount: matchedDetail ? (matchedDetail.comments?.length ?? 0) : undefined,
     isLoadingDetails: !matchedDetail && isLoadingDetails,
   };
 }
@@ -370,7 +368,6 @@ export function buildAckAdminPreviewData(
         disagreed: stats.disagreed,
         later: stats.later,
         pending: stats.pending,
-        audience: ackAudienceLabel(doc.audience),
       }
       : null;
 

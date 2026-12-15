@@ -17,9 +17,11 @@ import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   resetOutgoingQuickPreview,
@@ -42,13 +44,10 @@ import { useDocumentsFlowBreakpoints } from '../DocumentsFlowDataGrid/useDocumen
 import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import {
   buildOutgoingPreviewData,
-  copyTextToClipboard,
-  type DocumentContextMenuAction,
   DocumentQuickPreviewModal,
-  DocumentRowContextMenu,
   DocumentRowHoverPreview,
   useTableRowInteractions,
-} from '../DocumentsFlowRowPrototype';
+} from '../DocumentsFlowRow';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
 import { useOutgoingDocumentsAutoFilter } from './useOutgoingDocumentsAutoFilter';
 
@@ -176,12 +175,12 @@ export function OutgoingDocumentsList({
     outgoingQuickPreview.loading,
   ]);
 
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     const row = contextMenuRow?.item ?? null;
     if (!row) return [];
 
     const isOwnerOrAdmin = row.createdBy?.id === currentUserId || isAdmin;
-    const actions: DocumentContextMenuAction[] = [
+    const actions: ContextMenuAction[] = [
       {
         id: 'open-panel',
         label: 'Открыть в правой панели',
@@ -449,7 +448,7 @@ export function OutgoingDocumentsList({
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuActions}
         isOpen={contextMenuRow !== null}
         position={contextMenuRow?.position ?? null}

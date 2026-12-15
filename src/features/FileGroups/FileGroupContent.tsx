@@ -28,7 +28,7 @@ import { ItemCard } from '@heroui-pro/react';
 import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { copyTextToClipboard } from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFileItem, FileGroupFolderItem } from './api';

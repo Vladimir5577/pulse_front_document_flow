@@ -64,17 +64,14 @@ import {
 
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import {
-  copyTextToClipboard,
-  DocumentRowContextMenu,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
 
@@ -561,7 +558,7 @@ export function FileGroupBrowser({
 
   const contextMenuModel = useMemo<{
     title: string;
-    actions: DocumentContextMenuAction[];
+    actions: ContextMenuAction[];
     targetKey: string | null;
   } | null>(() => {
     if (!contextMenu || !detail) return null;
@@ -2041,7 +2038,7 @@ export function FileGroupBrowser({
         />
       ) : null}
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuModel?.actions ?? []}
         isOpen={contextMenu !== null && contextMenuModel !== null}
         position={contextMenu?.position ?? null}

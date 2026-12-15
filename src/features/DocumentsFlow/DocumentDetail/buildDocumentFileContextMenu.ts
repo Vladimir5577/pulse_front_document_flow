@@ -11,11 +11,11 @@ import {
   TrashBin,
 } from '@gravity-ui/icons';
 
-import {
-  copyTextToClipboard,
-  type ContextMenuAnchorRect,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import type {
+  ContextMenuAction,
+  ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
+import { copyTextToClipboard } from '@/lib/clipboard';
 
 function openInNewTab(path: string) {
   window.open(path, '_blank', 'noopener,noreferrer');
@@ -69,8 +69,8 @@ export function buildDocumentFileContextMenuActions({
   onConvertToPdf,
   onRename,
   onDelete,
-}: BuildDocumentFileContextMenuParams): DocumentContextMenuAction[] {
-  const actions: DocumentContextMenuAction[] = [];
+}: BuildDocumentFileContextMenuParams): ContextMenuAction[] {
+  const actions: ContextMenuAction[] = [];
 
   if (canPreview && onPreview) {
     actions.push({

@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import {
+  ContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
 import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
@@ -16,10 +20,6 @@ import {
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import {
-  DocumentRowContextMenu,
-  type ContextMenuAnchorRect,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { cn, formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
@@ -336,7 +336,7 @@ export function DocumentChatFile({
         />
       ) : null}
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={activeMenuActions}
         anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
         isOpen={isMenuOpen}

@@ -26,10 +26,8 @@ import {
   TrashBin,
 } from '@gravity-ui/icons';
 
-import {
-  copyTextToClipboard,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import type { ContextMenuAction } from '@/components/ContextMenu';
+import { copyTextToClipboard } from '@/lib/clipboard';
 
 import type {
   FileGroupCreatableFormat,
@@ -96,7 +94,7 @@ export function buildFileContextMenuActions(params: {
   onWriters: () => void;
   onTogglePick: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     file,
@@ -128,7 +126,7 @@ export function buildFileContextMenuActions(params: {
   const editorUrl = `/file-groups/${group.id}/files/${file.id}/edit${folderQuery}`;
   const fileUrl = fileGroupFileLinkUrl(group, file);
 
-  const actions: DocumentContextMenuAction[] = [];
+  const actions: ContextMenuAction[] = [];
 
   if (canPreviewOffice) {
     actions.push({
@@ -286,7 +284,7 @@ export function buildFolderContextMenuActions(params: {
   onRename: () => void;
   onTogglePick: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     folder,
@@ -310,7 +308,7 @@ export function buildFolderContextMenuActions(params: {
 
   const folderUrl = fileGroupFolderUrl(group, folder.id);
 
-  const actions: DocumentContextMenuAction[] = [
+  const actions: ContextMenuAction[] = [
     {
       id: 'open',
       label: 'Открыть',
@@ -427,7 +425,7 @@ export function buildSelectionContextMenuActions(params: {
   onMove: () => void;
   onClearSelection: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     owner,
     canCopySelection,
@@ -438,7 +436,7 @@ export function buildSelectionContextMenuActions(params: {
     onDelete,
   } = params;
 
-  const actions: DocumentContextMenuAction[] = [];
+  const actions: ContextMenuAction[] = [];
 
   if (canCopySelection) {
     actions.push({
@@ -503,7 +501,7 @@ export function buildCanvasContextMenuActions(params: {
   onGoUp: () => void;
   onRefresh: () => void;
   onToggleSelectAll: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     panelFolderId,
@@ -525,7 +523,7 @@ export function buildCanvasContextMenuActions(params: {
   } = params;
 
   const currentUrl = fileGroupFolderUrl(group, panelFolderId);
-  const actions: DocumentContextMenuAction[] = [];
+  const actions: ContextMenuAction[] = [];
 
   if (canUpload) {
     actions.push({
@@ -653,7 +651,7 @@ export function buildSidebarGroupContextMenuActions(params: {
   onMembers: () => void;
   onDelete: () => void;
   onLeave: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     showChevron,
@@ -668,7 +666,7 @@ export function buildSidebarGroupContextMenuActions(params: {
   } = params;
 
   const path = fileGroupBasePath(group);
-  const actions: DocumentContextMenuAction[] = [
+  const actions: ContextMenuAction[] = [
     {
       id: 'open-group',
       label: 'Открыть',
@@ -770,7 +768,7 @@ export function buildSidebarFolderContextMenuActions(params: {
   onCreateSubfolder: () => void;
   onRename: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     folderId,
@@ -787,7 +785,7 @@ export function buildSidebarFolderContextMenuActions(params: {
   const canManage = Boolean(group.personal || group.isOwner);
   const folderUrl = fileGroupFolderUrl(group, folderId);
 
-  const actions: DocumentContextMenuAction[] = [
+  const actions: ContextMenuAction[] = [
     {
       id: 'open-folder',
       label: 'Открыть',
@@ -861,7 +859,7 @@ export function buildSidebarFolderContextMenuActions(params: {
 
 export function buildSidebarEmptyContextMenuActions(params: {
   onCreateGroup: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   return [
     {
       id: 'create-group',

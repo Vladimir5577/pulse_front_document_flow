@@ -1,6 +1,6 @@
 'use client';
 
-import { Chip, Separator, Spinner, Surface } from '@heroui/react';
+import { Chip, Separator, Surface } from '@heroui/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -15,7 +15,7 @@ import { cn, formatDateTimeHumanized, formatFileSize } from '@/lib/utils';
 import type {
   DocumentPreviewData,
   DocumentPreviewFieldTone,
-} from './prototypeTypes';
+} from './types';
 
 const VIEWPORT_PADDING = 12;
 const ANCHOR_GAP = 8;
@@ -118,8 +118,6 @@ export function DocumentRowHoverPreview({
     return null;
   }
 
-  const visibleParticipants = data.participants?.slice(0, 4) ?? [];
-  const hiddenParticipantsCount = Math.max(0, (data.participants?.length ?? 0) - visibleParticipants.length);
   const visibleFiles = data.files?.slice(0, 3) ?? [];
   const hiddenFilesCount = Math.max(0, (data.files?.length ?? 0) - visibleFiles.length);
 
@@ -243,69 +241,30 @@ export function DocumentRowHoverPreview({
             </div>
           ) : null}
 
-          {data.isLoadingDetails ? (
-            <div className="text-muted flex items-center gap-2 text-xs">
-              <Spinner size="sm" color="accent" />
-              <span>Загружаем сводку участников и файлов…</span>
-            </div>
-          ) : null}
-
-          {visibleParticipants.length > 0 ? (
-            <div className="flex flex-col gap-1">
-              <span className="text-muted text-[11px] font-medium">
-                Участники ({data.participants?.length ?? 0})
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {visibleParticipants.map((person) => (
-                  <Chip key={person.id} size="sm" variant="soft" color="default">
-                    <span className="max-w-[13rem] truncate">
-                      {person.name}
-                      {person.statusLabel ? ` · ${person.statusLabel}` : ''}
-                    </span>
-                  </Chip>
-                ))}
-                {hiddenParticipantsCount > 0 ? (
-                  <Chip size="sm" variant="soft" color="accent">
-                    +{hiddenParticipantsCount}
-                  </Chip>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {visibleFiles.length > 0 || (data.commentsCount ?? 0) > 0 ? (
+          {visibleFiles.length > 0 ? (
             <div className="flex flex-col gap-1">
               <div className="text-muted flex items-center justify-between text-[11px] font-medium">
                 <span>Вложения ({data.filesCount ?? data.files?.length ?? 0})</span>
-                {typeof data.commentsCount === 'number' && data.commentsCount > 0 ? (
-                  <span>Комментариев: {data.commentsCount}</span>
-                ) : null}
               </div>
-              {visibleFiles.length > 0 ? (
-                <ul className="flex flex-col gap-0.5 text-xs">
-                  {visibleFiles.map((file) => (
-                    <li
-                      key={file.key ?? file.id}
-                      className="text-foreground flex items-center justify-between gap-2"
-                    >
-                      <span className="truncate">{file.name}</span>
-                      {file.size != null ? (
-                        <span className="text-muted shrink-0 text-[11px] tabular-nums">
-                          {formatFileSize(file.size)}
-                        </span>
-                      ) : null}
-                    </li>
-                  ))}
-                  {hiddenFilesCount > 0 ? (
-                    <li className="text-muted text-[11px]">и ещё {hiddenFilesCount} файл.</li>
-                  ) : null}
-                </ul>
-              ) : null}
+              <ul className="flex flex-col gap-0.5 text-xs">
+                {visibleFiles.map((file) => (
+                  <li
+                    key={file.key ?? file.id}
+                    className="text-foreground flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate">{file.name}</span>
+                    {file.size != null ? (
+                      <span className="text-muted shrink-0 text-[11px] tabular-nums">
+                        {formatFileSize(file.size)}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+                {hiddenFilesCount > 0 ? (
+                  <li className="text-muted text-[11px]">и ещё {hiddenFilesCount} файл.</li>
+                ) : null}
+              </ul>
             </div>
-          ) : null}
-
-          {data.warningNote ? (
-            <p className="text-muted text-[11px] leading-snug">{data.warningNote}</p>
           ) : null}
         </div>
 

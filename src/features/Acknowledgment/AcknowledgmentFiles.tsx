@@ -13,6 +13,10 @@ import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import {
+  ContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
+import {
   buildDocumentFileContextMenuActions,
   readTriggerAnchorRect,
 } from '@/features/DocumentsFlow/DocumentDetail/buildDocumentFileContextMenu';
@@ -27,10 +31,6 @@ import {
   isDocumentPptxFile,
   isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
-import {
-  DocumentRowContextMenu,
-  type ContextMenuAnchorRect,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { downloadAuthedFile } from '@/lib/download';
 import { cn, formatDateTime, formatFileSize } from '@/lib/utils';
@@ -404,7 +404,7 @@ export function AcknowledgmentFiles({
         />
       ) : null}
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={activeMenuActions}
         anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
         isOpen={activeMenu !== null && activeMenuFile !== null}

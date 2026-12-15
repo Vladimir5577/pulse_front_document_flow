@@ -5,52 +5,53 @@ import { Chip, Label, Menu, Separator, Surface } from '@heroui/react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import {
-  getDocumentStatusChipClassName,
-  toHeroUiChipColor,
-} from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
-import '@/features/DocumentsFlow/DocumentDetail/documentStatusColors.css';
 import { cn } from '@/lib/utils';
 
 import type {
-  DocumentContextMenuAction,
-  DocumentContextMenuChipGroup,
-  DocumentContextMenuSection,
-} from './prototypeTypes';
+  ContextMenuAction,
+  ContextMenuAnchorRect,
+  ContextMenuChipGroup,
+  ContextMenuSection,
+} from './types';
+
+export type {
+  ContextMenuAction,
+  ContextMenuAnchorRect,
+  ContextMenuChip,
+  ContextMenuChipColor,
+  ContextMenuChipGroup,
+  ContextMenuSection,
+} from './types';
 
 const VIEWPORT_PADDING = 12;
 const ANCHOR_GAP = 6;
-const SECTION_ORDER: readonly DocumentContextMenuSection[] = [
+const SECTION_ORDER: readonly ContextMenuSection[] = [
   'primary',
   'domain',
   'secondary',
   'danger',
 ];
 
-export type ContextMenuAnchorRect = {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-};
+/** Гарантирует, что одновременно на экране открыто не более одного ContextMenu. */
+let activeContextMenu: { id: symbol; close: () => void } | null = null;
 
 type GroupedMenuSection = {
-  key: DocumentContextMenuSection;
-  items: DocumentContextMenuAction[];
+  key: ContextMenuSection;
+  items: ContextMenuAction[];
 };
 
-type DocumentRowContextMenuProps = {
+export type ContextMenuProps = {
   isOpen: boolean;
   position?: { x: number; y: number } | null;
   anchorRect?: ContextMenuAnchorRect | null;
   title?: string;
   subtitle?: string;
-  actions: DocumentContextMenuAction[];
-  chipGroup?: DocumentContextMenuChipGroup | null;
+  actions: ContextMenuAction[];
+  chipGroup?: ContextMenuChipGroup | null;
   onClose: () => void;
 };
 
-export function DocumentRowContextMenu({
+export function ContextMenu({
   isOpen,
   position = null,
   anchorRect = null,
@@ -59,9 +60,15 @@ export function DocumentRowContextMenu({
   actions,
   chipGroup,
   onClose,
-}: DocumentRowContextMenuProps) {
+}: ContextMenuProps) {
   const [mounted, setMounted] = useState(false);
   const menuWrapperRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   const [coords, setCoords] = useState<{ left: number; top: number; ready: boolean }>({
     left: 0,
     top: 0,
@@ -73,7 +80,7 @@ export function DocumentRowContextMenu({
   }, []);
 
   const sections = useMemo<GroupedMenuSection[]>(() => {
-    const grouped = new Map<DocumentContextMenuSection, DocumentContextMenuAction[]>();
+    const grouped = new Map<ContextMenuSection, ContextMenuAction[]>();
     for (const action of actions) {
       const section = action.section ?? 'primary';
       const list = grouped.get(section) ?? [];
@@ -87,7 +94,7 @@ export function DocumentRowContextMenu({
   }, [actions]);
 
   const actionById = useMemo(() => {
-    const map = new Map<string, DocumentContextMenuAction>();
+    const map = new Map<string, ContextMenuAction>();
     for (const action of actions) {
       map.set(action.id, action);
     }
@@ -191,11 +198,19 @@ export function DocumentRowContextMenu({
   useEffect(() => {
     if (!isOpen) return;
 
+    const myId = Symbol('ContextMenu');
+    const closeSelf = () => onCloseRef.current();
+
+    if (activeContextMenu && activeContextMenu.id !== myId) {
+      activeContextMenu.close();
+    }
+    activeContextMenu = { id: myId, close: closeSelf };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        closeSelf();
       }
     };
 
@@ -211,7 +226,7 @@ export function DocumentRowContextMenu({
       ) {
         return;
       }
-      onClose();
+      closeSelf();
     };
 
     const handleScroll = (event: Event) => {
@@ -219,11 +234,11 @@ export function DocumentRowContextMenu({
       if (target instanceof Node && menuWrapperRef.current?.contains(target)) {
         return;
       }
-      onClose();
+      closeSelf();
     };
 
     const handleBlur = () => {
-      onClose();
+      closeSelf();
     };
 
     window.addEventListener('keydown', handleKeyDown, true);
@@ -232,12 +247,15 @@ export function DocumentRowContextMenu({
     window.addEventListener('blur', handleBlur);
 
     return () => {
+      if (activeContextMenu?.id === myId) {
+        activeContextMenu = null;
+      }
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('pointerdown', handlePointerDown, true);
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (
     !mounted ||
@@ -254,7 +272,7 @@ export function DocumentRowContextMenu({
 
   const renderMenu = (menuSections: GroupedMenuSection[], autoFocusFirst: boolean) => (
     <Menu
-      aria-label={title ?? 'Контекстное меню документа'}
+      aria-label={title ?? 'Контекстное меню'}
       autoFocus={autoFocusFirst ? 'first' : undefined}
       disabledKeys={disabledKeys}
       onClose={onClose}
@@ -301,7 +319,7 @@ export function DocumentRowContextMenu({
   return createPortal(
     <div
       ref={menuWrapperRef}
-      data-documents-flow-context-menu="true"
+      data-context-menu="true"
       className={cn(
         'fixed z-40 w-max min-w-[15rem] max-w-[min(21rem,calc(100vw-24px))] transition-opacity duration-100',
         coords.ready ? 'opacity-100' : 'opacity-0',
@@ -359,10 +377,10 @@ export function DocumentRowContextMenu({
                       >
                         <Chip
                           className={cn(
-                            getDocumentStatusChipClassName(chip.color),
+                            chip.className,
                             chip.isActive && 'ring-1 ring-current/45 font-semibold',
                           )}
-                          color={toHeroUiChipColor(chip.color)}
+                          color={chip.color ?? 'default'}
                           size="sm"
                           variant="soft"
                         >

@@ -6,12 +6,9 @@ import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import {
-  DocumentRowContextMenu,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
@@ -101,7 +98,7 @@ export default function AcknowledgmentCategories() {
     }
   }, [confirmDialog, dispatch]);
 
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     if (!contextMenu) return [];
     const { category } = contextMenu;
     return [
@@ -256,7 +253,7 @@ export default function AcknowledgmentCategories() {
         </div>
       </InventorySheet>
 
-      <DocumentRowContextMenu
+      <ContextMenu
         isOpen={contextMenu !== null}
         position={contextMenu?.position ?? null}
         title={contextMenu ? `Категория: ${contextMenu.category.name}` : undefined}

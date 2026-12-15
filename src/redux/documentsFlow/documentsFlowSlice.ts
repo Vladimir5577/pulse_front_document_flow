@@ -20,6 +20,7 @@ import type {
   OutgoingDocumentsListResponse,
   DocumentsFlowPagination,
 } from '@/types/features/documentsFlow';
+import type { OrganizationListItem } from '@/types/features/organizations';
 
 function shrinkDocumentsPagination(
   pagination: DocumentsFlowPagination | null,
@@ -48,6 +49,11 @@ const initialState: DocumentsFlowState = {
     loaded: false,
     context: null,
     orgTreeNodes: [],
+  },
+  senderOrganizations: {
+    loading: false,
+    loaded: false,
+    items: [],
   },
   newIncomingCount: 0,
   inDocuments: {
@@ -140,12 +146,16 @@ const documentsFlowSlice = createSlice({
       state.picker.loading = false;
       state.picker.error = action.payload;
     },
-    resetPickerData: (state) => {
-      state.picker.loading = false;
-      state.picker.error = null;
-      state.picker.loaded = false;
-      state.picker.context = null;
-      state.picker.orgTreeNodes = [];
+    senderOrganizationsFetch: (state) => {
+      state.senderOrganizations.loading = true;
+    },
+    senderOrganizationsFetched: (state, action: PayloadAction<OrganizationListItem[]>) => {
+      state.senderOrganizations.loading = false;
+      state.senderOrganizations.loaded = true;
+      state.senderOrganizations.items = action.payload;
+    },
+    senderOrganizationsFetchError: (state) => {
+      state.senderOrganizations.loading = false;
     },
     incomingListFetch: (state) => {
       state.inDocuments.loading = true;
@@ -365,7 +375,9 @@ export const {
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
-  resetPickerData,
+  senderOrganizationsFetch,
+  senderOrganizationsFetched,
+  senderOrganizationsFetchError,
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,
@@ -403,9 +415,6 @@ export const {
   resetDocumentHistory,
 } = documentsFlowSlice.actions;
 
-export const {
-  actions: documentsFlowActions,
-  reducer: documentsFlowReducer,
-} = documentsFlowSlice;
+export const documentsFlowReducer = documentsFlowSlice.reducer;
 
 export default documentsFlowReducer;

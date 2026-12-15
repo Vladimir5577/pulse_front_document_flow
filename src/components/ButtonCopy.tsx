@@ -4,8 +4,8 @@ import { CheckDouble, Copy } from '@gravity-ui/icons';
 import { Button } from '@heroui/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { toast } from '@/components/Toast';
 import { ButtonIcon, type ButtonIconProps } from '@/components/ButtonIcon';
+import { copyTextToClipboard } from '@/lib/clipboard';
 
 const COPIED_RESET_MS = 2000;
 
@@ -52,22 +52,17 @@ export function ButtonCopy({
     },
     onPress: () => {
       if (!textToCopy) return;
-      void navigator.clipboard.writeText(textToCopy).then(
-        () => {
-          toast.success(successMessage);
-          setCopied(true);
-          if (resetTimeoutRef.current != null) {
-            window.clearTimeout(resetTimeoutRef.current);
-          }
-          resetTimeoutRef.current = window.setTimeout(() => {
-            setCopied(false);
-            resetTimeoutRef.current = null;
-          }, COPIED_RESET_MS);
-        },
-        () => {
-          toast.error('Не удалось скопировать');
-        },
-      );
+      void copyTextToClipboard(textToCopy, successMessage).then((copiedOk) => {
+        if (!copiedOk) return;
+        setCopied(true);
+        if (resetTimeoutRef.current != null) {
+          window.clearTimeout(resetTimeoutRef.current);
+        }
+        resetTimeoutRef.current = window.setTimeout(() => {
+          setCopied(false);
+          resetTimeoutRef.current = null;
+        }, COPIED_RESET_MS);
+      });
     },
     ...buttonProps,
   };

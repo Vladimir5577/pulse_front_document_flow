@@ -26,7 +26,7 @@ export function sortDocumentCreationStatuses(
 
 /**
  * Сырой ответ API.
- * GET detail отдаёт files/comments и статусы (массив или legacy `statusChoices`).
+ * GET detail отдаёт files/comments и статусы (`statusChoices` с бэка или `allowedDocumentStatuses`).
  * PUT /recipients статусы и вложения не присылает.
  */
 export type OutgoingDocumentDetailRaw = Omit<

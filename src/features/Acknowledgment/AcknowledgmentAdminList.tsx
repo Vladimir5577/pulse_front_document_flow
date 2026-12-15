@@ -21,6 +21,7 @@ import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
@@ -28,15 +29,13 @@ import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsF
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import {
   buildAckAdminPreviewData,
-  copyTextToClipboard,
   DocumentQuickPreviewModal,
-  DocumentRowContextMenu,
   DocumentRowHoverPreview,
   useTableRowInteractions,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+} from '@/features/DocumentsFlow/DocumentsFlowRow';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
 import { InventorySheet } from '@/features/Inventory/components/InventorySheet';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ackPreviewDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
@@ -188,7 +187,7 @@ export function AcknowledgmentAdminList({
     [dismissHoverPreview, onSelectDocument],
   );
 
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     if (!contextMenuRow) return [];
     const doc = contextMenuRow.item;
     const life = ackLifecycle(doc);
@@ -200,7 +199,7 @@ export function AcknowledgmentAdminList({
       openDetail?.files?.length ?? 0,
     );
 
-    const actions: DocumentContextMenuAction[] = [
+    const actions: ContextMenuAction[] = [
       {
         id: 'open-panel',
         label: 'Открыть в правой панели',
@@ -658,7 +657,7 @@ export function AcknowledgmentAdminList({
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
-      <DocumentRowContextMenu
+      <ContextMenu
         isOpen={contextMenuRow !== null}
         position={contextMenuRow?.position ?? null}
         title={contextMenuRow ? `#${contextMenuRow.item.id} · ${contextMenuRow.item.title}` : undefined}

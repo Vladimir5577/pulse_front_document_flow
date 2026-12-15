@@ -17,6 +17,10 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'reac
 
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import {
+  ContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
 import { DialogDocxPreview } from '@/components/DialogDocxPreview';
@@ -27,28 +31,24 @@ import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
 import { toast } from '@/components/Toast';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import {
-  convertAttachmentToPdf,
-  deleteOutgoingDocumentAttachment,
   downloadOutgoingDocumentAttachment,
   outgoingAttachmentDownloadPath,
-  renameOutgoingDocumentAttachment,
 } from '@/features/DocumentsFlow/documentAttachmentUtils';
 import {
   documentCommentFileDownloadPath,
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
-  renameDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import {
-  DocumentRowContextMenu,
-  type ContextMenuAnchorRect,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { cn, formatFileSize } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import {
+  convertAttachmentToPdf,
   createOutgoingOfficeFile,
+  deleteOutgoingDocumentAttachment,
+  renameOutgoingDocumentAttachment,
   uploadOutgoingDocumentAttachments,
 } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
+import { renameDocumentCommentFile } from '@/redux/documentsFlow/documentsFlowThunkComments';
 import {
   fetchIncomingDocument,
   fetchOutgoingDocument,
@@ -282,10 +282,12 @@ export function DocumentFilesSection({
     try {
       let finalFilename = filename;
       if (item.source === 'document') {
-        const renamed = await renameOutgoingDocumentAttachment(documentId, item.id, filename);
+        const renamed = await dispatch(
+          renameOutgoingDocumentAttachment(documentId, item.id, filename),
+        );
         finalFilename = renamed.filename;
       } else {
-        await renameDocumentCommentFile(documentId, item.id, filename);
+        await dispatch(renameDocumentCommentFile(documentId, item.id, filename));
       }
       await refreshFiles();
       toast.success(
@@ -313,7 +315,7 @@ export function DocumentFilesSection({
 
     setDeletingId(item.id);
     try {
-      await deleteOutgoingDocumentAttachment(documentId, item.id);
+      await dispatch(deleteOutgoingDocumentAttachment(documentId, item.id));
       await refreshFiles();
       toast.success('Файл удалён');
     } finally {
@@ -324,7 +326,7 @@ export function DocumentFilesSection({
   const handleConvertToPdf = async (item: DocumentIndexedFile) => {
     setConvertingId(item.id);
     try {
-      await convertAttachmentToPdf(documentId, item.id);
+      await dispatch(convertAttachmentToPdf(documentId, item.id));
       await refreshFiles();
       toast.success('PDF сохранён рядом', {
         description: 'Проверьте вёрстку перед подписанием.',
@@ -790,7 +792,7 @@ export function DocumentFilesSection({
         />
       ) : null}
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={activeMenuActions}
         anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
         isOpen={activeMenu !== null && activeMenuFile !== null}

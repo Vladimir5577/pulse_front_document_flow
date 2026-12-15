@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpRightFromSquare, Copy } from '@gravity-ui/icons';
-import { Button, Chip, Modal, Separator, Spinner } from '@heroui/react';
+import { Button, Chip, Modal, Spinner } from '@heroui/react';
 
 import {
   getDocumentStatusChipClassName,
@@ -11,7 +11,7 @@ import {
 import { DocumentTypeIcon } from '@/features/DocumentsFlow/DocumentTypeIcon';
 import { cn, formatDateTimeHumanized, formatFileSize } from '@/lib/utils';
 
-import type { DocumentPreviewData, DocumentPreviewFieldTone } from './prototypeTypes';
+import type { DocumentPreviewData, DocumentPreviewFieldTone } from './types';
 
 type DocumentQuickPreviewModalProps = {
   isOpen: boolean;
@@ -212,13 +212,6 @@ export function DocumentQuickPreviewModal({
                       ))}
                     </ul>
                   </div>
-                ) : null}
-
-                {data.warningNote ? (
-                  <>
-                    <Separator />
-                    <p className="text-muted text-xs leading-snug">{data.warningNote}</p>
-                  </>
                 ) : null}
               </Modal.Body>
 

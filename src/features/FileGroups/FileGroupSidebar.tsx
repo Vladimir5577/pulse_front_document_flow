@@ -26,11 +26,8 @@ import {
 } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import {
-  copyTextToClipboard,
-  DocumentRowContextMenu,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFolderItem, FileGroupSummary } from './api';
@@ -411,7 +408,7 @@ export function FileGroupSidebar({
 
   const contextMenuModel = useMemo<{
     title: string;
-    actions: DocumentContextMenuAction[];
+    actions: ContextMenuAction[];
     targetKey: string | null;
   } | null>(() => {
     if (!contextMenu) return null;
@@ -1129,7 +1126,7 @@ export function FileGroupSidebar({
         )}
       </div>
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuModel?.actions ?? []}
         isOpen={contextMenu !== null && contextMenuModel !== null}
         position={contextMenu?.position ?? null}
