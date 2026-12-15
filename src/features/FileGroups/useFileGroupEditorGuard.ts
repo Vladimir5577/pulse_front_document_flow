@@ -4,14 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 
 import { useAlert } from '@/components/Dialog';
-import { fetchFileGroup, type FileGroupDetail } from '@/features/FileGroups/api';
 import {
   buildFileGroupAccessNotice,
   isFileGroupAccessError,
   type FileGroupAccessEvent,
 } from '@/features/FileGroups/fileGroupAccessNotice';
 import { subscribeMercure } from '@/lib/mercure';
-import { useAppSelector } from '@/redux/hooks';
+import { fetchFileGroupDetail } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type { FileGroupDetail } from '@/types/features/fileGroups';
 
 type FileGroupRealtimeEvent = {
   type?: string;
@@ -61,6 +62,7 @@ type UseFileGroupEditorGuardOptions = {
 
 export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions) {
   const { groupId, fileId, backHref, initialGroupMeta, allowLeaveRef } = options;
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const alertDialog = useAlert();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
@@ -112,7 +114,9 @@ export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions)
         return true;
       }
       try {
-        const detail: FileGroupDetail = await fetchFileGroup(groupId, undefined, { silent: true });
+        const detail: FileGroupDetail = await dispatch(
+          fetchFileGroupDetail(groupId, undefined, { silent: true }),
+        );
         groupMetaRef.current = {
           name: detail.group.name,
           ownerName: detail.group.owner.fullName,
@@ -139,7 +143,7 @@ export function useFileGroupEditorGuard(options: UseFileGroupEditorGuardOptions)
         return false;
       }
     },
-    [backHref, fileId, groupId, leaveWithAccessNotice],
+    [backHref, dispatch, fileId, groupId, leaveWithAccessNotice],
   );
 
   useEffect(() => {

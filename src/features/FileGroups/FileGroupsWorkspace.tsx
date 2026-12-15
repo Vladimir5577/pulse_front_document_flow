@@ -1,6 +1,6 @@
 'use client';
 
-import { FolderOpen, Plus } from '@gravity-ui/icons';
+import { ArrowRotateRight, FolderOpen, Plus } from '@gravity-ui/icons';
 import { Button, useMediaQuery } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { Resizable } from '@heroui-pro/react/resizable';
@@ -9,28 +9,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import {
+  createFileGroupFolderThunk,
+  deleteFileGroupFolderThunk,
+  deleteFileGroupThunk,
+  fetchFileGroupDetail,
+  fetchFileGroupFoldersThunk,
+  fetchFileGroupsList,
+  leaveFileGroupThunk,
+  renameFileGroupFolderThunk,
+  renameFileGroupThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
+import type { FileGroupSummary } from '@/types/features/fileGroups';
 
-import {
-  createFileGroupFolder,
-  deleteFileGroup,
-  deleteFileGroupFolder,
-  fetchFileGroup,
-  fetchFileGroups,
-  leaveFileGroup,
-  renameFileGroup,
-  renameFileGroupFolder,
-  type FileGroupDetail,
-  type FileGroupSummary,
-} from './api';
 import { FileGroupBrowser } from './FileGroupBrowser';
-import {
-  getCachedFileGroupFolders,
-  getCachedFileGroups,
-  removeCachedFileGroup,
-  setCachedFileGroupDetail,
-  setCachedFileGroups,
-  updateCachedFileGroupSummary,
-} from './fileGroupCache';
 import { FileGroupCreateDialog } from './FileGroupCreateDialog';
 import { FileGroupDropDialog } from './FileGroupDropDialog';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
@@ -56,15 +50,17 @@ type FileGroupsWorkspaceProps = {
 };
 
 export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const isLg = useMediaQuery(LG_MEDIA);
 
-  const [groups, setGroups] = useState<FileGroupSummary[]>(() => getCachedFileGroups() ?? []);
-  const [groupsLoading, setGroupsLoading] = useState(() => getCachedFileGroups() === null);
+  const { groups, groupsLoaded, groupsLoading, groupsError, detailsById, foldersByGroup } =
+    useAppSelector((state) => state.fileGroups);
+
   const [createOpen, setCreateOpen] = useState(false);
-  const [sidebarMembersDetail, setSidebarMembersDetail] = useState<FileGroupDetail | null>(null);
+  const [sidebarMembersGroupId, setSidebarMembersGroupId] = useState<number | null>(null);
   const [mobileShowContent, setMobileShowContent] = useState(true);
   const [dropChoice, setDropChoice] = useState<{
     keys: string[];
@@ -78,13 +74,11 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
 
   const loadGroups = useCallback(async () => {
     try {
-      const next = await fetchFileGroups();
-      setCachedFileGroups(next);
-      setGroups(next);
-    } finally {
-      setGroupsLoading(false);
+      await dispatch(fetchFileGroupsList());
+    } catch {
+      // Ошибка сохранена в state.fileGroups.groupsError и показана через apiFetch
     }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     void loadGroups();
@@ -93,13 +87,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   // Пригласили, пока вкладка была открыта — подтягиваем список общих каталогов при возврате.
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void loadGroups();
+      if (document.visibilityState === 'visible') {
+        void loadGroups();
+      }
     };
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onVisible);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', onVisible);
     };
   }, [loadGroups]);
 
@@ -115,38 +109,9 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
 
   const basePath = initialGroupId != null ? `/file-groups/${initialGroupId}` : '/file-groups';
 
-  const handleGroupRemoved = useCallback((removedId: number) => {
-    setGroups((current) => {
-      const next = current.filter((item) => item.id !== removedId);
-      setCachedFileGroups(next);
-      return next;
-    });
-  }, []);
-
-  const handleGroupDetailSynced = useCallback((detail: FileGroupDetail) => {
-    setGroups((current) => {
-      const exists = current.some((item) => item.id === detail.group.id);
-      if (!exists) return current;
-      const next = current.map((item) =>
-        item.id === detail.group.id
-          ? {
-            ...item,
-            name: detail.group.name,
-            memberCount: detail.members.length,
-            folderCount: detail.folders.length,
-          }
-          : item,
-      );
-      setCachedFileGroups(next);
-      return next;
-    });
-  }, []);
-
   const catalog = useFileGroupCatalog({
     groupId: activeGroupId,
     basePath,
-    onGroupRemoved: handleGroupRemoved,
-    onGroupDetailSynced: handleGroupDetailSynced,
   });
 
   const handleSelectGroup = useCallback(
@@ -181,11 +146,6 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
 
   const handleCreatedGroup = useCallback(
     (created: FileGroupSummary) => {
-      setGroups((current) => {
-        const next = [...current, created];
-        setCachedFileGroups(next);
-        return next;
-      });
       router.push(`/file-groups/${created.id}`);
     },
     [router],
@@ -206,41 +166,26 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         if (group.id === activeGroupId) {
           await catalog.handleRenameGroup(title);
         } else {
-          await renameFileGroup(group.id, title);
+          await dispatch(renameFileGroupThunk(group.id, title));
           toast.success('Каталог переименован');
         }
-        updateCachedFileGroupSummary(group.id, (item) => ({ ...item, name: title }));
-        setGroups((current) =>
-          current.map((item) => (item.id === group.id ? { ...item, name: title } : item)),
-        );
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, promptDialog],
+    [activeGroupId, catalog, dispatch, promptDialog],
   );
 
-  const handleSidebarMembers = useCallback(async (group: FileGroupSummary) => {
-    try {
-      const detail = await fetchFileGroup(group.id);
-      setCachedFileGroupDetail(detail);
-      setSidebarMembersDetail(detail);
-    } catch {
-      // apiFetch показывает причину
-    }
-  }, []);
-
-  const handleSidebarMembersChanged = useCallback(
-    (next: FileGroupDetail) => {
-      setSidebarMembersDetail(next);
-      setCachedFileGroupDetail(next);
-      if (next.group.id === activeGroupId) {
-        catalog.apply(next);
-      } else {
-        handleGroupDetailSynced(next);
+  const handleSidebarMembers = useCallback(
+    async (group: FileGroupSummary) => {
+      try {
+        await dispatch(fetchFileGroupDetail(group.id));
+        setSidebarMembersGroupId(group.id);
+      } catch {
+        // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, handleGroupDetailSynced],
+    [dispatch],
   );
 
   const handleSidebarDelete = useCallback(
@@ -257,15 +202,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       });
       if (!ok) return;
       try {
-        await deleteFileGroup(group.id);
-        removeCachedFileGroup(group.id);
-        handleGroupRemoved(group.id);
+        await dispatch(deleteFileGroupThunk(group.id));
         toast.success('Каталог удалён');
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, confirmDialog, handleGroupRemoved],
+    [activeGroupId, catalog, confirmDialog, dispatch],
   );
 
   const handleSidebarLeave = useCallback(
@@ -282,54 +225,36 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       });
       if (!ok) return;
       try {
-        await leaveFileGroup(group.id);
-        removeCachedFileGroup(group.id);
-        handleGroupRemoved(group.id);
+        await dispatch(leaveFileGroupThunk(group.id));
         toast.success('Вы покинули каталог');
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, confirmDialog, handleGroupRemoved],
+    [activeGroupId, catalog, confirmDialog, dispatch],
   );
 
-  const handleCreatePersonalFolder = useCallback(
-    async (group: FileGroupSummary) => {
-      if (group.id === activeGroupId) {
-        await catalog.handleCreateFolder(null);
-        return;
-      }
-      const value = await promptDialog(
-        buildNewFolderPromptOptions(getCachedFileGroupFolders(group.id), null),
-      );
-      const name = value?.trim();
-      if (!name) return;
+  const loadKnownFolders = useCallback(
+    async (groupId: number) => {
+      const fgState = store.getState().fileGroups;
+      const existing = fgState.foldersByGroup[groupId] ?? fgState.detailsById[groupId]?.folders;
+      if (existing) return existing;
       try {
-        const next = await createFileGroupFolder(group.id, name);
-        setCachedFileGroupDetail(next);
-        handleGroupDetailSynced(next);
-        toast.success('Папка создана');
-        router.push('/file-groups');
+        return await dispatch(fetchFileGroupFoldersThunk(groupId));
       } catch {
-        // apiFetch показывает причину
+        return null;
       }
     },
-    [activeGroupId, catalog, handleGroupDetailSynced, promptDialog, router],
+    [dispatch],
   );
 
-  const handleSidebarCreateFolder = useCallback(
-    async (group: FileGroupSummary, parentId: number | null) => {
-      if (group.id === activeGroupId) {
-        await catalog.handleCreateFolder(parentId);
-        return;
-      }
-      const cachedFolders = getCachedFileGroupFolders(group.id);
-      const value = await promptDialog(
-        buildNewFolderPromptOptions(cachedFolders, parentId),
-      );
+  const createFolderInInactiveGroup = useCallback(
+    async (group: FileGroupSummary, parentId: number | null, redirectToPersonal = false) => {
+      const knownFolders = await loadKnownFolders(group.id);
+      const value = await promptDialog(buildNewFolderPromptOptions(knownFolders, parentId));
       const name = value?.trim();
       if (!name) return;
-      const duplicate = cachedFolders?.some(
+      const duplicate = knownFolders?.some(
         (folder) =>
           (folder.parentId ?? null) === (parentId ?? null) &&
           folder.name.trim().toLowerCase() === name.toLowerCase(),
@@ -339,15 +264,38 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         return;
       }
       try {
-        const next = await createFileGroupFolder(group.id, name, parentId ?? undefined);
-        setCachedFileGroupDetail(next);
-        handleGroupDetailSynced(next);
+        await dispatch(createFileGroupFolderThunk(group.id, name, parentId ?? undefined));
         toast.success('Папка создана');
+        if (redirectToPersonal) {
+          router.push('/file-groups');
+        }
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, handleGroupDetailSynced, promptDialog],
+    [dispatch, loadKnownFolders, promptDialog, router],
+  );
+
+  const handleCreatePersonalFolder = useCallback(
+    async (group: FileGroupSummary) => {
+      if (group.id === activeGroupId) {
+        await catalog.handleCreateFolder(null);
+        return;
+      }
+      await createFolderInInactiveGroup(group, null, true);
+    },
+    [activeGroupId, catalog, createFolderInInactiveGroup],
+  );
+
+  const handleSidebarCreateFolder = useCallback(
+    async (group: FileGroupSummary, parentId: number | null) => {
+      if (group.id === activeGroupId) {
+        await catalog.handleCreateFolder(parentId);
+        return;
+      }
+      await createFolderInInactiveGroup(group, parentId);
+    },
+    [activeGroupId, catalog, createFolderInInactiveGroup],
   );
 
   const handleSidebarRenameFolder = useCallback(
@@ -365,7 +313,9 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       });
       const name = value?.trim();
       if (!name || name === currentName) return;
-      const cachedFolders = getCachedFileGroupFolders(group.id);
+      const fgState = store.getState().fileGroups;
+      const cachedFolders =
+        fgState.foldersByGroup[group.id] ?? fgState.detailsById[group.id]?.folders;
       const targetFolder = cachedFolders?.find((folder) => folder.id === folderId);
       const parentId = targetFolder?.parentId ?? null;
       const duplicate = cachedFolders?.some(
@@ -379,15 +329,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         return;
       }
       try {
-        const next = await renameFileGroupFolder(group.id, folderId, name);
-        setCachedFileGroupDetail(next);
-        handleGroupDetailSynced(next);
+        await dispatch(renameFileGroupFolderThunk(group.id, folderId, name));
         toast.success('Папка переименована');
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, handleGroupDetailSynced, promptDialog],
+    [activeGroupId, catalog, dispatch, promptDialog],
   );
 
   const handleSidebarDeleteFolder = useCallback(
@@ -404,15 +352,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       });
       if (!ok) return;
       try {
-        const next = await deleteFileGroupFolder(group.id, folderId);
-        setCachedFileGroupDetail(next);
-        handleGroupDetailSynced(next);
+        await dispatch(deleteFileGroupFolderThunk(group.id, folderId));
         toast.success('Папка удалена');
       } catch {
         // apiFetch показывает причину
       }
     },
-    [activeGroupId, catalog, confirmDialog, handleGroupDetailSynced],
+    [activeGroupId, catalog, confirmDialog, dispatch],
   );
 
   const handleDropOnSidebarGroup = useCallback(
@@ -464,12 +410,43 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   const activeFolders = useMemo(
     () =>
       catalog.detail?.folders ??
-      (activeGroupId != null ? getCachedFileGroupFolders(activeGroupId) : null) ??
+      (activeGroupId != null ? foldersByGroup[activeGroupId] : undefined) ??
       null,
-    [activeGroupId, catalog.detail?.folders],
+    [activeGroupId, catalog.detail?.folders, foldersByGroup],
   );
 
-  if (!groupsLoading && groups.length === 0 && initialGroupId == null) {
+  const sidebarMembersDetail =
+    sidebarMembersGroupId != null ? (detailsById[sidebarMembersGroupId] ?? null) : null;
+
+  const isInitialGroupsLoading = !groupsLoaded && groupsLoading;
+
+  if (!isInitialGroupsLoading && !groupsLoaded && groupsError && groups.length === 0 && initialGroupId == null) {
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
+        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+          <EmptyState className="py-12">
+            <EmptyState.Header>
+              <EmptyState.Media variant="icon">
+                <FolderOpen className="size-6" />
+              </EmptyState.Media>
+              <EmptyState.Title>Не удалось загрузить каталоги</EmptyState.Title>
+              <EmptyState.Description className="max-w-sm text-pretty">
+                Проверьте соединение и попробуйте ещё раз.
+              </EmptyState.Description>
+            </EmptyState.Header>
+            <EmptyState.Content>
+              <Button size="sm" variant="primary" onPress={() => void loadGroups()}>
+                <ArrowRotateRight className="size-4" />
+                Повторить
+              </Button>
+            </EmptyState.Content>
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }
+
+  if (groupsLoaded && !groupsLoading && groups.length === 0 && initialGroupId == null) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
         <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
@@ -508,7 +485,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       activeIsOwner={catalog.detail?.group.isOwner ?? false}
       draggingKeysRef={draggingKeysRef}
       groups={groups}
-      groupsLoading={groupsLoading}
+      groupsLoading={isInitialGroupsLoading}
       isLg={isLg}
       isModalOpen={createOpen || sidebarMembersDetail !== null || dropChoice !== null}
       isMoving={catalog.transferring !== null}
@@ -543,7 +520,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       catalog={catalog}
       draggingKeysRef={draggingKeysRef}
       groups={groups}
-      groupsLoading={groupsLoading}
+      groupsLoading={isInitialGroupsLoading}
       isLg={isLg}
       onBackToSidebar={() => setMobileShowContent(false)}
       onFallbackToPersonal={() => router.push('/file-groups')}
@@ -600,9 +577,8 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
           detail={sidebarMembersDetail}
           groupId={sidebarMembersDetail.group.id}
           isOpen
-          onChanged={handleSidebarMembersChanged}
           onOpenChange={(open) => {
-            if (!open) setSidebarMembersDetail(null);
+            if (!open) setSidebarMembersGroupId(null);
           }}
         />
       ) : null}

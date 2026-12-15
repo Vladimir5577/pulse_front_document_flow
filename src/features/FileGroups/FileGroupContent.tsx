@@ -25,15 +25,15 @@ import {
 } from '@gravity-ui/icons';
 import { Checkbox, Dropdown, Label, Separator } from '@heroui/react';
 import { ItemCard } from '@heroui-pro/react';
-import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 
 import type { FileGroupFileItem, FileGroupFolderItem } from './api';
 import { fileGroupFileLinkUrl, fileGroupFolderUrl } from './buildFileGroupContextMenu';
-import { DiagramIcon } from './DiagramIcon';
 import {
   FILE_CARD_DRAG,
   fileKey,
@@ -88,6 +88,8 @@ type FileGroupContentProps = {
   onPick?: (key: string) => void;
   movingFileIds?: number[];
   movingFolderIds?: number[];
+  isTransferring?: boolean;
+  canDropOnFolder?: (folderId: number) => boolean;
   onSortKey: (key: FileGroupSortKey) => void;
   onOpenFolder: (folderId: number) => void;
   onFolderContextMenu?: (folder: FileGroupFolderItem, event: MouseEvent<HTMLElement>) => void;
@@ -551,6 +553,8 @@ export function FileGroupContent({
   onPick,
   movingFileIds = [],
   movingFolderIds = [],
+  isTransferring = false,
+  canDropOnFolder,
   onSortKey,
   onOpenFolder,
   onFolderContextMenu,
@@ -575,7 +579,16 @@ export function FileGroupContent({
   onDropOnFolder,
 }: FileGroupContentProps) {
   const [dropFolderId, setDropFolderId] = useState<number | null>(null);
-  const droppedOnFolder = useRef(false);
+
+  useEffect(() => {
+    const clearDrop = () => {
+      setDropFolderId(null);
+    };
+    window.addEventListener('dragend', clearDrop);
+    return () => {
+      window.removeEventListener('dragend', clearDrop);
+    };
+  }, []);
 
   const picked = new Set(pickedKeys);
   const folderDraggable = owner || canCopyFolders;
@@ -583,10 +596,6 @@ export function FileGroupContent({
   const showFolderMenu = owner || !personal || canCopyFolders;
 
   const openFolder = (folderId: number) => {
-    if (droppedOnFolder.current) {
-      droppedOnFolder.current = false;
-      return;
-    }
     if (multiSelect) {
       onPick?.(folderKey(folderId));
       return;
@@ -616,13 +625,15 @@ export function FileGroupContent({
 
   const folderDrag = (folderId: number) => ({
     onDragEnter: (event: DragEvent<HTMLElement>) => {
-      if (!owner || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (!owner || isTransferring || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (canDropOnFolder && !canDropOnFolder(folderId)) return;
       event.preventDefault();
       event.stopPropagation();
       setDropFolderId(folderId);
     },
     onDragOver: (event: DragEvent<HTMLElement>) => {
-      if (!owner || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (!owner || isTransferring || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (canDropOnFolder && !canDropOnFolder(folderId)) return;
       event.preventDefault();
       event.stopPropagation();
       event.dataTransfer.dropEffect = 'move';
@@ -634,11 +645,16 @@ export function FileGroupContent({
       setDropFolderId((current) => (current === folderId ? null : current));
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
-      if (!owner || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (!owner || isTransferring || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (canDropOnFolder && !canDropOnFolder(folderId)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setDropFolderId(null);
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       setDropFolderId(null);
-      droppedOnFolder.current = true;
       onDropOnFolder(folderId, event);
     },
   });

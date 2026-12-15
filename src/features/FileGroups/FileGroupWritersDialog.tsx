@@ -4,8 +4,9 @@ import { Button, Checkbox, Modal } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-
-import { saveFileGroupWriters, type FileGroupDetail, type FileGroupFileItem } from './api';
+import { saveFileGroupWritersThunk } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type { FileGroupDetail, FileGroupFileItem } from '@/types/features/fileGroups';
 
 type FileGroupWritersDialogProps = {
   file: FileGroupFileItem | null;
@@ -13,7 +14,7 @@ type FileGroupWritersDialogProps = {
   folderId?: number;
   detail: FileGroupDetail;
   onOpenChange: (open: boolean) => void;
-  onSaved: (next: FileGroupDetail) => void;
+  onSaved?: (next: FileGroupDetail) => void;
 };
 
 /** Кто из участников каталога может править офисный файл. */
@@ -25,6 +26,7 @@ export function FileGroupWritersDialog({
   onOpenChange,
   onSaved,
 }: FileGroupWritersDialogProps) {
+  const dispatch = useAppDispatch();
   const [picked, setPicked] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -39,7 +41,8 @@ export function FileGroupWritersDialog({
     if (!file) return;
     setSaving(true);
     try {
-      onSaved(await saveFileGroupWriters(groupId, file.id, picked, folderId));
+      const next = await dispatch(saveFileGroupWritersThunk(groupId, file.id, picked, folderId));
+      onSaved?.(next);
       toast.success('Права записи обновлены');
       onOpenChange(false);
     } catch {

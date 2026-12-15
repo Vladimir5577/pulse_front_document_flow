@@ -29,6 +29,7 @@ import voicemailSlice from '@/redux/voicemail/voicemailSlice';
 import restGamesSlice from '@/redux/restGames/restGamesSlice';
 import polygonsSlice from '@/redux/polygons/polygonsSlice';
 import tkoFillSlice from '@/redux/tkoFill/tkoFillSlice';
+import fileGroupsSlice from '@/redux/fileGroups/fileGroupsSlice';
 import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
 
 const appReducer = combineReducers({
@@ -62,6 +63,7 @@ const appReducer = combineReducers({
   restGames: restGamesSlice,
   polygons: polygonsSlice,
   tkoFill: tkoFillSlice,
+  fileGroups: fileGroupsSlice,
 });
 
 // при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».

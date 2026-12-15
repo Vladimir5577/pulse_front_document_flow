@@ -7,19 +7,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
+import {
+  createFileGroupFolderThunk,
+  fetchFileGroupFoldersThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type {
+  FileGroupFolderItem,
+  FileGroupSummary,
+  FileGroupTransferMode,
+} from '@/types/features/fileGroups';
 
-import {
-  createFileGroupFolder,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-  type FileGroupTransferMode,
-} from './api';
-import {
-  getCachedFileGroupFolders,
-  loadFileGroupFolders,
-  setCachedFileGroupDetail,
-} from './fileGroupCache';
 import { buildNewFolderPromptOptions, flattenFolderList } from './fileGroupUtils';
+
+const EMPTY_FOLDERS: FileGroupFolderItem[] = [];
 
 type FileGroupDropDialogProps = {
   isOpen: boolean;
@@ -40,63 +41,61 @@ export function FileGroupDropDialog({
   onOpenChange,
   onConfirm,
 }: FileGroupDropDialogProps) {
+  const dispatch = useAppDispatch();
   const promptDialog = usePrompt();
 
+  const { foldersByGroup, detailsById, foldersLoadingByGroup, foldersErrorByGroup } =
+    useAppSelector((state) => state.fileGroups);
+
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(initialFolderId);
-  const [folders, setFolders] = useState<FileGroupFolderItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
 
   const targetGroupId = targetGroup?.id ?? null;
 
+  const storedFolders =
+    targetGroupId != null
+      ? (foldersByGroup[targetGroupId] ?? detailsById[targetGroupId]?.folders)
+      : undefined;
+
+  const loading =
+    targetGroupId != null &&
+    storedFolders === undefined &&
+    Boolean(foldersLoadingByGroup[targetGroupId]);
+
+  const loadError =
+    targetGroupId != null &&
+    storedFolders === undefined &&
+    Boolean(foldersErrorByGroup[targetGroupId]);
+
   useEffect(() => {
     if (!isOpen || targetGroupId == null) {
-      setFolders([]);
-      setLoading(false);
-      setLoadError(false);
       setCreatingFolder(false);
       return;
     }
-
     setSelectedFolderId(initialFolderId);
-    const cached = getCachedFileGroupFolders(targetGroupId);
-    if (cached) {
-      setFolders(cached);
-      setLoading(false);
-      setLoadError(false);
-      return;
-    }
+  }, [initialFolderId, isOpen, targetGroupId]);
 
-    let cancelled = false;
-    setFolders([]);
-    setLoading(true);
-    setLoadError(false);
-    void loadFileGroupFolders(targetGroupId, { force: retryTick > 0 })
-      .then((loadedFolders) => {
-        if (cancelled) return;
-        setFolders(loadedFolders);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setLoadError(true);
-      });
+  useEffect(() => {
+    if (!isOpen || targetGroupId == null) return;
+    if (storedFolders !== undefined) return;
+    if (foldersLoadingByGroup[targetGroupId] || foldersErrorByGroup[targetGroupId]) return;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [initialFolderId, isOpen, retryTick, targetGroupId]);
+    void dispatch(fetchFileGroupFoldersThunk(targetGroupId)).catch(() => undefined);
+  }, [
+    dispatch,
+    foldersErrorByGroup,
+    foldersLoadingByGroup,
+    isOpen,
+    storedFolders,
+    targetGroupId,
+  ]);
 
+  const folders = storedFolders ?? EMPTY_FOLDERS;
   const flatFolders = useMemo(() => flattenFolderList(folders), [folders]);
 
   const handleCreateFolder = useCallback(async () => {
     if (!targetGroup || !targetGroup.isOwner || creatingFolder) return;
-    const value = await promptDialog(
-      buildNewFolderPromptOptions(folders, selectedFolderId),
-    );
+    const value = await promptDialog(buildNewFolderPromptOptions(folders, selectedFolderId));
     const name = value?.trim();
     if (!name) return;
 
@@ -113,13 +112,9 @@ export function FileGroupDropDialog({
     setCreatingFolder(true);
     try {
       const prevIds = new Set(folders.map((folder) => folder.id));
-      const detail = await createFileGroupFolder(
-        targetGroup.id,
-        name,
-        selectedFolderId ?? undefined,
+      const detail = await dispatch(
+        createFileGroupFolderThunk(targetGroup.id, name, selectedFolderId ?? undefined),
       );
-      setCachedFileGroupDetail(detail);
-      setFolders(detail.folders);
       const created = detail.folders.find(
         (folder) =>
           !prevIds.has(folder.id) &&
@@ -135,7 +130,7 @@ export function FileGroupDropDialog({
     } finally {
       setCreatingFolder(false);
     }
-  }, [creatingFolder, folders, promptDialog, selectedFolderId, targetGroup]);
+  }, [creatingFolder, dispatch, folders, promptDialog, selectedFolderId, targetGroup]);
 
   const actionsDisabled = loading || loadError || creatingFolder || !targetGroup;
 
@@ -187,9 +182,11 @@ export function FileGroupDropDialog({
                     size="sm"
                     variant="secondary"
                     onPress={() => {
-                      setLoadError(false);
-                      setLoading(true);
-                      setRetryTick((n) => n + 1);
+                      if (targetGroupId != null) {
+                        void dispatch(
+                          fetchFileGroupFoldersThunk(targetGroupId, { force: true }),
+                        ).catch(() => undefined);
+                      }
                     }}
                   >
                     Повторить

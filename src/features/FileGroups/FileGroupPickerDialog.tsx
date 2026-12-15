@@ -25,18 +25,21 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { setAttachmentSourcePath } from '@/components/Attachments/utils';
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
 import { cn } from '@/lib/utils';
-
 import {
-  fetchFileGroup,
-  fetchFileGroupItemAsFile,
-  fetchFileGroups,
-  type FileGroupDetail,
-  type FileGroupFileItem,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-} from './api';
-import { DiagramIcon } from './DiagramIcon';
+  fetchFileGroupDetail,
+  fetchFileGroupsList,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type {
+  FileGroupDetail,
+  FileGroupFileItem,
+  FileGroupFolderItem,
+  FileGroupSummary,
+} from '@/types/features/fileGroups';
+
+import { fetchFileGroupItemAsFile } from './api';
 import { fileKind, filesLabel, formatFileSize } from './fileGroupUtils';
 
 const FILE_ICONS = {
@@ -88,6 +91,7 @@ export function FileGroupPickerDialog({
   onOpenChange,
   onPick,
 }: FileGroupPickerDialogProps) {
+  const dispatch = useAppDispatch();
   const [groups, setGroups] = useState<FileGroupSummary[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(false);
   const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
@@ -101,23 +105,26 @@ export function FileGroupPickerDialog({
 
   const allowedExtensions = useMemo(() => parseExtensions(accept), [accept]);
 
-  const loadGroupDetail = useCallback(async (groupId: number) => {
-    const cached = detailCacheRef.current.get(groupId);
-    if (cached) {
-      setDetail(cached);
-      return;
-    }
-    setDetailLoading(true);
-    try {
-      const loaded = await fetchFileGroup(groupId);
-      detailCacheRef.current.set(groupId, loaded);
-      setDetail(loaded);
-    } catch {
-      setDetail(null);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+  const loadGroupDetail = useCallback(
+    async (groupId: number) => {
+      const cached = detailCacheRef.current.get(groupId);
+      if (cached) {
+        setDetail(cached);
+        return;
+      }
+      setDetailLoading(true);
+      try {
+        const loaded = await dispatch(fetchFileGroupDetail(groupId));
+        detailCacheRef.current.set(groupId, loaded);
+        setDetail(loaded);
+      } catch {
+        setDetail(null);
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -133,7 +140,7 @@ export function FileGroupPickerDialog({
 
     let cancelled = false;
     setGroupsLoading(true);
-    void fetchFileGroups()
+    void dispatch(fetchFileGroupsList())
       .then((list) => {
         if (cancelled) return;
         setGroups(list);
@@ -153,7 +160,7 @@ export function FileGroupPickerDialog({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, loadGroupDetail]);
+  }, [dispatch, isOpen, loadGroupDetail]);
 
   const handleSelectGroup = useCallback(
     (nextGroupId: number) => {

@@ -4,8 +4,9 @@ import { Button, Input, Label, Modal, TextField } from '@heroui/react';
 import { useCallback, useId, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-
-import { createFileGroup, type FileGroupSummary } from './api';
+import { createFileGroupThunk } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type { FileGroupSummary } from '@/types/features/fileGroups';
 
 type FileGroupCreateDialogProps = {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export function FileGroupCreateDialog({
   onOpenChange,
   onCreated,
 }: FileGroupCreateDialogProps) {
+  const dispatch = useAppDispatch();
   const formId = useId();
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -38,14 +40,14 @@ export function FileGroupCreateDialog({
     if (!title || creating) return;
     setCreating(true);
     try {
-      const group = await createFileGroup(title);
+      const group = await dispatch(createFileGroupThunk(title));
       toast.success('Каталог создан');
       handleOpenChange(false);
       onCreated(group);
     } catch {
       setCreating(false);
     }
-  }, [creating, handleOpenChange, name, onCreated]);
+  }, [creating, dispatch, handleOpenChange, name, onCreated]);
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={handleOpenChange}>

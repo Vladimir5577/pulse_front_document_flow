@@ -29,23 +29,22 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
+import {
+  expandFolders,
+  expandGroup,
+  toggleExpandedFolder,
+  toggleExpandedGroup,
+} from '@/redux/fileGroups/fileGroupsSlice';
+import { fetchFileGroupFoldersThunk } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type { FileGroupFolderItem, FileGroupSummary } from '@/types/features/fileGroups';
 
-import type { FileGroupFolderItem, FileGroupSummary } from './api';
 import {
   buildSidebarEmptyContextMenuActions,
   buildSidebarFolderContextMenuActions,
   buildSidebarGroupContextMenuActions,
   fileGroupBasePath,
 } from './buildFileGroupContextMenu';
-import {
-  getCachedExpandedFolderIds,
-  getCachedExpandedGroupIds,
-  getCachedFileGroupFolders,
-  loadFileGroupFolders,
-  setCachedExpandedFolderIds,
-  setCachedExpandedGroupIds,
-  subscribeFileGroupDetailCache,
-} from './fileGroupCache';
 import {
   FILE_CARD_DRAG,
   buildFolderTree,
@@ -146,33 +145,32 @@ export function FileGroupSidebar({
   onLeaveGroup,
   onMobileShowContent,
 }: FileGroupSidebarProps) {
+  const dispatch = useAppDispatch();
+  const {
+    expandedGroupIds: expandedGroupIdsList,
+    expandedFolderIds: expandedFolderIdsList,
+    foldersByGroup,
+    detailsById,
+    foldersLoadingByGroup,
+    foldersErrorByGroup,
+  } = useAppSelector((state) => state.fileGroups);
+
+  const expandedGroupIds = useMemo(
+    () => new Set(expandedGroupIdsList),
+    [expandedGroupIdsList],
+  );
+  const expandedFolderIds = useMemo(
+    () => new Set(expandedFolderIdsList),
+    [expandedFolderIdsList],
+  );
+
   const [groupQuery, setGroupQuery] = useState('');
-  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<number>>(() => {
-    const next = getCachedExpandedGroupIds();
-    if (activeGroupId != null) next.add(activeGroupId);
-    return next;
-  });
-  const [expandedFolderIds, setExpandedFolderIds] = useState<Set<number>>(() =>
-    getCachedExpandedFolderIds(),
-  );
-  const [foldersByGroup, setFoldersByGroup] = useState<Record<number, FileGroupFolderItem[]>>(
-    () => {
-      const initial: Record<number, FileGroupFolderItem[]> = {};
-      for (const id of getCachedExpandedGroupIds()) {
-        const cached = getCachedFileGroupFolders(id);
-        if (cached) initial[id] = cached;
-      }
-      return initial;
-    },
-  );
-  const [loadingGroupIds, setLoadingGroupIds] = useState<Set<number>>(() => new Set());
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     target: SidebarContextTarget;
     position: { x: number; y: number };
   } | null>(null);
 
-  const expandedGroupsRef = useRef<Set<number>>(expandedGroupIds);
   const lastAutoExpandedRef = useRef<string | null>(null);
 
   const closeContextMenu = useCallback(() => {
@@ -182,15 +180,6 @@ export function FileGroupSidebar({
   useEffect(() => {
     if (isModalOpen) setContextMenu(null);
   }, [isModalOpen]);
-
-  useEffect(() => {
-    expandedGroupsRef.current = expandedGroupIds;
-    setCachedExpandedGroupIds(expandedGroupIds);
-  }, [expandedGroupIds]);
-
-  useEffect(() => {
-    setCachedExpandedFolderIds(expandedFolderIds);
-  }, [expandedFolderIds]);
 
   useEffect(() => {
     const onGlobalDragEnd = () => {
@@ -205,13 +194,8 @@ export function FileGroupSidebar({
   // Автоматически раскрываем активный каталог при переключении.
   useEffect(() => {
     if (activeGroupId == null) return;
-    setExpandedGroupIds((prev) => {
-      if (prev.has(activeGroupId)) return prev;
-      const next = new Set(prev);
-      next.add(activeGroupId);
-      return next;
-    });
-  }, [activeGroupId]);
+    dispatch(expandGroup(activeGroupId));
+  }, [activeGroupId, dispatch]);
 
   // Автоматически раскрываем каталог и всех предков текущей открытой папки.
   useEffect(() => {
@@ -226,133 +210,68 @@ export function FileGroupSidebar({
     if (lastAutoExpandedRef.current === key) return;
     lastAutoExpandedRef.current = key;
 
-    setExpandedGroupIds((prev) => {
-      if (prev.has(activeGroupId)) return prev;
-      const next = new Set(prev);
-      next.add(activeGroupId);
-      return next;
-    });
-
-    if (ancestorIds.length === 0) return;
-    setExpandedFolderIds((prev) => {
-      if (ancestorIds.every((id) => prev.has(id))) return prev;
-      const next = new Set(prev);
-      for (const id of ancestorIds) next.add(id);
-      return next;
-    });
-  }, [activeFolders, activeGroupId, panelFolderId]);
+    dispatch(expandGroup(activeGroupId));
+    if (ancestorIds.length > 0) {
+      dispatch(expandFolders(ancestorIds));
+    }
+  }, [activeFolders, activeGroupId, dispatch, panelFolderId]);
 
   const ensureGroupFoldersLoaded = useCallback(
     (groupId: number, force = false) => {
       if (groupId === activeGroupId) return;
-      if (!force) {
-        const cached = getCachedFileGroupFolders(groupId);
-        if (cached) {
-          setFoldersByGroup((prev) =>
-            prev[groupId] === cached ? prev : { ...prev, [groupId]: cached },
-          );
-          return;
-        }
-      }
-      setLoadingGroupIds((prev) => {
-        if (prev.has(groupId)) return prev;
-        const next = new Set(prev);
-        next.add(groupId);
-        return next;
-      });
-      void loadFileGroupFolders(groupId, { force })
-        .then((folders) => {
-          setFoldersByGroup((prev) => ({ ...prev, [groupId]: folders }));
-        })
-        .catch(() => {
-          // Если каталог недоступен, оставим список папок пустым.
-        })
-        .finally(() => {
-          setLoadingGroupIds((prev) => {
-            if (!prev.has(groupId)) return prev;
-            const next = new Set(prev);
-            next.delete(groupId);
-            return next;
-          });
-        });
+      void dispatch(fetchFileGroupFoldersThunk(groupId, { force })).catch(() => undefined);
     },
-    [activeGroupId],
+    [activeGroupId, dispatch],
   );
 
-  // Догружаем папки для всех ранее раскрытых неактивных каталогов (например, после перехода со страницы на страницу).
+  // Догружаем папки для всех раскрытых неактивных каталогов (упавшие не крутим в бесконечном цикле).
   useEffect(() => {
-    for (const groupId of expandedGroupIds) {
+    const groupIdSet = new Set(groups.map((group) => group.id));
+    for (const groupId of expandedGroupIdsList) {
       if (groupId === activeGroupId) continue;
-      if (foldersByGroup[groupId] !== undefined) continue;
+      if (!groupIdSet.has(groupId)) continue;
+      if (foldersByGroup[groupId] !== undefined || detailsById[groupId] !== undefined) continue;
+      if (foldersLoadingByGroup[groupId] || foldersErrorByGroup[groupId]) continue;
       ensureGroupFoldersLoaded(groupId);
     }
-  }, [activeGroupId, ensureGroupFoldersLoaded, expandedGroupIds, foldersByGroup]);
-
-  // Держим раскрытые неактивные каталоги в актуальном состоянии при обновлении/инвалидации кэша.
-  useEffect(() => {
-    return subscribeFileGroupDetailCache((changedGroupId) => {
-      if (changedGroupId === activeGroupId) return;
-      const cached = getCachedFileGroupFolders(changedGroupId);
-      if (cached) {
-        setFoldersByGroup((prev) => ({ ...prev, [changedGroupId]: cached }));
-      } else {
-        setFoldersByGroup((prev) => {
-          if (!(changedGroupId in prev)) return prev;
-          const next = { ...prev };
-          delete next[changedGroupId];
-          return next;
-        });
-        if (expandedGroupsRef.current.has(changedGroupId)) {
-          ensureGroupFoldersLoaded(changedGroupId, true);
-        }
-      }
-    });
-  }, [activeGroupId, ensureGroupFoldersLoaded]);
+  }, [
+    activeGroupId,
+    detailsById,
+    ensureGroupFoldersLoaded,
+    expandedGroupIdsList,
+    foldersByGroup,
+    foldersErrorByGroup,
+    foldersLoadingByGroup,
+    groups,
+  ]);
 
   const toggleGroupExpanded = useCallback(
     (groupId: number) => {
-      setExpandedGroupIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(groupId)) {
-          next.delete(groupId);
-        } else {
-          next.add(groupId);
-          ensureGroupFoldersLoaded(groupId);
-        }
-        return next;
-      });
+      const willExpand = !expandedGroupIds.has(groupId);
+      dispatch(toggleExpandedGroup(groupId));
+      if (willExpand) {
+        ensureGroupFoldersLoaded(groupId, Boolean(foldersErrorByGroup[groupId]));
+      }
     },
-    [ensureGroupFoldersLoaded],
+    [dispatch, ensureGroupFoldersLoaded, expandedGroupIds, foldersErrorByGroup],
   );
 
-  const toggleFolderExpanded = useCallback((folderId: number) => {
-    setExpandedFolderIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(folderId)) next.delete(folderId);
-      else next.add(folderId);
-      return next;
-    });
-  }, []);
+  const toggleFolderExpanded = useCallback(
+    (folderId: number) => {
+      dispatch(toggleExpandedFolder(folderId));
+    },
+    [dispatch],
+  );
 
   const expandGroupAndFolder = useCallback(
     (groupId: number, folderId: number | null) => {
-      setExpandedGroupIds((prev) => {
-        if (prev.has(groupId)) return prev;
-        const next = new Set(prev);
-        next.add(groupId);
-        return next;
-      });
-      ensureGroupFoldersLoaded(groupId);
+      dispatch(expandGroup(groupId));
+      ensureGroupFoldersLoaded(groupId, Boolean(foldersErrorByGroup[groupId]));
       if (folderId != null) {
-        setExpandedFolderIds((prev) => {
-          if (prev.has(folderId)) return prev;
-          const next = new Set(prev);
-          next.add(folderId);
-          return next;
-        });
+        dispatch(expandFolders([folderId]));
       }
     },
-    [ensureGroupFoldersLoaded],
+    [dispatch, ensureGroupFoldersLoaded, foldersErrorByGroup],
   );
 
   const handleGroupContextMenu = useCallback(
@@ -794,10 +713,10 @@ export function FileGroupSidebar({
     if (!expandedGroupIds.has(group.id)) return null;
 
     const isActive = group.id === activeGroupId;
-    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const isLoadingFolders = !isActive && Boolean(foldersLoadingByGroup[group.id]);
     const folders = isActive
       ? (activeFolders ?? undefined)
-      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+      : (foldersByGroup[group.id] ?? detailsById[group.id]?.folders ?? undefined);
 
     if (!folders) {
       if (isLoadingFolders) {
@@ -824,12 +743,12 @@ export function FileGroupSidebar({
     const isActive = group.id === activeGroupId;
     const isRootSelected = isActive && panelFolderId === null;
     const isExpanded = expandedGroupIds.has(group.id);
-    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const isLoadingFolders = !isActive && Boolean(foldersLoadingByGroup[group.id]);
     const isDropTarget = dropTargetKey === `g:${group.id}`;
     const isContextActive = contextMenuModel?.targetKey === `g:${group.id}`;
     const folders = isActive
       ? (activeFolders ?? undefined)
-      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+      : (foldersByGroup[group.id] ?? detailsById[group.id]?.folders ?? undefined);
     const knownFolderCount = folders?.length ?? group.folderCount;
     const showChevron = knownFolderCount === undefined || knownFolderCount > 0;
     const subtitle = group.personal

@@ -27,6 +27,7 @@ import {
 } from '@gravity-ui/icons';
 
 import type { ContextMenuAction } from '@/components/ContextMenu';
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
 import { copyTextToClipboard } from '@/lib/clipboard';
 
 import type {
@@ -35,7 +36,6 @@ import type {
   FileGroupFolderItem,
   FileGroupSummary,
 } from './api';
-import { DiagramIcon } from './DiagramIcon';
 import {
   isEditableFile,
   isImageFile,

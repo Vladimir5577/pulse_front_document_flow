@@ -596,7 +596,12 @@ export function prepareTransferIds({
 
   if (mode === 'move' && sameGroup) {
     topFolders = topFolders.filter((id) => {
-      if (id === targetFolderId) return false;
+      if (
+        targetFolderId !== null &&
+        collectDescendantFolderIds(folders, id).has(targetFolderId)
+      ) {
+        return false;
+      }
       const current = folderById.get(id);
       return !current || (current.parentId ?? null) !== targetFolderId;
     });

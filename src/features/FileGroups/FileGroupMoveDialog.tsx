@@ -8,25 +8,26 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
+import {
+  createFileGroupFolderThunk,
+  fetchFileGroupFoldersThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type {
+  FileGroupDetail,
+  FileGroupFolderItem,
+  FileGroupSummary,
+  FileGroupTransferMode,
+} from '@/types/features/fileGroups';
 
-import {
-  createFileGroupFolder,
-  type FileGroupDetail,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-  type FileGroupTransferMode,
-} from './api';
-import {
-  getCachedFileGroupFolders,
-  loadFileGroupFolders,
-  setCachedFileGroupDetail,
-} from './fileGroupCache';
 import {
   buildNewFolderPromptOptions,
   collectDescendantFolderIds,
   eligibleTransferGroups,
   flattenFolderList,
 } from './fileGroupUtils';
+
+const EMPTY_FOLDERS: FileGroupFolderItem[] = [];
 
 type FlatFolderOption = {
   id: number;
@@ -43,7 +44,6 @@ type FileGroupMoveDialogProps = {
   groups: readonly FileGroupSummary[];
   activeDetail: FileGroupDetail;
   movingFolderIds: readonly number[];
-  hasFiles: boolean;
   subjectLabel: string;
   onOpenChange: (open: boolean) => void;
   onConfirm: (
@@ -61,12 +61,16 @@ export function FileGroupMoveDialog({
   groups,
   activeDetail,
   movingFolderIds,
-  hasFiles: _hasFiles,
   subjectLabel,
   onOpenChange,
   onConfirm,
 }: FileGroupMoveDialogProps) {
+  const dispatch = useAppDispatch();
+  const promptDialog = usePrompt();
   const hasFolders = movingFolderIds.length > 0;
+
+  const { foldersByGroup, detailsById, foldersLoadingByGroup, foldersErrorByGroup } =
+    useAppSelector((state) => state.fileGroups);
 
   const targets = useMemo(
     () => eligibleTransferGroups(groups, { mode, hasFolders }),
@@ -86,75 +90,65 @@ export function FileGroupMoveDialog({
     return sourceInTargets ? sourceGroupId : targets[0].id;
   }, [activeDetail.group.personal, mode, sourceGroupId, targets]);
 
-  const promptDialog = usePrompt();
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(defaultGroupId);
   const [syncedForOpen, setSyncedForOpen] = useState(false);
   const [targetId, setTargetId] = useState<number | null>(null);
-  const [targetFolders, setTargetFolders] = useState<FileGroupFolderItem[]>([]);
-  const [foldersLoading, setFoldersLoading] = useState(false);
-  const [foldersError, setFoldersError] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!isOpen) {
       setSyncedForOpen(false);
       setSelectedGroupId(defaultGroupId);
       setTargetId(null);
-      setFoldersError(false);
       return;
     }
     setSelectedGroupId(defaultGroupId);
     setTargetId(null);
-    setFoldersError(false);
     setSyncedForOpen(true);
   }, [defaultGroupId, isOpen]);
 
+  const storedTargetFolders = useMemo(() => {
+    if (selectedGroupId == null) return undefined;
+    if (selectedGroupId === sourceGroupId) return activeDetail.folders;
+    return foldersByGroup[selectedGroupId] ?? detailsById[selectedGroupId]?.folders;
+  }, [activeDetail.folders, detailsById, foldersByGroup, selectedGroupId, sourceGroupId]);
+
+  const foldersLoading =
+    selectedGroupId != null &&
+    selectedGroupId !== sourceGroupId &&
+    storedTargetFolders === undefined &&
+    Boolean(foldersLoadingByGroup[selectedGroupId]);
+
+  const foldersError =
+    selectedGroupId != null &&
+    selectedGroupId !== sourceGroupId &&
+    storedTargetFolders === undefined &&
+    Boolean(foldersErrorByGroup[selectedGroupId]);
+
   useEffect(() => {
-    if (!isOpen || !syncedForOpen || selectedGroupId == null) {
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    if (selectedGroupId === sourceGroupId) {
-      setTargetFolders(activeDetail.folders);
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    const cached = getCachedFileGroupFolders(selectedGroupId);
-    if (cached) {
-      setTargetFolders(cached);
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    let cancelled = false;
-    setTargetFolders([]);
-    setFoldersLoading(true);
-    setFoldersError(false);
-    void loadFileGroupFolders(selectedGroupId, { force: retryTick > 0 })
-      .then((loadedFolders) => {
-        if (cancelled) return;
-        setTargetFolders(loadedFolders);
-        setFoldersLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setFoldersLoading(false);
-        setFoldersError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeDetail.folders, isOpen, retryTick, selectedGroupId, sourceGroupId, syncedForOpen]);
+    if (!isOpen || !syncedForOpen || selectedGroupId == null) return;
+    if (selectedGroupId === sourceGroupId) return;
+    if (storedTargetFolders !== undefined) return;
+    if (foldersLoadingByGroup[selectedGroupId] || foldersErrorByGroup[selectedGroupId]) return;
+
+    void dispatch(fetchFileGroupFoldersThunk(selectedGroupId)).catch(() => undefined);
+  }, [
+    dispatch,
+    foldersErrorByGroup,
+    foldersLoadingByGroup,
+    isOpen,
+    selectedGroupId,
+    sourceGroupId,
+    storedTargetFolders,
+    syncedForOpen,
+  ]);
 
   const selectedGroup = useMemo(
     () => targets.find((group) => group.id === selectedGroupId) ?? null,
     [selectedGroupId, targets],
   );
 
-  const folders = targetFolders;
+  const folders = storedTargetFolders ?? EMPTY_FOLDERS;
 
   const forbiddenFolderIds = useMemo(() => {
     if (selectedGroupId !== sourceGroupId) return new Set<number>();
@@ -178,9 +172,7 @@ export function FileGroupMoveDialog({
 
   const handleCreateTargetFolder = useCallback(async () => {
     if (!selectedGroup || !selectedGroup.isOwner || creatingFolder) return;
-    const value = await promptDialog(
-      buildNewFolderPromptOptions(folders, targetId),
-    );
+    const value = await promptDialog(buildNewFolderPromptOptions(folders, targetId));
     const name = value?.trim();
     if (!name) return;
 
@@ -197,9 +189,9 @@ export function FileGroupMoveDialog({
     setCreatingFolder(true);
     try {
       const prevIds = new Set(folders.map((folder) => folder.id));
-      const detail = await createFileGroupFolder(selectedGroup.id, name, targetId ?? undefined);
-      setCachedFileGroupDetail(detail);
-      setTargetFolders(detail.folders);
+      const detail = await dispatch(
+        createFileGroupFolderThunk(selectedGroup.id, name, targetId ?? undefined),
+      );
       const created = detail.folders.find(
         (folder) =>
           !prevIds.has(folder.id) &&
@@ -215,7 +207,7 @@ export function FileGroupMoveDialog({
     } finally {
       setCreatingFolder(false);
     }
-  }, [creatingFolder, folders, promptDialog, selectedGroup, targetId]);
+  }, [creatingFolder, dispatch, folders, promptDialog, selectedGroup, targetId]);
 
   const isSameSourceNoOpCheck =
     mode === 'move' &&
@@ -257,7 +249,6 @@ export function FileGroupMoveDialog({
                     if (!Number.isFinite(nextId) || nextId === selectedGroupId) return;
                     setSelectedGroupId(nextId);
                     setTargetId(null);
-                    setFoldersError(false);
                   }}
                 >
                   <Label>Каталог</Label>
@@ -315,9 +306,11 @@ export function FileGroupMoveDialog({
                         size="sm"
                         variant="secondary"
                         onPress={() => {
-                          setFoldersError(false);
-                          setFoldersLoading(true);
-                          setRetryTick((n) => n + 1);
+                          if (selectedGroupId != null) {
+                            void dispatch(
+                              fetchFileGroupFoldersThunk(selectedGroupId, { force: true }),
+                            ).catch(() => undefined);
+                          }
                         }}
                       >
                         Повторить
@@ -328,7 +321,7 @@ export function FileGroupMoveDialog({
                       <button
                         className={cn(
                           'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
-                          targetId === null
+                          targetId === null && !rootDisabled
                             ? 'bg-accent/12 text-accent font-medium'
                             : 'hover:bg-surface-secondary text-foreground',
                           rootDisabled && 'cursor-not-allowed opacity-45 hover:bg-transparent',
@@ -341,9 +334,9 @@ export function FileGroupMoveDialog({
                         <span className="truncate">{selectedGroup?.name ?? ''} (корень)</span>
                       </button>
                       {flatFolders.map((folder) => {
-                        const isSelected = targetId === folder.id;
                         const isSameCurrent = isSameSourceNoOpCheck && folder.id === currentFolderId;
                         const disabled = folder.disabled || isSameCurrent;
+                        const isSelected = targetId === folder.id && !disabled;
                         return (
                           <button
                             key={folder.id}

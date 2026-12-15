@@ -70,6 +70,7 @@ import { DialogImagePreview } from '@/components/DialogImagePreview';
 import { DialogPdfPreview } from '@/components/DialogPdfPreview';
 import { DialogPptxPreview } from '@/components/DialogPptxPreview';
 import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
@@ -90,7 +91,6 @@ import {
   buildSelectionContextMenuActions,
   fileGroupBasePath,
 } from './buildFileGroupContextMenu';
-import { DiagramIcon } from './DiagramIcon';
 import { FileGroupContent } from './FileGroupContent';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupMoveDialog } from './FileGroupMoveDialog';
@@ -98,6 +98,7 @@ import {
   ACCEPTED_EXTENSIONS,
   FILE_CARD_DRAG,
   buildFolderPathMap,
+  collectDescendantFolderIds,
   eligibleTransferGroups,
   fileIdFromKey,
   fileKey,
@@ -208,6 +209,7 @@ export function FileGroupBrowser({
 }: FileGroupBrowserProps) {
   const router = useRouter();
   const {
+    groupId: requestedGroupId,
     detail,
     loading,
     refreshing,
@@ -224,7 +226,6 @@ export function FileGroupBrowser({
     selectedFileId,
     setSelectedFileId,
     templateTargetName,
-    apply,
     refresh,
     navigateFolder,
     goHistory,
@@ -304,7 +305,28 @@ export function FileGroupBrowser({
     setMultiSelect(false);
     setPickedKeys(new Set());
     setContextMenu(null);
-  }, [groupId]);
+    setMembersOpen(false);
+    setWritersFor(null);
+    setPreviewFile(null);
+    setTemplatePreview(null);
+    setGroupNameOpen(false);
+    setTransferDialog(null);
+    setDropCrumbKey(null);
+    setIsDragging(false);
+    dragDepth.current = 0;
+  }, [requestedGroupId]);
+
+  useEffect(() => {
+    const clearDrag = () => {
+      dragDepth.current = 0;
+      setIsDragging(false);
+      setDropCrumbKey(null);
+    };
+    window.addEventListener('dragend', clearDrag);
+    return () => {
+      window.removeEventListener('dragend', clearDrag);
+    };
+  }, []);
 
   useEffect(() => {
     setPickedKeys(new Set());
@@ -495,10 +517,10 @@ export function FileGroupBrowser({
         downloadFile(file);
         return;
       }
-      const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+      const folderQuery = file.folderId != null ? `?folder=${file.folderId}` : '';
       router.push(`/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`);
     },
-    [downloadFile, groupId, panelFolderId, router],
+    [downloadFile, groupId, router],
   );
 
   const handleFileContextMenu = useCallback(
@@ -805,9 +827,39 @@ export function FileGroupBrowser({
   const isInternalDrag = (event: DragEvent<HTMLElement>) =>
     event.dataTransfer.types.includes(FILE_CARD_DRAG);
 
+  const canMoveKeysIntoFolder = useCallback(
+    (targetFolderId: number | null, keys: readonly string[]): boolean => {
+      if (targetFolderId === null) return true;
+      const folders = detail?.folders ?? [];
+      for (const key of keys) {
+        const draggedFolderId = folderIdFromKey(key);
+        if (draggedFolderId == null) continue;
+        if (collectDescendantFolderIds(folders, draggedFolderId).has(targetFolderId)) {
+          return false;
+        }
+      }
+      return true;
+    },
+    [detail],
+  );
+
+  const filterMovableKeys = useCallback(
+    (keys: readonly string[], targetFolderId: number | null): string[] => {
+      if (targetFolderId === null) return [...keys];
+      const folders = detail?.folders ?? [];
+      return keys.filter((key) => {
+        const draggedFolderId = folderIdFromKey(key);
+        if (draggedFolderId == null) return true;
+        return !collectDescendantFolderIds(folders, draggedFolderId).has(targetFolderId);
+      });
+    },
+    [detail],
+  );
+
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
     if (isInternalDrag(event)) {
-      if (!detail?.group.isOwner) return;
+      if (!detail?.group.isOwner || transferring !== null) return;
+      if (!canMoveKeysIntoFolder(panelFolderId, draggingKeysRef.current ?? [])) return;
       event.preventDefault();
       return;
     }
@@ -838,7 +890,7 @@ export function FileGroupBrowser({
       return;
     }
 
-    if (!detail?.group.isOwner || !isInternalDrag(event)) return;
+    if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
     event.preventDefault();
     const raw =
       event.dataTransfer.getData(FILE_CARD_DRAG) ||
@@ -846,13 +898,45 @@ export function FileGroupBrowser({
     const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
     const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
     draggingKeysRef.current = null;
-    if (resolved.length === 0) return;
-    void handleMove(resolved, panelFolderId);
+    const movable = filterMovableKeys(resolved, panelFolderId);
+    if (movable.length === 0) return;
+    void handleMove(movable, panelFolderId);
   };
+
+  const handleCrumbDragEnter = useCallback(
+    (targetFolderId: number | null, crumbKey: string, event: DragEvent<HTMLElement>) => {
+      if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
+      if (!canMoveKeysIntoFolder(targetFolderId, draggingKeysRef.current ?? [])) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setDropCrumbKey(crumbKey);
+    },
+    [canMoveKeysIntoFolder, detail?.group.isOwner, draggingKeysRef, transferring],
+  );
+
+  const handleCrumbDragOver = useCallback(
+    (targetFolderId: number | null, crumbKey: string, event: DragEvent<HTMLElement>) => {
+      if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
+      if (!canMoveKeysIntoFolder(targetFolderId, draggingKeysRef.current ?? [])) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.dataTransfer.dropEffect = 'move';
+      setDropCrumbKey(crumbKey);
+    },
+    [canMoveKeysIntoFolder, detail?.group.isOwner, draggingKeysRef, transferring],
+  );
+
+  const handleCrumbDragLeave = useCallback((crumbKey: string, event: DragEvent<HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setDropCrumbKey((current) => (current === crumbKey ? null : current));
+  }, []);
 
   const handleCrumbDrop = useCallback(
     (targetFolderId: number | null, event: DragEvent<HTMLElement>) => {
-      if (!event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (!detail?.group.isOwner || transferring !== null || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       setDropCrumbKey(null);
@@ -862,39 +946,15 @@ export function FileGroupBrowser({
       const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
       const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
       draggingKeysRef.current = null;
-      if (resolved.length > 0) void handleMove(resolved, targetFolderId);
+      const movable = filterMovableKeys(resolved, targetFolderId);
+      if (movable.length > 0) void handleMove(movable, targetFolderId);
     },
-    [draggingKeysRef, handleMove],
+    [detail?.group.isOwner, draggingKeysRef, filterMovableKeys, handleMove, transferring],
   );
-
-  const crumbDropProps = (targetFolderId: number | null, crumbKey: string) => {
-    if (!detail?.group.isOwner || transferring !== null) return {};
-    return {
-      onDragEnter: (event: DragEvent<HTMLElement>) => {
-        if (!isInternalDrag(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setDropCrumbKey(crumbKey);
-      },
-      onDragOver: (event: DragEvent<HTMLElement>) => {
-        if (!isInternalDrag(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = 'move';
-        setDropCrumbKey(crumbKey);
-      },
-      onDragLeave: (event: DragEvent<HTMLElement>) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && event.currentTarget.contains(next)) return;
-        setDropCrumbKey((current) => (current === crumbKey ? null : current));
-      },
-      onDrop: (event: DragEvent<HTMLElement>) => handleCrumbDrop(targetFolderId, event),
-    };
-  };
 
   if (
     (loading || groupsLoading) &&
-    (!detail || (groupId != null && detail.group.id !== groupId))
+    (!detail || (requestedGroupId != null && detail.group.id !== requestedGroupId))
   ) {
     return (
       <div className="bg-surface flex h-full min-h-0 flex-col">
@@ -1056,7 +1116,8 @@ export function FileGroupBrowser({
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={(event) => {
-        if (owner && event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+        if (owner && transferring === null && event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+          if (!canMoveKeysIntoFolder(panelFolderId, draggingKeysRef.current ?? [])) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = 'move';
           return;
@@ -1340,7 +1401,10 @@ export function FileGroupBrowser({
                 setSearchQuery('');
                 navigateFolder(null);
               }}
-              {...crumbDropProps(null, 'root')}
+              onDragEnter={(event) => handleCrumbDragEnter(null, 'root', event)}
+              onDragLeave={(event) => handleCrumbDragLeave('root', event)}
+              onDragOver={(event) => handleCrumbDragOver(null, 'root', event)}
+              onDrop={(event) => handleCrumbDrop(null, event)}
             >
               <House className="size-3.5 shrink-0" />
               {panelFolderId === null ? <span>Все файлы</span> : null}
@@ -1370,7 +1434,10 @@ export function FileGroupBrowser({
                         setSearchQuery('');
                         navigateFolder(id ?? null);
                       }}
-                      {...crumbDropProps(id ?? null, node.id)}
+                      onDragEnter={(event) => handleCrumbDragEnter(id ?? null, node.id, event)}
+                      onDragLeave={(event) => handleCrumbDragLeave(node.id, event)}
+                      onDragOver={(event) => handleCrumbDragOver(id ?? null, node.id, event)}
+                      onDrop={(event) => handleCrumbDrop(id ?? null, event)}
                     >
                       {node.name}
                     </button>
@@ -1651,6 +1718,10 @@ export function FileGroupBrowser({
               onPick={togglePicked}
               movingFileIds={transferring?.mode === 'move' ? transferring.fileIds : []}
               movingFolderIds={transferring?.mode === 'move' ? transferring.folderIds : []}
+              isTransferring={transferring !== null}
+              canDropOnFolder={(folderId) =>
+                canMoveKeysIntoFolder(folderId, draggingKeysRef.current ?? [])
+              }
               onSortKey={chooseSortKey}
               onOpenFolder={(id) => {
                 setSearchQuery('');
@@ -1742,13 +1813,14 @@ export function FileGroupBrowser({
                 });
               }}
               onDropOnFolder={(folderId, event) => {
+                if (transferring !== null) return;
                 const raw =
                   event.dataTransfer.getData(FILE_CARD_DRAG) ||
                   event.dataTransfer.getData('text/plain');
                 const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
                 const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
                 draggingKeysRef.current = null;
-                const movable = resolved.filter((key) => folderIdFromKey(key) !== folderId);
+                const movable = filterMovableKeys(resolved, folderId);
                 if (movable.length === 0) return;
                 void handleMove(movable, folderId);
               }}
@@ -1763,7 +1835,6 @@ export function FileGroupBrowser({
         folderId={panelFolderId ?? undefined}
         groupId={groupId}
         isOpen={membersOpen}
-        onChanged={apply}
         onOpenChange={setMembersOpen}
       />
 
@@ -1775,14 +1846,12 @@ export function FileGroupBrowser({
         onOpenChange={(open) => {
           if (!open) setWritersFor(null);
         }}
-        onSaved={apply}
       />
 
       <FileGroupMoveDialog
         activeDetail={detail}
         currentFolderId={effectiveCurrentFolderId}
         groups={groups}
-        hasFiles={transferDialog?.keys.some((key) => fileIdFromKey(key) != null) ?? false}
         isOpen={transferDialog !== null}
         mode={transferDialog?.mode ?? 'move'}
         movingFolderIds={(transferDialog?.keys ?? [])
@@ -1896,7 +1965,8 @@ export function FileGroupBrowser({
               size="sm"
               variant="primary"
               onPress={() => {
-                const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+                const folderQuery =
+                  previewFile.folderId != null ? `?folder=${previewFile.folderId}` : '';
                 const target = `/file-groups/${groupId}/files/${previewFile.id}/edit${folderQuery}`;
                 setPreviewFile(null);
                 router.push(target);
